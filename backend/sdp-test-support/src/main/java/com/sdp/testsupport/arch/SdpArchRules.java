@@ -88,6 +88,7 @@ public final class SdpArchRules {
         rules.add(persistencePackageNamesADatabase());
         rules.add(factAccessCodeLivesInEngine());
         rules.add(factAccessCodeOnlyUsedByEngine());
+        rules.add(portStubsOnlyUsedInsidePorts());
         return rules;
     }
 
@@ -193,6 +194,17 @@ public final class SdpArchRules {
         return noClasses().that().resideOutsideOfPackage(pkg("engine"))
                 .should().dependOnClassesThat().resideInAPackage(root + SdpDatabase.FACT.packagePattern())
                 .as("事实库只有聚合引擎模块能访问，其他模块只能调引擎对外的接口")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * 业务代码只认端口接口。替身由端口模块按配置登记，别的模块直接引用替身类，
+     * 就等于绕过了“配置里没写 stub 就不许用替身”的启动检查。
+     */
+    private ArchRule portStubsOnlyUsedInsidePorts() {
+        return noClasses().that().resideOutsideOfPackage(pkg("ports"))
+                .should().dependOnClassesThat().resideInAPackage(root + ".ports..stub..")
+                .as("适配端口的本地替身只能由端口模块自己登记，其他模块只能用端口接口")
                 .allowEmptyShould(true);
     }
 

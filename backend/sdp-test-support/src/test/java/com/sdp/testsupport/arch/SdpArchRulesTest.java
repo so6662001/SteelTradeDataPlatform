@@ -47,6 +47,8 @@ class SdpArchRulesTest {
         EXPECTED.put("事实库的访问代码只能在聚合引擎模块里", List.of("FactOutsideEngine"));
         EXPECTED.put("事实库只有聚合引擎模块能访问，其他模块只能调引擎对外的接口",
                 List.of("UpstreamUsesFactDirectly", "BizUsesFact"));
+        EXPECTED.put("适配端口的本地替身只能由端口模块自己登记，其他模块只能用端口接口",
+                List.of("BizUsesPortStub", "MasterdataUsesPortStub"));
         EXPECTED.put("sdp-upstream-api 的类路径上不能有访问 detail 库的代码", List.of("DetailDao"));
         EXPECTED.put("sdp-upstream-api 自己的代码不能引用访问 detail 库的代码", List.of("UpstreamUsesDetail"));
         EXPECTED.put("sdp-biz-api 的类路径上不能有访问 detail 库的代码", List.of("DetailDao"));
