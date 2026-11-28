@@ -2,6 +2,8 @@ package com.sdp.testsupport.arch;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.sdp.common.app.SdpApp;
+import com.sdp.common.app.SdpDatabase;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

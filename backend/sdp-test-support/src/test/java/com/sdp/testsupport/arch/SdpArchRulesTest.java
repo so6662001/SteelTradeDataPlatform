@@ -2,6 +2,7 @@ package com.sdp.testsupport.arch;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.sdp.common.app.SdpApp;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
@@ -32,6 +33,8 @@ class SdpArchRulesTest {
         EXPECTED.put("模块依赖方向：disclosure 不依赖其他模块", List.of("DisclosureUsesCommon"));
         EXPECTED.put("模块依赖方向：ports 只能依赖 common", List.of("PortUsesMasterdata"));
         EXPECTED.put("模块依赖方向：masterdata 只能依赖 common、ports", List.of("MasterdataUsesEngine"));
+        EXPECTED.put("模块依赖方向：engine 只能依赖 common、ports、masterdata、disclosure", List.of("EngineUsesDetail"));
+        EXPECTED.put("模块依赖方向：detail 只能依赖 common", List.of("DetailUsesPorts"));
         EXPECTED.put("模块依赖方向：库模块不依赖应用", List.of("EngineUsesApp"));
         EXPECTED.put("模块依赖方向：应用之间互不依赖", List.of("UpstreamUsesBizApp"));
         EXPECTED.put("披露判定内核是纯函数：不依赖 Spring、不依赖数据库",

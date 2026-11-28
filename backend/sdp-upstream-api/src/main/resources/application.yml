@@ -5,3 +5,25 @@ spring:
 
 server:
   port: ${SERVER_PORT:8104}
+
+# 数据源：这个应用能用的库各配一组，都用它自己的账号 sdp_upstream（docs/dev/architecture.md 第 2.2、3.2 节）。
+# 配了不该用的库、用了别的账号、没给密码，启动都会失败。地址和密码从环境变量来，密码没有默认值。
+sdp:
+  datasource:
+    biz:
+      url: jdbc:mysql://${SDP_TIDB_ADDRESS:127.0.0.1:4000}/sdp_biz
+      username: sdp_upstream
+      password: ${SDP_TIDB_PASSWORD:}
+    audit:
+      url: jdbc:mysql://${SDP_TIDB_ADDRESS:127.0.0.1:4000}/sdp_audit
+      username: sdp_upstream
+      password: ${SDP_TIDB_PASSWORD:}
+    pool:
+      url: jdbc:mysql://${SDP_TIDB_ADDRESS:127.0.0.1:4000}/sdp_pool
+      username: sdp_upstream
+      password: ${SDP_TIDB_PASSWORD:}
+    # 事实库在分析库（StarRocks）里，账号 sdp_fact_reader，只读
+    fact:
+      url: jdbc:mysql://${SDP_STARROCKS_ADDRESS:127.0.0.1:9030}/sdp_fact
+      username: sdp_fact_reader
+      password: ${SDP_STARROCKS_PASSWORD:}

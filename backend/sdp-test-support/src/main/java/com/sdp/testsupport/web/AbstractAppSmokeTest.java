@@ -1,21 +1,29 @@
 package com.sdp.testsupport.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.sdp.testsupport.env.SdpIntegrationTest;
+import com.sdp.testsupport.env.SdpTestEnvInitializer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.http.ResponseEntity;
 
 /**
- * 每个应用继承一次：把应用真的起起来（随机端口），检查它能启动、健康检查正常、
- * 接口文档能输出、出错的响应是统一结构。子类要放在应用的根包下。
+ * 每个应用继承一次：把应用真的起起来（随机端口），用它自己的账号连测试环境的数据库，
+ * 检查它能启动、健康检查正常、接口文档能输出、出错的响应是统一结构。子类要放在应用的根包下。
+ *
+ * <p>要先运行 deploy/env.sh up。测试环境没起来时这些测试失败，不跳过。
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "springdoc.api-docs.enabled=true")
+@ContextConfiguration(initializers = SdpTestEnvInitializer.class)
+@SdpIntegrationTest
 public abstract class AbstractAppSmokeTest {
 
     private static final String REQUEST_ID_HEADER = "X-Request-Id";
@@ -26,6 +34,9 @@ public abstract class AbstractAppSmokeTest {
 
     @Value("${spring.application.name}")
     private String applicationName;
+
+    @Value("${spring.flyway.enabled}")
+    private String flywayEnabled;
 
     private final String expectedApplicationName;
 
@@ -44,6 +55,21 @@ public abstract class AbstractAppSmokeTest {
         assertThat(response.getStatusCode().value()).isEqualTo(200);
         assertThat(response.getBody().get("status").asText()).isEqualTo("UP");
         assertThat(response.getBody().has("components")).isFalse();
+    }
+
+    @Test
+    void 就绪检查把数据库算进去_数据库连得上时是正常() {
+        ResponseEntity<JsonNode> response = rest.getForEntity("/actuator/health/readiness", JsonNode.class);
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(response.getBody().get("status").asText()).isEqualTo("UP");
+        assertThat(response.getBody().has("components")).isFalse();
+    }
+
+    @Test
+    void 应用的类路径上没有迁移工具_启动时不跑迁移() {
+        // 迁移只由部署步骤里的 deploy/migrate.sh 执行（OQ-007），应用里连 Flyway 都不带
+        assertThatThrownBy(() -> Class.forName("org.flywaydb.core.Flyway")).isInstanceOf(ClassNotFoundException.class);
+        assertThat(flywayEnabled).isEqualTo("false");
     }
 
     @Test

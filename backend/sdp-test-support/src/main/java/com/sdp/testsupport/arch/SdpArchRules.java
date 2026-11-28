@@ -3,6 +3,8 @@ package com.sdp.testsupport.arch;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
+import com.sdp.common.app.SdpApp;
+import com.sdp.common.app.SdpDatabase;
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -23,7 +25,7 @@ import java.util.Map;
  *
  * <p>约定（根包 com.sdp）：
  * <ul>
- *   <li>库模块的包：common、ports、masterdata、disclosure、engine；应用的包：app.gateway、app.processor、
+ *   <li>库模块的包：common、ports、masterdata、disclosure、engine、detail；应用的包：app.gateway、app.processor、
  *       app.aggregator、app.upstream、app.downstream、app.biz。</li>
  *   <li>访问数据库的代码（Mapper、JdbcTemplate、数据源的使用）只能放在 persistence.加库名 的包里，
  *       库名是 biz、audit、detail、pool、fact；数据源本身的配置放在 common.datasource。</li>
@@ -41,7 +43,7 @@ public final class SdpArchRules {
             "org.mybatis..", "com.baomidou..", "com.zaxxer.hikari.."
     };
 
-    private static final String[] LIBRARY_MODULES = {"common", "ports", "masterdata", "disclosure", "engine"};
+    private static final String[] LIBRARY_MODULES = {"common", "ports", "masterdata", "disclosure", "engine", "detail"};
 
     /** 库模块可以依赖哪些库模块（不含自己）。 */
     private static final Map<String, List<String>> LIBRARY_DEPENDENCIES = new LinkedHashMap<>();
@@ -52,6 +54,8 @@ public final class SdpArchRules {
         LIBRARY_DEPENDENCIES.put("ports", List.of("common"));
         LIBRARY_DEPENDENCIES.put("masterdata", List.of("common", "ports"));
         LIBRARY_DEPENDENCIES.put("engine", List.of("common", "ports", "masterdata", "disclosure"));
+        // detail 是明细库的公共访问代码，只有能用明细库的应用引用它。引擎也给上游查询用，所以引擎不能依赖它
+        LIBRARY_DEPENDENCIES.put("detail", List.of("common"));
     }
 
     private final String root;
@@ -75,12 +79,7 @@ public final class SdpArchRules {
     /** 对所有模块都成立的规则。 */
     public List<ArchRule> moduleRules() {
         List<ArchRule> rules = new ArrayList<>();
-        LIBRARY_DEPENDENCIES.forEach((module, allowed) -> {
-            // 引擎可以依赖其余全部库模块，没有可禁的，不单独出规则
-            if (allowed.size() < LIBRARY_MODULES.length - 1) {
-                rules.add(libraryDependsOnlyOn(module, allowed));
-            }
-        });
+        LIBRARY_DEPENDENCIES.forEach((module, allowed) -> rules.add(libraryDependsOnlyOn(module, allowed)));
         rules.add(librariesDoNotDependOnApps());
         rules.add(appsDoNotDependOnEachOther());
         rules.add(disclosureIsPure());

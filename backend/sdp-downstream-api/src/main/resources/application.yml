@@ -5,3 +5,20 @@ spring:
 
 server:
   port: ${SERVER_PORT:8105}
+
+# 数据源：这个应用能用的库各配一组，都用它自己的账号 sdp_downstream（docs/dev/architecture.md 第 2.2、3.2 节）。
+# 配了不该用的库、用了别的账号、没给密码，启动都会失败。地址和密码从环境变量来，密码没有默认值。
+sdp:
+  datasource:
+    biz:
+      url: jdbc:mysql://${SDP_TIDB_ADDRESS:127.0.0.1:4000}/sdp_biz
+      username: sdp_downstream
+      password: ${SDP_TIDB_PASSWORD:}
+    audit:
+      url: jdbc:mysql://${SDP_TIDB_ADDRESS:127.0.0.1:4000}/sdp_audit
+      username: sdp_downstream
+      password: ${SDP_TIDB_PASSWORD:}
+    detail:
+      url: jdbc:mysql://${SDP_TIDB_ADDRESS:127.0.0.1:4000}/sdp_detail
+      username: sdp_downstream
+      password: ${SDP_TIDB_PASSWORD:}

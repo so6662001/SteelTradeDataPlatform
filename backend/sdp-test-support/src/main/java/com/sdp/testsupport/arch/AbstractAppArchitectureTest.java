@@ -2,6 +2,7 @@ package com.sdp.testsupport.arch;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.sdp.common.app.SdpApp;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.lang.ArchRule;
 import java.util.ArrayList;

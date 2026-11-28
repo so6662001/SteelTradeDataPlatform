@@ -1,7 +1,7 @@
 package com.sdp.app.biz;
 
 import com.sdp.testsupport.arch.AbstractAppArchitectureTest;
-import com.sdp.testsupport.arch.SdpApp;
+import com.sdp.common.app.SdpApp;
 
 class BizApiArchitectureTest extends AbstractAppArchitectureTest {
 

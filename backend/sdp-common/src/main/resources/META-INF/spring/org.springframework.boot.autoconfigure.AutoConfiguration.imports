@@ -1,2 +1,5 @@
 com.sdp.common.web.SdpWebAutoConfiguration
 com.sdp.common.web.SdpOpenApiAutoConfiguration
+com.sdp.common.datasource.SdpDataSourceAutoConfiguration
+com.sdp.common.id.persistence.biz.SdpIdAutoConfiguration
+com.sdp.common.crypto.SdpCryptoAutoConfiguration

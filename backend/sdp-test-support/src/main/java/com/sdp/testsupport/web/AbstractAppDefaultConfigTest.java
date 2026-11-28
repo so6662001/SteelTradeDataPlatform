@@ -2,15 +2,21 @@ package com.sdp.testsupport.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.sdp.testsupport.env.SdpIntegrationTest;
+import com.sdp.testsupport.env.SdpTestEnvInitializer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.test.context.ContextConfiguration;
 
 /**
- * 每个应用继承一次：不加任何额外配置把应用起起来，检查默认配置是安全的。
+ * 每个应用继承一次：除了数据库的地址和密码（密码没有默认值，必须给），不加任何额外配置把应用起起来，
+ * 检查默认配置是安全的。
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ContextConfiguration(initializers = SdpTestEnvInitializer.class)
+@SdpIntegrationTest
 public abstract class AbstractAppDefaultConfigTest {
 
     @Autowired

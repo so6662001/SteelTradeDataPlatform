@@ -1,7 +1,7 @@
 package com.sdp.app.upstream;
 
 import com.sdp.testsupport.arch.AbstractAppArchitectureTest;
-import com.sdp.testsupport.arch.SdpApp;
+import com.sdp.common.app.SdpApp;
 
 class UpstreamApiArchitectureTest extends AbstractAppArchitectureTest {
 
