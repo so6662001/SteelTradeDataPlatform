@@ -42,24 +42,48 @@ public final class SqlSourceScanner {
     public record SqlSource(String where, String database, String sql) {
     }
 
+    /**
+     * 一个访问数据库的 Java 源文件。
+     *
+     * @param where    文件路径（相对 backend 目录）
+     * @param database 从包名看出来的库；看不出来是 null
+     * @param source   文件内容
+     */
+    public record JavaSource(String where, String database, String source) {
+    }
+
     private static final Pattern DATABASE_IN_PATH = Pattern.compile("/(?:persistence|mapper)/(biz|audit|detail|pool|fact)/");
 
     private SqlSourceScanner() {
     }
 
+    /** backend 目录下所有模块主代码里访问数据库的 Java 源文件：persistence 包和 com.sdp.common.datasource 包。 */
+    public static List<JavaSource> persistenceJavaFiles(Path backendDir) {
+        List<JavaSource> result = new ArrayList<>();
+        try (Stream<Path> modules = Files.list(backendDir)) {
+            for (Path module : modules.filter(Files::isDirectory).sorted().toList()) {
+                for (Path file : files(module.resolve("src/main/java"), ".java")) {
+                    String path = unix(backendDir.relativize(file));
+                    if (path.contains("/persistence/") || path.contains("/common/datasource/")) {
+                        result.add(new JavaSource(path, databaseOf(path), Files.readString(file, StandardCharsets.UTF_8)));
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("扫描 " + backendDir + " 失败", e);
+        }
+        return result;
+    }
+
     /** 扫描 backend 目录下所有模块的主代码（不含测试代码）。 */
     public static List<SqlSource> scanBackend(Path backendDir) {
         List<SqlSource> sources = new ArrayList<>();
+        for (JavaSource file : persistenceJavaFiles(backendDir)) {
+            sources.addAll(scanJava(file.where(), file.database(), file.source()));
+        }
         try (Stream<Path> modules = Files.list(backendDir)) {
             for (Path module : modules.filter(Files::isDirectory).sorted().toList()) {
-                Path java = module.resolve("src/main/java");
                 Path resources = module.resolve("src/main/resources");
-                for (Path file : files(java, ".java")) {
-                    String path = unix(backendDir.relativize(file));
-                    if (path.contains("/persistence/") || path.contains("/common/datasource/")) {
-                        sources.addAll(scanJava(path, databaseOf(path), Files.readString(file, StandardCharsets.UTF_8)));
-                    }
-                }
                 for (Path file : files(resources, ".xml")) {
                     String path = unix(backendDir.relativize(file));
                     if (path.contains("/mapper/")) {

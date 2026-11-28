@@ -180,6 +180,7 @@ sdp:
 
 - 一个事务只管一个库，没有跨库事务。`@Transactional` 必须写明用哪个库的事务管理器。
 - Mapper 接口放在 `com.sdp.模块.….persistence.库名` 包里，加 `@Mapper` 注解，就会绑到这个库上；XML 放在 `src/main/resources/mapper/库名/` 下。
+- MyBatis-Plus 的 `BaseMapper` 只用于业务库的小表（见下面“守卫测试”）。
 - 主键由应用生成（雪花标识），不用数据库自增。
 - 一个事务不超过 1000 行写入。
 
@@ -311,6 +312,7 @@ guard.analyze(sql, enterpriseId, from, to).assertOk(2_000);   // 没有全表扫
 
 这些是守卫测试，不许删、不许跳过、不许放宽。几点要知道的：
 
+- 明细库、审计库、数据池结果库的 Mapper 不继承 `BaseMapper`（也不用 `IService`、`ServiceImpl`）：通用方法生成的 SQL 不带企业标识，而且是运行时生成的，文本检查看不到。这三个库的 SQL 一律明确写出来（XML、注解或 JdbcTemplate）。业务库的 Mapper 可以继承 `BaseMapper`，但业务库里的大表（企业物料映射、名额日台账、报送行为记录）同样不要用通用方法和条件构造器去查。
 - 文本检查是保守的近似，只认直接写出来的条件。表名要直接写在 SQL 里；为了测试要换成临时表而把表名做成字段 `table` 的，在同一个类里放一个 `DEFAULT_TABLE` 常量。
 - 批量写入的行数、事务的行数靠 `BatchWriter` 保证，不靠扫描。
 - 分析库的 SQL 这里只查 `SELECT *`；日期范围、数据池成员条件、扫描预算由查询执行器自己保证（architecture.md 第 7 节）。

@@ -38,6 +38,7 @@ public enum GuardRule {
     SQL_DYNAMIC_TABLE("查询、更新、删除的表名直接写在 SQL 里，不在运行时拼"),
     SQL_ENCRYPTED_COMPUTE("加密列不参与 SQL 计算、比较、排序"),
     SQL_AUDIT_APPEND_ONLY("审计库只追加，不更新、不删除"),
+    SQL_GENERIC_MAPPER("明细库、审计库、数据池结果库的 Mapper 不继承 BaseMapper：通用方法生成的 SQL 不带企业标识，守卫检查也看不到"),
 
     // 执行计划
     PLAN_FULL_SCAN("执行计划不出现全表扫描、全索引扫描"),

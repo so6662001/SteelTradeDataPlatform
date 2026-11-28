@@ -317,6 +317,33 @@ class GuardRuleExamplesTest {
         good(GuardRule.SQL_AUDIT_APPEND_ONLY, "追加", sql("audit", "INSERT INTO audit_log (enterprise_id, log_id, action) VALUES (?, ?, ?)"));
         good(GuardRule.SQL_AUDIT_APPEND_ONLY, "查询", sql("audit", "SELECT log_id, action FROM audit_log WHERE enterprise_id = ? AND log_id = ?"));
         good(GuardRule.SQL_AUDIT_APPEND_ONLY, "别的库可以更新", sql("detail", "UPDATE import_batch SET status = ? WHERE enterprise_id = ? AND batch_id = ?"));
+
+        bad(GuardRule.SQL_GENERIC_MAPPER, "明细库的 Mapper 继承 BaseMapper", mapper("detail",
+                "@Mapper public interface SalesLineMapper extends BaseMapper<SalesLineRow> { }"));
+        bad(GuardRule.SQL_GENERIC_MAPPER, "审计库的 Mapper 继承 BaseMapper", mapper("audit",
+                "@Mapper\npublic interface AuditLogMapper\n        extends BaseMapper<AuditLogRow> {\n}"));
+        bad(GuardRule.SQL_GENERIC_MAPPER, "数据池结果库用通用的服务基类", mapper("pool",
+                "class BoardResultStore extends ServiceImpl<BoardResultMapper, BoardResultRow> { }"));
+        good(GuardRule.SQL_GENERIC_MAPPER, "明细库的 Mapper 只写明确的 SQL", mapper("detail", """
+                @Mapper
+                public interface ImportBatchMapper {
+                    // 不继承 BaseMapper<ImportBatchRow>
+                    @Select("SELECT status FROM import_batch WHERE enterprise_id = #{enterpriseId} AND batch_id = #{batchId}")
+                    String status(long enterpriseId, long batchId);
+                }
+                """));
+        good(GuardRule.SQL_GENERIC_MAPPER, "业务库的 Mapper 可以继承 BaseMapper", mapper("biz",
+                "@Mapper public interface EnterpriseMapper extends BaseMapper<EnterpriseRow> { }"));
+    }
+
+    private static Supplier<List<Violation>> mapper(String database, String source) {
+        return () -> {
+            List<SqlSourceScanner.JavaSource> files = List.of(new SqlSourceScanner.JavaSource(
+                    "x/persistence/" + database + "/XMapper.java", database, source));
+            List<Violation> violations = new ArrayList<>(SQL.checkMapperTypes(files));
+            violations.addAll(SQL.checkAll(SqlSourceScanner.scanJava(files.get(0).where(), database, source)));
+            return violations;
+        };
     }
 
     @TestFactory

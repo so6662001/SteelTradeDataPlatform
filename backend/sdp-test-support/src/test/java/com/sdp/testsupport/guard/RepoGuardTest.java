@@ -39,6 +39,15 @@ class RepoGuardTest {
     }
 
     @Test
+    void 大表所在的库的Mapper不用通用方法() {
+        List<SqlSourceScanner.JavaSource> files = SqlSourceScanner.persistenceJavaFiles(REPO.resolve("backend"));
+        assertThat(files).as("扫描到了已有的持久化类").anyMatch(f -> f.where().endsWith("JdbcEnterpriseDataKeyStore.java")
+                && "detail".equals(f.database()));
+
+        Violation.assertNone(new SqlGuard(CATALOG).checkMapperTypes(files));
+    }
+
+    @Test
     void 已有的表哪些算大表() {
         // 企业数据密钥在明细库，按大表管：查它必须带企业标识。机器号租约最多 1024 行，是小表。
         assertThat(CATALOG.table("detail", "enterprise_data_key").orElseThrow().big()).isTrue();

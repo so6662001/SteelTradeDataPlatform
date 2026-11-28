@@ -88,6 +88,27 @@ public final class SqlGuard {
         return violations;
     }
 
+    private static final Pattern GENERIC_MAPPER = Pattern.compile(
+            "\\b(extends|implements)\\s+[^{;]*\\b(BaseMapper|IService|ServiceImpl)\\s*<");
+
+    /**
+     * 明细库、审计库、数据池结果库里的表都是大表。它们的 Mapper 如果继承 MyBatis-Plus 的 BaseMapper，
+     * selectById、selectList、deleteById 这些通用方法生成的 SQL 不带企业标识，而且是运行时生成的，文本检查看不到。
+     * 所以这三个库的 Mapper 只写明确的 SQL。
+     */
+    public List<Violation> checkMapperTypes(List<SqlSourceScanner.JavaSource> files) {
+        List<Violation> violations = new ArrayList<>();
+        for (SqlSourceScanner.JavaSource file : files) {
+            String database = file.database();
+            boolean bigOnly = "detail".equals(database) || "audit".equals(database) || "pool".equals(database);
+            if (bigOnly && GENERIC_MAPPER.matcher(file.source()).find()) {
+                violations.add(new Violation(GuardRule.SQL_GENERIC_MAPPER, file.where(),
+                        "继承了 BaseMapper（或 IService、ServiceImpl）。这个库的表都是大表，SQL 要明确写出来：XML、注解或 JdbcTemplate"));
+            }
+        }
+        return violations;
+    }
+
     private record TableUse(TableDef table, String alias, int position, boolean insertTarget) {
     }
 
