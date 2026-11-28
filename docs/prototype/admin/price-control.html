@@ -102,7 +102,7 @@
           <el-form label-width="96px" size="default">
             <el-form-item label="书面意见" required>
               <span v-if="flow.doc" class="file-chip"><el-icon><Document /></el-icon>{{ flow.doc }}<span class="muted small">2.4 MB</span><el-icon style="cursor:pointer" @click="flow.doc=''"><Close /></el-icon></span>
-              <el-button v-else @click="flow.doc='关于开放上游价格聚合指标的法律意见书.pdf'; $demo('原型演示：已模拟上传文件')"><el-icon><Upload /></el-icon>选择文件（PDF，须有签章）</el-button>
+              <el-button v-else @click="flow.doc='关于开放上游价格聚合指标的法律意见书.pdf'; $file('选择文件', '从本机选择带签章的 PDF 上传；原型里已经放了一份示例文件名，可以直接往下走')"><el-icon><Upload /></el-icon>选择文件（PDF，须有签章）</el-button>
             </el-form-item>
             <el-form-item label="意见文号" required><el-input v-model="flow.docNo" style="width:260px" /></el-form-item>
             <el-form-item label="出具人 / 日期">
@@ -202,7 +202,11 @@
         <dt>上次复核</dt><dd><span class="num">{{ review.last }}</span>　{{ review.concl }}</dd>
         <dt>下次复核</dt><dd><b class="num">{{ review.next }}</b></dd>
       </dl>
-      <div class="row mt12"><el-button size="small" @click="reviewDlg=true">登记复核结果</el-button><el-button size="small" @click="$demo('已向法务（唐蕾）发送复核提醒')">提醒法务</el-button></div>
+      <div class="row mt12"><el-button size="small" @click="reviewDlg=true">登记复核结果</el-button><el-button size="small" @click="remind">提醒法务</el-button></div>
+      <div v-if="reminds.length" class="mt8">
+        <div class="small muted mb8">已发出的提醒</div>
+        <div v-for="r in reminds" :key="r.at" class="small" style="line-height:1.8"><span class="num">{{ r.at }}</span>　{{ r.by }} → 唐蕾　{{ r.via }}　希望 <span class="num">{{ r.due }}</span> 前完成<span v-if="r.note" class="muted">　{{ r.note }}</span>　<el-tag size="small" type="info" effect="plain">未读</el-tag></div>
+      </div>
     </div>
   </div>
 
@@ -211,7 +215,7 @@
     <div class="card-title"><span>价格上传企业数与覆盖率监控<small>只统计企业数与平台、大类级的覆盖比例，不含任何企业的价格与销量数值</small></span></div>
     <div class="grid c-3-2" style="margin-bottom:0">
       <div>
-        <div class="sec-title"><i></i>按大类：有价企业数与平台级价格覆盖率<small>按企业主营大类统计</small></div>
+        <div class="sec-title"><i></i>按大类：有价企业数与平台级价格覆盖率<small>企业可以申报多个经营大类，这里按其中的主营大类归类，一家只算一次；非钢材不采集价格，不在此列</small></div>
         <ve-chart :option="catOption" height="280px"></ve-chart>
       </div>
       <div>
@@ -407,7 +411,7 @@
           { t: '导出', off: '导出文件不含任何价格列', on: '导出文件含价格列，与页面完全一致' },
           { t: '定时发送', off: '定时邮件不含价格内容', on: '定时邮件含价格内容，与页面完全一致' },
           { t: '数据拉取接口', off: '接口不返回任何价格字段', on: '接口返回价格字段，同样经聚合引擎判定' }],
-        review: { last: '2026-11-10', concl: '维持现状', next: '2027-02-10', left: 78 }, reviewDlg: false, reviewForm: { concl: '维持现状', note: '' },
+        review: { last: '2026-11-10', concl: '维持现状', next: '2027-02-10', left: 78 }, reviewDlg: false, reviewForm: { concl: '维持现状', note: '' }, reminds: [],
         reasons: REASONS, qStatus: Q_ST, qf: { reason: '', st: '' },
         quarantine: QDEF.map((a) => Object.assign({ ent: ents[a[0]].name, city: ents[a[0]].prov + ents[a[0]].city, src: ents[a[0]].grain + '上传', prod: a[1], reason: REASONS[a[2]], lv: a[2] === 1 ? 'err' : 'warn', date: a[3], n: a[4], st: Q_ST[a[5]], wo: '' }, a[6] || {})),
         disp: { show: false, row: null, act: '通知企业确认', note: '' }, wo: { show: false, row: null, why: '', hours: 4 },
@@ -450,6 +454,21 @@
       },
     },
     methods: {
+      /* 提醒法务做定期复核：选方式和希望完成的日期，记在“已发出的提醒”里 */
+      remind() {
+        if (this.reminds.length >= 2) { this.$info('今天已经提醒过 2 次，不再重复发送'); return; }
+        this.$op({
+          title: '提醒法务做定期复核', okText: '发送提醒',
+          info: [['复核人', '法务（唐蕾）'], ['下次复核', this.review.next + '（还有 ' + this.review.left + ' 天）']],
+          fields: [
+            { k: 'via', label: '提醒方式', type: 'checks', options: ['站内信', '邮件', '短信'], value: ['站内信', '邮件'], required: true },
+            { k: 'due', label: '希望完成日期', type: 'date', value: this.review.next, required: true },
+            { k: 'note', label: '附言', type: 'textarea', rows: 2, placeholder: '例如：本季度上游价格视图访问量上升，请一并看异常查询告警' },
+          ],
+          tip: '提醒里附本季度的闸口状态、价格披露参数和上游使用情况汇总，不含任何企业的价格数据。',
+          onOk: (f) => { this.reminds.unshift({ at: '2026-11-24 14:' + (36 + this.reminds.length * 7), by: this.me, via: f.via.join('、'), due: f.due, note: f.note.trim() }); this.$demo('已向法务（唐蕾）发送复核提醒'); },
+        });
+      },
       roleOf(n) { const s = STAFF.find((x) => x.n === n); return s ? s.r : ''; },
       log(act, type) { this.logs.unshift({ t: nowStr(), who: this.me, role: this.roleOf(this.me), act, type }); },
       stepDoc() { this.flow.step = 1; this.log('上传法务书面意见：' + this.flow.docNo + '（' + this.flow.docBy + '出具，结论：' + this.flow.concl + '）。', 'primary'); },

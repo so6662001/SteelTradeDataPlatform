@@ -34,11 +34,14 @@
 .cart-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .cart-chips .c { font-size: 12px; padding: 0 6px; line-height: 20px; background: #f4f6f9; border: 1px solid #e6e9ef; border-radius: 3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cart-chips .c i { font-style: normal; cursor: pointer; color: #a0a9b6; margin-left: 4px; }
-.avail-row { display: grid; grid-template-columns: 72px 1fr 64px; align-items: center; gap: 6px; font-size: 12px; margin-bottom: 5px; }
+.avail-row { display: grid; grid-template-columns: 64px 1fr 54px 92px; align-items: center; gap: 6px; font-size: 12px; margin-bottom: 5px; }
+.avail-row .dc { text-align: right; color: #8a94a3; white-space: nowrap; }
+.avail-row.q > span:first-child { font-weight: 600; }
 .avail-row .v { text-align: right; }
 .avail-row .v b { color: #18a058; }
 .hint-li { display: flex; gap: 6px; font-size: 12px; line-height: 1.6; margin-bottom: 4px; color: #4a5568; }
 .hint-li .el-icon { margin-top: 3px; flex-shrink: 0; }
+.main-tag { display: inline-block; margin-left: 3px; padding: 0 3px; border-radius: 2px; font-size: 10.5px; line-height: 14px; background: #eef4fb; color: #2b5d9b; vertical-align: 1px; }
 .formula { font-size: 11.5px; color: var(--stp-sub); line-height: 1.6; margin-top: 4px; }
 .el-descriptions__label { white-space: nowrap; }
 .ex-tag { display: inline-block; padding: 0 6px; border-radius: 3px; font-size: 11px; line-height: 18px; background: #fff8eb; color: #9a6400; border: 1px solid #f3dfb8; }
@@ -56,8 +59,14 @@
   </template>
 
   <el-alert type="info" show-icon :closable="false">
-    <template #title>名录画像（主营大类、代理品牌、规模档、覆盖声明等）均为企业自主申报并确认的信息，不展示任何由上传数据计算的企业级数值。活跃度只给月度等级（活跃 / 一般 / 停更），不给日级状态。</template>
+    <template #title>名录画像（经营大类、代理品牌、规模档、覆盖声明等）均为企业自主申报并确认的信息，不展示任何由上传数据计算的企业级数值。活跃度只给月度等级（活跃 / 一般 / 停更），不给日级状态。</template>
   </el-alert>
+  <div class="scope-note card">
+    <span class="sn-h"><el-icon><View /></el-icon>名录范围</span>
+    <span class="sn-cats"><span v-for="c in $scope.eff" :key="c.name" class="unit-pill" :class="{ns: c.ns}">{{ c.name }}</span></span>
+    <span class="sn-t">名录只列在画像里申报经营贵厂资格大类的已上架企业，共 <b>{{ list.length }}</b> 家；“经营大类”一列只显示与贵厂资格大类重合的部分，企业经营的其他大类不显示。<b>只有名录范围内的企业可以选入数据池、分配名额。</b>是否申报由企业自主决定，不代表企业一定上传了该大类的数据。</span>
+    <a class="sn-a" href="qualification.html">申请增加资格品类 ›</a>
+  </div>
 
   <div class="dir-wrap">
     <div>
@@ -65,9 +74,9 @@
       <div class="card tight">
         <div class="dir-filter">
           <div><label>地区（大区 / 省 / 市）</label><el-cascader v-model="f.region" :options="regionOpts" :props="{checkStrictly: true}" clearable placeholder="全国" /></div>
-          <div><label>主营大类</label><el-select v-model="f.cats" multiple collapse-tags clearable placeholder="全部"><el-option v-for="c in catOpts" :key="c" :label="c" :value="c" /></el-select></div>
+          <div><label>经营大类<el-tooltip placement="top" content="只有贵厂的资格大类可选。选中后列出申报经营其中任一大类的企业；不选时是名录范围内的全部企业。经营大类由企业自主申报，可以多个。"><el-icon style="color:#a0a9b6;margin-left:3px;vertical-align:-2px"><QuestionFilled /></el-icon></el-tooltip></label><el-select v-model="f.cats" multiple collapse-tags clearable placeholder="全部"><el-option v-for="c in catOpts" :key="c" :label="c === NS_CAT ? c + '（非钢材）' : c" :value="c" /></el-select></div>
           <div><label>代理品牌（企业自主申报）</label><el-select v-model="f.brand" clearable placeholder="全部"><el-option v-for="b in brandOpts" :key="b" :label="b === '东岳钢铁' ? '东岳钢铁（本厂）' : b" :value="b" /></el-select></div>
-          <div><label>规模档（企业自主申报）</label><el-select v-model="f.scale" clearable placeholder="全部"><el-option v-for="s in scaleOpts" :key="s" :label="s" :value="s" /></el-select></div>
+          <div><label>规模档（钢材 / 非钢材）</label><el-select v-model="f.scale" clearable placeholder="全部"><el-option-group v-for="g in scaleGroups" :key="g.t" :label="g.t"><el-option v-for="s in g.opts" :key="s.v" :label="s.t" :value="s.v" /></el-option-group></el-select></div>
           <div><label>质量评级</label><el-select v-model="f.quality" clearable placeholder="全部"><el-option label="A" value="A" /><el-option label="B 及以上" value="B" /><el-option label="C 及以上" value="C" /></el-select></div>
           <div><label>接入时长</label><el-select v-model="f.months" clearable placeholder="不限"><el-option label="3 个月以上" :value="3" /><el-option label="6 个月以上" :value="6" /><el-option label="12 个月以上" :value="12" /></el-select></div>
           <div v-if="$state.gate === 'open'"><label>是否提供价格数据</label><el-select v-model="f.price" clearable placeholder="不限"><el-option label="是" value="y" /><el-option label="否" value="n" /></el-select></div>
@@ -78,13 +87,13 @@
       </div>
 
       <!-- 预置组合包 -->
-      <div class="card tight">
-        <div class="card-title" style="margin-bottom:8px"><span>平台预置组合包<small>由平台运营按区域、品类编排，点一下即按条件圈选</small></span></div>
+      <div v-if="packs.length" class="card tight">
+        <div class="card-title" style="margin-bottom:8px"><span>平台预置组合包<small>由平台运营按区域、品类编排，只含贵厂资格大类范围内的组合包，点一下即圈选</small></span></div>
         <div class="grid c3" style="margin-bottom:0;gap:10px">
           <div class="pack-card" v-for="p in packs" :key="p.k" :class="{on: f.pack === p.k}" @click="pickPack(p)">
             <h4><span>{{ p.name }}</span><span><b class="num">{{ p.n }}</b> 家</span></h4>
             <p>{{ p.desc }}</p>
-            <p>其中 {{ p.inPool }} 家已在池，圈选其余 <b style="color:#1f2d3d">{{ p.n - p.inPool }}</b> 家</p>
+            <p>其中 {{ p.inPool }} 家已在池，其余 <b style="color:#1f2d3d">{{ p.n - p.inPool }}</b> 家（含已待生效的）</p>
           </div>
         </div>
       </div>
@@ -116,13 +125,14 @@
             <template #default="{row}">
               <el-tooltip v-if="row.mode === '匿名'" placement="top" content="该企业选择匿名上架，购买前后均只展示匿名编号"><span class="anon-name">{{ row.anon }}</span></el-tooltip>
               <span v-else>{{ row.name }}</span>
-              <el-tooltip v-if="row.related" placement="top" content="钢厂关联的贸易公司，关联关系来自企业认证信息"><span class="rel-tag">关联企业</span></el-tooltip>
+              <el-tooltip v-if="row.related" placement="top" content="厂家关联的贸易公司，关联关系来自企业认证信息"><span class="rel-tag">关联企业</span></el-tooltip>
             </template>
           </el-table-column>
           <el-table-column label="所在省市" width="60"><template #default="{row}"><div class="two">{{ row.prov }}<span>{{ row.city }}</span></div></template></el-table-column>
-          <el-table-column label="主营大类" width="74" prop="cat" />
+          <el-table-column width="86"><template #header><el-tooltip placement="top" content="企业在画像里申报的经营大类中，与贵厂资格大类重合的部分；标“主营”的是企业申报的主营大类。企业经营的其他大类不显示。"><span>经营大类<div style="font-weight:400;color:#8a94a3;font-size:11px;line-height:14px">与本厂重合</div></span></el-tooltip></template>
+            <template #default="{row}"><div v-for="c in row.own" :key="c" :style="c === NS_CAT ? 'color:#7044c4' : ''">{{ c }}<span v-if="c === row.main" class="main-tag">主营</span></div></template></el-table-column>
           <el-table-column label="代理品牌" width="64"><template #default="{row}"><div v-for="b in row.brands" :key="b">{{ b }}</div></template></el-table-column>
-          <el-table-column label="规模档" width="80" prop="scale" />
+          <el-table-column label="规模档" width="84"><template #default="{row}"><div v-if="hasSteelQ">{{ row.scale }}</div><div v-if="hasNsQ && row.scaleNs" style="color:#7044c4">{{ row.scaleNs }}</div></template></el-table-column>
           <el-table-column label="覆盖声明" width="82">
             <template #default="{row}"><span v-if="row.cover === '全量上传'">全量上传</span><div v-else class="two">部分上传<span>{{ row.cover.split('：')[1] }}</span></div></template>
           </el-table-column>
@@ -136,7 +146,7 @@
           <template #empty><el-empty description="没有符合条件的企业，可调整筛选条件，或提交希望接入的企业线索" :image-size="80"><el-button @click="leadDlg = true">提交企业线索</el-button></el-empty></template>
         </el-table>
         <div class="tbl-foot">
-          <span>规模档、覆盖声明、代理品牌为企业自主申报；质量评级由平台按上传及时性与完整性评定</span>
+          <span>规模档分两项申报：钢材按年销量的吨位区间，非钢材按年销售额区间<template v-if="hasNsQ">（紫色）</template>；规模档、覆盖声明、代理品牌为企业自主申报；质量评级由平台按上传及时性与完整性评定</span>
           <el-pagination background layout="prev, pager, next" :pager-count="5" :page-size="pageSize" v-model:current-page="page" :total="filtered.length" />
         </div>
       </div>
@@ -201,24 +211,33 @@
           <div class="cart-sec"><span>池可用性预估</span>
             <el-tooltip placement="left" content="按“已选企业 + 现有数据池”预估：标准维度组合（省 × 大类 × 日）下可披露单元格的比例。只是比例预估，不展示任何实际数值"><el-icon style="color:#a0a9b6"><QuestionFilled /></el-icon></el-tooltip>
           </div>
+          <div class="small muted" style="margin-bottom:4px">只针对贵厂的资格大类：{{ $mfr.quals.join('、') }}</div>
           <div class="row between" style="align-items:baseline;margin-bottom:8px">
-            <span><b class="num" style="font-size:22px">{{ avail.total }}%</b><span class="muted small" style="margin-left:6px">可披露单元格比例</span></span>
-            <span v-if="avail.total > 71" class="small" style="color:#18a058">较当前 71% 提高 {{ avail.total - 71 }} 点</span>
+            <span><b class="num" style="font-size:22px">{{ avail.qual }}%</b><span class="muted small" style="margin-left:6px">{{ avail.label }}</span></span>
+            <span v-if="avail.qual > avail.qualBase" class="small" style="color:#18a058">提高 {{ avail.qual - avail.qualBase }} 点</span>
             <span v-else class="small muted">当前数据池</span>
           </div>
-          <div class="avail-row" v-for="c in avail.cats" :key="c.name">
-            <span>{{ c.name }}</span>
-            <el-progress :percentage="c.now" :show-text="false" :stroke-width="6" :color="c.now >= 70 ? '#18a058' : c.now >= 50 ? '#409eff' : '#f0a020'" />
-            <span class="v num">{{ c.now }}%<b v-if="c.now > c.base"> +{{ c.now - c.base }}</b></span>
+          <div class="avail-row" style="color:#8a94a3;margin-bottom:2px"><span>资格大类</span><span></span><span class="v">可披露</span><span class="dc">品类有效池</span></div>
+          <div class="avail-row q" v-for="c in avail.cats" :key="c.name">
+            <span :style="c.ns ? 'color:#7044c4' : ''">{{ c.name }}</span>
+            <el-progress :percentage="c.short ? 0 : c.now" :show-text="false" :stroke-width="6" :color="c.now >= 70 ? '#18a058' : c.now >= 50 ? '#409eff' : '#f0a020'" />
+            <span class="v num"><template v-if="c.short">暂无</template><template v-else>{{ c.now }}%<b v-if="c.now > c.base"> +{{ c.now - c.base }}</b></template></span>
+            <span class="dc num" :style="c.short ? 'color:#d46b08' : ''">{{ c.decl }} 家<template v-if="c.short"> · 差 {{ c.short }}</template></span>
           </div>
+          <div class="formula" style="margin-top:0">“品类有效池”是数据池（含待生效、待核销和已选的企业，不含冻结）里在画像中申报经营该大类的企业数，来自企业自主申报，不来自上传数据；少于 {{ $PV.nMin }} 家的资格大类暂不提供数据。范围之外的大类不预估，也不提供占全部品类的比例。<template v-if="hasSteelQ && hasNsQ">钢材与非钢材分开预估，不合并。</template></div>
           <div class="mt8">
-            <div class="hint-li" v-for="h in hints" :key="h.prov + h.cat">
+            <div class="hint-li" v-for="c in avail.cats.filter(x => x.wasShort)" :key="'s' + c.name">
+            <el-icon v-if="!c.short" style="color:#18a058"><CircleCheckFilled /></el-icon><el-icon v-else style="color:#f0a020"><InfoFilled /></el-icon>
+            <span v-if="c.short">再选入 <b>{{ c.short }}</b> 家申报经营{{ c.name }}的企业，“{{ c.name }}”的品类有效池即达到最小规模 {{ $PV.nMin }} 家，开始提供数据。<a href="javascript:;" @click="applyCat(c.name)">筛选</a></span>
+            <span v-else>已选企业可使“{{ c.name }}”的品类有效池达到 {{ c.decl }} 家，生效后开始提供这个大类的数据。</span>
+          </div>
+          <div class="hint-li" v-for="h in hints" :key="h.prov + h.cat">
               <el-icon v-if="h.left <= 0" style="color:#18a058"><CircleCheckFilled /></el-icon><el-icon v-else style="color:#f0a020"><InfoFilled /></el-icon>
               <span v-if="h.left > 0">再增加 <b>{{ h.left }}</b> 家{{ h.prov }}{{ h.abbr }}企业，可使{{ h.prov }} · {{ h.cat }}可披露。<a href="javascript:;" @click="applyHint(h)">筛选</a></span>
               <span v-else>已选企业可使{{ h.prov }} · {{ h.cat }}达到可披露条件。</span>
             </div>
           </div>
-          <div class="formula">优特钢、不锈钢等品类样本较稀疏，屏蔽比例会高于建筑钢材。预估不展示任何实际数值。</div>
+          <div class="formula">预估只针对贵厂的资格大类，不展示任何实际数值。样本较少的大类屏蔽比例会高一些。</div>
 
           <div class="cart-sec"><span>生效说明</span></div>
           <div class="small" style="line-height:1.7;color:#4a5568">新增企业 <b>2026-12-01</b> 起生效（数据池按周期统一生效）；生效日之前的数据仍按原成员集合展示，历史不重算。生效前在数据池页面列为“待生效”。</div>
@@ -242,7 +261,7 @@
       </tbody>
     </table>
     <el-descriptions :column="1" border size="small" class="mt12">
-      <el-descriptions-item label="购买主体">东岳钢铁集团有限公司</el-descriptions-item>
+      <el-descriptions-item label="购买主体">{{ $mfr.org }}</el-descriptions-item>
       <el-descriptions-item label="选购企业">共 {{ selCount }} 家（实名 {{ selReal }} 家、匿名 {{ selCount - selReal }} 家），2026-12-01 起生效</el-descriptions-item>
       <template v-if="calc.buy">
         <el-descriptions-item label="计划生效日"><b class="num">2026-12-01</b><span class="muted small">（新增企业生效日，即计费起始日）</span></el-descriptions-item>
@@ -260,7 +279,7 @@
       </el-descriptions-item>
       <el-descriptions-item label="电子合同">
         《钢贸数据服务订单合同》<span class="muted small">（提交后生成，双方电子签章，可在订单详情下载）</span>
-        <el-button link type="primary" @click="$info('原型演示：合同预览复用货袋子电子合同能力')">预览</el-button>
+        <el-button link type="primary" @click="$file('预览合同', '打开电子合同的预览，复用货袋子现有的电子合同功能')">预览</el-button>
       </el-descriptions-item>
     </el-descriptions>
     <div class="tip-box orange small mt12">
@@ -289,7 +308,7 @@
         <el-form-item label="企业联系人"><div class="row" style="width:100%;flex-wrap:nowrap"><el-input v-model="lead.contact" placeholder="姓名（选填）" /><el-input v-model="lead.phone" placeholder="联系电话（选填）" /></div></el-form-item>
       </template>
       <el-form-item v-else label="企业名单">
-        <el-upload action="#" :auto-upload="false" :limit="1" accept=".xlsx,.csv"><el-button><el-icon><Upload /></el-icon>选择文件</el-button><template #tip><div class="muted small">支持 Excel、CSV，单次不超过 500 家。<a href="javascript:;" @click="$info('原型演示：下载名单模板')">下载模板</a></div></template></el-upload>
+        <el-upload action="#" :auto-upload="false" :limit="1" accept=".xlsx,.csv"><el-button><el-icon><Upload /></el-icon>选择文件</el-button><template #tip><div class="muted small">支持 Excel、CSV，单次不超过 500 家。<a href="javascript:;" @click="$file('下载名单模板', '下载一个 Excel 模板')">下载模板</a></div></template></el-upload>
       </el-form-item>
       <el-form-item label="备注"><el-input v-model="lead.note" type="textarea" :rows="2" placeholder="例如：希望优先邀请湖南地区的建材经销商" /></el-form-item>
     </el-form>
@@ -318,13 +337,18 @@
     { name: '建筑钢材', base: 88, w: 24, tau: 30 }, { name: '热轧板卷', base: 81, w: 16, tau: 22 }, { name: '中厚板', base: 72, w: 10, tau: 14 }, { name: '冷轧及涂镀', base: 67, w: 12, tau: 14 },
     { name: '管材', base: 62, w: 12, tau: 14 }, { name: '型钢', base: 64, w: 10, tau: 12 }, { name: '优特钢', base: 54, w: 8, tau: 14 }, { name: '不锈钢', base: 44, w: 8, tau: 12 },
   ];
+  /* 非钢材大类的预估单列，不计入钢材的加权比例（示例） */
+  const AVAIL_NS = { name: STP.NS_CAT, ns: true, base: 34, w: 6, tau: 9 };
   /* 东岳名额包 200 个 = 在池 186 + 待生效 14 + 未分配 0：未分配名额已在 2026-11-20 的选购中用完 */
   const FREE_QUOTA = 0;
-  const emptyFilter = () => ({ region: [], cats: [], brand: '', scale: '', quality: '', months: '', price: '', inPool: '', mode: '', pack: '' });
+  const NS_CAT = STP.NS_CAT;
+  const emptyFilter = (cats) => ({ region: [], cats: cats || [], brand: '', scale: '', quality: '', months: '', price: '', inPool: '', mode: '', pack: '' });
 
   STP.mount({
     data() {
       return {
+        NS_CAT, availAll: false,
+        /* V0.11（UP-116）：名录只列申报经营本厂资格大类的企业（UpDir 已按示例厂家收窄），经营大类筛选只有资格大类 */
         list: LIST, packs: PACKS, f: emptyFilter(), sel: {}, page: 1, pageSize: 10,
         base: P.base, yearOff: P.yearOff, tiers: P.tiers, freeQuota: FREE_QUOTA, useReward: true, rewardFree: M.REF.dy.seat.rewardFree, seat: M.REF.dy.seat,
         ck: { show: false, pay: 'transfer', agree: false, loading: false },
@@ -338,14 +362,23 @@
         return regs;
       },
       provOpts() { return M.provinces.map((p) => ({ value: p.name, label: p.name, children: p.cities.map((c) => ({ value: c[0], label: c[0] })) })); },
-      catOpts() { return M.categories.map((c) => c.name).concat(['综合']); },
+      catOpts() { return this.$mfr.quals; },
+      hasSteelQ() { return this.$mfr.quals.some((c) => c !== NS_CAT); },
+      hasNsQ() { return this.$mfr.quals.indexOf(NS_CAT) >= 0; },
+      scaleGroups() {
+        const g = [];
+        if (this.hasSteelQ) g.push({ t: '钢材（年销量，吨位区间）', opts: M.SCALE.map((s) => ({ v: 's:' + s, t: s })) });
+        if (this.hasNsQ) g.push({ t: '非钢材（年销售额区间）', opts: M.SCALE_NS.map((s) => ({ v: 'n:' + s, t: s })) });
+        return g;
+      },
       brandOpts() { return M.MILLS; },
       scaleOpts() { return M.SCALE; },
       curPack() { return this.packs.find((p) => p.k === this.f.pack); },
       filtered() {
         const f = this.f, rg = f.region || [], q = { A: ['A'], B: ['A', 'B'], C: ['A', 'B', 'C'] }[f.quality];
         return this.list.filter((e) => (!rg[0] || e.region === rg[0]) && (!rg[1] || e.prov === rg[1]) && (!rg[2] || e.city === rg[2])
-          && (!f.cats.length || f.cats.indexOf(e.cat) >= 0) && (!f.brand || e.brands.indexOf(f.brand) >= 0) && (!f.scale || e.scale === f.scale)
+          && (!f.cats.length || f.cats.some((c) => e.own.indexOf(c) >= 0)) && (!f.pack || !this.curPack || this.curPack.test(e)) && (!f.brand || e.brands.indexOf(f.brand) >= 0)
+          && (!f.scale || (f.scale.charAt(0) === 's' ? e.scale === f.scale.slice(2) : e.scaleNs === f.scale.slice(2)))
           && (!q || q.indexOf(e.quality) >= 0) && (!f.months || e.months >= f.months) && (!f.price || this.$state.gate !== 'open' || e.priceOn === (f.price === 'y'))
           && (!f.inPool || e.inPool === (f.inPool === 'y')) && (!f.mode || e.mode === f.mode));
       },
@@ -363,13 +396,18 @@
         const unit = P.base * P.yearOff * tier.off;
         return { free, rw, buy, tier, unit, day: unit * 12 / 365, amount: Math.round(buy * P.base * 12 * P.yearOff * tier.off * 121 / 365) };
       },
+      /* 池可用性预估（UP-115）：只针对本厂的资格大类，按“已选企业 + 现有数据池”预估。
+         品类有效池 = 在池（不含冻结）和已选企业里申报经营该大类的家数，来自画像（UP-03），不来自上传数据；少于最小规模的大类暂不提供数据（PV-119） */
       avail() {
-        const cnt = {}; this.selList.forEach((e) => { cnt[e.cat] = (cnt[e.cat] || 0) + 1; });
-        const cats = AVAIL.map((c) => {
-          const n = (cnt[c.name] || 0) + (cnt['综合'] || 0) * 0.25;
-          return { name: c.name, base: c.base, w: c.w, now: Math.round(c.base + (100 - c.base) * 0.9 * (1 - Math.exp(-n / c.tau))) };
+        const quals = this.$mfr.quals, sel = this.selList, base = this.list.filter((e) => (e.inPool && !e.frozen) || e.pendIn || e.pendOrder), nMin = this.$PV.nMin, byCat = STP.SCOPE_OPT.poolByCat;
+        const cats = AVAIL.concat([AVAIL_NS]).filter((c) => quals.indexOf(c.name) >= 0).map((c) => {
+          const has = (e) => e.cats.indexOf(c.name) >= 0, n = sel.filter(has).length, d0 = base.filter(has).length, decl = d0 + n;
+          return { name: c.name, ns: !!c.ns, base: c.base, w: c.w, decl, short: byCat ? Math.max(0, nMin - decl) : 0, wasShort: byCat && d0 < nMin, now: Math.round(c.base + (100 - c.base) * 0.9 * (1 - Math.exp(-n / c.tau))) };
         });
-        return { cats, total: Math.round(cats.reduce((a, c) => a + c.now * c.w, 0) / cats.reduce((a, c) => a + c.w, 0)) };
+        const wAvg = (xs, k) => Math.round(xs.reduce((a, c) => a + c[k] * c.w, 0) / xs.reduce((a, c) => a + c.w, 0));
+        const ok = cats.filter((c) => !c.short), st = ok.filter((c) => !c.ns), ns = ok.filter((c) => c.ns), xs = st.length ? st : ns;
+        /* 钢材与非钢材不合并：两类都有时这里给钢材资格大类的比例，非钢材看下面一行 */
+        return { cats, label: (st.length ? (ns.length ? '钢材资格大类' : '资格大类') : '资格大类（非钢材）') + '的可披露单元格比例', qual: xs.length ? wAvg(xs, 'now') : 0, qualBase: xs.length ? wAvg(xs, 'base') : 0 };
       },
       hints() {
         return GAPS.map((g) => Object.assign({}, g, { left: g.need - this.selList.filter((e) => e.prov === g.prov && e.cat === g.cat).length }));
@@ -390,12 +428,14 @@
       },
       clearSel() { this.sel = {}; },
       pickPack(p) {
-        this.f = Object.assign(emptyFilter(), { region: p.set.region.slice(), cats: p.set.cats.slice(), pack: p.k });
+        this.f = Object.assign(emptyFilter(), { pack: p.k });
         this.$nextTick(() => {
+          const n = this.selectable.length, rest = p.n - p.inPool - n;
           this.selectable.forEach((e) => { this.sel[e.id] = true; });
-          this.$demo('已圈选“' + p.name + '”：共 ' + p.n + ' 家，其中 ' + p.inPool + ' 家已在池，新选入 ' + (p.n - p.inPool) + ' 家');
+          this.$demo('已圈选“' + p.name + '”：共 ' + p.n + ' 家，其中 ' + p.inPool + ' 家已在池' + (rest > 0 ? '、' + rest + ' 家待生效或待核销' : '') + '，新选入 ' + n + ' 家');
         });
       },
+      applyCat(c) { this.f = Object.assign(emptyFilter(), { cats: [c], inPool: 'n' }); },
       applyHint(h) {
         const p = M.provinces.find((x) => x.name === h.prov);
         this.f = Object.assign(emptyFilter(), { region: [p.region, p.name], cats: [h.cat], inPool: 'n' });

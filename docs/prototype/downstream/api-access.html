@@ -23,6 +23,7 @@
 .doc-card { display: flex; gap: 12px; align-items: flex-start; }
 .doc-card .ic { width: 40px; height: 40px; border-radius: 8px; background: var(--el-color-primary-light-9); color: var(--el-color-primary); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
 .ip-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border: 1px solid var(--stp-border); border-radius: 4px; min-height: 40px; background: #fafbfc; }
+.ns-eg { margin: 0; padding: 12px 14px; background: #0f1b2d; color: #d7e3f4; border-radius: 6px; font-size: 12px; line-height: 1.6; max-height: 330px; overflow: auto; font-family: Menlo, Consolas, monospace; }
 </style>
 </head>
 <body>
@@ -48,6 +49,31 @@
     <div class="tip-box small mt8" :class="env==='sandbox' ? 'orange' : 'blue'">
       <template v-if="env==='sandbox'"><b>沙箱环境</b>：地址与密钥独立于正式环境，上传的数据<b>不进入正式库</b>、不参与任何聚合，可放心用任意样例数据调试。沙箱密钥不能调用正式地址。</template>
       <template v-else><b>正式环境</b>：上传的数据经规则过滤与质量校验后入库。正式环境与沙箱环境的地址、密钥相互独立；调试请切换到沙箱环境。</template>
+    </div>
+  </div>
+
+  <div v-if="ns" class="card">
+    <div class="card-title"><span>非钢材接入引导<small>只经营非钢材的企业：接口和字段与钢贸企业相同，下面是和钢材不一样的地方</small></span><span class="right"><span class="unit-pill ns">按数量计量</span></span></div>
+    <div class="grid c-3-2" style="margin-bottom:0">
+      <div>
+        <div class="small muted mb8">销售出库批量上传的一行（示例：钢筋连接套筒，单位“个”，不传重量）</div>
+        <pre class="ns-eg">{{ nsEg }}</pre>
+      </div>
+      <div>
+        <table class="plain-table">
+          <thead><tr><th style="width:150px">字段</th><th>非钢材怎么填</th></tr></thead>
+          <tbody>
+            <tr><td><span class="code">quantity</span>、<span class="code">quantityUnit</span></td><td><b>必填。</b>数量单位由品名的主数据决定（套筒是“个”、扣件是“套”、法兰是“片”），与主数据不一致的拒收</td></tr>
+            <tr><td><span class="code">weight</span></td><td>选填，不参与吨位聚合</td></tr>
+            <tr><td><span class="code">material</span></td><td>选填。缺失不拒收，也不进待映射队列</td></tr>
+            <tr><td><span class="code">millName</span></td><td>填生产厂家或品牌；没有品牌的填“无品牌”</td></tr>
+            <tr><td><span class="code">unitPrice</span>、<span class="code">amount</span></td><td>不要传。非钢材不接收价格和金额，收到即丢弃，回执返回 PRICE_DROPPED，数量照常入库</td></tr>
+            <tr><td><span class="code">productName</span></td><td>品名还不在平台品名字典里的进待映射队列，映射前不参与聚合；可在“已上传数据自查”里提交映射</td></tr>
+            <tr><td>对账</td><td>控制总数按数量单位分列：每个单位各报条数和数量合计</td></tr>
+          </tbody>
+        </table>
+        <div class="small muted mt8">行级和日汇总两种粒度都可以选。连接器的优先级按这类企业常用的进销存软件另行评估，目前先用标准接口。<a href="api-docs.html">接口文档 ›</a></div>
+      </div>
     </div>
   </div>
 
@@ -89,7 +115,7 @@
       <el-table :data="checks" border size="small">
         <el-table-column label="联调项" min-width="150"><template #default="{row}">{{ row.name }}</template></el-table-column>
         <el-table-column label="接口" min-width="210"><template #default="{row}"><span class="mono">{{ row.path }}</span></template></el-table-column>
-        <el-table-column v-for="s in ['hq','wx']" :key="s" :label="s==='hq' ? 'SRC-HQ（行级模式）' : 'SRC-WX（日汇总模式）'" min-width="186">
+        <el-table-column v-for="s in (ns ? ['hq'] : ['hq','wx'])" :key="s" :label="s==='hq' ? 'SRC-HQ（行级模式）' : 'SRC-WX（日汇总模式）'" min-width="186">
           <template #default="{row}">
             <template v-if="row[s].st==='ok'"><span class="dot ok"></span>通过 <span class="muted small num">{{ row[s].at }}</span></template>
             <template v-else-if="row[s].st==='na'"><span class="muted">不适用（{{ row[s].why }}）</span></template>
@@ -98,7 +124,7 @@
         </el-table-column>
       </el-table>
       <div class="tip-box orange small mt12" v-if="needCount > passCount">“上传设置查询”在 SRC-HQ 上尚未联调。该接口返回来源系统当前的上传粒度与价格上传开关，ERP 端据此组织报文；切换粒度或开启价格上传前建议补齐，未联调不影响按当前设置的日常上传。</div>
-      <div class="tip-box green small mt12" v-else>两个来源系统的联调项已全部通过。</div>
+      <div class="tip-box green small mt12" v-else>{{ ns ? '来源系统 SRC-HQ 的联调项已全部通过；联调用的是钢筋连接套筒的示例行。' : '两个来源系统的联调项已全部通过。' }}</div>
     </div>
     <div>
       <div class="card">
@@ -213,9 +239,9 @@
     <div class="card-title">
       <span>接口调用日志<small>{{ E.name }} · 保留近 30 天</small></span>
       <span class="right">
-        <el-select v-model="logSrc" size="small" style="width:150px"><el-option label="全部来源系统" value="all" /><el-option label="SRC-HQ" value="SRC-HQ" /><el-option label="SRC-WX" value="SRC-WX" /></el-select>
+        <el-select v-model="logSrc" size="small" style="width:150px"><el-option label="全部来源系统" value="all" /><el-option label="SRC-HQ" value="SRC-HQ" /><el-option v-if="!ns" label="SRC-WX" value="SRC-WX" /></el-select>
         <el-select v-model="logRes" size="small" style="width:120px"><el-option label="全部结果" value="all" /><el-option label="成功" value="ok" /><el-option label="失败" value="fail" /></el-select>
-        <el-button size="small" @click="$demo('日志已刷新')"><el-icon><Refresh /></el-icon>刷新</el-button>
+        <el-button size="small" @click="$file('刷新调用日志', '重新拉取最近的调用记录；原型里的日志是固定的示例')"><el-icon><Refresh /></el-icon>刷新</el-button>
       </span>
     </div>
     <el-table :data="logRows" border size="small">
@@ -423,9 +449,14 @@
     sandbox: { name: '沙箱环境', base: 'https://sandbox-openapi.huodaizi-data.example/openapi/v1', prefix: 'sk_test_' },
   };
   const J = (o) => JSON.stringify(o, null, 2);
-  const SALE_LINE = { sourceSystem: 'SRC-HQ', docNo: 'XS2611230158', lineNo: 1, opType: 'UPSERT', docType: 'SALE_OUT', bizDate: '2026-11-23', warehouseCode: 'WH01', warehouseName: '苏州望亭库', destRegionCode: '320500', deliveryMode: '自提', itemCode: 'LW-400E-20-9', categoryName: '建筑钢材', productName: '螺纹钢', material: 'HRB400E', spec: 'Φ20×9m', millName: '东岳', weight: 34.56, weightMode: '理计', customerType: '终端', updatedAt: '2026-11-23T16:42:10+08:00' };
-  const SUM_LINE = { warehouseRegionCode: '320200', categoryName: '建筑钢材', productName: '螺纹钢', material: 'HRB400E', spec: 'Φ20×9m', millName: '东岳', netWeight: 86.4, outWeight: 89.28, returnWeight: 2.88, lineCount: 7 };
-  const APIS = [
+  const NS = STP.entNow().nsOnly;
+  const NS_LINE = { sourceSystem: 'SRC-HQ', docNo: 'XS2611230158', lineNo: 1, opType: 'UPSERT', docType: 'SALE_OUT', bizDate: '2026-11-23', warehouseCode: 'WH01', warehouseName: '苏州相城库', destRegionCode: '320500', deliveryMode: '配送', itemCode: 'TT-45-25', categoryName: '配套辅材', productName: '钢筋连接套筒', spec: 'Φ25', millName: '华固', quantity: 2400, quantityUnit: '个', customerType: '终端', updatedAt: '2026-11-23T16:42:10+08:00' };
+  const NS_SUM = { warehouseRegionCode: '320500', categoryName: '配套辅材', productName: '钢筋连接套筒', spec: 'Φ25', millName: '华固', netQuantity: 5200, outQuantity: 5400, returnQuantity: 200, quantityUnit: '个', lineCount: 9 };
+  const SALE_LINE0 = { sourceSystem: 'SRC-HQ', docNo: 'XS2611230158', lineNo: 1, opType: 'UPSERT', docType: 'SALE_OUT', bizDate: '2026-11-23', warehouseCode: 'WH01', warehouseName: '苏州望亭库', destRegionCode: '320500', deliveryMode: '自提', itemCode: 'LW-400E-20-9', categoryName: '建筑钢材', productName: '螺纹钢', material: 'HRB400E', spec: 'Φ20×9m', millName: '东岳', weight: 34.56, weightMode: '理计', customerType: '终端', updatedAt: '2026-11-23T16:42:10+08:00' };
+  const SALE_LINE = NS ? NS_LINE : SALE_LINE0;
+  const SUM_LINE0 = { warehouseRegionCode: '320200', categoryName: '建筑钢材', productName: '螺纹钢', material: 'HRB400E', spec: 'Φ20×9m', millName: '东岳', netWeight: 86.4, outWeight: 89.28, returnWeight: 2.88, lineCount: 7 };
+  const SUM_LINE = NS ? NS_SUM : SUM_LINE0;
+  const APIS0 = [
     { k: 'ping', m: 'GET', p: '/ping', t: '连通性与鉴权检查' },
     { k: 'sales', m: 'POST', p: '/sales/batch', t: '销售出库批量上传（行级）', src: 'SRC-HQ', body: { items: [SALE_LINE, Object.assign({}, SALE_LINE, { lineNo: 2, itemCode: 'PL-400E-8', productName: '盘螺', spec: 'Φ8', weight: 12.085 })] } },
     { k: 'daily', m: 'POST', p: '/sales/daily-summary', t: '销售日汇总上传', src: 'SRC-WX', body: { sourceSystem: 'SRC-WX', bizDate: '2026-11-23', summaryBatchNo: 'SB-WX-20261123-01', seq: 1, isLast: true, items: [SUM_LINE, Object.assign({}, SUM_LINE, { productName: '热轧卷板', categoryName: '热轧板卷', material: 'Q235B', spec: '5.75×1500×C', millName: '金江', netWeight: 61.92, outWeight: 61.92, returnWeight: 0, lineCount: 3 })] } },
@@ -436,14 +467,23 @@
     { k: 'dicts', m: 'GET', p: '/dicts/category', t: '字典同步' },
     { k: 'recon', m: 'POST', p: '/reconcile/daily', t: '每日对账申报', body: { sourceSystem: 'SRC-HQ', bizDate: '2026-11-23', dataType: 'SALES', lineCount: 300, totalWeight: 1528.34 } },
   ];
+  /* 只经营非钢材的企业：调试用的示例报文换成非钢材的行（按数量，不传重量和价格） */
+  const NS_APIS = {
+    sales: { items: [NS_LINE, Object.assign({}, NS_LINE, { lineNo: 2, itemCode: 'KJ-ZJ-48', productName: '脚手架扣件', spec: '直角扣件', millName: '苏北扣件', quantity: 800, quantityUnit: '套' }), Object.assign({}, NS_LINE, { lineNo: 3, itemCode: 'FL-DN100-16', productName: '法兰', spec: 'DN100', millName: '无品牌', quantity: 60, quantityUnit: '片' })] },
+    daily: { sourceSystem: 'SRC-HQ', bizDate: '2026-11-23', summaryBatchNo: 'SB-HQ-20261123-01', seq: 1, isLast: true, items: [NS_SUM, Object.assign({}, NS_SUM, { productName: '脚手架扣件', spec: '直角扣件', millName: '苏北扣件', netQuantity: 3100, outQuantity: 3100, returnQuantity: 0, quantityUnit: '套', lineCount: 5 })] },
+    inv: { sourceSystem: 'SRC-HQ', snapshotDate: '2026-11-23', snapshotBatchNo: 'S-HQ-20261123-01', seq: 1, isLast: true, items: [{ warehouseCode: 'WH01', warehouseName: '苏州相城库', itemCode: 'TT-45-25', categoryName: '配套辅材', productName: '钢筋连接套筒', spec: 'Φ25', millName: '华固', quantity: 126400, quantityUnit: '个', stockType: '自有现货', ageBand: '0–30' }] },
+    recon: { sourceSystem: 'SRC-HQ', bizDate: '2026-11-23', dataType: 'SALES', totals: { nonSteel: [{ quantityUnit: '个', lineCount: 96, totalQuantity: 12480 }, { quantityUnit: '套', lineCount: 64, totalQuantity: 7960 }, { quantityUnit: '片', lineCount: 26, totalQuantity: 1120 }] } },
+  };
+  const APIS = NS ? APIS0.map((a) => (NS_APIS[a.k] ? Object.assign({}, a, { body: NS_APIS[a.k], src: a.k === 'daily' ? undefined : a.src }) : a)) : APIS0;
   const ok = (at) => ({ st: 'ok', at }), na = (why) => ({ st: 'na', why }), none = () => ({ st: 'none' });
   const mkDetail = (bizDate, a, f, r, p, q, price, priceOut, src) => {
     const reasons = [], lines = [];
     const hq = src === 'SRC-HQ';
     const key = (i) => (hq ? 'XS26112' + (30100 + i * 37) + ' / ' + (1 + (i % 3)) : '320200|' + ['螺纹钢', '盘螺', '热轧卷板', '高线'][i % 4] + '|#' + (i + 3));
+    if (NS) { price = 0; priceOut = 0; }
     if (r) {
       const r1 = Math.min(r, 1), r2 = r - r1;
-      if (r1) reasons.push({ st: 'REJECTED', code: 'R2101', text: '吨位超出该品名单行上限', n: r1 });
+      if (r1) reasons.push({ st: 'REJECTED', code: 'R2101', text: NS ? '数量超出该品名配置的数量阈值' : '吨位超出该品名单行上限', n: r1 });
       if (r2) reasons.push({ st: 'REJECTED', code: 'R2203', text: '业务日期晚于当前日期', n: r2 });
       for (let i = 0; i < r; i++) lines.push({ i: 12 + i * 23, key: key(i), st: 'REJECTED', code: i < r1 ? 'R2101' : 'R2203' });
     }
@@ -477,9 +517,13 @@
     ],
   };
 
+  if (NS) {
+    ['prod', 'sandbox'].forEach((e) => { LOGS[e] = LOGS[e].filter((l) => l.src === 'SRC-HQ').map((l) => Object.assign({}, l, { time: l.time.replace('2025-', '2026-'), result: l.result.replace('规则版本 v7', '规则版本 v2') })); });
+  }
   STP.mount({
     data() {
       return {
+        ns: NS, nsEg: J(NS_LINE),
         env: 'prod', envs: ENVS, tab: 'debug',
         apps: {
           prod: [
@@ -499,7 +543,7 @@
           { k: 'inv', name: '库存快照上传', path: 'POST /inventory/snapshot', hq: ok('2025-09-24 09:48'), wx: ok('2026-09-24 11:36') },
           { k: 'batch', name: '批次结果查询', path: 'GET /batches/{batchId}', hq: ok('2025-09-24 09:52'), wx: ok('2026-09-24 11:38') },
           { k: 'rules', name: '生效规则拉取', path: 'GET /rules/effective', hq: ok('2025-09-25 10:15'), wx: ok('2026-09-24 14:02') },
-          { k: 'settings', name: '上传设置查询', path: 'GET /settings', hq: none(), wx: ok('2026-09-24 14:05') },
+          { k: 'settings', name: '上传设置查询', path: 'GET /settings', hq: NS ? ok('2026-08-10 15:02') : none(), wx: ok('2026-09-24 14:05') },
           { k: 'dicts', name: '字典同步', path: 'GET /dicts/{type}', hq: ok('2025-09-25 10:40'), wx: ok('2026-09-25 09:30') },
           { k: 'recon', name: '每日对账申报', path: 'POST /reconcile/daily', hq: ok('2026-10-14 15:20'), wx: ok('2026-09-26 16:44') },
         ],
@@ -516,13 +560,17 @@
         members: [{ id: 'u2', name: '周凯', dept: '信息部 · 已是接口对接员' }, { id: 'u3', name: '沈立新', dept: '无锡分公司 · 已是接口对接员' }, { id: 'u4', name: '刘雯', dept: '业务部 · 数据管理员（将追加接口对接员角色）' }, { id: 'u9', name: '邀请新成员', dept: '通过手机号发送邀请，加入后授予接口对接员角色' }],
       };
     },
+    created() {
+      if (NS) ['prod', 'sandbox'].forEach((e) => { this.apps[e] = this.apps[e].filter((a) => a.src === 'SRC-HQ').map((a) => Object.assign(a, { name: a.name.replace('总部 ERP', '总部进销存'), srcName: '总部进销存软件', expire: '2027-08-07' })); });
+      if (NS) this.checks.forEach((c) => { if (c.hq.at) c.hq.at = c.hq.at.replace(/^2025-09-2\d/, '2026-08-08').replace(/^2026-10-14/, '2026-08-10'); });
+    },
     computed: {
       E() { return ENVS[this.env]; },
       curApi() { return APIS.find((a) => a.k === this.dbg.api); },
       dbgApp() { return this.apps.sandbox.find((a) => a.src === this.dbg.app) || this.apps.sandbox[0]; },
       dbgBatch() { return this.dbg.api === 'daily' ? 'SB-SBX-20261124-01' : this.dbg.api === 'inv' ? 'S-SBX-20261124-01' : this.dbg.api === 'recon' ? 'RC-SBX-20261124-01' : 'B-SBX-20261124-001'; },
-      passCount() { return this.checks.reduce((n, c) => n + (c.hq.st === 'ok') + (c.wx.st === 'ok'), 0); },
-      needCount() { return this.checks.reduce((n, c) => n + (c.hq.st !== 'na') + (c.wx.st !== 'na'), 0); },
+      passCount() { return this.checks.reduce((n, c) => n + (c.hq.st === 'ok') + (!NS && c.wx.st === 'ok'), 0); },
+      needCount() { return this.checks.reduce((n, c) => n + (c.hq.st !== 'na') + (!NS && c.wx.st !== 'na'), 0); },
       logRows() { return LOGS[this.env].filter((l) => (this.logSrc === 'all' || l.src === this.logSrc) && (this.logRes === 'all' || (this.logRes === 'ok') === l.ok)); },
       signPreview() { return [this.sg.method, this.sg.path, this.sg.ts, this.sg.nonce, '<请求体的 SHA-256 摘要>'].join('\n'); },
     },

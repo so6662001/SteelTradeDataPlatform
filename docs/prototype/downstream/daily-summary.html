@@ -48,21 +48,27 @@
 <app-layout portal="downstream" active="daily-summary" title="每日上传汇总"
   desc="按业务日期核对本企业每天传了什么：批次、条数、吨位，多少被规则过滤、多少校验失败，以及与 ERP 申报总数的对账结果。以下都是本企业自己上传的数据，仅本企业可见。">
   <template #actions>
-    <el-tooltip placement="bottom" content="原型演示用：模拟本企业在“上传设置”中的价格上传开关（默认关闭）。关闭时本页不出现任何价格、金额内容。">
+    <el-tooltip v-if="!nsEnt" placement="bottom" content="原型演示用：模拟本企业在“上传设置”中的价格上传开关（默认关闭）。关闭时本页不出现任何价格、金额内容。">
       <span class="proto-switch">原型状态 · 价格上传
         <el-switch :model-value="price" size="small" @change="v => $setState('dnPrice', v ? 'on' : 'off')" />
         <b :style="{color: price ? '#18a058' : '#8a94a3'}">{{ price ? '已开启' : '未开启' }}</b>
       </span>
     </el-tooltip>
-    <el-button @click="reportDlg = true"><el-icon><Document /></el-icon>月度报告</el-button>
+    <el-button v-if="!nsEnt" @click="reportDlg = true"><el-icon><Document /></el-icon>月度报告</el-button>
     <el-button type="primary" @click="pushDlg = true"><el-icon><Bell /></el-icon>每日推送设置</el-button>
   </template>
 
   <div class="status-line">
     <b>当前上传粒度</b>
+    <template v-if="nsEnt">
+    <span><span class="code">{{ $nsEnt.src.code }}</span> {{ $nsEnt.src.name }} <el-tag size="small" effect="plain">行级模式</el-tag> <span class="muted small">自 {{ $nsEnt.src.from }} 起</span></span>
+    <span class="muted small">行级的“条数”是单据行数；非钢材按数量计量，按数量单位分列</span>
+    </template>
+    <template v-else>
     <span><span class="code">SRC-HQ</span> 总部 ERP <el-tag size="small" effect="plain">行级模式</el-tag></span>
     <span><span class="code">SRC-WX</span> 无锡分公司进销存 <el-tag size="small" type="success" effect="plain">日汇总模式</el-tag> <span class="muted small">自 2026-10-01 起</span></span>
     <span class="muted small">行级的“条数”是单据行数；日汇总的“条数”是汇总记录数，另展示所含单据行数</span>
+    </template>
     <a href="upload-settings.html" style="margin-left:auto">上传设置 ›</a>
   </div>
 
@@ -118,13 +124,72 @@
     </div>
   </div>
 
+  <template v-if="nsEnt">
+  <div class="card">
+    <div class="card-title">
+      <span>{{ dataDate }}（周一）上传摘要<el-tag type="warning" size="small" effect="light" style="margin-left:8px">部分失败</el-tag><span class="unit-pill ns" style="margin-left:8px">只经营非钢材 · 按数量计量</span></span>
+      <span class="right"><el-button size="small" @click="$go('data-check.html')">查看当日明细</el-button></span>
+    </div>
+    <div class="grid c3" style="gap:10px;margin-bottom:10px">
+      <div class="mini"><div class="k">上传批次数</div><div class="v num">4<small>个</small></div><div class="f">销售 3 个 · 库存快照 1 个</div></div>
+      <div class="mini"><div class="k">接收条数</div><div class="v num">{{ nsD.recv }}<small>行</small></div><div class="f">{{ $nsEnt.src.code }} 行级模式</div></div>
+      <div class="mini" style="background:#f7fbff;border-color:#cfe2f8"><div class="k">入库条数</div><div class="v num">{{ $nsEnt.rows }}<small>行</small></div><div class="f">数量按单位分列，见下表；不同单位之间不合计</div></div>
+      <div class="mini"><div class="k">规则过滤条数</div><div class="v num">{{ $nsEnt.filt }}<small>条</small></div><div class="f">不落盘，只记录条数　<a href="upload-rules.html">查看规则</a></div></div>
+      <div class="mini"><div class="k">校验失败条数</div><div class="v num" style="color:#e5484d">{{ $nsEnt.fail }}<small>条</small></div><div class="f">数量单位与主数据不一致 1 条 · 数量为负 1 条</div></div>
+      <div class="mini"><div class="k">待映射条数</div><div class="v num" style="color:#d48806">{{ nsD.pendRows }}<small>条</small></div><div class="f">{{ $nsEnt.pend }} 个品名还不在平台字典里，映射后自动回补</div></div>
+    </div>
+    <div class="tip-box blue eq">
+      销售数据：接收 <b>{{ nsD.recv }}</b> = 入库 <b>{{ $nsEnt.rows }}</b> + 规则过滤 <b>{{ $nsEnt.filt }}</b> + 校验失败 <b>{{ $nsEnt.fail }}</b> + 待映射 <b>{{ nsD.pendRows }}</b>。只有“入库”的数据参与聚合。非钢材不接收价格和金额：当日有 3 行带了价格字段，已丢弃（PRICE_DROPPED），数量照常入库。
+    </div>
+    <table class="plain-table mt12">
+      <thead><tr><th>数量单位</th><th>品名</th><th>品牌</th><th class="r">入库条数</th><th class="r">当日销量（数量）</th><th class="r">日末库存（数量）</th><th>价格</th></tr></thead>
+      <tbody>
+        <tr v-for="p in $nsEnt.prods" :key="p.name"><td><span class="unit-pill ns">{{ p.unit }}</span></td><td>{{ p.name }}</td><td class="muted">{{ p.brand }}</td><td class="r num">{{ p.rows }} 行</td><td class="r num">{{ $fmt(p.qty) }} {{ p.unit }}</td><td class="r num">{{ $fmt(p.stock) }} {{ p.unit }}</td><td class="muted">不接收</td></tr>
+      </tbody>
+    </table>
+    <div class="small muted mt8">每个数量单位单独一行，没有合计行：个、套、片不能相加。重量（weight）选填，传了也不参与吨位聚合。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>对账：ERP 申报的控制总数 与 平台实际受理<small>业务日期 {{ dataDate }} · 按数量单位分列申报、分别比对</small></span></div>
+    <table class="plain-table src-table">
+      <thead><tr><th>数量单位</th><th class="r">ERP 申报条数</th><th class="r">平台受理条数</th><th class="r">ERP 申报数量</th><th class="r">平台受理数量</th><th>结果</th></tr></thead>
+      <tbody>
+        <tr v-for="p in $nsEnt.prods" :key="p.name"><td><span class="unit-pill ns">{{ p.unit }}</span>　{{ p.name }}</td><td class="r num">{{ p.rows + (p.unit === '个' ? 2 : 0) }}</td><td class="r num">{{ p.rows + (p.unit === '个' ? 2 : 0) }}</td><td class="r num">{{ $fmt(p.qty + (p.unit === '个' ? 180 : 0)) }}</td><td class="r num">{{ $fmt(p.qty + (p.unit === '个' ? 180 : 0)) }}</td><td><el-tag type="success" size="small" effect="dark">一致</el-tag></td></tr>
+      </tbody>
+    </table>
+    <div class="tip-box small mt12"><b>对账口径</b>：ERP 申报的是按生效规则过滤后、应当上传的条数与数量，按数量单位分列（<span class="code">totals.nonSteel[]</span>）；平台用“受理数”（接收 − 规则过滤）比对，受理但校验失败的记录也算在受理数里（“个”这一行比入库多 2 条、180 个，就是校验失败的 2 条）。待映射的品名还没有数量单位，不在对账范围内，映射后回补。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>当日分组汇总<small>业务日期 {{ dataDate }} · 已入库数据 · 按数量</small></span>
+      <span class="right"><el-radio-group v-model="nsTab"><el-radio-button value="prod">按品名与规格</el-radio-button><el-radio-button value="wh">按仓库</el-radio-button></el-radio-group></span></div>
+    <table class="plain-table">
+      <thead><tr><th>{{ nsTab === 'prod' ? '品名' : '仓库' }}</th><th>{{ nsTab === 'prod' ? '规格' : '品名' }}</th><th>单位</th><th class="r">当日销量</th><th class="r">同单位内占比</th><th class="r">日末库存</th></tr></thead>
+      <tbody>
+        <tr v-for="g in nsGroup" :key="g.a + g.b"><td>{{ g.a }}</td><td class="muted">{{ g.b }}</td><td><span class="unit-pill ns">{{ g.unit }}</span></td><td class="r num">{{ $fmt(g.qty) }}</td><td class="r num">{{ g.pct }}%</td><td class="r num">{{ $fmt(g.stock) }}</td></tr>
+      </tbody>
+    </table>
+    <div class="small muted mt8">占比只在同一个数量单位内计算。按地区、按品牌的分组与钢贸企业相同，这里从略。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>月度报告<small>2026 年 11 月 · 截至 {{ dataDate }}</small></span></div>
+    <div class="grid c4" style="gap:10px;margin-bottom:0">
+      <div class="mini"><div class="k">本月上传天数</div><div class="v num">16<small>天</small></div><div class="f">应上传 16 天，全部按时</div></div>
+      <div class="mini" v-for="p in $nsEnt.prods" :key="p.name"><div class="k">入库销量合计 · {{ p.name }}</div><div class="v num">{{ $fmt(Math.round(p.qty * 15.4)) }}<small>{{ p.unit }}</small></div><div class="f">日均 {{ $fmt(Math.round(p.qty * 15.4 / 16)) }} {{ p.unit }}</div></div>
+    </div>
+    <div class="small muted mt8">报送达标的规则与钢贸企业相同，“实际数据”里的量指数量；达标评定不分品类。</div>
+  </div>
+  </template>
+  <template v-else>
   <div class="ds-top">
     <!-- 日历 -->
     <div class="card">
       <div class="card-title">
         <span>2026 年 11 月<small>点击日期查看当日汇总</small></span>
         <span class="right">
-          <el-button size="small" text @click="$info('原型仅提供 2026 年 11 月的示例数据')"><el-icon><ArrowLeft /></el-icon>10 月</el-button>
+          <el-button size="small" text @click="$file('查看 10 月的汇总', '可以翻看接入以来各月的每日汇总；原型只做了 2026 年 11 月的示例数据')"><el-icon><ArrowLeft /></el-icon>10 月</el-button>
           <el-button size="small" text disabled>12 月<el-icon><ArrowRight /></el-icon></el-button>
         </span>
       </div>
@@ -380,6 +445,8 @@
   </div>
 
   <!-- 差异明细 -->
+  </template>
+
   <el-dialog v-model="diffDlg" title="SRC-WX 对账差异明细" width="680px">
     <el-descriptions :column="2" border size="small">
       <el-descriptions-item label="业务日期">{{ sel }}</el-descriptions-item>
@@ -407,7 +474,7 @@
     </div>
     <template #footer>
       <el-button @click="diffDlg = false; toCheck('')">查看当日汇总记录</el-button>
-      <el-button @click="diffDlg = false; $demo('已通知接口对接员沈立新（无锡分公司）核对并重传')">通知接口对接员</el-button>
+      <el-button :disabled="diffTold" @click="diffTold = true; $demo('已通知接口对接员沈立新（无锡分公司）核对并重传')">{{ diffTold ? '已通知接口对接员 11-24 14:36' : '通知接口对接员' }}</el-button>
       <el-button type="primary" @click="diffDlg = false">知道了</el-button>
     </template>
   </el-dialog>
@@ -419,7 +486,7 @@
       <div class="mini"><div class="k">上传天数</div><div class="v num">{{ month.valid }}<small>天</small></div><div class="f">按时 {{ month.valid - month.miss }} 天 · 补传 {{ month.miss }} 天</div></div>
       <div class="mini"><div class="k">入库销量合计</div><div class="v num">{{ $fmt(month.sales) }}<small>吨</small></div><div class="f">入库 {{ $fmt(month.in) }} 条</div></div>
       <div class="mini"><div class="k">月均日末库存</div><div class="v num">{{ $fmt(month.stock) }}<small>吨</small></div><div class="f">月末 {{ $fmt(28630) }} 吨</div></div>
-      <div class="mini"><div class="k">被订阅情况</div><div class="v num">23<small>家钢厂</small></div><div class="f">较上月 +2 家，只显示家数</div></div>
+      <div class="mini"><div class="k">被订阅情况</div><div class="v num">23<small>家厂家</small></div><div class="f">较上月 +2 家，只显示家数</div></div>
     </div>
     <div class="grid c2" style="margin-bottom:0">
       <div>
@@ -449,11 +516,11 @@
             <tr><td>隔离待确认</td><td class="r num">{{ $fmt(month.quar) }}</td><td class="muted">确认前不参与聚合</td></tr>
           </tbody>
         </table>
-        <div class="tip-box green small mt12">价格为自愿上传，不计入质量评分。与你有带动关系的钢厂只看到各达标周期是达标还是未达标，看不到及时率数值和缺报原因；评定只看各业务日期是否按时有实际数据（销售或库存快照），见 <a href="mill-relations.html">带动关系与报送达标</a>。</div>
+        <div class="tip-box green small mt12">价格为自愿上传，不计入质量评分。与你有带动关系的厂家只看到各达标周期是达标还是未达标，看不到及时率数值和缺报原因；评定只看各业务日期是否按时有实际数据（销售或库存快照），见 <a href="mill-relations.html">带动关系与报送达标</a>。</div>
       </div>
     </div>
     <template #footer>
-      <el-button @click="$demo('月度报告 PDF 已生成，仅本企业成员可下载')"><el-icon><Download /></el-icon>下载 PDF</el-button>
+      <el-button @click="$file('下载月度报告 PDF', '生成本企业当月的报告文件，只有本企业成员可以下载')"><el-icon><Download /></el-icon>下载 PDF</el-button>
       <el-button type="primary" @click="reportDlg = false">关闭</el-button>
     </template>
   </el-dialog>
@@ -512,7 +579,7 @@
         </el-checkbox-group>
       </el-form-item>
     </el-form>
-    <div class="tip-box small">连续 10 天无有效上传时，订阅本企业的名额会被冻结，与你有带动关系的钢厂会看到“报送中断”<span class="demo-param" style="margin-left:6px">示例参数，待业务方确定</span>。建议保持未上传告警开启。</div>
+    <div class="tip-box small">连续 10 天无有效上传时，订阅本企业的名额会被冻结，与你有带动关系的厂家会看到“报送中断”<span class="demo-param" style="margin-left:6px">示例参数，待业务方确定</span>。建议保持未上传告警开启。</div>
     <template #footer>
       <el-button @click="pushDlg = false">取消</el-button>
       <el-button type="primary" :disabled="!pushForm.channels.length" @click="savePush">保存设置</el-button>
@@ -537,8 +604,8 @@
         <tr><td>常年不落库，当天既没有销售也没有库存</td><td><span class="dot err"></span>不算</td><td class="small muted">偶尔出现靠达标阈值容忍；常年如此的企业可申报“无库存经营”，核实生效后不参加达标评定</td></tr>
       </tbody>
     </table>
-    <div class="tip-box blue small mt12"><b>钢厂看到什么。</b>与你有带动关系的钢厂只看到每个达标周期是“达标”还是“未达标”。它看不到及时率、哪天报了、哪天没报、缺报的原因，也看不到你报的是销售还是库存，以及任何数量。库存快照也算实际数据，所以有库存的企业在没有销售的日子照样算报送，达标结果不反映你哪些天有销售。</div>
-    <div class="tip-box small mt8"><span class="demo-param" style="margin-right:6px">示例参数</span>达标周期为自然月，应报送日为{{ std.dayType }}；按时报送的天数不少于应报送天数的 {{ std.rate }}%，且最长连续缺报不超过 {{ std.gap }} 个应报送日，即为达标；应报送日不足 {{ std.minDays }} 天的周期为“不适用”。<br><b>常年不落库的企业：</b>厂家直发、订单贸易为主、没有库存快照可报的企业，可以申报“无库存经营”。经平台核实生效后不参加报送达标评定，对带动钢厂显示“不适用”；钢厂会看到“无库存经营”标签。<a href="mill-relations.html">去申报 ›</a></div>
+    <div class="tip-box blue small mt12"><b>厂家看到什么。</b>与你有带动关系的厂家只看到每个达标周期是“达标”还是“未达标”。它看不到及时率、哪天报了、哪天没报、缺报的原因，也看不到你报的是销售还是库存，以及任何数量。库存快照也算实际数据，所以有库存的企业在没有销售的日子照样算报送，达标结果不反映你哪些天有销售。</div>
+    <div class="tip-box small mt8"><span class="demo-param" style="margin-right:6px">示例参数</span>达标周期为自然月，应报送日为{{ std.dayType }}；按时报送的天数不少于应报送天数的 {{ std.rate }}%，且最长连续缺报不超过 {{ std.gap }} 个应报送日，即为达标；应报送日不足 {{ std.minDays }} 天的周期为“不适用”。<br><b>常年不落库的企业：</b>厂家直发、订单贸易为主、没有库存快照可报的企业，可以申报“无库存经营”。经平台核实生效后不参加报送达标评定，对带动厂家显示“不适用”；厂家会看到“无库存经营”标签。<a href="mill-relations.html">去申报 ›</a></div>
     <template #footer><el-button @click="$go('mill-relations.html')">我的报送达标</el-button><el-button type="primary" @click="ruleDlg = false">知道了</el-button></template>
   </el-dialog>
 </app-layout>
@@ -692,8 +759,9 @@
   STP.mount({
     data() {
       return {
+        nsEnt: STP.entNow().nsOnly, nsTab: 'prod', nsD: { recv: 201, pendRows: 5 },
         dataDate: M.DATA_DATE, sel: '2026-11-23', tab: 'cat', regionMode: 'wh',
-        diffDlg: false, reportDlg: false, pushDlg: false, ruleDlg: false, std: M.REF.std, NS: M.REF.noStock,
+        diffDlg: false, diffTold: false, reportDlg: false, pushDlg: false, ruleDlg: false, std: M.REF.std, NS: M.REF.noStock,
         members: ['陈海峰（企业管理员）', '周凯（信息部 · 接口对接员）', '沈立新（无锡分公司 · 接口对接员）', '顾晓燕（只读成员）'],
         push: { channels: ['站内信', '短信', '邮件'], time: '08:30', receivers: ['陈海峰（企业管理员）', '周凯（信息部 · 接口对接员）'], withRecon: true, withPrice: false, cutAlert: true, cutLead: 2, missAlert: true, missTime: '08:00', failAlert: true, failRate: 1, reconAlert: true, alertChannels: ['站内信', '短信'] },
         pushForm: { channels: [], time: '08:30', receivers: [], withRecon: true, withPrice: false, cutAlert: true, cutLead: 2, missAlert: true, missTime: '08:00', failAlert: true, failRate: 1, reconAlert: true, alertChannels: [] },
@@ -701,7 +769,23 @@
       };
     },
     computed: {
-      price() { return this.$state.dnPrice === 'on'; },
+      price() { return this.$state.dnPrice === 'on' && !this.nsEnt; },
+      /* 只经营非钢材的企业：按品名与规格、按仓库分组；占比只在同一个数量单位内计算 */
+      nsGroup() {
+        const out = [], P = STP.NS_ENT.prods;
+        const SPEC = { 钢筋连接套筒: [['Φ16–22', 0.3], ['Φ25–32', 0.52], ['Φ36–40', 0.18]], 脚手架扣件: [['直角扣件', 0.6], ['旋转扣件', 0.22], ['对接扣件', 0.18]], 法兰: [['DN15–50', 0.42], ['DN65–150', 0.4], ['DN200 以上', 0.18]] };
+        const WH = [['苏州相城库', 0.64], ['无锡惠山库', 0.36]];
+        P.forEach((p) => {
+          const parts = this.nsTab === 'prod' ? SPEC[p.name] : WH;
+          let left = p.qty, leftS = p.stock;
+          parts.forEach((x, i) => {
+            const last = i === parts.length - 1, q = last ? left : Math.round(p.qty * x[1] / 10) * 10, s = last ? leftS : Math.round(p.stock * x[1] / 100) * 100;
+            left -= q; leftS -= s;
+            out.push(this.nsTab === 'prod' ? { a: p.name, b: x[0], unit: p.unit, qty: q, stock: s, pct: (q / p.qty * 100).toFixed(1) } : { a: x[0], b: p.name, unit: p.unit, qty: q, stock: s, pct: (q / p.qty * 100).toFixed(1) });
+          });
+        });
+        return this.nsTab === 'wh' ? out.sort((x, y) => (x.a < y.a ? 1 : x.a > y.a ? -1 : 0)) : out;
+      },
       nsOn() { return this.$state.ns === 'on'; },
       selDue() { return this.std.isDue(this.sel); },
       day() { return DAYS[this.sel]; },
@@ -744,7 +828,7 @@
         const g = this.day.groups, t = this.tab;
         if (t === 'cat') return { dim: '品名', sub: '大类', rows: g.cat, note: '品类为平台标准化后的品名。待映射的数据不在表内，映射完成后自动回补。' };
         if (t === 'wh') return { dim: '标准仓库', sub: '所在市 · 来源系统', rows: g.wh, note: '仓库为平台标准仓库。无锡惠山库的数据来自日汇总模式的 SRC-WX，其余来自行级模式的 SRC-HQ。' };
-        if (t === 'brand') return { dim: '品牌', sub: '钢厂标准名', rows: g.brand, note: '这里按本企业上传的全部品牌展示。对上游钢厂：其本厂品牌实名展示，其余品牌合并为“其他品牌”，且只有聚合值。' };
+        if (t === 'brand') return { dim: '品牌', sub: '钢厂标准名', rows: g.brand, note: '这里按本企业上传的全部品牌展示。对上游厂家：其本厂品牌实名展示，其余品牌合并为“其他品牌”，且只有聚合值。' };
         return this.regionMode === 'wh'
           ? { dim: '仓库所在地', sub: '所属省', rows: g.region, note: '销量默认按出库仓库所在地统计；库存按仓库所在地统计。' }
           : { dim: '流向地（收货地）', sub: '所属省', rows: g.dest, note: '流向地为选填字段，当日填报率 ' + ((1 - g.dest[g.dest.length - 1].sales / this.day.sales) * 100).toFixed(0) + '%（按销量），未填报的归入“未填报”；填报率计入质量评分。库存没有流向地口径。' };

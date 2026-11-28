@@ -314,7 +314,7 @@
       <div class="notice-paper">
         <h3>关于调整数据披露规则参数的通知</h3>
         <div>各入驻企业：</div>
-        <p>为持续保护贵司上传数据的安全，平台拟自 <b>{{ notice.row.effMode==='now' ? '下一发布批次' : notice.row.eff }}</b> 起调整以下数据披露规则参数。披露规则决定钢厂能看到什么：任何聚合数据都必须先满足这些门槛，才会对钢厂展示。</p>
+        <p>为持续保护贵司上传数据的安全，平台拟自 <b>{{ notice.row.effMode==='now' ? '下一发布批次' : notice.row.eff }}</b> 起调整以下数据披露规则参数。披露规则决定厂家能看到什么：任何聚合数据都必须先满足这些门槛，才会对厂家展示。</p>
         <table class="plain-table" style="margin:8px 0">
           <thead><tr><th>参数</th><th>调整前</th><th>调整后</th><th>变化方向</th></tr></thead>
           <tbody><tr><td>{{ notice.row.name }}</td><td>{{ notice.row.from }}</td><td><b>{{ notice.row.to }}</b></td><td>{{ notice.row.dir==='放宽' ? '披露门槛放宽' : notice.row.dir==='收紧' ? '披露门槛收紧（保护更强）' : '展示方式调整' }}</td></tr></tbody>
@@ -322,7 +322,7 @@
         <p>调整原因：{{ notice.row.reason }}</p>
         <p v-if="notice.row.dir==='放宽'">本次调整会放宽披露门槛。如贵司不同意，可在生效日前到“数据安全中心 → 暂停与退出”暂停上传或申请退出；暂停期间平台不再接收贵司数据。</p>
         <p v-else>本次调整不会降低对贵司数据的保护强度，贵司无需进行任何操作。</p>
-        <p>无论参数如何调整，钢厂在任何页面、导出文件和接口中都看不到单家企业的销量、库存和价格；已披露的历史聚合结果不回溯修改。当前生效的全部披露规则可随时在下游端“数据安全中心”查看。</p>
+        <p>无论参数如何调整，厂家在任何页面、导出文件和接口中都看不到单家企业的销量、库存和价格；已披露的历史聚合结果不回溯修改。当前生效的全部披露规则可随时在下游端“数据安全中心”查看。</p>
         <div class="sign">货袋子平台 · 数据板块<br>{{ notice.row.notice ? noticeDate(notice.row) : '2026-11-24' }}</div>
       </div>
     </template>

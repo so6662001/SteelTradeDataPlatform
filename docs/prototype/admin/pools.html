@@ -29,7 +29,7 @@
 <app-layout portal="admin" active="pools" title="数据池管理"
   desc="查看各上游购买主体的名额与数据池，处理下游状态变化引起的补偿（冻结、顺延、免费替换），监控数据池变更的周期生效任务。数据池成员按日期版本化，变更下一周期生效，历史默认不重算。">
   <template #actions>
-    <el-button @click="$demo('数据池清单已导出（名额与成员版本，不含聚合数值）')"><el-icon><Download /></el-icon>导出</el-button>
+    <el-button @click="$file('导出数据池清单', '生成各数据池的名额与成员版本清单，不含聚合数值')"><el-icon><Download /></el-icon>导出</el-button>
     <el-button type="primary" @click="tab = 'task'"><el-icon><Timer /></el-icon>2026-12-01 生效批次</el-button>
   </template>
 
@@ -255,8 +255,8 @@
 <script src="../assets/lib/element-plus-icons.iife.min.js"></script>
 <script src="../assets/lib/echarts.min.js"></script>
 <script src="../assets/js/mock.js"></script>
-<script src="../assets/js/upstream-directory.js"></script>
 <script src="../assets/js/app.js"></script>
+<script src="../assets/js/upstream-directory.js"></script>
 <script>
 (function () {
   const P = (id, name, rel, quota, alloc, eff, start, expire, chg, used, status, over) => ({ id, name, rel, quota, alloc, eff, start, expire, chg, used, status, over: !!over });
@@ -328,7 +328,7 @@
           { k: 'diff', t: '差集与历史重算条件', rule: '申请“按新成员重算历史”的 14 个主体：新旧成员差集不少于 10 家，且差集整体满足优势度门槛；不符合的按版本化保留历史。', ok: 9, bad: 5, fails: [
             { name: '云岭钢铁集团有限公司', why: '差集 6 家，少于最小变更批量 10 家：不重算历史，趋势图标注口径变更点', sent: true },
             { name: '另有 4 个购买主体（原型略）', why: '差集不足 10 家，或差集整体不满足优势度门槛', sent: true }] },
-          { k: 'vis', t: '下游可见性', rule: '新增成员的上架方式允许该上游订阅（“只对指定钢厂可见”的企业仅限被指定的钢厂）；已暂停、退出的企业不可新增。', ok: 4458, bad: 2, fails: [
+          { k: 'vis', t: '下游可见性', rule: '新增成员的上架方式允许该上游订阅（“只对指定厂家可见”的企业仅限被指定的厂家）；已暂停、退出的企业不可新增。', ok: 4458, bad: 2, fails: [
             { name: '昆仑钢铁股份有限公司', why: '新增的 2 家企业已于 11-22 暂停上传，不可新增', sent: false }] },
         ],
         timeline: [

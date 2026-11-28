@@ -56,8 +56,10 @@
   </div>
 
   <el-alert type="info" show-icon :closable="false">
-    <template #title>导出内容与页面展示完全一致：同样的屏蔽（“—”）、合并披露、自动上卷、修约与口径说明。导出到规格段层级、单规格层级时，文件带维度列、单位列和披露层级列；规格段、壁厚段等品类维度条件写入文件的查询条件说明；钢材（吨）与非钢材（数量）分工作表，不合计。数据来源企业名单的导出只含名单与画像字段，不含任何数值。</template>
+    <template #title>导出内容与页面展示完全一致：同样的屏蔽（“—”）、合并披露、自动上卷、修约与口径说明。导出到品名之下的规格时，文件带维度列、单位列和披露层级列（实际取值、段、合并披露、已上卷、未展开）；管材、板材每行是一个单一规格 × 实际壁厚（实际厚度 × 实际宽度），不分段，需要按段汇总的可在文件里自行处理；规格、壁厚等品类维度条件写入文件的查询条件说明；钢材（吨）与非钢材（数量）分工作表，不合计。数据来源企业名单的导出只含名单与画像字段，不含任何数值。</template>
   </el-alert>
+
+  <scope-note what="导出文件"></scope-note>
 
   <div class="card exp-tbl">
     <el-tabs v-model="tab">
@@ -102,6 +104,9 @@
             </template>
             <el-tooltip v-else-if="row.status === 'fail'" placement="top" :content="row.failReason">
               <el-tag type="danger" size="small">生成失败</el-tag>
+            </el-tooltip>
+            <el-tooltip v-else-if="row.status === 'revoked'" placement="top" :content="'“' + row.gone + '”自 ' + row.revokedAt.slice(0, 10) + ' 起不在贵厂的可见范围内（资格品类减少）。含这个大类的文件已停止下载，也不能重新生成；任务与审计记录保留。'">
+              <el-tag type="warning" size="small" style="height:auto;line-height:16px;padding:3px 7px;white-space:normal">因范围变更<br>停止下载</el-tag>
             </el-tooltip>
             <el-tag v-else :type="ST[row.status].type" size="small" :effect="row.status === 'expired' ? 'plain' : 'light'">{{ ST[row.status].t }}</el-tag>
           </template>
@@ -151,8 +156,8 @@
       <ul class="rule-ul">
         <li>所有导出与页面走同一个聚合引擎，屏蔽单元格同样显示“—”，说明统一为“样本不足，不予披露”。</li>
         <li>“其他（合并披露）”行、交叉表的追加屏蔽、吨位取整到 1 吨，与页面相同。</li>
-        <li>导出到规格段层级、单规格层级：维度列随模板变化（管材为规格段、壁厚段，到单规格层级时加规格；板材为厚度段、宽度段；建材为规格段、规格；型材为规格加公斤段或负差段，按品名固定其一），另有<b>单位列</b>和<b>披露层级列</b>（单规格、段、已上卷）。上卷后的行只有上卷后的层级，不含被合并格子的任何数值；与页面一样，不含按壁厚段、宽度段的合计行。</li>
-        <li>设了规格段、壁厚段（板材为厚度段、宽度段）等品类维度条件的导出：条件逐项写入文件首页的“查询条件说明”，并注明所选项中因样本不足未计入的项数。</li>
+        <li>导出到品名之下的规格：维度列随模板变化（管材为规格、壁厚，板材为厚度、宽度，都是单一的实际取值，不分段；建材为规格段、规格；型材为规格段、规格加公斤段或负差段，按品名固定其一），另有<b>单位列</b>和<b>披露层级列</b>（实际取值、段、合并披露、已上卷、未展开）。方矩管的规格按小边*大边归一，规格合并组（如 40*80/60*60）为一行；焊管、镀锌管的规格是公称口径。型材中不能按段展开的行只有合计，披露层级列标“未展开”，不说明原因。上卷后的行只有上卷后的层级，不含被合并格子的任何数值；与页面一样，不含按壁厚、宽度的合计行。需要按段汇总的，下载后自行处理。</li>
+        <li>设了规格、壁厚（板材为厚度、宽度）等品类维度条件的导出：条件逐项写入文件首页的“查询条件说明”，写明所选的取值，并注明所选项中因样本不足未计入的项数。</li>
         <li>钢材（吨）与非钢材（数量）分工作表；任何工作表都没有跨吨位与数量的合计，不同数量单位之间也不合计。</li>
         <li>贡献企业数只给区间；文件首页带口径说明：“本数据池共 186 家企业，名单见数据来源企业名单页面”。</li>
       </ul>
@@ -241,10 +246,10 @@
           <div class="small" style="margin-bottom:4px"><b>工作表：{{ s.name }}</b><span class="muted">　共 {{ s.rows.length }} 行</span></div>
           <table class="plain-table" style="font-size:12px">
             <thead><tr><th v-for="h in s.head" :key="h" :class="{r: h.indexOf('量') >= 0 || h.indexOf('库存') >= 0}">{{ h }}</th></tr></thead>
-            <tbody><tr v-for="(r, i) in s.rows.slice(0, 12)" :key="i"><td v-for="(c, j) in r" :key="j" :class="{r: typeof c === 'number'}"><span v-if="typeof c === 'number'" class="num">{{ $fmt(c) }}</span><span v-else-if="String(c).indexOf('已上卷') === 0" class="roll-tag" style="margin:0">{{ c }}</span><template v-else>{{ c }}</template></td></tr></tbody>
+            <tbody><tr v-for="(r, i) in s.rows.slice(0, 12)" :key="i"><td v-for="(c, j) in r" :key="j" :class="{r: typeof c === 'number'}"><span v-if="typeof c === 'number'" class="num">{{ $fmt(c) }}</span><span v-else-if="String(c).indexOf('已上卷') === 0" class="roll-tag" style="margin:0">{{ c }}</span><span v-else-if="c === '未展开'" class="closed-tag">{{ c }}</span><template v-else>{{ c }}</template></td></tr></tbody>
           </table>
         </div>
-        <div class="muted small">披露层级列的取值：单规格、段、合并披露、已上卷（括号内为上卷后的层级）。贡献企业数只给区间。</div>
+        <div class="muted small">披露层级列的取值：实际取值、段、合并披露、已上卷（括号内为上卷后的层级）、未展开。贡献企业数只给区间。</div>
       </template>
 
       <div class="drawer-sec">水印信息</div>
@@ -287,6 +292,7 @@
 <script src="../assets/lib/echarts.min.js"></script>
 <script src="../assets/js/mock.js"></script>
 <script src="../assets/js/app.js"></script>
+<script src="../assets/js/upstream-directory.js"></script>
 <script>
 (function () {
   const hex = (n) => ('00000000' + (n >>> 0).toString(16)).slice(-8);
@@ -305,43 +311,59 @@
     if (t.src === '定时发送') list.push({ at: t.doneAt, t: '已发送到订阅邮箱', who: '系统', d: '收件人 1 位（周立明）；附件与导出中心文件一致' });
     (t.downloads || []).forEach((d) => list.push({ at: d.at, t: '下载文件', who: d.who + ' · ' + ACC[d.who] + ' · ' + IP[d.who], d: '已确认使用条款（禁止再识别、禁止转售）', type: 'primary' }));
     if (t.status === 'expired') list.push({ at: t.expire, t: '文件过期，已自动删除', who: '系统', d: '任务与审计记录继续保留', type: 'info' });
+    if (t.status === 'revoked') list.push({ at: t.revokedAt, t: '可见范围变更，文件停止下载', who: '系统', d: '“' + t.gone + '”自 ' + t.revokedAt.slice(0, 10) + ' 起不在贵厂的可见范围内（资格品类减少）。含这个大类的文件停止下载，不能重新生成；任务与审计记录继续保留', type: 'warning' });
     return list;
   };
 
   const VOL = '销量、期末库存、日均销量、可销天数、环比、贡献企业数区间';
-  /* 导出到规格段层级、单规格层级的文件内容：与多维查询同一份披露与上卷结果。level 缺省为该品名看板默认的层级 */
+  /* 导出到规格段层级、实际取值层级的文件内容：与多维查询同一份披露与上卷结果。level 缺省为该品名看板默认的层级；o.pick 为具体规格所在的段，o.scale、o.n 用来取一个较小的地区范围 */
   const R0 = '2026-11-17', R1 = '2026-11-23', T7 = M.salesBetween(M.KPI, 'real', R0, R1);
-  const dimSheet = (name, level) => {
-    const d = M.dimsOf(name), steel = d.steel, lv = d.levels.find((l) => l.k === level) || d.levels[0];
-    const t = M.dimTree(name, steel ? M.specSales(T7, name) : M.nsBetween(name, R0, R1), M.dimN(name), { level: lv.k });
-    const flat = M.dimFlat(t), two = !!lv.cross, spec = lv.tier === 'spec';
-    return { d, lv, head: ['品名', d.d1.segName].concat(spec ? [d.d1.name] : [], two ? [d.d2.segName] : [], ['销量', '单位', '披露层级', '贡献企业数']), rows: flat.map((r) => [name, r.seg].concat(spec ? [r.name] : [], two ? [r.d2 || '—'] : [], [r.v, d.unit, r.lv, STP.band(r.n) + ' 家'])) };
+  const dimSheet = (name, level, o) => {
+    o = o || {};
+    const d = M.dimsOf(name), steel = d.steel, lv = d.levels.find((l) => l.k === level) || d.levels.find((l) => l.k === d.defLevel) || d.levels[0];
+    const t = M.dimTree(name, Math.round((steel ? M.specSales(T7, name) : M.nsBetween(name, R0, R1)) * (o.scale || 1)), o.n || M.dimN(name), { level: lv.k, pick: o.pick });
+    const flat = M.dimFlat(t), two = !!lv.cross, spec = lv.tier === 'spec' || (lv.k === 'xv');
+    return { d, lv, t, head: ['品名', d.d1.segName].concat(spec ? [d.d1.name] : [], two ? [lv.k === 'sv' || lv.k === 'xv' ? d.d2.name : d.d2.segName] : [], ['销量', '单位', '披露层级', '贡献企业数']), rows: flat.map((r) => [name, r.seg].concat(spec ? [r.name] : [], two ? [r.d2 || '—'] : [], [r.v, d.unit, r.lv, STP.band(r.n) + ' 家'])) };
   };
-  const pipe = dimSheet('焊管', 'sx'), pipeX = dimSheet('焊管', 'x'), rebar = dimSheet('螺纹钢'), NS = M.nonSteel[0].products.map((p) => dimSheet(p.name));
+  /* 可见范围（UP-115、UP-117）：导出文件只含资格大类的数据。不在范围内的品名不生成工作表，对应的任务不出现在列表里；
+     可见范围减少之前生成、含被移出大类的文件，标为“因范围变更停止下载”（见下面的 REVOKED） */
+  const ds = (name, level, o) => (M.findProd(name) ? dimSheet(name, level, o) : { d: { d1: {} }, lv: { t: '' }, head: [], rows: [] });
+  const pipe = ds('焊管', 'sx'), pipeS = ds('焊管', 'seg'), sq = ds('方矩管', 'sx'), plateJ = ds('热轧卷板', 'sx', { scale: 0.42, n: 48 }), rebar = ds('螺纹钢', 'spec'), NS = M.nonSteel.length ? M.nonSteel[0].products.map((p) => dimSheet(p.name)) : [];
   const nsHead = ['品名', '规格段', '规格', '销量', '单位', '披露层级', '贡献企业数'];
   const nsRows = NS.reduce((a, s) => a.concat(s.rows.map((r) => (s.d.d1.fine ? r : [r[0], r[1], '—'].concat(r.slice(2))))), []);
-  const RAW = [
-    { id: 'EXP-20261124-0047', src: '多维查询', title: '焊管 · 壁厚段 2.0–4.5mm 月度销量与库存（条件 × 时间）', cond: ['时间：2026-06 至 2026-11（月粒度）', '地区：全国（按仓库所在地）', '品类：管材 → 焊管', '品类维度条件：规格段 不限；壁厚段 2.0–3.0mm、3.0–4.5mm（按段多选）', '取数口径：各月为所选壁厚段在各规格段下可见格子之和；所选 6 项全部计入，0 项因样本不足未计入', '分段方案：' + M.BAND_VER.ver + '（示例参数）'], cols: '时间、销量、日均销量、环比、期末库存、可销天数、贡献企业数区间', fmt: 'Excel', rows: 6, cells: 30, masked: 0, merged: 0, status: 'done', by: '郑晓岚', at: '2026-11-24 14:41', doneAt: '2026-11-24 14:41' },
-    { id: 'EXP-20261124-0046', src: '多维查询', title: '焊管 规格 × 壁厚段（单规格层级，近 7 日销量）', cond: ['时间：2026-11-17 至 2026-11-23（日粒度）', '地区：全国（按仓库所在地）', '品类：管材 → 焊管 → 单规格层级', '品类维度条件：规格段 不限；壁厚段 不限', '披露层级：管材模板，请求层级“' + pipeX.lv.t + '”；样本不足的列上卷到“规格段 × 壁厚段”', '分段方案：' + M.BAND_VER.ver + '（示例参数）'], cols: '维度列（规格段、规格、壁厚段）、销量、单位列、披露层级列（单规格、合并披露、已上卷）、贡献企业数区间',
-      sheets: [{ name: '钢材（吨）', head: pipeX.head, rows: pipeX.rows }], fmt: 'Excel', rows: pipeX.rows.length, cells: pipeX.rows.length, masked: 0, merged: pipeX.rows.filter((r) => String(r[6]).indexOf('合并') >= 0).length, status: 'done', by: '郑晓岚', at: '2026-11-24 14:36', doneAt: '2026-11-24 14:36' },
-    { id: 'EXP-20261124-0045', src: '多维查询', title: '螺纹钢与配套辅材分规格销量（钢材、非钢材分表）', cond: ['时间：2026-11-17 至 2026-11-23（日粒度）', '地区：全国（按仓库所在地）', '品类：建筑钢材 → 螺纹钢；配套辅材（非钢材）→ 钢筋连接套筒、脚手架扣件、法兰', '披露层级：建材模板（规格）；其他品类模板（规格）', '品类维度条件：未设（选了多个品名）', '分段方案：' + M.BAND_VER.ver + '（示例参数）'], cols: '维度列（规格段、规格）、销量、单位列、披露层级列、贡献企业数区间',
+  const NS0 = NS[0] || { d: { d1: {} }, lv: { t: '' }, head: [], rows: [] };
+  const RAW0 = [
+    { id: 'EXP-20261124-0050', cats: ['配套辅材'], src: '多维查询', title: '钢筋连接套筒分规格销量（非钢材 · 按数量）', cond: ['时间：2026-11-17 至 2026-11-23（日粒度）', '地区：全国（按仓库所在地，最细到省）', '品类：配套辅材（非钢材）→ 钢筋连接套筒', '披露层级：其他品类模板（规格）', '计量：按数量，单位 个；不换算成吨位，不与其他品名合计'], cols: '维度列（规格段、规格）、销量、单位、披露层级、贡献企业数区间', dim: true,
+      sheets: [{ name: '非钢材（数量）', head: NS0.head, rows: NS0.rows }], fmt: 'Excel', rows: NS0.rows.length, cells: NS0.rows.length, masked: 0, merged: 0, status: 'done', by: '周立明', at: '2026-11-24 15:20', doneAt: '2026-11-24 15:20' },
+    { id: 'EXP-20261124-0047', cats: ['管材'], src: '多维查询', title: '焊管 · 壁厚 2.75、3.0、3.25 月度销量与库存（条件 × 时间）', cond: ['时间：2026-06 至 2026-11（月粒度）', '地区：全国（按仓库所在地）', '品类：管材 → 焊管', '品类维度条件：规格 不限；壁厚 2.75、3.0、3.25（多选，实际数值）', '取数口径：各月为所选壁厚在各规格下可见格子之和；所选项全部计入，0 项因样本不足未计入', '标准规格和取值表：' + M.VAL_VER.ver + '（示例参数）'], cols: '时间、销量、日均销量、环比、期末库存、可销天数、贡献企业数区间', fmt: 'Excel', rows: 6, cells: 30, masked: 0, merged: 0, status: 'done', by: '郑晓岚', at: '2026-11-24 14:41', doneAt: '2026-11-24 14:41' },
+    { id: 'EXP-20261124-0049', cats: ['热轧板卷'], src: '多维查询', title: '热轧卷板 厚度 × 宽度（江苏、浙江，11 月销量）', cond: ['时间：2026-11-01 至 2026-11-23（月粒度）', '地区：江苏、浙江（整省，按仓库所在地）', '品类：热轧板卷 → 热轧卷板', '品类维度条件：厚度 不限；宽度 不限', '披露层级：板材模板，“' + plateJ.lv.t + '”，每行是一个实际厚度 × 实际宽度，不分段；样本不足的宽度并入同一厚度的“其他（合并披露）”，仍不足的厚度只有合计', '标准规格和取值表：' + M.VAL_VER.ver + '（示例参数）'], cols: '维度列（厚度、宽度）、销量、单位列、披露层级列（实际取值、合并披露、已上卷）、贡献企业数区间',
+      sheets: [{ name: '厚度 × 宽度（吨）', head: plateJ.head, rows: plateJ.rows }], fmt: 'Excel', rows: plateJ.rows.length, cells: plateJ.rows.length, masked: 0, merged: plateJ.rows.filter((r) => String(r[5]).indexOf('合并') >= 0).length, status: 'done', by: '郑晓岚', at: '2026-11-24 15:02', doneAt: '2026-11-24 15:02' },
+    { id: 'EXP-20261124-0048', cats: ['管材'], src: '多维查询', title: '方矩管 规格 × 壁厚（近 7 日销量）', cond: ['时间：2026-11-17 至 2026-11-23（日粒度）', '地区：全国（按仓库所在地）', '品类：管材 → 方矩管', '品类维度条件：规格 不限；壁厚 不限', '披露层级：管材模板，请求层级“' + sq.lv.t + '”；规格按小边*大边归一（100*50 计入 50*100），规格合并组（如 40*80/60*60）为一行；样本不足的壁厚合并披露，仍不足的规格只有合计', '标准规格和取值表：' + M.VAL_VER.ver + '（示例参数）'], cols: '维度列（规格、壁厚）、销量、单位列、披露层级列（实际取值、合并披露、已上卷）、贡献企业数区间',
+      sheets: [{ name: '钢材（吨）', head: sq.head, rows: sq.rows }], fmt: 'Excel', rows: sq.rows.length, cells: sq.rows.length, masked: 0, merged: sq.rows.filter((r) => String(r[5]).indexOf('合并') >= 0).length, status: 'done', by: '郑晓岚', at: '2026-11-24 14:52', doneAt: '2026-11-24 14:52' },
+    { id: 'EXP-20261124-0046', cats: ['管材'], src: '多维查询', title: '焊管 各规格合计（收起壁厚，近 7 日销量）', cond: ['时间：2026-11-17 至 2026-11-23（日粒度）', '地区：全国（按仓库所在地）', '品类：管材 → 焊管（收起壁厚）', '品类维度条件：规格 不限；壁厚 不限', '披露层级：管材模板，请求层级“' + pipeS.lv.t + '”；规格按公称口径（内径），企业报外径的已按对照表归到公称口径', '标准规格和取值表：' + M.VAL_VER.ver + '（示例参数）'], cols: '维度列（规格）、销量、单位列、披露层级列、贡献企业数区间',
+      sheets: [{ name: '钢材（吨）', head: pipeS.head, rows: pipeS.rows }], fmt: 'Excel', rows: pipeS.rows.length, cells: pipeS.rows.length, masked: 0, merged: 0, status: 'done', by: '郑晓岚', at: '2026-11-24 14:36', doneAt: '2026-11-24 14:36' },
+    { id: 'EXP-20261124-0045', cats: ['建筑钢材', '配套辅材'], src: '多维查询', title: '螺纹钢与配套辅材分规格销量（钢材、非钢材分表）', cond: ['时间：2026-11-17 至 2026-11-23（日粒度）', '地区：全国（按仓库所在地）', '品类：建筑钢材 → 螺纹钢；配套辅材（非钢材）→ 钢筋连接套筒、脚手架扣件、法兰', '披露层级：建材模板（规格）；其他品类模板（规格）', '品类维度条件：未设（选了多个品名）', '分段方案：' + M.BAND_VER.ver + '（示例参数）'], cols: '维度列（规格段、规格）、销量、单位列、披露层级列、贡献企业数区间',
       sheets: [{ name: '钢材（吨）', head: rebar.head, rows: rebar.rows }, { name: '非钢材（数量）', head: nsHead, rows: nsRows }], fmt: 'Excel', rows: rebar.rows.length + nsRows.length, cells: rebar.rows.length + nsRows.length, masked: 0, merged: 0, status: 'done', by: '周立明', at: '2026-11-24 14:32', doneAt: '2026-11-24 14:32' },
-    { id: 'EXP-20261124-0044', src: '多维查询', title: '焊管 规格段 × 壁厚段（规格段层级，近 7 日销量）', cond: ['时间：2026-11-17 至 2026-11-23（日粒度）', '地区：全国（按仓库所在地）', '品类：管材 → 焊管 → 规格段层级', '品类维度条件：规格段 不限；壁厚段 不限', '披露层级：管材模板，请求层级“' + pipe.lv.t + '”；不含按壁厚段的合计行', '分段方案：' + M.BAND_VER.ver + '（示例参数）'], cols: '维度列（规格段、壁厚段）、销量、单位列、披露层级列（段、合并披露、已上卷）、贡献企业数区间',
+    { id: 'EXP-20261124-0044', cats: ['管材'], src: '多维查询', title: '焊管 规格 × 壁厚（近 7 日销量）', cond: ['时间：2026-11-17 至 2026-11-23（日粒度）', '地区：全国（按仓库所在地）', '品类：管材 → 焊管', '品类维度条件：规格 不限；壁厚 不限', '披露层级：管材模板，请求层级“' + pipe.lv.t + '”，每行是一个公称口径 × 实际壁厚，不分段；不含按壁厚的合计行', '标准规格和取值表：' + M.VAL_VER.ver + '（示例参数）'], cols: '维度列（规格、壁厚）、销量、单位列、披露层级列（实际取值、合并披露、已上卷）、贡献企业数区间',
       sheets: [{ name: '钢材（吨）', head: pipe.head, rows: pipe.rows }], fmt: 'Excel', rows: pipe.rows.length, cells: pipe.rows.length, masked: 0, merged: pipe.rows.filter((r) => String(r[5]).indexOf('合并') >= 0).length, status: 'done', by: '周立明', at: '2026-11-24 14:20', doneAt: '2026-11-24 14:20', downloads: [{ who: '周立明', at: '2026-11-24 14:21' }] },
-    { id: 'EXP-20261124-0043', src: '多维查询', title: '分省 × 品名月度销量与库存', cond: ['时间：2025-12 至 2026-11（月粒度）', '地区：全国（按仓库所在地，省级）', '品类：全部大类 → 品名', '品牌：全部'], cols: VOL, fmt: 'CSV', rows: 0, status: 'queue', by: '郑晓岚', at: '2026-11-24 14:06' },
+    { id: 'EXP-20261124-0043', src: '多维查询', title: '分省 × 品名月度销量与库存', cond: ['时间：2025-12 至 2026-11（月粒度）', '地区：全国（按仓库所在地，省级）', '品类：全部资格大类 → 品名', '品牌：全部'], cols: VOL, fmt: 'CSV', rows: 0, status: 'queue', by: '郑晓岚', at: '2026-11-24 14:06' },
     { id: 'EXP-20261124-0042', src: '聚合看板', title: '看板数据（概览、地区、品类、趋势、本厂品牌）', cond: ['数据日期：2026-11-23', '范围：概览指标、地区分布、品类结构、近 30 日趋势、本厂品牌视图', '地区口径：仓库所在地'], cols: '看板各卡片的指标与图表数据：' + VOL, fmt: 'Excel', rows: 486, status: 'run', progress: 62, by: '周立明', at: '2026-11-24 14:05' },
-    { id: 'EXP-20261124-0041', src: '多维查询', title: '华东重点城市 · 螺纹钢日度明细', cond: ['时间：2026-08-16 至 2026-11-23（日粒度）', '地区：苏州市、无锡市、南京市、常州市、杭州市、宁波市、上海市等 8 市（按仓库所在地）', '品类：建筑钢材 → 螺纹钢', '品牌：全部'], cols: VOL, fmt: 'Excel', rows: 800, cells: 4800, masked: 312, merged: 14, status: 'done', by: '周立明', at: '2026-11-24 10:42', doneAt: '2026-11-24 10:43', downloads: [{ who: '周立明', at: '2026-11-24 10:44' }] },
-    { id: 'EXP-20261123-0012', src: '定时发送', title: '华东螺纹钢周报（每周一 8:30）', cond: ['时间：2026-11-16 至 2026-11-22（周粒度）', '地区：江苏、浙江、上海 → 地级市', '品类：建筑钢材 → 螺纹钢', '品牌：本厂（东岳）、其他品牌'], cols: VOL, fmt: 'Excel', rows: 72, cells: 432, masked: 38, merged: 3, status: 'done', by: '系统', byNote: '定时发送', at: '2026-11-23 08:30', doneAt: '2026-11-23 08:30' },
-    { id: 'EXP-20261123-0092', price: true, src: '量价视图', title: '螺纹钢 HRB400E · 华东分省日度量价', cond: ['时间：2026-10-25 至 2026-11-23（日粒度）', '地区：华东各省（按仓库所在地）', '品名：螺纹钢 · 材质 HRB400E', '品牌：本厂（东岳）、其他品牌', '口径：含税、自提、非暂估'], cols: '销量、加权均价（取整到 10 元/吨）、涨跌额、涨跌幅、价格覆盖率区间、有价企业数区间', fmt: 'Excel', rows: 210, cells: 840, masked: 96, merged: 6, status: 'done', by: '周立明', at: '2026-11-23 15:30', doneAt: '2026-11-23 15:31', downloads: [{ who: '周立明', at: '2026-11-23 15:32' }] },
+    { id: 'EXP-20261124-0041', cats: ['建筑钢材'], src: '多维查询', title: '华东重点城市 · 螺纹钢日度明细', cond: ['时间：2026-08-16 至 2026-11-23（日粒度）', '地区：苏州市、无锡市、南京市、常州市、杭州市、宁波市、上海市等 8 市（按仓库所在地）', '品类：建筑钢材 → 螺纹钢', '品牌：全部'], cols: VOL, fmt: 'Excel', rows: 800, cells: 4800, masked: 312, merged: 14, status: 'done', by: '周立明', at: '2026-11-24 10:42', doneAt: '2026-11-24 10:43', downloads: [{ who: '周立明', at: '2026-11-24 10:44' }] },
+    { id: 'EXP-20261123-0012', cats: ['建筑钢材'], src: '定时发送', title: '华东螺纹钢周报（每周一 8:30）', cond: ['时间：2026-11-16 至 2026-11-22（周粒度）', '地区：江苏、浙江、上海 → 地级市', '品类：建筑钢材 → 螺纹钢', '品牌：本厂（东岳）、其他品牌'], cols: VOL, fmt: 'Excel', rows: 72, cells: 432, masked: 38, merged: 3, status: 'done', by: '系统', byNote: '定时发送', at: '2026-11-23 08:30', doneAt: '2026-11-23 08:30' },
+    { id: 'EXP-20261123-0092', cats: ['建筑钢材'], price: true, src: '量价视图', title: '螺纹钢 HRB400E · 华东分省日度量价', cond: ['时间：2026-10-25 至 2026-11-23（日粒度）', '地区：华东各省（按仓库所在地）', '品名：螺纹钢 · 材质 HRB400E', '品牌：本厂（东岳）、其他品牌', '口径：含税、自提、非暂估'], cols: '销量、加权均价（取整到 10 元/吨）、涨跌额、涨跌幅、价格覆盖率区间、有价企业数区间', fmt: 'Excel', rows: 210, cells: 840, masked: 96, merged: 6, status: 'done', by: '周立明', at: '2026-11-23 15:30', doneAt: '2026-11-23 15:31', downloads: [{ who: '周立明', at: '2026-11-23 15:32' }] },
     { id: 'EXP-20261121-0065', src: '数据来源企业名单', title: '数据池企业名单（186 家）', cond: ['范围：当前数据池全部在池企业（含冻结 2 家）', '名单版本：2026-11-21'], cols: '', fmt: 'Excel', rows: 186, status: 'done', by: '郑晓岚', at: '2026-11-21 16:20', doneAt: '2026-11-21 16:20', downloads: [{ who: '郑晓岚', at: '2026-11-21 16:21' }, { who: '周立明', at: '2026-11-22 09:03' }] },
-    { id: 'EXP-20261120-0031', src: '多维查询', title: '省 × 大类交叉表（近 90 日销量）', cond: ['时间：2026-08-22 至 2026-11-19（日粒度）', '地区：全国（按仓库所在地，省级）', '品类：全部大类', '布局：省 × 大类交叉表'], cols: '销量（交叉表，含追加屏蔽）', fmt: 'CSV', rows: 0, status: 'fail', failReason: '生成超时，文件未生成，本次不占用导出配额。可直接重新生成。', by: '郑晓岚', at: '2026-11-20 17:48', failAt: '2026-11-20 17:58' },
-    { id: 'EXP-20261119-0047', price: true, src: '量价视图', title: '热轧卷板 Q235B · 本厂与其他品牌价差', cond: ['时间：2026-09-01 至 2026-11-18（周粒度）', '地区：全国', '品名：热轧卷板 · 材质 Q235B', '品牌：本厂（东岳）、其他品牌', '口径：含税、自提、非暂估'], cols: '加权均价（取整到 10 元/吨）、涨跌额、涨跌幅、价格覆盖率区间、有价企业数区间', fmt: 'CSV', rows: 24, cells: 96, masked: 0, merged: 0, status: 'done', by: '周立明', at: '2026-11-19 11:06', doneAt: '2026-11-19 11:06' },
+    { id: 'EXP-20261120-0031', src: '多维查询', title: '省 × 大类交叉表（近 90 日销量）', cond: ['时间：2026-08-22 至 2026-11-19（日粒度）', '地区：全国（按仓库所在地，省级）', '品类：全部资格大类', '布局：省 × 大类交叉表'], cols: '销量（交叉表，含追加屏蔽）', fmt: 'CSV', rows: 0, status: 'fail', failReason: '生成超时，文件未生成，本次不占用导出配额。可直接重新生成。', by: '郑晓岚', at: '2026-11-20 17:48', failAt: '2026-11-20 17:58' },
+    { id: 'EXP-20261119-0047', cats: ['热轧板卷'], price: true, src: '量价视图', title: '热轧卷板 Q235B · 本厂与其他品牌价差', cond: ['时间：2026-09-01 至 2026-11-18（周粒度）', '地区：全国', '品名：热轧卷板 · 材质 Q235B', '品牌：本厂（东岳）、其他品牌', '口径：含税、自提、非暂估'], cols: '加权均价（取整到 10 元/吨）、涨跌额、涨跌幅、价格覆盖率区间、有价企业数区间', fmt: 'CSV', rows: 24, cells: 96, masked: 0, merged: 0, status: 'done', by: '周立明', at: '2026-11-19 11:06', doneAt: '2026-11-19 11:06' },
     { id: 'EXP-20261116-0022', src: '聚合看板', title: '看板数据（概览、地区、品类）', cond: ['数据日期：2026-11-15', '范围：概览指标、地区分布、品类结构', '地区口径：仓库所在地'], cols: '看板各卡片的指标与图表数据：' + VOL, fmt: 'Excel', rows: 268, cells: 1340, masked: 121, merged: 6, status: 'expired', by: '周立明', at: '2026-11-16 09:12', doneAt: '2026-11-16 09:12', downloads: [{ who: '周立明', at: '2026-11-16 09:15' }] },
-    { id: 'EXP-20261114-0009', src: '多维查询', title: '东岳品牌分规格动销', cond: ['时间：2026-11-01 至 2026-11-13（日粒度）', '地区：全国', '品类：全部大类 → 品名 → 规格段', '品牌：本厂（东岳）'], cols: VOL, fmt: 'Excel', rows: 1924, cells: 11544, masked: 2630, merged: 41, status: 'expired', by: '郑晓岚', at: '2026-11-14 15:37', doneAt: '2026-11-14 15:39' },
+    { id: 'EXP-20261114-0009', only: ['steel', 'both'], src: '多维查询', title: '东岳品牌分规格动销', cond: ['时间：2026-11-01 至 2026-11-13（日粒度）', '地区：全国', '品类：全部资格大类 → 品名 → 规格段', '品牌：本厂（东岳）'], cols: VOL, fmt: 'Excel', rows: 1924, cells: 11544, masked: 2630, merged: 41, status: 'expired', by: '郑晓岚', at: '2026-11-14 15:37', doneAt: '2026-11-14 15:39' },
   ];
+  /* 可见范围减少后停止下载的文件（UP-117）：东岳 2026-11-21 起不再有“冷轧及涂镀”的资格 */
+  const REVOKED = { id: 'EXP-20261118-0033', only: ['steel', 'both'], src: '多维查询', title: '冷轧卷板分省月度销量与库存', cond: ['时间：2026-06 至 2026-10（月粒度）', '地区：全国（按仓库所在地，省级）', '品类：冷轧及涂镀 → 冷轧卷板', '品牌：全部'], cols: VOL, fmt: 'Excel', rows: 96, cells: 576, masked: 64, merged: 5, status: 'revoked', gone: '冷轧及涂镀', revokedAt: '2026-11-21 00:00', by: '郑晓岚', at: '2026-11-18 10:12', doneAt: '2026-11-18 10:12', downloads: [{ who: '郑晓岚', at: '2026-11-18 10:14' }] };
+  const MK = STP.mfrNow().k;
+  const RAW = RAW0.concat([REVOKED]).filter((t) => (!t.only || t.only.indexOf(MK) >= 0) && (!t.cats || t.cats.every((c) => STP.scope.cats.indexOf(c) >= 0))).sort((a, b) => (a.at < b.at ? 1 : -1));
   RAW.forEach((t) => {
     t.account = ACC[t.by];
-    if (t.status === 'done' || t.status === 'expired') { t.fp = fpOf(t.id); t.expire = plus7(t.doneAt); }
+    if (t.status === 'done' || t.status === 'expired' || t.status === 'revoked') { t.fp = fpOf(t.id); t.expire = plus7(t.doneAt); }
   });
 
   STP.mount({
@@ -349,7 +371,7 @@
       return {
         tab: 'all', f: { src: '', status: '', kw: '' }, all: RAW, seq: 47,
         quota: { times: 3, maxTimes: 20, rows: 1286, maxRows: 200000 },
-        ST: { queue: { t: '排队中', type: 'info' }, run: { t: '生成中', type: 'primary' }, done: { t: '已完成', type: 'success' }, expired: { t: '已过期', type: 'info' }, fail: { t: '生成失败', type: 'danger' } },
+        ST: { queue: { t: '排队中', type: 'info' }, run: { t: '生成中', type: 'primary' }, done: { t: '已完成', type: 'success' }, expired: { t: '已过期', type: 'info' }, fail: { t: '生成失败', type: 'danger' }, revoked: { t: '因范围变更停止下载', type: 'warning' } },
         SRC_TYPE: { 聚合看板: 'primary', 多维查询: 'success', 数据来源企业名单: 'warning', 定时发送: 'info', 量价视图: 'danger' },
         dlDlg: false, dlTask: null, dlAgree: false, drawer: false, curId: null,
       };
@@ -359,7 +381,7 @@
       tasks() { return this.all.filter((t) => !t.price || this.gateOpen); },
       mineCount() { return this.tasks.filter((t) => t.by === '周立明').length; },
       srcOptions() { return ['聚合看板', '多维查询', '数据来源企业名单', '定时发送'].concat(this.gateOpen ? ['量价视图'] : []); },
-      listFields() { return ['企业名称或匿名编号', '所在省市', '主营大类', '规模档（企业自主申报）', '覆盖声明'].concat(this.gateOpen ? ['是否提供价格数据'] : [], ['质量评级', '近 3 个月活跃等级', '生效起止', '名额状态']); },
+      listFields() { return ['企业名称或匿名编号', '所在省市', '申报经营的本厂资格大类', '规模档（企业自主申报）', '覆盖声明'].concat(this.gateOpen ? ['是否提供价格数据'] : [], ['质量评级', '近 3 个月活跃等级', '生效起止', '名额状态']); },
       shown() {
         const f = this.f, kw = f.kw.trim().toLowerCase();
         return this.tasks.filter((t) => (this.tab !== 'mine' || t.by === '周立明') && (!f.src || t.src === f.src) && (!f.status || t.status === f.status) && (!kw || (t.id + t.title + t.cond.join('')).toLowerCase().indexOf(kw) >= 0));
@@ -411,7 +433,7 @@
         const t = this.all.find((x) => x.id === this.dlTask.id);
         (t.downloads = t.downloads || []).push({ who: '周立明', at: this.now() });
         this.dlDlg = false;
-        this.$demo('已开始下载 ' + this.fileName(t) + '，下载行为已记入审计日志');
+        this.$file('下载 ' + this.fileName(t), '浏览器开始下载这个文件。本次下载已记到这条任务的下载记录里（可在详情里看到）');
       },
       openDetail(t) { this.curId = t.id; this.drawer = true; },
       regen(t) {

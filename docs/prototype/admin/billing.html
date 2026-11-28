@@ -34,7 +34,7 @@
         <el-dropdown-item v-for="s in staff" :key="s.n" :command="s.n" :disabled="s.n===me">{{ s.n }}（{{ s.r }}）</el-dropdown-item>
       </el-dropdown-menu></template>
     </el-dropdown>
-    <el-button @click="$demo('2026-11 月账单导出任务已提交')"><el-icon><Download /></el-icon>导出月账单</el-button>
+    <el-button @click="$file('导出 2026-11 月账单', '生成当月的订单、收款和开票明细文件')"><el-icon><Download /></el-icon>导出月账单</el-button>
   </template>
 
   <div class="grid c5">
@@ -88,23 +88,25 @@
       <!-- ============ 对公到账核销 ============ -->
       <el-tab-pane name="recon">
         <template #label>对公到账核销<el-badge v-if="recons.length" :value="recons.length" style="margin-left:6px" /></template>
-        <div class="tip-box blue small mb12">钢厂采购以对公转账和合同付款为主。上游上传转账凭证后，系统按“金额 + 付款户名”自动匹配银行到账流水；财务核销后订单才生效。金额或户名不一致的不能直接核销。</div>
+        <div class="tip-box blue small mb12">厂家采购以对公转账和合同付款为主。上游上传转账凭证后，系统按“金额 + 付款户名”自动匹配银行到账流水；财务核销后订单才生效。金额或户名不一致的不能直接核销。</div>
         <el-table :data="recons" border size="small">
           <template #empty><el-empty description="暂无待核销的对公转账" :image-size="70" /></template>
           <el-table-column label="订单号" width="162"><template #default="{row}"><a href="javascript:;" class="num" @click="openOrderNo(row.no)">{{ row.no }}</a></template></el-table-column>
           <el-table-column label="付款方" min-width="200"><template #default="{row}">{{ row.payer }}<div class="small muted">{{ row.prod }} · {{ row.qty }} 个名额</div></template></el-table-column>
           <el-table-column label="应收金额（元）" width="126" align="right"><template #default="{row}"><span class="num">{{ $fmt(row.amount) }}</span></template></el-table-column>
-          <el-table-column label="转账凭证" width="170"><template #default="{row}"><a href="javascript:;" @click="$info('原型演示：打开转账凭证图片预览')"><el-icon style="vertical-align:-2px"><Picture /></el-icon> 查看凭证</a><div class="small muted num">上传于 {{ row.upT }}</div></template></el-table-column>
+          <el-table-column label="转账凭证" width="170"><template #default="{row}"><a href="javascript:;" @click="$file('查看转账凭证', '打开购买主体上传的转账凭证图片')"><el-icon style="vertical-align:-2px"><Picture /></el-icon> 查看凭证</a><div class="small muted num">上传于 {{ row.upT }}</div></template></el-table-column>
           <el-table-column label="到账流水匹配情况" min-width="280">
             <template #default="{row}">
               <span :class="row.m==='ok' ? 'match-ok' : row.m==='wait' ? 'match-wait' : 'match-bad'"><el-icon style="vertical-align:-2px"><component :is="row.m==='ok' ? 'CircleCheck' : row.m==='wait' ? 'Clock' : 'CircleClose'" /></el-icon> {{ row.mt }}</span>
               <div class="small muted">{{ row.md }}</div>
+              <div v-if="row.back" class="op-note"><el-tag size="small" type="warning" effect="plain">已退回补充</el-tag>　{{ row.back.why }}；请在 {{ row.back.due }} 前重新上传。{{ row.back.note }}</div>
             </template>
           </el-table-column>
           <el-table-column label="操作" width="150" align="center">
             <template #default="{row}">
-              <el-button link type="primary" @click="openRecon(row)">核销</el-button>
-              <el-button link type="info" @click="$demo('已通知购买主体补充或更正转账凭证')">退回补充</el-button>
+              <el-button link type="primary" :disabled="!!row.back" @click="openRecon(row)">核销</el-button>
+              <el-button v-if="!row.back" link type="info" @click="backRecon(row)">退回补充</el-button>
+              <el-button v-else link type="info" @click="row.back = null; $demo('已撤销退回，凭证恢复为待核销')">撤销退回</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -131,7 +133,7 @@
       <!-- ============ 发票处理 ============ -->
       <el-tab-pane label="发票处理" name="invoice">
         <div class="filter-bar">
-          <el-radio-group v-model="invF"><el-radio-button value="">全部</el-radio-button><el-radio-button value="待开具">待开具</el-radio-button><el-radio-button value="已开具">已开具</el-radio-button></el-radio-group>
+          <el-radio-group v-model="invF"><el-radio-button value="">全部</el-radio-button><el-radio-button value="待开具">待开具</el-radio-button><el-radio-button value="已开具">已开具</el-radio-button><el-radio-button value="已退回">已退回</el-radio-button></el-radio-group>
           <span style="flex:1"></span><span class="small muted">开票能力复用货袋子平台；发票抬头须与购买主体的认证主体一致</span>
         </div>
         <el-table :data="invoices.filter(r => !invF || r.st===invF)" border size="small">
@@ -141,12 +143,13 @@
           <el-table-column prop="type" label="发票类型" width="130" />
           <el-table-column label="开票金额（元）" width="126" align="right"><template #default="{row}"><span class="num">{{ $fmt(row.amount) }}</span></template></el-table-column>
           <el-table-column label="申请时间" width="140"><template #default="{row}"><span class="num">{{ row.t }}</span></template></el-table-column>
-          <el-table-column label="状态" width="100"><template #default="{row}"><el-tag size="small" :type="row.st==='待开具' ? 'warning' : 'success'" disable-transitions>{{ row.st }}</el-tag></template></el-table-column>
+          <el-table-column label="状态" width="100"><template #default="{row}"><el-tag size="small" :type="row.st==='待开具' ? 'warning' : row.st==='已退回' ? 'info' : 'success'" disable-transitions>{{ row.st }}</el-tag><div v-if="row.st==='已退回'" class="op-note">{{ row.backWhy }}</div></template></el-table-column>
           <el-table-column label="操作" width="120" align="center">
             <template #default="{row}">
               <el-button v-if="row.st==='待开具'" link type="primary" @click="issue(row)">开具</el-button>
-              <el-button v-else link type="primary" @click="$info('原型演示：下载电子发票 ' + row.invNo)">下载</el-button>
-              <el-button v-if="row.st==='待开具'" link type="info" @click="$demo('已退回，请购买主体更正开票信息')">退回</el-button>
+              <el-button v-else-if="row.st==='已开具'" link type="primary" @click="$file('下载电子发票 ' + row.invNo, '下载这张发票的 PDF 和 OFD 文件')">下载</el-button>
+              <el-button v-else link type="primary" @click="row.st = '待开具'; row.backWhy = ''; $demo('购买主体已更正开票信息（演示），申请恢复为待开具')">更正后重新受理</el-button>
+              <el-button v-if="row.st==='待开具'" link type="info" @click="backInv(row)">退回</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -270,7 +273,7 @@
             <div class="sec-title"><i></i>2026-10 收入构成<small>按商品</small></div>
             <ve-chart :option="prodOption" height="200px"></ve-chart>
             <div class="tip-box small mt8">
-              平台只向上游收费，不向下游发放现金分成。原分成预算改为奖励带动协议户入驻的钢厂：一期发放奖励名额，折算金额 = 在用奖励名额 × 目录单价；奖励折扣为二期。规则与发放记录见<a href="referral-rewards.html">带动奖励规则</a>。<br>
+              平台只向上游收费，不向下游发放现金分成。原分成预算改为奖励带动协议户入驻的厂家：一期发放奖励名额，折算金额 = 在用奖励名额 × 目录单价；奖励折扣为二期。规则与发放记录见<a href="referral-rewards.html">带动奖励规则</a>。<br>
               奖励名额不产生订单和应收，不计入平台收入。
             </div>
           </div>
@@ -297,7 +300,7 @@
         <el-descriptions-item label="支付方式">{{ od.o.pay }}</el-descriptions-item>
         <el-descriptions-item label="下单时间"><span class="num">{{ od.o.created }}</span></el-descriptions-item>
         <el-descriptions-item label="发票">{{ od.o.inv || '未申请' }}</el-descriptions-item>
-        <el-descriptions-item label="电子合同" :span="2"><a href="javascript:;" @click="$info('原型演示：下载电子合同')">数据服务协议（含禁止再识别条款）.pdf</a></el-descriptions-item>
+        <el-descriptions-item label="电子合同" :span="2"><a href="javascript:;" @click="$file('下载电子合同', '下载已签署的数据服务协议 PDF')">数据服务协议（含禁止再识别条款）.pdf</a></el-descriptions-item>
       </el-descriptions>
       <div class="sec-title mt16"><i></i>金额计算<span class="demo-tag">示例参数</span></div>
       <div class="formula">{{ od.o.calc }}</div>
@@ -356,7 +359,7 @@
       </el-descriptions>
       <div class="sec-title"><i></i>可退金额<span class="demo-tag">示例规则，待业务方确定</span></div>
       <div class="formula mb12">{{ rf.r.calc }}</div>
-      <div class="tip-box small">{{ rf.r.eff ? '订单已生效：退款通过后，池内企业自退款生效日起停止向该钢厂提供聚合数据。' : '订单尚未生效，名额未开始计费，企业数据未进入聚合。' }}退款只涉及购买主体，不涉及下游企业。</div>
+      <div class="tip-box small">{{ rf.r.eff ? '订单已生效：退款通过后，池内企业自退款生效日起停止向该厂家提供聚合数据。' : '订单尚未生效，名额未开始计费，企业数据未进入聚合。' }}退款只涉及购买主体，不涉及下游企业。</div>
       <el-form v-if="rf.r.st==='待审核'" label-width="84px" class="mt12"><el-form-item label="审核意见" style="margin-bottom:0"><el-input v-model="rf.note" placeholder="选填；驳回时必填" /></el-form-item></el-form>
     </template>
     <template #footer>
@@ -524,6 +527,32 @@
         else { r.st = '已驳回'; o.st = r.eff ? '生效中' : '已支付待生效'; o.logs.unshift([t, '退款申请被驳回（' + this.me + '）：' + this.rf.note]); }
         this.rf.show = false;
         this.$demo(pass ? '退款审核通过' : '已驳回退款申请');
+      },
+      /* 对公转账：退回补充凭证。退回后这笔不能核销，等购买主体重新上传 */
+      backRecon(row) {
+        this.$op({
+          title: '退回补充转账凭证', okText: '退回并通知',
+          info: [['订单号', row.no], ['付款方', row.payer], ['应收金额', this.$fmt(row.amount) + ' 元'], ['匹配情况', row.mt + '：' + row.md]],
+          fields: [
+            { k: 'why', label: '退回原因', type: 'select', options: ['凭证金额与订单应收金额不一致', '付款户名与购买主体不一致', '凭证不清晰或不完整', '没有查到对应的到账流水', '其他'], value: row.m === 'bad' ? (row.mt.indexOf('户名') >= 0 ? '付款户名与购买主体不一致' : '凭证金额与订单应收金额不一致') : row.m === 'wait' ? '没有查到对应的到账流水' : '凭证不清晰或不完整', required: true },
+            { k: 'note', label: '需要补充的内容', type: 'textarea', rows: 2, required: true, placeholder: '例如：请补转差额 13.00 元，并上传补转的凭证' },
+            { k: 'due', label: '补充期限', type: 'date', value: '2026-12-01', required: true },
+          ],
+          tip: '退回后通知购买主体的企业管理员和下单人。期限内没有补充的，订单按规则自动取消，名额不生效。',
+          onOk: (f) => { row.back = { why: f.why, note: f.note.trim(), due: f.due }; this.$demo('已退回，并通知购买主体补充转账凭证'); },
+        });
+      },
+      /* 开票申请：退回更正开票信息 */
+      backInv(row) {
+        this.$op({
+          title: '退回开票申请', okText: '退回并通知',
+          info: [['申请编号', row.id], ['发票抬头', row.buyer], ['开票金额', this.$fmt(row.amount) + ' 元']],
+          fields: [
+            { k: 'why', label: '退回原因', type: 'select', options: ['发票抬头与购买主体不一致', '纳税人识别号有误', '开票金额与订单实付金额不符', '地址电话或开户行信息缺失', '其他'], value: '纳税人识别号有误', required: true },
+            { k: 'note', label: '说明', type: 'textarea', rows: 2, required: true, placeholder: '写明需要更正的地方' },
+          ],
+          onOk: (f) => { row.st = '已退回'; row.backWhy = f.why + '：' + f.note.trim(); this.$demo('开票申请已退回，已通知购买主体更正开票信息'); },
+        });
       },
       issue(row) { row.st = '已开具'; row.invNo = '2611200000005' + String(M.hash(row.id) % 10000000).padStart(7, '0'); this.$demo('发票已开具，已通知购买主体下载'); },
       getP(k) { return k.indexOf('tier:') === 0 ? this.tiers[+k.slice(5)].off : this.pr[k]; },

@@ -74,7 +74,7 @@
           <el-select v-model="qf.type" clearable placeholder="全部出口类型" style="width:150px"><el-option v-for="t in outTypes" :key="t" :label="t" :value="t" /></el-select>
           <el-checkbox v-model="qf.high">只看屏蔽占比 ≥ 30%</el-checkbox>
           <span style="flex:1"></span>
-          <el-button @click="$demo('审计检索结果导出任务已创建。导出审计日志本身也会记入操作日志')"><el-icon><Download /></el-icon>导出检索结果</el-button>
+          <el-button @click="$file('导出检索结果', '生成当前检索条件下的审计记录文件；导出审计日志这件事本身也记入操作日志')"><el-icon><Download /></el-icon>导出检索结果</el-button>
         </div>
         <div class="sum-bar">
           <span>2026-11-23 全平台查询 <b class="num">18,642</b> 次</span>
@@ -257,7 +257,8 @@
     </template>
     <template #footer>
       <el-button @click="trace.show=false">关闭</el-button>
-      <el-button v-if="trace.done && trace.hit" type="primary" @click="trace.show=false; $demo('已生成溯源报告，并转交法务跟进')">生成溯源报告</el-button>
+      <span v-if="trace.done && trace.hit && trace.rep" class="small" style="color:#18a058;margin-right:10px">溯源报告 {{ trace.rep }} 已生成，已转交法务（唐蕾）跟进</span>
+      <el-button v-if="trace.done && trace.hit" type="primary" :disabled="!!trace.rep" @click="trace.rep = 'TR-20261124-0' + (17 + traceN++); $demo('已生成溯源报告，并转交法务跟进')">生成溯源报告</el-button>
     </template>
   </el-dialog>
 
@@ -514,7 +515,7 @@
     O('2026-11-06 11:05', '权限变更', '平台', '林若彤', '平台 · 运营主管', '为孙雅婷授予“数据质量专员”角色的价格隔离处置权限', { before: '数据质量专员（不含价格隔离处置）', after: '数据质量专员（含价格隔离处置）' }),
     O('2026-10-21 00:00', '后台参数变更', '系统', '参数服务', '平台 · 系统任务', '防反推参数变更生效：价格单元格最小有价企业数 k_价由 6 家调整为 8 家（吴靖提交，林若彤复核）', { ip: '内部', ref: 'CHG-20261013-01', link: 'privacy-params.html', before: 'k_价 = 6', after: 'k_价 = 8' }),
     ...(DN_PRICE ? [O('2026-10-20 09:12', '规则变更', '下游', '陈海峰', '苏州恒运钢铁贸易有限公司 · 企业管理员', '开启价格与金额上传，确认《价格数据上传补充条款》V1.0，并设置上传范围', { ip: '180.106.*.*', before: '价格与金额上传：未开启', after: '价格与金额上传：已开启（范围内容不在平台审计页面展示）' })] : []),
-    O('2026-10-12 10:20', '邀请与带动', '平台', '林若彤', '平台 · 运营主管', '审核并发放 2026 年第三季度带动奖励：奖励名额 386 个（只按汇总户数核算，不逐户标注）', { ref: '2026 Q3 核算期', link: 'referral-rewards.html', after: '已发放，已通知钢厂' }),
+    O('2026-10-12 10:20', '邀请与带动', '平台', '林若彤', '平台 · 运营主管', '审核并发放 2026 年第三季度带动奖励：奖励名额 386 个（只按汇总户数核算，不逐户标注）', { ref: '2026 Q3 核算期', link: 'referral-rewards.html', after: '已发放，已通知厂家' }),
     O('2026-07-01 00:00', '奖励规则变更', '系统', '规则引擎', '平台 · 系统任务', '带动奖励规则版本 RR-V2 生效：每满 15 户 1 个奖励名额改为每满 10 户 1 个；有效带动户改为考核期内 2 个周期达标', { ref: 'RR-V2', link: 'referral-rewards.html', before: 'RR-V1', after: 'RR-V2' }),
     O('2026-06-01 09:00', '价格闸口操作', '系统', '闸口服务', '平台 · 系统任务', '创建价格披露闸口，默认状态：关闭', { link: 'price-control.html', after: '闸口：关闭' })];
 
@@ -525,7 +526,7 @@
         verify: { on: false, last: '2026-11-24 02:00' },
         outTypes: ['看板', '多维查询', '导出', '定时发送'],
         qf: { range: ['2026-11-23', '2026-11-24'], ent: '', acct: '', type: '', high: false }, queries: QUERIES, qd: { show: false, r: null, reasons: [] },
-        ef: { kw: '' }, exports: EXPORTS, trace: { show: false, q: '', hit: null, done: false },
+        ef: { kw: '' }, exports: EXPORTS, trace: { show: false, q: '', hit: null, done: false }, traceN: 0,
         af: { st: '' }, alerts: ALERTS, ad: { show: false, r: null, seq: [] },
         dp: { show: false, r: null, act: 'limit', rate: '每分钟 5 次', dur: '7 天', scope: '该账号', date: '2026-11-26', legal: false, note: '' },
         tf: { st: '' }, tickets: TICKETS, td: { show: false, r: null },

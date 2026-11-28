@@ -167,12 +167,12 @@
           <div class="sec-title">购买主体</div>
           <el-descriptions :column="2" border size="small">
             <el-descriptions-item label="购买主体">东岳钢铁集团有限公司</el-descriptions-item>
-            <el-descriptions-item label="企业认证">已认证 · 钢铁生产企业</el-descriptions-item>
+            <el-descriptions-item label="厂家资格">已通过 · 生产厂家（资格品类：建筑钢材、热轧板卷、中厚板）</el-descriptions-item>
             <el-descriptions-item label="归并的关联企业" :span="2">东岳钢铁集团国际贸易有限公司、东岳特钢有限公司</el-descriptions-item>
             <el-descriptions-item label="下单人">周立明（企业管理员）</el-descriptions-item>
             <el-descriptions-item label="下单时间"><span class="num">2026-11-24 14:20</span></el-descriptions-item>
           </el-descriptions>
-          <div class="tip-box small mt8">同一集团的关联企业归并为同一购买主体，共用一个数据池与同一套名额，不能分别建池。</div>
+          <div class="tip-box small mt8">同一集团的关联企业归并为同一购买主体，共用一个数据池与同一套名额，不能分别建池；集团内的钢材厂家和非钢材厂家同样归并。名额按下游企业计，不分品类，金额只与名额数和计费天数有关，不涉及吨位或数量。</div>
 
           <div class="sec-title">商品明细</div>
           <table class="plain-table">
@@ -223,11 +223,11 @@
           </div>
           <el-tabs v-model="pay.way" class="mt12">
             <el-tab-pane label="对公转账" name="transfer">
-              <div class="tip-box blue small mb12">钢厂采购以对公转账为主。转账后上传凭证，<b>平台财务核销后订单生效</b>（一般 1–2 个工作日）。</div>
+              <div class="tip-box blue small mb12">厂家采购以对公转账为主。转账后上传凭证，<b>平台财务核销后订单生效</b>（一般 1–2 个工作日）。</div>
               <el-descriptions :column="2" border size="small" title="平台收款账户">
                 <el-descriptions-item label="户名">货袋子平台运营主体（以合同载明为准）</el-descriptions-item>
                 <el-descriptions-item label="开户行">示例银行 · 营业部</el-descriptions-item>
-                <el-descriptions-item label="账号"><span class="num">6222 **** **** 0188</span><span class="muted small">（示例）</span> <el-button link type="primary" @click="$demo('收款账户信息已复制')">复制</el-button></el-descriptions-item>
+                <el-descriptions-item label="账号"><span class="num">6222 **** **** 0188</span><span class="muted small">（示例）</span> <el-button link type="primary" @click="$file('复制收款账户信息', '把户名、账号、开户行复制到剪贴板')">复制</el-button></el-descriptions-item>
                 <el-descriptions-item label="转账附言"><span class="num">{{ orderNo }}</span><span class="muted small">（请务必填写订单号）</span></el-descriptions-item>
                 <el-descriptions-item label="应付金额" :span="2"><b class="num">{{ $fmt(calc.total) }}</b> 元（{{ cn }}）</el-descriptions-item>
               </el-descriptions>
@@ -321,6 +321,7 @@
 <script src="../assets/lib/echarts.min.js"></script>
 <script src="../assets/js/mock.js"></script>
 <script src="../assets/js/app.js"></script>
+<script src="../assets/js/upstream-directory.js"></script>
 <script>
 (function () {
   const P = M.PRICING;

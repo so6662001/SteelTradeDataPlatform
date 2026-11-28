@@ -41,7 +41,7 @@
 <div id="app"></div>
 <script type="text/x-template" id="page">
 <app-layout portal="downstream" active="invite" title="邀请下级经销商"
-  desc="一级代理邀请自己的二级经销商加入并查看邀请状态。你只能看到邀请状态和对方是否已接入；名单只对本企业可见，不会提供给钢厂。">
+  desc="一级代理邀请自己的二级经销商加入并查看邀请状态。你只能看到邀请状态和对方是否已接入；名单只对本企业可见，不会提供给厂家。">
   <template #actions>
     <el-tag type="info" effect="plain" size="large" style="border-color:#e0d1fb;color:#7044c4;background:#f4ecff">二期功能 · 一期不上线，页面为设计预览</el-tag>
     <el-button @click="$go('mill-relations.html')"><el-icon><Link /></el-icon>带动关系与报送达标</el-button>
@@ -51,7 +51,7 @@
   <div class="mill mb12" style="margin-bottom:14px">
     <div class="lg">东</div>
     <div class="flex1">
-      <span class="small muted">邀请本企业的钢厂</span>　<b>{{ H.inviter }}</b><el-tag size="small" type="success" effect="plain" style="margin-left:8px">已确认带动关系</el-tag>
+      <span class="small muted">邀请本企业的厂家</span>　<b>{{ H.inviter }}</b><el-tag size="small" type="success" effect="plain" style="margin-left:8px">已确认带动关系</el-tag>
       <div class="m">{{ H.invitedAt }} 邀请，{{ H.confirmedAt }} 由本企业企业管理员确认。它只能看到本企业是否已接入（含报送中断、已暂停、已退出）、各达标周期是达标还是未达标，看不到销量、库存、价格、条数、上传时间和日级报送情况。</div>
     </div>
     <el-button link type="primary" @click="$go('mill-relations.html')">它能看到什么、看不到什么 ›</el-button>
@@ -65,7 +65,7 @@
     <div class="stat">
       <div class="label">这份名单谁能看到</div>
       <div class="value" style="font-size:16px;padding:6px 0 0">只有本企业</div>
-      <div class="foot"><span>名单不会提供给钢厂；钢厂只看到全厂二级经销商的汇总户数</span></div>
+      <div class="foot"><span>名单不会提供给厂家；厂家只看到全厂二级经销商的汇总户数</span></div>
       <div class="ico" style="background:#e8f7ef;color:#18a058"><el-icon><Lock /></el-icon></div>
     </div>
   </div>
@@ -73,7 +73,7 @@
   <div class="card">
     <div class="card-title"><span>三步完成邀请</span><span class="right small muted">平台不会告知对方是否已入驻</span></div>
     <div class="step3">
-      <div class="sp"><h4><i>1</i>名单导入</h4><p>上传下级经销商名单，或逐条添加。只校验格式并在名单内去重，不提示对方是否已在平台、是否已与钢厂或其他一级代理建立关系。</p><el-button type="primary" plain size="small" @click="openInvite">导入名单</el-button><el-button link type="primary" size="small" @click="$demo('已开始下载《下级经销商名单模板.xlsx》')">下载模板</el-button></div>
+      <div class="sp"><h4><i>1</i>名单导入</h4><p>上传下级经销商名单，或逐条添加。只校验格式并在名单内去重，不提示对方是否已在平台、是否已与厂家或其他一级代理建立关系。</p><el-button type="primary" plain size="small" @click="openInvite">导入名单</el-button><el-button link type="primary" size="small" @click="$file('下载《下级经销商名单模板.xlsx》', '下载一个 Excel 模板，列有企业名称、统一社会信用代码、联系人、手机号')">下载模板</el-button></div>
       <div class="sp"><h4><i>2</i>发送</h4><p>每户一个专属邀请链接，由平台按固定模板发送短信，也可以导出链接自行转发。邀请页面会说明谁邀请、谁能看到什么。</p><el-button type="primary" plain size="small" :disabled="!st.toSend" @click="sendAll">发送待发送的 {{ st.toSend }} 户</el-button></div>
       <div class="sp"><h4><i>3</i>状态跟踪</h4><p>对方确认之前一律显示“已发送”。确认后显示“已确认”，完成首次有效报送后显示“已接入”。</p><span class="small muted">状态每日更新一次</span></div>
     </div>
@@ -94,7 +94,7 @@
       <el-table-column label="发送时间" width="130"><template #default="{row}"><span class="num">{{ row.at || '尚未发送' }}</span></template></el-table-column>
       <el-table-column width="150">
         <template #header>邀请状态<el-tooltip placement="top" content="待发送、已发送、已确认、已接入；分支为已拒绝、已过期、已撤回。对方确认之前只显示“已发送”"><el-icon style="vertical-align:-2px;margin-left:2px"><QuestionFilled /></el-icon></el-tooltip></template>
-        <template #default="{row}"><el-tag size="small" :type="stageType(row.stage)" effect="plain">{{ row.stage }}</el-tag></template>
+        <template #default="{row}"><el-tag size="small" :type="stageType(row.stage)" effect="plain">{{ row.stage }}</el-tag><div v-if="row.resent" class="op-note">已重发 {{ row.resent }} 次 · {{ row.resentVia }}</div></template>
       </el-table-column>
       <el-table-column label="是否已接入" width="120" align="center"><template #default="{row}"><span v-if="row.stage === '已接入'" class="grade g">是</span><span v-else-if="row.stage === '已确认'" class="grade">否</span><span v-else class="muted">—</span></template></el-table-column>
       <el-table-column label="达标结果与经营数据" width="170" align="center">
@@ -103,14 +103,14 @@
       <el-table-column label="操作" width="170">
         <template #default="{row}">
           <template v-if="row.stage === '待发送'"><el-button link type="primary" @click="send(row)">发送邀请</el-button><el-button link type="danger" @click="drop(row, true)">作废</el-button></template>
-          <template v-else-if="row.stage === '已发送'"><el-button link type="primary" @click="$demo('已按固定模板重发邀请')">重发</el-button><el-button link type="danger" @click="drop(row, false)">撤回</el-button></template>
+          <template v-else-if="row.stage === '已发送'"><el-tooltip :disabled="(row.resent || 0) < 2" content="同一下级经销商最多重发 2 次，已用完。可以撤回后重新邀请，或线下联系对方" placement="top"><span><el-button link type="primary" :disabled="(row.resent || 0) >= 2" @click="resend(row)">重发</el-button></span></el-tooltip><el-button link type="danger" @click="drop(row, false)">撤回</el-button></template>
           <el-button v-else-if="row.stage === '已过期' || row.stage === '已撤回'" link type="primary" @click="send(row)">重新邀请</el-button>
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
     </el-table>
     <div class="tip-box small mt12">
-      <b>你对下级经销商能看到的，比钢厂对你能看到的还少：</b>只有邀请状态和是否已接入，没有达标结果，也没有任何经营数据。下级经销商如果要让钢厂逐户看到自己的接入状态和达标结果，须由它本人另行确认与该钢厂的带动关系。
+      <b>你对下级经销商能看到的，比厂家对你能看到的还少：</b>只有邀请状态和是否已接入，没有达标结果，也没有任何经营数据。下级经销商如果要让厂家逐户看到自己的接入状态和达标结果，须由它本人另行确认与该厂家的带动关系。
       邀请下级经销商没有现金回报；它们接入后，所在地区同品类的对标样本更多，你和它们看到的 <a href="benchmark.html">行业对标数据</a> 都会更完整。
     </div>
   </div>
@@ -131,7 +131,7 @@
       <el-form-item label="统一社会信用代码"><el-input v-model="inv.code" placeholder="18 位" /></el-form-item>
       <el-form-item label="联系人手机"><el-input v-model="inv.phone" placeholder="用于发送邀请短信" style="width:220px" /></el-form-item>
     </el-form>
-    <div class="tip-box blue small mt12"><b>平台不会告知对方是否已入驻。</b>导入只校验格式并在名单内去重，导入后状态为“待发送”。名单只对本企业可见，<b>不会提供给钢厂</b>，平台也不用于推荐。邀请页面会告诉对方：邀请方只能看到邀请状态和是否已接入；钢厂只看到全厂二级经销商的汇总户数；任何一方都看不到它单家的销量、库存和价格。</div>
+    <div class="tip-box blue small mt12"><b>平台不会告知对方是否已入驻。</b>导入只校验格式并在名单内去重，导入后状态为“待发送”。名单只对本企业可见，<b>不会提供给厂家</b>，平台也不用于推荐。邀请页面会告诉对方：邀请方只能看到邀请状态和是否已接入；厂家只看到全厂二级经销商的汇总户数；任何一方都看不到它单家的销量、库存和价格。</div>
     <template #footer>
       <el-button @click="inv.show = false">取消</el-button>
       <el-button type="primary" :disabled="inv.way === 'one' && !inv.name.trim()" @click="addRows">加入名单</el-button>
@@ -191,6 +191,19 @@
     methods: {
       stageType(s) { return s === '已接入' ? 'success' : s === '已确认' ? 'primary' : s === '已发送' ? 'warning' : s === '待发送' ? 'info' : 'danger'; },
       openInvite() { this.inv = { show: true, way: 'file', name: '', code: '', phone: '' }; },
+      /* 重发邀请：选渠道后按固定模板重发，同一下级经销商最多重发 2 次 */
+      resend(row) {
+        this.$op({
+          title: '重发邀请', okText: '确认重发',
+          info: [['下级经销商', row.name], ['上次发送', row.at || '—'], ['已重发', (row.resent || 0) + ' / 2 次']],
+          fields: [
+            { k: 'via', label: '发送渠道', type: 'checks', options: ['短信', '邮件', '站内信'], value: ['短信'], required: true },
+            { k: 'ext', label: '链接有效期', type: 'radio', options: [{ value: 'keep', label: '沿用原来的有效期' }, { value: 'new', label: '重新计 30 天' }], value: 'new' },
+          ],
+          tip: '邀请内容用平台的固定模板，不能改写。对方确认之前，这里只显示到“已发送”，不提示对方是否已在平台。',
+          onOk: (f) => { row.resent = (row.resent || 0) + 1; row.resentVia = '最近 ' + M.TODAY + ' · ' + f.via.join('、'); if (f.ext === 'new') row.at = M.TODAY; this.$demo('已向 ' + row.name + ' 重发邀请（' + f.via.join('、') + '）'); },
+        });
+      },
       send(row) { row.stage = '已发送'; row.at = M.TODAY; this.$demo('已按固定模板向 ' + row.name + ' 发送邀请，专属链接 30 天内有效'); },
       sendAll() { const n = this.st.toSend; this.rows.forEach((r) => { if (r.stage === '待发送') { r.stage = '已发送'; r.at = M.TODAY; } }); this.$demo('已向 ' + n + ' 户发送邀请，状态均为“已发送”'); },
       drop(row, del) {

@@ -38,7 +38,7 @@
   desc="面向 ERP 开发人员的开放接口文档：通用约定、鉴权签名、各接口字段、错误码与示例代码。接口只设业务必需的字段，客户名称、成本、毛利等一律不采集。">
   <template #actions>
     <el-tag effect="plain">当前版本 v1.1</el-tag>
-    <el-button @click="$demo('离线文档（PDF）已开始下载')"><el-icon><Download /></el-icon>下载离线文档</el-button>
+    <el-button @click="$file('下载离线文档', '下载与本页内容一致的 PDF 文档')"><el-icon><Download /></el-icon>下载离线文档</el-button>
     <el-button type="primary" @click="$go('api-access.html')"><el-icon><Promotion /></el-icon>去沙箱在线调试</el-button>
   </template>
 
@@ -58,7 +58,7 @@
       <!-- 概述 -->
       <template v-if="cur==='overview'">
         <h2>概述与通用约定</h2>
-        <p>下游钢贸企业的 ERP 通过本组接口上传销售与库存数据。平台对上游钢厂只提供聚合结果，不提供任何单家企业的数据。接入流程：创建应用 → 沙箱联调 → 拉取生效规则并在 ERP 端源头过滤 → 每日上传 → 对账申报。</p>
+        <p>下游钢贸企业的 ERP 通过本组接口上传销售与库存数据。平台对上游厂家只提供聚合结果，不提供任何单家企业的数据。接入流程：创建应用 → 沙箱联调 → 拉取生效规则并在 ERP 端源头过滤 → 每日上传 → 对账申报。</p>
         <h3>环境与地址</h3>
         <table class="plain-table">
           <thead><tr><th style="width:120px">环境</th><th>地址</th><th>说明</th></tr></thead>
@@ -428,7 +428,7 @@
           ['exempt', '—', '是否不参加评定（无库存经营标记已生效）。为 true 时 reported 为 null，不返回 missReason']] }],
       req: http('GET', '/summary/daily?bizDate=2026-11-23'),
       res: res('200 OK', { bizDate: '2026-11-23', reported: true, cutoffAt: '2026-11-24T08:00:00+08:00', inventory: { received: true, arrivedAt: '2026-11-24T01:35:20+08:00' }, sales: { received: true, firstArrivedAt: '2026-11-23T09:09:41+08:00' }, missReason: null, dueDay: true, exempt: false, steel: { acceptedLines: 299, weight: 1846.0 }, nonSteel: [{ quantityUnit: '个', acceptedLines: 6, quantity: 1680 }] }),
-      resNote: '报送状态和缺报原因只返回给本企业，不对任何钢厂展示；钢厂只看到达标周期的结果。', errs: [1001, 1002, 2003, 4001] },
+      resNote: '报送状态和缺报原因只返回给本企业，不对任何厂家展示；厂家只看到达标周期的结果。', errs: [1001, 1002, 2003, 4001] },
     { k: 'recon', m: 'POST', short: '/reconcile/daily', path: '/openapi/v1/reconcile/daily', t: '每日对账申报', changed: true, desc: '申报当日控制总数，平台与实际接收数比对，结果在“每日上传汇总”中显示“一致 / 差异”。两种粒度通用。本接口只用于对账，不是报送达标的依据。',
       notes: [['blue', '日汇总模式没有单据级校验，对账是主要的完整性保障，建议每日上传完成后申报。控制总数按 ERP 端过滤之后、实际发送的数据计算；钢材为条数和吨位，非钢材按数量单位分列条数和数量，两者不相加。'],
         ['orange', '对账申报不计为报送，平台不提供零申报。v1.2 草案中曾计划的 salesClosed、zeroSales、zeroInventory 三个字段已取消，字段名不再使用；接口收到这些字段时按未定义字段丢弃，并在结果的 warnings 中提示。某业务日期是否已计为报送，见“每日汇总与报送状态查询”。']],

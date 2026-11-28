@@ -99,7 +99,7 @@
     <!-- ① 名单与邀请 -->
     <template v-if="tab === 'list'">
       <el-alert type="info" show-icon :closable="false" style="margin-bottom:12px">
-        <template #title><b>平台不会告知对方是否已入驻。</b>导入和发送邀请时，不提示对方是否已在平台、是否已上架、是否已与其他钢厂建立带动或订阅关系。对方确认带动关系之前，状态一律显示“已发送”；确认之后才显示后续节点。名单只对本厂可见，平台不向其他钢厂展示，也不用于推荐。</template>
+        <template #title><b>平台不会告知对方是否已入驻。</b>导入和发送邀请时，不提示对方是否已在平台、是否已上架、是否已与其他厂家建立带动或订阅关系。对方确认带动关系之前，状态一律显示“已发送”；确认之后才显示后续节点。名单只对本厂可见，平台不向其他厂家展示，也不用于推荐。</template>
       </el-alert>
       <div class="row between mb12">
         <div class="row">
@@ -110,14 +110,14 @@
         </div>
         <div class="row">
           <el-button @click="addDlg = true"><el-icon><Plus /></el-icon>逐条添加</el-button>
-          <el-button @click="$demo('已导出协议户名单及邀请、接入、达标状态，含“无库存经营”标签和“不适用”的原因类别。文件不含任何数值和百分比，带水印并留痕')"><el-icon><Download /></el-icon>导出名单与状态<span class="ph-tag">二期</span></el-button>
+          <el-button @click="$file('导出名单与状态', '生成协议户名单及邀请、接入、达标状态的文件，含“无库存经营”标签和“不适用”的原因类别；不含任何数值和百分比，带水印并留痕')"><el-icon><Download /></el-icon>导出名单与状态<span class="ph-tag">二期</span></el-button>
         </div>
       </div>
       <el-table :data="filtered" size="default">
         <el-table-column label="协议户" min-width="220"><template #default="{row}"><b style="font-weight:500">{{ row.name }}</b><el-tag v-if="row.ns" size="small" type="info" effect="plain" style="margin-left:6px">无库存经营</el-tag><div class="muted small">{{ row.loc }}</div></template></el-table-column>
         <el-table-column label="销售大区" width="88" prop="region" />
         <el-table-column label="协议年度与报送条款" width="170"><template #default="{row}">{{ row.year }}<div class="muted small">{{ row.clause ? '已约定报送条款' : '未登记报送条款' }}</div></template></el-table-column>
-        <el-table-column label="邀请方式与发送时间" width="170"><template #default="{row}">{{ row.way }}<div class="muted small num">{{ row.at || '尚未发送' }}</div></template></el-table-column>
+        <el-table-column label="邀请方式与发送时间" width="170"><template #default="{row}">{{ row.way }}<div class="muted small num">{{ row.at || '尚未发送' }}</div><div v-if="row.resent" class="op-note">已重发 {{ row.resent }} 次 · {{ row.resentVia }}</div></template></el-table-column>
         <el-table-column min-width="300">
           <template #header>邀请状态<el-tooltip placement="top" content="待发送 → 已发送 → 已确认带动关系 → 已注册认证 → 已签署数据授权协议；分支为已拒绝、已过期、已撤回。对方确认之前只显示到“已发送”"><el-icon style="vertical-align:-2px;margin-left:2px"><QuestionFilled /></el-icon></el-tooltip></template>
           <template #default="{row}">
@@ -128,7 +128,7 @@
         <el-table-column label="操作" width="190">
           <template #default="{row}">
             <template v-if="row.inv === '待发送'"><el-button link type="primary" @click="send(row)">发送邀请</el-button><el-button link type="danger" @click="drop(row, '作废')">作废</el-button></template>
-            <template v-else-if="row.inv === '已发送'"><el-button link type="primary" @click="$demo('已按固定模板重发邀请')">重发</el-button><el-button link type="danger" @click="drop(row, '撤回')">撤回</el-button></template>
+            <template v-else-if="row.inv === '已发送'"><el-tooltip :disabled="(row.resent || 0) < 2" content="同一协议户最多重发 2 次，已用完。可以撤回后重新邀请，或线下联系对方" placement="top"><span><el-button link type="primary" :disabled="(row.resent || 0) >= 2" @click="resend(row)">重发</el-button></span></el-tooltip><el-button link type="danger" @click="drop(row, '撤回')">撤回</el-button></template>
             <template v-else-if="row.inv === '已过期' || row.inv === '已撤回'"><el-button link type="primary" @click="send(row)">重新邀请</el-button></template>
             <template v-else-if="row.inv === '已拒绝'"><span class="muted small">对方已拒绝，不再发送</span></template>
             <template v-else><el-button link type="danger" @click="remove(row)">移除协议户</el-button></template>
@@ -136,7 +136,7 @@
         </el-table-column>
       </el-table>
       <div class="tbl-foot">
-        <span>共 {{ D.invited }} 户，原型展示 {{ rows.length }} 户示例　|　每户一个专属邀请链接（一次性令牌，有有效期）；短信、邮件用平台固定模板，含“钢厂能看到什么、看不到什么”的说明入口</span>
+        <span>共 {{ D.invited }} 户，原型展示 {{ rows.length }} 户示例　|　每户一个专属邀请链接（一次性令牌，有有效期）；短信、邮件用平台固定模板，含“厂家能看到什么、看不到什么”的说明入口</span>
         <el-pagination layout="prev, pager, next" :total="D.invited" :page-size="16" small background />
       </div>
       <div class="card-title" style="margin-top:14px"><span>邀请批次<small>按批次汇总，只有户数</small></span></div>
@@ -158,7 +158,7 @@
           <div v-for="a in D.access" :key="a[0]" class="chip"><b class="num">{{ a[1] }}</b>{{ a[0] }}</div>
           <div v-for="a in D.left" :key="a[0]" class="chip" style="background:#fafbfc"><b class="num">{{ a[1] }}</b>{{ a[0] }}</div>
         </div>
-        <div class="small muted" style="max-width:420px;line-height:1.7;text-align:right">前五项为已确认带动关系的 {{ D.confirmed }} 户的当前状态；已退出、已解除关联不再产生新状态。业务方已确认钢厂可见已接入、报送中断、已暂停、已退出；“未接入”是已接入的反面，“接入中”指已创建应用或联调中。“已接入”以首次有效报送为准，不显示首次报送的内容和规模；“报送中断”只表示连续 {{ S.breakDays }} 天没有收到任何实际数据（销售或库存快照）。</div>
+        <div class="small muted" style="max-width:420px;line-height:1.7;text-align:right">前五项为已确认带动关系的 {{ D.confirmed }} 户的当前状态；已退出、已解除关联不再产生新状态。业务方已确认厂家可见已接入、报送中断、已暂停、已退出；“未接入”是已接入的反面，“接入中”指已创建应用或联调中。“已接入”以首次有效报送为准，不显示首次报送的内容和规模；“报送中断”只表示连续 {{ S.breakDays }} 天没有收到任何实际数据（销售或库存快照）。</div>
       </div>
       <div class="grid c-3-2">
         <div>
@@ -243,13 +243,13 @@
     <!-- ④ 我的带动奖励 -->
     <template v-else>
       <el-alert type="warning" show-icon :closable="false">
-        <template #title>带动奖励规则 {{ R.ver }}（{{ R.eff }} 起生效）的全部数值为<b>示例参数，待业务方确定</b>。平台不向下游贸易商发放现金分成；原分成预算改为奖励带动协议户入驻的钢厂，形式为名额或折扣。</template>
+        <template #title>带动奖励规则 {{ R.ver }}（{{ R.eff }} 起生效）的全部数值为<b>示例参数，待业务方确定</b>。平台不向下游贸易商发放现金分成；原分成预算改为奖励带动协议户入驻的厂家，形式为名额或折扣。</template>
       </el-alert>
       <div class="grid c2">
         <div class="option-card on" style="cursor:default">
           <el-icon class="check"><CircleCheckFilled /></el-icon>
           <h4>奖励名额<el-tag size="small" type="success" effect="plain">当前形式</el-tag></h4>
-          <p>每个考核期（{{ R.period }}）内，计入奖励的带动户数每满 <b>{{ R.quotaPer }}</b> 户，奖励 <b>1</b> 个名额，有效期 {{ R.quotaMonths }} 个月，不计费；单个钢厂每个考核期最多 {{ R.capPerMill }} 个。</p>
+          <p>每个考核期（{{ R.period }}）内，计入奖励的带动户数每满 <b>{{ R.quotaPer }}</b> 户，奖励 <b>1</b> 个名额，有效期 {{ R.quotaMonths }} 个月，不计费；单个厂家每个考核期最多 {{ R.capPerMill }} 个。</p>
           <ul>
             <li>来源标识为“奖励”，在名额总览中单独列示，不计入已购名额数，不参与数量阶梯定档</li>
             <li>不可转让、不可折现；分配后同样在数据池调整周期统一生效，同样受替换规则和防反推规则约束</li>
@@ -268,15 +268,22 @@
       </div>
       <div class="grid c-2-1" style="margin-bottom:0">
         <div>
-          <div class="card-title"><span>奖励记录<small>系统按规则生成建议 → 平台运营审核 → 发放 → 通知</small></span><el-button link type="primary" @click="$demo('异议已提交，平台将在 5 个工作日内复核并留痕')">对核算结果有异议</el-button></div>
+          <div class="card-title"><span>奖励记录<small>系统按规则生成建议 → 平台运营审核 → 发放 → 通知</small></span><el-button link type="primary" @click="objReward">对核算结果有异议</el-button></div>
           <el-table :data="rewards" size="default">
             <el-table-column label="考核期" width="100" prop="period" />
             <el-table-column label="规则版本" width="90" prop="ver" />
             <el-table-column label="计入奖励的带动户数" width="160" align="right"><template #default="{row}"><span v-if="row.n !== null"><span class="num">{{ row.n }}</span> 户</span><span v-else class="muted">核算中</span></template></el-table-column>
-            <el-table-column label="奖励" min-width="190" prop="text" />
+            <el-table-column label="奖励" min-width="190"><template #default="{row}">{{ row.text }}<div v-if="row.obj" class="op-note">异议 {{ row.obj }}：平台复核中</div></template></el-table-column>
             <el-table-column label="状态" width="100"><template #default="{row}"><el-tag size="small" :type="row.st === '已发放' ? 'success' : row.st === '核算中' ? 'warning' : 'info'" effect="plain">{{ row.st }}</el-tag></template></el-table-column>
             <el-table-column label="发放时间" width="120"><template #default="{row}"><span class="num">{{ row.at }}</span></template></el-table-column>
           </el-table>
+          <template v-if="objs.length">
+            <div class="card-title" style="margin-top:14px"><span>我提交的异议<small>平台在 5 个工作日内复核，结果在这里更新并留痕</small></span></div>
+            <table class="plain-table">
+              <thead><tr><th>编号</th><th>考核期</th><th>异议类型</th><th>说明</th><th>提交时间</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody><tr v-for="o in objs" :key="o.id"><td class="num">{{ o.id }}</td><td>{{ o.period }}</td><td>{{ o.type }}</td><td class="small">{{ o.note }}</td><td class="num">{{ o.at }}</td><td><el-tag size="small" :type="o.st === '已撤回' ? 'info' : 'warning'" effect="plain">{{ o.st }}</el-tag></td><td><a v-if="o.st !== '已撤回'" href="javascript:;" @click="cancelObj(o)">撤回</a><span v-else class="muted">—</span></td></tr></tbody>
+            </table>
+          </template>
           <div class="card-title" style="margin-top:14px"><span>奖励名额的使用</span><a href="pool.html" style="font-weight:400;font-size:13px">名额总览（数据池管理）›</a></div>
           <table class="plain-table">
             <thead><tr><th>来源</th><th class="r">名额</th><th class="r">已分配</th><th class="r">未分配</th><th>有效期</th><th>操作</th></tr></thead>
@@ -286,7 +293,7 @@
         <div>
           <div class="tip-box small" style="margin-top:0">
             <b>哪些户计入奖励<span class="ex-tag" style="margin-left:6px">示例参数</span></b><br>
-            经本厂邀请并确认带动关系、完成首次有效报送，且在考核期内达到 {{ R.needCycles }} 个达标周期的协议户，计为有效带动户。同一协议户被多家钢厂邀请时，只计给最先建立带动关系的钢厂。本厂的关联贸易公司不计入。
+            经本厂邀请并确认带动关系、完成首次有效报送，且在考核期内达到 {{ R.needCycles }} 个达标周期的协议户，计为有效带动户。同一协议户被多家厂家邀请时，只计给最先建立带动关系的厂家。本厂的关联贸易公司不计入。
           </div>
           <div class="tip-box blue small mt12">
             <b>为什么只有汇总户数。</b>报送达标只看有没有按时报送实际数据，只报库存快照也能达标。为防止用空壳协议户来套取奖励，平台在内部还会核对有效带动户在考核期内是否有实质经营数据。这一判断不逐户告知，所以“计入奖励的带动户数”可能小于达标户数，页面只给这一个汇总数，不标注哪一户计入、哪一户不计入。
@@ -303,8 +310,8 @@
       <div class="box yes"><h4><el-icon><View /></el-icon>你能看到的</h4><ul><li v-for="t in canSee" :key="t"><el-icon><CircleCheck /></el-icon><span>{{ t }}</span></li></ul></div>
       <div class="box no"><h4><el-icon><Hide /></el-icon>你看不到的</h4><ul><li v-for="t in cannotSee" :key="t"><el-icon><CircleClose /></el-icon><span>{{ t }}</span></li></ul></div>
     </div>
-    <div class="tip-box small mt12"><b>关于“无库存经营”标记。</b>常年不落库的企业（厂家直发、订单贸易为主）没有库存快照可报，没有销售的日子会被计为缺报。这类企业可以自己申报，经平台核实后标记为“无库存经营”：不参加报送达标评定，显示“不适用”，不计入汇总达标率的分子和分母，接入状态照常显示。企业申报时已逐项确认知晓本厂会看到这个标签。标签只说明经营模式，不含任何数量，随达标周期结果在发布日更新；它只对与该企业有带动关系的钢厂显示，不进企业名录，也不作为聚合数据的维度、筛选条件或分组，平台不提供“剔除这类企业”或“只含这类企业”的指标口径。本厂看不到申报时间、申报内容和材料、核实过程；某户曾经申请、被驳回、撤销的原因也不显示，撤销或到期后只是标签消失、恢复评定。钢厂不能替协议户申报。<span class="ph-tag" style="margin-left:4px">二期</span>本厂认为某协议户实际持有库存时，可对标签提出异议，平台只回复“维持”或“已撤销”。</div>
-    <div class="tip-box blue small mt8">协议户在自己的工作台和邀请落地页上看到的说明与这里一致。协议户保留的权利不因带动关系或代理协议在平台上受限：自设上传条件、暂停、退出、解除带动关系、选择上架方式。平台不向钢厂披露协议户是否设置了上传条件及其内容。</div>
+    <div class="tip-box small mt12"><b>关于“无库存经营”标记。</b>常年不落库的企业（厂家直发、订单贸易为主）没有库存快照可报，没有销售的日子会被计为缺报。这类企业可以自己申报，经平台核实后标记为“无库存经营”：不参加报送达标评定，显示“不适用”，不计入汇总达标率的分子和分母，接入状态照常显示。企业申报时已逐项确认知晓本厂会看到这个标签。标签只说明经营模式，不含任何数量，随达标周期结果在发布日更新；它只对与该企业有带动关系的厂家显示，不进企业名录，也不作为聚合数据的维度、筛选条件或分组，平台不提供“剔除这类企业”或“只含这类企业”的指标口径。本厂看不到申报时间、申报内容和材料、核实过程；某户曾经申请、被驳回、撤销的原因也不显示，撤销或到期后只是标签消失、恢复评定。厂家不能替协议户申报。<span class="ph-tag" style="margin-left:4px">二期</span>本厂认为某协议户实际持有库存时，可对标签提出异议，平台只回复“维持”或“已撤销”。</div>
+    <div class="tip-box blue small mt8">协议户在自己的工作台和邀请落地页上看到的说明与这里一致。协议户保留的权利不因带动关系或代理协议在平台上受限：自设上传条件、暂停、退出、解除带动关系、选择上架方式。平台不向厂家披露协议户是否设置了上传条件及其内容。</div>
     <template #footer><el-button type="primary" @click="boundDlg = false">知道了</el-button></template>
   </el-dialog>
 
@@ -328,7 +335,7 @@
       <el-upload drag action="#" :auto-upload="false" :limit="1" accept=".xlsx,.csv">
         <el-icon style="font-size:36px;color:#a0a9b6"><UploadFilled /></el-icon>
         <div>把名单文件拖到这里，或点击选择</div>
-        <template #tip><div class="muted small">Excel 模板，单次不超过 2,000 户。字段：企业名称、统一社会信用代码、联系人、手机号、所属销售大区（选填）、协议年度。<a href="javascript:;" @click="$demo('已开始下载《协议户名单模板.xlsx》')">下载模板</a></div></template>
+        <template #tip><div class="muted small">Excel 模板，单次不超过 2,000 户。字段：企业名称、统一社会信用代码、联系人、手机号、所属销售大区（选填）、协议年度。<a href="javascript:;" @click="$file('下载《协议户名单模板.xlsx》', '下载一个 Excel 模板')">下载模板</a></div></template>
       </el-upload>
       <div class="tip-box blue small mt12"><b>平台不会告知对方是否已入驻。</b>导入只校验格式并在名单内去重。名单是本厂的渠道信息，只对本厂可见；联系人和手机号加密存储，只用于发送邀请和催办。原型演示：不选择文件也可继续，使用示例名单（30 户）。</div>
     </template>
@@ -361,18 +368,20 @@
   </el-dialog>
 
   <!-- 邀请码与二维码 -->
-  <el-dialog v-model="codeDlg" title="钢厂级邀请码与二维码" width="620px">
+  <el-dialog v-model="codeDlg" title="厂家级邀请码与二维码" width="620px">
     <div class="row" style="gap:18px;align-items:flex-start">
       <div style="width:132px;height:132px;border:1px solid var(--stp-border);border-radius:6px;display:grid;grid-template-columns:repeat(9,1fr);padding:8px;gap:2px;flex-shrink:0">
         <span v-for="i in 81" :key="i" :style="{background: qr(i) ? '#1f2d3d' : '#fff'}"></span>
       </div>
       <el-descriptions :column="1" border size="small" style="flex:1">
-        <el-descriptions-item label="当前邀请码"><b class="num" style="font-size:18px;letter-spacing:2px">DY2026A</b>　<el-button link type="primary" @click="$demo('邀请码已复制')">复制</el-button></el-descriptions-item>
-        <el-descriptions-item label="有效期">至 2026-12-31　<el-button link type="primary" @click="$demo('邀请码 DY2026A 已作废，可重新生成')">作废</el-button></el-descriptions-item>
+        <el-descriptions-item label="当前邀请码"><template v-if="code.v"><b class="num" style="font-size:18px;letter-spacing:2px">{{ code.v }}</b>　<el-button link type="primary" @click="$file('复制邀请码', '把邀请码写入剪贴板')">复制</el-button></template><template v-else><span class="muted">没有可用的邀请码</span>　<el-button link type="primary" @click="newCode">生成新邀请码</el-button></template></el-descriptions-item>
+        <el-descriptions-item label="有效期"><template v-if="code.v">至 {{ code.to }}　<el-button link type="danger" @click="voidCode">作废</el-button></template><span v-else class="muted">—</span></el-descriptions-item>
+        <el-descriptions-item v-if="code.old.length" label="已作废"><div v-for="o in code.old" :key="o.v" class="small"><span class="num" style="text-decoration:line-through;color:#8a94a3">{{ o.v }}</span>　{{ o.at }} 作废 · {{ o.why }}</div></el-descriptions-item>
         <el-descriptions-item label="用法">印在通知或年度协议附件里。协议户注册并开通数据板块时填写，或扫码进入邀请落地页</el-descriptions-item>
       </el-descriptions>
     </div>
-    <div class="tip-box small mt12">凭邀请码或二维码进入的企业，在邀请落地页上看到“谁邀请、钢厂能看到什么、看不到什么、本企业保留哪些权利”，由其企业管理员主动确认后带动关系才成立；平台人员和钢厂都不能代为确认。二维码为原型示意图。</div>
+    <div v-if="!code.v" class="tip-box orange small mt12">邀请码已作废：印在通知和协议附件里的旧码、旧二维码不能再用，凭旧码进入的企业会看到“邀请码已失效，请联系邀请方”。已经凭旧码确认带动关系的协议户不受影响。</div>
+    <div class="tip-box small mt12">凭邀请码或二维码进入的企业，在邀请落地页上看到“谁邀请、厂家能看到什么、看不到什么、本企业保留哪些权利”，由其企业管理员主动确认后带动关系才成立；平台人员和厂家都不能代为确认。二维码为原型示意图。</div>
     <template #footer><el-button type="primary" @click="codeDlg = false">关闭</el-button></template>
   </el-dialog>
 
@@ -399,18 +408,18 @@
           <b>第 X 条　数据报送</b><br>
           1. <b>报送范围</b>：乙方（协议户）同意在货袋子钢贸上下游数据平台完成企业认证，并按双方约定的范围报送销售出库与库存数据（约定方式：＿＿＿）。<br>
           2. <b>报送频率与达标</b>：按日报送；是否达标以平台公示的报送达标定义为准；当日有实际数据（销售数据或库存快照）才算报送，当日没有销售的照常报送库存快照。<br>
-          3. <b>甲方可见范围</b>：甲方（钢厂）只能查看包含乙方在内的聚合数据，以及乙方是否已接入（含报送中断、已暂停、已退出）、各周期报送是否达标；无权通过平台查看乙方单家的销量、库存、价格和日级报送情况。<br>
+          3. <b>甲方可见范围</b>：甲方（厂家）只能查看包含乙方在内的聚合数据，以及乙方是否已接入（含报送中断、已暂停、已退出）、各周期报送是否达标；无权通过平台查看乙方单家的销量、库存、价格和日级报送情况。<br>
           4. <b>乙方保留的权利</b>：乙方可按平台规则自设上传条件、选择上架方式、选择是否上传价格，并可随时暂停、退出或解除带动关系。
         </div>
         <div class="row mt12">
-          <el-button @click="$demo('已开始下载《年度代理协议数据报送条款（参考模板）.docx》')"><el-icon><Download /></el-icon>下载参考模板</el-button>
+          <el-button @click="$file('下载《年度代理协议数据报送条款（参考模板）.docx》', '下载一份 Word 参考模板')"><el-icon><Download /></el-icon>下载参考模板</el-button>
           <span class="small muted">模板须经法务审定后提供；需本厂法务确认后使用</span>
         </div>
       </div>
       <div>
         <div class="tip-box orange small" style="margin-top:0"><b>平台不是协议当事方。</b>协议约定的后果由协议双方处理：平台不因未达标对协议户采取限制措施，不核验协议约定的报送范围，也不出具逐日的报送证明。</div>
         <div class="tip-box small mt12"><b>登记协议年度与条款。</b>在名单里可登记每户的协议年度和是否已约定报送条款，用于按协议年度统计接入率。</div>
-        <div class="tip-box small mt12"><b>平台运营做什么。</b>邀请由钢厂自己发起。平台运营只做支持和审核：钢厂发起资格审核、名单抽检、被邀请企业的接入辅导、带动关系争议处理、达标异议复核，以及带动奖励的审核与发放。</div>
+        <div class="tip-box small mt12"><b>平台运营做什么。</b>邀请由厂家自己发起。平台运营只做支持和审核：厂家发起资格审核、名单抽检、被邀请企业的接入辅导、带动关系争议处理、达标异议复核，以及带动奖励的审核与发放。</div>
       </div>
     </div>
     <template #footer><el-button type="primary" @click="clauseDlg = false">关闭</el-button></template>
@@ -424,6 +433,7 @@
 <script src="../assets/lib/echarts.min.js"></script>
 <script src="../assets/js/mock.js"></script>
 <script src="../assets/js/app.js"></script>
+<script src="../assets/js/upstream-directory.js"></script>
 <script>
 (function () {
   const D = M.REF.dy, R = M.REF.rule, S = M.REF.std;
@@ -431,7 +441,7 @@
   /* 协议户示例名单（企业名称均为虚构）。只有名单、邀请状态、接入状态和各达标周期的结果，没有任何数值字段。
      listed：是否对本厂上架（匿名上架且未确认与协议户身份对应的不显示）；pool：是否已在本厂数据池；
      ns：经核实的无库存经营企业，值为标记生效的达标周期，自该周期起达标为“不适用”（与 M.REF.noStock.list 一致）。
-     青岛海岳的申报还在待核实，核实通过之前钢厂看到的仍是正常的达标或未达标，看不到“申报中” */
+     青岛海岳的申报还在待核实，核实通过之前厂家看到的仍是正常的达标或未达标，看不到“申报中” */
   const A = (name, loc, region, year, clause, way, at, inv, acc, cyc, streak, o) => Object.assign({ name, loc, region, year, clause, way, at, inv, acc, cyc: cyc || [NA, NA, NA, NA, NA], streak, listed: false, pool: false, urged: false, ns: '', objected: false }, o);
   const Y25 = '2025 年度签约并延续', Y26 = '2026 年度新签', SIGNED = '已签署数据授权协议';
   const ROWS = [
@@ -459,7 +469,7 @@
   const BATCHES = [
     { id: 'INV-20261118-01', note: '华中、华北新签协议户', way: '名单导入', at: '2026-11-18', n: 30, cf: 4, by: '郑晓岚（渠道管理员）', exp: '至 2026-12-18' },
     { id: 'INV-20260901-01', note: '2026 年下半年新签协议户', way: '名单导入', at: '2026-09-01', n: 52, cf: 31, by: '郑晓岚（渠道管理员）', exp: '已到期' },
-    { id: 'DY2026A', note: '钢厂级邀请码', way: '邀请码、二维码', at: '2026-06-01', n: 0, cf: 23, by: '周立明（企业管理员）', exp: '至 2026-12-31' },
+    { id: 'DY2026A', note: '厂家级邀请码', way: '邀请码、二维码', at: '2026-06-01', n: 0, cf: 23, by: '周立明（企业管理员）', exp: '至 2026-12-31' },
     { id: 'LNK-2026', note: '年度代理商大会后逐户发送', way: '专属链接', at: '2026-03-15', n: 58, cf: 29, by: '周立明（企业管理员）', exp: '已到期' },
     { id: 'INV-20251110-01', note: '华中、华南协议户', way: '名单导入', at: '2025-11-10', n: 60, cf: 49, by: '周立明（企业管理员）', exp: '已到期' },
     { id: 'INV-20250902-01', note: '首批一级代理', way: '名单导入', at: '2025-09-02', n: 120, cf: 112, by: '周立明（企业管理员）', exp: '已到期' },
@@ -479,17 +489,18 @@
           '每家各达标周期的结果：达标或未达标（不满评定条件的周期为不适用），以及连续达标的周期数',
           '每家是否被标记为“无库存经营”：仅在该企业自己申报并经平台核实之后；标记期间达标显示“不适用”',
           '已邀请、已确认、已接入、达标的汇总户数，以及计入带动奖励的汇总户数',
-          '把企业选入数据池后的聚合数据，规则与其他钢厂完全相同，门槛不因带动关系放宽',
+          '把企业选入数据池后的聚合数据，规则与其他厂家完全相同，门槛不因带动关系放宽',
         ],
         cannotSee: [
           '任何一家协议户的销量、库存、价格和金额',
           '单家的条数、吨位、数量、批次数、品类数、仓库数',
           '单家的及时率数值、上传时间、日级报送情况、缺报日期和缺报原因、报的是销售还是库存，以及当前周期的进度',
           '单家是否设置了上传条件、规则内容、被过滤的比例，以及质量评分明细',
-          '对方确认带动关系之前，它是否已在平台、是否与其他钢厂有带动或订阅关系',
+          '对方确认带动关系之前，它是否已在平台、是否与其他厂家有带动或订阅关系',
           '一级代理邀请了哪些二级经销商（只有全厂汇总户数）',
           '哪一户计入了带动奖励（只有汇总户数）',
         ],
+        objs: [], code: { v: 'DY2026A', to: '2026-12-31', old: [] },
         rewards: [
           { period: '2026 Q4', ver: R.ver, n: null, text: '考核期结束后核算', st: '核算中', at: '预计 2027-01-10' },
           { period: '2026 Q3', ver: R.ver, n: D.reward.counted, text: '奖励名额 ' + D.reward.quota + ' 个（每满 ' + R.quotaPer + ' 户 1 个）', st: '已发放', at: D.reward.grantedAt },
@@ -508,10 +519,63 @@
       invStep(s) { return INV.indexOf(s) <= 4 ? INV.indexOf(s) : -1; },
       invType(s) { return s === SIGNED ? 'success' : s === '已确认带动关系' || s === '已注册认证' ? 'primary' : s === '已发送' ? 'warning' : s === '待发送' ? 'info' : 'danger'; },
       accType(s) { return s === '已接入' ? 'success' : s === '接入中' ? 'primary' : s === '未接入' || s === '已退出' || s === '已解除关联' ? 'info' : s === '已暂停' ? 'warning' : 'danger'; },
-      qr(i) { return i <= 3 || (i > 6 && i <= 9) || [10, 12, 16, 18, 19, 20, 21, 25, 26, 27, 55, 57, 64, 66, 73, 74, 75].indexOf(i) >= 0 || M.hash('DY2026A' + i) % 5 < 2; },
+      qr(i) { if (!this.code.v) return false; return i <= 3 || (i > 6 && i <= 9) || [10, 12, 16, 18, 19, 20, 21, 25, 26, 27, 55, 57, 64, 66, 73, 74, 75].indexOf(i) >= 0 || M.hash(this.code.v + i) % 5 < 2; },
       presetAdd() { try { sessionStorage.setItem('stp-qp-preset', JSON.stringify({ qty: D.seat.needBuy })); } catch (e) { /* ignore */ } },
       openInvite() { this.inv.step = 0; this.inv.show = true; },
       send(row) { row.inv = '已发送'; row.at = M.TODAY; this.$demo('已按固定模板向 ' + row.name + ' 发送邀请，专属链接 30 天内有效'); },
+      /* 重发邀请：选渠道后按固定模板重发，同一协议户最多重发 2 次 */
+      resend(row) {
+        this.$op({
+          title: '重发邀请', okText: '确认重发',
+          info: [['协议户', row.name], ['上次发送', (row.at || '—') + ' · ' + row.way], ['已重发', (row.resent || 0) + ' / 2 次']],
+          fields: [
+            { k: 'via', label: '发送渠道', type: 'checks', options: ['短信', '邮件', '站内信'], value: ['短信'], required: true },
+            { k: 'ext', label: '链接有效期', type: 'radio', options: [{ value: 'keep', label: '沿用原来的有效期' }, { value: 'new', label: '重新计 30 天' }], value: 'new' },
+          ],
+          tip: '邀请内容用平台的固定模板，不能改写，也不含任何数据。重发不改变邀请状态：对方确认之前，这里只显示到“已发送”。',
+          onOk: (f) => { row.resent = (row.resent || 0) + 1; row.resentVia = '最近 ' + M.TODAY + ' · ' + f.via.join('、'); if (f.ext === 'new') row.at = M.TODAY; this.$demo('已向 ' + row.name + ' 重发邀请（' + f.via.join('、') + '）'); },
+        });
+      },
+      /* 对带动奖励的核算结果提出异议：提交后出现在“我提交的异议”里，对应考核期标出“复核中” */
+      objReward() {
+        const ps = this.rewards.filter((r) => r.st !== '核算中' && !r.obj);
+        if (!ps.length) { this.$info('已出结果的考核期都已有异议在复核中'); return; }
+        this.$op({
+          title: '对带动奖励的核算结果提出异议', okText: '提交异议', width: '620px',
+          fields: [
+            { k: 'period', label: '考核期', type: 'select', options: ps.map((r) => r.period), value: ps[0].period, required: true },
+            { k: 'type', label: '异议类型', type: 'select', options: ['计入奖励的带动户数不对', '适用的规则版本不对', '奖励名额的数量或有效期不对', '其他'], value: '计入奖励的带动户数不对', required: true },
+            { k: 'note', label: '说明', type: 'textarea', required: true, placeholder: '例如：本厂 Q3 已确认带动关系并连续达标的协议户应为 34 户，核算结果为 31 户' },
+            { k: 'contact', label: '联系人', type: 'text', value: '周立明 138****6021' },
+          ],
+          tip: '平台在 5 个工作日内复核并留痕。复核只核对带动关系和达标周期的记录，不向厂家提供任何一家协议户的报送明细；哪一户计入了奖励也不展示，结果只更正汇总户数。',
+          onOk: (f) => {
+            const id = 'RO-' + M.TODAY.replace(/-/g, '') + '-0' + (this.objs.length + 1), r = this.rewards.find((x) => x.period === f.period);
+            this.objs.unshift({ id, period: f.period, type: f.type, note: f.note.trim(), at: M.TODAY + ' 14:32', st: '待平台复核' });
+            r.obj = id; this.$demo('异议 ' + id + ' 已提交，可在“我提交的异议”里查看进度');
+          },
+        });
+      },
+      cancelObj(o) { o.st = '已撤回'; const r = this.rewards.find((x) => x.obj === o.id); if (r) r.obj = ''; this.$demo('异议已撤回'); },
+      /* 作废厂家级邀请码：旧码和旧二维码立即失效，可同时生成新码 */
+      voidCode() {
+        const old = this.code.v;
+        this.$op({
+          title: '作废邀请码 ' + old, okText: '确认作废', danger: true,
+          desc: '作废后立即生效：印在通知和年度协议附件里的旧码、旧二维码都不能再用。已经凭旧码确认带动关系的协议户不受影响。',
+          fields: [
+            { k: 'why', label: '作废原因', type: 'select', options: ['邀请码外泄，被协议户以外的企业使用', '协议年度结束，更换新码', '印刷错误', '其他'], value: '邀请码外泄，被协议户以外的企业使用', required: true },
+            { k: 'next', label: '作废之后', type: 'radio', options: [{ value: 'new', label: '立即生成新邀请码' }, { value: 'none', label: '暂不生成' }], value: 'new' },
+          ],
+          tipType: 'orange', tip: '同一时间只有一个有效的厂家级邀请码。给单个协议户发的专属邀请链接不受影响。',
+          onOk: (f) => {
+            this.code.old.unshift({ v: old, at: M.TODAY, why: f.why });
+            if (f.next === 'new') { this.code.v = this.nextCode(old); this.code.to = '2027-12-31'; this.$demo('邀请码 ' + old + ' 已作废，新邀请码 ' + this.code.v + ' 已生成'); } else { this.code.v = ''; this.$demo('邀请码 ' + old + ' 已作废'); }
+          },
+        });
+      },
+      nextCode(old) { const c = old.slice(-1); return old.slice(0, -1) + String.fromCharCode(c.charCodeAt(0) + 1); },
+      newCode() { const last = this.code.old[0].v; this.code.v = this.nextCode(last); this.code.to = '2027-12-31'; this.$demo('新邀请码 ' + this.code.v + ' 已生成，二维码同步更新'); },
       drop(row, word) {
         ElementPlus.ElMessageBox.confirm(word + '后 ' + row.name + ' 的专属邀请链接失效，可稍后重新邀请。', word + '邀请', { confirmButtonText: '确认' + word, cancelButtonText: '取消', type: 'warning' })
           .then(() => { if (word === '作废') this.rows.splice(this.rows.indexOf(row), 1); else row.inv = '已撤回'; this.$demo('已' + word); }).catch(() => {});

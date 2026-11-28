@@ -29,7 +29,7 @@
   desc="全平台与分品类的质量指标、断传跟进、隔离数据处置、补传审批与校验规则配置。本页只展示状态、计数与比率；平台人员默认不可查看企业上传明细，确需查看须发起明细访问工单。">
   <template #actions>
     <span class="muted small">数据日期 {{ dataDate }}</span>
-    <el-button @click="$demo('质量日报已导出（仅含指标、计数与比率）')"><el-icon><Download /></el-icon>导出质量日报</el-button>
+    <el-button @click="$file('导出质量日报', '生成质量日报，只含指标、计数与比率')"><el-icon><Download /></el-icon>导出质量日报</el-button>
     <el-button type="primary" @click="tab = 'rules'"><el-icon><Setting /></el-icon>校验规则配置</el-button>
   </template>
 
@@ -112,7 +112,7 @@
           <el-table-column label="跟进状态" min-width="190"><template #default="{row}"><span class="dot" :class="stDot(row.st)"></span>{{ row.st }}<div v-if="row.reason" class="small muted">{{ row.reason }}</div></template></el-table-column>
           <el-table-column label="操作" width="80" align="center"><template #default="{row}"><el-button type="primary" size="small" plain @click="openFollow(row)">跟进</el-button></template></el-table-column>
         </el-table>
-        <div class="tbl-foot"><span>原型展示 {{ breaks.length }} 家示例。断传企业的数据自断传日起不参与聚合；只对下游提示“有钢厂订阅受影响”，不告知订阅钢厂名称。</span></div>
+        <div class="tbl-foot"><span>原型展示 {{ breaks.length }} 家示例。断传企业的数据自断传日起不参与聚合；只对下游提示“有厂家订阅受影响”，不告知订阅厂家名称。</span></div>
       </el-tab-pane>
 
       <!-- 隔离数据处置 -->
@@ -201,7 +201,7 @@
         <el-descriptions-item label="最近接口调用" :span="3">{{ cur.api }}</el-descriptions-item>
       </el-descriptions>
       <el-form label-width="96px" class="mt16">
-        <el-form-item label="跟进方式"><el-radio-group v-model="ff.way"><el-radio value="电话">电话</el-radio><el-radio value="站内信">站内信</el-radio><el-radio value="企业微信">企业微信</el-radio><el-radio value="请钢厂协助">请带动入驻的钢厂协助</el-radio></el-radio-group></el-form-item>
+        <el-form-item label="跟进方式"><el-radio-group v-model="ff.way"><el-radio value="电话">电话</el-radio><el-radio value="站内信">站内信</el-radio><el-radio value="企业微信">企业微信</el-radio><el-radio value="请厂家协助">请带动入驻的厂家协助</el-radio></el-radio-group></el-form-item>
         <el-form-item label="断传原因"><el-select v-model="ff.reason" style="width:100%" placeholder="请选择"><el-option v-for="r in reasons" :key="r" :label="r" :value="r" /></el-select></el-form-item>
         <el-form-item label="跟进状态"><el-radio-group v-model="ff.st"><el-radio-button value="已联系" label="已联系" /><el-radio-button value="企业处理中" label="企业处理中" /><el-radio-button value="已恢复上传" label="已恢复上传" /><el-radio-button value="企业无意恢复" label="企业无意恢复" /></el-radio-group></el-form-item>
         <el-form-item label="预计恢复"><el-date-picker v-model="ff.date" type="date" value-format="YYYY-MM-DD" placeholder="选择日期" style="width:180px" /></el-form-item>

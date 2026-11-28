@@ -35,20 +35,25 @@
 .doc-row .meta { color: var(--stp-sub); font-size: 12px; }
 .doc-row a { margin-left: auto; white-space: nowrap; }
 .el-descriptions__label { white-space: nowrap; }
+.ex-tag { display: inline-block; padding: 0 6px; border-radius: 3px; font-size: 11px; line-height: 18px; background: #fff8eb; color: #9a6400; border: 1px solid #f3dfb8; }
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script type="text/x-template" id="page">
 <app-layout portal="downstream" active="ledger" title="数据使用透明账本"
-  desc="数据安全中心：你的数据被多少家钢厂订阅、钢厂能看到什么、看不到什么、平台人员什么时候经你授权看过明细，都在这里公开。">
+  desc="数据安全中心：你的数据被多少家厂家订阅、厂家能看到什么、看不到什么、平台人员什么时候经你授权看过明细，都在这里公开。">
   <template #actions>
     <el-button @click="$go('visibility.html')"><el-icon><View /></el-icon>名称可见性设置</el-button>
     <el-button type="danger" plain @click="$go('pause-exit.html')"><el-icon><SwitchButton /></el-icon>暂停与退出</el-button>
   </template>
 
+  <el-alert type="info" show-icon :closable="false" style="margin-bottom:12px">
+    <template #title><b>谁可以订阅你的数据：</b>平台认证的生产厂家，包括非钢材品类的生产厂家。只做贸易的企业、资讯机构不能购买。<b>厂家只能查看其自产大类的聚合数据</b>：你某个大类的数据，只进入“生产该大类、并且把你选入数据池”的厂家的聚合结果，披露规则不变。厂家须经平台两人审核取得资格，资格有有效期并到期复核。所有厂家使用同一套披露规则，不因厂家的品类不同而不同。购买方范围再有变化时，平台会提前通知你，你可以调整上架方式或退出。</template>
+  </el-alert>
+
   <div class="grid c4">
-    <stat-card label="当前订阅本企业的钢厂" :value="23" unit="家" icon="OfficeBuilding" tip="按已确认规则，只显示订阅的钢厂家数，不显示钢厂名称，也不按钢厂拆分"><span>较上月 <b class="up">+2</b> 家</span><span>只显示家数</span></stat-card>
+    <stat-card label="当前订阅本企业的厂家" :value="subN" unit="家" icon="OfficeBuilding" tip="按已确认规则，只显示订阅的厂家家数，不显示厂家名称，也不按厂家拆分。各大类的家数见“被订阅情况”"><span>较上月 <b class="up">+{{ ns ? 1 : 2 }}</b> 家</span><span>只显示家数</span></stat-card>
     <div class="stat">
       <div class="label">披露门槛</div>
       <div class="value num">k = {{ $PV.k }}<span class="unit">每个数至少 {{ $PV.k }} 家企业</span></div>
@@ -75,16 +80,31 @@
 
   <!-- 1 被订阅情况 -->
   <div class="card" id="sec0">
-    <div class="card-title"><span><span class="sec-no">1</span>被订阅情况<small>只显示订阅的钢厂家数，不显示钢厂名称，也不按钢厂拆分</small></span></div>
+    <div class="card-title"><span><span class="sec-no">1</span>被订阅情况<small>只显示订阅的厂家家数，不显示厂家名称，也不按厂家拆分</small></span></div>
     <div class="grid c-3-2" style="margin-bottom:0">
       <div>
         <div class="row between">
-          <div class="big-sub"><b class="num">23</b><span>家钢厂正在订阅本企业的数据</span></div>
+          <div class="big-sub"><b class="num">{{ subN }}</b><span>家厂家正在订阅本企业的数据</span></div>
           <span class="small muted">近 12 个月订阅家数（月末）</span>
         </div>
         <ve-chart :option="subChart" height="250px"></ve-chart>
+        <template v-if="catCounts">
+        <div class="small muted mb8" style="margin-top:4px">按大类：能查看本企业该大类数据的订阅厂家数<span class="ex-tag" style="margin-left:6px">分大类显示是推断，待确认 N-81</span></div>
+        <table class="plain-table rule-table" style="margin-bottom:10px">
+          <thead><tr><th>本企业在传的大类</th><th class="r">能查看的订阅厂家</th><th class="r">较上月</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr v-for="c in catRows" :key="c.name">
+              <td><b>{{ c.name }}</b><span v-if="c.main" class="level-tag" style="margin-left:6px">主营</span><span v-if="c.undecl" class="level-tag" style="margin-left:6px;background:#fff8eb;color:#9a6400">画像未申报</span></td>
+              <td class="r num"><b>{{ c.n }}</b> 家</td>
+              <td class="r num"><b v-if="c.d" :class="c.d > 0 ? 'up' : 'down'">{{ c.d > 0 ? '+' + c.d : c.d }}</b><span v-else class="muted">0</span></td>
+              <td class="small muted">{{ c.note }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="small muted" style="line-height:1.7;margin-bottom:10px">只显示家数，不显示厂家名称。一家厂家生产几个大类的，在每个大类里各算一次，所以各大类相加会大于订阅总数。厂家的资格品类变化使某个大类的家数变化的，记在右边的变化记录里，不单独通知。</div>
+        </template>
         <div class="tip-box blue small">
-          订阅是指钢厂把本企业选入它的数据池。被订阅后，你的数据与池内其他企业的数据<b>加总</b>后才展示给该钢厂；钢厂的数据池不少于 {{ $PV.nMin }} 家企业。平台不向贸易商收费，也不发放现金分成；上传企业可免费使用 <a href="benchmark.html">行业对标数据</a>。
+          订阅是指厂家把本企业选入它的数据池。被订阅后，你的数据与池内其他企业的数据<b>加总</b>后才展示给该厂家；厂家的数据池不少于 {{ $PV.nMin }} 家企业。平台不向贸易商收费，也不发放现金分成；上传企业可免费使用 <a href="benchmark.html">行业对标数据</a>。
         </div>
       </div>
       <div>
@@ -94,13 +114,13 @@
           <tbody>
             <tr v-for="c in changes" :key="c.d + c.e">
               <td class="num nowrap">{{ c.d }}</td>
-              <td><el-tag size="small" effect="plain" :type="c.e==='新增订阅' ? 'success' : c.e==='到期未续' ? 'info' : 'primary'">{{ c.e }}</el-tag></td>
+              <td><el-tag size="small" effect="plain" :type="c.e==='新增订阅' ? 'success' : c.e==='到期未续' ? 'info' : c.e==='厂家资格品类变化' ? 'warning' : 'primary'">{{ c.e }}</el-tag><div v-if="c.note" class="small muted" style="margin-top:3px;line-height:1.5">{{ c.note }}</div></td>
               <td class="r num"><b :class="c.n > 0 ? 'up' : c.n < 0 ? 'down' : ''">{{ c.t }}</b></td>
               <td class="r num">{{ c.a }}</td>
             </tr>
           </tbody>
         </table>
-        <div class="small muted mt8" style="line-height:1.7">新增订阅：有钢厂新购名额并选入本企业。到期未续：订阅期满未续费。数据池周期调整：钢厂每自然月可调整一次数据池，下一周期生效。</div>
+        <div class="small muted mt8" style="line-height:1.7">新增订阅：有厂家新购名额并选入本企业。到期未续：订阅期满未续费。数据池周期调整：厂家每自然月可调整一次数据池，下一周期生效。厂家资格品类变化：订阅厂家增加或减少了资格品类，能查看本企业某个大类数据的家数随之变化，订阅总数不一定变。</div>
       </div>
     </div>
   </div>
@@ -108,7 +128,7 @@
   <!-- 2 披露规则公示 -->
   <div class="card" id="sec1">
     <div class="card-title">
-      <span><span class="sec-no">2</span>披露规则公示<small>当前生效的参数，对所有钢厂一视同仁</small></span>
+      <span><span class="sec-no">2</span>披露规则公示<small>当前生效的参数，对所有厂家一视同仁</small></span>
       <span class="right"><span class="demo-param">示例参数（建议默认值），待业务方确定</span><span class="small muted">现行版本自 2026-07-01 起生效</span></span>
     </div>
     <div class="grid c2" style="margin-bottom:12px">
@@ -117,18 +137,23 @@
         <table class="plain-table rule-table">
           <thead><tr><th>参数</th><th>当前值</th><th>对你意味着什么</th></tr></thead>
           <tbody>
-            <tr><td>最小数据池规模</td><td class="v">{{ $PV.nMin }} 家</td><td>钢厂的数据池少于 {{ $PV.nMin }} 家企业时，不提供任何聚合数值</td></tr>
-            <tr><td>最小贡献企业数 k</td><td class="v">{{ $PV.k }} 家</td><td>钢厂看到的每个数至少由 {{ $PV.k }} 家企业的数据加总而成，否则屏蔽</td></tr>
+            <tr><td>最小数据池规模</td><td class="v">{{ $PV.nMin }} 家</td><td>厂家的数据池少于 {{ $PV.nMin }} 家企业时，不提供任何聚合数值</td></tr>
+            <tr><td>最小贡献企业数 k</td><td class="v">{{ $PV.k }} 家</td><td>厂家看到的每个数至少由 {{ $PV.k }} 家企业的数据加总而成，否则屏蔽</td></tr>
             <tr><td>优势度</td><td class="v">{{ $PV.dom1 }}% / {{ $PV.dom2 }}%</td><td>最大一家占比超过 {{ $PV.dom1 }}%，或前两家合计超过 {{ $PV.dom2 }}% 时同样屏蔽</td></tr>
-            <tr><td>企业数展示</td><td class="v">只给区间</td><td>{{ $PV.bands.join('、') }} 家，钢厂看不到精确家数</td></tr>
-            <tr><td>吨位修约</td><td class="v">取整到 {{ $PV.roundTon }} 吨</td><td>降低用多次查询做精确差分的可能</td></tr>
-            <tr><td>最细粒度</td><td class="v">地级市、日</td><td>不提供区县、仓库、单据级别的数据</td></tr>
+            <tr><td>企业数展示</td><td class="v">只给区间</td><td>{{ $PV.bands.join('、') }} 家，厂家看不到精确家数</td></tr>
+            <tr><td>{{ ns ? '数量修约' : '吨位修约' }}</td><td class="v">{{ ns ? '按品名配置的修约单位取整' : '取整到 ' + $PV.roundTon + ' 吨' }}</td><td>降低用多次查询做精确差分的可能<template v-if="ns">；非钢材按数量披露，不同数量单位分开列</template></td></tr>
+            <tr><td>可见范围</td><td class="v" style="white-space:normal">厂家的自产大类</td><td>厂家只能查看其自产大类的聚合数据，其他大类的数据不进入它的任何结果，也不出现在它的筛选项里</td></tr>
+            <tr><td>最细粒度</td><td class="v">地级市、日</td><td>不提供区县、仓库、单据级别的数据；规格最细到哪一层见下方“规格披露到哪一层”</td></tr>
             <tr><td>数据时效</td><td class="v">T+1</td><td>当天的数据次日 8:00 前才发布</td></tr>
             <tr><td>数据池变更</td><td class="v">每月 1 次</td><td>下一周期生效，每次替换不超过 20%，防止靠频繁换企业做差分</td></tr>
           </tbody>
         </table>
       </div>
-      <div>
+      <div v-if="ns">
+        <div class="small muted mb8">价格类</div>
+        <div class="empty-block" style="border:1px dashed var(--stp-border);border-radius:6px;padding:26px 20px;line-height:1.9">非钢材不接收价格和金额，本企业的数据不进入任何价格指标。<br>厂家端的量价视图只含钢材，生产非钢材的厂家没有量价视图。</div>
+      </div>
+      <div v-else>
         <div class="small muted mb8">价格类（门槛比销量、库存更严）</div>
         <table class="plain-table rule-table">
           <thead><tr><th>参数</th><th>当前值</th><th>对你意味着什么</th></tr></thead>
@@ -145,6 +170,18 @@
         <div class="tip-box green small mt12">价格上传由你自愿开启，默认关闭。未开启时，你的数据不进入任何价格指标。</div>
       </div>
     </div>
+    <!-- 规格披露到哪一层（DN-52） -->
+    <div class="small muted mb8">规格披露到哪一层</div>
+    <table class="plain-table rule-table" style="margin-bottom:12px">
+      <thead><tr><th style="width:190px">品类</th><th style="width:230px">最细披露到</th><th>对你意味着什么</th></tr></thead>
+      <tbody>
+        <tr v-for="r in openRows" :key="r.prod"><td><b>{{ r.prod }}</b></td><td class="v" style="white-space:normal">{{ r.to }}</td><td>{{ r.mean }}</td></tr>
+        <tr><td>型材、建材、其他品类</td><td class="v" style="white-space:normal">规格段；已配置单规格的品名到规格</td><td>型材按规格段 × 公斤段或负差段披露；建材和其他品类按规格段披露，可到单个规格。公斤数、负差率只到段，不显示具体数值</td></tr>
+      </tbody>
+    </table>
+    <div class="tip-box small" style="margin-bottom:12px">
+      <b>管材、板材不分段：</b>厂家直接按单一规格和实际数值查看，如方矩管 50*100 × 壁厚 2.75、焊管 DN50 × 壁厚 3.5、热轧卷板 厚度 2.0 × 宽度 1250，取值来自平台的标准规格和标准取值表（现行 {{ valVer.ver }}，{{ valVer.eff }} 起生效）。<b>门槛不放宽</b>：每个格子单独按上面的最小贡献企业数和优势度判定，样本不足的格子不单独显示，并入同一规格的“其他（合并披露）”，仍不足的只显示这个规格的合计；取值表以外的数值归入“其他壁厚”“其他厚度”“其他宽度”。<b>你上传的规格写法会被归一</b>：方矩管 100*50 与 50*100 算同一个规格，平台设定的规格合并组（如 40*80/60*60）合为一行；焊管、镀锌管以公称口径（内径）为准，你报外径或英制的，平台按对照表归到公称口径。规格清单、合并组和取值表调整前通知全部下游企业，并更新这张表。
+    </div>
     <el-alert type="info" show-icon :closable="false" style="margin-bottom:0">
       <template #title><b>参数调整前会通知全部下游企业</b>：通过站内信和短信提前公示调整内容与生效日期；你可以在生效前收紧上传规则、暂停或退出。现行参数上线以来未调整。</template>
     </el-alert>
@@ -153,13 +190,13 @@
   <!-- 3 上游视角预览 -->
   <div class="card" id="sec2">
     <div class="card-title">
-      <span><span class="sec-no">3</span>上游视角预览：钢厂能看到什么<small>以下为示例数据，用来说明展示形态，不是任何钢厂的真实页面</small></span>
+      <span><span class="sec-no">3</span>上游视角预览：厂家能看到什么<small>以下为示例数据，用来说明展示形态，不是任何厂家的真实页面</small></span>
     </div>
     <div class="grid c-3-2">
       <div class="preview">
-        <div class="preview-bar"><el-icon><Monitor /></el-icon>钢厂看到的页面（示例）<span class="tagx">近 7 日</span><span class="tagx">江苏省 · 按地级市</span><span class="tagx">建筑钢材</span><span class="tagx">数据池 186 家</span></div>
+        <div class="preview-bar"><el-icon><Monitor /></el-icon>厂家看到的页面（示例）<span class="tagx">近 7 日</span><span class="tagx">江苏省 · 按地级市</span><span class="tagx">{{ ns ? '钢筋连接套筒' : '建筑钢材' }}</span><span class="tagx">数据池 186 家</span></div>
         <table class="plain-table">
-          <thead><tr><th>仓库所在地</th><th class="r">销量(吨)</th><th class="c">销量贡献企业数</th><th class="r">期末库存(吨)</th><th class="c">库存贡献企业数</th><th class="r">可销天数</th></tr></thead>
+          <thead><tr><th>仓库所在地</th><th class="r">销量({{ ns ? '个' : '吨' }})</th><th class="c">销量贡献企业数</th><th class="r">期末库存({{ ns ? '个' : '吨' }})</th><th class="c">库存贡献企业数</th><th class="r">可销天数</th></tr></thead>
           <tbody>
             <tr v-for="r in sample" :key="r.name" :class="{merged: r.merged}">
               <td class="nowrap"><template v-if="r.merged">其他<span class="merged-row-tag">合并披露</span></template><template v-else>{{ r.name }}</template></td>
@@ -176,18 +213,37 @@
       <div>
         <div class="small muted mb8">这张表说明了什么</div>
         <ul class="note-list">
-          <li><i>1</i><span><b>只有加总后的数。</b>每个数值都是多家企业合计、并取整到 1 吨的结果，没有哪一行、哪一列对应某一家企业。</span></li>
-          <li><i>2</i><span><b>企业数只给区间。</b>钢厂知道“这个数来自 5–9 家”，不知道具体是几家、是哪几家。</span></li>
+          <li><i>1</i><span><b>只有加总后的数。</b>每个数值都是多家企业合计、并{{ ns ? '按修约单位取整' : '取整到 1 吨' }}的结果，没有哪一行、哪一列对应某一家企业。</span></li>
+          <li><i>2</i><span><b>企业数只给区间。</b>厂家知道“这个数来自 5–9 家”，不知道具体是几家、是哪几家。</span></li>
           <li><i>3</i><span><b>样本不足就屏蔽。</b>贡献企业少于 {{ $PV.k }} 家或某一家占比过高时显示“—”，并且不说明是哪种原因。</span></li>
-          <li><i>4</i><span><b>合并披露防倒推。</b>样本不足的城市与最小的可见城市合并成“其他”一行，钢厂无法用合计减去其余各行算出被屏蔽的数。</span></li>
-          <li><i>5</i><span><b>品牌只分“本厂”与“其他品牌”。</b>钢厂只能看到自己品牌的数，其余品牌合并展示。</span></li>
+          <li><i>4</i><span><b>合并披露防倒推。</b>样本不足的城市与最小的可见城市合并成“其他”一行，厂家无法用合计减去其余各行算出被屏蔽的数。</span></li>
+          <li><i>5</i><span><b>品牌只分“本厂”与“其他品牌”。</b>厂家只能看到自己品牌的数，其余品牌合并展示。</span></li>
         </ul>
       </div>
     </div>
 
+    <!-- 按实际取值查看的示例（DN-51） -->
     <div class="grid c-3-2">
       <div class="preview">
-        <div class="preview-bar"><el-icon><Monitor /></el-icon>钢厂看到的价格（示例）<span class="tagx">近 7 日</span><span class="tagx">螺纹钢 HRB400E</span><span class="tagx">含税 · 自提 · 非暂估</span></div>
+        <div class="preview-bar"><el-icon><Monitor /></el-icon>厂家看到的表（示例）<span class="tagx">近 7 日</span><span class="tagx">江苏省</span><span class="tagx">方矩管 · 规格 × 壁厚</span><span class="tagx">数据池 186 家</span></div>
+        <dim-table compact name="方矩管" :total="5210" :n="34" metric="近 7 日销量" level="sx"></dim-table>
+      </div>
+      <div>
+        <div class="small muted mb8">厂家按单一规格、实际壁厚查看时</div>
+        <ul class="note-list">
+          <li><i>1</i><span><b>每行是一个规格，每列是一个实际壁厚。</b>管材、板材不再分规格段、壁厚段、厚度段、宽度段，厂家看到的就是最细的一层。</span></li>
+          <li><i>2</i><span><b>门槛不变。</b>每个格子至少由 {{ $PV.k }} 家企业构成、且没有哪一家占比过高，才单独显示。</span></li>
+          <li><i>3</i><span><b>样本不足就合并。</b>不够的格子标“已合并”，并入同一行的“其他（合并披露）”；整行都不够的只显示这个规格的合计（标“已上卷”）。厂家看不出是哪个壁厚、差多少。</span></li>
+          <li><i>4</i><span><b>表外的数值不单列。</b>不在标准取值表里的壁厚归“其他壁厚”，没有写壁厚的归“未填壁厚”。</span></li>
+          <li><i>5</i><span><b>规格先归一。</b>100*50 计入 50*100；40*80 和 60*60 在同一个合并组里，合为“40*80/60*60”一行；焊管报外径 60 的计入 DN50。</span></li>
+        </ul>
+        <div class="tip-box small mt8">你按日汇总上传、并且在本地按段归并后再上传的，数据对不上任何一个实际数值，只计入“其他壁厚”“其他厚度”“其他宽度”，详见 <a href="upload-settings.html">上传设置</a>。</div>
+      </div>
+    </div>
+
+    <div v-if="!ns" class="grid c-3-2">
+      <div class="preview">
+        <div class="preview-bar"><el-icon><Monitor /></el-icon>厂家看到的价格（示例）<span class="tagx">近 7 日</span><span class="tagx">螺纹钢 HRB400E</span><span class="tagx">含税 · 自提 · 非暂估</span></div>
         <table class="plain-table">
           <thead><tr><th>仓库所在地</th><th class="r">加权均价(元/吨)</th><th class="r">较上周</th><th class="c">价格覆盖率</th><th class="c">有价企业数</th></tr></thead>
           <tbody>
@@ -218,13 +274,13 @@
 
     <div class="grid c2" style="margin-bottom:0">
       <div class="cert" style="border-color:#f3c9ca;background:#fffafa">
-        <h4><el-icon style="color:#e5484d"><Hide /></el-icon>钢厂看不到的</h4>
+        <h4><el-icon style="color:#e5484d"><Hide /></el-icon>厂家看不到的</h4>
         <ul class="see-list no">
           <li v-for="t in cannot" :key="t"><el-icon><CircleClose /></el-icon><span v-html="t"></span></li>
         </ul>
       </div>
       <div class="cert" style="border-color:#cfe9da;background:#fafdfb">
-        <h4><el-icon style="color:#18a058"><View /></el-icon>钢厂能看到的（仅限你自主申报的企业画像）</h4>
+        <h4><el-icon style="color:#18a058"><View /></el-icon>厂家能看到的（仅限你自主申报的企业画像）</h4>
         <ul class="see-list yes">
           <li v-for="t in can" :key="t"><el-icon><CircleCheck /></el-icon><span>{{ t }}</span></li>
         </ul>
@@ -232,7 +288,7 @@
       </div>
     </div>
     <div class="tip-box blue small mt12" style="margin-bottom:0">
-      <b>有带动关系的钢厂多看到两件事。</b>本企业与 <b>东岳钢铁集团有限公司</b> 有带动关系（2025-09-02 邀请，2025-09-05 由本企业确认）。除上面的内容外，它还能在“协议户邀请与接入”里看到本企业<b>是否已接入</b>和<b>各达标周期是达标还是未达标</b>（最近的 2026-10 周期：达标；接入后如出现报送中断、已暂停、已退出，它也能看到），仍然看不到你单家的销量、库存、价格，也看不到及时率数值、上传条数、上传时间、具体哪一天没报和缺报的原因。没有带动关系的钢厂看不到这两项。<a href="mill-relations.html">查看钢厂看到的样子 ›</a>
+      <b>有带动关系的厂家多看到两件事。</b>本企业与 <b>{{ ns ? '华固连接件制造有限公司' : '东岳钢铁集团有限公司' }}</b> 有带动关系（{{ ns ? '2026-08-02 邀请，2026-08-05' : '2025-09-02 邀请，2025-09-05' }} 由本企业确认）。除上面的内容外，它还能在“协议户邀请与接入”里看到本企业<b>是否已接入</b>和<b>各达标周期是达标还是未达标</b>（最近的 2026-10 周期：达标；接入后如出现报送中断、已暂停、已退出，它也能看到），仍然看不到你单家的销量、库存、价格，也看不到及时率数值、上传条数、上传时间、具体哪一天没报和缺报的原因。没有带动关系的厂家看不到这两项。<a href="mill-relations.html">查看厂家看到的样子 ›</a>
     </div>
   </div>
 
@@ -265,7 +321,7 @@
       </el-table-column>
     </el-table>
     <div class="tip-box small mt12">
-      平台人员需要查看明细时，必须发起明细访问工单，写明事由、范围和时长，<b>由你授权后才能限时查看</b>，到期自动收回。查看含价格与金额的明细须单独申请。每次查看写入不可篡改的审计日志。上游查询服务没有明细层的访问权限，钢厂不存在申请查看明细的途径。
+      平台人员需要查看明细时，必须发起明细访问工单，写明事由、范围和时长，<b>由你授权后才能限时查看</b>，到期自动收回。查看含价格与金额的明细须单独申请。每次查看写入不可篡改的审计日志。上游查询服务没有明细层的访问权限，厂家不存在申请查看明细的途径。
     </div>
   </div>
 
@@ -279,7 +335,7 @@
           <dt>备案等级</dt><dd>网络安全等级保护第三级</dd>
           <dt>备案主体</dt><dd>货袋子平台运营主体</dd>
           <dt>最近测评</dt><dd>2026 年 6 月，已通过</dd>
-          <dt>备案证明</dt><dd><a href="javascript:;" @click="$info('原型演示：此处展示备案证明扫描件')">查看</a></dd>
+          <dt>备案证明</dt><dd><a href="javascript:;" @click="$file('查看备案证明', '打开备案证明的扫描件')">查看</a></dd>
         </dl>
         <div class="small muted mt8"><span class="demo-param">示例</span> 以货袋子平台实际备案信息为准。</div>
       </div>
@@ -347,7 +403,7 @@
     </table>
     <div class="tip-box small mt12">以上为便于阅读的摘要，不替代协议正文；条款内容需法务确认。</div>
     <template #footer>
-      <el-button @click="$demo('协议全文 PDF 已生成')"><el-icon><Download /></el-icon>下载全文</el-button>
+      <el-button @click="$file('下载协议全文', '下载当前生效版本的协议 PDF')"><el-icon><Download /></el-icon>下载全文</el-button>
       <el-button type="primary" @click="docDlg = false">关闭</el-button>
     </template>
   </el-dialog>
@@ -367,7 +423,9 @@
   const DOCS = [
     { k: 'auth', t: '《数据授权协议》', m: '已签署 · 2025-09-19 · 现行版本 V2.1', rows: [
       ['数据权属', '上传数据的权属归本企业。平台不取得数据所有权。'],
-      ['授权范围', '授权平台对数据进行加工，并仅以聚合形态向已订阅的钢厂提供；不提供单家企业的任何数值、单据或明细。'],
+      ['授权范围', '授权平台对数据进行加工，并仅以聚合形态向已订阅的厂家提供；不提供单家企业的任何数值、单据或明细。'],
+      ['购买方范围', '购买方是平台认证的生产厂家，包括非钢材品类的生产厂家；只做贸易的企业、资讯机构不能购买。购买方范围再有变化的，平台提前通知已签约的企业，企业可以调整上架方式或退出。'],
+      ['厂家的可见范围', '厂家只能查看其自产大类的聚合数据。本企业某个大类的数据，只进入自产该大类、并且把本企业选入数据池的厂家的聚合结果；披露规则不变。可见范围的规则此后再有变化的，平台提前通知。'],
       ['披露规则', '聚合披露须满足公示的最小数据池规模、最小贡献企业数与优势度门槛；参数调整前通知全部下游企业。'],
       ['保密义务', '平台对明细数据承担保密义务；平台人员查看明细须经本企业授权，限时并留痕。'],
       ['撤回权利', '可随时暂停上传或申请退出。退出后停止对外提供，并按约定时限删除明细数据；已生成并已披露的历史聚合结果不回溯修改。'],
@@ -377,29 +435,42 @@
       ['采集范围', '只采集销售成交的单价与金额；不采集成本、毛利、库存金额和报价。'],
       ['披露形式', '只以加权均价、涨跌、价格覆盖率区间、有价企业数区间的形式披露，且适用更严的披露门槛。'],
       ['用途选择', '可选择价格“参与对上游的聚合披露”或“仅用于本企业自查与行业对标”。'],
-      ['开放条件', '上游价格功能受平台法务闸口控制，开放前不向任何钢厂提供价格指标。']] },
+      ['开放条件', '上游价格功能受平台法务闸口控制，开放前不向任何厂家提供价格指标。']] },
     { k: 'invite', t: '《带动关系与报送状态可见条款》', m: '随《数据授权协议》V2.1 确认 · 2026-07-01', rows: [
-      ['带动关系', '由钢厂发起，须经本企业的企业管理员主动确认才成立；平台和钢厂都不能代为确认。本企业可以拒绝，也可以随时解除。带动关系不等于数据授权，也不等于被选购。'],
-      ['钢厂可见范围', '有带动关系的钢厂只能看到本企业是否已接入（含报送中断、已暂停、已退出；接入前为未接入或接入中），以及各达标周期是达标还是未达标（不满评定条件的周期为“不适用”）和连续达标周期数；看不到及时率数值、缺报日期和缺报原因。结果按周期统一、滞后发布。'],
+      ['带动关系', '由厂家发起，须经本企业的企业管理员主动确认才成立；平台和厂家都不能代为确认。本企业可以拒绝，也可以随时解除。带动关系不等于数据授权，也不等于被选购。'],
+      ['厂家可见范围', '有带动关系的厂家只能看到本企业是否已接入（含报送中断、已暂停、已退出；接入前为未接入或接入中），以及各达标周期是达标还是未达标（不满评定条件的周期为“不适用”）和连续达标周期数；看不到及时率数值、缺报日期和缺报原因。结果按周期统一、滞后发布。'],
       ['不可见范围', '单家销量、库存、价格与金额，条数、吨位、数量、批次数、品类数、仓库数，上传时间与日级报送情况，是否设置上传条件及其内容，质量评分明细，是否匿名上架及匿名编号。'],
-      ['无库存经营', '常年不落库的企业可申报“无库存经营”，经平台核实生效后不参加报送达标评定。标记生效期间，有带动关系的钢厂会看到本企业带“无库存经营”标签、达标显示“不适用”；标签不进企业名录，不对其他钢厂显示。申报前平台完整展示告知文案并逐项取得确认。本企业未申报。'],
+      ['无库存经营', '常年不落库的企业可申报“无库存经营”，经平台核实生效后不参加报送达标评定。标记生效期间，有带动关系的厂家会看到本企业带“无库存经营”标签、达标显示“不适用”；标签不进企业名录，不对其他厂家显示。申报前平台完整展示告知文案并逐项取得确认。本企业未申报。'],
       ['报送的认定', '当日有实际数据才算报送：截止时点前收到该业务日期的库存快照或销售数据，任一即可（库存快照不是必要条件）。应报送日为工作日，周末和法定节假日不计入评定。当天没有销售的，报了库存快照就算；没有实际数据的日子计为缺报，不能用申报代替。达标评定只看有没有，不使用条数、吨位、数量和金额。'],
-      ['权益', '平台不向本企业收费，也不发放现金分成或返利；本企业可免费使用行业对标数据。带动奖励只发给钢厂，形式为名额或折扣。']] },
-    { k: 'up', t: '上游《数据服务协议》使用限制（公示）', m: '钢厂订阅时签署，这里公示与你有关的条款', rows: [
+      ['权益', '平台不向本企业收费，也不发放现金分成或返利；本企业可免费使用行业对标数据。带动奖励只发给厂家，形式为名额或折扣。']] },
+    { k: 'up', t: '上游《数据服务协议》使用限制（公示）', m: '厂家订阅时签署，这里公示与你有关的条款', rows: [
       ['禁止再识别', '不得通过任何方式推算、还原单家企业的数据；违约可终止服务并追责。'],
-      ['禁止转售', '聚合数据仅限钢厂内部使用，不得转售或对外传播。'],
+      ['禁止转售', '聚合数据仅限厂家内部使用，不得转售或对外传播。'],
       ['导出留痕', '导出文件带水印与文件指纹，可溯源；导出内容与页面一致，同样屏蔽、合并与修约。'],
       ['价格使用限制', '不得用于与其他经营者协同定价，不得用于对经销商实施转售价格限制。']] },
   ];
 
+  const NS = STP.entNow().nsOnly, NE = STP.NS_ENT;
+  /* 按大类的订阅厂家数（DN-128，分大类显示是推断，N-81；开关 SCOPE_OPT.catCounts） */
+  const CAT_ROWS = NS
+    ? [{ name: '配套辅材', main: true, n: NE.subs, d: 1, note: '订阅你的厂家都生产配套辅材' }]
+    : [{ name: '建筑钢材', main: true, n: 19, d: 2, note: '生产建筑钢材的订阅厂家' },
+      { name: '热轧板卷', n: 9, d: 1, note: '其中 1 家是原有订阅厂家在 2026-10-08 增加了资格品类“热轧板卷”' },
+      { name: '配套辅材', n: 3, d: 0, note: '生产配套辅材（非钢材）的订阅厂家，按数量披露' }];
   STP.mount({
     data() {
       return {
+        ns: NS, subN: NS ? NE.subs : 23, catCounts: STP.SCOPE_OPT.catCounts, catRows: CAT_ROWS,
         secs: ['被订阅情况', '披露规则公示', '上游视角预览', '平台访问记录', '安全资质与协议'],
-        changes: [
+        changes: NS ? [
+          { d: '2026-11-01', e: '新增订阅', n: 1, t: '+1', a: 6 },
+          { d: '2026-10-01', e: '新增订阅', n: 2, t: '+2', a: 5 },
+          { d: '2026-09-12', e: '新增订阅', n: 1, t: '+1', a: 3 },
+          { d: '2026-09-01', e: '数据池周期调整', n: 2, t: '+2', a: 2 }] : [
           { d: '2026-11-01', e: '新增订阅', n: 2, t: '+2', a: 23 },
           { d: '2026-10-29', e: '到期未续', n: -1, t: '−1', a: 21 },
           { d: '2026-10-22', e: '到期未续', n: -1, t: '−1', a: 22 },
+          { d: '2026-10-08', e: '厂家资格品类变化', n: 0, t: '总数不变', a: 23, note: '一家订阅厂家增加了资格品类“热轧板卷”：能查看本企业热轧板卷数据的厂家 8 → 9 家' },
           { d: '2026-09-16', e: '新增订阅', n: 1, t: '+1', a: 23 },
           { d: '2026-08-01', e: '数据池周期调整', n: 0, t: '换入 1 · 换出 1', a: 22 },
           { d: '2026-05-07', e: '新增订阅', n: 1, t: '+1', a: 22 },
@@ -424,12 +495,17 @@
           '<b>任何单据</b>：单据号、单据行、汇总记录都不出平台明细层',
           '<b>企业与数值的对应关系</b>：哪家贡献了多少、某个数里有没有你',
           '<b>你的上传粒度</b>：行级还是日汇总，不是上游的维度或筛选条件',
-          '<b>你上传了多少条、多少吨</b>，以及具体哪一天报了、哪一天没报（有带动关系的钢厂只能看到各达标周期的结果，见下方说明）',
+          '<b>你上传了多少条、多少吨</b>，以及具体哪一天报了、哪一天没报（有带动关系的厂家只能看到各达标周期的结果，见下方说明）',
           '<b>你的上传条件规则内容</b>，以及接口本就不采集的客户名称、业务员、成本、毛利',
           '<b>画像之外的任何信息</b>：除“是否提供价格数据”等你自主申报的画像项外，没有其他信息'],
-        can: ['企业名称或匿名编号（当前：实名上架，匿名编号 华东·建材·A0321）', '所在省市：江苏省苏州市', '主营大类：建筑钢材、热轧板卷', '规模档（自主申报的区间）：50–100 万吨', '覆盖声明、是否提供价格数据', '接入时长、质量评级、近 3 个月活跃等级、名额状态'],
+        can: ['企业名称或匿名编号（当前：实名上架，匿名编号 ' + STP.entNow().anon + '）', '所在省市：江苏省苏州市', '经营大类中与该厂家资格大类重合的部分（你申报的：' + STP.entNow().cats.join('、') + '）', NS ? '规模档（自主申报的区间）：年销售额 ' + STP.entNow().scaleNs : '规模档（自主申报的区间）：年销量 50–100 万吨；非钢材年销售额 ' + STP.entNow().scaleNs, NS ? '覆盖声明' : '覆盖声明、是否提供价格数据', '接入时长、质量评级、近 3 个月活跃等级、名额状态'],
         measures: ['传输全程加密（TLS 1.2 及以上），接口签名、防重放', '明细数据存储加密，价格与金额列单独加密', '上游查询服务没有明细层权限，只能访问聚合结果', '平台人员查看明细须经企业授权，限时、留痕', '审计日志不可篡改，业务审计日志保留 3 年', '上游导出带水印与文件指纹，可溯源', '开发、测试环境不使用真实企业数据'],
-        docs: DOCS, doc: DOCS[0], docDlg: false,
+        docs: DOCS, doc: DOCS[0], docDlg: false, valVer: M.VAL_VER,
+        /* 规格披露到哪一层（DN-52）：与运营后台“品名披露粒度”的配置一致 */
+        openRows: [
+          { prod: '管材（焊管、镀锌管、无缝管、方矩管、镀锌带方矩管、热镀锌方矩管）', to: '单一规格 × 实际壁厚，不分段', mean: '厂家看到每个规格、每个壁厚各自的合计，如 50*100 × 2.75。样本不足的壁厚合并披露，仍不足的只显示这个规格的合计' },
+          { prod: '板材（热轧板卷、中厚板、冷轧及涂镀）', to: '实际厚度 × 实际宽度，不分段', mean: '厂家看到每个厚度、每个宽度各自的合计，如 2.0 × 1250。样本不足的宽度合并披露，仍不足的只显示这个厚度的合计' },
+        ],
         tickets: [
           { no: 'WO-20261124-002', at: '2026-11-24 10:12', role: '数据质量专员', who: '孙雅婷', why: '协助排查 SRC-WX 在 2026-11-23 的对账差异（平台比申报少 1 条、3.220 吨）', by: '', limit: '申请 2 小时', used: '待你授权', scope: 'SRC-WX · 2026-11-23 销售日汇总记录（45 条），不含价格与金额', st: 'pending' },
           { no: 'WO-20261118-002', at: '2026-11-18 09:20', role: '数据质量专员', who: '孙雅婷', why: '你方申诉 SRC-WX 2026-11-17 日汇总批次的库存校验失败，协助核对', by: '陈海峰', limit: '4 小时', used: '实际查看 21 分钟，到期收回', scope: 'SRC-WX · 2026-11-17 批次的校验失败行（6 行）与同批次库存汇总记录（40 条），不含价格与金额', st: 'done' },
@@ -442,7 +518,7 @@
       pendingCount() { return this.tickets.filter((t) => t.st === 'pending').length; },
       doneCount() { return this.tickets.filter((t) => t.st === 'done' || t.st === 'active').length; },
       subChart() {
-        const o = STP.chart.line({ x: MONTHS, series: [{ name: '订阅家数', data: SUBS, step: 'end', showSymbol: true, label: { show: true, color: '#4a5568', fontSize: 11 } }], unit: '家', area: true, legend: false, smooth: false, grid: { top: 24, right: 28 } });
+        const o = STP.chart.line({ x: MONTHS, series: [{ name: '订阅家数', data: NS ? [0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 5, 6] : SUBS, step: 'end', showSymbol: true, label: { show: true, color: '#4a5568', fontSize: 11 } }], unit: '家', area: true, legend: false, smooth: false, grid: { top: 24, right: 28 } });
         o.yAxis[0].scale = false; o.yAxis[0].min = 0; o.yAxis[0].max = 30; o.yAxis[0].interval = 10;
         return o;
       },

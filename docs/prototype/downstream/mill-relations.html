@@ -61,7 +61,7 @@
 <div id="app"></div>
 <script type="text/x-template" id="page">
 <app-layout portal="downstream" active="mill-relations" title="带动关系与报送达标"
-  desc="哪些钢厂邀请了本企业、每家钢厂能看到本企业的什么，都在这里。带动关系必须由本企业的企业管理员确认才成立，可以拒绝，也可以随时解除。本企业的报送达标情况和钢厂看到的样子，在这里对照查看。">
+  desc="哪些厂家邀请了本企业、每家厂家能看到本企业的什么，都在这里。带动关系必须由本企业的企业管理员确认才成立，可以拒绝，也可以随时解除。本企业的报送达标情况和厂家看到的样子，在这里对照查看。">
   <template #actions>
     <el-button @click="land.show = true; land.mill = '金江钢铁股份有限公司'; land.agree = false"><el-icon><Iphone /></el-icon>邀请落地页预览</el-button>
     <el-button @click="$go('ledger.html')"><el-icon><Notebook /></el-icon>数据使用透明账本</el-button>
@@ -69,7 +69,7 @@
   </template>
 
   <div class="grid c4">
-    <stat-card label="已确认的带动关系" :value="confirmedN" unit="家钢厂" icon="Link"><span>待确认 {{ waitN }} 家</span><span>带动关系不是数据授权</span></stat-card>
+    <stat-card label="已确认的带动关系" :value="confirmedN" unit="家厂家" icon="Link"><span>待确认 {{ waitN }} 家</span><span>带动关系不是数据授权</span></stat-card>
     <div class="stat">
       <div class="label">最近一个达标周期</div>
       <div class="value" style="color:#18a058">达标</div>
@@ -93,14 +93,14 @@
 
   <!-- 带动关系 -->
   <div class="card">
-    <div class="card-title"><span>带动关系<small>谁邀请了本企业；确认、拒绝、解除都由本企业决定</small></span><span class="right small muted"><el-icon style="vertical-align:-2px"><Lock /></el-icon> 只有企业管理员可以确认；平台人员和钢厂都不能代为确认</span></div>
+    <div class="card-title"><span>带动关系<small>谁邀请了本企业；确认、拒绝、解除都由本企业决定</small></span><span class="right small muted"><el-icon style="vertical-align:-2px"><Lock /></el-icon> 只有企业管理员可以确认；平台人员和厂家都不能代为确认</span></div>
     <div v-for="r in rels" :key="r.mill" class="mill" :class="{wait: r.st === '待确认'}">
       <div class="lg" :style="{background: r.color}">{{ r.mill.slice(0, 1) }}</div>
       <div class="flex1">
         <b>{{ r.mill }}</b>
         <el-tag size="small" :type="r.st === '已确认' ? 'success' : r.st === '待确认' ? 'warning' : 'info'" effect="plain" style="margin-left:8px">{{ r.st }}</el-tag>
         <div class="m">
-          <template v-if="r.st === '待确认'">{{ r.at }} 发来带动关系确认请求（{{ r.way }}）。你确认之前，对方只看到“已发送”，不知道本企业是否已在平台、是否与其他钢厂有带动关系。</template>
+          <template v-if="r.st === '待确认'">{{ r.at }} 发来带动关系确认请求（{{ r.way }}）。你确认之前，对方只看到“已发送”，不知道本企业是否已在平台、是否与其他厂家有带动关系。</template>
           <template v-else-if="r.st === '已确认'">{{ r.at }} 邀请（{{ r.way }}）　|　{{ r.cfAt }} 由 {{ r.cfBy }} 确认　|　它看到的接入状态：<b>{{ accessSeen }}</b><template v-if="r.note"><br>{{ r.note }}</template></template>
           <template v-else>{{ r.endAt }} {{ r.st }}。对方看到的状态：{{ r.st === '已拒绝' ? '已拒绝，不再向本企业发送邀请' : '已解除关联，不再有新状态' }}。</template>
         </div>
@@ -112,14 +112,14 @@
       <el-button v-else-if="r.st === '已确认'" link type="danger" @click="unlink(r)">解除带动关系</el-button>
     </div>
     <div class="tip-box blue small">
-      <b>三件事互相独立。</b>确认带动关系，只是让这家钢厂看到本企业的接入状态和各达标周期的结果；它不等于数据授权（上传数据前另行签署《数据授权协议》），也不等于被这家钢厂选购（钢厂要看包含你的聚合数据，仍须你对它上架可见、由它选入数据池；协议户同样占用它的付费名额，它可以用带动奖励抵用）。解除带动关系不影响上传、上架和行业对标权益；与钢厂之间代理协议的约定，由协议双方处理。
+      <b>三件事互相独立。</b>确认带动关系，只是让这家厂家看到本企业的接入状态和各达标周期的结果；它不等于数据授权（上传数据前另行签署《数据授权协议》），也不等于被这家厂家选购（厂家要看包含你的聚合数据，仍须你对它上架可见、由它选入数据池；协议户同样占用它的付费名额，它可以用带动奖励抵用）。解除带动关系不影响上传、上架和行业对标权益；与厂家之间代理协议的约定，由协议双方处理。
     </div>
   </div>
 
   <div class="grid c-3-2">
-    <!-- 钢厂看到的样子 -->
+    <!-- 厂家看到的样子 -->
     <div class="card" style="margin-bottom:0">
-      <div class="card-title"><span>钢厂看到的样子<small>有带动关系的钢厂，对本企业只能看到下面这一行</small></span></div>
+      <div class="card-title"><span>厂家看到的样子<small>有带动关系的厂家，对本企业只能看到下面这一行</small></span></div>
       <div class="peek">
         <div class="hd"><el-icon style="vertical-align:-2px;margin-right:4px"><View /></el-icon>东岳钢铁在“协议户邀请与接入”里看到的本企业（与对方页面一致）</div>
         <table class="plain-table" style="font-size:12px">
@@ -129,11 +129,11 @@
             <td v-for="c in S.cycles" :key="c" class="c"><span class="grade g">达标</span></td><td class="c">连续 {{ H.streak }} 期</td>
           </tr></tbody>
         </table>
-        <div class="small muted" style="margin-top:6px"><template v-if="nsOn">{{ S.cur }} 周期的结果在 {{ S.nextPub }} 统一发布，本企业该周期为<b>“不适用（无库存经营）”</b>；“无库存经营”标签随周期结果在发布日出现在厂家端（这里按发布后的样子预览）。</template><template v-else>{{ S.cur }} 周期的结果在 {{ S.nextPub }} 统一发布，发布前钢厂看不到任何进度。</template>接入状态每日更新一次。</div>
+        <div class="small muted" style="margin-top:6px"><template v-if="nsOn">{{ S.cur }} 周期的结果在 {{ S.nextPub }} 统一发布，本企业该周期为<b>“不适用（无库存经营）”</b>；“无库存经营”标签随周期结果在发布日出现在厂家端（这里按发布后的样子预览）。</template><template v-else>{{ S.cur }} 周期的结果在 {{ S.nextPub }} 统一发布，发布前厂家看不到任何进度。</template>接入状态每日更新一次。</div>
       </div>
       <div class="bound mt12">
         <div class="box yes">
-          <h4><el-icon><View /></el-icon>有带动关系的钢厂能看到</h4>
+          <h4><el-icon><View /></el-icon>有带动关系的厂家能看到</h4>
           <ul><li v-for="t in canSee" :key="t"><el-icon><CircleCheck /></el-icon><span>{{ t }}</span></li></ul>
         </div>
         <div class="box no">
@@ -141,7 +141,7 @@
           <ul><li v-for="t in cannotSee" :key="t"><el-icon><CircleClose /></el-icon><span>{{ t }}</span></li></ul>
         </div>
       </div>
-      <div class="tip-box green small mt12"><b>本企业保留的权利</b>不因带动关系或代理协议在平台上受限：自设上传条件、暂停、退出、解除带动关系、选择上架方式。平台不向钢厂披露你是否设置了上传条件及其内容。没有带动关系的钢厂连上面这一行也看不到，只能看到聚合数据。</div>
+      <div class="tip-box green small mt12"><b>本企业保留的权利</b>不因带动关系或代理协议在平台上受限：自设上传条件、暂停、退出、解除带动关系、选择上架方式。平台不向厂家披露你是否设置了上传条件及其内容。没有带动关系的厂家连上面这一行也看不到，只能看到聚合数据。</div>
     </div>
 
     <!-- 我的报送达标 -->
@@ -168,14 +168,22 @@
         <tbody><tr v-for="m in missDays" :key="m.n"><td class="num">{{ cyc }}-{{ m.n < 10 ? '0' + m.n : m.n }}</td><td><el-tag size="small" type="danger" effect="plain">{{ m.reason }}</el-tag></td><td class="muted">{{ m.detail }}</td></tr></tbody>
       </table>
       <div v-else class="small muted mt8">本周期没有缺报的日子。</div>
-      <div class="small muted mt8" style="line-height:1.8">缺报原因有四种：<b>未上传</b>（截止时点前没有收到任何批次）、<b>全部被上传条件过滤</b>（收到了，但按你的上传条件规则没有一行留下）、<b>整批被拒</b>（批次没有通过接入校验）、<b>超过截止时点</b>（数据到达晚于次日 08:00）。原因只有本企业可见，钢厂只看到周期是达标还是未达标。</div>
+      <div class="small muted mt8" style="line-height:1.8">缺报原因有四种：<b>未上传</b>（截止时点前没有收到任何批次）、<b>全部被上传条件过滤</b>（收到了，但按你的上传条件规则没有一行留下）、<b>整批被拒</b>（批次没有通过接入校验）、<b>超过截止时点</b>（数据到达晚于次日 08:00）。原因只有本企业可见，厂家只看到周期是达标还是未达标。</div>
       <div class="tip-box small mt12">
         <b>达标怎么评：</b>按{{ S.cycle }}评定。<b>应报送日为{{ S.dayType }}</b>（{{ S.dayNote }}；日历由平台维护）。周期内按时完成报送的天数不少于应报送天数的 {{ S.rate }}%，且最长连续缺报不超过 {{ S.gap }} 个应报送日；应报送日不足 {{ S.minDays }} 天的周期为“不适用”。<b>当日有实际数据才算报送</b>：{{ S.cutoff }}前平台收到该业务日期至少一行入库的销售数据，或一份非空的库存快照，两者有其一即可（业务方已确认，库存快照不是必要条件）。当天没有销售的，照常上传库存快照就算按时；平台不提供零申报，对账申报、空批次不算。评定不看条数、吨位、数量和金额。暂停期间按未报送计入评定。<a href="daily-summary.html">各种情形怎么算 ›</a>
       </div>
       <div class="row between mt8">
         <span class="small muted">{{ cyc === S.last ? '本周期结果：达标（应报送 ' + cycStat.due + ' 天，按时 ' + cycStat.ok + ' 天，其中只报库存快照 ' + cycStat.zero + ' 天；缺报 ' + cycStat.miss + ' 天）' : '截至今日应报送 ' + curStat.due + ' 天，按时 ' + curStat.ok + ' 天、缺报 ' + curStat.miss + ' 天；全月 ' + curStat.all + ' 个应报送日，按当前进度本周期可达标' }}</span>
-        <el-button link type="primary" @click="$demo('异议已提交，平台复核后更正并留痕；复核只核对报送行为记录')">对已发布的结果有异议</el-button>
+        <el-button link type="primary" @click="objResult">对已发布的结果有异议</el-button>
       </div>
+      <template v-if="objs.length">
+        <div class="small muted mt12 mb8">我提交的异议<span style="margin-left:6px">只有本企业和平台可见，厂家看不到</span></div>
+        <table class="plain-table" style="font-size:12.5px">
+          <thead><tr><th>编号</th><th>周期</th><th>异议内容</th><th>涉及日期</th><th>提交时间</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody><tr v-for="o in objs" :key="o.id"><td class="num">{{ o.id }}</td><td class="num">{{ o.cyc }}</td><td>{{ o.type }}<div class="muted">{{ o.note }}</div></td><td class="num">{{ o.days || '—' }}</td><td class="num">{{ o.at }}</td><td><el-tag size="small" effect="plain" :type="o.st === '已撤回' ? 'info' : 'warning'">{{ o.st }}</el-tag></td><td><a v-if="o.st !== '已撤回'" href="javascript:;" @click="o.st = '已撤回'; $demo('异议已撤回')">撤回</a><span v-else class="muted">—</span></td></tr></tbody>
+        </table>
+        <div class="small muted mt8">复核期间，已发布的结果不变；复核后需要更正的，平台更正并留痕，邀请你的厂家看到的是更正后的达标或未达标，看不到异议本身。</div>
+      </template>
       </template>
     </div>
   </div>
@@ -187,18 +195,18 @@
     <div class="grid c-3-2" style="margin-bottom:0">
       <div>
         <div class="small" style="line-height:1.9;color:#4a5568">
-          <b style="color:#1f2d3d">适用对象：</b>常年不落库，货物由钢厂或上游直接发给客户，本企业不持有现货库存。<b>有库存但暂时不想报送的企业不适用。</b>
+          <b style="color:#1f2d3d">适用对象：</b>常年不落库，货物由厂家或上游直接发给客户，本企业不持有现货库存。<b>有库存但暂时不想报送的企业不适用。</b>
           平台不提供零申报，没有实际数据的日子计为缺报；这类企业没有库存快照可报，达标结果反映的是有销售的天数。申报并经平台核实后，<b>不再参加报送达标评定</b>。
         </div>
         <table class="plain-table mt8" style="font-size:12.5px">
           <thead><tr><th style="width:150px">事项</th><th>未标记</th><th>标记生效期间</th></tr></thead>
           <tbody>
             <tr><td>报送达标</td><td>按周期评定，达标或未达标</td><td>不参加评定，显示“不适用（无库存经营）”</td></tr>
-            <tr><td>带动钢厂看到的</td><td>接入状态、各周期达标或未达标</td><td>接入状态照常；达标一栏为“不适用”，<b>并看到“无库存经营”标签</b></td></tr>
-            <tr><td>钢厂的汇总达标率</td><td>计入</td><td>不计入</td></tr>
+            <tr><td>带动厂家看到的</td><td>接入状态、各周期达标或未达标</td><td>接入状态照常；达标一栏为“不适用”，<b>并看到“无库存经营”标签</b></td></tr>
+            <tr><td>厂家的汇总达标率</td><td>计入</td><td>不计入</td></tr>
             <tr><td>上传</td><td>销售数据、库存快照</td><td>销售数据仍应照常上传；连续 {{ NS.breakDays }} 个自然日没有任何数据，厂家端显示“报送中断”<span class="ex-tag" style="margin-left:4px">示例参数</span></td></tr>
-            <tr><td>名录、数据池、聚合数据</td><td colspan="2">不受影响。标签只对与本企业有带动关系的钢厂显示，不进企业名录，不作为聚合数据的维度、筛选条件或分组</td></tr>
-            <tr><td>带动奖励</td><td>达标周期计入有效带动户的认定</td><td>标记生效的周期没有达标结果；一期这类企业不计入钢厂的有效带动户</td></tr>
+            <tr><td>名录、数据池、聚合数据</td><td colspan="2">不受影响。标签只对与本企业有带动关系的厂家显示，不进企业名录，不作为聚合数据的维度、筛选条件或分组</td></tr>
+            <tr><td>带动奖励</td><td>达标周期计入有效带动户的认定</td><td>标记生效的周期没有达标结果；一期这类企业不计入厂家的有效带动户</td></tr>
           </tbody>
         </table>
 
@@ -216,7 +224,7 @@
         <div v-else-if="nsWait" class="ns-state wait">
           <div class="row between"><b>待核实</b><span class="small muted">{{ M_TODAY }} 提交</span></div>
           <div class="kvs"><span>预计核实完成 <b>2026-12-01 前</b>（{{ NS.sla }} 个工作日）</span><span>核实通过后 <b>自 2026-12 周期起</b>生效</span></div>
-          <div class="small muted" style="margin-top:4px;line-height:1.8">本周期的申报截止日是 2026-11-{{ NS.deadlineDay }}，本次申报晚于截止日，所以自下一个周期起生效。<b>待核实期间达标照常评定</b>，钢厂看不到本企业提交过申报。因平台超过核实时限而错过周期的，可按达标异议申请更正。</div>
+          <div class="small muted" style="margin-top:4px;line-height:1.8">本周期的申报截止日是 2026-11-{{ NS.deadlineDay }}，本次申报晚于截止日，所以自下一个周期起生效。<b>待核实期间达标照常评定</b>，厂家看不到本企业提交过申报。因平台超过核实时限而错过周期的，可按达标异议申请更正。</div>
           <div class="row mt8" style="gap:10px;flex-wrap:wrap">
             <el-button @click="nsWithdraw">撤回申报</el-button>
             <el-button link type="primary" @click="nsPass">演示：切换为“已生效”</el-button>
@@ -231,7 +239,7 @@
       </div>
       <div>
         <div class="peek">
-          <div class="hd"><el-icon style="vertical-align:-2px;margin-right:4px"><View /></el-icon>标记生效后，有带动关系的钢厂看到的本企业（示意）</div>
+          <div class="hd"><el-icon style="vertical-align:-2px;margin-right:4px"><View /></el-icon>标记生效后，有带动关系的厂家看到的本企业（示意）</div>
           <table class="plain-table" style="font-size:12px">
             <thead><tr><th>协议户</th><th>接入状态</th><th class="c">生效前的周期</th><th class="c">生效后的周期</th></tr></thead>
             <tbody><tr>
@@ -240,10 +248,10 @@
               <td class="c"><span class="grade g">达标</span> 或 <span class="grade r">未达标</span></td><td class="c"><span class="grade">不适用</span><div class="small muted">无库存经营</div></td>
             </tr></tbody>
           </table>
-          <div class="small muted" style="margin-top:6px">标签随达标周期结果在发布日更新。钢厂看不到申报时间、申报内容和材料、核实过程；待核实、被驳回它都看不到，撤销或到期后它只看到标签消失、恢复评定，看不到原因。</div>
+          <div class="small muted" style="margin-top:6px">标签随达标周期结果在发布日更新。厂家看不到申报时间、申报内容和材料、核实过程；待核实、被驳回它都看不到，撤销或到期后它只看到标签消失、恢复评定，看不到原因。</div>
         </div>
         <table class="plain-table mt12" style="font-size:12px">
-          <thead><tr><th style="width:74px">状态</th><th>含义</th><th style="width:96px">钢厂是否可见</th></tr></thead>
+          <thead><tr><th style="width:74px">状态</th><th>含义</th><th style="width:96px">厂家是否可见</th></tr></thead>
           <tbody>
             <tr><td>未申报</td><td>默认状态，照常评定</td><td>—</td></tr>
             <tr><td>待核实</td><td>已提交，平台尚未作出结论；照常评定</td><td>不可见</td></tr>
@@ -253,7 +261,7 @@
             <tr><td>已到期</td><td>到期未确认，自下一个周期起恢复评定</td></tr>
           </tbody>
         </table>
-        <div class="small muted mt8" style="line-height:1.8">状态变化都会通知企业管理员。核实依据是平台内的汇总信号（登记的仓库数、近 {{ NS.months }} 个月收到库存快照的天数等）和你提交的说明，平台核实期间不向钢厂征询。</div>
+        <div class="small muted mt8" style="line-height:1.8">状态变化都会通知企业管理员。核实依据是平台内的汇总信号（登记的仓库数、近 {{ NS.months }} 个月收到库存快照的天数等）和你提交的说明，平台核实期间不向厂家征询。</div>
       </div>
     </div>
   </div>
@@ -265,7 +273,7 @@
     <template v-if="ns.step === 0">
       <div class="bound">
         <div class="box yes"><h4><el-icon><CircleCheck /></el-icon>适用</h4><ul>
-          <li><el-icon><CircleCheck /></el-icon><span>常年不落库：货物由钢厂或上游直接发给客户，本企业不持有现货库存</span></li>
+          <li><el-icon><CircleCheck /></el-icon><span>常年不落库：货物由厂家或上游直接发给客户，本企业不持有现货库存</span></li>
           <li><el-icon><CircleCheck /></el-icon><span>以厂家直发、订单或期货订货、代理撮合为主</span></li>
           <li><el-icon><CircleCheck /></el-icon><span>在途货物不算库存</span></li>
         </ul></div>
@@ -298,7 +306,7 @@
           <span v-if="ns.wh" class="small" style="color:#b25e00;margin-left:8px">有仓库的请在补充说明里写明用途；用于存放钢材的不适用</span>
         </el-form-item>
         <el-form-item label="持续不落库的起始时间"><el-date-picker v-model="ns.startAt" type="month" value-format="YYYY-MM" placeholder="选择月份" style="width:160px" /></el-form-item>
-        <el-form-item label="补充说明"><el-input v-model="ns.note" type="textarea" :rows="2" maxlength="200" show-word-limit placeholder="选填。例如：货物由钢厂直发工地，本企业不设仓库" /></el-form-item>
+        <el-form-item label="补充说明"><el-input v-model="ns.note" type="textarea" :rows="2" maxlength="200" show-word-limit placeholder="选填。例如：货物由厂家直发工地，本企业不设仓库" /></el-form-item>
         <el-form-item label="佐证材料">
           <el-button size="small" @click="ns.files.push('直发合同或发货单样本 ' + (ns.files.length + 1) + '.pdf')"><el-icon style="margin-right:4px"><Upload /></el-icon>上传</el-button>
           <span class="small muted" style="margin-left:8px">选填；金额与数量可以遮盖</span>
@@ -306,7 +314,7 @@
         </el-form-item>
         <el-form-item label="承诺"><el-checkbox v-model="ns.promise">情况变化后（例如开始持有库存），在规定期限内更新或撤销本申报</el-checkbox></el-form-item>
       </el-form>
-      <div class="small muted">申报人：陈海峰（企业管理员）。申报内容和材料只对本企业和平台运营可见，不向钢厂提供。提交后平台在 {{ NS.sla }} 个工作日内核实。</div>
+      <div class="small muted">申报人：陈海峰（企业管理员）。申报内容和材料只对本企业和平台运营可见，不向厂家提供。提交后平台在 {{ NS.sla }} 个工作日内核实。</div>
     </template>
 
     <template #footer>
@@ -324,12 +332,12 @@
       <div class="top"><b>{{ land.mill }}</b> 邀请贵司加入货袋子钢贸上下游数据平台<div class="small" style="opacity:.9;margin-top:4px">确认前请看清下面四件事。这些内容与厂家端的说明一致。</div></div>
       <div class="body">
         <div class="item"><span class="no">1</span><div><b>谁邀请。</b>{{ land.mill }}，通过协议户名单向贵司发出邀请。</div></div>
-        <div class="item"><span class="no">2</span><div><b>钢厂能看到什么。</b>贵司是否已接入，以及报送中断、已暂停、已退出（接入前为未接入或接入中；解除后为已解除关联）；每个达标周期是达标还是未达标（不满评定条件的周期为“不适用”），以及连续达标的周期数；把贵司选入数据池后，包含贵司在内的聚合数据。贵司如自行申报“无库存经营”并经平台核实生效，钢厂还会看到这个标签；不申报就没有。</div></div>
-        <div class="item"><span class="no">3</span><div><b>钢厂看不到什么。</b>贵司单家的销量、库存、价格和金额；条数、吨位、数量、批次数、品类数、仓库数；上传时间、日级报送情况、缺报日期；是否设置了上传条件及其内容；质量评分明细。</div></div>
+        <div class="item"><span class="no">2</span><div><b>厂家能看到什么。</b>贵司是否已接入，以及报送中断、已暂停、已退出（接入前为未接入或接入中；解除后为已解除关联）；每个达标周期是达标还是未达标（不满评定条件的周期为“不适用”），以及连续达标的周期数；把贵司选入数据池后，包含贵司在内的聚合数据。贵司如自行申报“无库存经营”并经平台核实生效，厂家还会看到这个标签；不申报就没有。</div></div>
+        <div class="item"><span class="no">3</span><div><b>厂家看不到什么。</b>贵司单家的销量、库存、价格和金额；条数、吨位、数量、批次数、品类数、仓库数；上传时间、日级报送情况、缺报日期；是否设置了上传条件及其内容；质量评分明细。</div></div>
         <div class="item"><span class="no">4</span><div><b>贵司保留的权利。</b>自设上传条件；选择上架方式；随时暂停、退出；随时解除带动关系。确认带动关系不等于数据授权，上传数据前另行签署《数据授权协议》。</div></div>
       </div>
     </div>
-    <div class="tip-box small mt12" style="margin-bottom:0"><b>本企业常年不落库？</b>货物由钢厂或上游直接发给客户、本企业不持有现货库存的，可以申报“无库存经营”：经平台核实后不参加报送达标评定，钢厂会看到“无库存经营”标签和“不适用”。有库存但暂时不想报送的不适用。<a href="javascript:;" @click="land.show = false; nsOpen()">了解并申报 ›</a></div>
+    <div class="tip-box small mt12" style="margin-bottom:0"><b>本企业常年不落库？</b>货物由厂家或上游直接发给客户、本企业不持有现货库存的，可以申报“无库存经营”：经平台核实后不参加报送达标评定，厂家会看到“无库存经营”标签和“不适用”。有库存但暂时不想报送的不适用。<a href="javascript:;" @click="land.show = false; nsOpen()">了解并申报 ›</a></div>
     <el-checkbox v-if="landPending" v-model="land.agree" class="mt12">我已阅读以上内容，同意与 {{ land.mill }} 建立带动关系</el-checkbox>
     <div v-else class="small muted mt12">这是未入驻企业打开专属邀请链接时看到的页面（示意）。确认项默认不勾选；不确认也可以先注册了解平台。</div>
     <template #footer>
@@ -372,6 +380,7 @@
   STP.mount({
     data() {
       return {
+        objs: [],
         H, S, NS: M.REF.noStock, M_TODAY: M.TODAY, cyc: S.cur, land: { show: false, mill: '', agree: false },
         ns: { dlg: false, step: 0, acks: [], modes: [], wh: 0, startAt: '', note: '', files: [], promise: false, rejected: '' },
         rels: [
@@ -389,7 +398,7 @@
           '上传的条数、吨位、数量、批次数、品类数、仓库数',
           '上传时间、哪一天报了、哪一天没报、缺报的原因、报的是销售还是库存、及时率数值和本周期进度',
           '是否设置了上传条件、规则内容、被过滤的比例，以及质量评分明细',
-          '本企业是否匿名上架、匿名编号是哪一个，还有哪些钢厂与你有带动或选购关系',
+          '本企业是否匿名上架、匿名编号是哪一个，还有哪些厂家与你有带动或选购关系',
           '本企业邀请了哪些下级经销商（它只看到全厂汇总户数）',
         ],
       };
@@ -416,13 +425,31 @@
       },
     },
     methods: {
+      /* 对已发布的达标结果提出异议：提交后列在“我提交的异议”里 */
+      objResult() {
+        this.$op({
+          title: '对已发布的达标结果提出异议', okText: '提交异议', width: '620px',
+          info: [['周期', S.last + '（' + S.lastPub + ' 发布）'], ['已发布的结果', '达标']],
+          fields: [
+            { k: 'type', label: '异议内容', type: 'select', options: ['某天被记为缺报，但我在截止时点前上传了', '应报送日算得不对（节假日、调休）', '无库存经营标记期间仍被评定', '周期的应报送天数或及时率算得不对', '其他'], value: '某天被记为缺报，但我在截止时点前上传了', required: true },
+            { k: 'days', label: '涉及日期', type: 'text', placeholder: '如 2026-10-14、2026-10-15；不涉及具体日期的可以不填' },
+            { k: 'note', label: '说明', type: 'textarea', required: true, placeholder: '写明依据，例如批次号、ERP 端的发送时间' },
+          ],
+          tip: '平台复核只核对报送行为记录（批次到达时间、是否有入库数据），不查看你的销量和库存数值。复核后需要更正的，平台更正并留痕。',
+          onOk: (f) => {
+            const id = 'SO-' + M.TODAY.replace(/-/g, '') + '-0' + (this.objs.length + 1);
+            this.objs.unshift({ id, cyc: S.last, type: f.type, days: f.days.trim(), note: f.note.trim(), at: M.TODAY + ' 14:35', st: '待平台复核' });
+            this.$demo('异议 ' + id + ' 已提交，平台将在 5 个工作日内复核');
+          },
+        });
+      },
       nsOpen() { Object.assign(this.ns, { dlg: true, step: 0, acks: this.NS.notice.map(() => false), promise: false }); },
       nsSubmit() { this.ns.dlg = false; this.ns.rejected = ''; this.$setState('ns', 'wait'); this.$demo('申报已提交。平台在 ' + this.NS.sla + ' 个工作日内核实；待核实期间达标照常评定'); },
       nsWithdraw() { this.$setState('ns', 'off'); this.$demo('申报已撤回'); },
       nsPass() { this.$setState('ns', 'on'); this.$demo('（演示）已切换为“已生效”：本页、每日上传汇总按标记期间的样子展示'); },
       nsReject() { this.$setState('ns', 'off'); this.ns.rejected = '近 ' + this.NS.months + ' 个月有多天收到库存快照，与申报不一致。可补充说明后重新提交'; this.$demo('（演示）平台已驳回，理由已通知企业管理员'); },
       nsRevoke() {
-        ElementPlus.ElMessageBox.confirm('撤销后，自下一个达标周期起恢复评定；带动钢厂只看到标签消失，看不到原因。已发布周期的结果不变。主动撤销后再次申报须间隔 ' + this.NS.reapplyGap + ' 个周期。', '撤销无库存经营标记', { confirmButtonText: '确认撤销', cancelButtonText: '取消', type: 'warning' })
+        ElementPlus.ElMessageBox.confirm('撤销后，自下一个达标周期起恢复评定；带动厂家只看到标签消失，看不到原因。已发布周期的结果不变。主动撤销后再次申报须间隔 ' + this.NS.reapplyGap + ' 个周期。', '撤销无库存经营标记', { confirmButtonText: '确认撤销', cancelButtonText: '取消', type: 'warning' })
           .then(() => { this.$setState('ns', 'off'); this.$demo('已撤销，自下一个达标周期起恢复评定'); }).catch(() => {});
       },
       confirmRel() {

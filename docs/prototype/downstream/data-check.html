@@ -124,7 +124,7 @@
               <div class="std-val" v-if="row.std.product">
                 <div class="l1">{{ row.std.product }} {{ row.std.mat }} {{ row.std.spec }}</div>
                 <div class="l2">{{ row.std.mill }} · {{ row.std.wh }}（{{ row.std.city }}）</div>
-                <div class="l2" style="margin-top:2px"><template v-for="d in dims(row)" :key="d.name"><span class="band-tag" :style="d.miss ? 'background:#fff8eb;color:#9a6400;border-color:#f3dfb8;margin-left:0;margin-right:4px' : 'margin-left:0;margin-right:4px'">{{ d.name }} {{ d.miss ? '缺失 · 未分段' : d.val + ' → ' + d.band }}</span></template></div>
+                <div class="l2" style="margin-top:2px"><template v-for="d in dims(row)" :key="d.name"><span class="band-tag" :style="d.miss ? 'background:#fff8eb;color:#9a6400;border-color:#f3dfb8;margin-left:0;margin-right:4px' : 'margin-left:0;margin-right:4px'">{{ d.name }} {{ d.miss ? '缺失 · ' + (d.blank || '未分段') : d.flat ? d.band : d.val + ' → ' + d.band }}</span></template></div>
               </div>
               <div class="std-val" v-else>
                 <div class="l1" style="color:#b26a00">品名、规格尚未对应标准值</div>
@@ -185,7 +185,7 @@
                 <tr v-for="d in dimFill" :key="d.t + d.dim"><td><b>{{ d.t }}</b><div class="l2">{{ d.prods }}</div></td><td>{{ d.dim }}<span class="band-tag">{{ d.lv }}</span></td><td class="r num">{{ d.direct }}%</td><td class="r num">{{ d.parsed }}%</td><td class="r num" :style="{color: d.miss >= 5 ? '#d48806' : ''}">{{ d.miss }}%</td><td class="small muted">{{ d.note }}</td></tr>
               </tbody>
             </table>
-            <div class="tip-box orange small mt12"><b>宽度缺失 6.4%，这些数据只能参与更粗层级的聚合。</b>缺少第二维度的行照常入库（提示 DIM_UNBANDED），在该维度上归入“未分段”；钢厂按“厚度段 × 宽度段”查看时，它们只出现在“未分段”或上卷后的厚度段里。主要来自 SRC-WX 的热轧带钢（ERP 物料只有厚度）。可在 ERP 端补传 <span class="code">specAttrs.width</span>，或在“待映射物料”里为物料补充宽度（二期）。</div>
+            <div class="tip-box orange small mt12"><b>宽度缺失 6.4%，这些数据只能参与更粗层级的聚合。</b>缺少第二维度的行照常入库（提示 DIM_UNBANDED），在该维度上归入“未分段”；厂家按“厚度段 × 宽度段”查看时，它们只出现在“未分段”或上卷后的厚度段里。主要来自 SRC-WX 的热轧带钢（ERP 物料只有厚度）。可在 ERP 端补传 <span class="code">specAttrs.width</span>，或在“待映射物料”里为物料补充宽度（二期）。</div>
             <div class="small muted mt8">型材的第二维度按品名固定为公斤段或负差段之一（平台在品类主数据里配置），填报率按各品名配置的那一种统计；本企业当前没有型材在传。第一维度（规格、厚度）缺失且无法解析的行进入“待映射”，原因码 DIM_REQUIRED_MISSING。</div>
           </div>
           <div>
@@ -221,7 +221,7 @@
           </el-table-column>
           <el-table-column min-width="240">
             <template #header><span class="hd-std">平台标准化后的值</span></template>
-            <template #default="{row}"><div class="std-val"><div class="l1">{{ row.std.product }} {{ row.std.mat }} {{ row.std.spec }}<span class="band-tag">规格段 {{ row.std.band }}</span></div><div class="l2">{{ row.std.mill }} · {{ row.std.wh }}（{{ row.std.city }}）</div></div></template>
+            <template #default="{row}"><div class="std-val"><div class="l1">{{ row.std.product }} {{ row.std.mat }} {{ row.std.spec }}<span v-if="bandTag(row.std)" class="band-tag">{{ bandTag(row.std) }}</span></div><div class="l2">{{ row.std.mill }} · {{ row.std.wh }}（{{ row.std.city }}）</div></div></template>
           </el-table-column>
           <el-table-column label="库存重量(吨)" width="116" align="right"><template #default="{row}"><span class="num">{{ $fmt(row.weight, 3) }}</span></template></el-table-column>
           <el-table-column label="件数" width="80" align="right"><template #default="{row}"><span class="num">{{ row.qty }} {{ row.unit }}</span></template></el-table-column>
@@ -260,7 +260,7 @@
               <div class="ops">
                 <a v-if="row.kind==='sale'" href="javascript:;" @click="viewBatch(row)">逐行结果</a>
                 <a v-else href="javascript:;" @click="tab = 'stock'">查看快照</a>
-                <a v-if="row.fail" href="javascript:;" @click="$demo('失败明细已生成（' + row.fail + ' 行，含原因码），仅本企业成员可下载')">下载失败明细</a>
+                <a v-if="row.fail" href="javascript:;" @click="$file('下载失败明细', '生成这个批次 ' + row.fail + ' 行失败记录的文件，每行带原因码，只有本企业成员可以下载')">下载失败明细</a>
               </div>
             </template>
           </el-table-column>
@@ -278,10 +278,13 @@
           <div class="row between mb12">
             <span>共 <b>{{ pendAll.length }}</b> 个物料待映射，涉及近 30 日 <b>{{ pendStat.cnt }}</b> 条、<b>{{ $fmt(pendStat.ton, 1) }}</b> 吨，占本企业近 30 日销量 <b>{{ pendStat.share }}%</b><span class="muted small">（两个来源系统合计，按大类分组，销量占比高的排前）</span></span>
             <span class="row">
-              <el-button size="small" @click="$info('原型演示：上传 ERP 物料档案后，平台批量给出映射推荐')"><el-icon><Upload /></el-icon>导入 ERP 物料档案</el-button>
+              <el-button size="small" @click="importArch"><el-icon><Upload /></el-icon>导入 ERP 物料档案</el-button>
               <el-button size="small" @click="mapSel = pendAll.filter(p => p.conf >= 80).map(p => p.key)">勾选置信度 ≥ 80% 的</el-button>
               <el-button size="small" type="primary" :disabled="!mapSel.length" @click="confirmMap(mapSel.slice())"><el-icon><Check /></el-icon>批量确认推荐（{{ mapSel.length }}）</el-button>
             </span>
+          </div>
+          <div v-if="arch" class="tip-box green small mb12" style="line-height:1.8">
+            <b>已导入 ERP 物料档案：</b>{{ arch.file }}（SRC-{{ arch.src }}，档案 {{ $fmt(arch.total) }} 条）。在档案里找到了 <b>{{ arch.hit }}</b> 个待映射物料的完整记录（品名、材质、规格、计量单位），其中 <b>{{ arch.up }}</b> 个的推荐置信度提高到 80% 以上，已自动勾选，核对后可以批量确认；{{ arch.miss }} 个在档案里没有找到，仍按原推荐。　<a href="javascript:;" @click="importArch">重新导入</a>
           </div>
           <table class="plain-table map-table">
             <thead><tr><th style="width:36px"></th><th>原始值（ERP 原文）</th><th>来源系统</th><th class="r">近 30 日条数 / 吨位</th><th class="r">销量占比</th><th>系统推荐的标准值</th><th>置信度</th><th>操作</th></tr></thead>
@@ -294,8 +297,8 @@
                   <td><span class="code">SRC-{{ p.src }}</span></td>
                   <td class="r num">{{ p.cnt }} 条 / {{ $fmt(p.ton, 1) }} 吨</td>
                   <td class="r num">{{ p.share.toFixed(2) }}%</td>
-                  <td><div class="std-val"><div class="l1">{{ p.rec.product }}<template v-if="p.rec.mat"> · {{ p.rec.mat }} · {{ p.rec.spec }}</template><span v-if="p.rec.band" class="band-tag">规格段 {{ p.rec.band }}</span></div><div class="l2">{{ p.rec.cat }}<template v-if="!p.rec.mat"> · 长尾归口，参与大类级聚合，不开放下钻</template></div></div></td>
-                  <td><span class="conf" :class="{hi: p.conf >= 80, lo: p.conf < 65}"><i><u :style="{width: p.conf + '%'}"></u></i><span class="num">{{ p.conf }}%</span></span></td>
+                  <td><div class="std-val"><div class="l1">{{ p.rec.product }}<template v-if="p.rec.mat"> · {{ p.rec.mat }} · {{ p.rec.spec }}</template><span v-if="bandTag(p.rec)" class="band-tag">{{ bandTag(p.rec) }}</span></div><div class="l2">{{ p.rec.cat }}<template v-if="!p.rec.mat"> · 长尾归口，参与大类级聚合，不开放下钻</template></div></div></td>
+                  <td><span class="conf" :class="{hi: p.conf >= 80, lo: p.conf < 65}"><i><u :style="{width: p.conf + '%'}"></u></i><span class="num">{{ p.conf }}%</span></span><div v-if="p.arch" class="op-note">档案匹配 · 原 {{ p.conf0 }}%</div></td>
                   <td><div class="ops"><a href="javascript:;" @click="confirmMap([p.key])">确认推荐</a><a href="javascript:;" @click="openManual(p)">手动选择</a></div></td>
                 </tr>
               </template>
@@ -311,7 +314,7 @@
   </div>
 
   <div class="tip-box green">
-    <el-icon style="vertical-align:-2px;margin-right:4px"><Lock /></el-icon><b>平台人员默认不可查看这些明细。</b>确需协助排查时，须由平台发起明细访问工单，经你授权后限时查看，每次访问都会留痕。经你授权的访问记录见 <a href="ledger.html">数据使用透明账本</a>。上游钢厂在任何情况下都看不到这些明细，只能看到多家企业聚合后的结果。
+    <el-icon style="vertical-align:-2px;margin-right:4px"><Lock /></el-icon><b>平台人员默认不可查看这些明细。</b>确需协助排查时，须由平台发起明细访问工单，经你授权后限时查看，每次访问都会留痕。经你授权的访问记录见 <a href="ledger.html">数据使用透明账本</a>。上游厂家在任何情况下都看不到这些明细，只能看到多家企业聚合后的结果。
   </div>
 
   <!-- 行详情 -->
@@ -350,10 +353,11 @@
       <template v-if="dims(cur).length">
         <div class="card-title mt16" style="margin-bottom:8px"><span>统计维度<small>{{ tplName(cur) }}模板 · 计量单位：吨</small></span></div>
         <table class="plain-table cmp-table">
-          <thead><tr><th>维度</th><th>原始上传值</th><th>平台解析后的值</th><th>所属段</th><th>来源</th></tr></thead>
-          <tbody><tr v-for="d in dims(cur)" :key="d.name"><td>{{ d.name }}</td><td class="raw-val">{{ d.raw }}</td><td>{{ d.miss ? '—' : d.val }}</td><td><span v-if="d.miss" class="band-tag" style="background:#fff8eb;color:#9a6400;border-color:#f3dfb8;margin-left:0">未分段</span><span v-else class="band-tag" style="margin-left:0">{{ d.band }}</span></td><td class="muted">{{ d.miss ? '缺失（DIM_UNBANDED）：只参与更粗层级的聚合' : d.src }}</td></tr></tbody>
+          <thead><tr><th>维度</th><th>原始上传值</th><th>平台解析后的值</th><th>{{ curFlat ? '统计时归到' : '所属段' }}</th><th>来源</th></tr></thead>
+          <tbody><tr v-for="d in dims(cur)" :key="d.name"><td>{{ d.name }}</td><td class="raw-val">{{ d.raw }}</td><td>{{ d.miss ? '—' : d.val }}</td><td><span v-if="d.miss" class="band-tag" style="background:#fff8eb;color:#9a6400;border-color:#f3dfb8;margin-left:0">{{ d.blank || '未分段' }}</span><span v-else class="band-tag" style="margin-left:0">{{ d.band }}</span></td><td class="muted">{{ d.miss ? '缺失（DIM_UNBANDED）：只参与更粗层级的聚合' : d.src }}</td></tr></tbody>
         </table>
-        <div class="small muted mt8">对上游只按“段”披露，原始值和解析值不出平台。分段字典 {{ bandVer }}，分段数值为示例参数。</div>
+        <div v-if="curFlat" class="small muted mt8">板材不分段：规格原文按“厚度*宽度*长度”拆开（长度写 C 表示卷），厚度、宽度各自与标准取值表精确匹配，对上游按实际厚度 × 实际宽度披露，表外的数值归“其他厚度”“其他宽度”。逐笔数据不出平台。</div>
+        <div v-else class="small muted mt8">对上游只按“段”披露，原始值和解析值不出平台。分段字典 {{ bandVer }}，分段数值为示例参数。</div>
       </template>
 
       <el-descriptions :column="2" border size="small" class="mt16">
@@ -669,6 +673,7 @@
       if (preset) { if (preset.date === D22 || preset.date === D23) f.biz = [preset.date, preset.date]; f.status = preset.status || ''; }
       return {
         src: 'HQ', tab: 'sales', f, sf: { date: D23, wh: '', product: '', mill: '' }, page: 1, spage: 1, pageSize: 15, loading: false, picked: [],
+        arch: null,
         rows: ROWS, pend: PEND.slice(), mapSel: [],
         bandVer: M.BAND_VER.ver,
         dimFill: [
@@ -687,6 +692,7 @@
     mounted() { if (this.presetOut) this.$info('原型仅模拟 2026-11-22、2026-11-23 两天的明细，已为你显示 2026-11-23'); },
     computed: {
       price() { return this.$state.dnPrice === 'on'; },
+      curFlat() { const c = this.cur, h = c && c.std && c.std.product ? M.findProd(c.std.product) : null; return !!h && !!h.p.flat; },
       whOpts() { return this.src === 'HQ' ? ['苏州望亭库', '上海宝山库'] : ['无锡惠山库']; },
       base() {
         const f = this.f;
@@ -785,20 +791,48 @@
         this.mapSel = this.mapSel.filter((k) => keys.indexOf(k) < 0);
         return n;
       },
+      /* 导入 ERP 物料档案：档案里有完整记录的待映射物料，推荐置信度提高并自动勾选 */
+      importArch() {
+        this.$op({
+          title: '导入 ERP 物料档案', okText: '导入并重新推荐', width: '600px',
+          desc: '把 ERP 里的物料档案（物料编码、名称、材质、规格、计量单位）导入一次，平台用它给待映射物料重新推荐标准值。档案只用于映射，不含数量和价格。',
+          fields: [
+            { k: 'src', label: '来源系统', type: 'radio', options: [{ value: 'HQ', label: 'SRC-HQ 总部 ERP' }, { value: 'WX', label: 'SRC-WX 无锡分公司进销存' }], value: 'HQ', required: true },
+            { k: 'file', label: '物料档案', type: 'file', required: true, sample: 'ERP物料档案_全量导出.xlsx', hint: '支持 Excel、CSV。必须有物料编码和名称两列，其余列有就用' },
+            { k: 'mode', label: '导入方式', type: 'radio', options: ['覆盖上次导入的档案', '追加'], value: '覆盖上次导入的档案' },
+          ],
+          tip: '导入后只是更新推荐，不会自动生效：仍要你确认推荐或手动选择。置信度不低于 95% 的推荐按现有规则自动生效。',
+          onOk: (f) => {
+            const mine = this.pend.filter((p) => p.src === f.src);
+            let up = 0, hit = 0;
+            mine.forEach((p, i) => {
+              if (i % 4 === 3) return;
+              hit++; if (!p.arch) p.conf0 = p.conf;
+              p.arch = true; const c = Math.min(94, Math.max(p.conf0, 82) + (i % 3) * 4); if (p.conf0 < 80) up++; p.conf = c;
+              if (this.mapSel.indexOf(p.key) < 0) this.mapSel.push(p.key);
+            });
+            this.arch = { file: f.file, src: f.src, total: f.src === 'HQ' ? 1842 : 536, hit, up, miss: mine.length - hit };
+            this.$demo('物料档案已导入：' + hit + ' 个待映射物料在档案里找到了完整记录，已勾选');
+          },
+        });
+      },
       confirmMap(keys) {
         const hist = this.pend.filter((p) => keys.indexOf(p.key) >= 0).reduce((a, p) => a + p.cnt, 0);
         this.applyMap(keys, (p) => p.rec);
         this.$demo('已确认 ' + keys.length + ' 个物料的映射，近 30 日 ' + hist + ' 条历史数据将自动回补并参与聚合');
       },
+      bandTag(std) { const h = std && std.product ? M.findProd(std.product) : null; return h && h.p.flat ? '' : std && std.band ? '规格段 ' + std.band : ''; },
       tplName(r) { return r && r.std.cat === '热轧板卷' ? '板材' : r && r.std.cat === '建筑钢材' ? '建材' : '其他品类'; },
       /* 按品名所属统计维度模板给出维度的原始值、解析值、所属段。建材：规格；板材：厚度 + 宽度 */
       dims(r) {
         if (!r || !r.std.product || r.std.product === '其他品名') return [];
         const src = r.src === 'HQ' && M.hash(r.id + 'dim') % 5 < 3 ? '直接上传（specAttrs）' : '由规格原文解析';
         if (r.std.cat !== '热轧板卷') return [{ name: '规格', raw: r.raw.spec, val: r.std.spec, band: r.std.band || r.std.spec, src }];
-        const m = /^([\d.]+)(?:×(\d+))?/.exec(r.std.spec) || [], raw = r.raw.spec.split('*');
-        const out = [{ name: '厚度', raw: raw[0] || '—', val: m[1] + 'mm', band: r.std.band, src }];
-        out.push(m[2] ? { name: '宽度', raw: raw[1], val: m[2] + 'mm', band: WIDTH_BAND(r.std.product, +m[2]), src } : { name: '宽度', raw: '未传', miss: true });
+        const m = /^([\d.]+)(?:×(\d+))?/.exec(r.std.spec) || [], raw = r.raw.spec.split('*'), flat = !!(M.findProd(r.std.product) || { p: {} }).p.flat;
+        /* 板材不分段：厚度、宽度各自对到标准取值表里的实际数值，表外的归“其他厚度”“其他宽度” */
+        const hit = (dim, v) => (((M.VAL_TBL[r.std.product] || {})[dim] || []).indexOf(+v) >= 0 ? M.fmtVal(+v) : M.otherOf(dim));
+        const out = [{ name: '厚度', raw: raw[0] || '—', val: m[1] + 'mm', band: flat ? hit('厚度', m[1]) : r.std.band, src, flat }];
+        out.push(m[2] ? { name: '宽度', raw: raw[1], val: m[2] + 'mm', band: flat ? hit('宽度', m[2]) : WIDTH_BAND(r.std.product, +m[2]), src, flat } : { name: '宽度', raw: '未传', miss: true, blank: flat ? M.blankOf('宽度') : '' });
         return out;
       },
       openManual(p) { this.manual = { p, path: [p.rec.cat, p.rec.product], mat: '', spec: p.rec.spec || '' }; this.$nextTick(() => { this.manual.mat = p.rec.mat || ''; }); this.manualDlg = true; },

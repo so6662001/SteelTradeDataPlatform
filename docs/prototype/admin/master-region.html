@@ -30,7 +30,7 @@
 <app-layout portal="admin" active="master-region" title="地区与仓库"
   desc="地区采用国家行政区划代码（省 → 市 → 区县）；钢贸多用第三方仓库，多家企业共用同一仓库，因此维护平台级标准仓库库，并把企业上传的仓库原文映射到标准仓库。">
   <template #actions>
-    <el-button @click="$demo('行政区划已与国家标准最新版本比对，无差异')"><el-icon><Refresh /></el-icon>同步行政区划</el-button>
+    <el-button @click="$file('同步行政区划', '与国家标准的最新版本比对，有撤并或更名的列出差异，确认后生效')"><el-icon><Refresh /></el-icon>同步行政区划</el-button>
     <el-button type="primary" @click="openWh(null)"><el-icon><Plus /></el-icon>新增标准仓库</el-button>
   </template>
 
@@ -43,7 +43,7 @@
     <stat-card label="标准仓库" :value="3862" unit="个" icon="House" tip="平台级标准仓库库：名称、地址、所在市"><span>启用 <b>3,790</b></span><span>疑似重复 <b>46</b></span><span>停用 <b>26</b></span></stat-card>
     <stat-card label="仓库别名" :value="14920" unit="个" icon="CollectionTag" tip="每个标准仓库可维护多个别名，用于自动匹配企业上传的仓库原文"><span>仓库映射率 <b>98.1%</b></span></stat-card>
     <stat-card label="仓库映射待确认" :value="164" unit="项" icon="List"><span>原型展示 <b>{{ queue.length }}</b> 项示例</span></stat-card>
-    <stat-card label="上游自定义销售大区" :value="1286" unit="个" icon="MapLocation" tip="各钢厂自定义的省市分组，由上游维护，平台只读"><span>涉及购买主体 <b>297</b></span><span>不可用 <b>38</b></span></stat-card>
+    <stat-card label="上游自定义销售大区" :value="1286" unit="个" icon="MapLocation" tip="各厂家自定义的省市分组，由上游维护，平台只读"><span>涉及购买主体 <b>297</b></span><span>不可用 <b>38</b></span></stat-card>
   </div>
 
   <div class="card">
@@ -64,7 +64,7 @@
       <div>
         <div class="card-title" style="margin-bottom:10px">
           <span>{{ sel.full }}<small>所选地区详情</small></span>
-          <span class="right"><el-tag size="small" type="success">启用</el-tag><el-button size="small" @click="$info('原型演示：行政区划调整（撤并、更名）按国家标准同步，历史代码保留映射关系')">区划变更记录</el-button></span>
+          <span class="right"><el-tag size="small" type="success">启用</el-tag><el-button size="small" @click="$file('查看区划变更记录', '列出历次行政区划调整（撤并、更名），历史代码保留映射关系')">区划变更记录</el-button></span>
         </div>
         <el-descriptions :column="3" border size="small">
           <el-descriptions-item label="行政区划代码"><span class="code">{{ sel.code }}</span></el-descriptions-item>
@@ -105,17 +105,20 @@
       <span class="right"><el-button size="small" type="primary" :disabled="!qSel.length" @click="confirmQ(qSel)"><el-icon><Check /></el-icon>批量确认（{{ qSel.length }}）</el-button></span>
     </div>
     <el-table :data="queue" size="small" border @selection-change="s => qSel = s">
-      <el-table-column type="selection" width="42" :selectable="r => !!r.rec" />
+      <el-table-column type="selection" width="42" :selectable="r => !!r.rec && !r.back" />
       <el-table-column label="企业上传的仓库原文" min-width="200"><template #default="{row}"><span class="code">{{ row.raw }}</span></template></el-table-column>
       <el-table-column prop="city" label="企业填报的所在市" width="140" />
       <el-table-column label="出现企业数" width="100" align="right"><template #default="{row}"><span class="num">{{ row.ents }}</span> 家</template></el-table-column>
-      <el-table-column label="推荐标准仓库" min-width="230"><template #default="{row}"><b v-if="row.rec">{{ row.rec }}</b><span v-else class="muted">无合适的标准仓库，建议新建</span></template></el-table-column>
+      <el-table-column label="推荐标准仓库" min-width="230"><template #default="{row}"><template v-if="row.back"><el-tag size="small" type="warning" effect="plain">已退回企业确认</el-tag><div class="op-note">{{ row.back }}</div></template><template v-else><b v-if="row.rec">{{ row.rec }}</b><span v-else class="muted">无合适的标准仓库，建议新建</span><el-tag v-if="row.manual" size="small" effect="plain" style="margin-left:6px">人工改选</el-tag></template></template></el-table-column>
       <el-table-column label="置信度" width="90" align="right"><template #default="{row}"><b class="num" :style="{color: row.conf >= 0.9 ? '#18a058' : row.conf >= 0.75 ? '#b26a00' : '#e5484d'}">{{ Math.round(row.conf * 100) }}%</b></template></el-table-column>
       <el-table-column label="操作" width="200" align="center">
         <template #default="{row}">
+          <template v-if="row.back"><el-button link type="primary" @click="row.back = ''; $demo('已撤销退回，恢复为待确认')">撤销退回</el-button></template>
+          <template v-else>
           <el-button v-if="row.rec" link type="primary" @click="confirmQ([row])">确认</el-button>
           <el-button link type="primary" @click="openWh(null, row)">新建标准仓库</el-button>
-          <el-button link type="primary" @click="$info('原型演示：改选其他标准仓库，或退回企业确认')">改选</el-button>
+          <el-button link type="primary" @click="reselect(row)">改选</el-button>
+          </template>
         </template>
       </el-table-column>
       <template #empty><div class="empty-block">待确认队列已清空</div></template>
@@ -133,7 +136,7 @@
         <el-table-column prop="members" label="包含的省、市" min-width="190" />
         <el-table-column label="状态" min-width="150"><template #default="{row}"><el-tag size="small" :type="row.ok ? 'success' : 'danger'">{{ row.ok ? '可用' : '不可用' }}</el-tag><div v-if="!row.ok" class="small muted" style="margin-top:2px">{{ row.why }}</div></template></el-table-column>
       </el-table>
-      <div class="tip-box blue small mt12">各钢厂的大区划分不同，自定义销售大区（省、市的分组）由上游自行创建和维护，平台不代为修改。大区视为新的层级成员，<b>按分组整体做披露判定</b>：大区内贡献企业数仍受 k = {{ $PV.k }} 门槛与优势度约束；同一上游的两个大区若只相差少量成员，差集须同样满足门槛，否则后创建的大区不可用。</div>
+      <div class="tip-box blue small mt12">各厂家的大区划分不同，自定义销售大区（省、市的分组）由上游自行创建和维护，平台不代为修改。大区视为新的层级成员，<b>按分组整体做披露判定</b>：大区内贡献企业数仍受 k = {{ $PV.k }} 门槛与优势度约束；同一上游的两个大区若只相差少量成员，差集须同样满足门槛，否则后创建的大区不可用。</div>
     </div>
     <!-- 地区口径 -->
     <div class="card">
@@ -347,6 +350,25 @@
         this.log('仓库 · ' + t.name, '合并“' + s.name + '”到“' + t.name + '”（同属' + t.city + '）', s.ents + ' 家企业，省、市层级聚合不变');
         this.mergeDlg = false;
         this.$demo('已合并，别名已迁移，相关企业已通知');
+      },
+      /* 改选：换一个标准仓库，或退回企业确认 */
+      reselect(row) {
+        const city = row.city.replace(/^.*省/, ''), near = this.whs.filter((w) => w.name !== row.rec).sort((a, b) => (b.name.indexOf(city.slice(0, 2)) >= 0) - (a.name.indexOf(city.slice(0, 2)) >= 0)).map((w) => w.name);
+        this.$op({
+          title: '改选标准仓库', okText: '确定', width: '600px',
+          info: [['企业上传的仓库原文', row.raw], ['企业填报的所在市', row.city], ['出现企业数', row.ents + ' 家'], ['系统推荐', row.rec ? row.rec + '（置信度 ' + Math.round(row.conf * 100) + '%）' : '无']],
+          labelWidth: '112px',
+          fields: [
+            { k: 'act', label: '处理方式', type: 'radio', options: [{ value: 'pick', label: '改选其他标准仓库' }, { value: 'back', label: '退回企业确认' }], value: 'pick', required: true },
+            { k: 'wh', label: '标准仓库', type: 'select', options: near, required: true, placeholder: '选择标准仓库（同市的排在前面）', show: (f) => f.act === 'pick' },
+            { k: 'why', label: '改选依据', type: 'text', placeholder: '如：按地址核对，属于同一库区', show: (f) => f.act === 'pick' },
+            { k: 'ask', label: '请企业确认的内容', type: 'textarea', rows: 2, required: true, placeholder: '如：请确认该仓库的详细地址，以及是否为自有仓', show: (f) => f.act === 'back' },
+          ],
+          tip: '改选只换推荐，仍要点“确认”才写入别名库。退回后通知上传这个仓库原文的企业，企业答复前这一项不能确认，相关数据继续待映射。',
+          onOk: (f) => {
+            if (f.act === 'pick') { row.rec = f.wh; row.conf = 1; row.manual = true; this.log('仓库映射待确认队列', '改选：' + row.raw + ' → ' + f.wh + (f.why ? '（' + f.why + '）' : ''), '待确认'); this.$demo('已改选为“' + f.wh + '”，确认后写入别名库'); } else { row.back = f.ask.trim(); this.log('仓库映射待确认队列', '退回企业确认：' + row.raw + '（' + row.ents + ' 家企业）', '企业答复前继续待映射'); this.$demo('已退回，并通知 ' + row.ents + ' 家企业确认'); }
+          },
+        });
       },
       confirmQ(rows) {
         const list = rows.slice();

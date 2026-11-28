@@ -32,7 +32,7 @@
   desc="下游企业可按“企业 + 来源系统”选择单据行级或按日汇总上传。本页监控粒度分布、切换、粒度冲突拒收，以及日汇总企业的对账差异与批次完整性；只展示状态、计数与比率。“统计维度格子达标与上卷率”页签监控披露侧各品类维度格子的达标情况。">
   <template #actions>
     <span class="muted small">数据日期 {{ dataDate }}</span>
-    <el-button @click="$demo('粒度监控日报已导出（仅含状态、计数与比率）')"><el-icon><Download /></el-icon>导出监控日报</el-button>
+    <el-button @click="$file('导出监控日报', '生成粒度监控日报，只含状态、计数与比率')"><el-icon><Download /></el-icon>导出监控日报</el-button>
     <el-button @click="$go('quality.html')">数据质量监控</el-button>
   </template>
 
@@ -191,13 +191,42 @@
               <span v-else class="muted">{{ row.open ? '模板只有一个维度' : '—' }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="最细层上卷（行；管材为列）" width="150" align="right">
+          <el-table-column label="上卷或未展开的行" width="150" align="right">
             <template #default="{row}"><template v-if="row.open && row.s.rowAll"><span class="num" :style="{color: row.rollRate >= 50 ? '#e5484d' : row.rollRate >= 20 ? '#b26a00' : ''}">{{ row.s.rowRolled }} / {{ row.s.rowAll }}</span><div class="small muted">上卷率 {{ row.rollRate }}%</div></template><span v-else class="muted">—</span></template>
           </el-table-column>
           <el-table-column label="上卷到规格段" width="106" align="right"><template #default="{row}"><span v-if="row.open && row.s.specAll" class="num">{{ row.s.specAll - row.s.specOk }} / {{ row.s.specAll }}</span><span v-else class="muted">—</span></template></el-table-column>
           <el-table-column label="判断" min-width="170"><template #default="{row}"><el-tag size="small" :type="row.tagType" effect="light">{{ row.tag }}</el-tag><div class="small muted" style="margin-top:2px">{{ row.note }}</div></template></el-table-column>
         </el-table>
-        <div class="tbl-foot"><span>上卷路径按模板固定（PV-83）。管材先把规格合并到规格段、保留壁厚，再去掉壁厚（PV-106，V0.7）：这里统计的是各“规格段 × 壁厚段”之下，有多少列的单规格整列上卷；型材先去掉第二维度，再从规格到规格段；板材从厚度段 × 宽度段到厚度段；最后到品名。上卷率 = 上卷的行数（管材为列数）÷ 总数。上卷率持续偏高说明分段过细或池内企业偏少，应合并相邻段而不是降低阈值；调整分段须走分段字典变更（双人复核，带影响评估）。“未分段”（第二维度缺失）占比见 <a href="quality.html">数据质量监控</a>。</span></div>
+        <div class="tbl-foot"><span>上卷路径按模板固定（PV-83）。管材、板材不分段：最细是单一规格 × 实际壁厚（实际厚度 × 实际宽度），样本不足的格子合并披露，仍不足的行去掉第二维度、只显示规格（厚度）的合计，最后到品名；型材有并存层级（PV-113），这里统计的是交叉明细里不能展开的行；其余品名从规格退到规格段，最后到品名。上卷率 = 上卷或不能展开的行数 ÷ 总数。管材、板材的上卷率持续偏高，说明规格或取值列得过细、或池内企业偏少：可以设规格合并组（见“规格归一”）、停用样本少的取值，不降低阈值；型材、建材应合并相邻段。这些调整都须双人复核，带影响评估。“未分段”（第二维度缺失）占比见 <a href="quality.html">数据质量监控</a>。</span></div>
+      </el-tab-pane>
+      <el-tab-pane name="val">
+        <template #label>实际取值层级监控<span class="ex-tag" style="margin-left:6px">V0.9</span></template>
+        <div class="tip-box blue small mb12">管材、板材不分段，直接按实际取值披露；这里看它们在最细一层有多少格子能单独披露，另列出有并存层级的型材品名。用来判断<b>哪些规格适合设合并组、哪些取值应纳入或停用</b>（OP-24）。披露门槛不因为是最细一层而不同（企业数 ≥ {{ $PV.k }}，优势度同），不为取值层级放宽。只统计格子个数，不显示任何数量。</div>
+        <div class="row between mb12">
+          <div class="row">
+            <span class="small muted">数据池规模</span>
+            <el-radio-group v-model="dimScale" size="small"><el-radio-button v-for="s in dimScales" :key="s.k" :value="s.k">{{ s.t }}</el-radio-button></el-radio-group>
+          </div>
+          <span class="small muted">标准取值表 {{ valVer.ver }}（{{ valVer.eff }} 生效）<span class="ex-tag" style="margin-left:6px">取值为示例参数</span>　<a href="master-category.html">标准取值表与披露粒度配置 ›</a></span>
+        </div>
+        <el-table :data="valRows" size="small" border>
+          <el-table-column label="品名" min-width="120"><template #default="{row}"><b>{{ row.name }}</b><div class="small muted">{{ row.tpl }}模板 · {{ row.cat }}</div></template></el-table-column>
+          <el-table-column label="按实际取值披露的维度" min-width="150"><template #default="{row}"><template v-if="row.dims.length"><el-tag v-for="x in row.dims" :key="x" size="small" effect="plain" style="margin-right:4px">{{ x }}</el-tag><div class="small muted">{{ row.flat ? '标准规格和取值共 ' + row.vals + ' 个' : '取值表共 ' + row.vals + ' 个取值' }}</div></template><span v-else class="muted">规格为离散取值，第二维度只到段</span></template></el-table-column>
+          <el-table-column label="池内报送企业" width="96" align="right"><template #default="{row}"><span class="num">{{ row.n }}</span> 家</template></el-table-column>
+          <el-table-column label="取值可披露比例" width="190">
+            <template #default="{row}"><el-progress v-if="row.all" :percentage="row.rate" :stroke-width="6" :color="row.rate >= 70 ? '#18a058' : row.rate >= 40 ? '#e6a23c' : '#e5484d'" :format="() => row.ok + ' / ' + row.all" /><span v-else class="muted">—</span><div class="small muted">{{ row.at }}</div></template>
+          </el-table-column>
+          <el-table-column label="上卷率" width="80" align="right"><template #default="{row}"><span v-if="row.all" class="num" :style="{color: 100 - row.rate >= 60 ? '#e5484d' : 100 - row.rate >= 30 ? '#b26a00' : ''}">{{ 100 - row.rate }}%</span><span v-else class="muted">—</span></template></el-table-column>
+          <el-table-column label="“其他取值”占比" width="118" align="right"><template #default="{row}"><span v-if="row.other !== null" class="num" :style="{color: row.other >= 25 ? '#b26a00' : ''}">{{ row.other }}%</span><span v-else class="muted">—</span><div v-if="row.other !== null" class="small muted">按行数</div></template></el-table-column>
+          <el-table-column label="交叉明细展开率" width="150">
+            <template #default="{row}"><template v-if="row.ex && row.ex.rows"><span class="num">{{ row.ex.open }} / {{ row.ex.rows }}</span> 行<div class="small muted">{{ row.ex.detail }}，展开率 {{ Math.round(row.ex.open / row.ex.rows * 100) }}%</div></template><span v-else class="muted">{{ row.ex ? '列方向未单独披露' : row.flat ? '不分段，不适用' : '无并存层级' }}</span></template>
+          </el-table-column>
+          <el-table-column label="具体规格可披露比例" width="150">
+            <template #default="{row}"><template v-if="row.ex && row.ex.spec && row.ex.spec.cells"><span class="num">{{ row.ex.spec.open }} / {{ row.ex.spec.cells }}</span> 格<div class="small muted">已展开的格子中，{{ Math.round(row.ex.spec.open / row.ex.spec.cells * 100) }}%</div></template><span v-else class="muted">{{ row.ex && row.ex.spec ? '没有已展开的格子' : '不适用' }}</span></template>
+          </el-table-column>
+          <el-table-column label="判断" min-width="190"><template #default="{row}"><el-tag size="small" :type="row.tagType" effect="light">{{ row.tag }}</el-tag><div class="small muted" style="margin-top:2px">{{ row.note }}</div></template></el-table-column>
+        </el-table>
+        <div class="tbl-foot"><span>取值可披露比例 = 能按具体数值单独披露的格子 ÷ 取值层级的全部格子；其余并入“其他（合并披露）”，或只显示规格（厚度）的合计。“其他取值”占比 = 没有匹配到标准取值表的行 ÷ 该维度有值的行，偏高说明取值表不全，到<a href="master-category.html">候选取值清单</a>处理。交叉明细展开率 = 能按宽度段（型材为公斤段或负差段）整行展开的行 ÷ 交叉明细的全部行（PV-114）；具体规格只在已展开的格子之下提供。比例长期偏低的品名应设规格合并组或停用样本少的取值，不降低门槛。</span></div>
       </el-tab-pane>
     </el-tabs>
   </div>
@@ -300,7 +329,7 @@
     data() {
       return {
         dataDate: M.DATA_DATE, tab: 'ent',
-        dimScale: 1, dimTpl: '', bandVer: M.BAND_VER,
+        dimScale: 1, dimTpl: '', bandVer: M.BAND_VER, valVer: M.VAL_VER,
         dimScales: [{ k: 0.5, t: '小型池（约 120 家）' }, { k: 1, t: '典型池（236 家）' }, { k: 2, t: '大型池（约 470 家）' }],
         scales: [{ t: '大型', a: 1460, b: 212 }, { t: '中型', a: 6240, b: 2318 }, { t: '小型', a: 6420, b: 4736 }],
         ents, f: { kw: '', grain: '', mixed: false, switched: false },
@@ -317,15 +346,49 @@
         const sc = this.dimScale, out = [];
         M.allCats.forEach((c) => c.products.forEach((p) => {
           const d = M.dimsOf(p.name), tpl = d.steel ? M.CAT_TPL[c.name] : '其他', n = Math.max(3, Math.round(M.dimN(p.name) * sc));
-          const t = M.dimTree(p.name, n * 1000, n, {}), s = t.stat, open = c.depth >= 'L4';
+          /* 已开放取值的品名在这张表里按段统计（规格段 × 第二维度段）；取值一级另见 valRows */
+          const t = M.dimTree(p.name, n * 1000, n, { level: d.valOpen ? 'sx' : d.levels[0].k }), s = t.stat, open = c.depth >= 'L4', flat = !!d.flat;
           const fine = s.specAll > 0, a1 = fine ? s.specAll : s.segAll, a1Ok = fine ? s.specOk : s.segAll - s.segRolled;
           const cellRate = s.cellAll ? Math.round(s.cellOk / s.cellAll * 100) : null, rollRate = s.rowAll ? Math.round(s.rowRolled / s.rowAll * 100) : null;
-          const r = { tpl: d.steel ? tpl : '其他（非钢材）', ns: !d.steel, name: p.name, cat: c.name, depth: c.depth, unit: d.steel ? '吨' : p.unit, n, s, open, a1, a1Ok, a1Name: fine ? '单规格' : (tpl === '板材' ? '厚度段' : '规格段'), cellRate, rollRate,
-            finest: (d.d2 ? (tpl === '板材' ? '厚度段' : '规格') + ' × ' + d.d2.segName : '规格') + (fine || tpl === '板材' ? '' : '（第一维度到规格段）') };
+          const r = { tpl: d.steel ? tpl : '其他（非钢材）', ns: !d.steel, name: p.name, cat: c.name, depth: c.depth, unit: d.steel ? '吨' : p.unit, n, s, open, a1, a1Ok, a1Name: flat ? d.d1.name : fine ? '规格' : (tpl === '板材' ? '厚度段' : '规格段'), cellRate, rollRate,
+            finest: flat ? d.levels[0].t : (d.d2 ? (tpl === '板材' ? '厚度段' : '规格') + ' × ' + d.d2.segName : '规格') + (fine || tpl === '板材' ? '' : '（第一维度到规格段）') };
           if (!open) Object.assign(r, { tag: '暂不披露', tagType: 'info', note: '达到 L4 后自动回补并开放' });
-          else if (rollRate !== null && rollRate >= 50) Object.assign(r, { tag: '分段偏细', tagType: 'danger', note: d.keepWall ? '多数“规格 × 壁厚段”的列上卷到规格段 × 壁厚段，规格段层级仍可披露；要看到单规格需合并相邻段或扩大数据池' : '多数行被去掉第二维度，建议合并相邻段' });
+          else if (flat && rollRate !== null && rollRate >= 50) Object.assign(r, { tag: '多数只有合计', tagType: 'danger', note: '多数' + d.d1.name + '不能按' + d.d2.name + '拆开，只显示合计。可设规格合并组、停用样本少的取值，或扩大数据池' });
+          else if (flat && cellRate !== null && cellRate < 85) Object.assign(r, { tag: '部分格子合并', tagType: 'warning', note: '不足的格子并入“其他（合并披露）”，属正常范围' });
+          else if (rollRate !== null && rollRate >= 50) Object.assign(r, { tag: '分段偏细', tagType: 'danger', note: d.both ? '多数行不能按' + d.d2.segName + '展开，只有合计；要展开需合并相邻段或扩大数据池' : '多数行被去掉第二维度，建议合并相邻段' });
           else if (cellRate !== null && cellRate < 85) Object.assign(r, { tag: '部分格子合并', tagType: 'warning', note: '不足的段并入“其他”或上卷，属正常范围' });
           else Object.assign(r, { tag: '正常', tagType: 'success', note: s.cellAll ? '格子基本达标' : '单维度模板，按规格或规格段披露' });
+          out.push(r);
+        }));
+        return out;
+      },
+      /* 实际取值层级监控（OP-24）：取值可披露比例、上卷率、“其他取值”占比；并存层级的交叉明细展开率和具体规格可披露比例 */
+      valRows() {
+        const sc = this.dimScale, out = [];
+        M.allCats.forEach((c) => c.products.forEach((p) => {
+          const d = M.dimsOf(p.name);
+          if (!d.open || !(d.valOpen || d.both || d.flat)) return;
+          if (d.flat) {
+            const n = Math.max(3, Math.round(M.dimN(p.name) * sc)), t = M.dimTree(p.name, n * 1000, n, { level: 'sx' }), s = t.stat, rate = s.cellAll ? Math.round(s.cellOk / s.cellAll * 100) : 0;
+            const dims = d.tplKey === '板材' ? [d.d1.name, d.d2.name] : [d.d1.name, d.d2.name], vals = Object.keys(M.VAL_TBL[p.name] || {}).reduce((a, x) => a + M.VAL_TBL[p.name][x].length, 0) + (d.tplKey === '板材' ? 0 : d.d1.bands.length);
+            const r = { name: p.name, cat: c.name, tpl: d.tpl.name, dims, vals, n, ok: s.cellOk, all: s.cellAll, rate, at: d.levels[0].t + '，不分段', other: 6 + (M.hash(p.name + 'vo') % 14), ex: null, flat: true };
+            if (!s.cellAll || rate < 40) Object.assign(r, { tag: '格子偏细', tagType: 'danger', note: '多数格子合并披露或只有合计。可设规格合并组、停用样本少的取值；数据池扩大后会改善' });
+            else if (r.other >= 18) Object.assign(r, { tag: '取值表不全', tagType: 'warning', note: '表外的数值偏多，到候选取值清单把常见写法纳入取值表或设为别名' });
+            else if (rate < 70) Object.assign(r, { tag: '部分格子合并', tagType: 'warning', note: '冷门的规格、取值合并披露，属正常范围' });
+            else Object.assign(r, { tag: '正常', tagType: 'success', note: '多数格子可以单独披露' });
+            out.push(r); return;
+          }
+          const n = Math.max(3, Math.round(M.dimN(p.name) * sc)), lv = d.pipeVal ? 'sv' : 'spec', t = M.dimTree(p.name, n * 1000, n, { level: lv });
+          const ok = d.pipeVal ? t.vshare.ok : t.stat.specOk, all = d.pipeVal ? t.vshare.all : t.stat.specAll, rate = all ? Math.round(ok / all * 100) : 0;
+          const vals = d.valDims.reduce((a, x) => a + ((M.VAL_TBL[p.name] || {})[x] || []).length, 0);
+          const ex = M.expandStat(p.name, n * 1000, n, {});
+          const r = { name: p.name, cat: c.name, tpl: d.tpl.name, dims: d.valDims, vals, n, ok, all, rate, at: d.levels.find((l) => l.k === lv).t, other: d.valOpen ? 6 + (M.hash(p.name + 'vo') % 14) : null, ex };
+          const xr = ex && ex.rows ? ex.open / ex.rows : null;
+          if (!d.valOpen) Object.assign(r, xr !== null && xr >= 0.6 ? { tag: '正常', tagType: 'success', note: '多数规格可以按' + d.d2.segName + '展开' } : { tag: '多数只有合计', tagType: 'warning', note: '规格的合计可见，按' + d.d2.segName + '展开的行偏少；属正常范围，不放宽门槛' });
+          else if (rate < 40) Object.assign(r, { tag: '取值偏细', tagType: 'danger', note: '多数取值退回了段。建议停用样本少的取值，或暂不开放该维度' });
+          else if (r.other >= 18) Object.assign(r, { tag: '取值表不全', tagType: 'warning', note: '表外的数值偏多，到候选取值清单把常见写法纳入取值表或设为别名' });
+          else if (xr !== null && xr < 0.5) Object.assign(r, { tag: '交叉明细偏少', tagType: 'warning', note: '具体' + d.d1.name + '可见，多数不能按' + d.d2.segName + '展开；数据池扩大后会改善' });
+          else Object.assign(r, { tag: '适合开放', tagType: 'success', note: '多数取值可以单独披露' });
           out.push(r);
         }));
         return out;

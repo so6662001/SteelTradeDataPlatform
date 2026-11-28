@@ -42,6 +42,7 @@ body { background: #f3f5f8; }
 .seg button.cur { background: var(--el-color-primary); color: #fff; }
 .sw .lk { margin-left: 14px; font-size: 13px; }
 .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.rules .r:nth-child(7) { grid-column: 1 / -1; }
 .rules .r { background: #fff; border: 1px solid var(--stp-border); border-radius: 10px; padding: 14px 16px; font-size: 13px; line-height: 1.8; color: #4a5568; }
 .rules .r b { display: block; color: #1f2d3d; font-size: 14px; margin-bottom: 2px; }
 .notes { background: #fff; border: 1px solid var(--stp-border); border-radius: 10px; padding: 14px 18px 14px 34px; font-size: 13px; line-height: 2; color: #4a5568; margin: 0; }
@@ -51,11 +52,11 @@ body { background: #f3f5f8; }
 <body>
 <div class="portal-hero">
   <div class="portal-wrap">
-    <span class="ver">高保真原型 · 对应需求文档 V0.7 · 2026-11-26</span>
+    <span class="ver">高保真原型 · 对应需求文档 V0.11 · 2026-11-26</span>
     <h1>钢贸上下游数据平台</h1>
-    <p>货袋子平台的数据板块：下游钢贸企业通过 ERP 接口按自己设定的条件上传进销存数据，平台做清洗、标准化与聚合脱敏，上游钢厂按“数据池内的下游企业数”付费，只能看到聚合后的销量与库存。本原型覆盖三个端的主流程，全部为静态页面，可离线打开。</p>
+    <p>货袋子平台的数据板块：下游钢贸企业通过 ERP 接口按自己设定的条件上传进销存数据，平台做清洗、标准化与聚合脱敏，上游厂家按“数据池内的下游企业数”付费，只能看到聚合后的销量与库存。本原型覆盖三个端的主流程，全部为静态页面，可离线打开。</p>
     <div class="facts">
-      <span><b>3</b>个端</span><span><b>35</b>个页面</span><span><b>全部</b>为模拟数据，企业名称均为虚构</span><span>页面内的弹窗、抽屉、状态切换均可点击</span>
+      <span><b>3</b>个端</span><span><b>39</b>个页面</span><span><b>全部</b>为模拟数据，企业名称均为虚构</span><span>页面内的弹窗、抽屉、状态切换和业务操作均可点击</span>
     </div>
   </div>
 </div>
@@ -64,9 +65,10 @@ body { background: #f3f5f8; }
   <div class="portal-cards">
     <div class="portal-card">
       <h2><span class="ic" style="background:#409eff">厂</span>上游厂家端</h2>
-      <div class="who">演示身份：东岳钢铁集团有限公司 · 周立明（企业管理员）</div>
+      <div class="who">演示身份：东岳钢铁集团有限公司 · 周立明（企业管理员）；可切换为非钢材厂家</div>
       <ul>
         <li>聚合看板、多维查询、导出中心（筛选项和表格列随品类变化）</li>
+        <li>只显示资格品类所在大类的数据，范围外的品类不出现</li>
         <li>数据来源企业名单（只到数据池级别）</li>
         <li>企业名录选购、批量购买名额包、订单与订阅</li>
         <li>协议户邀请与接入（只看接入状态与各周期是否达标）、带动奖励</li>
@@ -78,11 +80,11 @@ body { background: #f3f5f8; }
     </div>
     <div class="portal-card">
       <h2><span class="ic" style="background:#18a058">贸</span>下游钢贸端</h2>
-      <div class="who">演示身份：苏州恒运钢铁贸易有限公司 · 陈海峰（企业管理员）</div>
+      <div class="who">演示身份：苏州恒运钢铁贸易有限公司 · 陈海峰（企业管理员）；可切换为只经营非钢材的经销商</div>
       <ul>
         <li>ERP 接口接入、接口文档、联调状态</li>
         <li>上传条件规则、上传粒度、价格上传开关</li>
-        <li>名称可见性（实名、匿名、定向可见）</li>
+        <li>名称可见性（实名、匿名、定向可见）、经营大类申报（可多选）</li>
         <li>每日上传汇总、已上传数据自查</li>
         <li>透明账本、行业对标、带动关系与报送达标、暂停与退出</li>
       </ul>
@@ -93,7 +95,8 @@ body { background: #f3f5f8; }
       <h2><span class="ic" style="background:#f0a020">运</span>平台运营后台</h2>
       <div class="who">演示身份：货袋子平台 · 数据板块 · 林若彤（运营主管）</div>
       <ul>
-        <li>企业管理、数据池管理</li>
+        <li>企业管理、厂家资格审核、可见范围管理、数据池管理</li>
+        <li>非钢材下游准入与申报核对</li>
         <li>全品类主数据工作台、地区与仓库</li>
         <li>数据质量监控、上传粒度与维度格子监控</li>
         <li>防反推参数、价格数据管控（法务闸口）</li>
@@ -129,61 +132,91 @@ body { background: #f3f5f8; }
         <a class="lk" data-p href="downstream/daily-summary.html">每日上传汇总</a>
       </div>
     </div>
-    <div class="small muted" style="margin-top:8px">两个开关也可以在对应页面内切换（上游厂家端顶栏、运营后台“价格数据管控”、下游“上传设置”）。状态保存在浏览器本地并随链接传递，跨页面保持。</div>
+      <div class="sw">
+        <h4>示例厂家 <span class="st" id="st-mfr"></span></h4>
+        <p>上游厂家端用哪家厂家演示，<b>默认钢材厂家</b>。厂家只能查看资格品类所在大类的数据（V0.11，业务方已确认）：钢材厂家东岳钢铁看到六个钢材大类，按吨位；非钢材厂家华固连接件只看到“配套辅材”，按数量，菜单里没有量价视图；“两类都有”是东岳钢铁加上集团成员带来的“配套辅材”。范围外的品类不出现在筛选项、看板、名录和导出里。</p>
+        <span class="seg" id="seg-mfr"><button data-v="steel">钢材厂家（默认）</button><button data-v="ns">非钢材厂家</button><button data-v="both">两类都有</button></span>
+        <a class="lk" data-p href="upstream/dashboard.html">聚合看板</a>
+        <a class="lk" data-p href="upstream/qualification.html">厂家资格认证</a>
+      </div>
+      <div class="sw">
+        <h4>示例下游企业 <span class="st" id="st-ent"></span></h4>
+        <p>下游钢贸端用哪家企业演示，<b>默认钢贸企业</b>。下游准入已扩大到非钢材品类的经销商（V0.11，业务方已确认）。切到“只经营非钢材”后：工作台、上传设置、接口接入、每日汇总、透明账本、可见性设置按数量和数量单位显示，没有价格上传设置；其余页面的示例数据仍是钢贸企业的，页面顶部有一条说明写明差别。端的名称不变。</p>
+        <span class="seg" id="seg-ent"><button data-v="steel">钢贸企业（默认）</button><button data-v="ns">只经营非钢材</button></span>
+        <a class="lk" data-p href="downstream/home.html">工作台</a>
+        <a class="lk" data-p href="downstream/visibility.html">经营大类申报</a>
+      </div>
+    </div>
+    <div class="small muted" style="margin-top:8px">这些开关也可以在对应页面内切换（上游厂家端顶栏的“示例厂家”、下游端顶栏的“示例企业”、运营后台“价格数据管控”、下游“上传设置”）。状态保存在浏览器本地并随链接传递，跨页面保持。</div>
+  </div>
+
+  <div class="portal-section">
+    <h3>本轮变化（对应需求文档 V0.11 和业务方反馈）</h3>
+    <ul class="notes">
+      <li><b>可见范围：</b>厂家只能查看资格品类所在大类（自产大类）的数据。上游各页只列资格大类，写明范围来自资格品类，并有“申请增加资格品类”的入口；名录只列申报经营资格大类的企业；数据池页按资格大类显示品类有效池的家数和差多少家；减少资格品类之前先看受影响的内容。运营后台新增 <a data-p href="admin/scope.html">可见范围管理</a>，资格审核逐个大类核实并记录自产品名，大类变更要做权限影响评估。</li>
+      <li><b>下游扩大到非钢材经销商：</b>企业画像的“主营大类”改为可多选的“经营大类”并标出主营；规模档分钢材吨位和非钢材年销售额；只经营非钢材的企业按数量计量、没有价格上传设置。运营后台新增 <a data-p href="admin/ns-downstream.html">非钢材下游准入与申报核对</a>。</li>
+      <li><b>规格不分段（业务方反馈）：</b>方矩管、镀锌带方矩管、热镀锌方矩管按“边长 × 边长”和单一壁厚显示，100*50 与 50*100 归为同一规格，可以设规格合并组（如 40*80 / 60*60）；焊管、镀锌管以公称口径（内径）为准，企业报外径的按对照表匹配；板材按单一厚度和单一宽度显示。上游多维查询不再按壁厚段、规格段汇总。见 <a data-p href="upstream/query.html">多维查询</a> 和 <a data-p href="admin/master-category.html">全品类主数据工作台</a> 的“规格归一”。这一条需求文档还没有改，与文档里现有的分段写法不一致。</li>
+      <li><b>业务操作可以操作：</b>重发邀请、提交异议、作废邀请码、退回、改选、新增关联企业、新增免评日、发布字典版本等按钮，现在弹窗填写，确认后页面上的状态和列表随之变化（刷新后恢复）。导出、下载、预览、复制、刷新一类按钮不提供真实文件，点击时会说明“这是静态原型”。</li>
+      <li><b>还在等业务方确认的：</b>名录和品类有效池的口径、集团取并集、减少大类后不保留历史、透明账本按大类显示订阅厂家数、非钢材经销商的准入材料、非钢材规模档的档位（N-79 至 N-83）。页面上相应的地方标了“推断，待确认”，实现上留了开关，结论不同时容易调整。</li>
+    </ul>
   </div>
 
   <div class="portal-section">
     <h3>全部页面</h3>
     <div class="pl">
-      <div class="hd"><i style="background:#409eff"></i>上游厂家端<small>10 个页面 · 目录 upstream/</small></div>
+      <div class="hd"><i style="background:#409eff"></i>上游厂家端<small>11 个页面 · 目录 upstream/</small></div>
       <table>
         <tr><th>分组</th><th>页面</th><th>内容</th><th>文件</th></tr>
-        <tr><td class="g" rowspan="4">数据洞察</td><td class="n"><a data-p href="upstream/dashboard.html">聚合看板</a></td><td>概览指标、地区地图（省到地级市下钻）、销量与库存趋势、品类结构、本厂品牌视图；含“数据池低于最小规模”空状态</td><td class="f">dashboard.html</td></tr>
-        <tr><td class="n"><a data-p href="upstream/query.html">多维查询</a></td><td>地区、品类、规格、品牌、时间自由组合；合并披露、追加屏蔽、多选提示；各品类可查粒度；交叉表与图表视图。V0.4：按品类的统计维度模板出表，型材按品名固定为公斤段或负差段，格子不足自动上卷；钢材按吨、非钢材按数量分表。V0.7：品类下钻为一条路径（大类 → 品名 → 规格段层级 → 单规格层级），规格段层级带出第二维度（管材规格段 × 壁厚段、板材厚度段 × 宽度段，建材和其他品类只有规格段，型材暂不变）；规格段、壁厚段等条件只能按段多选，在任何行维度下都生效，当前条件显示在结果区上方；不提供按第二维度的列合计</td><td class="f">query.html</td></tr>
-        <tr><td class="n"><a data-p href="upstream/price.html">量价视图</a><span class="tag-new">V0.2</span><span class="tag-gate">受闸口控制</span></td><td>“未开放”与“已开放”两种状态；加权均价、涨跌、覆盖率区间；量价联动、品牌价差、分地区量价；首次进入确认条款。V0.7：按壁厚段、宽度段的均价只在选定规格段后提供</td><td class="f">price.html</td></tr>
-        <tr><td class="n"><a data-p href="upstream/export.html">导出中心</a></td><td>导出任务、定时发送、配额与水印、导出规则说明；导出文件带维度列、单位列，钢材与非钢材分工作表；V0.7：品类维度条件写入查询条件说明</td><td class="f">export.html</td></tr>
-        <tr><td class="g" rowspan="3">数据池与选购</td><td class="n"><a data-p href="upstream/pool.html">数据来源企业名单</a></td><td>池内企业名单与名额状态（只到数据池级别，不含任何单家数据）、调整记录、冻结与替换</td><td class="f">pool.html</td></tr>
-        <tr><td class="n"><a data-p href="upstream/directory.html">企业名录选购</a></td><td>按地区、品类、规模、质量筛选下游企业，实名与匿名展示，加入清单并计价</td><td class="f">directory.html</td></tr>
+        <tr><td class="g" rowspan="4">数据洞察</td><td class="n"><a data-p href="upstream/dashboard.html">聚合看板</a></td><td>概览指标、地区地图（省到地级市下钻）、销量与库存趋势、品类结构、本厂品牌视图；含“数据池低于最小规模”空状态。V0.11：只显示资格品类所在大类的数据，钢材（吨）与非钢材（数量）两组不相加，范围外的品类不占位、不提供占全部品类的比例；页头写明可见范围及其来源；顶栏“示例厂家”可切换钢材厂家、非钢材厂家、两类都有</td><td class="f">dashboard.html</td></tr>
+        <tr><td class="n"><a data-p href="upstream/query.html">多维查询</a></td><td>地区、品类、规格、品牌、时间自由组合；合并披露、追加屏蔽、多选提示；各品类可查粒度；交叉表与图表视图。V0.4：按品类的统计维度模板出表，型材按品名固定为公斤段或负差段，格子不足自动上卷；钢材按吨、非钢材按数量分表。V0.7：品类下钻为一条路径（大类 → 品名 → 规格段层级 → 单规格层级），规格段层级带出第二维度（管材规格段 × 壁厚段、板材厚度段 × 宽度段、型材规格段 × 公斤段或负差段，建材和其他品类只有规格段）；条件在任何行维度下都生效，当前条件显示在结果区上方；不提供按第二维度的列合计。V0.8 至 V0.9：“段”下面增加“实际取值”一级，已开放取值的品名默认按具体数值查看（管材具体壁厚；板材具体厚度合计，可展开到宽度段和厚度 × 宽度），样本不足的取值退回所在的段，表外取值归“其他取值”；条件区可直接选具体取值；结果上方显示按实际取值展示和已上卷各占多少。V0.11：品类选择器和筛选只有资格大类；方矩管按规格 × 单一壁厚、焊管和镀锌管按公称口径、板材按单一厚度 × 单一宽度出表，不再按段汇总（业务方反馈）</td><td class="f">query.html</td></tr>
+        <tr><td class="n"><a data-p href="upstream/price.html">量价视图</a><span class="tag-new">V0.2</span><span class="tag-gate">受闸口控制</span></td><td>“未开放”与“已开放”两种状态；加权均价、涨跌、覆盖率区间；量价联动、品牌价差、分地区量价；首次进入确认条款。V0.7：按壁厚段、宽度段的均价只在选定规格段后提供。V0.10：只有钢材的内容。V0.11：资格大类全是非钢材的厂家，菜单里没有这一页</td><td class="f">price.html</td></tr>
+        <tr><td class="n"><a data-p href="upstream/export.html">导出中心</a></td><td>导出任务、定时发送、配额与水印、导出规则说明；导出文件带维度列、单位列，钢材与非钢材分工作表；V0.7：品类维度条件写入查询条件说明；V0.9：披露层级列增加“实际取值”“具体规格”“未展开”；V0.11：只能导出资格大类的数据，范围减少后相关文件显示“因范围变更停止下载”</td><td class="f">export.html</td></tr>
+        <tr><td class="g" rowspan="3">数据池与选购</td><td class="n"><a data-p href="upstream/pool.html">数据来源企业名单</a></td><td>池内企业名单与名额状态（只到数据池级别，不含任何单家数据）、调整记录、冻结与替换；V0.11：按资格大类显示品类有效池的家数和差多少家，名单增加“申报经营的本厂资格大类”一列</td><td class="f">pool.html</td></tr>
+        <tr><td class="n"><a data-p href="upstream/directory.html">企业名录选购</a></td><td>按地区、品类、规模、质量筛选下游企业，实名与匿名展示，加入清单并计价。V0.11：只列申报经营本厂资格大类的企业，“经营大类”列只显示与本厂重合的部分，大类筛选只有资格大类，规模档筛选分钢材（吨位）和非钢材（年销售额）两组；池可用性预估按资格大类给出品类有效池的家数</td><td class="f">directory.html</td></tr>
         <tr><td class="n"><a data-p href="upstream/quota-package.html">批量购买名额包</a></td><td>阶梯价、订阅周期、下单与支付步骤</td><td class="f">quota-package.html</td></tr>
         <tr><td class="g">协议户带动</td><td class="n"><a data-p href="upstream/dealer-invite.html">协议户邀请与接入</a><span class="tag-new">V0.4</span></td><td>批量邀请协议户（名单导入、邀请链接、邀请码），邀请状态、接入状态（已接入、报送中断、已暂停、已退出）、各周期达标或未达标（单家不显示及时率；V0.6：无库存经营的协议户带标签、显示“不适用”并注明原因类别，汇总区单列户数；参与评定不足 5 户时不显示汇总达标率；对标签提出异议为二期；列表没有任何数值列，没有单家经营数据），协议户占用名额与带动奖励抵用</td><td class="f">dealer-invite.html</td></tr>
         <tr><td class="g">订单与账务</td><td class="n"><a data-p href="upstream/orders.html">订单与订阅</a></td><td>订阅批次、订单、续费与加购、合同与发票</td><td class="f">orders.html</td></tr>
-        <tr><td class="g">试用</td><td class="n"><a data-p href="upstream/demo.html">模拟数据演示看板</a></td><td>购买前的演示看板，带醒目“模拟数据”标识，不提供导出与名单</td><td class="f">demo.html</td></tr>
+        <tr><td class="g" rowspan="2">资格与试用</td><td class="n"><a data-p href="upstream/qualification.html">厂家资格认证</a><span class="tag-new">V0.10</span></td><td>V0.11：写明只能查看资格品类所在大类的数据；减少资格品类之前先确认受影响的内容（池内企业、导出文件、定时任务、查询方案）。谁可以购买（生产厂家，含非钢材品类）；选资格品类、填自有品牌、上传证明材料、集团关联企业；审核状态、有效期与到期提醒、驳回原因、资格变更；审核通过前只能看演示看板（页头“原型状态”可切换未申请、审核中、被驳回、已通过）</td><td class="f">qualification.html</td></tr>
+        <tr><td class="n"><a data-p href="upstream/demo.html">模拟数据演示看板</a></td><td>购买前的演示看板，带醒目“模拟数据”标识，不提供导出与名单</td><td class="f">demo.html</td></tr>
       </table>
     </div>
     <div class="pl" style="margin-top:16px">
       <div class="hd"><i style="background:#18a058"></i>下游钢贸端<small>13 个页面 · 目录 downstream/</small></div>
       <table>
         <tr><th>分组</th><th>页面</th><th>内容</th><th>文件</th></tr>
-        <tr><td class="g">总览</td><td class="n"><a data-p href="downstream/home.html">工作台</a></td><td>上传状态、被订阅家数、待办、质量评级，邀请我的钢厂与报送达标概览</td><td class="f">home.html</td></tr>
-        <tr><td class="g" rowspan="4">数据接入</td><td class="n"><a data-p href="downstream/api-access.html">ERP 接口接入</a></td><td>应用密钥、IP 白名单、沙箱与正式环境、联调状态、批次记录</td><td class="f">api-access.html</td></tr>
+        <tr><td class="g">总览</td><td class="n"><a data-p href="downstream/home.html">工作台</a></td><td>上传状态、被订阅家数、待办、质量评级，邀请我的厂家与报送达标概览；V0.11：只经营非钢材的企业按数量和单位显示，告知里写明厂家只能查看其自产大类</td><td class="f">home.html</td></tr>
+        <tr><td class="g" rowspan="4">数据接入</td><td class="n"><a data-p href="downstream/api-access.html">ERP 接口接入</a></td><td>应用密钥、IP 白名单、沙箱与正式环境、联调状态、批次记录；V0.11：只经营非钢材的企业看到非钢材的接入引导和示例报文</td><td class="f">api-access.html</td></tr>
         <tr><td class="n"><a data-p href="downstream/api-docs.html">接口文档中心</a></td><td>鉴权签名、各接口字段、示例代码、错误码；按品类的统计维度字段、吨位与数量；V0.5：型材第二维度按品名固定，当日报送的判定与报送状态查询，对账申报不算报送</td><td class="f">api-docs.html</td></tr>
         <tr><td class="n"><a data-p href="downstream/upload-rules.html">上传条件规则</a></td><td>按仓库、品类、品牌、客户类型及品类维度（壁厚、厚度、宽度等）配置上传范围，规则试算（钢材与非钢材分列）与生效记录；V0.5：试算提示此规则下有多少天没有可报送的数据</td><td class="f">upload-rules.html</td></tr>
-        <tr><td class="n"><a data-p href="downstream/upload-settings.html">上传设置</a><span class="tag-new">V0.2</span></td><td>上传粒度（单据行级或按日汇总，按来源系统选择）、日汇总的汇总键与维度取值方式、价格金额上传开关（默认关闭）</td><td class="f">upload-settings.html</td></tr>
-        <tr><td class="g" rowspan="2">数据自查</td><td class="n"><a data-p href="downstream/daily-summary.html">每日上传汇总</a></td><td>按业务日期核对批次、条数、吨位、隔离与对账结果；非钢材按数量单列；V0.5：今日是否已计为报送（分别标出库存快照和销售数据是否已收到），取消日结申报与零申报；V0.6：非应报送日不计入评定，无库存经营标记生效期间不做缺报提醒</td><td class="f">daily-summary.html</td></tr>
+        <tr><td class="n"><a data-p href="downstream/upload-settings.html">上传设置</a><span class="tag-new">V0.2</span></td><td>上传粒度（单据行级或按日汇总，按来源系统选择）、日汇总的汇总键与维度取值方式、价格金额上传开关（默认关闭）；V0.11：只经营非钢材的企业不显示价格上传设置，改为说明非钢材的计量与字段</td><td class="f">upload-settings.html</td></tr>
+        <tr><td class="g" rowspan="2">数据自查</td><td class="n"><a data-p href="downstream/daily-summary.html">每日上传汇总</a></td><td>按业务日期核对批次、条数、吨位、隔离与对账结果；非钢材按数量单列；V0.5：今日是否已计为报送（分别标出库存快照和销售数据是否已收到），取消日结申报与零申报；V0.6：非应报送日不计入评定，无库存经营标记生效期间不做缺报提醒；V0.11：只经营非钢材的企业按数量单位分列</td><td class="f">daily-summary.html</td></tr>
         <tr><td class="n"><a data-p href="downstream/data-check.html">已上传数据自查</a></td><td>逐条查看已上传数据与平台标准化结果（含各维度的原始值、解析值、所属段），维度填报情况，作废、更正、导出</td><td class="f">data-check.html</td></tr>
-        <tr><td class="g" rowspan="3">数据安全中心</td><td class="n"><a data-p href="downstream/visibility.html">名称可见性设置</a></td><td>实名、匿名、定向可见，名录中的展示预览</td><td class="f">visibility.html</td></tr>
-        <tr><td class="n"><a data-p href="downstream/ledger.html">数据使用透明账本</a></td><td>被订阅家数（不显示钢厂名称）、钢厂能看到什么、平台人员访问记录</td><td class="f">ledger.html</td></tr>
+        <tr><td class="g" rowspan="3">数据安全中心</td><td class="n"><a data-p href="downstream/visibility.html">名称可见性设置</a></td><td>实名、匿名、定向可见，名录中的展示预览；V0.11：画像的“主营大类”改为可多选的“经营大类”并标出主营，附用途说明（不是数据范围的开关）；规模档分钢材吨位和非钢材年销售额；告知里写明厂家只能查看其自产大类，“只对指定厂家可见”有重合提示</td><td class="f">visibility.html</td></tr>
+        <tr><td class="n"><a data-p href="downstream/ledger.html">数据使用透明账本</a></td><td>被订阅家数（不显示厂家名称）、厂家能看到什么、平台人员访问记录；V0.8 至 V0.10：披露规则公示列出哪些品名开放到实际取值，上游视角预览增加按具体数值查看的示例，协议写明购买方范围；V0.11：按大类显示订阅厂家数，披露规则和协议写明厂家的可见范围</td><td class="f">ledger.html</td></tr>
         <tr><td class="n"><a data-p href="downstream/pause-exit.html">暂停与退出</a></td><td>暂停上传、恢复、退出板块及数据处置</td><td class="f">pause-exit.html</td></tr>
         <tr><td class="g" rowspan="3">权益与带动</td><td class="n"><a data-p href="downstream/benchmark.html">行业对标数据</a></td><td>本企业与同地区同品类聚合水平的对比</td><td class="f">benchmark.html</td></tr>
-        <tr><td class="n"><a data-p href="downstream/mill-relations.html">带动关系与报送达标</a><span class="tag-new">V0.4</span></td><td>是哪家钢厂邀请了本企业、确认或拒绝带动关系、钢厂能看到和看不到什么、我的报送达标（日历只有本企业可见；V0.5：缺报的日子显示原因）、V0.6：应报送日为工作日，无库存经营申报（适用对象、七项告知逐项确认、申报内容三步；待核实、已生效等状态）、邀请落地页预览</td><td class="f">mill-relations.html</td></tr>
-        <tr><td class="n"><a data-p href="downstream/invite.html">邀请下级经销商</a><span class="tag-new">V0.4</span><span class="tag-new">二期</span></td><td>一级代理邀请二级经销商并查看邀请状态（二期功能的设计预览；钢厂只见二级经销商的汇总户数）</td><td class="f">invite.html</td></tr>
+        <tr><td class="n"><a data-p href="downstream/mill-relations.html">带动关系与报送达标</a><span class="tag-new">V0.4</span></td><td>是哪家厂家邀请了本企业、确认或拒绝带动关系、厂家能看到和看不到什么、我的报送达标（日历只有本企业可见；V0.5：缺报的日子显示原因）、V0.6：应报送日为工作日，无库存经营申报（适用对象、七项告知逐项确认、申报内容三步；待核实、已生效等状态）、邀请落地页预览</td><td class="f">mill-relations.html</td></tr>
+        <tr><td class="n"><a data-p href="downstream/invite.html">邀请下级经销商</a><span class="tag-new">V0.4</span><span class="tag-new">二期</span></td><td>一级代理邀请二级经销商并查看邀请状态（二期功能的设计预览；厂家只见二级经销商的汇总户数）</td><td class="f">invite.html</td></tr>
       </table>
     </div>
     <div class="pl" style="margin-top:16px">
-      <div class="hd"><i style="background:#f0a020"></i>平台运营后台<small>12 个页面 · 目录 admin/</small></div>
+      <div class="hd"><i style="background:#f0a020"></i>平台运营后台<small>15 个页面 · 目录 admin/</small></div>
       <table>
         <tr><th>分组</th><th>页面</th><th>内容</th><th>文件</th></tr>
-        <tr><td class="g">总览</td><td class="n"><a data-p href="admin/workbench.html">运营工作台</a></td><td>平台规模、入驻来源（钢厂带动等）、T+1 发布状态、各模块待办（含钢厂发起资格审核、名单抽检、达标异议复核；V0.6：无库存经营待核实、标记复核）</td><td class="f">workbench.html</td></tr>
-        <tr><td class="g" rowspan="2">企业与数据池</td><td class="n"><a data-p href="admin/enterprises.html">企业管理</a></td><td>上下游准入审核（记录钢厂带动来源；带动关系由企业自行确认，平台不代为确认）、身份认定、画像与上架审核；V0.6：无库存经营的待核实队列、标记复核与监控</td><td class="f">enterprises.html</td></tr>
+        <tr><td class="g">总览</td><td class="n"><a data-p href="admin/workbench.html">运营工作台</a></td><td>平台规模、入驻来源（厂家带动等）、T+1 发布状态、各模块待办（含厂家发起资格审核、名单抽检、达标异议复核；V0.6：无库存经营待核实、标记复核；V0.10：厂家资格审核、资格到期复核），上游厂家按资格品类分列钢材和非钢材</td><td class="f">workbench.html</td></tr>
+        <tr><td class="g" rowspan="5">企业与数据池</td><td class="n"><a data-p href="admin/enterprises.html">企业管理</a></td><td>V0.11：画像显示经营大类（标出主营）和两种规模档，集团关联企业可以新增和撤回。上下游准入审核（记录厂家带动来源；带动关系由企业自行确认，平台不代为确认）、身份认定、画像与上架审核；V0.6：无库存经营的待核实队列、标记复核与监控</td><td class="f">enterprises.html</td></tr>
+        <tr><td class="n"><a data-p href="admin/qualification-review.html">厂家资格审核</a><span class="tag-new">V0.10</span></td><td>资格申请的初审与复核（两人完成）、通过后登记资格品类、关联品牌（同名品牌冲突提示）、关联企业与有效期；到期复核、暂停、恢复、撤销；按资格品类统计；各资格品类的材料清单配置；V0.11：逐个大类核实并记录自产品名，登记的资格品类就是可见范围</td><td class="f">qualification-review.html</td></tr>
+        <tr><td class="n"><a data-p href="admin/scope.html">可见范围管理</a><span class="tag-new">V0.11</span></td><td>每个购买主体的可见范围和来源（哪家成员企业的哪项资格）；发起资格大类的增加、减少、到期、撤销和集团关联变更，生成受影响内容清单（池内企业、导出文件、定时任务、查询方案），另一人复核，到生效日自动执行并通知；监控范围外品类的请求、反复增减大类的厂家、品类有效池不足的厂家</td><td class="f">scope.html</td></tr>
+        <tr><td class="n"><a data-p href="admin/ns-downstream.html">非钢材下游准入与申报核对</a><span class="tag-new">V0.11</span></td><td>非钢材经销商的准入审核；经营大类全部不在受理范围内的登记意向，受理范围扩大后通知；跟进经营大类申报与上传数据不符的企业；按大类统计申报企业数、在传企业数和待映射积压；配置非钢材规模档</td><td class="f">ns-downstream.html</td></tr>
         <tr><td class="n"><a data-p href="admin/pools.html">数据池管理</a></td><td>各上游的名额与数据池、被动减员、补偿处理</td><td class="f">pools.html</td></tr>
-        <tr><td class="g" rowspan="2">主数据</td><td class="n"><a data-p href="admin/master-category.html">全品类主数据工作台</a><span class="tag-new">V0.2</span></td><td>分品类标准化深度、披露粒度、映射队列、拆分合并；V0.4：统计维度模板、品名归属与计量单位（含型材逐个品名配置公斤段或负差段）、分段字典（示例参数）</td><td class="f">master-category.html</td></tr>
+        <tr><td class="g" rowspan="2">主数据</td><td class="n"><a data-p href="admin/master-category.html">全品类主数据工作台</a><span class="tag-new">V0.2</span></td><td>分品类标准化深度、披露粒度、映射队列、拆分合并；V0.4：统计维度模板、品名归属与计量单位（含型材逐个品名配置公斤段或负差段）、分段字典（示例参数）。V0.8 至 V0.10：各项都能编辑（分段点一行一个，可增、删、改），统一走保存草稿、影响评估、提交、另一人复核、按生效日期生效；新增标准取值表、候选取值清单、品名披露粒度配置；钢厂与品牌记录增加适用的大类、关联的购买主体和标准值“无品牌”。V0.11：大类变更（品名调到另一个大类、拆分、合并、新增）先做权限影响评估；“规格归一”页维护方矩管的边长归一与规格合并组、焊管和镀锌管的公称口径与外径对照、板材的厚度 × 宽度；字典版本可以发布</td><td class="f">master-category.html</td></tr>
         <tr><td class="n"><a data-p href="admin/master-region.html">地区与仓库</a></td><td>行政区划、仓库归属地映射</td><td class="f">master-region.html</td></tr>
         <tr><td class="g" rowspan="4">数据治理</td><td class="n"><a data-p href="admin/quality.html">数据质量监控</a></td><td>质量指标、断传跟进、隔离数据、补传审核、质量规则</td><td class="f">quality.html</td></tr>
-        <tr><td class="n"><a data-p href="admin/grain-monitor.html">上传粒度监控</a><span class="tag-new">V0.2</span></td><td>行级与日汇总的分布、切换记录、对聚合维度的影响；V0.4：统计维度格子达标与上卷率</td><td class="f">grain-monitor.html</td></tr>
+        <tr><td class="n"><a data-p href="admin/grain-monitor.html">上传粒度监控</a><span class="tag-new">V0.2</span></td><td>行级与日汇总的分布、切换记录、对聚合维度的影响；V0.4：统计维度格子达标与上卷率；V0.8 至 V0.9：实际取值层级监控（各取值可披露比例、上卷率、交叉明细展开率、具体规格可披露比例）</td><td class="f">grain-monitor.html</td></tr>
         <tr><td class="n"><a data-p href="admin/privacy-params.html">防反推参数</a></td><td>最小数据池、最小贡献企业数、优势度、区间、修约等参数，双人复核与影响试算</td><td class="f">privacy-params.html</td></tr>
         <tr><td class="n"><a data-p href="admin/price-control.html">价格数据管控</a><span class="tag-new">V0.2</span></td><td>上游价格法务闸口（默认关闭，双人复核开启，可立即关闭）、价格披露参数</td><td class="f">price-control.html</td></tr>
         <tr><td class="g" rowspan="2">交易与奖励</td><td class="n"><a data-p href="admin/billing.html">订单与计费</a></td><td>订单、对公收款确认、退款、价目与优惠</td><td class="f">billing.html</td></tr>
-        <tr><td class="n"><a data-p href="admin/referral-rewards.html">带动奖励规则</a><span class="tag-new">V0.4</span></td><td>带动奖励规则配置与版本（一期奖励名额，折扣为二期；示例参数）、发放记录与审核、带动关系与有效带动户、报送达标参数与异议复核（V0.5：按实际数据判定、缺报原因分布；V0.6：示例参数改为工作日、及时率 80%，应报送日历）、入驻来源</td><td class="f">referral-rewards.html</td></tr>
+        <tr><td class="n"><a data-p href="admin/referral-rewards.html">带动奖励规则</a><span class="tag-new">V0.4</span></td><td>带动奖励规则配置与版本（一期奖励名额，折扣为二期；示例参数）、发放记录与审核、带动关系与有效带动户、报送达标参数与异议复核（V0.5：按实际数据判定、缺报原因分布；V0.6：示例参数改为工作日、及时率 80%，应报送日历）、入驻来源；V0.10：发放记录按厂家的资格品类分列钢材和非钢材</td><td class="f">referral-rewards.html</td></tr>
         <tr><td class="g">安全</td><td class="n"><a data-p href="admin/audit.html">审计日志</a></td><td>上游查询与导出记录、异常查询告警、平台人员明细访问审批</td><td class="f">audit.html</td></tr>
       </table>
     </div>
@@ -197,6 +230,7 @@ body { background: #f3f5f8; }
       <div class="r"><b>合并披露与追加屏蔽</b>列表中的小样本成员合并为“其他（合并披露）”；交叉表追加屏蔽，防止用合计倒推。见多维查询的“省 × 大类交叉表”方案。</div>
       <div class="r"><b>没有单家企业明细</b>上游任何页面都没有“企业”维度，名单只到数据池级别；筛选不支持“排除某项”。见 <a data-p href="upstream/pool.html">数据来源企业名单</a>。</div>
       <div class="r"><b>最小数据池规模</b>池内有效企业少于 20 家时，看板、查询、导出都不提供数值。在聚合看板右上角“原型状态”切换查看。</div>
+      <div class="r"><b>可见范围按资格品类限定</b>厂家只能查看资格品类所在大类的数据，范围外的品类不出现，也不提供占全部品类的比例。范围增减是整个大类的加入或移出，不改变范围内任何格子的数值。在首页“示例厂家”切换查看。</div>
       <div class="r"><b>价格约束更严</b>有价企业数不少于 8 家，只展示加权均价、涨跌、覆盖率区间，不展示金额合计与有价销量；销量被屏蔽的单元格价格一并屏蔽。</div>
     </div>
   </div>
@@ -204,9 +238,9 @@ body { background: #f3f5f8; }
   <div class="portal-section">
     <h3>说明</h3>
     <ul class="notes">
-      <li>全部数据为程序生成的模拟数据，企业、钢厂、人员名称均为虚构；价目、带动奖励规则、披露参数、分段数值标注为“示例参数”的，取自需求文档的建议值，尚待业务方确认。</li>
+      <li>全部数据为程序生成的模拟数据，企业、厂家、人员名称均为虚构；价目、带动奖励规则、披露参数、分段数值标注为“示例参数”的，取自需求文档的建议值，尚待业务方确认。</li>
       <li>纯静态文件，不依赖网络与后端：Vue 3、Element Plus、ECharts 与地图数据都保存在 <span class="code">assets/lib/</span>，双击本页即可使用。建议使用 Chrome 或 Edge，窗口宽度不小于 1366 像素。</li>
-      <li>页面右上角的“原型导航”可随时回到本页，“切换身份”可在三个端之间跳转。表单提交、支付、导出等操作只做演示提示，不会产生真实数据。</li>
+      <li>页面右上角的“原型导航”可随时回到本页，“切换身份”可在三个端之间跳转。提交、退回、复核、新增一类业务操作会弹窗填写并改变页面上的状态和列表，但不保存，刷新后恢复；导出、下载、预览、复制一类不提供真实文件，点击时有说明。</li>
     </ul>
   </div>
   <div class="foot">货袋子 · 钢贸上下游数据平台 高保真原型 · 页面数据均为模拟数据</div>
@@ -214,15 +248,15 @@ body { background: #f3f5f8; }
 
 <script>
 (function () {
-  var DEF = { gate: 'closed', dnPrice: 'off', ns: 'off' };
-  var LABEL = { gate: { closed: '未开放', open: '已开放' }, dnPrice: { off: '不上传', on: '已开启' }, ns: { off: '未申报', wait: '待核实', on: '已生效' } };
-  var st = { gate: DEF.gate, dnPrice: DEF.dnPrice, ns: DEF.ns };
+  var DEF = { gate: 'closed', dnPrice: 'off', ns: 'off', mfr: 'steel', ent: 'steel' };
+  var LABEL = { gate: { closed: '未开放', open: '已开放' }, dnPrice: { off: '不上传', on: '已开启' }, ns: { off: '未申报', wait: '待核实', on: '已生效' }, mfr: { steel: '钢材厂家', ns: '非钢材厂家', both: '两类都有' }, ent: { steel: '钢贸企业', ns: '只经营非钢材' } };
+  var st = { gate: DEF.gate, dnPrice: DEF.dnPrice, ns: DEF.ns, mfr: DEF.mfr, ent: DEF.ent };
   try { var s = JSON.parse(localStorage.getItem('stp-proto-state') || '{}'); for (var k in DEF) if (typeof s[k] === 'string') st[k] = s[k]; } catch (e) { /* ignore */ }
   var m = /#s=([^&]*)/.exec(location.hash || '');
   if (m) m[1].split(',').forEach(function (kv) { var a = kv.split(':'); if (a[0] in DEF && a[1]) st[a[0]] = a[1]; });
   function hashOf() { var d = []; for (var k in DEF) if (st[k] !== DEF[k]) d.push(k + ':' + st[k]); return d.length ? '#s=' + d.join(',') : ''; }
   function render() {
-    try { localStorage.setItem('stp-proto-state', JSON.stringify(st)); } catch (e) { /* ignore */ }
+    try { var all = JSON.parse(localStorage.getItem('stp-proto-state') || '{}'); for (var k2 in st) all[k2] = st[k2]; localStorage.setItem('stp-proto-state', JSON.stringify(all)); } catch (e) { /* ignore */ }
     try { history.replaceState(null, '', location.pathname + location.search + (hashOf() || '#')); } catch (e) { /* ignore */ }
     Object.keys(DEF).forEach(function (k) {
       var on = st[k] !== DEF[k], el = document.getElementById('st-' + k);

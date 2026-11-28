@@ -42,7 +42,7 @@
   desc="聚合平台规模、今日 T+1 发布状态与各模块待办。平台人员默认不可查看下游企业上传明细，工作台只展示状态、计数与质量指标。">
   <template #actions>
     <span class="muted small">今天 {{ today }}（周二）　最新数据日期 {{ dataDate }}</span>
-    <el-button @click="$demo('已刷新，各模块待办计数为最新')"><el-icon><Refresh /></el-icon>刷新</el-button>
+    <el-button @click="$file('刷新工作台', '重新拉取各模块的待办计数；原型里的数字是固定的示例')"><el-icon><Refresh /></el-icon>刷新</el-button>
     <el-button type="primary" @click="annDlg = true"><el-icon><Promotion /></el-icon>发布公告</el-button>
   </template>
 
@@ -53,7 +53,7 @@
     <div class="stat">
       <div class="label">上游付费 / 入驻<el-tooltip content="按购买主体统计，同一集团的关联企业归并为一个购买主体" placement="top"><el-icon><QuestionFilled /></el-icon></el-tooltip></div>
       <div class="value num">438<span class="unit">/ 512 家</span></div>
-      <div class="foot"><span>付费率 <b>85.5%</b></span><span>30 日内到期 <b style="color:#d98200">17</b></span></div>
+      <div class="foot"><span>付费率 <b>85.5%</b></span><span>30 日内到期 <b style="color:#d98200">17</b></span><span>非钢材厂家 <b>31</b></span></div>
       <div class="ico"><el-icon><Coin /></el-icon></div>
     </div>
     <stat-card label="在订名额" :value="86400" unit="个" icon="Tickets" tip="生效中订阅的名额总数；1 个名额 = 1 家下游企业 × 1 个计费周期"><span>已分配 <b>81,960</b></span><span>冻结 <b>1,128</b></span></stat-card>
@@ -63,15 +63,15 @@
 
   <!-- 入驻来源与带动 -->
   <div class="card">
-    <div class="card-title"><span>下游入驻来源<small>截至 {{ today }}，共 {{ $fmt(srcTotal) }} 家；钢厂带动是主要的推广方式</small></span><span class="right"><a href="referral-rewards.html">带动奖励规则 ›</a></span></div>
+    <div class="card-title"><span>下游入驻来源<small>截至 {{ today }}，共 {{ $fmt(srcTotal) }} 家；厂家带动是主要的推广方式</small></span><span class="right"><a href="referral-rewards.html">带动奖励规则 ›</a></span></div>
     <div class="grid c-3-2" style="margin-bottom:0">
       <div>
         <div class="src-bar"><i v-for="(s, i) in SRC" :key="s.k" :style="{ width: s.n / srcTotal * 100 + '%', background: srcColor[i] }"></i></div>
         <div class="src-leg"><span v-for="(s, i) in SRC" :key="s.k"><i :style="{ background: srcColor[i] }"></i>{{ s.k }} <b class="num">{{ $fmt(s.n) }}</b> 家（{{ (s.n / srcTotal * 100).toFixed(1) }}%）</span></div>
-        <div class="small muted mt8">本月新增 412 家：钢厂带动 318、一级代理带动 52、平台运营邀请 27、自主注册 15。钢厂带动的企业由钢厂通过名单导入、邀请链接或邀请码邀请，带动关系须由对方的企业管理员确认后才成立。平台运营只做支持和审核：不逐家邀请，不代下游确认带动关系；准入审核标准不因来源不同而放宽。</div>
+        <div class="small muted mt8">本月新增 412 家：厂家带动 318、一级代理带动 52、平台运营邀请 27、自主注册 15。厂家带动的企业由厂家通过名单导入、邀请链接或邀请码邀请，带动关系须由对方的企业管理员确认后才成立。平台运营只做支持和审核：不逐家邀请，不代下游确认带动关系；准入审核标准不因来源不同而放宽。</div>
       </div>
       <div class="grid c3" style="margin-bottom:0;gap:10px">
-        <a class="src-kpi" href="referral-rewards.html"><b class="num">312</b><span>参与带动的钢厂（订阅钢厂 438 家）</span></a>
+        <a class="src-kpi" href="referral-rewards.html"><b class="num">312</b><span>参与带动的厂家（订阅厂家 438 家）</span></a>
         <a class="src-kpi" href="referral-rewards.html"><b class="num">12,640</b><span>有效带动户：已确认、已接入且考核期内 2 个周期达标</span></a>
         <a class="src-kpi" href="enterprises.html"><b class="num">3</b><span>准入待审核中来自带动的企业</span></a>
       </div>
@@ -125,13 +125,25 @@
     </div>
   </div>
 
+  <!-- 运营分析：上游厂家按资格品类分列（V0.10） -->
+  <div class="card">
+    <div class="card-title"><span>上游厂家 · 按资格品类分列<small>按购买主体统计，同一集团归并为一个；钢材和非钢材分列，不合并吨位与数量</small></span><span class="right"><a href="qualification-review.html">厂家资格审核 ›</a></span></div>
+    <table class="plain-table">
+      <thead><tr><th>资格品类</th><th class="r">已取得资格</th><th class="r">付费</th><th class="r">付费率</th><th class="r">在订名额</th><th class="r">户均名额</th><th class="r">近 90 天资格申请</th><th class="r">通过率</th><th class="r">平均在审时长</th><th class="r">Q3 发放奖励名额</th></tr></thead>
+      <tbody>
+        <tr v-for="r in kindRows" :key="r.k" :class="{total: r.sum}"><td>{{ r.k }}</td><td class="r num">{{ r.q }} 家</td><td class="r num">{{ r.paid }} 家</td><td class="r num">{{ (r.paid / r.q * 100).toFixed(1) }}%</td><td class="r num">{{ $fmt(r.quota) }} 个</td><td class="r num">{{ Math.round(r.quota / r.paid) }} 个</td><td class="r num">{{ r.app }} 份</td><td class="r num">{{ r.pass }}%</td><td class="r num">{{ r.h }} 小时</td><td class="r num">{{ r.rw }} 个</td></tr>
+      </tbody>
+    </table>
+    <div class="small muted mt8">名额按下游企业计，不分品类；这里只统计家数、名额数和比率，不出现吨位或数量。非钢材厂家的数据池里经营其品类的企业可能只占少数，付费后可披露的内容偏少，购买前的预估按资格品类给出。<span class="ex-tag" style="margin-left:4px">示例数据</span></div>
+  </div>
+
   <!-- 供需匹配 -->
   <div class="card">
     <div class="card-title">
       <span>供需匹配<small>哪些地区 × 品类样本不足，导致上游查询屏蔽率高（近 30 日）</small></span>
       <span class="right">
         <el-radio-group v-model="matchView" size="small"><el-radio-button value="high" label="屏蔽率偏高" /><el-radio-button value="all" label="全部示例" /></el-radio-group>
-        <el-button size="small" @click="$demo('供需匹配清单已导出（仅含计数与比率）')"><el-icon><Download /></el-icon>导出</el-button>
+        <el-button size="small" @click="$file('导出供需匹配清单', '生成供需匹配清单，只含计数与比率')"><el-icon><Download /></el-icon>导出</el-button>
       </span>
     </div>
     <el-table :data="matchRows" size="small" border>
@@ -164,7 +176,7 @@
       <div class="ann-item" v-for="a in anns" :key="a.title">
         <el-tag size="small" :type="a.to === '上游' ? 'primary' : a.to === '下游' ? 'success' : 'warning'">{{ a.to }}</el-tag>
         <div class="bd">{{ a.title }}<span>{{ a.time }} · {{ a.by }} · {{ a.status }}</span></div>
-        <el-button link type="primary" @click="$info('原型演示：查看公告全文与送达统计')">查看</el-button>
+        <el-button link type="primary" @click="$file('查看公告', '打开公告全文和送达、已读统计')">查看</el-button>
       </div>
     </div>
     <div class="card">
@@ -181,7 +193,7 @@
   <el-dialog v-model="annDlg" title="发布平台公告" width="560px">
     <el-form label-width="96px">
       <el-form-item label="公告对象">
-        <el-radio-group v-model="ann.to"><el-radio value="全部">全部企业</el-radio><el-radio value="上游">上游钢厂</el-radio><el-radio value="下游">下游钢贸</el-radio></el-radio-group>
+        <el-radio-group v-model="ann.to"><el-radio value="全部">全部企业</el-radio><el-radio value="上游">上游厂家</el-radio><el-radio value="下游">下游钢贸</el-radio></el-radio-group>
       </el-form-item>
       <el-form-item label="公告类型">
         <el-select v-model="ann.type" style="width:100%"><el-option v-for="t in ['规则与参数变更','功能上线','维护与发布延迟','主数据变更','带动奖励通知']" :key="t" :label="t" :value="t" /></el-select>
@@ -241,10 +253,12 @@
         ],
         todos: [
           { group: '企业与主数据', items: [
-            { n: 18, t: '待审核企业', d: '准入、身份认定、画像、上架；准入中 3 家来自带动', href: 'enterprises.html', lv: 'warm' },
-            { n: 2, t: '钢厂发起资格审核', d: '申请开通“协议户邀请与接入”的钢厂：认证与订阅状态核对', href: 'enterprises.html', lv: '' },
+            { n: 18, t: '待审核企业', d: '下游的准入、画像、上架；准入中 3 家来自带动', href: 'enterprises.html', lv: 'warm' },
+            { n: 5, t: '厂家资格审核', d: '待初审 4、待复核 1；初审和复核由两人完成，通过后登记资格品类、关联品牌', href: 'qualification-review.html', lv: 'warm' },
+            { n: 4, t: '资格到期复核', d: '60 天内到期的厂家资格；材料过期、停产或申报不实的暂停或撤销', href: 'qualification-review.html', lv: '' },
+            { n: 2, t: '厂家发起资格审核', d: '申请开通“协议户邀请与接入”的厂家：厂家资格与订阅状态核对', href: 'enterprises.html', lv: '' },
             { n: 3, t: '协议户名单抽检', d: '是否为真实企业、是否滥发；抽检不查看名单以外的信息', href: 'referral-rewards.html', lv: '' },
-            { n: 5, t: '带动关系争议与反套取核查', d: '多家钢厂邀请同一协议户 3，关联方 1，套取核查 1', href: 'referral-rewards.html', lv: '' },
+            { n: 5, t: '带动关系争议与反套取核查', d: '多家厂家邀请同一协议户 3，关联方 1，套取核查 1', href: 'referral-rewards.html', lv: '' },
             { n: 1246, t: '待确认映射与品类积压', d: '各品类待映射队列合计', href: 'master-category.html', lv: '' },
           ] },
           { group: '数据治理', items: [
@@ -253,7 +267,7 @@
             { n: 7, t: '价格隔离待处置', d: '按批处置；只隔离价格字段，销量照常入库', href: 'price-control.html', lv: '' },
             { n: 41, t: '粒度冲突拒收', d: '近 7 日被拒收批次', href: 'grain-monitor.html', lv: '' },
             { n: 2, t: '无库存经营待核实', d: '核实时限 5 个工作日；依据平台内的汇总信号和企业材料，不打开明细', href: 'enterprises.html?tab=ns', lv: 'warm' },
-            { n: 3, t: '无库存经营标记复核', d: '持续核验信号 1、钢厂异议 1（二期）、到期抽检 1', href: 'enterprises.html?tab=ns', lv: '' },
+            { n: 3, t: '无库存经营标记复核', d: '持续核验信号 1、厂家异议 1（二期）、到期抽检 1', href: 'enterprises.html?tab=ns', lv: '' },
             { n: 2, t: '达标异议待复核', d: '企业对 2026-10 周期达标结果提出异议；复核后更正并留痕', href: 'referral-rewards.html', lv: 'warm' },
           ] },
           { group: '交易与奖励', items: [
@@ -268,7 +282,7 @@
           ] },
         ],
         matchAll: [
-          { region: '甘肃', cat: '不锈钢', up: 12, dn: 4, act: 50, mask: 92, act2: '已上架不足 5 家，样本过少。该品类披露粒度已设为省、旬；建议联合钢厂带动经销商入驻', task: false },
+          { region: '甘肃', cat: '不锈钢', up: 12, dn: 4, act: 50, mask: 92, act2: '已上架不足 5 家，样本过少。该品类披露粒度已设为省、旬；建议联合厂家带动经销商入驻', task: false },
           { region: '重庆', cat: '优特钢', up: 16, dn: 7, act: 57, mask: 84, act2: '建议定向邀约重庆主城、永川的优特钢贸易商；保持省、旬粒度', task: false },
           { region: '江西', cat: '管材', up: 21, dn: 9, act: 67, mask: 71, act2: '建议定向邀约南昌、新余企业；购买前预估中提示屏蔽率', task: false },
           { region: '辽宁', cat: '冷轧及涂镀', up: 19, dn: 14, act: 64, mask: 66, act2: '建议定向邀约沈阳、大连、鞍山的冷轧及涂镀贸易商', task: false },
@@ -304,6 +318,12 @@
     },
     computed: {
       todoTotal() { return this.todos.reduce((a, g) => a + g.items.length, 0); },
+      /* 上游厂家按资格品类分列（示例数据；合计与顶部指标卡、厂家资格审核页一致） */
+      kindRows() {
+        const rows = [{ k: '钢材厂家', q: 468, paid: 412, quota: 83150, app: 94, pass: 91.7, h: 42, rw: 371 }, { k: '非钢材厂家', q: 31, paid: 17, quota: 1930, app: 25, pass: 70.4, h: 57, rw: 8 }, { k: '钢材和非钢材都有', q: 13, paid: 9, quota: 1320, app: 2, pass: 100, h: 49, rw: 7 }];
+        const sum = (k) => rows.reduce((a, r) => a + r[k], 0);
+        return rows.concat([{ k: '合计', sum: true, q: sum('q'), paid: sum('paid'), quota: sum('quota'), app: sum('app'), pass: 86.8, h: 45, rw: sum('rw') }]);
+      },
       matchRows() { return this.matchView === 'high' ? this.matchAll.filter((r) => r.mask >= 40) : this.matchAll; },
       supplyOption() {
         const add = joined.map((v, i) => (i === 0 ? 590 : v - joined[i - 1]));

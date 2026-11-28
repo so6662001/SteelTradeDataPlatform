@@ -1,6 +1,6 @@
 /* 上游聚合看板组件：正式看板（dashboard.html）与模拟数据演示看板（demo.html）共用。 */
 (function () {
-  const { fmt, band, disclose, chart, hash, PV } = STP;
+  const { fmt, band, disclose, chart, hash, PV, NS_CAT } = STP;
   const nOf = (share, total) => Math.min(total, Math.round(total * Math.pow(share, 0.55) * 1.1));
 
   window.UpBoard = {
@@ -10,14 +10,45 @@
       /* 指标卡的环比、同比由每日序列算出，与下方趋势图、多维查询一致 */
       const K = M.kpiOf(this.demo ? { sales: 50120, stock: 742600, avg7: 47380 } : M.KPI, this.demo ? 'demo' : 'real');
       return {
-        K, scale: s, poolTotal: this.demo ? 120 : M.POOL.total,
+        NS_CAT, K, scale: s, poolTotal: this.demo ? 120 : M.POOL.total,
         brandName: this.demo ? '示例品牌' : M.BRAND.name,
         colors: chart.COLORS, metric: 'sales', mapLevel: 'china', mapProv: null, mapReady: 0,
-        catPath: [], grain: '日', showYoy: true, regionMode: '仓库所在地', dimLevel: '', dimMetric: 'sales', bandVer: M.BAND_VER,
+        catPath: [], grain: '日', showYoy: true, regionMode: '仓库所在地', dimLevel: '', dimPick: '', dimMetric: 'sales', bandVer: M.BAND_VER, valVer: M.VAL_VER,
         metricOpts: [{ k: 'sales', t: '销量' }, { k: 'stock', t: '库存' }, { k: 'days', t: '可销天数' }],
+        /* V0.11（UP-115）：正式看板只显示资格大类所在的一组，不能切换；演示看板不区分资格品类，可以切换。
+           steel 钢材（吨）、ns 非钢材（数量）、both 两组并列；两组始终分开，不相加 */
+        grp: this.demo ? STP.mfrNow().grp : STP.scope.grp, nsProd: M.nonSteel.length ? M.nonSteel[0].products[0].name : '', nsMetric: 'sales',
       };
     },
     computed: {
+      mfr() { return STP.mfrNow(); },
+      /* 本厂品牌按大类识别（MD-31）：本厂在某一组没有登记品牌时，该组的本厂品牌视图不适用。演示看板不区分 */
+      ownSteel() { return this.demo || this.mfr.steel; },
+      ownNs() { return this.demo || this.mfr.ns; },
+      nsBrand() { return this.demo ? '示例品牌' : this.mfr.brand; },
+      nsCur() { return this.nsRows.find((r) => r.name === this.nsProd); },
+      nsCatName() { return M.nonSteel.map((c) => c.name).join('、'); },
+      /* 口径说明（PV-119）：合计只含资格大类里已满足最小规模的大类 */
+      steelCats() { return M.categories.map((c) => c.name); },
+      shortCats() { return this.demo ? [] : STP.scope.shortCats; },
+      /* 非钢材分省：地区最细到省；贡献企业数不足的省合并披露。各省企业数由该品名的池内企业数按省份权重估出（示例） */
+      nsProvRaw() {
+        const r = this.nsCur, pw = M.provinces.map((p) => p.share), sa = M.split(r.sales, pw), st = M.split(r.stock, pw.map((w, i) => w * (0.82 + (hash(r.name + M.provinces[i].name) % 36) / 100))), av = M.split(r.avg7, pw);
+        return M.provinces.map((p, i) => ({ name: p.name, i, n: Math.round(r.n * p.share * 2.6), sales: sa[i], stock: st[i], avg: av[i] })).filter((x) => x.n > 0);
+      },
+      nsProvRows() {
+        const d = disclose(this.nsProvRaw, ['sales', 'stock', 'avg'], this.nsMetric);
+        d.rows.forEach((x) => { x.days = x.avg ? +(x.stock / x.avg).toFixed(1) : null; });
+        return d.rows;
+      },
+      /* 非钢材的本厂品牌：份额只在同一品名、同一数量单位内计算；没有品牌的货物计入“其他品牌”（MD-31） */
+      nsBrandRows() {
+        return this.nsProvRows.filter((x) => !x.merged).map((x) => {
+          const sh = 0.16 + (hash(this.nsProd + x.name + 'nb') % 26) / 100, n = Math.round(x.n * (0.45 + sh)), ok = n >= PV.k;
+          const sales = Math.round(x.sales * sh), stock = Math.round(x.stock * sh * (0.8 + (hash(x.name + 'ns') % 30) / 100));
+          return { name: x.name, ok, sales: ok ? sales : null, share: ok ? +(sales / x.sales * 100).toFixed(1) : null, stock: ok ? stock : null, days: ok ? +(stock / (x.avg * sh)).toFixed(1) : null };
+        });
+      },
       metricName() { return { sales: '昨日销量', stock: '日末库存', days: '库存可销天数' }[this.metric]; },
       metricUnit() { return this.metric === 'days' ? '天' : '吨'; },
       seed() { return this.demo ? 'demo' : 'real'; },
@@ -90,9 +121,13 @@
       catCur() { return this.catPath.length ? M.categories.find((x) => x.name === this.catPath[0]) : null; },
       /* 第三层随该品类的标准化深度开放：L4 及以上到规格段，L3 到材质，L2 不再下钻 */
       catThird() { const c = this.catCur; return !c ? null : c.depth >= 'L4' ? '规格段' : c.depth === 'L3' ? '材质' : null; },
+      /* 具体规格、规格 × 壁厚要先选定一个段（板材选宽度段，管材选规格段） */
+      dimPickOpts() { const c = this.catDim; if (!c) return []; const d = c.d, l = d.levels.find((x) => x.k === (this.dimLevel || d.defLevel)); if (!l || !l.pick) return []; return l.pick === 'd1' ? d.d1.bands.slice() : d.d2.bands.filter((b, i) => d.d2.vals && d.d2.vals[i]); },
+      dimPickName() { const d = this.catDim.d, l = d.levels.find((x) => x.k === (this.dimLevel || d.defLevel)); return l.pick === 'd1' ? d.d1.segName : d.d2.segName; },
       catLevelName() { return this.catPath.length < 2 ? ['大类', '品名'][this.catPath.length] : this.catDim ? this.catDim.d.levels.find((l) => l.k === (this.dimLevel || this.catDim.d.defLevel)).t : this.catThird; },
       /* 品名以下：标准化深度到 L4 的大类按统计维度模板展示，披露与上卷结果与多维查询同源。
-         V0.7：默认层级与多维查询的规格段层级一致，管材为规格段 × 壁厚段，板材为厚度段 × 宽度段（UP-105）；建材、型材、其他品类不变 */
+         V0.7：默认层级与多维查询的规格段层级一致，管材为规格段 × 壁厚段，板材为厚度段 × 宽度段（UP-105）。
+         V0.9：已开放取值的品名默认落在实际取值层级（管材为规格段 × 壁厚，板材为具体厚度）；型材的规格段层级带出公斤段或负差段；板材、型材的并存层级与多维查询同一口径 */
       catDim() {
         if (this.catPath.length !== 2 || this.catThird !== '规格段') return null;
         const c = this.catCur, p = c.products.find((x) => x.name === this.catPath[1]), k = c.products.indexOf(p);
@@ -101,7 +136,7 @@
       /* 非钢材：按数量统计，每个品名一个数量单位，不合计，也不与钢材的吨位相加 */
       nsRows() {
         const s = this.scale;
-        return M.nonSteel[0].products.map((p) => { const k = M.nsKpi(p.name); return { name: k.name, unit: k.unit, n: Math.max(1, Math.round(k.n * (this.demo ? 0.65 : 1))), sales: Math.round(k.sales * s), stock: Math.round(k.stock * s), avg7: Math.round(k.avg7 * s), days: k.days }; });
+        return (M.nonSteel[0] ? M.nonSteel[0].products : []).map((p) => { const k = M.nsKpi(p.name); return { name: k.name, unit: k.unit, n: Math.max(1, Math.round(k.n * (this.demo ? 0.65 : 1))), sales: Math.round(k.sales * s), stock: Math.round(k.stock * s), avg7: Math.round(k.avg7 * s), days: k.days }; });
       },
       catRows() {
         const K = this.K, total = this.poolTotal;
@@ -124,7 +159,8 @@
         const d = disclose(raw, ['sales', 'stock', 'avg']);
         const tot = d.rows.reduce((a, r) => a + r.sales, 0);
         d.rows.forEach((r) => { r.days = +(r.stock / r.avg).toFixed(1); r.share = +(r.sales / tot * 100).toFixed(1); });
-        if (d.merged && this.catPath.length === 0) d.merged.why = '其中' + M.categories.filter((c) => c.time === '旬').map((c) => c.name).join('、') + '的最细时间粒度为旬，日粒度不单独披露';
+        const xun = M.categories.filter((c) => c.time === '旬').map((c) => c.name);
+        if (d.merged && this.catPath.length === 0 && xun.length) d.merged.why = '其中' + xun.join('、') + '的最细时间粒度为旬，日粒度不单独披露';
         return d.rows;
       },
       catOption() {
@@ -170,14 +206,15 @@
       priceRows() {
         /* 每行与量价视图同一规格、全国口径的结果一致；不锈钢最细时间粒度为旬，取本旬均价与旬环比 */
         const of = (label, name, material, band) => { const s = M.priceSample(name, material, band), ok = s.show; return { name: label, pn: s.pn, grain: s.grain, price: ok ? s.price : null, chg: s.chgShow ? s.chg : null, cover: ok ? s.cover : null }; };
+        /* 量价速览只含可见范围内的钢材品名（UP-115） */
         return [
-          of('螺纹钢 HRB400E Φ16–25', '螺纹钢', 'HRB400E', 'Φ16–25'),
-          of('热轧卷板 Q235B 3.0–6.0mm', '热轧卷板', 'Q235B', '3.0–6.0mm'),
-          of('普碳中厚板 Q235B 8–20mm', '普碳中厚板', 'Q235B', '8–20mm'),
-          of('冷轧卷板 DC01', '冷轧卷板', 'DC01', ''),
-          of('H 型钢 Q235B HN 系列', 'H 型钢', 'Q235B', 'HN 系列'),
-          of('不锈钢冷轧卷板', '不锈钢冷轧卷板', '', ''),
-        ];
+          ['螺纹钢 HRB400E Φ16–25', '螺纹钢', 'HRB400E', 'Φ16–25'],
+          ['热轧卷板 Q235B 3.0–6.0mm', '热轧卷板', 'Q235B', '3.0–6.0mm'],
+          ['普碳中厚板 Q235B 8–20mm', '普碳中厚板', 'Q235B', '8–20mm'],
+          ['冷轧卷板 DC01', '冷轧卷板', 'DC01', ''],
+          ['H 型钢 Q235B HN 系列', 'H 型钢', 'Q235B', 'HN 系列'],
+          ['不锈钢冷轧卷板', '不锈钢冷轧卷板', '', ''],
+        ].filter((x) => M.findProd(x[1])).map((x) => of(x[0], x[1], x[2], x[3]));
       },
       priceOn() { return this.$state.gate === 'open'; },
     },
@@ -205,14 +242,82 @@
         if (row.child && this.catPath.length < 2) this.catPath = this.catPath.concat([row.name]);
       },
       depthText(d) { return d >= 'L4' ? '可到规格段' : d === 'L3' ? '可到材质' : '仅到品名'; },
-      catTo(i) { this.catPath = this.catPath.slice(0, i); this.dimLevel = ''; },
+      catTo(i) { this.catPath = this.catPath.slice(0, i); this.dimLevel = ''; this.dimPick = ''; },
       rowClass({ row }) { return row.merged ? 'merged-row' : ''; },
     },
     template: `
 <div>
   <sample-note :pool="poolTotal" :region="regionMode" :demo="demo"></sample-note>
 
-  <div class="grp-head"><span class="unit-pill">钢材 · 吨</span><span>以下指标卡、地区分布、趋势、品类结构与本厂品牌视图，都是按吨位统计的钢材；非钢材按数量另列一组，两者不合计。</span></div>
+  <scope-note v-if="!demo" what="看板"></scope-note>
+  <el-alert v-for="c in shortCats" :key="c.name" type="warning" show-icon :closable="false">
+    <template #title>资格大类“{{ c.name }}”暂不提供数据：品类有效池（数据池里申报经营{{ c.name }}的企业）{{ c.n }} 家，少于最小规模 {{ c.min }} 家，还差 <b>{{ c.short }}</b> 家。看板、查询和导出都不含这个大类，合计里也不含。<a href="directory.html">到名录选入经营{{ c.name }}的企业 ›</a></template>
+  </el-alert>
+  <div v-if="demo" class="card grp-bar">
+    <span>演示看板不区分资格品类</span>
+    <span>显示 <el-radio-group v-model="grp" size="small"><el-radio-button value="steel" label="钢材（吨）" /><el-radio-button value="ns" label="非钢材（数量）" /><el-radio-button value="both" label="两组并列" /></el-radio-group></span>
+    <span class="muted small">钢材按吨位、非钢材按数量，各成一组。取得厂家资格后，正式看板只显示资格品类所在的大类。两组始终分开，不相加。</span>
+  </div>
+
+  <!-- ========== 非钢材一组（数量） ========== -->
+  <template v-if="grp === 'ns' || grp === 'both'">
+  <div class="grp-head"><span class="unit-pill ns">非钢材 · 数量</span><span>以下各项按数量统计，每个品名用自己的数量单位。不同品名之间不合计，也不与钢材的吨位相加；地区最细到省，暂不提供价格指标。</span></div>
+  <div class="card">
+    <div class="card-title"><span>非钢材品类<small>{{ nsCatName }} · 点一行，下面各块切换到这个品名</small></span><a v-if="!demo" href="query.html" style="font-weight:400;font-size:13px">到多维查询按规格查看 ›</a></div>
+    <table class="plain-table ns-pick">
+      <thead><tr><th>品名</th><th class="c">数量单位</th><th class="r">昨日销量</th><th class="r">昨日日末库存</th><th class="r">近 7 日日均销量</th><th class="r">库存可销天数</th><th class="c">贡献企业数</th></tr></thead>
+      <tbody><tr v-for="r in nsRows" :key="r.name" :class="{on: r.name === nsProd}" @click="nsProd = r.name"><td><b>{{ r.name }}</b></td><td class="c"><span class="unit-pill ns">{{ r.unit }}</span></td><td class="r"><span class="num">{{ $fmt(r.sales) }}</span></td><td class="r"><span class="num">{{ $fmt(r.stock) }}</span></td><td class="r"><span class="num">{{ $fmt(r.avg7) }}</span></td><td class="r"><span class="num">{{ r.days }}</span> 天</td><td class="c"><contrib-tag :n="r.n" /></td></tr></tbody>
+    </table>
+    <div class="small muted mt8">没有合计行，也没有占比：数量单位不同的品名不能相加，数量也不换算成吨位。非钢材的范围与各品名的数量单位由业务方确定，此处为示例。</div>
+  </div>
+  <div class="grid c5">
+    <stat-card :label="nsProd + ' · 昨日销量'" :value="nsCur.sales" :unit="nsCur.unit" icon="Sell"></stat-card>
+    <stat-card label="昨日日末库存" :value="nsCur.stock" :unit="nsCur.unit" icon="Box"></stat-card>
+    <stat-card label="近 7 日日均销量" :value="nsCur.avg7" :unit="nsCur.unit + '/日'" icon="TrendCharts"></stat-card>
+    <stat-card label="库存可销天数" :value="nsCur.days" :d="1" unit="天" icon="Timer"></stat-card>
+    <div class="stat"><div class="label">贡献企业数</div><div class="value" style="font-size:20px"><contrib-tag :n="nsCur.n" /></div><div class="foot"><span>数据池 {{ poolTotal }} 家里，上传过这个品名的企业</span></div></div>
+  </div>
+  <div class="grid c2">
+    <div class="card">
+      <div class="card-title"><span>{{ nsProd }} · 分省<small>单位：{{ nsCur.unit }} · 地区最细到省</small></span>
+        <el-radio-group v-model="nsMetric" size="small"><el-radio-button label="销量" value="sales" /><el-radio-button label="库存" value="stock" /></el-radio-group></div>
+      <el-table :data="nsProvRows" size="small" height="300" :row-class-name="rowClass">
+        <el-table-column label="省份" min-width="110"><template #default="{row}"><el-tooltip v-if="row.merged" placement="top" :content="'合并成员：' + row.members.join('、') + '。这些省单独不满足披露条件，合并为一行。'"><span>其他<span class="merged-row-tag">合并披露</span></span></el-tooltip><span v-else>{{ row.name }}</span></template></el-table-column>
+        <el-table-column :label="'销量(' + nsCur.unit + ')'" align="right" min-width="90"><template #default="{row}"><v-num :v="row.sales" /></template></el-table-column>
+        <el-table-column :label="'库存(' + nsCur.unit + ')'" align="right" min-width="96"><template #default="{row}"><v-num :v="row.stock" /></template></el-table-column>
+        <el-table-column label="可销天数" align="right" width="80"><template #default="{row}"><v-num :v="row.days" :d="1" /></template></el-table-column>
+        <el-table-column label="贡献企业数" width="100" align="center"><template #default="{row}"><contrib-tag :n="row.n" /></template></el-table-column>
+      </el-table>
+      <div class="small muted mt8">数据来自数据池里经营这个大类的企业（钢贸企业和只经营非钢材的经销商都可以接入）。企业数不够的省不单独披露，合并为一行。购买前可在名录的“池可用性预估”里按大类查看。</div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>{{ nsProd }} · 按规格段<small>昨日销量 · 单位：{{ nsCur.unit }}</small></span></div>
+      <dim-table compact :name="nsProd" :total="nsCur.sales" :n="nsCur.n" metric="昨日销量"></dim-table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span>本厂品牌视图（非钢材）<small>{{ nsProd }} · 单位：{{ nsCur.unit }} · 其他品牌合并为“其他品牌”展示</small></span>
+      <span class="right"><el-tag type="info" size="small" effect="plain">竞品品牌不实名披露</el-tag></span></div>
+    <div v-if="!ownNs" class="empty-block" style="padding:26px 0">{{ mfr.short }}在“{{ nsCatName }}”大类没有登记品牌，这一组没有本厂品牌视图。<br><span class="small">本厂品牌按品牌主数据里登记在本购买主体名下的品牌认定，在大类内识别；这一组的数据仍可照常查看，品牌全部计入“其他品牌”。</span></div>
+    <template v-else>
+      <el-table :data="nsBrandRows" size="small">
+        <el-table-column prop="name" label="省份" min-width="100" />
+        <el-table-column :label="'本厂销量(' + nsCur.unit + ')'" align="right" min-width="110"><template #default="{row}"><v-num :v="row.sales" /></template></el-table-column>
+        <el-table-column label="份额" align="right" width="90"><template #default="{row}"><v-num :v="row.share" :d="1" suffix="%" /></template></el-table-column>
+        <el-table-column :label="'渠道库存(' + nsCur.unit + ')'" align="right" min-width="110"><template #default="{row}"><v-num :v="row.stock" /></template></el-table-column>
+        <el-table-column label="可销天数" align="right" width="90"><template #default="{row}"><v-num :v="row.days" :d="1" tip="分子或分母被屏蔽时，比率类指标同步屏蔽" /></template></el-table-column>
+      </el-table>
+      <div class="small muted mt8">本厂品牌：{{ nsBrand }}（登记在本购买主体名下的品牌，多个品牌合并展示）。份额只在同一品名、同一数量单位内计算，不跨品名，也不与钢材的份额放在一起。ERP 里没有品牌的货物映射到“无品牌”，计入“其他品牌”。只列出能单独披露的省。</div>
+    </template>
+  </div>
+  </template>
+
+  <!-- 演示看板只看非钢材一组时：钢材一组收起，只留入口。正式看板没有这一块：资格大类全是非钢材的厂家看不到钢材 -->
+  <div v-if="demo && grp === 'ns'" class="card grp-fold"><span class="unit-pill">钢材 · 吨</span><span>钢材一组（按吨位）已收起。</span><el-button size="small" @click="grp = 'both'">两组并列显示</el-button><el-button size="small" link type="primary" @click="grp = 'steel'">只看钢材</el-button></div>
+
+  <!-- ========== 钢材一组（吨） ========== -->
+  <template v-if="grp !== 'ns'">
+  <div class="grp-head"><span class="unit-pill">钢材 · 吨</span><span v-if="demo">以下指标卡、地区分布、趋势、品类结构与本厂品牌视图，都是按吨位统计的钢材；非钢材按数量另列一组，两者不合计。</span><span v-else>以下各项按吨位统计，<b>合计只含贵厂的资格大类：{{ steelCats.join('、') }}</b>。占比和份额的分母也是这几个大类的合计，不提供占全部品类的比例。</span></div>
   <div class="grid c5">
     <stat-card label="昨日销量" :value="K.sales" unit="吨" :mom="K.salesMom" :yoy="K.salesYoy" mom-label="较上周同日" icon="Sell" tip="销售出库重量 − 销售退货重量，按出库日期归属；环比与上周同一星期的那天比较，避免周末成交偏少造成的波动"></stat-card>
     <stat-card label="昨日日末库存" :value="K.stock" unit="吨" :mom="K.stockMom" :yoy="K.stockYoy" mom-label="日环比" icon="Box" tip="货权属于上传企业的账面实物库存，日末全量快照"></stat-card>
@@ -224,10 +329,10 @@
     </stat-card>
   </div>
 
-  <div class="card">
+  <div v-if="demo && grp === 'steel'" class="card">
     <div class="card-title">
       <span><span class="unit-pill ns" style="margin-right:8px">非钢材 · 数量</span>非钢材品类<small>昨日销量与日末库存 · 按数量统计，各品名使用自己的数量单位</small></span>
-      <a v-if="!demo" href="query.html" style="font-weight:400;font-size:13px">到多维查询按规格查看 ›</a>
+      <span class="right" style="font-weight:400;font-size:13px"><a href="javascript:;" @click="grp = 'both'">展开非钢材这一组 ›</a></span>
     </div>
     <table class="plain-table">
       <thead><tr><th>品名</th><th class="c">数量单位</th><th class="r">昨日销量</th><th class="r">昨日日末库存</th><th class="r">近 7 日日均销量</th><th class="r">库存可销天数</th><th class="c">贡献企业数</th></tr></thead>
@@ -289,19 +394,24 @@
       <div class="card-title">
         <span>品类结构<small>昨日销量与日末库存 · 当前层级：{{ catLevelName }}</small></span>
         <el-breadcrumb separator=">" style="font-weight:400;font-size:13px">
-          <el-breadcrumb-item><a href="javascript:;" @click="catTo(0)">全部大类</a></el-breadcrumb-item>
+          <el-breadcrumb-item><a href="javascript:;" @click="catTo(0)">{{ demo ? '全部大类' : '资格大类' }}</a></el-breadcrumb-item>
           <el-breadcrumb-item v-for="(c,i) in catPath" :key="c"><a href="javascript:;" @click="catTo(i+1)">{{ c }}</a></el-breadcrumb-item>
         </el-breadcrumb>
       </div>
       <div v-if="catDim">
         <div class="row small" style="gap:10px;margin-bottom:8px;flex-wrap:wrap">
           <span class="dim-chip" style="margin:0">{{ catDim.d.tpl.name }}模板</span>
-          <span>层级 <el-radio-group :model-value="dimLevel || catDim.d.defLevel" size="small" @update:model-value="(v) => { dimLevel = v; }"><el-radio-button v-for="l in catDim.d.levels" :key="l.k" :value="l.k" :label="l.t" /></el-radio-group></span>
+          <span>层级 <el-radio-group :model-value="dimLevel || catDim.d.defLevel" size="small" @update:model-value="(v) => { dimLevel = v; dimPick = ''; }"><el-radio-button v-for="l in catDim.d.levels" :key="l.k" :value="l.k" :label="l.k === 'xv' && catDim.d.both ? '具体规格' : l.t" /></el-radio-group></span>
+          <span v-if="dimPickOpts.length">{{ dimPickName }} <el-select :model-value="dimPick || dimPickOpts[0]" size="small" style="width:140px" @change="(v) => { dimPick = v; }"><el-option v-for="b in dimPickOpts" :key="b" :label="b" :value="b" /></el-select></span>
           <el-radio-group v-model="dimMetric" size="small"><el-radio-button label="销量" value="sales" /><el-radio-button label="库存" value="stock" /></el-radio-group>
           <span v-if="catDim.d.tplKey==='型材'" class="muted">{{ catDim.name }}的第二维度固定为{{ catDim.d.d2.segName }}（按品名配置，不能切换）</span>
-          <span class="muted">分段方案 {{ bandVer.ver }}（示例参数）</span>
+          <span v-if="catDim.d.flat" class="muted">标准规格和取值表 {{ valVer.ver }}（示例参数）　不分段：每个{{ catDim.d.d1.name }}、每个{{ catDim.d.d2.name }}单独列出，样本不足的格子合并披露</span>
+          <span v-else class="muted">分段方案 {{ bandVer.ver }}<template v-if="catDim.d.valOpen">、标准取值表 {{ valVer.ver }}</template>（示例参数）</span>
+          <span v-if="catDim.d.flat"></span>
+          <span v-else-if="catDim.d.valOpen" class="muted">已开放实际取值，默认按具体数值展示，可切回按段；样本不足的取值自动退回所在的段</span>
+          <span v-else-if="catDim.d.tplKey === '板材' || catDim.d.tplKey === '管材'" class="muted">该品名暂只提供到段</span>
         </div>
-        <dim-table compact :name="catDim.name" :total="dimMetric==='stock' ? catDim.stock : catDim.sales" :n="catDim.n" :seg-w="dimMetric==='stock' ? catDim.stockW : undefined" :metric="dimMetric==='stock' ? '日末库存' : '昨日销量'" :level="dimLevel || catDim.d.defLevel"></dim-table>
+        <dim-table compact :name="catDim.name" :total="dimMetric==='stock' ? catDim.stock : catDim.sales" :n="catDim.n" :seg-w="dimMetric==='stock' ? catDim.stockW : undefined" :metric="dimMetric==='stock' ? '日末库存' : '昨日销量'" :level="dimLevel || catDim.d.defLevel" :pick="dimPick || dimPickOpts[0] || ''"></dim-table>
       </div>
       <div v-else class="grid" style="grid-template-columns: 170px minmax(0,1fr); margin-bottom:0">
         <ve-chart :option="catOption" height="290px"></ve-chart>
@@ -322,7 +432,7 @@
           <el-table-column label="企业数" width="94" align="center"><template #default="{row}"><contrib-tag :n="row.n" /></template></el-table-column>
         </el-table>
       </div>
-      <div class="small muted mt8">品名以下按该品类的统计维度查看：管材默认到规格段 × 壁厚段（可再细到规格 × 壁厚段），板材为厚度段 × 宽度段，建材为规格，型材为规格加公斤段或负差段（按品名固定其一）；不提供按壁厚段、宽度段的列合计；冷轧及涂镀的标准化深度到材质，模板维度已采集、暂不披露。优特钢、不锈钢样本较稀疏，最细披露粒度为“地区到省、时间到旬”；看板为日粒度，这两个大类合并为“其他”一行，分品类数据请到<a v-if="!demo" href="query.html">多维查询</a><template v-else>多维查询</template>按旬查看。</div>
+      <div class="small muted mt8">品名以下按该品类的统计维度查看：管材直接到单一规格 × 实际壁厚，板材直接到实际厚度 × 实际宽度，都不分段；建材为规格，型材为规格加公斤段或负差段（按品名固定其一）；不提供按壁厚、宽度的列合计；冷轧及涂镀的标准化深度到材质，模板维度已采集、暂不披露。优特钢、不锈钢样本较稀疏，最细披露粒度为“地区到省、时间到旬”；看板为日粒度，这两个大类合并为“其他”一行，分品类数据请到<a v-if="!demo" href="query.html">多维查询</a><template v-else>多维查询</template>按旬查看。</div>
     </div>
     <div class="card" v-if="priceOn">
       <div class="card-title"><span>量价速览<small>含税、自提、非暂估 · 加权均价 · 元/吨 · 日粒度（标“旬”的为旬粒度）</small></span><a v-if="!demo" href="price.html" style="font-weight:400;font-size:13px">进入量价视图 ›</a></div>
@@ -337,9 +447,10 @@
   </div>
 
   <div class="card">
-    <div class="card-title"><span>本厂品牌视图<small>{{ brandName }} 品牌在各地区的渠道动销 · 其他品牌合并为“其他品牌”展示</small></span>
+    <div class="card-title"><span>本厂品牌视图<small v-if="ownSteel">{{ brandName }} 品牌在各地区的渠道动销 · 其他品牌合并为“其他品牌”展示</small><small v-else>钢材</small></span>
       <span class="right"><el-tag type="info" size="small" effect="plain">竞品品牌不实名披露</el-tag></span></div>
-    <div class="grid" style="grid-template-columns: minmax(0,1fr) 500px; margin-bottom:0">
+    <div v-if="!ownSteel" class="empty-block" style="padding:26px 0">{{ mfr.short }}在钢材各大类没有登记品牌，这一组没有本厂品牌视图。<br><span class="small">本厂品牌按品牌主数据里登记在本购买主体名下的品牌认定，在大类内识别；钢材数据仍可照常查看，品牌全部计入“其他品牌”。</span></div>
+    <div v-else class="grid" style="grid-template-columns: minmax(0,1fr) 500px; margin-bottom:0">
       <ve-chart :option="brandOption" height="290px"></ve-chart>
       <el-table :data="brandRows" size="small" height="290">
         <el-table-column prop="name" label="地区" width="58" />
@@ -350,6 +461,7 @@
       </el-table>
     </div>
   </div>
+  </template>
 </div>`,
   };
 })();

@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>非钢材下游准入与申报核对 · 平台运营后台 · 钢贸上下游数据平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/app.css">
+<style>
+.ent-name b { font-weight: 600; }
+.ent-name span { display: block; font-size: 12px; color: var(--stp-sub); margin-top: 2px; }
+.c-tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 12px; line-height: 20px; margin: 2px 6px 2px 0; background: #eef4ff; color: #2b5fb8; border: 1px solid #d5e3fb; }
+.c-tag.ns { background: #f0faf4; color: #1c7a47; border-color: #cfead9; }
+.c-tag.no { background: #f5f6f8; color: #8a94a3; border-color: #e3e6eb; border-style: dashed; }
+.c-tag.bad { background: #fff3f3; color: #c0392b; border-color: #f6d2d2; }
+.c-tag.main::after { content: "主营"; font-size: 11px; margin-left: 4px; opacity: .75; }
+.ex-tag { font-size: 11px; color: #b26a00; background: #fff8eb; border: 1px solid #f5dfb5; border-radius: 3px; padding: 0 5px; margin-left: 6px; font-weight: 400; }
+.bar { display: inline-block; height: 8px; border-radius: 4px; background: #409eff; vertical-align: middle; margin-right: 6px; }
+.bar.ns { background: #18a058; }
+.band-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.band-row .box { border: 1px solid var(--stp-border); border-radius: 6px; padding: 12px 14px; }
+.band-row .box span { font-size: 12px; color: var(--stp-sub); }
+.band-row .box b { display: block; font-size: 16px; font-weight: 600; margin: 2px 0 6px; }
+.band-row .box em { font-style: normal; font-size: 12px; color: var(--stp-sub); }
+.rule-list { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.9; }
+.sub-h { font-size: 14px; font-weight: 600; margin: 18px 0 8px; }
+.sub-h small { font-weight: 400; color: var(--stp-sub); margin-left: 8px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="admin" active="ns-downstream" title="非钢材下游准入与申报核对"
+  desc="下游准入已扩大到非钢材品类的经销商。这里审核它们的准入，登记暂时不能接入的意向，跟进经营大类申报与上传数据不符的企业，按大类看申报、在传和待映射的情况，并配置非钢材的规模档。">
+  <template #actions>
+    <el-button @click="$go('master-category.html')"><el-icon><Files /></el-icon>品类受理范围</el-button>
+    <el-button type="primary" @click="addIntent()"><el-icon><Plus /></el-icon>登记意向</el-button>
+  </template>
+
+  <div class="grid c5">
+    <stat-card label="经营非钢材的下游企业" :value="1260" unit="家" icon="Box" tip="申报的经营大类里有非钢材大类的已接入企业"><span>只经营非钢材 <b>412</b></span><span>两类都经营 <b>848</b></span></stat-card>
+    <stat-card label="待审核的准入申请" :value="apps.filter((a) => a.st === '待审核').length" unit="家" icon="Stamp"><span>原型展示 <b>{{ apps.length }}</b> 条示例</span></stat-card>
+    <stat-card label="登记意向" :value="intents.filter((i) => i.st === '等待受理范围扩大').length" unit="家" icon="Bell" tip="经营大类全部不在受理范围内，暂不接入。受理范围扩大后通知（推断，待确认 N-82）"><span>已通知 <b>{{ intents.filter((i) => i.st !== '等待受理范围扩大').length }}</b></span></stat-card>
+    <stat-card label="申报与上传不符" :value="mis.filter((m) => m.st === '待跟进' || m.st === '已提醒').length" unit="家" icon="Warning" tip="连续若干个月上传了没有申报的大类，或申报的大类没有任何数据。只在平台内部使用，不向厂家展示"><span>待跟进 <b>{{ mis.filter((m) => m.st === '待跟进').length }}</b></span><span>已提醒 <b>{{ mis.filter((m) => m.st === '已提醒').length }}</b></span></stat-card>
+    <stat-card label="非钢材待映射积压" :value="14.7" :d="1" unit="万行" icon="Files" tip="上传了但品名字典里没有的非钢材品名，数据进待映射，不参与聚合"><span>原型展示前 <b>{{ raws.length }}</b> 个原文品名，共 {{ backlog }} 万行</span></stat-card>
+  </div>
+
+  <div class="card">
+    <el-tabs v-model="tab">
+      <!-- ================= 准入审核 ================= -->
+      <el-tab-pane name="app">
+        <template #label>准入审核<el-badge v-if="apps.filter((a) => a.st === '待审核').length" :value="apps.filter((a) => a.st === '待审核').length" style="margin-left:6px" /></template>
+        <div class="tip-box blue small mb12" style="line-height:1.8">
+          <b>准入口径（AUTH-14）：</b>下游是经营平台受理品类的贸易、经销企业，钢材和非钢材都可以，只经营非钢材的经销商也可以接入。以下三点是推断，<b>待业务方确认（N-82）</b>：
+          <ol class="rule-list">
+            <li>准入条件与钢贸企业相同：通过货袋子企业认证并签署《数据授权协议》，不另加材料。</li>
+            <li>申报的经营大类至少有一个在受理范围内。全部不在受理范围内的暂不接入，登记意向，受理范围扩大后通知。</li>
+            <li>加工企业、终端用户能不能以下游身份接入，业务方没有说，这里先不通过，标为“暂缓”。</li>
+          </ol>
+        </div>
+        <el-table :data="apps" size="small" border>
+          <el-table-column label="申请" width="138"><template #default="{row}"><span class="num">{{ row.id }}</span><div class="small muted num">{{ row.at }}</div></template></el-table-column>
+          <el-table-column label="企业" min-width="190"><template #default="{row}"><div class="ent-name"><b>{{ row.name }}</b><span>{{ row.city }} · {{ row.kind }}</span></div></template></el-table-column>
+          <el-table-column label="申报的经营大类" min-width="200">
+            <template #default="{row}">
+              <el-tooltip v-for="c in row.cats" :key="c.n" placement="top" :content="c.ok ? '在受理范围内' : '不在受理范围内：这类货物的数据暂不接收'"><span class="c-tag" :class="{ns: c.ok && c.ns, no: !c.ok, main: c.n === row.main}">{{ c.n }}</span></el-tooltip>
+              <div class="small muted">{{ row.cats.every((c) => !c.ok) ? '全部不在受理范围内' : row.cats.some((c) => !c.ok) ? '部分不在受理范围内，只接收范围内的' : '全部在受理范围内' }}</div>
+            </template>
+          </el-table-column>
+          <el-table-column label="规模档" width="136"><template #default="{row}"><span class="small">{{ row.scaleNs ? '非钢材 ' + row.scaleNs : '' }}<br v-if="row.scaleNs && row.scale">{{ row.scale ? '钢材 ' + row.scale : '' }}</span></template></el-table-column>
+          <el-table-column label="企业认证" width="82" align="center"><template #default="{row}"><el-tag size="small" :type="row.cert ? 'success' : 'danger'" effect="plain">{{ row.cert ? '已通过' : '未通过' }}</el-tag></template></el-table-column>
+          <el-table-column label="授权协议" width="82" align="center"><template #default="{row}"><el-tag size="small" :type="row.agree ? 'success' : 'warning'" effect="plain">{{ row.agree ? '已签署' : '未签署' }}</el-tag></template></el-table-column>
+          <el-table-column label="状态" width="150"><template #default="{row}"><el-tag size="small" :type="row.st === '待审核' ? 'warning' : row.st === '已通过' ? 'success' : 'info'">{{ row.st }}</el-tag><div v-if="row.note" class="small muted">{{ row.note }}</div></template></el-table-column>
+          <el-table-column label="操作" width="88"><template #default="{row}"><el-button v-if="row.st === '待审核'" link type="primary" @click="review(row)">审核</el-button><el-button v-else link type="info" @click="review(row)">重新审核</el-button></template></el-table-column>
+        </el-table>
+      </el-tab-pane>
+
+      <!-- ================= 意向登记 ================= -->
+      <el-tab-pane name="intent" label="意向登记">
+        <div class="row between mb12">
+          <span class="small muted">经营大类全部不在受理范围内的企业暂不接入，在这里登记。受理范围扩大后，从这里通知它们来接入。</span>
+          <el-button size="small" type="primary" plain @click="notifyAll()">受理范围扩大后批量通知</el-button>
+        </div>
+        <el-table :data="intents" size="small" border>
+          <el-table-column label="企业" min-width="220"><template #default="{row}"><div class="ent-name"><b>{{ row.name }}</b><span>{{ row.city }}</span></div></template></el-table-column>
+          <el-table-column label="经营的货物（企业自己填的）" min-width="240"><template #default="{row}"><span class="c-tag no" v-for="g in row.goods" :key="g">{{ g }}</span></template></el-table-column>
+          <el-table-column prop="from" label="来源" width="150" />
+          <el-table-column prop="at" label="登记日期" width="110"><template #default="{row}"><span class="num">{{ row.at }}</span></template></el-table-column>
+          <el-table-column prop="contact" label="联系人" width="150" />
+          <el-table-column label="状态" width="190"><template #default="{row}"><el-tag size="small" :type="row.st === '等待受理范围扩大' ? 'info' : 'success'" effect="plain">{{ row.st }}</el-tag><div v-if="row.note" class="small muted">{{ row.note }}</div></template></el-table-column>
+          <el-table-column label="操作" width="130"><template #default="{row}"><el-button v-if="row.st === '等待受理范围扩大'" link type="primary" @click="notifyOne(row)">通知可以接入</el-button><span v-else class="muted">—</span></template></el-table-column>
+        </el-table>
+        <div class="sub-h">意向里出现最多的货物<small>受理范围要不要扩大，可以参考这里；受理范围在“全品类主数据工作台”维护</small></div>
+        <table class="plain-table" style="max-width:720px">
+          <thead><tr><th>货物</th><th class="r" style="width:120px">登记意向的企业</th><th style="width:300px">现在的处理</th></tr></thead>
+          <tbody><tr v-for="g in goodsRank" :key="g.n"><td>{{ g.n }}</td><td class="r num">{{ g.c }} 家</td><td class="small muted">不在受理范围内，不接收</td></tr></tbody>
+        </table>
+      </el-tab-pane>
+
+      <!-- ================= 申报核对 ================= -->
+      <el-tab-pane name="mis">
+        <template #label>申报核对<el-badge v-if="mis.filter((m) => m.st === '待跟进').length" :value="mis.filter((m) => m.st === '待跟进').length" style="margin-left:6px" /></template>
+        <div class="tip-box orange small mb12" style="line-height:1.8">
+          平台按企业逐月比对<b>申报的经营大类</b>和<b>上传数据的大类分布</b>（DQ-28）。连续 <b class="num">{{ chk.months }}</b> 个月上传了没有申报的大类（占比不低于 <b class="num">{{ chk.pct }}%</b>），或申报的大类连续 <b class="num">{{ chk.months }}</b> 个月没有任何数据的，列在这里。
+          核对结果<b>只在平台内部使用</b>：不向厂家展示，不改变聚合，也不作为达标或有效带动户的依据。<b>平台不代企业修改申报</b>，只提醒企业自己更正。月数和占比是参数，没有数据支持。
+          <a href="javascript:;" @click="editChk()">调整核对参数</a><span v-if="chk.pend" style="color:#b26a00">　{{ chk.pend }}</span>
+        </div>
+        <el-table :data="mis" size="small" border>
+          <el-table-column label="企业" min-width="184"><template #default="{row}"><div class="ent-name"><b>{{ row.name }}</b><span>{{ row.city }}</span></div></template></el-table-column>
+          <el-table-column label="申报的经营大类" min-width="160"><template #default="{row}"><span class="c-tag" v-for="c in row.decl" :key="c" :class="{ns: c === NSC, bad: row.empty.indexOf(c) >= 0}">{{ c }}</span></template></el-table-column>
+          <el-table-column label="近 3 个月上传数据的大类分布" min-width="196"><template #default="{row}"><span v-for="u in row.up" :key="u.c" class="small" style="margin-right:10px"><span :style="{color: row.decl.indexOf(u.c) < 0 ? '#c0392b' : ''}">{{ u.c }}</span> <b class="num">{{ u.p }}%</b></span></template></el-table-column>
+          <el-table-column label="不符的地方" min-width="190"><template #default="{row}"><span class="small">{{ row.what }}</span></template></el-table-column>
+          <el-table-column label="提醒" width="104"><template #default="{row}"><span class="small num">{{ row.n ? row.n + ' 次，最近 ' + row.last : '没有提醒过' }}</span></template></el-table-column>
+          <el-table-column label="状态" width="124"><template #default="{row}"><el-tag size="small" :type="row.st === '待跟进' ? 'warning' : row.st === '已提醒' ? 'primary' : 'success'" effect="plain">{{ row.st }}</el-tag><div v-if="row.note" class="small muted">{{ row.note }}</div></template></el-table-column>
+          <el-table-column label="操作" width="150"><template #default="{row}"><template v-if="row.st === '待跟进' || row.st === '已提醒'"><el-button link type="primary" @click="remind(row)">提醒企业</el-button><el-button link type="info" @click="explain(row)">记录说明</el-button></template><span v-else class="muted">—</span></template></el-table-column>
+        </el-table>
+      </el-tab-pane>
+
+      <!-- ================= 按大类统计 ================= -->
+      <el-tab-pane name="stat" label="按大类统计">
+        <div class="small muted mb12">下游各大类的申报企业数、在传企业数和待映射积压。非钢材品名字典先建哪些，按待映射积压排序（待确认 N-48）。数字为示例。</div>
+        <table class="plain-table">
+          <thead><tr><th style="width:130px">大类</th><th class="c" style="width:70px">计量</th><th style="width:260px">申报经营的企业</th><th style="width:240px">在传企业</th><th class="r" style="width:110px">在传 / 申报</th><th class="r" style="width:130px">待映射积压</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr v-for="s in stats" :key="s.c">
+              <td><b>{{ s.c }}</b></td><td class="c"><span class="unit-pill" :class="{ns: !s.steel}">{{ s.steel ? '吨' : '数量' }}</span></td>
+              <td><span class="bar" :class="{ns: !s.steel}" :style="{width: Math.round(s.decl / 7340 * 150) + 'px'}"></span><span class="num">{{ $fmt(s.decl) }} 家</span></td>
+              <td><span class="bar" :class="{ns: !s.steel}" :style="{width: Math.round(s.up / 7340 * 150) + 'px', opacity: .6}"></span><span class="num">{{ $fmt(s.up) }} 家</span></td>
+              <td class="r num">{{ Math.round(s.up / s.decl * 100) }}%</td>
+              <td class="r num" :style="{color: s.back >= 5 ? '#c0392b' : ''}">{{ s.back }} 万行</td>
+              <td class="small muted">{{ s.note }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="sub-h">非钢材待映射的原文品名<small>按积压行数排序，作为非钢材品名字典建设的先后依据</small></div>
+        <el-table :data="raws" size="small" border>
+          <el-table-column type="index" label="排序" width="64" align="center" />
+          <el-table-column prop="raw" label="企业上传的品名原文" min-width="200" />
+          <el-table-column label="积压" width="110" align="right"><template #default="{row}"><b class="num">{{ row.rows }} 万行</b></template></el-table-column>
+          <el-table-column label="上传企业" width="100" align="right"><template #default="{row}"><span class="num">{{ row.ents }} 家</span></template></el-table-column>
+          <el-table-column prop="unit" label="常见的数量单位" width="140" />
+          <el-table-column prop="sug" label="建议" min-width="260"><template #default="{row}"><span class="small">{{ row.sug }}</span></template></el-table-column>
+          <el-table-column label="处理" width="210"><template #default="{row}"><span v-if="row.done" class="small" style="color:#18a058">{{ row.done }}</span><template v-else><el-button link type="primary" @click="plan(row)">排入字典建设</el-button><el-button link type="info" @click="$go('master-category.html')">去品类树</el-button></template></template></el-table-column>
+        </el-table>
+      </el-tab-pane>
+
+      <!-- ================= 非钢材规模档 ================= -->
+      <el-tab-pane name="band" label="非钢材规模档">
+        <div class="row between mb12">
+          <span><b>当前档位</b><span class="ex-tag">档位为示例，待确认 N-83</span><span class="small muted" style="margin-left:10px">版本 {{ band.ver }} · {{ band.at }} 生效</span></span>
+          <el-button size="small" type="primary" plain @click="editBand()">调整档位</el-button>
+        </div>
+        <div class="band-row">
+          <div class="box" v-for="(b, i) in bandRows" :key="b.t"><span>第 {{ i + 1 }} 档</span><b>{{ b.t }}</b><em>申报企业 {{ $fmt(b.n) }} 家（{{ b.p }}%）</em></div>
+        </div>
+        <div v-if="band.pend" class="tip-box orange small mt12">待复核的调整：{{ band.pend.txt }}，{{ band.pend.eff }} 生效（提交人 {{ band.pend.by }}）。<a href="javascript:;" @click="passBand()">原型：模拟赵启明复核通过</a>　<a href="javascript:;" @click="band.pend = null; $demo('已撤回档位调整')">撤回</a></div>
+        <div class="tip-box blue small mt12" style="line-height:1.8">
+          <b>为什么按年销售额：</b>非钢材品名多、单位不一（个、套、片、米），不能像钢材那样用一个吨位区间表示规模，所以由企业按年销售额区间自己申报（DN-130，推断）。<br>
+          <b>局限：</b>平台不采集非钢材的价格，无法用上传数据核对企业申报的销售额档位。这个档位只用于名录筛选和匿名画像，不参与聚合。<br>
+          <b>调整的影响：</b>档位调整后，已申报的企业按新分界重新归档；分界落在原档位中间、无法自动归档的，提示企业重新选择。上游名录的非钢材规模筛选项随之变化。
+        </div>
+        <div class="sub-h">档位调整记录</div>
+        <table class="plain-table" style="max-width:860px">
+          <thead><tr><th style="width:110px">版本</th><th>档位</th><th style="width:110px">生效日</th><th style="width:150px">提交 / 复核</th></tr></thead>
+          <tbody><tr v-for="h in band.hist" :key="h.ver"><td class="num">{{ h.ver }}</td><td>{{ h.txt }}</td><td class="num">{{ h.at }}</td><td>{{ h.by }}</td></tr></tbody>
+        </table>
+      </el-tab-pane>
+    </el-tabs>
+  </div>
+</app-layout>
+</script>
+
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/mock.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+(function () {
+  const NSC = STP.NS_CAT;
+  const Y = (n, ns) => ({ n, ok: true, ns: !!ns }), N = (n) => ({ n, ok: false, ns: true });
+  const A = (id, at, name, city, kind, cats, main, scaleNs, scale, cert, agree, st, note) => ({ id, at, name, city, kind, cats, main, scaleNs, scale, cert, agree, st: st || '待审核', note: note || '' });
+  const apps = [
+    A('NA-20261124-006', '2026-11-24 09:12', '无锡恒固紧固件销售有限公司', '江苏 · 无锡', '只经营非钢材', [Y(NSC, 1)], NSC, '500–2000 万元', '', true, true),
+    A('NA-20261124-004', '2026-11-24 08:40', '常州凯盛钢管扣件有限公司', '江苏 · 常州', '钢材和非钢材都经营', [Y('管材'), Y(NSC, 1)], '管材', '500 万元以下', '5–10 万吨', true, true),
+    A('NA-20261123-011', '2026-11-23 16:25', '徐州广厦建材有限公司', '江苏 · 徐州', '只经营非钢材', [Y(NSC, 1), N('水泥')], NSC, '2000 万–1 亿元', '', true, false),
+    A('NA-20261123-007', '2026-11-23 11:03', '南通瑞达五金机电有限公司', '江苏 · 南通', '只经营非钢材', [N('五金工具'), N('电线电缆')], '五金工具', '500–2000 万元', '', true, true),
+    A('NA-20261122-003', '2026-11-22 14:48', '扬州金桥金属加工厂', '江苏 · 扬州', '加工企业', [Y('热轧板卷'), Y(NSC, 1)], '热轧板卷', '500 万元以下', '1–5 万吨', true, true),
+    A('NA-20261120-009', '2026-11-20 10:17', '苏州固联建筑配件有限公司', '江苏 · 苏州', '只经营非钢材', [Y(NSC, 1)], NSC, '2000 万–1 亿元', '', true, true, '已通过', '2026-08-05 入驻（示例企业）'),
+  ];
+  const intents = [
+    { name: '宁波海曙电缆销售有限公司', city: '浙江 · 宁波', goods: ['电线电缆'], from: '准入申请转入', at: '2026-11-19', contact: '郑经理 138****2207', st: '等待受理范围扩大', note: '' },
+    { name: '合肥徽商水泥建材有限公司', city: '安徽 · 合肥', goods: ['水泥', '砂石'], from: '准入申请转入', at: '2026-11-15', contact: '汪经理 139****6610', st: '等待受理范围扩大', note: '' },
+    { name: '嘉兴南湖五金批发部', city: '浙江 · 嘉兴', goods: ['五金工具', '焊材'], from: '厂家邀请', at: '2026-11-08', contact: '沈经理 137****0931', st: '等待受理范围扩大', note: '' },
+    { name: '泰州兴泰紧固件有限公司', city: '江苏 · 泰州', goods: ['紧固件'], from: '自行登记', at: '2026-10-21', contact: '顾经理 136****4458', st: '已通知', note: '2026-11-18 “配套辅材”开放受理后通知，已提交准入申请' },
+  ];
+  const mis = [
+    { name: '昆山正大钢铁有限公司', city: '江苏 · 苏州', decl: ['建筑钢材'], up: [{ c: '建筑钢材', p: 82 }, { c: NSC, p: 18 }], empty: [], what: '连续 4 个月上传了没有申报的“' + NSC + '”（钢筋连接套筒）', n: 0, last: '', st: '待跟进', note: '' },
+    { name: '泰州华东五金有限公司', city: '江苏 · 泰州', decl: [NSC, '管材'], up: [{ c: NSC, p: 100 }], empty: ['管材'], what: '申报的“管材”连续 3 个月没有任何数据', n: 0, last: '', st: '待跟进', note: '' },
+    { name: '嘉兴永信物资有限公司', city: '浙江 · 嘉兴', decl: ['型钢', NSC], up: [{ c: '型钢', p: 100 }], empty: [NSC], what: '申报的“' + NSC + '”连续 5 个月没有任何数据', n: 2, last: '11-10', st: '已提醒', note: '' },
+    { name: '镇江鼎盛建筑配件有限公司', city: '江苏 · 镇江', decl: [NSC, '建筑钢材'], up: [{ c: NSC, p: 71 }, { c: '建筑钢材', p: 29 }], empty: [], what: '原来只申报“' + NSC + '”，上传里有“建筑钢材”', n: 1, last: '11-05', st: '企业已更正', note: '11-12 企业补充申报“建筑钢材”' },
+  ];
+  const ST = [['建筑钢材', 7340, 6610, 0.4], ['热轧板卷', 3920, 3480, 0.3], ['中厚板', 2060, 1790, 0.2], ['冷轧及涂镀', 1880, 1610, 0.6], ['管材', 1790, 1520, 0.9], ['型钢', 1640, 1400, 0.5], ['优特钢', 1180, 960, 1.8], ['不锈钢', 620, 470, 2.6], [NSC, 1260, 540, 14.7]];
+  const raws = [
+    { raw: '化学锚栓', rows: 3.2, ents: 186, unit: '套、支', sug: '量最大，单位以“套”为主，建议先建', done: '' },
+    { raw: '止水螺杆 / 止水螺栓', rows: 2.6, ents: 142, unit: '根、套', sug: '两种写法是同一种货，建一个品名加别名', done: '' },
+    { raw: '盘扣式脚手架（立杆、横杆）', rows: 2.1, ents: 97, unit: '根、吨', sug: '有按吨也有按根的，先定计量单位再建', done: '' },
+    { raw: '预埋件', rows: 1.9, ents: 121, unit: '个、公斤', sug: '规格很散，建议先只到品名', done: '' },
+    { raw: '钢板网', rows: 1.4, ents: 64, unit: '张、平方米', sug: '属于钢材制品还是辅材，要先定归哪个大类', done: '' },
+    { raw: '镀锌铁丝 / 扎丝', rows: 1.2, ents: 208, unit: '公斤、卷', sug: '上传企业多，单行量小', done: '' },
+  ];
+
+  STP.mount({
+    data() {
+      return {
+        NSC, me: '林若彤', tab: new URLSearchParams(location.search).get('tab') || 'app', apps, intents, mis, raws,
+        chk: { months: 3, pct: 10, pend: '' },
+        band: { ver: 'NSB-2026.11', at: '2026-11-18', cuts: [500, 2000, 10000], pend: null, hist: [{ ver: 'NSB-2026.11', txt: M.SCALE_NS.join(' / '), at: '2026-11-18', by: '林若彤 / 赵启明' }] },
+        bandN: [486, 421, 268, 85],
+      };
+    },
+    computed: {
+      backlog() { return this.raws.reduce((a, r) => a + r.rows, 0).toFixed(1); },
+      stats() { return ST.map((s) => ({ c: s[0], steel: s[0] !== NSC, decl: s[1], up: s[2], back: s[3], note: s[0] === NSC ? '在传比例低：多数企业的品名不在字典里，数据进了待映射。字典建设按下表排序' : s[3] >= 1.5 ? '积压偏高，品名和材质别名待补' : '' })); },
+      bandRows() { const t = this.bandText(this.band.cuts), sum = this.bandN.reduce((a, b) => a + b, 0); return t.map((x, i) => ({ t: x, n: this.bandN[i], p: Math.round(this.bandN[i] / sum * 100) })); },
+      goodsRank() { const m = {}; this.intents.filter((i) => i.st === '等待受理范围扩大').forEach((i) => i.goods.forEach((g) => { m[g] = (m[g] || 0) + 1; })); const base = { 电线电缆: 37, 水泥: 52, 砂石: 18, 五金工具: 44, 焊材: 29 }; return Object.keys(m).map((n) => ({ n, c: (base[n] || 5) + m[n] - 1 })).sort((a, b) => b.c - a.c); },
+    },
+    methods: {
+      money(v) { return v >= 10000 ? (v / 10000) + ' 亿元' : v + ' 万元'; },
+      bandText(c) { return [this.money(c[0]) + '以下', c[0] + '–' + this.money(c[1]).replace(' 万元', '') + (c[1] >= 10000 ? '' : ' 万元'), (c[1] >= 10000 ? this.money(c[1]).replace(' 亿元', '') : c[1] + ' 万') + '–' + this.money(c[2]), this.money(c[2]) + '以上'].map((s) => s.replace('2000–2000', '2000')); },
+      review(row) {
+        const none = row.cats.every((c) => !c.ok), part = !none && row.cats.some((c) => !c.ok), proc = row.kind === '加工企业';
+        const opts = none ? ['登记意向（暂不接入）', '退回补充'] : proc ? ['暂缓（待业务方确认）', '退回补充'] : ['通过', '退回补充'];
+        const def = none || proc ? opts[0] : row.cert && row.agree ? '通过' : '退回补充';
+        this.$op({
+          title: '准入审核 · ' + row.name, okText: '提交结论', width: '640px', labelWidth: '100px',
+          info: [['类型', row.kind], ['申报的经营大类', row.cats.map((c) => c.n + (c.ok ? '' : '（不在受理范围）')).join('、') + '；主营 ' + row.main], ['规模档', [row.scaleNs ? '非钢材 ' + row.scaleNs : '', row.scale ? '钢材 ' + row.scale : ''].filter(Boolean).join('；')], ['货袋子企业认证', row.cert ? '已通过' : '未通过'], ['《数据授权协议》', row.agree ? '已签署' : '未签署']],
+          desc: none ? '申报的经营大类全部不在受理范围内：按现在的口径暂不接入，只能登记意向，受理范围扩大后通知（推断，待确认 N-82）。' : proc ? '加工企业能不能以下游身份接入，业务方还没有说（N-82）。这里先不通过。' : part ? '部分经营大类不在受理范围内：可以接入，只接收受理范围内的货物数据，范围外的拒收并提示。' : '',
+          fields: [
+            { k: 'concl', label: '结论', type: 'radio', options: opts, value: def, required: true },
+            { k: 'lack', label: '需要补充', type: 'checks', options: ['货袋子企业认证', '签署《数据授权协议》', '经营大类的说明', '其他'], value: [row.cert ? '' : '货袋子企业认证', row.agree ? '' : '签署《数据授权协议》'].filter(Boolean), required: true, show: (f) => f.concl === '退回补充' },
+            { k: 'note', label: '说明', type: 'textarea', rows: 2, placeholder: '可不填', required: false },
+          ],
+          tip: !none && !proc && !(row.cert && row.agree) ? '企业认证没有通过或协议没有签署的，不能通过。' : '准入条件与钢贸企业相同，不另加材料。通过后企业可以配置数据源并开始上传。',
+          onOk: (f) => {
+            if (f.concl === '通过' && !(row.cert && row.agree)) { this.$info('企业认证没有通过或协议没有签署，不能通过。请选“退回补充”'); return false; }
+            row.st = f.concl === '通过' ? '已通过' : f.concl === '退回补充' ? '已退回' : f.concl.indexOf('登记意向') >= 0 ? '已登记意向' : '暂缓';
+            row.note = f.concl === '退回补充' ? '待补充：' + f.lack.join('、') : f.concl === '通过' ? '2026-11-24 通过，已通知企业' : f.concl.indexOf('登记意向') >= 0 ? '已转入意向登记' : '等业务方确认 N-82';
+            if (f.concl.indexOf('登记意向') >= 0 && !this.intents.some((i) => i.name === row.name)) this.intents.unshift({ name: row.name, city: row.city, goods: row.cats.map((c) => c.n), from: '准入申请转入', at: '2026-11-24', contact: '企业管理员', st: '等待受理范围扩大', note: '' });
+            this.$demo(f.concl === '通过' ? '已通过，企业可以开始配置数据源' : f.concl === '退回补充' ? '已退回，并通知企业补充' : f.concl.indexOf('登记意向') >= 0 ? '已登记意向，受理范围扩大后通知' : '已标为暂缓');
+          },
+        });
+      },
+      addIntent() {
+        this.$op({ title: '登记意向', okText: '登记', width: '600px',
+          desc: '企业想接入，但经营的货物现在全部不在受理范围内。先登记下来，受理范围扩大后通知。',
+          fields: [
+            { k: 'name', label: '企业名称', type: 'text', required: true, placeholder: '与营业执照一致的全称' },
+            { k: 'city', label: '所在地', type: 'text', required: true, placeholder: '如：江苏 · 南京' },
+            { k: 'goods', label: '经营的货物', type: 'text', required: true, placeholder: '多个用顿号分开，如：电线电缆、桥架' },
+            { k: 'from', label: '来源', type: 'select', options: ['自行登记', '厂家邀请', '准入申请转入', '运营线下收集'], value: '运营线下收集', required: true },
+            { k: 'contact', label: '联系人', type: 'text', required: true, placeholder: '姓名和手机号' },
+          ],
+          onOk: (f) => { this.intents.unshift({ name: f.name.trim(), city: f.city.trim(), goods: f.goods.split(/[、,，]/).map((s) => s.trim()).filter(Boolean), from: f.from, at: '2026-11-24', contact: f.contact.trim(), st: '等待受理范围扩大', note: '' }); this.tab = 'intent'; this.$demo('已登记意向'); } });
+      },
+      notifyOne(row) {
+        this.$op({ title: '通知企业可以接入', okText: '发送通知', width: '600px',
+          info: [['企业', row.name], ['经营的货物', row.goods.join('、')], ['登记日期', row.at]],
+          fields: [
+            { k: 'cat', label: '已开放受理的', type: 'select', multiple: true, options: row.goods, value: [row.goods[0]], required: true, hint: '受理范围里新增了哪些它经营的货物' },
+            { k: 'via', label: '通知方式', type: 'checks', options: ['短信', '邮件', '电话回访'], value: ['短信'], required: true },
+          ],
+          tip: '通知只说明“贵企业经营的货物已开放受理，可以提交准入申请”。企业仍要按正常流程认证、签协议、申报经营大类。',
+          onOk: (f) => { row.st = '已通知'; row.note = '2026-11-24 通知：' + f.cat.join('、') + ' 已开放受理（' + f.via.join('、') + '）'; this.$demo('已通知企业可以提交准入申请'); } });
+      },
+      notifyAll() {
+        const wait = this.intents.filter((i) => i.st === '等待受理范围扩大'), goods = Array.from(new Set([].concat(...wait.map((i) => i.goods))));
+        if (!wait.length) { this.$info('没有等待通知的意向'); return; }
+        this.$op({ title: '受理范围扩大后批量通知', okText: '发送通知', width: '600px',
+          desc: '受理范围新增了某类货物后，通知登记过这类货物的企业。受理范围在“全品类主数据工作台”维护，这里不改范围。',
+          fields: [
+            { k: 'goods', label: '新开放受理的', type: 'select', multiple: true, options: goods, required: true },
+            { k: 'via', label: '通知方式', type: 'checks', options: ['短信', '邮件'], value: ['短信', '邮件'], required: true },
+          ],
+          onOk: (f) => { const hit = wait.filter((i) => i.goods.some((g) => f.goods.indexOf(g) >= 0)); hit.forEach((i) => { i.st = '已通知'; i.note = '2026-11-24 通知：' + i.goods.filter((g) => f.goods.indexOf(g) >= 0).join('、') + ' 已开放受理'; }); this.$demo('已通知 ' + hit.length + ' 家登记意向的企业'); } });
+      },
+      remind(row) {
+        this.$op({ title: '提醒企业更正经营大类申报', okText: '发送提醒', width: '620px',
+          info: [['企业', row.name], ['申报的经营大类', row.decl.join('、')], ['不符的地方', row.what], ['已提醒', row.n ? row.n + ' 次，最近 ' + row.last : '没有提醒过']],
+          fields: [
+            { k: 'via', label: '提醒方式', type: 'checks', options: ['站内信', '短信', '电话回访'], value: ['站内信'], required: true },
+            { k: 'note', label: '附言', type: 'textarea', rows: 2, placeholder: '可不填' },
+          ],
+          tip: '提醒里请企业到“上架与可见性设置”自己核对经营大类。平台不代企业修改申报；企业不改，数据照常接收和聚合。',
+          onOk: (f) => { row.n += 1; row.last = '11-24'; row.st = '已提醒'; this.$demo('已提醒企业核对经营大类申报'); } });
+      },
+      explain(row) {
+        this.$op({ title: '记录企业的说明', okText: '保存', width: '600px',
+          info: [['企业', row.name], ['不符的地方', row.what]],
+          fields: [
+            { k: 'res', label: '结果', type: 'radio', options: ['企业已更正申报', '企业说明了原因，申报不用改', '继续跟进'], value: '企业说明了原因，申报不用改', required: true },
+            { k: 'note', label: '说明', type: 'textarea', rows: 2, required: true, placeholder: '如：管材业务是季节性的，12 月起恢复' },
+          ],
+          onOk: (f) => { row.st = f.res === '继续跟进' ? row.st : f.res === '企业已更正申报' ? '企业已更正' : '已说明'; row.note = '11-24 ' + f.note.trim(); this.$demo('已记录'); } });
+      },
+      editChk() {
+        this.$op({ title: '调整申报核对的参数', okText: '提交复核',
+          fields: [
+            { k: 'months', label: '连续月数', type: 'number', value: this.chk.months, min: 2, max: 12, required: true, hint: '连续多少个月不符才列入跟进' },
+            { k: 'pct', label: '占比下限（%）', type: 'number', value: this.chk.pct, min: 1, max: 50, required: true, hint: '未申报大类的上传量占比不低于这个数才算' },
+            { k: 'why', label: '原因', type: 'textarea', rows: 2, required: true },
+          ],
+          tip: '参数没有数据支持，是初始值。调整须另一人复核。',
+          onOk: (f) => { this.chk.pend = '待复核：连续 ' + f.months + ' 个月、占比不低于 ' + f.pct + '%（提交人 ' + this.me + '）'; this.$demo('核对参数的调整已提交复核'); } });
+      },
+      plan(row) {
+        this.$op({ title: '排入非钢材品名字典建设', okText: '排入', width: '600px',
+          info: [['品名原文', row.raw], ['积压', row.rows + ' 万行，' + row.ents + ' 家企业'], ['常见的数量单位', row.unit]],
+          fields: [
+            { k: 'cat', label: '归到大类', type: 'select', options: [NSC, '新建一个非钢材大类（要做权限影响评估）'], value: NSC, required: true },
+            { k: 'unit', label: '标准数量单位', type: 'text', value: row.unit.split('、')[0], required: true },
+            { k: 'batch', label: '排期', type: 'radio', options: ['本月', '下月', '待定'], value: '本月', required: true },
+          ],
+          tip: '非钢材大类按产品族划分：归到哪个大类决定了哪些厂家能看到它的数据。新建大类要到“全品类主数据工作台 · 大类变更”做权限影响评估。',
+          onOk: (f) => { row.done = '已排入 ' + f.batch + '（' + (f.cat === NSC ? NSC : '新大类，待评估') + '，单位 ' + f.unit.trim() + '）'; this.$demo('已排入品名字典建设'); } });
+      },
+      editBand() {
+        const c = this.band.cuts;
+        this.$op({ title: '调整非钢材规模档', okText: '提交复核', width: '600px', labelWidth: '150px',
+          desc: '四档由三个分界值决定，单位是万元（年销售额）。',
+          fields: [
+            { k: 'a', label: '第 1、2 档的分界', type: 'number', value: c[0], min: 100, max: 5000, required: true },
+            { k: 'b', label: '第 2、3 档的分界', type: 'number', value: c[1], min: 500, max: 20000, required: true },
+            { k: 'c', label: '第 3、4 档的分界', type: 'number', value: c[2], min: 2000, max: 100000, required: true },
+            { k: 'eff', label: '生效日期', type: 'date', value: '2026-12-01', required: true },
+            { k: 'why', label: '原因', type: 'textarea', rows: 2, required: true, placeholder: '如：第 1 档企业占比过高，区分度不够' },
+          ],
+          tip: '调整后已申报的企业按新分界重新归档；无法自动归档的提示企业重新选择。上游名录的规模筛选项随之变化。',
+          onOk: (f) => {
+            if (!(f.a < f.b && f.b < f.c)) { this.$info('三个分界值要从小到大'); return false; }
+            this.band.pend = { cuts: [f.a, f.b, f.c], txt: this.bandText([f.a, f.b, f.c]).join(' / '), eff: f.eff, by: this.me };
+            this.$demo('档位调整已提交复核');
+          } });
+      },
+      passBand() { const p = this.band.pend; this.band.cuts = p.cuts; this.band.ver = 'NSB-2026.12'; this.band.at = p.eff; this.band.hist.unshift({ ver: 'NSB-2026.12', txt: p.txt, at: p.eff, by: p.by + ' / 赵启明' }); this.band.pend = null; this.$demo('复核通过，新档位将按生效日期启用'); },
+    },
+  });
+})();
+</script>
+</body>
+</html>

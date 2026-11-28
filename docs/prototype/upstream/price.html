@@ -22,14 +22,35 @@
 <script type="text/x-template" id="page">
 <app-layout portal="upstream" active="price" title="量价视图" watermark
   desc="销量与加权均价同图联动。价格只基于下游自愿上传的有价样本，只展示加权均价、涨跌和覆盖率区间，披露门槛比量指标更严。">
-  <template #actions v-if="open">
+  <template #actions v-if="open && !noSteel">
     <el-button @click="ruleDlg = true"><el-icon><Lock /></el-icon>价格披露规则</el-button>
     <el-button @click="termsDlg = true"><el-icon><Document /></el-icon>使用条款</el-button>
-    <el-button type="primary" @click="$demo('导出任务已提交：导出列与页面一致，只含加权均价、涨跌、覆盖率区间与有价企业数区间')"><el-icon><Download /></el-icon>导出</el-button>
+    <el-button type="primary" @click="$file('导出量价视图', '生成与页面列一致的文件，只含加权均价、涨跌、覆盖率区间与有价企业数区间，到导出中心下载')"><el-icon><Download /></el-icon>导出</el-button>
   </template>
 
+  <scope-note v-if="!noSteel" what="量价视图"></scope-note>
+  <el-alert v-if="!noSteel" type="info" show-icon :closable="false" style="margin-bottom:12px">
+    <template #title>量价视图只含贵厂资格大类内的钢材。非钢材品类一期不采集价格，没有价格指标<template v-if="$scope.ns">；非钢材的销量和库存按数量统计，请到聚合看板的“非钢材（数量）”一组或多维查询查看</template>。</template>
+  </el-alert>
+
+  <!-- 资格大类里没有钢材：没有量价视图（UP-114、UP-115）。菜单里不显示本页，直接打开链接时到这里 -->
+  <div class="card" v-if="noSteel">
+    <el-result icon="info" title="贵厂的资格大类里没有钢材，没有量价视图">
+      <template #sub-title>
+        <div style="line-height:1.9;max-width:660px;margin:0 auto;text-align:left">
+          贵厂的资格品类是<b>{{ $mfr.quals.join('、') }}</b>。厂家只能查看资格品类所在大类的数据；非钢材品类一期不采集价格，没有价格指标，所以本页没有可显示的内容，菜单里也不显示“量价视图”。<br>
+          非钢材的销量和库存按数量统计，在聚合看板和多维查询里查看。如果贵厂也生产钢材，可以申请增加资格品类。
+        </div>
+      </template>
+      <template #extra>
+        <el-button type="primary" @click="$go('dashboard.html')">回到聚合看板</el-button>
+        <el-button @click="$go('qualification.html')">申请增加资格品类</el-button>
+      </template>
+    </el-result>
+  </div>
+
   <!-- 闸口未开放 -->
-  <div class="card" v-if="!open">
+  <div class="card" v-else-if="!open">
     <el-result icon="info" title="量价视图暂未开放">
       <template #sub-title>
         <div style="line-height:1.9;max-width:680px;margin:0 auto;text-align:left">
@@ -44,7 +65,7 @@
         <el-button @click="$setState('gate', 'open')">原型演示：切换为“已开放”</el-button>
       </template>
     </el-result>
-    <div class="tip-box small" style="max-width:760px;margin:0 auto">原型说明：正式环境中闸口关闭时本页不可访问。此处保留“未开放”状态页，仅用于在原型里对照两种状态；也可用顶栏的“原型状态 · 价格闸口”开关，或到 <a href="../admin/price-control.html">运营后台 · 价格数据管控</a> 走一遍开启流程。</div>
+    <div class="tip-box small" style="max-width:760px;margin:0 auto">原型说明：正式环境中闸口关闭时本页不可访问。此处保留“未开放”状态页，仅用于在原型里对照两种状态；也可用顶栏的“价格闸口”开关，或到 <a href="../admin/price-control.html">运营后台 · 价格数据管控</a> 走一遍开启流程。</div>
   </div>
 
   <!-- 闸口已开放 -->
@@ -153,8 +174,8 @@
       </div>
     </div>
     <div class="card" v-if="dim.d2 && canBand">
-      <div class="card-title"><span>按{{ dim.d2.segName }}的均价<small>{{ dim.tpl.name }}模板 · {{ f.band ? dim.d1.segName + ' × ' + dim.d2.segName + ' · ' : '' }}{{ title }} · {{ periodLabel }} · 分段方案 {{ bandVer.ver }}（示例参数）</small></span>
-        <span class="right small muted">每个段须满足：有价企业数 ≥ {{ $PV.kPrice }} 家</span></div>
+      <div class="card-title"><span>按{{ dim.d2.segName }}的均价<small>{{ dim.tpl.name }}模板 · {{ f.band ? dim.d1.segName + ' × ' + dim.d2.segName + ' · ' : '' }}{{ title }} · {{ periodLabel }} · {{ dim.flat ? '标准规格和取值表 ' + valVer.ver : '分段方案 ' + bandVer.ver }}（示例参数）</small></span>
+        <span class="right small muted">{{ dim.flat ? '每个' + dim.d2.name : '每个段' }}须满足：有价企业数 ≥ {{ $PV.kPrice }} 家</span></div>
       <div v-if="!f.band" class="empty-block" style="padding:22px 16px">
         <div style="margin-bottom:10px">请先选定一个{{ dim.d1.segName }}。按{{ dim.d2.segName }}的均价只在{{ dim.d1.segName }}之下提供（{{ dim.d1.segName }} × {{ dim.d2.segName }}）；“品名 × {{ dim.d2.segName }}”不在披露路径上，不提供。</div>
         <el-button v-for="b in product.bands" :key="b" size="small" @click="f.band = b">{{ b }}</el-button>
@@ -176,7 +197,8 @@
           </template>
         </tbody>
       </table>
-      <div class="tip-box small mt12">{{ dim.d2.name }}是连续型维度，只按平台统一定义的段披露，不披露原始取值；缺少{{ dim.d2.name }}的数据归入“未分段”。价格的门槛比销量严，段内有价样本不足时，先与最小的可见段合并，仍不足则整组<b>上卷</b>到“{{ dim.d1.segName }}（不分{{ dim.d2.name }}）”，只给上一级的均价。与多维查询的规格段层级一致，不提供按{{ dim.d2.segName }}的列合计，也就没有“品名 × {{ dim.d2.segName }}”的均价。这里不提供各段的销量；销量按统计维度的拆分请到<a href="query.html">多维查询</a>查看。</div>
+      <div v-if="dim.flat" class="tip-box small mt12">{{ dim.name }}不分段：选定一个{{ dim.d1.name }}后，均价按实际{{ dim.d2.name }}逐个给出（{{ dim.d2.unit }}）；标准取值表之外的数值归“{{ otherD2 }}”，没有写{{ dim.d2.name }}的归“{{ dim.blank }}”。价格的门槛比销量严，某个{{ dim.d2.name }}的有价样本不足时，先与最小的可见项合并，仍不足则整组<b>上卷</b>到“{{ dim.d1.name }}（不分{{ dim.d2.name }}）”，只给这个{{ dim.d1.name }}的均价。不提供“品名 × {{ dim.d2.name }}”的均价。这里不提供各{{ dim.d2.name }}的销量；销量请到<a href="query.html">多维查询</a>查看。</div>
+      <div v-else class="tip-box small mt12">{{ dim.d2.name }}是连续型维度，均价只按平台统一定义的段给出；缺少{{ dim.d2.name }}的数据归入“未分段”。价格的门槛比销量严，段内有价样本不足时，先与最小的可见段合并，仍不足则整组<b>上卷</b>到“{{ dim.d1.segName }}（不分{{ dim.d2.name }}）”，只给上一级的均价。与多维查询的规格段层级一致，不提供按{{ dim.d2.segName }}的列合计，也就没有“品名 × {{ dim.d2.segName }}”的均价。这里不提供各段的销量；销量按统计维度的拆分请到<a href="query.html">多维查询</a>查看。<template v-if="dim.valOpen"><br><b>{{ dim.name }}已开放实际取值</b>（{{ dim.valDims.join('、') }}）：销量和库存可以在多维查询、聚合看板按具体数值查看。均价一期只到段：价格的有价企业数门槛比销量高，按具体数值拆开后多数格子不满足门槛。</template></div>
     </div>
   </template>
 
@@ -223,6 +245,7 @@
 <script src="../assets/lib/echarts.min.js"></script>
 <script src="../assets/js/mock.js"></script>
 <script src="../assets/js/app.js"></script>
+<script src="../assets/js/upstream-directory.js"></script>
 <script>
 (function () {
   const { hash, PV, chart } = STP;
@@ -233,8 +256,8 @@
     data() {
       const agreed = termsDone();
       return {
-        cats: M.categories, f: { product: '螺纹钢', material: 'HRB400E', band: 'Φ16–25', region: [], weight: '全部', grain: '日' },
-        bandVer: M.BAND_VER, ruleDlg: false, termsDlg: STP.state.gate === 'open' && !agreed, agreed, check: agreed, showDays: false,
+        cats: M.categories, f: M.findProd('螺纹钢') ? { product: '螺纹钢', material: 'HRB400E', band: 'Φ16–25', region: [], weight: '全部', grain: '日' } : { product: M.categories.length ? M.categories[0].products[0].name : '', material: '', band: '', region: [], weight: '全部', grain: '日' },
+        bandVer: M.BAND_VER, valVer: M.VAL_VER, ruleDlg: false, termsDlg: STP.state.gate === 'open' && !agreed && M.categories.length > 0, agreed, check: agreed, showDays: false,
         regionOpts: M.provinces.map((p) => ({ value: p.name, label: p.name, children: p.muni ? undefined : p.cities.map((c) => ({ value: c[0], label: c[0] })) })),
       };
     },
@@ -245,10 +268,11 @@
         if (this.coarse) { if (this.f.grain === '日' || this.f.grain === '周') this.f.grain = '旬'; if (this.f.region.length > 1) this.f.region = [this.f.region[0]]; }
       },
       'f.region'(v) { if (this.coarse && v && v.length > 1) { this.f.region = [v[0]]; this.$info('该品类暂不提供此粒度：地区最细到省'); } },
-      open(v) { if (v && !this.agreed) this.termsDlg = true; },
+      open(v) { if (v && !this.agreed && !this.noSteel) this.termsDlg = true; },
     },
     computed: {
       open() { return this.$state.gate === 'open'; },
+      noSteel() { return !M.categories.length; },
       product() { let p; M.categories.forEach((c) => c.products.forEach((x) => { if (x.name === this.f.product) p = Object.assign({ cat: c }, x); })); return p; },
       dim() { return M.dimsOf(this.f.product); },
       /* 按第二维度的段拆分均价：有价企业数不足 kPrice 的段与最小可见段合并，可单独展示的段不足时整组上卷 */
@@ -380,6 +404,7 @@
           return { name: x.name, n: c.n, pn: c.pn, cover: c.cover, sales: c.okVol ? x.vol : null, price: ok ? c.price : null, chg: c.chgShow ? c.chg : null };
         });
       },
+      otherD2() { return this.dim && this.dim.d2 ? M.otherOf(this.dim.d2.name) : ''; },
       crossDim() { return this.canBand ? this.dim.d1.segName : this.canMaterial ? '材质' : '细分'; },
       crossTitle() { return [this.f.product, this.canBand ? this.f.material : '', this.f.weight === '全部' ? '' : this.f.weight, this.f.grain + '粒度'].filter(Boolean).join(' · '); },
       cross() {

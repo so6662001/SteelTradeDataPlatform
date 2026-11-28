@@ -106,11 +106,11 @@
       <el-table-column label="支付方式" width="130"><template #default="{row}"><div class="two">{{ row.pay }}<span :style="{color: row.status === '待支付' ? '#b26a00' : ''}">{{ row.payNote }}</span></div></template></el-table-column>
       <el-table-column label="状态" width="78"><template #default="{row}"><el-tag size="small" :type="OST[row.status]" :effect="row.status === '已取消' || row.status === '已到期' ? 'plain' : 'light'">{{ row.status }}</el-tag></template></el-table-column>
       <el-table-column label="合同" width="56">
-        <template #default="{row}"><el-button v-if="row.contract" link type="primary" @click="$demo('已开始下载合同 ' + row.contract + '.pdf')">下载</el-button><span v-else class="muted">—</span></template>
+        <template #default="{row}"><el-button v-if="row.contract" link type="primary" @click="$file('下载合同 ' + row.contract + '.pdf', '下载已签署的电子合同')">下载</el-button><span v-else class="muted">—</span></template>
       </el-table-column>
       <el-table-column label="发票" width="84">
         <template #default="{row}">
-          <template v-if="row.invoice === '已开票'"><span class="dot ok"></span><a href="javascript:;" @click="$demo('已开始下载发票（' + row.id + '）')">已开票</a></template>
+          <template v-if="row.invoice === '已开票'"><span class="dot ok"></span><a href="javascript:;" @click="$file('下载发票', '下载这笔订单的电子发票')">已开票</a></template>
           <template v-else-if="row.invoice === '开票中'"><span class="dot info"></span>开票中</template>
           <el-button v-else-if="canInvoice(row)" link type="primary" @click="openInvoice(row)">申请开票</el-button>
           <el-tooltip v-else-if="row.status === '待支付'" content="订单支付并核销后可申请开票" placement="top"><span class="muted">待支付</span></el-tooltip>
@@ -193,7 +193,7 @@
       <div v-if="cur.contract" class="file-row">
         <el-icon><Document /></el-icon>
         <div class="meta">《钢贸数据服务订单合同》<span>合同编号 {{ cur.contract }} · {{ cur.contractNote }} · 含禁止再识别条款</span></div>
-        <el-button size="small" @click="$demo('已开始下载合同 ' + cur.contract + '.pdf')"><el-icon><Download /></el-icon>下载</el-button>
+        <el-button size="small" @click="$file('下载合同 ' + cur.contract + '.pdf', '下载已签署的电子合同')"><el-icon><Download /></el-icon>下载</el-button>
       </div>
       <div v-else class="muted small">订单未生效，合同未签署。</div>
 
@@ -201,7 +201,7 @@
       <div v-if="cur.proof" class="file-row">
         <el-icon><Picture /></el-icon>
         <div class="meta">{{ cur.proof.file }}<span>上传人 {{ cur.proof.by }} · {{ cur.proof.at }} · {{ cur.proof.note }}</span></div>
-        <el-button size="small" @click="$info('原型演示：预览转账凭证')">查看</el-button>
+        <el-button size="small" @click="$file('查看转账凭证', '打开已上传的转账凭证图片')">查看</el-button>
       </div>
       <div v-else-if="cur.pay === '在线支付'" class="muted small">在线支付订单无需上传凭证，支付流水可在货袋子账户中心查看。</div>
       <div v-else-if="cur.status === '待支付'" class="tip-box orange small">尚未上传转账凭证。请向平台收款账户转账并在附言中填写订单号，上传凭证后由平台财务核销。<a href="javascript:;" @click="openProof(cur)">上传转账凭证 ›</a></div>
@@ -309,6 +309,7 @@
 <script src="../assets/lib/echarts.min.js"></script>
 <script src="../assets/js/mock.js"></script>
 <script src="../assets/js/app.js"></script>
+<script src="../assets/js/upstream-directory.js"></script>
 <script>
 (function () {
   const P = M.PRICING;
