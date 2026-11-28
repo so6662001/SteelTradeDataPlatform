@@ -7,7 +7,7 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 - JDK 17 或更新的版本（编译目标是 17）。
 - 不用单独装 Maven，用工程自带的 `./mvnw`，第一次运行会自己下载 Maven 3.9.16。
 
-现在的测试不需要数据库和中间件。从 T-M0-04 起，涉及数据库的测试要用 Docker 起真的 TiDB、StarRocks。
+- 跑测试要先把测试环境起起来：`deploy/env.sh up`（见 `deploy/README.md`）。涉及数据库的测试连的是真的 TiDB、StarRocks，不用 H2，不用 MySQL 代替。环境没起来时这些测试会失败并提示“先运行 deploy/env.sh up”，不会悄悄跳过。
 
 ## 常用命令
 
@@ -22,7 +22,9 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 | 启动某个应用 | `java -jar sdp-biz-api/target/sdp-biz-api-0.1.0-SNAPSHOT.jar`（先打包） |
 | 启动并打开接口文档 | `SDP_API_DOCS_ENABLED=true java -jar sdp-biz-api/target/sdp-biz-api-0.1.0-SNAPSHOT.jar` |
 
-全部测试大约跑 40 秒。
+全部测试大约跑 1 分半钟（其中 7 个集成测试类连测试环境）。机器内存紧张时先 `export MAVEN_OPTS=-Xmx768m`，不要同时开几个 Maven 进程。
+
+只跑一个测试类时要带上它依赖的模块：`./mvnw test -pl sdp-engine -am -Dtest='StreamLoad*' -Dsurefire.failIfNoSpecifiedTests=false`。
 
 启动以后：
 
@@ -35,12 +37,13 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 
 | 模块 | 包 | 内容 | 可以依赖 |
 |---|---|---|---|
-| `sdp-common` | `com.sdp.common` | 统一响应、错误码、异常处理、请求追踪号、请求上下文、各应用共用的默认配置 | 不依赖其他模块 |
+| `sdp-common` | `com.sdp.common` | 统一响应、错误码、异常处理、请求追踪号、请求上下文、各应用共用的默认配置；交易库多数据源、批量写入、键集分页、雪花标识、字段加密 | 不依赖其他模块 |
 | `sdp-ports` | `com.sdp.ports` | 货袋子能力的端口和本地替身（现在是空壳） | common |
 | `sdp-masterdata` | `com.sdp.masterdata` | 主数据（现在是空壳） | common、ports |
 | `sdp-disclosure` | `com.sdp.disclosure` | 披露判定内核，纯函数（现在是空壳） | 不依赖其他模块，也不依赖 Spring 和数据库 |
-| `sdp-engine` | `com.sdp.engine` | 聚合引擎，事实库只有它能访问（现在是空壳） | common、ports、masterdata、disclosure |
-| `sdp-test-support` | `com.sdp.testsupport` | 只在测试时用：架构规则、应用冒烟测试的公共部分 | common |
+| `sdp-engine` | `com.sdp.engine` | 聚合引擎，事实库只有它能访问。现在有分析库的访问组件（查询、Stream Load 导入），引擎本身还没做 | common、ports、masterdata、disclosure |
+| `sdp-detail` | `com.sdp.detail` | 需要访问明细库的公共代码。现在只有企业数据密钥的存取（字段加密用）。只有能访问明细库的三个应用引用它 | common |
+| `sdp-test-support` | `com.sdp.testsupport` | 只在测试时用：架构规则、应用冒烟测试的公共部分、连测试环境的支持、大表 SQL 守卫 | common |
 
 六个可部署应用：
 
@@ -53,7 +56,7 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 | `sdp-downstream-api` | `com.sdp.app.downstream` | 8105 | 业务库、审计库、明细库 |
 | `sdp-biz-api` | `com.sdp.app.biz` | 8106 | 业务库、审计库 |
 
-端口可以用环境变量 `SERVER_PORT` 改。“能用的库”照 `docs/dev/architecture.md` 第 2.2 节和第 3.2 节，写在 `sdp-test-support` 的 `SdpApp` 里，由架构测试执行。
+端口可以用环境变量 `SERVER_PORT` 改。“能用的库”照 `docs/dev/architecture.md` 第 2.2 节和第 3.2 节，写在 `sdp-common` 的 `SdpApp` 里（`com.sdp.common.app`），全工程只有这一份：架构测试按它检查代码，应用启动时按它检查数据源配置。
 
 库模块要交给应用的组件，用 Spring Boot 的自动配置登记（照 `sdp-common` 的做法：`META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`）。应用的启动类只扫描自己的包。
 
@@ -117,8 +120,211 @@ CurrentUser user = RequestContext.requireSide(PortalSide.UPSTREAM);  // 不是�
 ## 访问数据库的代码放哪
 
 - 访问数据库的代码（Mapper、JdbcTemplate、数据源的使用）只能放在名字带 `persistence.库名` 的包里，库名是 `biz`、`audit`、`detail`、`pool`、`fact` 之一。例如主数据访问业务库的代码放在 `com.sdp.masterdata.persistence.biz`。
-- 数据源本身的配置放在 `com.sdp.common.datasource`（T-M0-04 建）。
+- 数据源本身的配置放在 `com.sdp.common.datasource`。
 - 事实库的访问代码只能在 `sdp-engine` 里（`com.sdp.engine..persistence.fact`），也只有 `sdp-engine` 能用；其他模块要查事实数据，调引擎对外的接口。
+
+## 数据访问基座
+
+依据是 `docs/dev/architecture.md` 第 3 节。建表、迁移、月分区、授权在部署侧，见 `deploy/README.md`。
+
+### 配置数据源
+
+每个库一组配置，配了哪个库才建哪个库的连接池。六个应用的 `application.yml` 已经按各自能用的库配好：
+
+```yaml
+sdp:
+  datasource:
+    biz:                       # 库：biz、audit、detail、pool（交易库），fact（分析库）
+      url: jdbc:mysql://${SDP_TIDB_ADDRESS:127.0.0.1:4000}/sdp_biz
+      username: sdp_processor  # 这个应用自己的账号，写死在配置里
+      password: ${SDP_TIDB_PASSWORD:}
+      max-pool-size: 10        # 以下几项可以不写，这里是默认值
+      min-idle: 2
+      connection-timeout: 5s
+      query-timeout: 30s
+```
+
+部署时要给的环境变量：
+
+| 环境变量 | 含义 | 默认值 |
+|---|---|---|
+| `SDP_TIDB_ADDRESS` | 交易库的地址和端口 | `127.0.0.1:4000` |
+| `SDP_TIDB_PASSWORD` | 这个应用的交易库账号的密码 | 没有默认值，不给就启动失败 |
+| `SDP_STARROCKS_ADDRESS` | 分析库查询端口的地址（只有聚合、上游查询两个应用用） | `127.0.0.1:9030` |
+| `SDP_STARROCKS_PASSWORD` | 分析库账号的密码 | 没有默认值 |
+| `SDP_STARROCKS_LOAD_URL` | Stream Load 的地址（只有聚合应用用） | `http://127.0.0.1:8035` |
+| `SDP_CRYPTO_LOCAL_MASTER_KEY` | 本地主密钥替身的密钥，只用于本地和测试环境（见“字段加密”） | 没有默认值 |
+
+启动时的检查（第二道闸，第一道是架构测试，第三道是数据库账号的授权）。下面任何一条不满足，应用启动失败：
+
+- 配置了这个应用不该用的库。比如给 `sdp-upstream-api` 配 `sdp.datasource.detail`，哪怕借一个有权限的账号也不行。
+- 账号不是这个应用自己的账号，或者用了管理员账号、迁移账号。
+- 没有给密码。
+- 地址里的库名和配置的库对不上。
+
+数据库连不上时应用照样能启动（连接池是用到时才连），`/actuator/health/readiness` 返回 503 和 `{"status":"DOWN"}`，不带地址、账号、原因；`/actuator/health/liveness` 仍然是正常。就绪检查只看交易库；分析库连不上只影响 `/actuator/health` 的总状态。
+
+应用启动时不跑数据库迁移，类路径上也没有 Flyway。迁移只由部署步骤执行（`deploy/migrate.sh`）。应用的账号没有建表、改表的权限。
+
+### 每个库有什么组件
+
+每个配置了的交易库有一套组件，名字以库名开头。常量在 `SdpDataSources` 里：
+
+| 组件 | 名字（以业务库为例） | 用途 |
+|---|---|---|
+| 连接池 | `bizDataSource` | 一般不直接用 |
+| 事务管理器 | `bizTransactionManager` | `@Transactional(transactionManager = SdpDataSources.BIZ_TX)` |
+| 事务模板 | `bizTransactionTemplate` | 编程式事务，`BatchWriter` 用 |
+| JdbcTemplate | `bizJdbcTemplate`、`bizNamedJdbcTemplate` | 直接写 SQL |
+| MyBatis-Plus | `bizSqlSessionFactory`、`bizSqlSessionTemplate` | Mapper 用 |
+
+- 一个事务只管一个库，没有跨库事务。`@Transactional` 必须写明用哪个库的事务管理器。
+- Mapper 接口放在 `com.sdp.模块.….persistence.库名` 包里，加 `@Mapper` 注解，就会绑到这个库上；XML 放在 `src/main/resources/mapper/库名/` 下。
+- 主键由应用生成（雪花标识），不用数据库自增。
+- 一个事务不超过 1000 行写入。
+
+```java
+package com.sdp.masterdata.persistence.biz;
+
+@Mapper
+public interface SkuMapper extends BaseMapper<SkuRow> {
+}
+```
+
+### 批量写入：BatchWriter
+
+一条语句多行（默认 500 行），一个事务不超过 1000 行，不逐行提交。
+
+```java
+BatchWriter<SalesLine> writer = BatchWriter
+        .<SalesLine>insertInto("sales_line", "enterprise_id", "biz_date", "line_id", "qty")
+        .onDuplicateKeyUpdate("qty")          // 主键或唯一键冲突时覆盖这几列；或者 .ignoreDuplicates() 跳过
+        .build(detailJdbcTemplate, detailTransactionTemplate,
+                line -> new Object[] {line.enterpriseId(), line.bizDate(), line.lineId(), line.qty()});
+
+writer.write(lines);                      // 每 1000 行一个事务，自己开事务
+writer.writeInCurrentTransaction(lines);  // 在调用方的事务里写，最多 1000 行（明细和待重算清单要在同一个事务里时用）
+```
+
+### 键集分页：KeysetSpec、KeysetCursor
+
+列表不用 `OFFSET`。按排序键接着上一页的最后一行往下取：
+
+```java
+KeysetSpec spec = KeysetSpec.descending("biz_date", "line_id");   // 排序键要能唯一确定一行
+
+String sql = "SELECT biz_date, line_id, qty FROM sales_line WHERE enterprise_id = ? AND biz_date >= ? AND biz_date < ?";
+List<Object> args = new ArrayList<>(List.of(enterpriseId, from, to));
+if (cursor != null) {
+    sql += " AND " + spec.predicate();                                         // (biz_date, line_id) < (?, ?)
+    args.addAll(KeysetCursor.decode(cursor, LocalDate.class, Long.class));     // 游标不合法报 2003
+}
+sql += " ORDER BY " + spec.orderBy() + " LIMIT " + spec.fetchSize(pageSize);  // 多取一行，用来判断还有没有下一页
+List<Row> rows = detailJdbcTemplate.query(sql, mapper, args.toArray());
+
+KeysetPage<Row> page = spec.page(rows, pageSize, row -> List.of(row.bizDate(), row.lineId()));
+// page.items() 是这一页；page.nextCursor() 给前端，下一次原样传回来；没有下一页时是 null
+```
+
+每页最多 1000 行。游标只是排序键的编码，不是权限凭证：企业标识一律从 `RequestContext` 取，不放进游标。
+
+### 雪花标识：IdGenerator
+
+注入 `IdGenerator`，`nextId()` 得到一个 `long`。配置了业务库的应用自动有这个组件。
+
+- 结构：41 位毫秒时间（从 2026-01-01 起，够用约 69 年）、10 位机器号、12 位序号。
+- 机器号不用配：实例第一次生成标识时在业务库的 `sys_worker_lease` 表里租一个（0 到 1023），定时续租，停机时归还。同一时刻没有两个实例用同一个机器号。
+- 时钟回拨：回拨期间沿用上一次的时间继续发号，不会重复；领先真实时钟超过 5 秒（`sdp.id.max-clock-ahead`）时报错，不硬发。
+- 业务库连不上、租约续不上时 `nextId()` 抛 `IdGenerationException`，不会发出可能重复的标识。
+- 标识超过了 JavaScript 能精确表示的整数范围。给前端的接口里标识怎么传还没有定，见 T-M0-04 的汇报。
+- 大表的主键不要以雪花标识开头（写入热点），它排在企业标识和业务日期后面。
+
+可调的参数：`sdp.id.lease-ttl`（租期，默认 3 分钟）、`sdp.id.max-clock-ahead`（默认 5 秒）。
+
+### 字段加密：FieldCrypto
+
+明细库的单价、金额列在应用里加密后再存（architecture.md 第 3.5 节）。能访问明细库的三个应用（数据处理、聚合、下游自查）自动有 `FieldCrypto`。
+
+```java
+byte[] cipher = fieldCrypto.encryptDecimal(enterpriseId, "sales_line.unit_price", price);   // 写入前
+BigDecimal price = fieldCrypto.decryptDecimal(enterpriseId, "sales_line.unit_price", cipher); // 按权限点解密后
+```
+
+- 算法是 AES-256-GCM。每家企业一把数据密钥，数据密钥由主密钥加密后存在明细库的 `enterprise_data_key` 表里，库里没有明文密钥。
+- 密文绑定了企业、字段名、密钥版本：拿到别的企业、别的字段上解不开；被改过的密文解不开。同一个值每次加密出来的密文都不一样。
+- 字段名用“表名.列名”，定了以后不要改，改了旧数据就解不开。
+- 列的类型用 `VARBINARY(64)`，列名以 `_enc` 结尾（一个金额的密文固定 53 个字节，看不出数值大小）。加密列不建索引，不在 SQL 里计算、比较、排序。
+- 轮换：`fieldCrypto.rotateKey(enterpriseId)` 生成新版本的数据密钥，新数据用新版本，旧数据仍然能解。
+- 日志和异常信息里不出现密钥、明文、密文。不要自己把价格、金额打到日志里。
+
+主密钥通过端口 `MasterKeyPort` 获取（在 `com.sdp.common.crypto`）。生产环境的实现接密钥管理服务，还没有做。本地和测试环境用替身 `LocalMasterKeyPort`：只有给了环境变量 `SDP_CRYPTO_LOCAL_MASTER_KEY`（32 个字节的 Base64）才启用，代码里没有默认的密钥；启用时会打一行警告日志。能访问明细库的应用既没有密钥管理服务的实现、也没给这个环境变量时，启动失败。测试环境用的值在 `deploy/env.defaults` 里。
+
+### 分析库访问：FactDatabase、StreamLoadClient、StreamLoadBatcher
+
+都在 `sdp-engine` 的 `com.sdp.engine.persistence.fact` 包里，只有引擎模块能用（架构测试拦着）。聚合应用要查、要导入，调引擎对外的接口。
+
+- 查询走 MySQL 协议：`factDatabase.jdbc()`、`factDatabase.namedJdbc()`。分析库的连接池不是 Spring 的 `DataSource` 组件，交易库的事务、Mapper 碰不到它。
+- 导入走 Stream Load（聚合应用才有 `StreamLoadClient`，上游查询服务的只读账号没有）：
+
+```java
+FactTableSpec table = FactTableSpec.primaryKeyTable("fact_sales",
+                List.of("biz_date", "enterprise_id", "dim_key"), List.of("qty", "amount"))
+        .deleteFiller("qty", 0).deleteFiller("amount", 0);   // 删除行里不能为空的列填什么
+
+StreamLoadBatcher batcher = new StreamLoadBatcher(streamLoadClient, table,
+        () -> String.valueOf(idGenerator.nextId()),           // 批次号，标签由它生成
+        settings.getBatchMaxRows(), settings.getBatchMaxDelay());
+
+batcher.upsert(bizDate, enterpriseId, dimKey, qty, amount);  // 覆盖
+batcher.delete(bizDate, enterpriseId, dimKey);               // 删除
+batcher.flushIfDue();   // 攒够行数或者等够时间才真的导入；定时调用
+batcher.flush();        // 收尾时把剩下的导进去
+```
+
+- 攒批：按行数（`batch-max-rows`，默认 5 万）或时间（`batch-max-delay`，默认 10 秒）攒成一批。不要为一家企业、一个数据池单独导一次。
+- 标签幂等：一批一个标签 `sdp_表名_批次号`。导入失败重试时用同一个标签；分析库已经收下的批次不会再导一遍。
+- 同一批里对同一个主键的多次操作，以最后一次为准（先删后写得到新值，先写后删就是删掉）。
+- 同一张表两次导入的间隔不短于 5 秒（`min-load-interval`，起步值），不够时自动等。这是每个实例各自计的。
+- 一次导入要么全部生效，要么全部不生效；有一行不合格就整批失败（`StreamLoadException`，`retryable()` 说明值不值得重试）。
+
+分析库的配置在 `sdp.datasource.fact` 下，除了连接的几项，还有 `stream-load-url`、`min-load-interval`、`load-timeout`、`batch-max-rows`、`batch-max-delay`。
+
+### 守卫测试：大表的 SQL 纪律
+
+`docs/dev/architecture.md` 第 3.3、3.4 节的规则由 `sdp-test-support` 的 `com.sdp.testsupport.guard` 自动检查。全部规则列在 `GuardRule` 里。
+
+`RepoGuardTest` 对整个仓库检查，不用给新写的代码单独登记：
+
+- **迁移脚本**（`MigrationLint`）：不用外键、触发器、存储过程、事件；时间用 `DATETIME(3)`；大表用企业标识开头的聚簇主键，不用自增，索引不以时间列开头，二级索引不超过 3 个；分区表的主键和唯一键包含分区列，分区写法合乎约定并且登记在 `partitions.conf`；加密列是 `VARBINARY` 且不建索引，明细库不出现明文的价格、金额列；等等。
+- **代码里的 SQL**（`SqlSourceScanner` 找，`SqlGuard` 查）：Mapper XML 和 `persistence` 包里 Java 源码的 SQL 字符串。访问大表必须带 `enterprise_id = ?`（或 `IN`），分区表还要带业务日期范围；不写 `SELECT *`；不用 `OFFSET`；大表与大表不关联；删除大表的数据要带 `LIMIT` 分批删；不用 `${}`；加密列不参与计算；审计库只追加；等等。
+
+哪些算大表：明细库、审计库、数据池结果库的表都是大表；分区表都是大表；业务库里不分区的大表（企业物料映射这一类）在建表语句前面加一行注释 `-- sdp:big-table 原因` 来声明。只能加，没有办法把一张表从大表里拿掉。
+
+文本检查看不出执行计划。**新写的大表查询要再用 `ExplainGuard` 连测试环境看一次**：造几万行数据，`ANALYZE TABLE`，然后
+
+```java
+ExplainGuard guard = new ExplainGuard((sql, args) -> jdbcTemplate.queryForList(sql, args));
+guard.analyze(sql, enterpriseId, from, to).assertOk(2_000);   // 没有全表扫描、做了分区裁剪、扫描行数不超过 2000
+```
+
+`analyze` 会真的执行一遍，只用于查询；写入语句用 `explain`（只看计划，用估计行数）。例子见 `ExplainGuardIT`。
+
+这些是守卫测试，不许删、不许跳过、不许放宽。几点要知道的：
+
+- 文本检查是保守的近似，只认直接写出来的条件。表名要直接写在 SQL 里；为了测试要换成临时表而把表名做成字段 `table` 的，在同一个类里放一个 `DEFAULT_TABLE` 常量。
+- 批量写入的行数、事务的行数靠 `BatchWriter` 保证，不靠扫描。
+- 分析库的 SQL 这里只查 `SELECT *`；日期范围、数据池成员条件、扫描预算由查询执行器自己保证（architecture.md 第 7 节）。
+- 加规则时在 `GuardRule` 里加一项，并在 `GuardRuleExamplesTest` 里补一个违规的例子和一个合规的例子，否则测试失败。
+
+### 写集成测试
+
+集成测试直接连 `deploy/env.sh up` 起好的环境，不用 Testcontainers 再起一套（机器内存不够；Testcontainers 的编排留给 T-M0-09）。
+
+- 测试类加 `@SdpIntegrationTest`。环境没起来时测试失败并提示怎么起。
+- 连接信息从 `SdpTestEnv` 取：先看环境变量，再看 `deploy/.env`，最后是 `deploy/env.defaults`。`SdpTestEnv.get().dataSourceProperties(SdpApp.PROCESSOR)` 给出某个应用的全套数据源配置。
+- 测试自己建的表、导的数据，表名一律以 `it_` 开头，结束时清掉；不动正式的表。应用账号没有建表权限，建临时表用迁移账号（照 `sdp-test-support` 测试代码里的 `ItDb`）。要用正式表的结构时，照着迁移脚本建一张 `it_` 表（`ItDb.createLike`）。
+- 测试跑完以后 `deploy/env.sh check` 仍然要全部通过。
+- 每个应用有三组公共测试，继承 `sdp-test-support` 里的基类：`XxxSmokeTest`（能启动、健康检查、统一响应）、`XxxDefaultConfigTest`、`XxxBoundaryTest`（配了不该用的库、没给密码、换成迁移账号，启动失败）。
 
 ## 架构测试
 
@@ -129,6 +335,7 @@ CurrentUser user = RequestContext.requireSide(PortalSide.UPSTREAM);  // 不是�
 - 访问数据库的代码只在 `persistence.库名` 的包里，包名必须写明是哪个库。
 - 每个应用的类路径上不能有它不该用的库的访问代码，它自己的代码也不能引用。比如往 `sdp-masterdata` 里加了访问明细库的代码，`sdp-upstream-api` 和 `sdp-biz-api` 的测试就会失败，因为这两个应用都引用了 `sdp-masterdata`。
 - 事实库的访问代码只在引擎模块里，只有引擎模块能用。
+- `sdp-detail` 只能依赖 `sdp-common`；引擎模块不能依赖 `sdp-detail`（上游查询服务引用了引擎模块，它碰不到明细库）。
 
 另外两个测试保证规则本身靠得住：
 
