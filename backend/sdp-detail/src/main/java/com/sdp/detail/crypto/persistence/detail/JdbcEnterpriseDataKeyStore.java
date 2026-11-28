@@ -15,6 +15,8 @@ import org.springframework.jdbc.core.RowMapper;
  */
 public class JdbcEnterpriseDataKeyStore implements EnterpriseDataKeyStore {
 
+    /** 正式的表名。守卫测试扫描这个类里的 SQL 时，把 table 当成它来检查。 */
+    private static final String DEFAULT_TABLE = "enterprise_data_key";
     private static final String COLUMNS = "enterprise_id, key_version, master_key_id, wrapped_key";
 
     private static final RowMapper<StoredDataKey> MAPPER = (rs, rowNum) -> new StoredDataKey(
@@ -25,7 +27,7 @@ public class JdbcEnterpriseDataKeyStore implements EnterpriseDataKeyStore {
     private final String table;
 
     public JdbcEnterpriseDataKeyStore(JdbcTemplate detailJdbcTemplate) {
-        this(detailJdbcTemplate, "enterprise_data_key");
+        this(detailJdbcTemplate, DEFAULT_TABLE);
     }
 
     /** 表名可以换，只是为了测试时用临时表，不动正式的表。 */
