@@ -1,0 +1,47 @@
+---
+description: 项目总则：短指令的处理方式、依据和底线
+alwaysApply: true
+---
+
+# 项目总则
+
+完整内容在仓库根目录的 `AGENTS.md` 和 `docs/dev/playbook.md`。这里是每次都要记住的几条。
+
+## 短指令
+
+用户只说“开始开发”“继续开发”“验收”“联调”“进度”这样的话。收到后：
+
+1. 读 `docs/dev/playbook.md` 第 1 节，找到对应的流程。
+2. 运行 `node docs/dev/tools/progress.mjs status` 和 `next`，读 `docs/dev/progress/journal.md` 的最后几条，弄清现在做到哪。
+3. 按流程做。不要凭记忆判断进度，你不记得上次的对话。
+
+问进度时，用 `node docs/dev/tools/progress.mjs` 的输出回答，不估计。
+
+## 依据
+
+- 页面的样子和交互：`docs/prototype/` 的 HTML。
+- 业务规则、状态、验收标准：`docs/prd/`。
+- PRD 没写的：`docs/steel-trade-data-platform-requirements.md`。
+- 技术方案和性能指标：`docs/dev/architecture.md`、`docs/dev/performance.md`。
+
+`docs/prd/`、`docs/prototype/`、需求文档只读，不许改。
+
+## 底线
+
+1. 上游碰不到单家下游企业的数据，任何接口、导出、日志、错误信息都不行。
+2. 披露门槛不放宽。
+3. 上游的可见范围由服务端从资格登记读，不信任请求参数；范围外的不返回，也不占位。
+4. 下游只能看自己，企业标识从登录态取。
+5. 带动功能读不到销售和库存数据。
+6. 被下游规则挡住的数据不进任何存储。
+7. 吨位和数量不相加。
+8. 不绕过数据库账号的权限边界。
+
+做不到就停下来告诉用户，不自己变通。
+
+## 进度纪律
+
+- 一次只做一个任务；开始时把状态改成“进行中”。
+- 做完一项勾一项，没有证据不勾。
+- 每完成一个任务提交一次，提交信息以任务编号开头。
+- 停下来之前：更新任务文件和 `journal.md`，运行 `node docs/dev/tools/progress.mjs write`，按 playbook 第 8 节的格式汇报。

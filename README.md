@@ -1,0 +1,49 @@
+# 钢贸上下游数据平台
+
+货袋子平台里的“上下游数据板块”：下游企业通过接口上传销售和库存数据，平台聚合后提供给上游生产厂家。三个端：上游厂家端、下游钢贸端、平台运营后台。
+
+后端 Java，前端 Vue 3。数据库分两套：交易库 TiDB，分析库 StarRocks。
+
+## 目录
+
+| 目录 | 内容 |
+|---|---|
+| `docs/` | 需求文档、PRD、高保真原型、开发文档。`docs/prd/`、`docs/prototype/` 和需求文档是只读的依据 |
+| `backend/` | 后端工程 |
+| `frontend/` | 前端工程 |
+| `deploy/` | 单机测试环境和数据库脚本 |
+| `perf/` | 造数工具和压测脚本 |
+| `e2e/` | 端到端用例 |
+| `scripts/` | 仓库级的检查脚本 |
+| `.cursor/rules/` | Cursor 规则，由 `docs/dev/cursor-rules/` 复制而来 |
+
+## 怎么启动
+
+各部分随开发逐步建立，下表写明现在能用的命令。还没有的，标了由哪个任务提供；任务完成时更新这张表。
+
+| 要做什么 | 命令 | 现在能用吗 |
+|---|---|---|
+| 检查仓库结构和资料是否齐全 | `scripts/check-repo.sh` | 能 |
+| 看进度 | `node docs/dev/tools/progress.mjs status` | 能 |
+| 启动测试环境（数据库和中间件） | `deploy/env.sh up` | 还没有，T-M0-02 |
+| 启动全部（加六个后端应用和前端） | `deploy/env.sh up-all` | 还没有，T-M0-09 |
+| 检查测试环境，打印访问地址和测试账号 | `deploy/env.sh check` | 还没有，T-M0-02 |
+| 编译和运行后端 | 见 `backend/README.md` | 还没有，T-M0-03 |
+| 运行前端 | 见 `frontend/README.md` | 还没有，T-M0-07 |
+| 一条命令跑完全部检查 | — | 还没有，T-M0-09 |
+
+需要的软件：Git、Node.js 20 或更新的版本。后端、前端、测试环境需要的软件在对应任务完成时补到这里。
+
+## 进度
+
+```bash
+node docs/dev/tools/progress.mjs status      # 总体进度和各里程碑
+node docs/dev/tools/progress.mjs next        # 接下来做什么
+node docs/dev/tools/progress.mjs task T-M0-01  # 某个任务的每个勾选项
+```
+
+进度总览也在 `docs/dev/progress/STATUS.md`，开发日志在 `docs/dev/progress/journal.md`。
+
+## 开发方式
+
+用 Cursor 开发。对 Cursor 说“开始开发”“继续开发”“验收”“联调”“进度”即可，每条指令做什么见 `docs/dev/playbook.md`。开发总则见根目录的 `AGENTS.md`。
