@@ -47,6 +47,11 @@ done
 [ -f .gitignore ] && ok "有 .gitignore" || bad "缺少 .gitignore"
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 && ok "是 git 仓库" || bad "不是 git 仓库"
 
+while IFS= read -r f; do
+  if bash -n "$f" 2>/dev/null; then ok "脚本 $f 语法正确"; else bad "脚本 $f 有语法错误"; fi
+  [ -x "$f" ] || bad "脚本 $f 没有可执行权限"
+done < <(git ls-files -co --exclude-standard '*.sh')
+
 if out=$(node docs/dev/tools/progress.mjs check 2>&1) && printf '%s' "$out" | grep -q '0 个错误'; then
   ok "任务文件校验通过"
 else

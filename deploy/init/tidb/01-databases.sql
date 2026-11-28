@@ -1,0 +1,12 @@
+-- 交易库（TiDB）的库。见 docs/dev/architecture.md 第 3.1 节。
+-- 可以重复执行。
+
+CREATE DATABASE IF NOT EXISTS sdp_biz    DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+CREATE DATABASE IF NOT EXISTS sdp_audit  DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+CREATE DATABASE IF NOT EXISTS sdp_detail DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+CREATE DATABASE IF NOT EXISTS sdp_pool   DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+
+-- XXL-Job 的调度库也放在 TiDB，不另起 MySQL
+CREATE DATABASE IF NOT EXISTS xxl_job    DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+
+SET GLOBAL time_zone = 'Asia/Shanghai';

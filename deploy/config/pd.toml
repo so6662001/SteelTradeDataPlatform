@@ -1,0 +1,3 @@
+# 单机测试环境：只有一个存储节点，数据只存一份。
+[replication]
+max-replicas = 1

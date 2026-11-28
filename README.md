@@ -25,14 +25,15 @@
 |---|---|---|
 | 检查仓库结构和资料是否齐全 | `scripts/check-repo.sh` | 能 |
 | 看进度 | `node docs/dev/tools/progress.mjs status` | 能 |
-| 启动测试环境（数据库和中间件） | `deploy/env.sh up` | 还没有，T-M0-02 |
+| 启动测试环境（数据库和中间件） | `deploy/env.sh up` | 能。第一次要下载约 14 GB 的镜像 |
+| 检查测试环境，打印访问地址和账号 | `deploy/env.sh check` | 能 |
+| 停止测试环境（数据保留）／清空重来 | `deploy/env.sh down`／`deploy/env.sh reset` | 能 |
 | 启动全部（加六个后端应用和前端） | `deploy/env.sh up-all` | 还没有，T-M0-09 |
-| 检查测试环境，打印访问地址和测试账号 | `deploy/env.sh check` | 还没有，T-M0-02 |
 | 编译和运行后端 | 见 `backend/README.md` | 还没有，T-M0-03 |
 | 运行前端 | 见 `frontend/README.md` | 还没有，T-M0-07 |
 | 一条命令跑完全部检查 | — | 还没有，T-M0-09 |
 
-需要的软件：Git、Node.js 20 或更新的版本。后端、前端、测试环境需要的软件在对应任务完成时补到这里。
+需要的软件：Git、Node.js 20 或更新的版本；测试环境需要 Docker（带 Compose 插件）和 16 GB 内存，详见 `deploy/README.md`。后端、前端需要的软件在对应任务完成时补到这里。
 
 ## 进度
 

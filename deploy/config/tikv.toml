@@ -1,0 +1,32 @@
+# 单机测试环境。TiKV 的默认值是按专用的大内存服务器定的，这里按小内存写死。
+# 这一组配合 env.defaults 里的 MEM_TIKV=3g。跑 M 档性能门禁时另写一份调大的配置，
+# 在 deploy/.env 里用 TIKV_CONFIG 指过去。
+
+# TiKV 自己控制的内存总量。要比容器的内存上限小，留出余量。
+# 这个版本的 TiKV 启动时会把自带的调试信息读进内存，空载就占约 2 GB，所以不能设得比这更小
+memory-usage-limit = "2600MB"
+
+[storage]
+# 默认会预留一块磁盘空间给故障恢复用，单机测试环境不需要
+reserve-space = "0MB"
+
+[storage.block-cache]
+capacity = "256MB"
+
+[rocksdb.defaultcf]
+write-buffer-size = "32MB"
+
+[rocksdb.writecf]
+write-buffer-size = "32MB"
+
+[rocksdb.lockcf]
+write-buffer-size = "16MB"
+
+[raft-engine]
+memory-limit = "128MB"
+
+[readpool.unified]
+max-thread-count = 4
+
+[server]
+grpc-concurrency = 2
