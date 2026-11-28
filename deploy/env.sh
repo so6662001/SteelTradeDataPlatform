@@ -19,36 +19,10 @@ TIDB_DATABASES=(sdp_biz sdp_audit sdp_detail sdp_pool)
 TIDB_APP_ACCOUNTS=(sdp_gateway sdp_processor sdp_aggregator sdp_upstream sdp_downstream sdp_biz)
 
 # ---------------------------------------------------------------- 基础
+# say、step、die、load_env、preflight、compose、执行 SQL 的函数在 lib.sh 里，和 migrate.sh、starrocks-ddl.sh 共用
 
-say()  { printf '%s\n' "$*"; }
-step() { printf '\n== %s\n' "$*"; }
-die()  { printf '错误：%s\n' "$*" >&2; exit 1; }
-
-load_env() {
-  set -a
-  # shellcheck disable=SC1091
-  . ./env.defaults
-  # shellcheck disable=SC1091
-  if [ -f ./.env ]; then . ./.env; fi
-  set +a
-
-  local name
-  for name in TIDB_ROOT_PASSWORD STARROCKS_ROOT_PASSWORD REDIS_PASSWORD MINIO_ROOT_USER MINIO_ROOT_PASSWORD \
-              XXL_JOB_ACCESS_TOKEN TIDB_PW_GATEWAY TIDB_PW_PROCESSOR TIDB_PW_AGGREGATOR TIDB_PW_UPSTREAM \
-              TIDB_PW_DOWNSTREAM TIDB_PW_BIZ TIDB_PW_MIGRATOR TIDB_PW_XXL_JOB \
-              STARROCKS_PW_FACT_WRITER STARROCKS_PW_FACT_READER; do
-    [[ "${!name:-}" =~ ^[A-Za-z0-9_.@%+=-]+$ ]] \
-      || die "$name 没有设置，或者含有不允许的字符（只能用字母、数字和 _ . @ % + = -）"
-  done
-}
-
-preflight() {
-  command -v docker >/dev/null 2>&1 || die "没有找到 docker。请先安装 Docker（含 Compose 插件）"
-  docker compose version >/dev/null 2>&1 || die "没有找到 docker compose。请安装 Docker 的 Compose 插件（2.24 或更新）"
-  docker info >/dev/null 2>&1 || die "连不上 Docker。请确认 Docker 已经启动，并且当前用户有权限使用"
-}
-
-compose() { docker compose -f docker-compose.yml "$@"; }
+# shellcheck source=lib.sh
+. ./lib.sh
 
 # 等某个条件成立。用法：wait_for "说明" 秒数 命令...
 wait_for() {
@@ -64,33 +38,6 @@ wait_for() {
     sleep 3
   done
   printf ' 好了（%s 秒）\n' "$((SECONDS - start))"
-}
-
-# ---------------------------------------------------------------- 执行 SQL
-# 两套数据库都兼容 MySQL 协议。这里用分析库容器里自带的命令行客户端，本机不用另装客户端。
-# SQL 从标准输入读，或者用 -e 给出。
-
-sql_client() {
-  local host=$1 port=$2 user=$3 password=$4; shift 4
-  compose exec -T -e MYSQL_PWD="$password" starrocks \
-    mysql --protocol=tcp -h "$host" -P "$port" -u "$user" --default-character-set=utf8mb4 "$@"
-}
-tidb_sql()      { sql_client tidb 4000 "$@"; }
-starrocks_sql() { sql_client 127.0.0.1 9030 "$@"; }
-
-tidb_root()      { tidb_sql root "$TIDB_ROOT_PASSWORD" "$@"; }
-starrocks_root() { starrocks_sql root "$STARROCKS_ROOT_PASSWORD" "$@"; }
-
-# 把 SQL 文件里的 {{变量名}} 换成变量的值，输出到标准输出
-render_sql() {
-  local content name
-  content=$(<"$1")
-  while [[ $content =~ \{\{([A-Z0-9_]+)\}\} ]]; do
-    name=${BASH_REMATCH[1]}
-    [ -n "${!name:-}" ] || die "$1 用到了 {{$name}}，但这个变量没有设置"
-    content=${content//"{{$name}}"/${!name}}
-  done
-  printf '%s\n' "$content"
 }
 
 # 在容器网络里发 HTTP 请求，返回状态码
@@ -125,12 +72,12 @@ init_tidb() {
   done
 }
 
-# 数据库迁移和迁移之后的表级授权。迁移由 T-M0-04 接入，在那之前这一步什么都不做。
+# 数据库迁移、月分区维护，以及迁移之后的表级授权。
+# 迁移和分区维护都在 migrate.sh 里，用 sdp_migrator 账号；全系统只有这一处建表、改表。
 migrate_tidb() {
-  if [ -x ./migrate.sh ]; then
-    step "执行交易库的迁移"
-    ./migrate.sh
-  fi
+  [ -x ./migrate.sh ] || die "找不到 deploy/migrate.sh，或者它没有可执行权限"
+  ./migrate.sh
+  step "交易库的表级授权"
   local f
   for f in init/tidb/9*.sql; do
     [ -f "$f" ] || continue
@@ -152,6 +99,8 @@ init_starrocks() {
     render_sql "$f" | starrocks_root
     say "已执行 $f"
   done
+  # 建表脚本：按版本号顺序执行，记录已执行到哪个版本
+  ./starrocks-ddl.sh apply
 }
 
 xxl_job_up() { [[ "$(http_code http://xxl-job:8080/xxl-job-admin/)" =~ ^(200|302)$ ]]; }
@@ -319,7 +268,101 @@ check_tidb() {
     fail "单机单副本（存储节点 $stores 个，副本数 $replicas）"
   fi
 
+  check_tidb_migration
   check_tidb_accounts
+  check_tidb_grants
+  check_tidb_worker_lease
+}
+
+# 迁移是不是执行到了最新；月分区是不是都提前建好了
+check_tidb_migration() {
+  local db files applied
+  for db in biz audit detail pool; do
+    files=$(find "migration/tidb/$db" -maxdepth 1 -type f -name 'V*.sql' 2>/dev/null | wc -l | tr -d ' ')
+    [ "$files" != 0 ] || continue
+    applied=$(tidb_root -N -e "SELECT CONCAT(COUNT(*), '/', IFNULL(SUM(success), 0)) FROM sdp_${db}.flyway_schema_history WHERE version IS NOT NULL" 2>/dev/null || true)
+    if [ "$applied" = "$files/$files" ]; then
+      pass "库 sdp_$db 的迁移已执行到最新（$files 个版本，都成功）"
+    else
+      fail "库 sdp_$db 的迁移已执行到最新（脚本 $files 个，历史表里的 条数/成功数 是 ${applied:-读不到}）"
+    fi
+  done
+  expect "按月分区的表都已提前建好分区（deploy/migrate.sh partitions check）" ./migrate.sh partitions check
+}
+
+# 把 GRANT 语句规范成 “权限,权限 ON 库.表”，权限按字母排序。从标准输入读，每行一条；$1 是账号
+normalize_grants() {
+  local acct=$1 line privs object
+  while IFS= read -r line; do
+    line=${line//\`/}
+    [[ $line =~ ^[[:space:]]*GRANT[[:space:]]+(.+)[[:space:]]+ON[[:space:]]+([^[:space:]]+)[[:space:]]+TO[[:space:]]+\'${acct}\'@ ]] || continue
+    privs=${BASH_REMATCH[1]} object=${BASH_REMATCH[2]}
+    [ "$privs" != USAGE ] || continue
+    privs=$(tr ',' '\n' <<<"$privs" | tr -d ' ' | LC_ALL=C sort | paste -sd, -)
+    say "$privs ON $object"
+  done | LC_ALL=C sort
+}
+
+# 每个应用账号实际的授权，和授权脚本（02-accounts.sql、90-table-grants.sql）逐条对照。
+# 多一条（包括表级的）少一条都算失败。
+check_tidb_grants() {
+  local acct expected actual
+  for acct in "${TIDB_APP_ACCOUNTS[@]}"; do
+    expected=$(cat init/tidb/0*.sql init/tidb/9*.sql 2>/dev/null | normalize_grants "$acct")
+    actual=$(tidb_root -N -e "SHOW GRANTS FOR '${acct}'@'%'" 2>/dev/null | normalize_grants "$acct")
+    if [ "$expected" = "$actual" ]; then
+      pass "账号 $acct 的授权与授权脚本逐条一致（$(grep -c . <<<"$expected" || true) 条，含表级授权）"
+    else
+      fail "账号 $acct 的授权与授权脚本不一致。多出来或缺少的：$(diff <(say "$expected") <(say "$actual") | grep '^[<>]' | tr '\n' ' ')"
+    fi
+  done
+}
+
+# 表级授权实测：六个应用账号都能查询、占用、续租机器号租约表；除了对业务库有库级权限的 sdp_biz，都不能删。
+# 探测用负数的机器号，应用只用 0 到 1023。
+check_tidb_worker_lease() {
+  local acct i=0 seed="DELETE FROM sdp_biz.sys_worker_lease WHERE worker_id < 0;"
+  seed+="INSERT INTO sdp_biz.sys_worker_lease VALUES (-100, '_env_check', '_env_check', NOW(3), 0, NOW(3));"
+  for acct in "${TIDB_APP_ACCOUNTS[@]}"; do
+    i=$((i + 1))
+    seed+="INSERT INTO sdp_biz.sys_worker_lease VALUES (-$((200 + i)), '_env_check', '${acct}', NOW(3), 0, NOW(3));"
+  done
+  if ! tidb_root -e "$seed" >/dev/null 2>&1; then
+    fail "机器号租约表 sdp_biz.sys_worker_lease 存在（迁移建的）"
+    return
+  fi
+  local read_ok="" sql
+  i=0
+  for acct in "${TIDB_APP_ACCOUNTS[@]}"; do
+    i=$((i + 1))
+    sql="SELECT CONCAT('R:${acct}') FROM sdp_biz.sys_worker_lease WHERE worker_id = -100;"
+    sql+="INSERT INTO sdp_biz.sys_worker_lease VALUES (-$i, '_env_check', '${acct}', NOW(3), 0, NOW(3));"
+    sql+="UPDATE sdp_biz.sys_worker_lease SET last_ts_ms = 1 WHERE worker_id = -$i;"
+    sql+="DELETE FROM sdp_biz.sys_worker_lease WHERE worker_id = -$((200 + i));"
+    read_ok+=$(tidb_sql "$acct" "$(account_password "$acct")" -N --force <<<"$sql" 2>/dev/null || true)
+    read_ok+=$'\n'
+  done
+  local facts
+  facts=$(tidb_root -N -e "
+    SELECT CONCAT('W:', app_name) FROM sdp_biz.sys_worker_lease WHERE worker_id BETWEEN -99 AND -1;
+    SELECT CONCAT('U:', app_name) FROM sdp_biz.sys_worker_lease WHERE worker_id BETWEEN -99 AND -1 AND last_ts_ms = 1;
+    SELECT CONCAT('KEPT:', app_name) FROM sdp_biz.sys_worker_lease WHERE worker_id < -200;")
+  tidb_root -e "DELETE FROM sdp_biz.sys_worker_lease WHERE worker_id < 0" >/dev/null 2>&1 || true
+  local actual expected
+  for acct in "${TIDB_APP_ACCOUNTS[@]}"; do
+    actual=""
+    grep -qx "R:${acct}" <<<"$read_ok" && actual+=R
+    grep -qx "W:${acct}" <<<"$facts" && actual+=W
+    grep -qx "U:${acct}" <<<"$facts" && actual+=U
+    grep -qx "KEPT:${acct}" <<<"$facts" || actual+=D
+    expected=RWU
+    [ "$acct" != sdp_biz ] || expected=RWUD
+    if [ "$actual" = "$expected" ]; then
+      pass "表级授权：账号 $acct 对机器号租约表的权限是 $actual"
+    else
+      fail "表级授权：账号 $acct 对机器号租约表的权限是 ${actual:--}，应为 $expected"
+    fi
+  done
 }
 
 # 真的用每个账号去读、写、改、删每个库里的探测表，再用管理员核对结果，跟第 3.2 节的清单逐格对照。
@@ -331,11 +374,17 @@ check_tidb_accounts() {
     seed+="CREATE TABLE ${db}._env_check_w (who VARCHAR(64) PRIMARY KEY, v INT NOT NULL);"
     seed+="CREATE TABLE ${db}._env_check_d (who VARCHAR(64) PRIMARY KEY);"
     seed+="INSERT INTO ${db}._env_check_w VALUES ('seed', 0);"
+    seed+="DROP TABLE IF EXISTS ${db}._env_check_ddl;"
+    seed+="CREATE TABLE ${db}._env_check_ddl (id INT PRIMARY KEY);"
+    cleanup+="DROP TABLE IF EXISTS ${db}._env_check_w, ${db}._env_check_d, ${db}._env_check_ddl;"
     for acct in "${TIDB_APP_ACCOUNTS[@]}"; do
       seed+="INSERT INTO ${db}._env_check_w VALUES ('${acct}-u', 0);"
       seed+="INSERT INTO ${db}._env_check_d VALUES ('${acct}');"
+      # 建表、改表、删表的探测：每个账号一张专门给它删的表
+      seed+="DROP TABLE IF EXISTS ${db}._env_check_new_${acct}, ${db}._env_check_drop_${acct};"
+      seed+="CREATE TABLE ${db}._env_check_drop_${acct} (id INT PRIMARY KEY);"
+      cleanup+="DROP TABLE IF EXISTS ${db}._env_check_new_${acct}, ${db}._env_check_drop_${acct};"
     done
-    cleanup+="DROP TABLE IF EXISTS ${db}._env_check_w, ${db}._env_check_d;"
   done
   if ! tidb_root -e "$seed" >/dev/null 2>&1; then
     fail "建立账号权限的探测表"
@@ -350,6 +399,10 @@ check_tidb_accounts() {
       sql+="INSERT INTO ${db}._env_check_w VALUES ('${acct}-w', 0);"
       sql+="UPDATE ${db}._env_check_w SET v = 1 WHERE who = '${acct}-u';"
       sql+="DELETE FROM ${db}._env_check_d WHERE who = '${acct}';"
+      sql+="CREATE TABLE ${db}._env_check_new_${acct} (id INT PRIMARY KEY);"
+      sql+="ALTER TABLE ${db}._env_check_ddl ADD COLUMN c_${acct} INT;"
+      sql+="CREATE INDEX i_${acct} ON ${db}._env_check_w (v);"
+      sql+="DROP TABLE ${db}._env_check_drop_${acct};"
     done
     if ! tidb_sql "$acct" "$(account_password "$acct")" -e 'SELECT 1' >/dev/null 2>&1; then
       fail "账号 $acct 能登录"
@@ -368,6 +421,17 @@ check_tidb_accounts() {
       SELECT CONCAT('KEPT:', who, ':${db}') FROM ${db}._env_check_d;")
     facts+=$'\n'
   done
+  # 建表、改表、建索引、删表有没有成功：看探测留下的痕迹
+  local ddl_facts
+  ddl_facts=$(tidb_root -N -e "
+    SELECT CONCAT('DDL:', SUBSTRING(table_name, 16), ':建表') FROM information_schema.tables
+      WHERE table_schema LIKE 'sdp\\_%' AND table_name LIKE '\\_env\\_check\\_new\\_%';
+    SELECT CONCAT('DDL:', SUBSTRING(column_name, 3), ':改表') FROM information_schema.columns
+      WHERE table_schema LIKE 'sdp\\_%' AND table_name = '_env_check_ddl' AND column_name LIKE 'c\\_%';
+    SELECT CONCAT('DDL:', SUBSTRING(index_name, 3), ':建索引') FROM information_schema.statistics
+      WHERE table_schema LIKE 'sdp\\_%' AND table_name = '_env_check_w' AND index_name LIKE 'i\\_%';
+    SELECT CONCAT('DROPKEPT:', SUBSTRING(table_name, 17), ':', table_schema) FROM information_schema.tables
+      WHERE table_schema LIKE 'sdp\\_%' AND table_name LIKE '\\_env\\_check\\_drop\\_%';" 2>/dev/null || true)
   tidb_root -e "$cleanup" >/dev/null 2>&1 || true
 
   local op actual expected line wrong
@@ -388,6 +452,20 @@ check_tidb_accounts() {
       fi
     done
     if [ "$wrong" = 0 ]; then pass "账号 $acct 的库级权限与清单一致：$line"; else fail "账号 $acct 的库级权限与清单不一致：$line"; fi
+  done
+
+  # 应用账号都不能建表、改表、建索引、删表。这些事只有迁移账号能做
+  local could
+  for acct in "${TIDB_APP_ACCOUNTS[@]}"; do
+    could=$(grep "^DDL:${acct}:" <<<"$ddl_facts" | cut -d: -f3 | sort -u | tr '\n' ' ' || true)
+    for db in "${TIDB_DATABASES[@]}"; do
+      grep -qx "DROPKEPT:${acct}:${db}" <<<"$ddl_facts" || could+="删表(${db}) "
+    done
+    if [ -z "$could" ]; then
+      pass "账号 $acct 在四个库里都不能建表、改表、建索引、删表"
+    else
+      fail "账号 $acct 不应该有建表改表的权限，但它能：$could"
+    fi
   done
 
   # 三条必须卡住的边界，单独再列一遍，方便一眼看到
@@ -446,6 +524,7 @@ check_starrocks() {
     fi
   done
   pass "交易库的六个账号都登录不了分析库"
+  expect "分析库的建表脚本已执行到最新，已执行的脚本没有被改动（deploy/starrocks-ddl.sh status）" ./starrocks-ddl.sh status
   local catalogs
   catalogs=$(starrocks_root -N -e 'SHOW CATALOGS' | awk '{print $1}' | grep -vx default_catalog || true)
   if [ -z "$catalogs" ]; then pass "分析库里没有外部目录"; else fail "分析库里没有外部目录（发现：$catalogs）"; fi
