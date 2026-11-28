@@ -1,0 +1,44 @@
+{
+  "name": "sdp-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "钢贸上下游数据平台前端：上游厂家端、下游钢贸端、平台运营后台（一个工程，三组路由）",
+  "type": "module",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.node.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "check:dist": "node scripts/check-dist.mjs",
+    "check": "pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run build && pnpm run check:dist"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "2.3.2",
+    "echarts": "5.6.0",
+    "element-plus": "2.14.8",
+    "pinia": "4.1.0",
+    "vue": "3.5.46",
+    "vue-router": "5.5.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.7",
+    "@vitejs/plugin-vue": "6.0.11",
+    "@vue/test-utils": "2.6.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-vue": "10.12.1",
+    "jsdom": "31.0.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.0",
+    "vitest": "5.1.2",
+    "vue-eslint-parser": "10.4.2",
+    "vue-tsc": "3.3.14"
+  }
+}
