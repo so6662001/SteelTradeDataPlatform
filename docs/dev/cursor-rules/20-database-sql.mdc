@@ -19,7 +19,7 @@ alwaysApply: false
 
 ## 交易库的大表
 
-明细库、数据池结果库、审计库里的表，以及业务库里的企业物料映射、名额日台账、报送行为记录，都算大表。
+明细库、数据池结果库、审计库里的表，以及业务库里的企业物料映射、名额日台账、报送行为记录，都算大表。守卫测试按这个认：这三个库里所有的表、按月分区的表、业务库里建表语句上方标了 `-- sdp:big-table` 的表。业务库的大表按名字认不出来，建表时自己标上；没有“声明成小表”的写法。
 
 1. 访问大表必须带 `enterprise_id`；按时间分区的表还必须带业务日期范围。
 2. 执行计划必须是主键或索引的范围扫描，不出现全表扫描。
@@ -30,7 +30,9 @@ alwaysApply: false
 7. 每张大表的二级索引不超过 3 个。加索引前说明它服务哪个查询。不建以时间开头的索引。
 8. 不用外键、触发器、存储过程、事件。
 9. 在线交易类 SQL 超过 200 毫秒算慢 SQL，要处理。
-10. 大批量删除用整分区处理或分批删除，不写一条删几百万行的语句。
+10. 大批量删除用整分区处理或分批删除，不写一条删几百万行的语句。大表上的 `DELETE` 必须带 `LIMIT`。
+11. 明细库、审计库、数据池结果库的 Mapper 不继承 MyBatis-Plus 的 `BaseMapper`、`IService`、`ServiceImpl`，SQL 自己写。通用方法生成的 SQL 不带企业标识，守卫测试也看不到。业务库的大表同样不用通用方法和条件构造器。
+12. 不用 `${}` 拼 SQL，不动态拼表名。
 
 这些由守卫测试检查。守卫测试不过的 SQL 不许合入，也不许把表从守卫名单里拿掉。
 
@@ -40,10 +42,12 @@ alwaysApply: false
 - 大表用聚簇主键，以 `enterprise_id` 开头，后面是业务日期，再是行标识。
 - 写入量大的表，主键不用自增值、时间或雪花标识开头。确实只有单列主键的用 `AUTO_RANDOM`。
 - 分区表的主键和唯一键必须包含分区列。
-- 所有表结构变更走 Flyway 迁移脚本，按库分目录，不手工改库。一个迁移脚本只放一类变更；TiDB 的表结构变更不在事务里，写到一半失败不会回滚。
-- 迁移只由一个地方执行：`deploy/env.sh` 的初始化步骤（上线时是部署步骤）用 `sdp_migrator` 账号执行。应用启动时不执行迁移（`spring.flyway.enabled=false`），应用的账号也没有建表改表的权限。Flyway 在 TiDB 上挡不住两个进程同时迁移。
-- 字符集 `utf8mb4`；时间用 `DATETIME(3)`；金额、数量、吨位用 `DECIMAL`。
-- 月分区由任务提前创建并预切分；过期数据按 architecture.md 第 10 节整分区处理。
+- 所有表结构变更走 Flyway 迁移脚本，按库分目录放在 `deploy/migration/tidb/{biz,audit,detail,pool}/`，文件名 `V数字__说明.sql`，不用可重复执行的 `R__` 脚本，不手工改库。一个迁移脚本只放一类变更；TiDB 的表结构变更不在事务里，写到一半失败不会回滚。已经执行过的脚本不改，要改就加新脚本。
+- 迁移只由一个地方执行：`deploy/migrate.sh migrate`（`deploy/env.sh` 的初始化步骤会调它，上线时是部署步骤），用 `sdp_migrator` 账号。应用的类路径上没有 Flyway，启动时不执行迁移，应用的账号也没有建表改表的权限。Flyway 在 TiDB 上挡不住两个进程同时迁移。
+- 应用账号需要的表级授权写在 `deploy/init/tidb/90-table-grants.sql`，只授业务确实需要的表和操作。`deploy/env.sh check` 会逐条对照。
+- 字符集明确写 `utf8mb4`；时间用 `DATETIME(3)`，不用 `TIMESTAMP`；金额、数量、吨位用 `DECIMAL`，不用浮点。
+- 明细库里的价格、金额存密文：列名以 `_enc` 结尾，类型 `VARBINARY`，长度不小于 53（建议写 `VARBINARY(64)`），不建索引，不参与 SQL 计算和比较。明细库不许有明文的价格、金额列。
+- 月分区由 `deploy/migrate.sh partitions` 提前创建并预切分，按月分区的表必须在 `deploy/migration/tidb/partitions.conf` 登记维护规则；过期数据按 architecture.md 第 10 节整分区处理。
 - 不依赖自增值连续，不依赖间隙锁。
 
 ## 库存快照
@@ -52,7 +56,8 @@ alwaysApply: false
 
 ## 分析库
 
-- 表模型、分区、分桶、排序键按 architecture.md 第 3.6 节。建表脚本放在 `deploy/` 下分析库的目录里，按版本号顺序执行，不手工改库。
+- 表模型、分区、分桶、排序键按 architecture.md 第 3.6 节。建表脚本放在 `deploy/init/starrocks/ddl/`，文件名 `V三位版本号__说明.sql`，由 `deploy/starrocks-ddl.sh` 按版本号顺序执行，不手工改库。副本数、分桶数写成 `{{变量名}}`，取值在 `deploy/env.defaults`。已经执行过的脚本不改。
+- 访问分析库只用 `sdp-engine` 的 `com.sdp.engine.persistence.fact`（查询用 `FactDatabase`，导入用 `StreamLoadClient`、`StreamLoadBatcher`），聚合应用通过引擎的接口用，不自己建连接。
 - 明细不进分析库。不建指向交易库的外部目录或外部表，不用数据同步工具把明细复制过来。
 - 只有引擎模块的存储实现和聚合任务能写分析库的 SQL。不在控制器或业务服务里拼。
 - 每条查询都带业务日期范围和数据池成员条件（带成员版本号），只取用到的列。

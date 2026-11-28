@@ -61,6 +61,18 @@ if [ -f backend/pom.xml ]; then
   done
 fi
 
+# 前端工程：锁文件已提交，全部检查的命令在，照原型核对的守卫测试和产物检查都在
+if [ -f frontend/package.json ]; then
+  [ -f frontend/pnpm-lock.yaml ] && ok "frontend 的锁文件已提交" || bad "frontend 缺少 pnpm-lock.yaml"
+  grep -q '"check"' frontend/package.json && ok "frontend 有 pnpm check 命令" || bad "frontend/package.json 缺少 check 命令"
+  n=0
+  for f in frontend/tests/prototype/menus.test.ts frontend/tests/prototype/pages.test.ts frontend/tests/prototype/styles.test.ts \
+           frontend/tests/session/dev-session.test.ts frontend/tests/router/guards.test.ts frontend/scripts/check-dist.mjs; do
+    [ -f "$f" ] || { bad "frontend 缺少守卫 $f（守卫测试不能去掉）"; n=1; }
+  done
+  [ "$n" -eq 0 ] && ok "frontend 的守卫测试和产物检查都在"
+fi
+
 while IFS= read -r f; do
   if bash -n "$f" 2>/dev/null; then ok "脚本 $f 语法正确"; else bad "脚本 $f 有语法错误"; fi
   [ -x "$f" ] || bad "脚本 $f 没有可执行权限"

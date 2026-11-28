@@ -17,6 +17,9 @@ alwaysApply: false
 - 事实库和汇总立方只有聚合引擎模块能访问，而且只通过引擎的存储接口，业务代码不直接写这些表的 SQL。
 - 披露判定内核是纯函数，不依赖数据库、不依赖 Spring，方便做属性测试。
 - 货袋子的能力（账号、认证、支付、发票、签约、通知、存储）只通过 `sdp-ports` 的端口调用，不在业务代码里直接调对方接口。
+- 业务代码只注入端口接口，不引用 `com.sdp.ports..stub..` 下的替身类（架构测试会拦）。用哪个实现由配置 `sdp.ports.<端口>.provider` 决定，没有默认值；不许加“没配置就用替身”的兜底。端口的清单、替身的行为和失败怎么触发见 `backend/sdp-ports/README.md`。
+- 标识用 `com.sdp.common.id` 的雪花生成器，不用数据库自增。批量写入用 `BatchWriter`，列表翻页用 `com.sdp.common.paging` 的键集分页。
+- 明细库的价格、金额只通过 `com.sdp.common.crypto` 的字段加密组件读写，不自己写加解密，不在日志和异常信息里带出明文。
 
 ## 接口
 
@@ -41,6 +44,7 @@ alwaysApply: false
 
 ## 测试
 
-- 单元测试用 JUnit 5；涉及数据库、消息队列的用 Testcontainers，连真的 TiDB，用到分析库的连真的 StarRocks。不用 H2，也不用 MySQL 代替。
+- 单元测试用 JUnit 5。涉及数据库的测试类名以 `IT` 结尾，连 `deploy/env.sh up` 起好的测试环境：真的 TiDB，用到分析库的连真的 StarRocks。不用 H2，也不用 MySQL 代替。环境没起来时测试要失败并提示，不许改成跳过。测试自己建的表以 `it_` 开头，跑完删掉。连接和账号用 `com.sdp.testsupport.env` 提供的，不在测试里写死地址和密码。
+- 访问大表的 SQL 要有守卫测试：`SqlGuard` 检查文本，`ExplainGuard` 连真的 TiDB 检查执行计划（`com.sdp.testsupport.guard`）。
 - 每条用户故事的验收标准至少有一个对应的测试，测试名带用户故事编号。
 - 权限和范围要有反向测试：换一个企业、换一个角色、改请求参数，确认拿不到。

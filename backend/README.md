@@ -38,7 +38,7 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 | 模块 | 包 | 内容 | 可以依赖 |
 |---|---|---|---|
 | `sdp-common` | `com.sdp.common` | 统一响应、错误码、异常处理、请求追踪号、请求上下文、各应用共用的默认配置；交易库多数据源、批量写入、键集分页、雪花标识、字段加密 | 不依赖其他模块 |
-| `sdp-ports` | `com.sdp.ports` | 货袋子能力的端口和本地替身（现在是空壳） | common |
+| `sdp-ports` | `com.sdp.ports` | 货袋子能力的八个端口、本地替身、按配置选实现。用法见 [`sdp-ports/README.md`](sdp-ports/README.md) | common |
 | `sdp-masterdata` | `com.sdp.masterdata` | 主数据（现在是空壳） | common、ports |
 | `sdp-disclosure` | `com.sdp.disclosure` | 披露判定内核，纯函数（现在是空壳） | 不依赖其他模块，也不依赖 Spring 和数据库 |
 | `sdp-engine` | `com.sdp.engine` | 聚合引擎，事实库只有它能访问。现在有分析库的访问组件（查询、Stream Load 导入），引擎本身还没做 | common、ports、masterdata、disclosure |
@@ -87,6 +87,9 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 
 - 开放接口的错误码以原型“接口文档”页（`docs/prototype/downstream/api-docs.html`）为准，编号、HTTP 状态、含义都不能改。其中各应用都会用到的 2002、2003、2004、4001、5001、5002 在 `CommonErrorCode` 里；开放接口专用的（签名、粒度冲突、重复提交等）由网关的任务加。
 - 页面接口用的错误码原型没有列，放在 x1xx 子段，避开原型已经占用的编号〔开发设计〕：1101 未登录、1102 没有权限、2101 地址不存在、2102 请求方法不支持、2103 内容类型不支持、3101 数据不存在、3102 当前状态不允许这个操作。新加错误码时沿用这个办法，并且有测试检查不和原型的编号撞车。
+- 货袋子适配端口的错误码放在 x2xx 子段〔开发设计〕，在 `sdp-ports` 的 `PortErrorCode` 里，共 43 个：1201；3201、3202（公共），3211 到 3218（支付），3221 到 3227（对公核销），3231 到 3234（发票），3241 到 3244（签约），3251 到 3255（通知），3261 到 3264（存储），3271 到 3274（邀请），3281（认证）；4201；5201、5202。每个编号的含义和 HTTP 状态见 [`sdp-ports/README.md`](sdp-ports/README.md) 第 6 节。
+
+已经占用的子段：x0xx 是原型的开放接口，x1xx 是页面接口的公共错误码，x2xx 是适配端口。别的模块新加错误码时另起一个子段，并把占用的范围登记到这里。
 
 ### 出错时对外说什么
 
@@ -338,6 +341,7 @@ guard.analyze(sql, enterpriseId, from, to).assertOk(2_000);   // 没有全表扫
 - 每个应用的类路径上不能有它不该用的库的访问代码，它自己的代码也不能引用。比如往 `sdp-masterdata` 里加了访问明细库的代码，`sdp-upstream-api` 和 `sdp-biz-api` 的测试就会失败，因为这两个应用都引用了 `sdp-masterdata`。
 - 事实库的访问代码只在引擎模块里，只有引擎模块能用。
 - `sdp-detail` 只能依赖 `sdp-common`；引擎模块不能依赖 `sdp-detail`（上游查询服务引用了引擎模块，它碰不到明细库）。
+- 适配端口的本地替身（`com.sdp.ports..stub..`）只能由端口模块自己按配置登记，其他模块只能用端口接口。
 
 另外两个测试保证规则本身靠得住：
 
