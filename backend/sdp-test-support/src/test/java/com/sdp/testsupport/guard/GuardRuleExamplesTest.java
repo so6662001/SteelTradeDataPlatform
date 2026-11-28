@@ -90,6 +90,11 @@ class GuardRuleExamplesTest {
         bad(GuardRule.DDL_FLOAT, "事后加 FLOAT 列", ddl(SALES_LINE + "ALTER TABLE sales_line ADD COLUMN weight FLOAT NULL;"));
         good(GuardRule.DDL_FLOAT, "数量用 DECIMAL", goodTable);
 
+        bad(GuardRule.DDL_TIME_TYPE, "用 TIMESTAMP", ddl(swap(SALES_LINE, "created_at    DATETIME(3)", "created_at    TIMESTAMP(3)")));
+        bad(GuardRule.DDL_TIME_TYPE, "DATETIME 不带毫秒", ddl(swap(SALES_LINE, "created_at    DATETIME(3)", "created_at    DATETIME")));
+        bad(GuardRule.DDL_TIME_TYPE, "DATETIME(6)", ddl(SALES_LINE + "ALTER TABLE sales_line ADD COLUMN updated_at DATETIME(6) NULL;"));
+        good(GuardRule.DDL_TIME_TYPE, "DATETIME(3) 和 DATE", goodTable);
+
         bad(GuardRule.DDL_SCOPE, "切到别的库", ddl("USE sdp_biz;\n" + IMPORT_BATCH));
         bad(GuardRule.DDL_SCOPE, "表名带库名", ddl(swap(IMPORT_BATCH, "CREATE TABLE import_batch", "CREATE TABLE sdp_detail.import_batch")));
         bad(GuardRule.DDL_SCOPE, "在迁移里授权", ddl(IMPORT_BATCH + "GRANT SELECT ON import_batch TO 'sdp_upstream'@'%';"));
@@ -132,7 +137,7 @@ class GuardRuleExamplesTest {
                     PRIMARY KEY (item_id)
                 ) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_bin;
                 """, ""));
-        good(GuardRule.BIG_PRIMARY_KEY, "明细库里声明成小表的表", ddl("""
+        bad(GuardRule.BIG_PRIMARY_KEY, "明细库的表不能靠注释从大表里拿掉", ddl("""
                 -- sdp:small-table 每个来源系统一行，最多几十行
                 CREATE TABLE source_system (
                     system_code VARCHAR(32) NOT NULL,
@@ -218,7 +223,7 @@ class GuardRuleExamplesTest {
         bad(GuardRule.SQL_BIG_ENTERPRISE, "条件写在了别的表上", sql("detail",
                 "SELECT b.batch_id FROM import_batch b JOIN source_system s ON s.code = b.status WHERE s.enterprise_id = ?"));
         bad(GuardRule.SQL_BIG_ENTERPRISE, "更新大表不带企业标识", sql("detail", "UPDATE import_batch SET status = ? WHERE batch_id = ?"));
-        bad(GuardRule.SQL_BIG_ENTERPRISE, "删除大表不带条件", sql("detail", "DELETE FROM import_batch"));
+        bad(GuardRule.SQL_BIG_ENTERPRISE, "删除大表不带条件", sql("detail", "DELETE FROM import_batch LIMIT 1000"));
         good(GuardRule.SQL_BIG_ENTERPRISE, "等值条件", sql("detail", "SELECT batch_id, status FROM import_batch WHERE enterprise_id = ? AND status = ?"));
         good(GuardRule.SQL_BIG_ENTERPRISE, "IN 条件", sql("detail", "SELECT batch_id, status FROM import_batch WHERE enterprise_id IN (?, ?, ?)"));
         good(GuardRule.SQL_BIG_ENTERPRISE, "带别名", sql("detail", "SELECT b.batch_id FROM import_batch b WHERE b.enterprise_id = #{enterpriseId}"));
@@ -230,7 +235,7 @@ class GuardRuleExamplesTest {
         bad(GuardRule.SQL_BIG_DATE_RANGE, "只有下界", sql("detail",
                 "SELECT line_id, qty FROM sales_line WHERE enterprise_id = ? AND biz_date >= ?"));
         bad(GuardRule.SQL_BIG_DATE_RANGE, "删除分区表的数据也要带日期", sql("detail",
-                "DELETE FROM sales_line WHERE enterprise_id = ? AND doc_no = ?"));
+                "DELETE FROM sales_line WHERE enterprise_id = ? AND doc_no = ? LIMIT 1000"));
         good(GuardRule.SQL_BIG_DATE_RANGE, "上下界都有", sql("detail", goodQuery));
         good(GuardRule.SQL_BIG_DATE_RANGE, "BETWEEN", sql("detail",
                 "SELECT line_id, qty FROM sales_line WHERE enterprise_id = ? AND biz_date BETWEEN ? AND ?"));
@@ -250,6 +255,15 @@ class GuardRuleExamplesTest {
                 "SELECT batch_id FROM import_batch WHERE enterprise_id = ? AND batch_id IN "
                         + "(SELECT line_id FROM sales_line WHERE enterprise_id = ? AND biz_date = ?)"));
         good(GuardRule.SQL_BIG_JOIN, "只查一张大表", sql("detail", goodQuery));
+
+        bad(GuardRule.SQL_BIG_DELETE, "一条语句删一家企业一个月的数据", sql("detail",
+                "DELETE FROM sales_line WHERE enterprise_id = ? AND biz_date >= ? AND biz_date < ?"));
+        bad(GuardRule.SQL_BIG_DELETE, "不分区的大表也一样", sql("detail", "DELETE FROM import_batch WHERE enterprise_id = ? AND status = ?"));
+        good(GuardRule.SQL_BIG_DELETE, "带 LIMIT 分批删", sql("detail",
+                "DELETE FROM sales_line WHERE enterprise_id = ? AND biz_date >= ? AND biz_date < ? LIMIT 1000"));
+        good(GuardRule.SQL_BIG_DELETE, "LIMIT 用参数", sql("detail",
+                "DELETE FROM import_batch WHERE enterprise_id = #{enterpriseId} AND status = #{status} LIMIT #{batchSize}"));
+        good(GuardRule.SQL_BIG_DELETE, "小表不要求", sql("biz", "DELETE FROM enterprise WHERE enterprise_id = ?"));
 
         bad(GuardRule.SQL_UNSUPPORTED, "LOCK IN SHARE MODE", sql("biz", "SELECT name FROM enterprise WHERE enterprise_id = ? LOCK IN SHARE MODE"));
         bad(GuardRule.SQL_UNSUPPORTED, "SKIP LOCKED", sql("biz", "SELECT name FROM enterprise WHERE enterprise_id = ? FOR UPDATE SKIP LOCKED"));
@@ -299,7 +313,7 @@ class GuardRuleExamplesTest {
                 "SELECT line_id FROM sales_line WHERE enterprise_id = ? AND biz_date = ? AND price_enc IS NOT NULL"));
 
         bad(GuardRule.SQL_AUDIT_APPEND_ONLY, "改审计记录", sql("audit", "UPDATE audit_log SET action = ? WHERE enterprise_id = ? AND log_id = ?"));
-        bad(GuardRule.SQL_AUDIT_APPEND_ONLY, "删审计记录", sql("audit", "DELETE FROM audit_log WHERE enterprise_id = ? AND log_id = ?"));
+        bad(GuardRule.SQL_AUDIT_APPEND_ONLY, "删审计记录", sql("audit", "DELETE FROM audit_log WHERE enterprise_id = ? AND log_id = ? LIMIT 1"));
         good(GuardRule.SQL_AUDIT_APPEND_ONLY, "追加", sql("audit", "INSERT INTO audit_log (enterprise_id, log_id, action) VALUES (?, ?, ?)"));
         good(GuardRule.SQL_AUDIT_APPEND_ONLY, "查询", sql("audit", "SELECT log_id, action FROM audit_log WHERE enterprise_id = ? AND log_id = ?"));
         good(GuardRule.SQL_AUDIT_APPEND_ONLY, "别的库可以更新", sql("detail", "UPDATE import_batch SET status = ? WHERE enterprise_id = ? AND batch_id = ?"));

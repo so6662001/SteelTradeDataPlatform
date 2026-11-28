@@ -268,4 +268,34 @@ class LeasedWorkerIdProviderIT {
         assertThatThrownBy(() -> provider.grant(clock.get())).isInstanceOf(IdGenerationException.class)
                 .satisfies(e -> assertThat(e.getMessage()).doesNotContain("127.0.0.1").doesNotContain("wrong"));
     }
+
+    @Test
+    void 六个应用各用自己的账号在正式的租约表上都能租到机器号并生成标识() {
+        // 这一条用正式的表，验证表级授权够用。占用者的名字以 it_ 开头，结束时由迁移账号清掉
+        String appName = "it_e2e";
+        try {
+            Set<Integer> workerIds = new HashSet<>();
+            for (SdpApp app : SdpApp.values()) {
+                JdbcTemplate own = ItDb.as(app.transactionalAccount(), SdpDatabase.BIZ);
+                LeasedWorkerIdProvider provider = new LeasedWorkerIdProvider(own, appName, TTL);
+                try (SnowflakeIdGenerator generator = new SnowflakeIdGenerator(provider)) {
+                    long id = generator.nextId();
+                    assertThat(id).as("%s 生成的标识", app.artifactId()).isPositive();
+                    workerIds.add(SnowflakeIdGenerator.workerIdOf(id));
+                }
+            }
+            // 上一个归还以后，下一个可以接着用同一个机器号；六个账号都在表里留下过记录
+            assertThat(workerIds).isNotEmpty();
+            assertThat(admin.queryForObject("SELECT COUNT(*) FROM sys_worker_lease WHERE app_name = ? "
+                    + "AND expires_at <= NOW(3)", Integer.class, appName)).as("都已归还").isEqualTo(workerIds.size());
+            // 除了对业务库有库级权限的 sdp_biz，应用账号删不了租约
+            JdbcTemplate gateway = ItDb.as(SdpApp.GATEWAY.transactionalAccount(), SdpDatabase.BIZ);
+            assertThatThrownBy(() -> gateway.update("DELETE FROM sys_worker_lease WHERE app_name = ?", appName))
+                    .hasStackTraceContaining("denied");
+        } finally {
+            admin.update("DELETE FROM sys_worker_lease WHERE app_name LIKE 'it\\_%'");
+        }
+        assertThat(admin.queryForObject("SELECT COUNT(*) FROM sys_worker_lease WHERE app_name LIKE 'it\\_%'",
+                Integer.class)).isZero();
+    }
 }

@@ -110,6 +110,14 @@
                     <artifactId>maven-surefire-plugin</artifactId>
                     <configuration>
                         <argLine>-Xmx512m</argLine>
+                        <!-- 连测试环境的集成测试（*IT）和单元测试一起跑；surefire 默认不认 *IT，这里写明 -->
+                        <includes>
+                            <include>**/Test*.java</include>
+                            <include>**/*Test.java</include>
+                            <include>**/*Tests.java</include>
+                            <include>**/*TestCase.java</include>
+                            <include>**/*IT.java</include>
+                        </includes>
                     </configuration>
                 </plugin>
             </plugins>

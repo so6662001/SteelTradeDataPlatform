@@ -251,12 +251,7 @@ public final class MigrationCatalog {
 
     private void createTable(Script script, SqlText.Statement statement, String name, String rest) {
         TableDef table = new TableDef(script.database(), simpleName(name), script.where());
-        String comments = statement.leadingComments();
-        if (comments.contains("sdp:big-table")) {
-            table.setDeclaredBig(true);
-        } else if (comments.contains("sdp:small-table")) {
-            table.setDeclaredBig(false);
-        }
+        table.setDeclaredBig(statement.leadingComments().contains("sdp:big-table"));
         tables.put(key(script, name), table);
         if (!rest.startsWith("(")) {
             // CREATE TABLE ... LIKE / AS SELECT：结构读不出来，由 MigrationLint 按不支持的写法报出来

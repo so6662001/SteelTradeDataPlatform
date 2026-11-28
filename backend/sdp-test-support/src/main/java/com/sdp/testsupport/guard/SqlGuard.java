@@ -120,6 +120,10 @@ public final class SqlGuard {
             violations.add(new Violation(GuardRule.SQL_BIG_JOIN, where, "一条 SQL 里用到了多张大表（或同一张大表多次）："
                     + read.stream().map(use -> use.table().name()).toList() + "，需要关联的数据在应用层拼"));
         }
+        if (text.startsWith("DELETE ") && !read.isEmpty() && !text.matches(".*\\bLIMIT (\\?|\\d+)$")) {
+            violations.add(new Violation(GuardRule.SQL_BIG_DELETE, where, "删除大表 " + read.get(0).table().name()
+                    + " 的数据没有带 LIMIT。一个事务不超过 1000 行：带上 LIMIT 分批删，整月的数据用整分区处理"));
+        }
         for (TableUse use : read) {
             int whereAt = text.indexOf(" WHERE ", use.position());
             String conditions = whereAt < 0 ? "" : text.substring(whereAt);

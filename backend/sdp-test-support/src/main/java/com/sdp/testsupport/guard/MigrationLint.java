@@ -128,6 +128,15 @@ public final class MigrationLint {
                 violations.add(new Violation(GuardRule.DDL_FLOAT, where, "列 " + column.name() + " 是 " + column.type()));
             }
         }
+        for (TableDef.Column column : table.columns().values()) {
+            String type = column.type();
+            boolean wrong = type.equals("TIMESTAMP") || type.equals("TIME") || type.equals("YEAR")
+                    || type.equals("DATETIME") && column.length() != 3;
+            if (wrong) {
+                violations.add(new Violation(GuardRule.DDL_TIME_TYPE, where, "列 " + column.name() + " 是 " + type
+                        + (column.length() > 0 ? "(" + column.length() + ")" : "") + "，时间用 DATETIME(3)，日期用 DATE"));
+            }
+        }
         checkEncryptedColumns(table, where, violations);
         if (table.partitioned()) {
             checkPartition(table, where, violations);

@@ -113,9 +113,9 @@ class SqlSourceScannerTest {
                 "UPDATE import_batch SET status = #{status} WHERE enterprise_id = #{enterpriseId} AND batch_id < #{before}");
 
         SqlGuard guard = new SqlGuard(GuardSamples.catalog());
-        assertThat(guard.checkAll(sources)).extracting(Violation::rule, Violation::where)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple(GuardRule.SQL_BIG_ENTERPRISE,
-                        "mapper/detail/BatchMapper.xml#purge"));
+        assertThat(guard.checkAll(sources)).extracting(Violation::rule, Violation::where).containsExactly(
+                org.assertj.core.groups.Tuple.tuple(GuardRule.SQL_BIG_DELETE, "mapper/detail/BatchMapper.xml#purge"),
+                org.assertj.core.groups.Tuple.tuple(GuardRule.SQL_BIG_ENTERPRISE, "mapper/detail/BatchMapper.xml#purge"));
     }
 
     @Test

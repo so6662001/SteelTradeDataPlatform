@@ -82,7 +82,7 @@ class MigrationCatalogTest {
     }
 
     @Test
-    void 哪些是大表_明细审计结果库默认是_业务库默认不是_分区表一定是() {
+    void 哪些是大表_明细审计结果库的表都是_业务库默认不是_分区表一定是_只能加不能减() {
         MigrationCatalog catalog = MigrationCatalog.builder()
                 .script("detail", "V1__a.sql", GuardSamples.IMPORT_BATCH)
                 .script("audit", "V1__a.sql", GuardSamples.AUDIT_LOG)
@@ -90,8 +90,8 @@ class MigrationCatalogTest {
                 .script("biz", "V1__a.sql", GuardSamples.ENTERPRISE)
                 .script("biz", "V2__b.sql", "-- sdp:big-table 约 4000 万行\n"
                         + GuardSamples.IMPORT_BATCH.replace("import_batch", "material_mapping"))
-                .script("biz", "V3__c.sql", "-- sdp:small-table 写错了，分区表不能声明成小表\n" + GuardSamples.SALES_LINE)
-                .script("detail", "V2__b.sql", "-- sdp:small-table 最多几十行\n"
+                .script("biz", "V3__c.sql", "-- sdp:small-table 没有这种声明\n" + GuardSamples.SALES_LINE)
+                .script("detail", "V2__b.sql", "-- sdp:small-table 没有这种声明\n"
                         + GuardSamples.ENTERPRISE.replace("enterprise (", "source_system ("))
                 .build();
 
@@ -101,7 +101,7 @@ class MigrationCatalogTest {
         assertThat(catalog.table("biz", "enterprise").orElseThrow().big()).isFalse();
         assertThat(catalog.table("biz", "material_mapping").orElseThrow().big()).isTrue();
         assertThat(catalog.table("biz", "sales_line").orElseThrow().big()).isTrue();
-        assertThat(catalog.table("detail", "source_system").orElseThrow().big()).isFalse();
+        assertThat(catalog.table("detail", "source_system").orElseThrow().big()).isTrue();
     }
 
     @Test

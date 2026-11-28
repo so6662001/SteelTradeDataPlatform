@@ -35,7 +35,7 @@ public final class TableDef {
     private final List<Partition> partitions = new ArrayList<>();
     private String charset;
     private String engine;
-    private Boolean declaredBig;
+    private boolean declaredBig;
 
     TableDef(String database, String name, String file) {
         this.database = database;
@@ -116,17 +116,12 @@ public final class TableDef {
     }
 
     /**
-     * 是不是大表。明细库、审计库、数据池结果库的表默认都是大表；业务库的表默认不是；分区表一定是。
-     * 建表语句前面的注释里写 sdp:big-table 或 sdp:small-table 可以改掉默认值（分区表不能声明成小表）。
+     * 是不是大表。明细库、审计库、数据池结果库的表都是大表；分区表都是大表；
+     * 业务库里不分区的大表（例如企业物料映射）在建表语句前面的注释里写 sdp:big-table 声明。
+     * 只能声明成大表，没有办法把一张表从大表里拿掉。
      */
     public boolean big() {
-        if (partitioned()) {
-            return true;
-        }
-        if (declaredBig != null) {
-            return declaredBig;
-        }
-        return !database.equals("biz");
+        return partitioned() || declaredBig || !database.equals("biz");
     }
 
     void setPrimaryKey(List<String> columns, Boolean clustered) {
@@ -147,11 +142,11 @@ public final class TableDef {
         this.engine = engine;
     }
 
-    Boolean declaredBig() {
+    boolean declaredBig() {
         return declaredBig;
     }
 
-    void setDeclaredBig(Boolean declaredBig) {
+    void setDeclaredBig(boolean declaredBig) {
         this.declaredBig = declaredBig;
     }
 }

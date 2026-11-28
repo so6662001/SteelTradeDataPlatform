@@ -2,7 +2,7 @@ package com.sdp.testsupport.guard;
 
 import java.util.List;
 
-/** 守卫测试的例子里共用的表：一张按月分区的大表、一张不分区的大表、一张小表、一张审计表。 */
+/** 守卫测试的例子里共用的表：一张按月分区的大表、一张不分区的大表、一张业务库的小表、一张审计表。 */
 final class GuardSamples {
 
     static final String SALES_LINE = """
