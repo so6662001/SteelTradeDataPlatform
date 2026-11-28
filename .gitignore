@@ -1,0 +1,35 @@
+# 构建产物
+target/
+build/
+dist/
+out/
+*.class
+*.jar
+!**/gradle/wrapper/*.jar
+!**/.mvn/wrapper/*.jar
+
+# 依赖
+node_modules/
+.pnpm-store/
+
+# 本机环境与密钥
+.env
+.env.*
+!.env.example
+*.local
+deploy/data/
+deploy/.runtime/
+
+# 开发工具
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+.DS_Store
+
+# 测试与压测输出
+coverage/
+playwright-report/
+test-results/
+perf/output/
+*.log

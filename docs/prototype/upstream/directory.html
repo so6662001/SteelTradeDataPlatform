@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>企业名录选购 · 上游厂家端 · 钢贸上下游数据平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/app.css">
+<style>
+.dir-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 304px; gap: 14px; align-items: start; }
+.dir-filter { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 10px; }
+.dir-filter label { display: block; font-size: 12px; color: #6b7787; margin-bottom: 4px; }
+.dir-filter .el-select, .dir-filter .el-cascader, .dir-filter .el-input { width: 100%; }
+.pack-card { border: 1px solid var(--stp-border); border-radius: 6px; padding: 10px 12px; background: #fff; cursor: pointer; transition: all .15s; position: relative; }
+.pack-card:hover { border-color: #a8d2ff; }
+.pack-card.on { border-color: var(--el-color-primary); background: #f7fbff; box-shadow: 0 0 0 2px var(--el-color-primary-light-8); }
+.pack-card h4 { margin: 0 0 4px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; }
+.pack-card h4 b { font-size: 16px; color: var(--el-color-primary); }
+.pack-card p { margin: 0; font-size: 12px; color: var(--stp-sub); line-height: 1.7; }
+.dir-tbl .el-table { font-size: 12.5px; }
+.dir-tbl .el-table .cell { padding: 0 6px; line-height: 18px; }
+.dir-tbl .el-table th.el-table__cell .cell { line-height: 16px; }
+.dir-tbl .two span { display: block; color: var(--stp-sub); font-size: 12px; }
+.dir-tbl .el-table .sel-row td.el-table__cell { background: #f3f9ff !important; }
+.rel-tag { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 3px; font-size: 11px; line-height: 17px; background: #fff7e8; color: #b26a00; border: 1px solid #f5dfb5; vertical-align: 1px; white-space: nowrap; }
+.cart-card { padding: 0; margin: 0; display: flex; flex-direction: column; max-height: calc(100vh - 88px); }
+.cart-head { padding: 12px 14px 10px; border-bottom: 1px solid var(--stp-border); display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 15px; }
+.cart-body { padding: 12px 14px; overflow-y: auto; flex: 1; min-height: 0; }
+.cart-foot { padding: 10px 14px 12px; border-top: 1px solid var(--stp-border); background: #fafbfc; border-radius: 0 0 6px 6px; }
+.cart-n { font-size: 30px; font-weight: 600; line-height: 1; }
+.cart-sec { font-size: 12px; font-weight: 600; color: #4a5568; margin: 14px 0 8px; padding-top: 12px; border-top: 1px dashed var(--stp-border); display: flex; justify-content: space-between; align-items: center; }
+.cart-kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; font-size: 12.5px; margin: 0; }
+.cart-kv dt { color: var(--stp-sub); } .cart-kv dd { margin: 0; text-align: right; }
+.cart-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.cart-chips .c { font-size: 12px; padding: 0 6px; line-height: 20px; background: #f4f6f9; border: 1px solid #e6e9ef; border-radius: 3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cart-chips .c i { font-style: normal; cursor: pointer; color: #a0a9b6; margin-left: 4px; }
+.avail-row { display: grid; grid-template-columns: 64px 1fr 54px 92px; align-items: center; gap: 6px; font-size: 12px; margin-bottom: 5px; }
+.avail-row .dc { text-align: right; color: #8a94a3; white-space: nowrap; }
+.avail-row.q > span:first-child { font-weight: 600; }
+.avail-row .v { text-align: right; }
+.avail-row .v b { color: #18a058; }
+.hint-li { display: flex; gap: 6px; font-size: 12px; line-height: 1.6; margin-bottom: 4px; color: #4a5568; }
+.hint-li .el-icon { margin-top: 3px; flex-shrink: 0; }
+.main-tag { display: inline-block; margin-left: 3px; padding: 0 3px; border-radius: 2px; font-size: 10.5px; line-height: 14px; background: #eef4fb; color: #2b5d9b; vertical-align: 1px; }
+.formula { font-size: 11.5px; color: var(--stp-sub); line-height: 1.6; margin-top: 4px; }
+.el-descriptions__label { white-space: nowrap; }
+.ex-tag { display: inline-block; padding: 0 6px; border-radius: 3px; font-size: 11px; line-height: 18px; background: #fff8eb; color: #9a6400; border: 1px solid #f3dfb8; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="upstream" active="directory" title="企业名录选购" watermark
+  desc="从已上架的下游企业中挑选数据来源，加入购物清单后按名额计费。名录只展示企业画像，不展示任何单家企业的经营数据。">
+  <template #actions>
+    <el-button @click="leadDlg = true"><el-icon><Promotion /></el-icon>提交希望接入的企业线索</el-button>
+    <el-button @click="$go('quota-package.html')"><el-icon><Box /></el-icon>批量购买名额包</el-button>
+    <el-button @click="$go('pool.html')"><el-icon><OfficeBuilding /></el-icon>我的数据池</el-button>
+  </template>
+
+  <el-alert type="info" show-icon :closable="false">
+    <template #title>名录画像（经营大类、代理品牌、规模档、覆盖声明等）均为企业自主申报并确认的信息，不展示任何由上传数据计算的企业级数值。活跃度只给月度等级（活跃 / 一般 / 停更），不给日级状态。</template>
+  </el-alert>
+  <div class="scope-note card">
+    <span class="sn-h"><el-icon><View /></el-icon>名录范围</span>
+    <span class="sn-cats"><span v-for="c in $scope.eff" :key="c.name" class="unit-pill" :class="{ns: c.ns}">{{ c.name }}</span></span>
+    <span class="sn-t">名录只列在画像里申报经营贵厂资格大类的已上架企业，共 <b>{{ list.length }}</b> 家；“经营大类”一列只显示与贵厂资格大类重合的部分，企业经营的其他大类不显示。<b>只有名录范围内的企业可以选入数据池、分配名额。</b>是否申报由企业自主决定，不代表企业一定上传了该大类的数据。</span>
+    <a class="sn-a" href="qualification.html">申请增加资格品类 ›</a>
+  </div>
+
+  <div class="dir-wrap">
+    <div>
+      <!-- 筛选 -->
+      <div class="card tight">
+        <div class="dir-filter">
+          <div><label>地区（大区 / 省 / 市）</label><el-cascader v-model="f.region" :options="regionOpts" :props="{checkStrictly: true}" clearable placeholder="全国" /></div>
+          <div><label>经营大类<el-tooltip placement="top" content="只有贵厂的资格大类可选。选中后列出申报经营其中任一大类的企业；不选时是名录范围内的全部企业。经营大类由企业自主申报，可以多个。"><el-icon style="color:#a0a9b6;margin-left:3px;vertical-align:-2px"><QuestionFilled /></el-icon></el-tooltip></label><el-select v-model="f.cats" multiple collapse-tags clearable placeholder="全部"><el-option v-for="c in catOpts" :key="c" :label="c === NS_CAT ? c + '（非钢材）' : c" :value="c" /></el-select></div>
+          <div><label>代理品牌（企业自主申报）</label><el-select v-model="f.brand" clearable placeholder="全部"><el-option v-for="b in brandOpts" :key="b" :label="b === '东岳钢铁' ? '东岳钢铁（本厂）' : b" :value="b" /></el-select></div>
+          <div><label>规模档（钢材 / 非钢材）</label><el-select v-model="f.scale" clearable placeholder="全部"><el-option-group v-for="g in scaleGroups" :key="g.t" :label="g.t"><el-option v-for="s in g.opts" :key="s.v" :label="s.t" :value="s.v" /></el-option-group></el-select></div>
+          <div><label>质量评级</label><el-select v-model="f.quality" clearable placeholder="全部"><el-option label="A" value="A" /><el-option label="B 及以上" value="B" /><el-option label="C 及以上" value="C" /></el-select></div>
+          <div><label>接入时长</label><el-select v-model="f.months" clearable placeholder="不限"><el-option label="3 个月以上" :value="3" /><el-option label="6 个月以上" :value="6" /><el-option label="12 个月以上" :value="12" /></el-select></div>
+          <div v-if="$state.gate === 'open'"><label>是否提供价格数据</label><el-select v-model="f.price" clearable placeholder="不限"><el-option label="是" value="y" /><el-option label="否" value="n" /></el-select></div>
+          <div><label>是否已在我的数据池</label><el-select v-model="f.inPool" clearable placeholder="不限"><el-option label="已在池" value="y" /><el-option label="未在池（可选购）" value="n" /></el-select></div>
+          <div><label>上架方式</label><el-select v-model="f.mode" clearable placeholder="不限"><el-option label="实名上架" value="实名" /><el-option label="匿名上架" value="匿名" /></el-select></div>
+          <div><label>&nbsp;</label><el-button @click="resetFilter">重置筛选</el-button></div>
+        </div>
+      </div>
+
+      <!-- 预置组合包 -->
+      <div v-if="packs.length" class="card tight">
+        <div class="card-title" style="margin-bottom:8px"><span>平台预置组合包<small>由平台运营按区域、品类编排，只含贵厂资格大类范围内的组合包，点一下即圈选</small></span></div>
+        <div class="grid c3" style="margin-bottom:0;gap:10px">
+          <div class="pack-card" v-for="p in packs" :key="p.k" :class="{on: f.pack === p.k}" @click="pickPack(p)">
+            <h4><span>{{ p.name }}</span><span><b class="num">{{ p.n }}</b> 家</span></h4>
+            <p>{{ p.desc }}</p>
+            <p>其中 {{ p.inPool }} 家已在池，其余 <b style="color:#1f2d3d">{{ p.n - p.inPool }}</b> 家（含已待生效的）</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 企业表 -->
+      <div class="card tight dir-tbl">
+        <div class="row between mb12">
+          <div class="row">
+            <span>符合条件 <b class="num">{{ filtered.length }}</b> 家</span>
+            <el-tag v-if="curPack" closable type="primary" @close="f.pack = ''">{{ curPack.name }}</el-tag>
+            <span class="muted small">其中可选购 {{ selectable.length }} 家、已在池 {{ filtered.filter(e => e.inPool).length }} 家<template v-if="filtered.some(e => e.pendIn)">、待生效 {{ filtered.filter(e => e.pendIn).length }} 家</template><template v-if="filtered.some(e => e.pendOrder)">、加购待核销 {{ filtered.filter(e => e.pendOrder).length }} 家</template></span>
+          </div>
+          <div class="row">
+            <el-button type="primary" plain :disabled="!selectable.length" @click="selectAllFiltered"><el-icon><Finished /></el-icon>按当前筛选结果全选（{{ selectable.length }} 家）</el-button>
+            <el-button :disabled="!selCount" @click="clearSel">清空已选</el-button>
+          </div>
+        </div>
+        <el-table :data="pageRows" :row-class-name="rowCls">
+          <el-table-column width="34" align="center">
+            <template #header><el-checkbox :model-value="pageAll" :indeterminate="pageSome && !pageAll" :disabled="!pageSelectable.length" @change="togglePage" /></template>
+            <template #default="{row}">
+              <el-tooltip v-if="row.inPool" content="已在我的数据池中，无需重复选购" placement="right"><el-checkbox :model-value="false" disabled /></el-tooltip>
+              <el-tooltip v-else-if="row.pendIn" content="已分配名额，将于 2026-12-01 生效，无需重复选购" placement="right"><el-checkbox :model-value="false" disabled /></el-tooltip>
+              <el-tooltip v-else-if="row.pendOrder" content="已在加购订单 DO-20261120-0052 中指定，订单待核销，无需重复选购" placement="right"><el-checkbox :model-value="false" disabled /></el-tooltip>
+              <el-checkbox v-else :model-value="!!sel[row.id]" @change="v => toggle(row, v)" />
+            </template>
+          </el-table-column>
+          <el-table-column label="企业" min-width="160">
+            <template #default="{row}">
+              <el-tooltip v-if="row.mode === '匿名'" placement="top" content="该企业选择匿名上架，购买前后均只展示匿名编号"><span class="anon-name">{{ row.anon }}</span></el-tooltip>
+              <span v-else>{{ row.name }}</span>
+              <el-tooltip v-if="row.related" placement="top" content="厂家关联的贸易公司，关联关系来自企业认证信息"><span class="rel-tag">关联企业</span></el-tooltip>
+            </template>
+          </el-table-column>
+          <el-table-column label="所在省市" width="60"><template #default="{row}"><div class="two">{{ row.prov }}<span>{{ row.city }}</span></div></template></el-table-column>
+          <el-table-column width="86"><template #header><el-tooltip placement="top" content="企业在画像里申报的经营大类中，与贵厂资格大类重合的部分；标“主营”的是企业申报的主营大类。企业经营的其他大类不显示。"><span>经营大类<div style="font-weight:400;color:#8a94a3;font-size:11px;line-height:14px">与本厂重合</div></span></el-tooltip></template>
+            <template #default="{row}"><div v-for="c in row.own" :key="c" :style="c === NS_CAT ? 'color:#7044c4' : ''">{{ c }}<span v-if="c === row.main" class="main-tag">主营</span></div></template></el-table-column>
+          <el-table-column label="代理品牌" width="64"><template #default="{row}"><div v-for="b in row.brands" :key="b">{{ b }}</div></template></el-table-column>
+          <el-table-column label="规模档" width="84"><template #default="{row}"><div v-if="hasSteelQ">{{ row.scale }}</div><div v-if="hasNsQ && row.scaleNs" style="color:#7044c4">{{ row.scaleNs }}</div></template></el-table-column>
+          <el-table-column label="覆盖声明" width="82">
+            <template #default="{row}"><span v-if="row.cover === '全量上传'">全量上传</span><div v-else class="two">部分上传<span>{{ row.cover.split('：')[1] }}</span></div></template>
+          </el-table-column>
+          <el-table-column v-if="$state.gate === 'open'" label="提供价格数据" width="48" align="center"><template #default="{row}"><span :class="{muted: !row.priceOn}">{{ row.priceOn ? '是' : '否' }}</span></template></el-table-column>
+          <el-table-column label="接入时长" width="58"><template #default="{row}">{{ row.months }} 个月</template></el-table-column>
+          <el-table-column label="质量评级" width="44" align="center"><template #default="{row}"><el-tag size="small" :type="row.quality === 'A' ? 'success' : row.quality === 'B' ? 'primary' : 'warning'" effect="plain">{{ row.quality }}</el-tag></template></el-table-column>
+          <el-table-column label="活跃等级" width="54"><template #default="{row}"><span class="dot" :class="row.activity === '活跃' ? 'ok' : row.activity === '一般' ? 'warn' : 'err'" style="margin-right:4px"></span>{{ row.activity }}</template></el-table-column>
+          <el-table-column label="状态" width="64" align="center">
+            <template #default="{row}"><el-tag v-if="row.inPool" size="small" type="success">已在池</el-tag><el-tag v-else-if="row.pendIn" size="small" type="primary" effect="plain">待生效</el-tag><el-tooltip v-else-if="row.pendOrder" content="已在加购订单 DO-20261120-0052 中指定，订单待核销" placement="top"><el-tag size="small" type="warning" effect="plain">待核销</el-tag></el-tooltip><el-tag v-else-if="sel[row.id]" size="small" type="primary">已选</el-tag><el-tag v-else size="small" type="info" effect="plain">可选购</el-tag></template>
+          </el-table-column>
+          <template #empty><el-empty description="没有符合条件的企业，可调整筛选条件，或提交希望接入的企业线索" :image-size="80"><el-button @click="leadDlg = true">提交企业线索</el-button></el-empty></template>
+        </el-table>
+        <div class="tbl-foot">
+          <span>规模档分两项申报：钢材按年销量的吨位区间，非钢材按年销售额区间<template v-if="hasNsQ">（紫色）</template>；规模档、覆盖声明、代理品牌为企业自主申报；质量评级由平台按上传及时性与完整性评定</span>
+          <el-pagination background layout="prev, pager, next" :pager-count="5" :page-size="pageSize" v-model:current-page="page" :total="filtered.length" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 购物清单（吸顶侧栏） -->
+    <div class="cart-bar">
+      <div class="card cart-card">
+        <div class="cart-head"><span><el-icon style="vertical-align:-2px;margin-right:4px"><ShoppingCart /></el-icon>购物清单</span><span class="ex-tag">示例参数，待业务方确定</span></div>
+        <div class="cart-body">
+          <div class="row between" style="align-items:flex-end">
+            <div><div class="muted small">已选企业</div><div class="cart-n num">{{ selCount }}<span class="small muted" style="font-weight:400;margin-left:4px">家</span></div></div>
+            <el-button v-if="selCount" link type="primary" @click="clearSel">清空</el-button>
+          </div>
+          <div v-if="selCount" class="cart-chips">
+            <span class="c" v-for="e in selList.slice(0, 4)" :key="e.id" :class="{'anon-name': e.mode === '匿名'}">{{ e.display }}<i @click="toggle(e, false)">×</i></span>
+            <span v-if="selCount > 4" class="c" style="background:#fff">等 {{ selCount }} 家</span>
+          </div>
+          <div v-else class="muted small mt8">在左侧勾选企业，或点击组合包、按筛选结果全选。</div>
+
+          <div class="cart-sec"><span>名额来源</span></div>
+          <dl class="cart-kv">
+            <dt>优先使用未分配名额</dt><dd><b class="num">{{ calc.free }}</b> / {{ freeQuota }} 个<el-tooltip content="名额包 200 个名额已全部分配：在池 186 个、待生效 14 个。待生效的 14 个里，1 个是 2026-11-19 数据池调整时新增的，13 个是 2026-11-20 选购时用未分配名额分配的" placement="top"><el-icon style="vertical-align:-2px;margin-left:4px;color:#909399"><QuestionFilled /></el-icon></el-tooltip></dd>
+            <dt>奖励名额抵用<el-switch v-model="useReward" size="small" style="margin-left:6px" /></dt><dd><b class="num">{{ calc.rw }}</b> / {{ rewardFree }} 个<el-tooltip content="带动奖励发放的名额，有效期至 2027-10-11，不计费。协议户照常占用付费名额，奖励名额可以抵用；能否用于协议户以外的企业待业务方确定，原型暂不限制" placement="top"><el-icon style="vertical-align:-2px;margin-left:4px;color:#909399"><QuestionFilled /></el-icon></el-tooltip></dd>
+            <dt>超出部分为加购</dt><dd><b class="num">{{ calc.buy }}</b> 个</dd>
+          </dl>
+          <div class="formula">用已购名额包内的未分配名额分配企业<b>不属于加购，不产生新费用</b>（费用自名额包订单生效日起已计算）；只有超出的部分按加购计费。<br>目前没有未分配名额：2026-11-20 的选购共选 43 家，其中 13 家用完了未分配名额（不产生费用，已列为待生效），其余 30 家为加购（订单 DO-20261120-0052，待核销）。现在新选的企业先用奖励名额抵用（现有 {{ rewardFree }} 个），其余按加购计价。<br><b>本厂协议户与其他企业一样占用名额</b>，不因带动关系减免：已接入的协议户中还有 {{ seat.listedOut }} 户已对本厂上架、尚未选入，全部选入需 {{ seat.listedOut }} 个名额，奖励名额抵用 {{ rewardFree }} 个后须加购 {{ seat.needBuy }} 个。</div>
+
+          <div class="cart-sec"><span>阶梯与单价</span>
+            <el-popover placement="left" :width="300" trigger="hover">
+              <template #reference><a href="javascript:;" style="font-weight:400">数量阶梯 ›</a></template>
+              <table class="plain-table" style="font-size:12px">
+                <thead><tr><th>累计名额数</th><th class="r">阶梯折扣</th><th class="r">年付单价</th></tr></thead>
+                <tbody><tr v-for="t in tiers" :key="t.label" :class="{total: t.label === calc.tier.label}"><td>{{ t.label }}</td><td class="r">{{ t.off === 1 ? '原价' : (t.off * 100) + ' 折' }}</td><td class="r num">{{ (base * yearOff * t.off).toFixed(0) }} 元</td></tr></tbody>
+              </table>
+              <div class="muted small mt8">单价为元 / 名额·月。示例参数，待业务方确定。</div>
+            </el-popover>
+          </div>
+          <dl class="cart-kv">
+            <dt>累计名额数</dt><dd><span class="num">200 + {{ calc.buy }} = {{ 200 + calc.buy }}</span> 个</dd>
+            <dt>适用数量阶梯</dt><dd>{{ calc.tier.label }} 档 · {{ calc.tier.off === 1 ? '原价' : (calc.tier.off * 100) + ' 折' }}</dd>
+            <dt>折后单价</dt><dd><b class="num">{{ calc.unit.toFixed(0) }}</b> 元 / 名额·月</dd>
+            <dt>适用日单价</dt><dd><span class="num">{{ calc.day.toFixed(2) }}</span> 元 / 名额·日</dd>
+          </dl>
+          <div class="formula">目录价 {{ base }} 元 × 年付 {{ yearOff * 100 }} 折 × 阶梯折扣；日单价 = 折后年价 ÷ 365。待核销的加购订单在核销前不计入累计名额数。<span class="ex-tag">按日折算口径（N-24）与加购适用阶梯（N-25）待确认</span></div>
+
+          <div class="cart-sec"><span>加购计费</span></div>
+          <dl class="cart-kv">
+            <dt>计划生效日</dt><dd><b class="num">2026-12-01</b></dd>
+            <dt>计费起止日</dt><dd><span class="num">2026-12-01 至 2027-03-31</span></dd>
+            <dt>计费天数</dt><dd><span class="num">121</span> 天（含首尾）</dd>
+          </dl>
+          <div class="formula"><b>下单日至生效日之间不收费。</b>加购名额从新增企业的生效日起计费，到期日与原订单对齐；生效前为“已分配（待生效）”，不计费，企业数据不进入聚合。</div>
+
+          <div class="cart-sec"><span>应付金额</span></div>
+          <div class="row between" style="align-items:baseline">
+            <span class="price-big num">¥ {{ $fmt(calc.amount) }}</span>
+            <span class="muted small">{{ calc.buy ? '加购 ' + calc.buy + ' 个名额' : '无需付款' }}</span>
+          </div>
+          <div class="formula">公式：加购数 × 适用日单价 × 计费天数<br>= 加购数 × {{ base }} × 12 × {{ yearOff }} × 阶梯折扣 × 121/365<template v-if="calc.buy"><br>= {{ calc.buy }} × {{ base }} × 12 × {{ yearOff }} × {{ calc.tier.off }} × 121/365</template></div>
+
+          <div class="cart-sec"><span>池可用性预估</span>
+            <el-tooltip placement="left" content="按“已选企业 + 现有数据池”预估：标准维度组合（省 × 大类 × 日）下可披露单元格的比例。只是比例预估，不展示任何实际数值"><el-icon style="color:#a0a9b6"><QuestionFilled /></el-icon></el-tooltip>
+          </div>
+          <div class="small muted" style="margin-bottom:4px">只针对贵厂的资格大类：{{ $mfr.quals.join('、') }}</div>
+          <div class="row between" style="align-items:baseline;margin-bottom:8px">
+            <span><b class="num" style="font-size:22px">{{ avail.qual }}%</b><span class="muted small" style="margin-left:6px">{{ avail.label }}</span></span>
+            <span v-if="avail.qual > avail.qualBase" class="small" style="color:#18a058">提高 {{ avail.qual - avail.qualBase }} 点</span>
+            <span v-else class="small muted">当前数据池</span>
+          </div>
+          <div class="avail-row" style="color:#8a94a3;margin-bottom:2px"><span>资格大类</span><span></span><span class="v">可披露</span><span class="dc">品类有效池</span></div>
+          <div class="avail-row q" v-for="c in avail.cats" :key="c.name">
+            <span :style="c.ns ? 'color:#7044c4' : ''">{{ c.name }}</span>
+            <el-progress :percentage="c.short ? 0 : c.now" :show-text="false" :stroke-width="6" :color="c.now >= 70 ? '#18a058' : c.now >= 50 ? '#409eff' : '#f0a020'" />
+            <span class="v num"><template v-if="c.short">暂无</template><template v-else>{{ c.now }}%<b v-if="c.now > c.base"> +{{ c.now - c.base }}</b></template></span>
+            <span class="dc num" :style="c.short ? 'color:#d46b08' : ''">{{ c.decl }} 家<template v-if="c.short"> · 差 {{ c.short }}</template></span>
+          </div>
+          <div class="formula" style="margin-top:0">“品类有效池”是数据池（含待生效、待核销和已选的企业，不含冻结）里在画像中申报经营该大类的企业数，来自企业自主申报，不来自上传数据；少于 {{ $PV.nMin }} 家的资格大类暂不提供数据。范围之外的大类不预估，也不提供占全部品类的比例。<template v-if="hasSteelQ && hasNsQ">钢材与非钢材分开预估，不合并。</template></div>
+          <div class="mt8">
+            <div class="hint-li" v-for="c in avail.cats.filter(x => x.wasShort)" :key="'s' + c.name">
+            <el-icon v-if="!c.short" style="color:#18a058"><CircleCheckFilled /></el-icon><el-icon v-else style="color:#f0a020"><InfoFilled /></el-icon>
+            <span v-if="c.short">再选入 <b>{{ c.short }}</b> 家申报经营{{ c.name }}的企业，“{{ c.name }}”的品类有效池即达到最小规模 {{ $PV.nMin }} 家，开始提供数据。<a href="javascript:;" @click="applyCat(c.name)">筛选</a></span>
+            <span v-else>已选企业可使“{{ c.name }}”的品类有效池达到 {{ c.decl }} 家，生效后开始提供这个大类的数据。</span>
+          </div>
+          <div class="hint-li" v-for="h in hints" :key="h.prov + h.cat">
+              <el-icon v-if="h.left <= 0" style="color:#18a058"><CircleCheckFilled /></el-icon><el-icon v-else style="color:#f0a020"><InfoFilled /></el-icon>
+              <span v-if="h.left > 0">再增加 <b>{{ h.left }}</b> 家{{ h.prov }}{{ h.abbr }}企业，可使{{ h.prov }} · {{ h.cat }}可披露。<a href="javascript:;" @click="applyHint(h)">筛选</a></span>
+              <span v-else>已选企业可使{{ h.prov }} · {{ h.cat }}达到可披露条件。</span>
+            </div>
+          </div>
+          <div class="formula">预估只针对贵厂的资格大类，不展示任何实际数值。样本较少的大类屏蔽比例会高一些。</div>
+
+          <div class="cart-sec"><span>生效说明</span></div>
+          <div class="small" style="line-height:1.7;color:#4a5568">新增企业 <b>2026-12-01</b> 起生效（数据池按周期统一生效）；生效日之前的数据仍按原成员集合展示，历史不重算。生效前在数据池页面列为“待生效”。</div>
+        </div>
+        <div class="cart-foot">
+          <el-button type="primary" style="width:100%" size="large" :disabled="!selCount" @click="openCheckout">去下单{{ selCount ? '（' + selCount + ' 家）' : '' }}</el-button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 确认订单 -->
+  <el-dialog v-model="ck.show" title="确认订单" width="740px" top="6vh">
+    <table class="plain-table">
+      <thead><tr><th>商品</th><th class="r">数量</th><th class="r">单价</th><th>周期</th><th class="r">金额（元）</th></tr></thead>
+      <tbody>
+        <tr v-if="calc.free"><td>分配未分配名额<div class="muted small">来自订单 DO-20260318-0007；不属于加购，不产生新费用</div></td><td class="r num nowrap">{{ calc.free }} 个</td><td class="r muted nowrap">已购</td><td class="nowrap">至 2027-03-31</td><td class="r num">0</td></tr>
+        <tr v-if="calc.rw"><td>奖励名额抵用<div class="muted small">来源：2026 Q3 带动奖励；不计费，不计入已购名额数和数量阶梯</div></td><td class="r num nowrap">{{ calc.rw }} 个</td><td class="r muted nowrap">奖励</td><td class="nowrap">至 2027-10-11</td><td class="r num">0</td></tr>
+        <tr v-if="calc.buy"><td>周期内加购名额<div class="muted small">{{ calc.tier.label }} 档 · 年付 {{ yearOff * 100 }} 折 · 阶梯 {{ calc.tier.off === 1 ? '原价' : (calc.tier.off * 100) + ' 折' }}</div></td><td class="r num nowrap">{{ calc.buy }} 个</td><td class="r num nowrap">{{ calc.unit.toFixed(0) }} 元/名额·月</td><td class="nowrap">121 天（含首尾）<div class="muted small">2026-12-01 至 2027-03-31</div></td><td class="r num nowrap">{{ $fmt(calc.amount) }}</td></tr>
+        <tr class="total"><td colspan="4">应付金额<span class="ex-tag" style="margin-left:8px;font-weight:400">示例参数，待业务方确定</span></td><td class="r nowrap"><span class="price-big num" style="font-size:20px">¥ {{ $fmt(calc.amount) }}</span></td></tr>
+      </tbody>
+    </table>
+    <el-descriptions :column="1" border size="small" class="mt12">
+      <el-descriptions-item label="购买主体">{{ $mfr.org }}</el-descriptions-item>
+      <el-descriptions-item label="选购企业">共 {{ selCount }} 家（实名 {{ selReal }} 家、匿名 {{ selCount - selReal }} 家），2026-12-01 起生效</el-descriptions-item>
+      <template v-if="calc.buy">
+        <el-descriptions-item label="计划生效日"><b class="num">2026-12-01</b><span class="muted small">（新增企业生效日，即计费起始日）</span></el-descriptions-item>
+        <el-descriptions-item label="计费起止日"><span class="num">2026-12-01 至 2027-03-31</span>，共 <b class="num">121</b> 天（含首尾），到期日与原订单对齐</el-descriptions-item>
+        <el-descriptions-item label="适用单价"><span class="num">{{ calc.unit.toFixed(0) }}</span> 元/名额·月，折合 <span class="num">{{ calc.day.toFixed(2) }}</span> 元/名额·日 <span class="ex-tag">折算口径 N-24、适用阶梯 N-25 待确认</span></el-descriptions-item>
+        <el-descriptions-item label="计费规则"><b>下单日至生效日之间不收费。</b>生效前名额为“已分配（待生效）”，不计费，企业数据不进入聚合；生效日之前可取消并全额退款。订单与合同记载上述日期。</el-descriptions-item>
+        <el-descriptions-item label="截单时点">须在 <b class="num">2026-11-28 18:00</b> 前完成支付或对公核销，新增企业才能在计划生效日生效；逾期顺延到 2027-01-01 生效并重新计价。<span class="ex-tag">截单时点与差额处理待确认（N-27）</span></el-descriptions-item>
+      </template>
+      <el-descriptions-item v-if="calc.buy" label="支付方式">
+        <el-radio-group v-model="ck.pay">
+          <el-radio value="transfer">对公转账</el-radio>
+          <el-radio value="online">在线支付</el-radio>
+        </el-radio-group>
+        <div class="muted small">{{ ck.pay === 'transfer' ? '下单后在“订单与订阅”上传转账凭证，平台财务核销后生效。' : '跳转货袋子收银台完成支付，支付成功后订单进入待生效。' }}</div>
+      </el-descriptions-item>
+      <el-descriptions-item label="电子合同">
+        《钢贸数据服务订单合同》<span class="muted small">（提交后生成，双方电子签章，可在订单详情下载）</span>
+        <el-button link type="primary" @click="$file('预览合同', '打开电子合同的预览，复用货袋子现有的电子合同功能')">预览</el-button>
+      </el-descriptions-item>
+    </el-descriptions>
+    <div class="tip-box orange small mt12">
+      《数据服务协议》<b>禁止再识别条款</b>：不得通过任何方式推算或识别单家企业的经营数据，不得转售数据；违约的，平台可终止服务并追究责任。
+    </div>
+    <el-checkbox v-model="ck.agree" class="mt12">我已阅读并同意《数据服务协议》，包括其中的禁止再识别条款</el-checkbox>
+    <template #footer>
+      <el-button @click="ck.show = false">返回修改</el-button>
+      <el-button type="primary" :disabled="!ck.agree" :loading="ck.loading" @click="submitOrder">{{ calc.buy ? '提交订单' : '确认分配' }}</el-button>
+    </template>
+  </el-dialog>
+
+  <!-- 企业线索 -->
+  <el-dialog v-model="leadDlg" title="提交希望接入的企业线索" width="600px">
+    <div class="tip-box blue small mb12">名录里没有想要的企业？本厂的协议户请直接到 <a href="dealer-invite.html">协议户邀请与接入</a> 批量邀请，带动入驻还可获得奖励名额；协议户入驻后要进入本厂数据池，同样在这里选入并占用名额，可用奖励名额抵用；其他企业可在这里提交线索，由平台运营跟进邀请。企业是否入驻、是否上架、实名还是匿名，均由该企业自行决定。</div>
+    <el-form label-width="96px">
+      <el-form-item label="提交方式">
+        <el-radio-group v-model="lead.mode"><el-radio-button value="single">逐家填写</el-radio-button><el-radio-button value="batch">批量上传名单</el-radio-button></el-radio-group>
+      </el-form-item>
+      <template v-if="lead.mode === 'single'">
+        <el-form-item label="企业名称" required><el-input v-model="lead.name" placeholder="请输入企业全称" /></el-form-item>
+        <el-form-item label="所在省市"><el-cascader v-model="lead.region" :options="provOpts" clearable placeholder="请选择" style="width:100%" /></el-form-item>
+        <el-form-item label="与本厂关系">
+          <el-radio-group v-model="lead.rel"><el-radio value="一级代理">一级代理</el-radio><el-radio value="二级分销">二级分销</el-radio><el-radio value="其他">其他</el-radio></el-radio-group>
+        </el-form-item>
+        <el-form-item label="企业联系人"><div class="row" style="width:100%;flex-wrap:nowrap"><el-input v-model="lead.contact" placeholder="姓名（选填）" /><el-input v-model="lead.phone" placeholder="联系电话（选填）" /></div></el-form-item>
+      </template>
+      <el-form-item v-else label="企业名单">
+        <el-upload action="#" :auto-upload="false" :limit="1" accept=".xlsx,.csv"><el-button><el-icon><Upload /></el-icon>选择文件</el-button><template #tip><div class="muted small">支持 Excel、CSV，单次不超过 500 家。<a href="javascript:;" @click="$file('下载名单模板', '下载一个 Excel 模板')">下载模板</a></div></template></el-upload>
+      </el-form-item>
+      <el-form-item label="备注"><el-input v-model="lead.note" type="textarea" :rows="2" placeholder="例如：希望优先邀请湖南地区的建材经销商" /></el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="leadDlg = false">取消</el-button>
+      <el-button type="primary" :disabled="lead.mode === 'single' && !lead.name.trim()" @click="submitLead">提交线索</el-button>
+    </template>
+  </el-dialog>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/mock.js"></script>
+<script src="../assets/js/app.js"></script>
+<script src="../assets/js/upstream-directory.js"></script>
+<script>
+(function () {
+  const P = M.PRICING;
+  const { PACKS, GAPS, LIST } = UpDir;
+
+  /* 池可用性预估：分大类的可披露单元格比例（加权后当前为 71%） */
+  const AVAIL = [
+    { name: '建筑钢材', base: 88, w: 24, tau: 30 }, { name: '热轧板卷', base: 81, w: 16, tau: 22 }, { name: '中厚板', base: 72, w: 10, tau: 14 }, { name: '冷轧及涂镀', base: 67, w: 12, tau: 14 },
+    { name: '管材', base: 62, w: 12, tau: 14 }, { name: '型钢', base: 64, w: 10, tau: 12 }, { name: '优特钢', base: 54, w: 8, tau: 14 }, { name: '不锈钢', base: 44, w: 8, tau: 12 },
+  ];
+  /* 非钢材大类的预估单列，不计入钢材的加权比例（示例） */
+  const AVAIL_NS = { name: STP.NS_CAT, ns: true, base: 34, w: 6, tau: 9 };
+  /* 东岳名额包 200 个 = 在池 186 + 待生效 14 + 未分配 0：未分配名额已在 2026-11-20 的选购中用完 */
+  const FREE_QUOTA = 0;
+  const NS_CAT = STP.NS_CAT;
+  const emptyFilter = (cats) => ({ region: [], cats: cats || [], brand: '', scale: '', quality: '', months: '', price: '', inPool: '', mode: '', pack: '' });
+
+  STP.mount({
+    data() {
+      return {
+        NS_CAT, availAll: false,
+        /* V0.11（UP-116）：名录只列申报经营本厂资格大类的企业（UpDir 已按示例厂家收窄），经营大类筛选只有资格大类 */
+        list: LIST, packs: PACKS, f: emptyFilter(), sel: {}, page: 1, pageSize: 10,
+        base: P.base, yearOff: P.yearOff, tiers: P.tiers, freeQuota: FREE_QUOTA, useReward: true, rewardFree: M.REF.dy.seat.rewardFree, seat: M.REF.dy.seat,
+        ck: { show: false, pay: 'transfer', agree: false, loading: false },
+        leadDlg: false, lead: { mode: 'single', name: '', region: [], rel: '一级代理', contact: '', phone: '', note: '' },
+      };
+    },
+    computed: {
+      regionOpts() {
+        const regs = [];
+        M.provinces.forEach((p) => { let r = regs.find((x) => x.value === p.region); if (!r) regs.push(r = { value: p.region, label: p.region, children: [] }); r.children.push({ value: p.name, label: p.name, children: p.muni ? undefined : p.cities.map((c) => ({ value: c[0], label: c[0] })) }); });
+        return regs;
+      },
+      provOpts() { return M.provinces.map((p) => ({ value: p.name, label: p.name, children: p.cities.map((c) => ({ value: c[0], label: c[0] })) })); },
+      catOpts() { return this.$mfr.quals; },
+      hasSteelQ() { return this.$mfr.quals.some((c) => c !== NS_CAT); },
+      hasNsQ() { return this.$mfr.quals.indexOf(NS_CAT) >= 0; },
+      scaleGroups() {
+        const g = [];
+        if (this.hasSteelQ) g.push({ t: '钢材（年销量，吨位区间）', opts: M.SCALE.map((s) => ({ v: 's:' + s, t: s })) });
+        if (this.hasNsQ) g.push({ t: '非钢材（年销售额区间）', opts: M.SCALE_NS.map((s) => ({ v: 'n:' + s, t: s })) });
+        return g;
+      },
+      brandOpts() { return M.MILLS; },
+      scaleOpts() { return M.SCALE; },
+      curPack() { return this.packs.find((p) => p.k === this.f.pack); },
+      filtered() {
+        const f = this.f, rg = f.region || [], q = { A: ['A'], B: ['A', 'B'], C: ['A', 'B', 'C'] }[f.quality];
+        return this.list.filter((e) => (!rg[0] || e.region === rg[0]) && (!rg[1] || e.prov === rg[1]) && (!rg[2] || e.city === rg[2])
+          && (!f.cats.length || f.cats.some((c) => e.own.indexOf(c) >= 0)) && (!f.pack || !this.curPack || this.curPack.test(e)) && (!f.brand || e.brands.indexOf(f.brand) >= 0)
+          && (!f.scale || (f.scale.charAt(0) === 's' ? e.scale === f.scale.slice(2) : e.scaleNs === f.scale.slice(2)))
+          && (!q || q.indexOf(e.quality) >= 0) && (!f.months || e.months >= f.months) && (!f.price || this.$state.gate !== 'open' || e.priceOn === (f.price === 'y'))
+          && (!f.inPool || e.inPool === (f.inPool === 'y')) && (!f.mode || e.mode === f.mode));
+      },
+      selectable() { return this.filtered.filter((e) => !e.inPool && !e.pendIn && !e.pendOrder); },
+      pageRows() { return this.filtered.slice((this.page - 1) * this.pageSize, this.page * this.pageSize); },
+      pageSelectable() { return this.pageRows.filter((e) => !e.inPool && !e.pendIn && !e.pendOrder); },
+      pageAll() { return this.pageSelectable.length > 0 && this.pageSelectable.every((e) => this.sel[e.id]); },
+      pageSome() { return this.pageSelectable.some((e) => this.sel[e.id]); },
+      selList() { return this.list.filter((e) => this.sel[e.id]); },
+      selCount() { return this.selList.length; },
+      selReal() { return this.selList.filter((e) => e.mode === '实名').length; },
+      calc() {
+        const n = this.selCount, free = Math.min(n, FREE_QUOTA), rw = this.useReward ? Math.min(n - free, this.rewardFree) : 0, buy = n - free - rw;
+        const tier = M.tierOf(200 + buy);
+        const unit = P.base * P.yearOff * tier.off;
+        return { free, rw, buy, tier, unit, day: unit * 12 / 365, amount: Math.round(buy * P.base * 12 * P.yearOff * tier.off * 121 / 365) };
+      },
+      /* 池可用性预估（UP-115）：只针对本厂的资格大类，按“已选企业 + 现有数据池”预估。
+         品类有效池 = 在池（不含冻结）和已选企业里申报经营该大类的家数，来自画像（UP-03），不来自上传数据；少于最小规模的大类暂不提供数据（PV-119） */
+      avail() {
+        const quals = this.$mfr.quals, sel = this.selList, base = this.list.filter((e) => (e.inPool && !e.frozen) || e.pendIn || e.pendOrder), nMin = this.$PV.nMin, byCat = STP.SCOPE_OPT.poolByCat;
+        const cats = AVAIL.concat([AVAIL_NS]).filter((c) => quals.indexOf(c.name) >= 0).map((c) => {
+          const has = (e) => e.cats.indexOf(c.name) >= 0, n = sel.filter(has).length, d0 = base.filter(has).length, decl = d0 + n;
+          return { name: c.name, ns: !!c.ns, base: c.base, w: c.w, decl, short: byCat ? Math.max(0, nMin - decl) : 0, wasShort: byCat && d0 < nMin, now: Math.round(c.base + (100 - c.base) * 0.9 * (1 - Math.exp(-n / c.tau))) };
+        });
+        const wAvg = (xs, k) => Math.round(xs.reduce((a, c) => a + c[k] * c.w, 0) / xs.reduce((a, c) => a + c.w, 0));
+        const ok = cats.filter((c) => !c.short), st = ok.filter((c) => !c.ns), ns = ok.filter((c) => c.ns), xs = st.length ? st : ns;
+        /* 钢材与非钢材不合并：两类都有时这里给钢材资格大类的比例，非钢材看下面一行 */
+        return { cats, label: (st.length ? (ns.length ? '钢材资格大类' : '资格大类') : '资格大类（非钢材）') + '的可披露单元格比例', qual: xs.length ? wAvg(xs, 'now') : 0, qualBase: xs.length ? wAvg(xs, 'base') : 0 };
+      },
+      hints() {
+        return GAPS.map((g) => Object.assign({}, g, { left: g.need - this.selList.filter((e) => e.prov === g.prov && e.cat === g.cat).length }));
+      },
+    },
+    watch: {
+      f: { deep: true, handler() { this.page = 1; } },
+    },
+    methods: {
+      rowCls({ row }) { return this.sel[row.id] ? 'sel-row' : ''; },
+      resetFilter() { this.f = emptyFilter(); },
+      toggle(e, v) { if (v) this.sel[e.id] = true; else delete this.sel[e.id]; },
+      togglePage(v) { this.pageSelectable.forEach((e) => this.toggle(e, v)); },
+      selectAllFiltered() {
+        const n = this.selectable.filter((e) => !this.sel[e.id]).length;
+        this.selectable.forEach((e) => { this.sel[e.id] = true; });
+        this.$demo('已按当前筛选结果圈选 ' + this.selectable.length + ' 家' + (n < this.selectable.length ? '（其中新加入 ' + n + ' 家）' : ''));
+      },
+      clearSel() { this.sel = {}; },
+      pickPack(p) {
+        this.f = Object.assign(emptyFilter(), { pack: p.k });
+        this.$nextTick(() => {
+          const n = this.selectable.length, rest = p.n - p.inPool - n;
+          this.selectable.forEach((e) => { this.sel[e.id] = true; });
+          this.$demo('已圈选“' + p.name + '”：共 ' + p.n + ' 家，其中 ' + p.inPool + ' 家已在池' + (rest > 0 ? '、' + rest + ' 家待生效或待核销' : '') + '，新选入 ' + n + ' 家');
+        });
+      },
+      applyCat(c) { this.f = Object.assign(emptyFilter(), { cats: [c], inPool: 'n' }); },
+      applyHint(h) {
+        const p = M.provinces.find((x) => x.name === h.prov);
+        this.f = Object.assign(emptyFilter(), { region: [p.region, p.name], cats: [h.cat], inPool: 'n' });
+      },
+      openCheckout() { this.ck = { show: true, pay: 'transfer', agree: false, loading: false }; },
+      submitOrder() {
+        const c = this.calc;
+        this.ck.loading = true;
+        setTimeout(() => {
+          this.ck.show = false; this.ck.loading = false;
+          if (c.buy) {
+            this.$demo('订单 DO-20261124-0061 已提交，应付 ' + STP.fmt(c.amount) + ' 元；' + (this.ck.pay === 'transfer' ? '请上传转账凭证' : '请在收银台完成支付') + '，正在跳转订单与订阅…');
+            setTimeout(() => this.$go('orders.html'), 1400);
+          } else {
+            this.$demo('已使用' + (c.rw ? '奖励名额' : '未分配名额') + '分配 ' + (c.free + c.rw) + ' 家企业，2026-12-01 起生效，正在跳转订单与订阅…');
+            setTimeout(() => this.$go('orders.html'), 1400);
+          }
+        }, 600);
+      },
+      submitLead() {
+        this.leadDlg = false;
+        this.$demo('线索已提交，平台运营将在 3 个工作日内跟进邀请，进展通过站内信通知');
+        this.lead = { mode: 'single', name: '', region: [], rel: '一级代理', contact: '', phone: '', note: '' };
+      },
+    },
+  });
+})();
+</script>
+</body>
+</html>

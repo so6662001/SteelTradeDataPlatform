@@ -1,0 +1,2073 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全品类主数据工作台 · 平台运营后台 · 钢贸上下游数据平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/app.css">
+<style>
+.lv-row .level-tag { margin: 0 3px 0 0; padding: 0 5px; }
+.md-wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; align-items: start; }
+.md-tree { border: 1px solid var(--stp-border); border-radius: 6px; padding: 8px 6px; max-height: 560px; overflow: auto; }
+.np-list { margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--stp-border); border-radius: 6px; }
+.np-item { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; font-size: 13px; }
+.md-tree .el-tree-node__content { height: 30px; }
+.norm-res { margin-top: 10px; padding: 10px 14px; border: 1px solid #b7e2c8; background: #f3fbf6; border-radius: 6px; font-size: 13px; }
+.norm-res.warn { border-color: #f1d9a6; background: #fffaf0; } .norm-res.bad { border-color: #f3c2c2; background: #fff6f6; }
+.norm-big { font-size: 18px; margin-left: 4px; }
+.norm-steps { margin: 8px 0 0 18px; padding: 0; color: #4a5568; font-size: 12.5px; line-height: 1.8; }
+.md-tree .node { display: flex; align-items: center; justify-content: space-between; flex: 1; min-width: 0; font-size: 13px; padding-right: 6px; }
+.md-tree .node .other { color: var(--stp-sub); }
+.scope-col h4 { margin: 0 0 8px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.scope-col ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.9; color: #4a5568; }
+.alias-tags .el-tag { margin: 0 4px 4px 0; }
+.pend-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px dashed var(--stp-border); font-size: 13px; }
+.pend-item:last-child { border-bottom: none; }
+.pend-item .bd { flex: 1; min-width: 0; line-height: 1.6; }
+.pend-item .bd span { display: block; color: var(--stp-sub); font-size: 12px; }
+.impact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.impact div { border: 1px solid var(--stp-border); border-radius: 6px; padding: 10px 12px; }
+.impact span { font-size: 12px; color: var(--stp-sub); }
+.impact b { display: block; font-size: 18px; margin-top: 4px; }
+.conf { display: inline-block; min-width: 44px; text-align: right; font-weight: 600; }
+  .ed-table td { padding: 5px 8px; vertical-align: middle; }
+  .ed-table tr.bad td { background: #fff3f3; }
+  .ed-table tr.add td { background: #f4fbf4; }
+  .lock-val { display: inline-flex; align-items: center; gap: 4px; color: #7a8494; font-size: 13px; }
+  .path-radio { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; }
+  .path-radio .el-radio { height: auto; align-items: flex-start; margin-right: 0; white-space: normal; padding: 6px 10px; border: 1px solid #e3e8ef; border-radius: 6px; }
+  .path-radio .el-radio.is-checked { border-color: #2f6bff; background: #f5f8ff; }
+  .path-radio .el-radio__label { white-space: normal; line-height: 1.5; }
+  .seg-line { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 1px solid #e3e8ef; border-radius: 5px; margin-bottom: 5px; font-size: 13px; }
+  .seg-line.chg { border-color: #f0c36d; background: #fffaf0; }
+  .seg-line .no { display: inline-block; min-width: 18px; color: #8a94a3; }
+  .chk-line { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.9; color: #c0392b; }
+  .chk-line.ok { color: #2e7d32; }
+  .conv-item { display: inline-flex; align-items: center; gap: 4px; margin: 2px 10px 2px 0; }
+  .conv-item .x { cursor: pointer; color: #a0a8b5; }
+.cc-grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+.cc-grid .sec-title { font-weight: 600; font-size: 14px; margin: 14px 0 8px; }
+.cc-grid .sec-title small { font-weight: 400; color: #8a94a3; margin-left: 8px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="admin" active="master-category" title="全品类主数据工作台"
+  desc="全品类接入、分级标准化：各大类的标准化深度决定该品类可聚合和可下钻的层级；披露粒度按品类单独配置。这里维护品类树、牌号与别名库、规格模板、兼容性规则、计量换算，并处理待映射队列。">
+  <template #actions>
+    <span class="small muted" style="margin-right:4px">已发布 <b class="num" style="color:#1f2d3d">{{ dict.pub }}</b> · {{ dict.at }}</span>
+    <el-button @click="$file('导出字典（版本 ' + dict.pub + '）', '生成品类、品名、材质、规格、别名的 Excel 文件')"><el-icon><Download /></el-icon>导出字典</el-button>
+    <el-button type="primary" @click="publishDict"><el-icon><Promotion /></el-icon>发布字典版本</el-button>
+  </template>
+
+  <div class="grid c5">
+    <stat-card label="标准品类映射率" :value="96.3" :d="1" unit="%" icon="Files" tip="能映射到平台标准品名的入库行数占比（全品类加权）"><span>较上周 <b class="up">+0.4%</b></span></stat-card>
+    <stat-card label="待映射积压" :value="backlogTotal" unit="项" icon="List" tip="无法自动映射、待平台或企业确认的原始值；未映射数据不参与聚合"><span>高置信度可批量确认 <b>{{ highConf }}</b>（示例）</span></stat-card>
+    <stat-card label="达到上线门槛的大类" :value="passCount" unit="/ 8 个" icon="CircleCheck" tip="按品类设标准映射率门槛；未达标的品类只开放到品名级"><span>门槛为<b>示例参数</b>，待业务方确定</span></stat-card>
+    <stat-card label="字典规模：标准品名" :value="126" unit="个" icon="Collection"><span>牌号 <b>1,482</b></span><span>别名 <b>18,640</b></span><span>规格段方案 <b>41</b> 套</span></stat-card>
+    <stat-card label="长尾归口“其他品名”占比" :value="2.1" :d="1" unit="%" icon="Box" tip="各大类“其他品名”归口项的入库行数占比（全品类加权）。归口项参与大类级聚合，不开放下钻"><span>最高：不锈钢 <b>11.2%</b></span></stat-card>
+  </div>
+
+  <!-- 全品类总览 -->
+  <div class="card">
+    <div class="card-title">
+      <span>全品类总览<small>每个大类一行；深度分级：L1 大类、L2 品名、L3 材质、L4 规格段、L5 单规格</small></span>
+      <span class="right muted small"><span class="level-tag" style="margin-left:0">L3</span> 已达到　<span class="level-tag lock" style="margin-left:0">L4</span> 未达到，不开放下钻</span>
+    </div>
+    <el-table :data="cats" size="small" border>
+      <el-table-column label="大类" width="92"><template #default="{row}"><b>{{ row.name }}</b></template></el-table-column>
+      <el-table-column label="当前标准化深度" width="170">
+        <template #default="{row}">
+          <div class="lv-row"><span v-for="(l, i) in levels" :key="l.k" class="level-tag" :class="{lock: i + 1 > row.depth}">{{ l.k }}</span></div>
+          <div class="small muted" style="margin-top:3px">到{{ levels[row.depth - 1].t }}<span v-if="row.backfill" style="color:#d98200"> · 历史数据回补重算中</span></div>
+        </template>
+      </el-table-column>
+      <el-table-column label="统计维度模板 / 计量" width="150"><template #default="{row}"><b>{{ tplOf(row.name).name }}</b><span class="unit-pill" style="margin-left:6px">吨</span><div class="small muted" style="margin-top:2px">{{ tplOf(row.name).dims.map(d => d.name).join(' + ') }}<span v-if="row.depth < 4" style="color:#b26a00"> · 采集中，未披露</span></div></template></el-table-column>
+      <el-table-column label="目标深度" width="62" align="center"><template #default="{row}"><span class="level-tag" style="margin-left:0">L{{ row.target }}</span></template></el-table-column>
+      <el-table-column label="最细披露粒度（地区 / 时间 / 规格）" min-width="160">
+        <template #default="{row}">
+          {{ row.geo === '市' ? '地级市' : '省' }} / {{ row.time }} / {{ levels[row.spec - 1].t }}
+          <el-tag v-if="row.pending" size="small" type="warning" style="margin-left:4px">变更待复核</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="映射率" width="120">
+        <template #default="{row}">
+          <el-progress :percentage="row.map" :stroke-width="6" :color="row.map >= row.th ? '#18a058' : '#e5484d'" :format="p => p.toFixed(1) + '%'" />
+        </template>
+      </el-table-column>
+      <el-table-column label="待映射积压" width="84" align="right"><template #default="{row}"><a href="javascript:;" @click="qCat = row.name" class="num">{{ row.backlog }}</a> 项</template></el-table-column>
+      <el-table-column label="“其他品名”占比" width="96" align="right"><template #default="{row}"><span class="num" :style="{color: row.other >= 5 ? '#b26a00' : ''}">{{ row.other.toFixed(1) }}%</span></template></el-table-column>
+      <el-table-column label="上线门槛" width="104">
+        <template #default="{row}">
+          <el-tooltip :content="'映射率门槛 ' + row.th + '%（示例参数，待业务方确定）。' + (row.map >= row.th ? '已达标。' : '未达标的品类只开放到品名级。')" placement="top">
+            <span><el-tag size="small" :type="row.map >= row.th ? 'success' : 'danger'">{{ row.map >= row.th ? '达标' : '未达标' }}</el-tag><div class="muted small" style="margin-top:2px">门槛 {{ row.th }}%</div></span>
+          </el-tooltip>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="232" align="center">
+        <template #default="{row}">
+          <el-button link type="primary" @click="openGrain(row)">披露粒度</el-button>
+          <el-button link type="primary" :disabled="row.depth >= 5" @click="openDepth(row)">提升深度</el-button>
+          <el-button link type="primary" @click="openSplit(row)">拆分归口</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+    <div class="tbl-foot">
+      <span>规格层级的开放与该品类的标准化深度挂钩：未完成规格段标准化的品类不开放规格段下钻；上游下钻到未开放层级时提示“该品类暂不提供此粒度”。各大类上线时的深度为初步判断，以主数据评审为准。模板第二维度的段在该品类达到 L4 后开放；接口从上线起就按模板采集维度，未达 L4 的先采集、暂不披露，达到后自动回补。</span>
+    </div>
+  </div>
+
+  <!-- 统计维度模板、计量单位、分段字典 -->
+  <div class="card" id="dim">
+    <div class="card-title">
+      <span>统计维度模板、计量单位与分段字典<small>决定各品类的销量、库存按什么维度统计、用什么单位；对上游的筛选项和表格列随之变化</small></span>
+      <span class="right"><span class="ex-tag">分段数值为示例参数，须经品类业务人员评审</span><el-button size="small" @click="$go('grain-monitor.html')">格子达标与上卷率监控</el-button></span>
+    </div>
+    <el-tabs v-model="dimTab">
+      <el-tab-pane name="tpl" label="统计维度模板">
+        <table class="plain-table">
+          <thead><tr><th style="width:92px">模板</th><th>维度定义（名称 · 取值类型 · 单位 · 接口字段）</th><th>披露层级路径（最细 → 最粗，格子不足时依次上卷）</th><th style="width:210px">归属的大类</th><th style="width:96px">计量类型</th><th style="width:108px">版本</th><th style="width:64px">操作</th></tr></thead>
+          <tbody>
+            <tr v-for="t in tpls" :key="t.key">
+              <td><b>{{ t.name }}</b></td>
+              <td><div v-for="(d, i) in t.dims" :key="d.name" style="line-height:1.8"><span class="dim-chip">{{ i === 0 ? '第一维度' : '第二维度' }}</span> {{ d.name }}<span class="muted small"> · {{ d.type }}{{ d.unit ? ' · ' + d.unit : '' }} · <span class="code">{{ d.key }}</span>{{ d.note ? ' · ' + d.note : '' }} · {{ d.req === false ? '选填' : '必填' }}</span></div></td>
+              <td>{{ t.paths[t.pathIdx].t }}<div v-if="t.paths[t.pathIdx].both" class="small" style="margin-top:3px"><el-tag size="small" effect="plain">并存层级</el-tag> <span class="muted">【】内的两层并存，各自判定、各自披露（PV-113）。未开放取值或未到单规格的品名只用“{{ t.path.join(' → ') }}”</span></div><div v-else-if="t.paths[t.pathIdx].note" class="small muted" style="margin-top:3px">{{ t.paths[t.pathIdx].note }}</div></td>
+              <td class="small">{{ t.catList.join('、') }}</td>
+              <td><span class="unit-pill" v-if="t.key !== '其他'">吨位</span><template v-else><span class="unit-pill">吨位</span> <span class="unit-pill ns">数量</span></template></td>
+              <td class="small"><span class="code">{{ t.ver }}</span><div class="muted">{{ t.eff }} 生效</div></td>
+              <td><el-button link type="primary" @click="openEd('tpl', t)">编辑</el-button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="tip-box small mt12">模板决定三件事：下游接口按品名<b>必填哪些维度</b>（缺第一维度进待映射，缺第二维度归入“未分段”）；上游选定品类后<b>出现哪些筛选项和表格列</b>；格子不足时<b>按什么顺序上卷</b>。路径只能从系统列出的合法路径中选，每一步只把一个维度变粗；板材和型材的并存层级由系统给出，可以选用，不能自行配置其他互相交叉的层级。接口字段的键名和取值类型发布后不能改。型材的第二维度按品名固定为公斤段或负差段之一，在“品名归属与计量单位”页签里逐个品名配置。哪些品名开放到实际取值在“品名披露粒度”页签配置。不锈钢、优特钢暂归“其他品类”，是否按形态改归板材、管材模板<b>待业务方确定</b>。</div>
+      </el-tab-pane>
+
+      <el-tab-pane name="unit" label="品名归属与计量单位">
+        <div class="grid c-3-2" style="margin-bottom:0">
+          <div>
+            <table class="plain-table">
+              <thead><tr><th>大类</th><th>品名</th><th style="width:110px">统计维度模板</th><th style="width:90px">计量类型</th><th style="width:120px">数量单位</th><th style="width:56px">操作</th></tr></thead>
+              <tbody>
+                <tr v-for="r in unitRows" :key="r.cat">
+                  <td><b>{{ r.cat }}</b><el-tag v-if="!r.steel" size="small" type="warning" effect="plain" style="margin-left:6px">非钢材</el-tag></td>
+                  <td class="small">{{ r.prods }}</td>
+                  <td><b>{{ tplName(r.tpl) }}</b></td>
+                  <td><span class="unit-pill" :class="{ns: !r.steel}">{{ r.steel ? '吨位' : '数量' }}</span></td>
+                  <td><span v-if="r.steel" class="muted">—</span><span v-else class="small">按品名设置，见右侧</span></td>
+                  <td><el-button link type="primary" @click="openEd('unit', r)">编辑</el-button></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="small muted mt8">每个品名归属一个模板，并有确定的计量类型。<b>计量类型由主数据决定，不由上传方选择。</b>品名已有数据后计量类型不能改，要改须新建品名并迁移映射。改归模板须双人复核，提交前检查新模板的必备维度在历史数据中的可得率；<b>改归后默认不重算</b>：生效日之后的数据按新模板展示，之前的按原模板展示，趋势图标注口径变更。</div>
+          </div>
+          <div>
+            <div class="row between mb8"><span class="small muted">非钢材品名的标准数量单位</span><el-button size="small" link type="primary" @click="openEd('unit', unitRows.find((r) => !r.steel))">编辑数量单位</el-button></div>
+            <table class="plain-table">
+              <thead><tr><th>品名</th><th style="width:110px">标准数量单位</th><th>可换算的上传单位</th></tr></thead>
+              <tbody>
+                <tr v-for="u in nsUnits" :key="u.name"><td>{{ u.name }}</td><td><span class="unit-pill ns">{{ u.unit }}</span></td><td class="small muted">{{ u.conv }}</td></tr>
+              </tbody>
+            </table>
+            <div class="tip-box orange small mt12"><b>吨位与数量分列存储，不互相换算，不合并相加。</b>不同数量单位的品名之间也不合计。上传单位与标准单位不同，且没有维护固定换算关系的，拒收（UNIT_MISMATCH）。非钢材一期不接收价格。</div>
+          </div>
+        </div>
+        <div class="card-title" style="margin:4px 0 8px"><span>型材的第二维度<small>按品名固定：逐个品名配置用公斤段还是负差段，二者取一（业务方 2026-11-25 确认）</small></span><span class="ex-tag">各品名取哪一种为示例，待主数据评审确定</span></div>
+        <table class="plain-table">
+          <thead><tr><th style="width:76px">品名</th><th style="width:118px">第二维度</th><th style="width:118px">公斤数口径</th><th>分段（示例参数）</th><th style="width:126px">下游必填字段</th><th style="width:118px">配置版本</th></tr></thead>
+          <tbody>
+            <tr v-for="s in secRows" :key="s.name">
+              <td><b>{{ s.name }}</b></td>
+              <td><el-select v-model="s.dim" size="small" style="width:100px" @change="secChange(s)"><el-option label="公斤段" value="公斤" /><el-option label="负差段" value="负差" /></el-select></td>
+              <td><el-select v-if="s.was === '公斤'" v-model="s.basis" size="small" style="width:100px" @change="basisChange(s)"><el-option label="每米重量" value="每米" /><el-option label="单支重量" value="单支" /></el-select><span v-else class="muted">—</span></td>
+              <td><el-tag v-for="b in secBands(s.was)" :key="b" size="small" effect="plain" style="margin:2px 4px 2px 0">{{ b }}</el-tag><div v-if="s.was === '公斤' && s.eg" class="small muted">例：{{ s.eg.model }} 理重 {{ s.eg.w }} kg/m，四段为 {{ s.eg.r.join('、') }} kg/m</div></td>
+              <td class="small"><span class="code">{{ s.was === '公斤' ? 'unitWeightKg' : 'negTolerancePct' }}</span></td>
+              <td class="small"><span class="num">{{ s.ver }}</span><div class="muted">{{ s.eff }} 生效</div></td>
+            </tr>
+            <tr>
+              <td><b>{{ secNew.name }}</b><div class="small muted">新增品名</div></td>
+              <td><el-tag v-if="!secNew.dim" size="small" type="info" effect="plain">尚未配置</el-tag><b v-else>{{ secNew.dim }}段</b></td><td><span v-if="secNew.dim === '公斤'">{{ secNew.basis }}重量</span><span v-else class="muted">—</span></td>
+              <td v-if="!secNew.dim" class="small muted">不开放第二维度，只披露到规格</td><td v-else><el-tag v-for="b in secBands(secNew.dim)" :key="b" size="small" effect="plain" style="margin:2px 4px 2px 0">{{ b }}</el-tag></td>
+              <td class="small"><span class="code">{{ !secNew.dim ? 'sectionModel' : secNew.dim === '公斤' ? 'unitWeightKg' : 'negTolerancePct' }}</span></td>
+              <td><el-button size="small" link type="primary" @click="openEd('sec', secNew)">{{ secNew.dim ? '修改' : '去配置' }}</el-button><div v-if="secNew.dim" class="small muted">{{ secNew.ver }}</div></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="small muted mt8" style="line-height:1.8">一个品名只用一种，上游查询、看板、导出按这里的配置出列，不提供切换；一次查询同时选了公斤段品名和负差段品名时，第二维度按品名分别展示，不合并。配置为公斤段的品名同时配置公斤数口径；单支重量须同时有长度才能比较。公斤段按“实际重量 ÷ 理论重量”归段，各型号的公斤数区间由理论重量表换算（示例参数）。下游只传了另一种时，平台按理论重量表换算并标记“换算值”；不能换算的归入“未分段”。<br>配置带版本和生效日期，修改须<b>双人复核</b>，并通过字典接口下发。<b>改第二维度类型视同分段字典变更：公斤段与负差段互不嵌套，历史数据一律不按新类型重算</b>，生效日之前的数据仍按原类型展示，趋势图标注口径变更。</div>
+      </el-tab-pane>
+
+      <el-tab-pane name="band" label="分段字典">
+        <div class="row between mb12">
+          <div class="row">
+            <span class="small muted">品名</span>
+            <el-select v-model="bandProd" size="small" style="width:170px" filterable><el-option-group v-for="c in allCats" :key="c.name" :label="c.name"><el-option v-for="p in c.products" :key="p.name" :label="p.name" :value="p.name" /></el-option-group></el-select>
+            <span class="small">模板 <b>{{ bandInfo.tplName }}</b>　计量 <span class="unit-pill" :class="{ns: !bandInfo.steel}">{{ bandInfo.unit }}</span></span>
+          </div>
+          <span class="small muted">当前版本 <span class="code">{{ bandVer.ver }}</span>（{{ bandVer.eff }} 生效）　上一版本 <span class="code">{{ bandVer.prev }}</span>　已失效版本保留最近 {{ bandVer.keep }} 个用于历史数据回看</span>
+        </div>
+        <div v-if="bandInfo.flat" class="tip-box blue" style="line-height:1.8">
+          <b>{{ bandProd }}不分段。</b>厂家看到的是单一{{ bandInfo.d1 }} × 实际{{ bandInfo.d2 }}，没有{{ bandInfo.d1 }}段、{{ bandInfo.d2 }}段，这里没有分段点可以维护。{{ bandInfo.rule.text }}
+          <div class="mt8"><span class="small muted" style="display:inline-block;width:92px">{{ bandInfo.d1 }}（{{ bandInfo.specs.length }} 项）</span><el-tag v-for="x in bandInfo.specs" :key="x" size="small" effect="plain" :type="x.indexOf('/') > 0 ? 'warning' : 'primary'" style="margin:2px 4px 2px 0">{{ x }}</el-tag></div>
+          <div><span class="small muted" style="display:inline-block;width:92px">{{ bandInfo.d2 }}（{{ bandInfo.vals.length }} 项）</span><el-tag v-for="x in bandInfo.vals" :key="x" size="small" effect="plain" :type="/^[\d.]+$/.test(x) ? 'primary' : 'info'" style="margin:2px 4px 2px 0">{{ x }}</el-tag></div>
+          <div class="mt8"><el-button size="small" type="primary" plain @click="dimTab = 'norm'">到“规格归一”维护标准规格和合并组</el-button><el-button size="small" @click="dimTab = 'val'">到“标准取值表”维护{{ bandInfo.d2 }}取值</el-button></div>
+        </div>
+        <table v-else class="plain-table">
+          <thead><tr><th style="width:150px">维度</th><th style="width:90px">分段类型</th><th>分段（左闭右开）</th><th style="width:150px">对上游的开放状态</th><th style="width:110px">操作</th></tr></thead>
+          <tbody>
+            <tr v-for="b in bandInfo.rows" :key="b.dim">
+              <td><b>{{ b.dim }}</b><div class="small muted">{{ b.lv }}</div></td>
+              <td>{{ b.type }}</td>
+              <td><el-tag v-for="x in b.bands" :key="x" effect="plain" :type="bandInfo.open ? 'primary' : 'info'" style="margin:2px 6px 2px 0">{{ x }}</el-tag><div v-if="b.note" class="small muted" style="margin-top:2px">{{ b.note }}</div></td>
+              <td><span v-if="bandInfo.open"><span class="dot ok"></span>已开放</span><span v-else class="muted"><span class="dot"></span>未达 L4，暂不披露</span></td>
+              <td><el-button link type="primary" @click="openEd('band', { prod: bandProd, di: b.di })">编辑分段点</el-button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="tip-box small mt12">管材、板材不分段，分段字典只对型材、建材和其他品类起作用。“规格段方案”是分段字典里第一维度的部分，下方“品类字典维护”里的“编辑分段点”打开的是同一个编辑器。分段由平台统一定义，<b>上游不能自定义分段，也不能自选边界</b>：允许自选边界等于提供了差分工具，两次查询的边界相差一点就能切出单家。分段变更须<b>双人复核</b>，变更前给出影响评估。变更默认不重算历史：历史数据按业务日期当时生效的版本展示，趋势图标注口径变更；只合并相邻段或在既有边界内细分时，才可申请重算。按分段字典归段上传的日汇总企业须重新拉取字典。同一版本内同一维度的段互不重叠且覆盖全部取值。</div>
+      </el-tab-pane>
+
+      <el-tab-pane name="val">
+        <template #label>标准取值表<span class="ex-tag" style="margin-left:6px">V0.8</span></template>
+        <div class="tip-box blue small mb12">上游要按<b>具体数值</b>查看（如壁厚 3.25、厚度 5.75），靠的是这张表：平台为品名的每个开放维度列出行业通行的取值，上传的数值修约后与它精确匹配，匹配不上的归“其他壁厚”“其他厚度”“其他宽度”。管材、板材不分段：这张表里的每个取值在厂家端就是一列（或一行）；某个取值的样本不足时合并披露，门槛不放宽。<span class="ex-tag">取值为示例，首批内容由品类业务人员给出并评审</span></div>
+        <table class="plain-table">
+          <thead><tr><th style="width:110px">品名</th><th style="width:70px">维度</th><th>取值</th><th style="width:150px">版本</th><th style="width:150px">对上游</th><th style="width:90px">操作</th></tr></thead>
+          <tbody>
+            <tr v-for="v in valTables" :key="v.prod + v.dim">
+              <td><b>{{ v.prod }}</b></td><td>{{ v.dim }}<div class="small muted">mm</div></td>
+              <td><div v-for="g in v.groups" :key="g.seg" style="line-height:1.9"><span v-if="g.seg" class="small muted" style="display:inline-block;min-width:104px">{{ g.seg }}</span><el-tag v-for="x in g.vals" :key="x.v" size="small" effect="plain" :type="x.on ? 'primary' : 'info'" style="margin:1px 4px 1px 0">{{ x.v }}<template v-if="!x.on">（停用）</template></el-tag><span v-if="!g.vals.length" class="small muted">暂无取值</span></div></td>
+              <td class="small"><span class="code">{{ v.ver }}</span><div class="muted">{{ v.eff }} 生效 · 共 {{ v.count }} 个取值</div></td>
+              <td class="small"><span v-if="v.flat"><span class="dot ok"></span>不分段，按实际取值展示</span><span v-else-if="v.opened"><span class="dot ok"></span>已开放到实际取值</span><span v-else class="muted"><span class="dot"></span>取值表已建，尚未开放</span></td>
+              <td><el-button link type="primary" @click="openEd('val', v)">编辑取值表</el-button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="row mt12"><el-button v-if="newValProds.length" size="small" @click="newValDlg = true"><el-icon><Plus /></el-icon>为其他品名新建取值表</el-button><span class="small muted">管材、板材的品名都已建表：管材一张（壁厚），板材两张（厚度、宽度）。新增品名时随品名一起建表。</span></div>
+
+        <div class="card-title" style="margin:18px 0 8px"><span>候选取值清单<small>上传数据中出现、取值表里没有的数值；只在运营后台可见（MD-27）。统计窗口：{{ valVer.watch }}</small></span><span class="small muted">纳入门槛：上传过该数值的企业不少于 <b>{{ valVer.minN }}</b> 家<span class="ex-tag" style="margin-left:6px">示例参数</span></span></div>
+        <table class="plain-table">
+          <thead><tr><th style="width:110px">品名</th><th style="width:70px">维度</th><th style="width:90px" class="r">数值（mm）</th><th style="width:120px" class="r">上传过它的企业</th><th style="width:130px" class="r">占该维度量的比例</th><th>建议</th><th style="width:250px">操作</th></tr></thead>
+          <tbody>
+            <tr v-for="c in cands" :key="c.prod + c.dim + c.v" :style="c.st ? 'color:#8a94a3' : ''">
+              <td>{{ c.prod }}</td><td>{{ c.dim }}</td><td class="r num"><b>{{ c.v }}</b></td>
+              <td class="r"><span class="num">{{ c.ents }}</span> 家<el-tag v-if="c.ents < valVer.minN" size="small" type="info" effect="plain" style="margin-left:4px">未到门槛</el-tag></td>
+              <td class="r num">{{ c.pct.toFixed(1) }}%</td>
+              <td class="small">{{ c.tip }}</td>
+              <td>
+                <template v-if="!c.st">
+                  <el-tooltip :disabled="c.ents >= valVer.minN" content="上传过该数值的企业数未到纳入门槛，不能纳入取值表" placement="top"><span><el-button link type="primary" :disabled="c.ents < valVer.minN" @click="candAdd(c)">纳入取值表</el-button></span></el-tooltip>
+                  <el-button link type="primary" @click="candAlias(c)">登记为等价写法</el-button>
+                  <el-button link @click="candIgnore(c)">忽略</el-button>
+                </template>
+                <span v-else class="small">{{ c.st }}<a href="javascript:;" style="margin-left:8px" @click="c.st = ''">恢复</a></span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="small muted mt8">“纳入取值表”和“登记为等价写法”会打开取值表编辑器并带入这个数值，仍须保存、评估、提交、复核后才生效。匹配不上的行照常入库，参与段及以上层级的聚合（DIM_VALUE_UNLISTED，不拒收）。</div>
+      </el-tab-pane>
+
+      <el-tab-pane name="open">
+        <template #label>品名披露粒度<span class="ex-tag" style="margin-left:6px">V0.8</span></template>
+        <div class="tip-box blue small mb12"><b>管材、板材不分段</b>：各维度固定披露到实际取值（单一规格 × 实际壁厚、实际厚度 × 实际宽度），这里不需要配置。型材、建材、其他品类逐个品名配置最细披露到<b>段</b>还是<b>单规格</b>（MD-28）；公斤数、负差率不开放取值。<span class="ex-tag">首批开放的品名为示例</span></div>
+        <table class="plain-table">
+          <thead><tr><th style="width:120px">品名</th><th style="width:80px">模板</th><th>各维度最细披露到</th><th>披露层级路径</th><th style="width:150px">可组合的最细粒度</th><th style="width:80px">操作</th></tr></thead>
+          <tbody>
+            <tr v-for="o in openRows" :key="o.prod">
+              <td><b>{{ o.prod }}</b><div class="small muted">{{ o.cat }}</div></td><td>{{ o.tpl }}</td>
+              <td><div v-for="x in o.dims" :key="x.dim" style="line-height:1.9">{{ x.dim }}：<el-tag size="small" :type="x.to === '实际取值' ? 'success' : 'info'" effect="plain">{{ x.to }}</el-tag><span v-if="x.why" class="small muted" style="margin-left:6px">{{ x.why }}</span></div></td>
+              <td class="small">{{ o.path }}</td>
+              <td class="small">地区到{{ o.geo }}、时间到{{ o.time }}<div class="muted">{{ o.flat ? '设了' + o.dims[1].dim + '条件时，示例参数' : '取值层级，示例参数' }}</div></td>
+              <td><span v-if="o.flat" class="small muted">不分段</span><el-button v-else link type="primary" @click="openEd('open', o)">配置</el-button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="small muted mt8">只列出管材、板材（不分段），以及已到单规格的其他品名；其余品名各维度都只到段。开放和收回都会改变上游看到的层级，生效前向上游公告，并在下游的披露规则公示里同步（DN-52）。各品名在取值层级的可披露比例见<a href="grain-monitor.html">上传粒度监控 › 实际取值层级监控</a>。</div>
+      </el-tab-pane>
+      <el-tab-pane name="norm">
+        <template #label>规格归一<span class="ex-tag" style="margin-left:6px">新</span></template>
+        <div class="tip-box blue small mb12">管材、板材不分段，厂家看到的是<b>单一规格 × 实际壁厚</b>（板材为实际厚度 × 实际宽度）。各家企业上传的规格写法不一样，平台在入库时把它拆成模板的两个维度，再对到标准规格上（MD-20）。这里维护：方矩管的标准规格和规格合并组、焊管和镀锌管的公称口径与外径对照。变更须提交，由另一人复核，到生效日期生效。<span class="ex-tag">清单和对照值为示例，首批内容由品类业务人员给出</span></div>
+
+        <div class="card-title" style="margin:4px 0 8px"><span>试一试<small>输入企业上传的规格写法，看平台怎么拆、怎么归一</small></span></div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <el-select v-model="tryProd" size="small" style="width:150px" @change="tryText = tryEgs[0]"><el-option v-for="p in flatProds" :key="p" :label="p" :value="p" /></el-select>
+          <el-input v-model="tryText" size="small" style="width:220px" placeholder="如 100*50*2.75" clearable />
+          <span class="small muted">例：</span><el-button v-for="e in tryEgs" :key="e" size="small" @click="tryText = e">{{ e }}</el-button>
+        </div>
+        <div v-if="tryRes" class="norm-res" :class="{bad: tryRes.fail, warn: tryRes.warn}">
+          <template v-if="!tryRes.fail">
+            <div class="row" style="gap:18px;flex-wrap:wrap"><span><span class="muted small">{{ tryRes.d1Name }}</span> <b class="norm-big">{{ tryRes.d1 }}</b></span><span><span class="muted small">{{ tryRes.d2Name }}</span> <b class="norm-big">{{ tryRes.d2 }}</b></span><span v-if="tryRes.extra" class="small muted">长度：{{ tryRes.extra }}（不参与统计维度）</span><el-tag size="small" :type="tryRes.warn ? 'warning' : 'success'" effect="plain">{{ tryRes.warn ? '已入库，有一项不在清单内' : '自动归一' }}</el-tag></div>
+          </template>
+          <div v-else><el-tag size="small" type="danger" effect="plain">没有自动归一</el-tag> {{ tryRes.fail }}</div>
+          <ol v-if="tryRes.steps && tryRes.steps.length" class="norm-steps"><li v-for="(s, i) in tryRes.steps" :key="i">{{ s }}</li></ol>
+        </div>
+
+        <div class="card-title" style="margin:20px 0 8px"><span>方矩管：边长归一与规格合并组<small>适用品名：{{ sqProds.join('、') }}</small></span><span class="right"><el-button size="small" @click="openSqSpec('')"><el-icon><Plus /></el-icon>新增标准规格</el-button><el-button size="small" type="primary" plain @click="openSqGroup(-1)"><el-icon><Plus /></el-icon>新建合并组</el-button></span></div>
+        <ul class="small" style="margin:0 0 8px 18px;line-height:1.8;color:#4a5568">
+          <li>规格写法是“边长*边长*壁厚”。<b>50*100*2.75</b> 拆成规格 <b>50*100</b>、壁厚 <b>2.75</b>。</li>
+          <li><b>100*50*2.75</b> 与 <b>50*100*2.75</b> 是同一个物料：边长统一写成小边在前，两种写法归到同一个规格。</li>
+          <li>几个规格可以设成一个<b>规格合并组</b>，如 40*80 和 60*60 设为“40*80/60*60”：厂家端合为一行，壁厚仍按实际数值（40*80*2.75 和 60*60*2.75 都计入“40*80/60*60 × 2.75”）。</li>
+        </ul>
+        <table class="plain-table">
+          <thead><tr><th style="width:170px">厂家端显示为</th><th>包含的规格（含两种边长写法）</th><th style="width:100px">类型</th><th>在哪些品名里有</th><th style="width:150px">操作</th></tr></thead>
+          <tbody>
+            <tr v-for="r in sqRowsView" :key="r.name">
+              <td><b>{{ r.name }}</b></td>
+              <td><span v-for="m in r.members" :key="m" style="margin-right:12px">{{ m }}<span v-if="m.split('*')[0] !== m.split('*')[1]" class="muted small">（= {{ m.split('*').reverse().join('*') }}）</span></span></td>
+              <td><el-tag size="small" effect="plain" :type="r.gi >= 0 ? 'warning' : 'info'">{{ r.gi >= 0 ? '合并组' : '单独规格' }}</el-tag></td>
+              <td class="small">{{ r.prods.join('、') }}</td>
+              <td><template v-if="r.gi >= 0"><el-button link type="primary" @click="openSqGroup(r.gi)">编辑成员</el-button><el-button link type="danger" @click="openSqGroup(r.gi, true)">解散</el-button></template><el-button v-else link type="primary" @click="openSqGroup(-1, false, r.name)">与其他规格合并</el-button></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="card-title" style="margin:20px 0 8px"><span>焊管、镀锌管：公称口径（内径）与外径对照<small>标准是公称口径；企业报外径、英制或俗称的，按这张表归到公称口径</small></span><span class="right small">外径匹配容差 <b>±{{ dnTol }} mm</b><span class="ex-tag" style="margin:0 8px 0 6px">示例参数</span><el-button size="small" @click="openTol">调整容差</el-button></span></div>
+        <table class="plain-table">
+          <thead><tr><th style="width:130px">公称口径（内径）</th><th style="width:120px" class="r">标准外径（mm）</th><th>企业常报的外径写法（mm）</th><th>英制、俗称</th><th style="width:150px">归一示例</th><th style="width:70px">操作</th></tr></thead>
+          <tbody>
+            <tr v-for="x in dnList" :key="x.dn">
+              <td><b>{{ x.dn }}</b></td><td class="r num">{{ x.ods[0] }}</td>
+              <td><el-tag v-for="o in x.ods.slice(1)" :key="o" size="small" effect="plain" style="margin:1px 4px 1px 0">{{ o }}</el-tag><span v-if="x.ods.length < 2" class="muted small">—</span></td>
+              <td><el-tag v-for="n in x.names" :key="n" size="small" type="info" effect="plain" style="margin:1px 4px 1px 0">{{ n }}</el-tag></td>
+              <td class="small muted">{{ x.ods[x.ods.length > 1 ? 1 : 0] }}*3.5 → {{ x.dn }} × 3.5</td>
+              <td><el-button link type="primary" @click="openDn(x)">编辑</el-button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="small muted mt8">匹配顺序：写了 DN 的直接对照；写英制、俗称的查这张表；只写数值的，先看是不是表里的外径（容差内），再看是不是公称口径的数值。一个数值两边都对得上时（如 20：可能是 DN20，也可能是 DN15 的外径）不自动归一，进入下面的待归一队列。企业可以在“上传设置”里声明本企业的焊管规格报的是公称口径还是外径，声明后按声明处理。无缝管按外径，不用这张表。</div>
+
+        <div class="card-title" style="margin:20px 0 8px"><span>板材：厚度*宽度*长度<small>适用：热轧板卷、中厚板、冷轧及涂镀各品名</small></span></div>
+        <ul class="small" style="margin:0 0 4px 18px;line-height:1.8;color:#4a5568">
+          <li><b>2.0*1250*C</b> 拆成厚度 <b>2.0</b>、宽度 <b>1250</b>；最后一段是长度，<b>C</b> 表示卷（不定尺），写数字的是定尺长度（如 20*2200*8000）。长度不参与统计维度。</li>
+          <li>厚度、宽度各自与“标准取值表”精确匹配，不做就近归并；表外的数值归“其他厚度”“其他宽度”，并进入候选取值清单。没有写宽度的归“未填宽度”。</li>
+          <li>厂家端按<b>实际厚度 × 实际宽度</b>展示，不分厚度段、宽度段。</li>
+        </ul>
+
+        <div class="card-title" style="margin:20px 0 8px"><span>待归一的规格写法<small>没有自动对上的写法，示例。处理并生效后，同样写法的数据自动归一，历史数据按新规则回补</small></span></div>
+        <table class="plain-table">
+          <thead><tr><th style="width:110px">品名</th><th style="width:130px">企业上传的写法</th><th style="width:90px" class="r">涉及企业</th><th>现在的处理结果</th><th style="width:300px">操作</th></tr></thead>
+          <tbody>
+            <tr v-for="q in normRows" :key="q.prod + q.raw" :style="q.st ? 'color:#8a94a3' : ''">
+              <td>{{ q.prod }}</td><td><b class="code">{{ q.raw }}</b></td><td class="r"><span class="num">{{ q.ents }}</span> 家</td>
+              <td class="small"><template v-if="q.st">{{ q.st }}</template><template v-else-if="q.res.fail">{{ q.res.fail }}</template><template v-else-if="q.res.warn">{{ q.res.steps.filter((s) => s.indexOf('不在标准取值表内') >= 0).join('；') }}</template><template v-else><el-tag size="small" type="success" effect="plain">已能自动归一</el-tag> {{ q.res.d1Name }} {{ q.res.d1 }}、{{ q.res.d2Name }} {{ q.res.d2 }}</template></td>
+              <td>
+                <template v-if="!q.st && (q.res.fail || q.res.warn)">
+                  <el-button v-if="q.kind === 'sq'" link type="primary" @click="openSqSpec(q.raw, q)">新增为标准规格</el-button>
+                  <el-button v-if="q.kind === 'amb'" link type="primary" @click="openAmb(q)">确认按哪一种处理</el-button>
+                  <el-button v-if="q.kind === 'od'" link type="primary" @click="openDn(null, q)">登记为某个公称口径的外径写法</el-button>
+                  <el-button v-if="q.kind === 'val'" link type="primary" @click="normToVal(q)">纳入取值表</el-button>
+                  <el-button link @click="normIgnore(q)">忽略</el-button>
+                </template>
+                <a v-else-if="q.st" href="javascript:;" class="small" @click="q.st = ''">恢复</a>
+                <span v-else class="small muted">无需处理</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </el-tab-pane>
+    </el-tabs>
+  </div>
+
+  <!-- 大类变更与权限影响评估（MD-32，V0.11） -->
+  <div class="card" id="catchg">
+    <div class="card-title"><span>大类变更<small>大类是权限边界：厂家只能查看资格品类所在大类的数据，改大类就是改可见范围</small></span>
+      <span class="right"><el-button size="small" type="primary" plain @click="openCc('move')"><el-icon><Sort /></el-icon>品名调到另一个大类</el-button><el-button size="small" @click="openCc('split')">拆分大类</el-button><el-button size="small" @click="openCc('merge')">合并大类</el-button><el-button size="small" @click="openCc('add')"><el-icon><Plus /></el-icon>新增大类</el-button></span></div>
+    <div class="tip-box orange small" style="margin-bottom:10px;line-height:1.8">
+      新增、合并、拆分大类，或者把品名从一个大类调到另一个大类，都会改变厂家能看什么。所以这四类变更必须先做<b>权限影响评估</b>：列出受影响的厂家和它们的资格大类、受影响的下游企业和它们的申报、受影响的导出文件和定时任务；经另一人复核、设生效日期，并提前通知受影响的厂家和下游企业。厂家的资格大类按登记的<b>自产品名</b>迁移。非钢材大类按产品族划分，不把不相关的产品放进同一个大类。
+    </div>
+    <table class="plain-table">
+      <thead><tr><th style="width:150px">大类</th><th class="c" style="width:70px">计量</th><th class="r" style="width:80px">品名数</th><th class="r" style="width:150px">以它为资格大类的厂家</th><th class="r" style="width:150px">申报经营它的下游企业</th><th class="r" style="width:130px">在用的导出文件</th><th class="r" style="width:110px">定时任务</th><th>待生效的变更</th></tr></thead>
+      <tbody>
+        <tr v-for="c in ccRows" :key="c.name"><td><b>{{ c.name }}</b></td><td class="c"><span class="unit-pill" :class="{ns: !c.steel}">{{ c.steel ? '吨' : '数量' }}</span></td><td class="r num">{{ c.prods }}</td><td class="r num">{{ c.mfr }} 家</td><td class="r num">{{ $fmt(c.dn) }} 家</td><td class="r num">{{ c.files }} 个</td><td class="r num">{{ c.tasks }} 个</td><td class="small"><span v-if="c.chg" style="color:#b26a00">{{ c.chg }}</span><span v-else class="muted">—</span></td></tr>
+      </tbody>
+    </table>
+    <div class="small muted mt8">家数和文件数为示例。提交的大类变更出现在下面的“草稿与待复核的变更”里。</div>
+  </div>
+
+  <div class="grid c2">
+    <!-- 受理范围 -->
+    <div class="card">
+      <div class="card-title"><span>品类受理范围</span><span class="right"><el-tag type="warning" size="small" effect="plain">边界待确认</el-tag><el-button size="small" @click="openScope">维护范围</el-button></span></div>
+      <div class="grid c2" style="margin-bottom:10px">
+        <div class="scope-col">
+          <h4><el-icon style="color:#18a058"><CircleCheck /></el-icon>受理</h4>
+          <ul><li v-for="t in scope.yes" :key="t">{{ t }}</li></ul>
+        </div>
+        <div class="scope-col">
+          <h4><el-icon style="color:#e5484d"><CircleClose /></el-icon>不受理</h4>
+          <ul><li v-for="t in scope.no" :key="t">{{ t }}</li></ul>
+        </div>
+      </div>
+      <div class="tip-box orange small">范围外商品<b>拒收</b>并提示：逐行返回 REJECTED，批次返回业务状态类错误码“商品不在受理范围内”。近 7 日范围外拒收 2.4 万行，涉及 318 家企业，主要为钢坯与废钢。受理边界为建议方案，<b>待业务方确认</b>。</div>
+    </div>
+    <!-- 待复核 -->
+    <div class="card" id="pend">
+      <div class="card-title"><span>草稿与待复核的变更<small>保存草稿 → 影响评估 → 提交 → 另一人复核 → 到生效日期生效；提交前可修改和放弃，复核前可撤回</small></span></div>
+      <div v-if="!pendings.length" class="empty-block">暂无待复核的变更</div>
+      <div class="pend-item" v-for="p in pendings" :key="p.id">
+        <el-tag size="small" :type="p.status === '待复核' ? 'warning' : p.status === '已驳回' || p.status === '草稿' ? 'info' : p.status === '待生效' ? 'primary' : 'success'">{{ p.status }}</el-tag>
+        <div class="bd"><b>{{ p.type }}</b>　{{ p.content }}<span>{{ p.id }} · {{ p.status === '草稿' ? '起草人' : '提交人' }} {{ p.by }} · {{ p.time }}<template v-if="p.eff"> · 生效日期 {{ p.eff }}</template><template v-if="p.reviewer"> · 复核人 {{ p.reviewer }}</template><template v-if="p.snap && p.status !== '草稿'"> · <a href="javascript:;" @click="viewEd(p)">查看影响评估</a></template></span></div>
+        <template v-if="p.status === '草稿'">
+          <el-button size="small" type="primary" plain @click="resumeEd(p)">继续编辑</el-button>
+          <el-button size="small" @click="dropEd(p)">放弃</el-button>
+        </template>
+        <template v-if="p.status === '待生效'">
+          <el-button size="small" link type="primary" @click="effect(p)">原型：模拟到生效日</el-button>
+        </template>
+        <template v-if="p.status === '待复核'">
+          <template v-if="p.by !== me">
+            <el-button size="small" type="primary" plain @click="approve(p, me)">复核通过</el-button>
+            <el-button size="small" @click="reject(p)">驳回</el-button>
+          </template>
+          <template v-else>
+            <el-tooltip content="提交人不可复核本人提交的变更" placement="top"><span><el-button size="small" disabled>复核</el-button></span></el-tooltip>
+            <el-button v-if="p.snap" size="small" @click="recall(p)">撤回</el-button>
+            <el-button size="small" link type="primary" @click="approve(p, '赵启明')">原型：模拟赵启明复核</el-button>
+          </template>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主数据维护 -->
+  <div class="card">
+    <div class="card-title">
+      <span>主数据维护<small>当前：{{ sel.cat.name }} › {{ sel.prod.name }}（{{ sel.cat.name }}当前深度 L{{ selCat.depth }}）</small></span>
+      <span class="right"><el-button size="small" @click="openNewProd"><el-icon><Plus /></el-icon>新增品名</el-button></span>
+    </div>
+    <div class="md-wrap">
+      <div>
+        <el-input v-model="treeKw" size="small" placeholder="搜索品名" clearable class="mb8"><template #prefix><el-icon><Search /></el-icon></template></el-input>
+        <div class="md-tree">
+          <el-tree ref="tree" :data="tree" node-key="id" :default-expanded-keys="['建筑钢材']" :current-node-key="'建筑钢材/螺纹钢'" highlight-current :filter-node-method="filterNode" @node-click="pick">
+            <template #default="{ data }">
+              <span class="node"><span :class="{other: data.other}">{{ data.label }}</span><span v-if="data.depth" class="level-tag">L{{ depthOf(data.label) }}</span><span v-else-if="data.other" class="muted small">长尾归口</span></span>
+            </template>
+          </el-tree>
+        </div>
+        <div v-if="newProds.length" class="np-list">
+          <div class="small muted mb8">新增品名申请</div>
+          <div v-for="n in newProds" :key="n.name" class="np-item"><b>{{ n.name }}</b><span class="small muted">{{ n.cat }} · 参照 {{ n.ref }}</span><el-tag size="small" :type="n.st === '待复核' ? 'warning' : n.st === '已驳回' ? 'info' : 'success'" disable-transitions>{{ n.st }}</el-tag></div>
+          <div class="small muted">生效后出现在上面的品名树里（非钢材品名在“品名归属与计量单位”里）；生效前不接收该品名的数据。</div>
+        </div>
+      </div>
+      <div>
+        <el-tabs v-model="mdTab">
+          <el-tab-pane name="material" label="材质（牌号）与别名库">
+            <el-table :data="detail.materials" size="small" border>
+              <el-table-column label="标准牌号" width="110"><template #default="{row}"><b>{{ row.std }}</b></template></el-table-column>
+              <el-table-column prop="steel" label="钢种（归并）" width="160" />
+              <el-table-column label="别名（用于自动匹配）" min-width="230">
+                <template #default="{row}">
+                  <span class="alias-tags"><el-tag v-for="a in row.alias" :key="a" size="small" type="info" closable @close="row.alias.splice(row.alias.indexOf(a), 1)">{{ a }}</el-tag></span>
+                  <el-button link type="primary" size="small" @click="addAlias(row)"><el-icon><Plus /></el-icon>别名</el-button>
+                </template>
+              </el-table-column>
+              <el-table-column label="国标" width="116" prop="gb" />
+              <el-table-column label="美标" width="100" prop="astm" />
+              <el-table-column label="日标" width="88" prop="jis" />
+              <el-table-column label="欧标" width="96" prop="en" />
+            </el-table>
+            <div class="tip-box small mt12">多标准牌号对照用于把国标、美标、日标、欧标的不同写法归并到统一钢种，为近似对应关系，以主数据评审为准。“—”表示无直接对应牌号。经确认的映射自动写入别名库。</div>
+          </el-tab-pane>
+
+          <el-tab-pane name="spec" label="规格属性模板与规格段方案">
+            <div class="grid c-3-2" style="margin-bottom:0">
+              <div>
+                <div class="row between mb8"><span class="small muted">规格属性模板（{{ sel.prod.name }}）：接口优先采用结构化规格属性，否则从规格文本解析</span><el-button size="small" @click="openEd('attr', sel.prod)"><el-icon><Edit /></el-icon>编辑属性模板</el-button></div>
+                <el-table :data="detail.attrs" size="small" border>
+                  <el-table-column prop="name" label="属性" width="90" />
+                  <el-table-column prop="unit" label="单位" width="70" />
+                  <el-table-column prop="range" label="取值范围" min-width="150" />
+                  <el-table-column label="必填" width="60" align="center"><template #default="{row}">{{ row.req ? '是' : '否' }}</template></el-table-column>
+                  <el-table-column prop="parse" label="文本解析示例" min-width="150" />
+                </el-table>
+              </div>
+              <div>
+                <div class="small muted mb8">规格段方案：聚合披露的默认规格粒度</div>
+                <div class="card tight" style="margin-bottom:0">
+                  <div class="row"><el-tag v-for="b in bandsOf(sel.prod.name, 0)" :key="b" :type="selCat.depth >= 4 ? 'primary' : 'info'" effect="plain">{{ b }}</el-tag></div>
+                  <div class="kv mt12">
+                    <dt>方案版本</dt><dd>V1.{{ sel.prod.bands.length }}（{{ selCat.depth >= 4 ? '已启用' : '已起草，未启用' }}）</dd>
+                    <dt>评审状态</dt><dd>{{ selCat.depth >= 4 ? '已通过品类业务人员评审' : '待评审' }}</dd>
+                    <dt>下钻开放</dt><dd>{{ selCat.depth >= 4 ? '已对上游开放规格段下钻' : '不开放：该大类当前深度 L' + selCat.depth }}</dd>
+                  </div>
+                  <div class="row mt12"><el-button size="small" @click="openEd('band', { prod: sel.prod.name, di: 0 })"><el-icon><Edit /></el-icon>编辑分段点</el-button><span class="small muted">与“分段字典”页签是同一个编辑器</span></div>
+                </div>
+              </div>
+            </div>
+          </el-tab-pane>
+
+          <el-tab-pane name="compat" label="兼容性规则">
+            <el-table :data="detail.compat" size="small" border>
+              <el-table-column prop="prod" label="品名" width="130" />
+              <el-table-column prop="mat" label="材质" width="130" />
+              <el-table-column prop="range" label="规格取值范围" min-width="220" />
+              <el-table-column label="判定" width="120"><template #default="{row}"><el-tag size="small" :type="row.ok ? 'success' : 'danger'">{{ row.ok ? '合法组合' : '不合法组合' }}</el-tag></template></el-table-column>
+              <el-table-column prop="use" label="不符合时的处理" min-width="200" />
+            </el-table>
+            <div class="tip-box small mt12">兼容性规则维护品名、材质、规格属性之间的合法组合，用于映射推荐（缩小候选范围）和质量校验（不兼容的行标记失败或进入待映射队列）。</div>
+          </el-tab-pane>
+
+          <el-tab-pane name="unit" label="计量单位与理论重量换算">
+            <el-table :data="detail.units" size="small" border>
+              <el-table-column prop="prod" label="品名" width="140" />
+              <el-table-column prop="unit" label="常用计量单位" width="130" />
+              <el-table-column prop="formula" label="理论重量换算规则" min-width="340" />
+              <el-table-column label="换算启用" width="110"><template #default><el-tag size="small" type="info">一期未启用</el-tag></template></el-table-column>
+            </el-table>
+            <div class="tip-box orange small mt12">钢材聚合统一用吨；非钢材按数量聚合，不换算为吨（见上方“品名归属与计量单位”）。一期要求下游上传钢材重量；二期起对只有支数、米数、张数的数据按理论重量换算，并在明细中标记“换算重量”。是否允许平台换算<b>待业务方确定</b>。</div>
+          </el-tab-pane>
+
+          <el-tab-pane name="rules" label="分品类质量规则集">
+            <el-table :data="detail.rules" size="small" border>
+              <el-table-column prop="rule" label="规则" min-width="190" />
+              <el-table-column prop="def" :label="sel.cat.name + '默认值'" min-width="170" />
+              <el-table-column :label="sel.prod.name + '取值'" min-width="170"><template #default="{row}"><span v-if="row.own">{{ row.own }} <el-tag size="small" type="warning" effect="plain">单独设置</el-tag></span><span v-else class="muted">继承大类</span></template></el-table-column>
+              <el-table-column prop="lv" label="不通过的处理" width="150" />
+            </el-table>
+            <div class="small muted mt8">未单独配置的品名继承大类规则。阈值、启停与严重级别在 <a href="quality.html">数据质量监控 › 校验规则配置</a> 中维护；价格合理区间在 <a href="price-control.html">价格数据管控</a> 中维护。</div>
+          </el-tab-pane>
+        </el-tabs>
+      </div>
+    </div>
+  </div>
+
+  <!-- 钢厂与品牌（MD-31） -->
+  <div class="card">
+    <div class="card-title">
+      <span>钢厂与品牌<small>货物的生产厂家和品牌，用于识别各厂家的“本厂品牌”；已扩展到非钢材品类的生产厂家和品牌</small></span>
+      <span class="right">
+        <el-select v-model="brandCat" size="small" clearable placeholder="全部大类" style="width:150px"><el-option v-for="c in allCats" :key="c.name" :label="c.steel === false ? c.name + '（非钢材）' : c.name" :value="c.name" /></el-select>
+        <el-button size="small" type="primary" plain @click="openEd('brand', null)"><el-icon><Plus /></el-icon>新增品牌</el-button>
+      </span>
+    </div>
+    <el-table :data="brandRows" size="small" border>
+      <el-table-column label="所属的生产厂家" min-width="170"><template #default="{row}"><b v-if="!row.fixed">{{ row.mill }}</b><span v-else class="muted">不对应具体厂家</span></template></el-table-column>
+      <el-table-column label="品牌" width="120"><template #default="{row}"><b>{{ row.brand }}</b><el-tag v-if="row.fixed" size="small" type="info" effect="plain" style="margin-left:6px">标准值</el-tag></template></el-table-column>
+      <el-table-column label="简称、别名（用于自动匹配）" min-width="200"><template #default="{row}"><span class="alias-tags"><el-tag v-for="a in row.alias" :key="a" size="small" type="info">{{ a }}</el-tag></span></template></el-table-column>
+      <el-table-column label="适用的大类" min-width="190"><template #default="{row}"><span v-for="c in row.cats" :key="c" class="unit-pill" :class="{ns: isNs(c)}" style="margin:0 4px 2px 0">{{ c }}</span></template></el-table-column>
+      <el-table-column label="关联的购买主体" min-width="220"><template #default="{row}"><template v-if="row.entity"><span class="dot ok"></span>{{ row.entity }}</template><span v-else-if="row.fixed" class="muted">不关联，计入“其他品牌”</span><span v-else class="muted"><span class="dot"></span>未关联{{ row.note ? '（' + row.note + '）' : '' }}</span></template></el-table-column>
+      <el-table-column label="版本" width="110"><template #default="{row}"><span class="num">{{ row.ver }}</span></template></el-table-column>
+      <el-table-column label="操作" width="70"><template #default="{row}"><el-button link type="primary" @click="openEd('brand', row)">编辑</el-button></template></el-table-column>
+    </el-table>
+    <div class="small muted mt8" style="line-height:1.8">“本厂品牌”指登记在该购买主体名下的品牌，含归并的关联企业；一个厂家有多个品牌的都算本厂，合并展示。归属按品牌的所有权认定，以商标注册或授权文件为准，委托加工的货物归品牌方。品牌的识别和别名匹配<b>在大类内进行</b>，不同大类的同名品牌互不相干（如上表两个“鲁中”）。品牌与购买主体的关联在<a href="qualification-review.html">厂家资格审核</a>时建立，变更须另一人复核。非钢材的货物没有品牌或 ERP 里没有记录的，映射到标准值“无品牌”，计入“其他品牌”。<span class="ex-tag" style="margin-left:4px">口径待业务方确认</span></div>
+  </div>
+
+  <!-- 待映射队列 -->
+  <div class="card">
+    <div class="card-title">
+      <span>待映射队列<small>按大类分组；待映射数据不参与聚合，确认后写入别名库并自动回补</small></span>
+      <span class="right">
+        <el-select v-model="qCat" size="small" style="width:140px" clearable placeholder="全部大类"><el-option v-for="c in cats" :key="c.name" :label="c.name + '（' + c.backlog + '）'" :value="c.name" /></el-select>
+        <el-checkbox v-model="qHigh" size="small">只看置信度不低于 90%</el-checkbox>
+        <el-button size="small" type="primary" :disabled="!qSel.length" @click="confirmMap(qSel)"><el-icon><Check /></el-icon>批量确认（{{ qSel.length }}）</el-button>
+      </span>
+    </div>
+    <el-table ref="qTable" :data="queueRows" size="small" border :span-method="qSpan" @selection-change="s => qSel = s">
+      <el-table-column label="大类" width="110"><template #default="{row}"><b>{{ row.cat }}</b><div class="small muted">积压 {{ backlogOf(row.cat) }} 项</div></template></el-table-column>
+      <el-table-column type="selection" width="42" />
+      <el-table-column label="类型" width="70"><template #default="{row}">{{ row.kind }}</template></el-table-column>
+      <el-table-column label="原始值" min-width="170"><template #default="{row}"><span class="code">{{ row.raw }}</span></template></el-table-column>
+      <el-table-column label="出现企业数" width="100" align="right"><template #default="{row}"><span class="num">{{ row.ents }}</span> 家</template></el-table-column>
+      <el-table-column label="影响行数" width="110" align="right"><template #default="{row}"><span class="num">{{ $fmt(row.rows) }}</span></template></el-table-column>
+      <el-table-column label="系统推荐标准值" min-width="210">
+        <template #default="{row}"><b>{{ row.rec }}</b><span v-if="row.note" class="muted small">　{{ row.note }}</span></template>
+      </el-table-column>
+      <el-table-column label="置信度" width="92" align="right"><template #default="{row}"><span class="conf num" :style="{color: row.conf >= 0.9 ? '#18a058' : row.conf >= 0.75 ? '#b26a00' : '#e5484d'}">{{ Math.round(row.conf * 100) }}%</span></template></el-table-column>
+      <el-table-column label="操作" width="130" align="center">
+        <template #default="{row}"><el-button link type="primary" @click="confirmMap([row])">确认</el-button><el-button link type="primary" @click="openRe(row)">改选</el-button></template>
+      </el-table-column>
+      <template #empty><div class="empty-block">该条件下没有待映射项</div></template>
+    </el-table>
+    <div class="tbl-foot">
+      <span>原型展示 {{ queue.length }} 条示例（全平台积压 {{ $fmt(backlogTotal) }} 项）。队列只展示原始值、出现企业数与影响行数，不展示来源企业名称与数值。置信度不低于 95% 的映射自动生效，不进入本队列（优特钢、不锈钢为 97%；阈值可配置）。</span>
+    </div>
+  </div>
+
+  <!-- 变更日志 -->
+  <div class="card">
+    <div class="card-title"><span>主数据变更日志<small>增删改、启停、版本号、生效时间全部留痕</small></span></div>
+    <el-table :data="logs" size="small" border>
+      <el-table-column prop="time" label="时间" width="140" />
+      <el-table-column prop="by" label="操作人" width="90" />
+      <el-table-column prop="obj" label="对象" width="190" />
+      <el-table-column prop="what" label="变更内容" min-width="300" />
+      <el-table-column prop="impact" label="影响评估" min-width="200" />
+      <el-table-column prop="ver" label="字典版本" width="120" />
+      <el-table-column label="状态" width="90"><template #default="{row}"><el-tag size="small" :type="row.st === '已生效' ? 'success' : 'warning'">{{ row.st }}</el-tag></template></el-table-column>
+    </el-table>
+  </div>
+
+  <!-- 配置披露粒度 -->
+  <!-- 大类变更 + 权限影响评估（MD-32） -->
+  <el-dialog v-model="cc.show" :title="'大类变更 · ' + ccName" width="900px" top="5vh" :close-on-click-modal="false">
+    <div class="cc-grid">
+      <div>
+        <div class="sec-title" style="margin-top:0">变更内容</div>
+        <el-form label-width="96px" size="small">
+          <template v-if="cc.type === 'move'">
+            <el-form-item label="品名" required><el-cascader v-model="cc.prod" :options="ccProdOpts" placeholder="选择要调整的品名" style="width:100%" /></el-form-item>
+            <el-form-item label="调到大类" required><el-select v-model="cc.to" placeholder="选择目标大类" style="width:100%"><el-option v-for="c in ccCats.filter((x) => x !== cc.prod[0])" :key="c" :label="c" :value="c" /></el-select></el-form-item>
+          </template>
+          <template v-else-if="cc.type === 'split'">
+            <el-form-item label="拆分大类" required><el-select v-model="cc.from" style="width:100%" @change="cc.prods = []"><el-option v-for="c in ccCats" :key="c" :label="c" :value="c" /></el-select></el-form-item>
+            <el-form-item label="拆出的品名" required><el-select v-model="cc.prods" multiple placeholder="这些品名归到新大类" style="width:100%"><el-option v-for="p in ccProdsOf(cc.from)" :key="p" :label="p" :value="p" /></el-select></el-form-item>
+            <el-form-item label="新大类名称" required><el-input v-model="cc.name" placeholder="如：紧固连接件" /></el-form-item>
+          </template>
+          <template v-else-if="cc.type === 'merge'">
+            <el-form-item label="合并的大类" required><el-select v-model="cc.srcs" multiple :multiple-limit="2" placeholder="选两个大类" style="width:100%"><el-option v-for="c in ccCats" :key="c" :label="c" :value="c" /></el-select></el-form-item>
+            <el-form-item label="合并后名称" required><el-input v-model="cc.name" placeholder="如：板材" /></el-form-item>
+          </template>
+          <template v-else>
+            <el-form-item label="大类名称" required><el-input v-model="cc.name" placeholder="如：建筑五金" /></el-form-item>
+            <el-form-item label="计量"><el-radio-group v-model="cc.steel"><el-radio :value="true">钢材 · 按吨位</el-radio><el-radio :value="false">非钢材 · 按数量</el-radio></el-radio-group></el-form-item>
+            <el-form-item label="首批品名"><el-input v-model="cc.first" placeholder="如：化学锚栓、止水螺杆（可后补）" /></el-form-item>
+          </template>
+          <el-form-item label="生效日期" required><el-date-picker v-model="cc.eff" type="date" value-format="YYYY-MM-DD" :clearable="false" style="width:160px" /><span class="small" :style="{marginLeft: '8px', color: ccEffBad ? '#d03050' : '#8a94a3'}">{{ ccEffBad ? '须在 ' + ccMinEff + ' 或之后（提前通知 30 天，示例）' : '已留出 30 天通知期' }}</span></el-form-item>
+          <el-form-item label="提前通知"><el-checkbox-group v-model="cc.notify"><el-checkbox value="受影响的厂家" disabled>受影响的厂家</el-checkbox><el-checkbox value="受影响的下游企业" disabled>受影响的下游企业</el-checkbox><el-checkbox value="全部厂家公告">全部厂家公告</el-checkbox></el-checkbox-group></el-form-item>
+          <el-form-item label="变更原因" required><el-input v-model="cc.why" type="textarea" :rows="2" placeholder="为什么要改大类" /></el-form-item>
+        </el-form>
+        <div class="tip-box small blue" style="line-height:1.8">
+          <b>迁移规则：</b>厂家的资格大类按登记的<b>自产品名</b>迁移。自产品名里有被调整品名的厂家，资格大类随品名走；自产品名里没有的，资格大类不变。下游企业申报的经营大类由平台按上传数据给出建议，由企业确认，平台不代改。
+        </div>
+      </div>
+      <div>
+        <div class="sec-title" style="margin-top:0">权限影响评估<small>{{ ccReady ? '按当前填写的内容计算（示例）' : '填好变更内容后给出' }}</small></div>
+        <div v-if="!ccReady" class="empty-block" style="border:1px dashed var(--stp-border);border-radius:6px;padding:40px 0">先在左边填好变更内容</div>
+        <template v-else>
+          <table class="plain-table" style="font-size:12.5px">
+            <thead><tr><th style="width:118px">受影响的对象</th><th class="r" style="width:66px">数量</th><th>怎么变</th></tr></thead>
+            <tbody><tr v-for="r in ccImpact.rows" :key="r.k"><td>{{ r.k }}</td><td class="r num"><b>{{ r.n }}</b> {{ r.u }}</td><td class="small">{{ r.t }}</td></tr></tbody>
+          </table>
+          <div class="small muted mt8 mb8">受影响的厂家（示例，前 {{ ccImpact.mfrs.length }} 家）</div>
+          <table class="plain-table" style="font-size:12.5px">
+            <thead><tr><th>厂家</th><th>登记的自产品名</th><th>现在的资格大类</th><th>生效后</th></tr></thead>
+            <tbody><tr v-for="m in ccImpact.mfrs" :key="m.name"><td>{{ m.name }}</td><td class="small muted">{{ m.prods }}</td><td>{{ m.a }}</td><td><b :style="{color: m.a === m.b ? '' : '#b26a00'}">{{ m.b }}</b><div v-if="m.note" class="small muted">{{ m.note }}</div></td></tr></tbody>
+          </table>
+          <div class="tip-box small mt8" :class="ccImpact.loss ? 'red' : 'green'">{{ ccImpact.sum }}</div>
+          <el-checkbox v-model="cc.ack" class="mt8">我已核对权限影响评估，受影响的名单随复核单保存</el-checkbox>
+        </template>
+      </div>
+    </div>
+    <template #footer>
+      <span v-if="ccBlock" class="small" style="color:#b26a00;margin-right:12px">{{ ccBlock }}</span>
+      <el-button @click="cc.show = false">取消</el-button>
+      <el-button type="primary" :disabled="!!ccBlock" @click="submitCc">提交复核</el-button>
+    </template>
+  </el-dialog>
+
+  <el-dialog v-model="grainDlg" :title="'配置披露粒度 · ' + (cur ? cur.name : '')" width="580px">
+    <template v-if="cur">
+      <el-form label-width="110px">
+        <el-form-item label="最细地区">
+          <el-radio-group v-model="gf.geo"><el-radio-button value="市" label="地级市" /><el-radio-button value="省" label="省" /></el-radio-group>
+        </el-form-item>
+        <el-form-item label="最细时间">
+          <el-radio-group v-model="gf.time"><el-radio-button value="日" label="日" /><el-radio-button value="旬" label="旬" /><el-radio-button value="月" label="月" /></el-radio-group>
+        </el-form-item>
+        <el-form-item label="最细规格层级">
+          <el-radio-group v-model="gf.spec">
+            <el-radio-button v-for="(l, i) in levels.slice(1)" :key="l.k" :value="i + 2" :label="l.t" :disabled="i + 2 > cur.depth" />
+          </el-radio-group>
+          <div class="small muted" style="line-height:1.6;margin-top:4px">受标准化深度约束：{{ cur.name }}当前为 L{{ cur.depth }}，高于该深度的层级不可选。单规格仅在满足披露门槛时展示。</div>
+        </el-form-item>
+        <el-form-item label="变更原因"><el-input v-model="gf.reason" type="textarea" :rows="2" placeholder="如：该品类在地级市的屏蔽率过高，调整为按省披露" /></el-form-item>
+      </el-form>
+      <div class="tip-box blue small">样本稀疏的品类默认更粗（如地区到省、时间到旬），以降低屏蔽率。披露粒度属于关键配置：<b>提交后须由另一人复核方可生效</b>，变更留痕，并在生效前向上游公告。价格指标的粒度不得比量指标更细。</div>
+    </template>
+    <template #footer><el-button @click="grainDlg = false">取消</el-button><el-button type="primary" :disabled="!gf.reason || !grainChanged" @click="submitGrain">提交复核</el-button></template>
+  </el-dialog>
+
+  <!-- 提升标准化深度 -->
+  <!-- 主数据编辑器（MD-29）：统计维度模板、品名归属与计量单位、型材第二维度、分段字典、规格属性模板、标准取值表、品名披露粒度共用一套流程 -->
+  <el-dialog v-model="ed.open" :title="ed.title" width="940px" top="5vh" :close-on-click-modal="false">
+    <el-steps :active="ed.step - 1" simple style="margin-bottom:14px"><el-step title="编辑" /><el-step title="影响评估" /><el-step :title="ed.view ? '原因、生效日期与复核' : '填写原因和生效日期，提交'" /></el-steps>
+    <div v-if="ed.view" class="tip-box small mb12">这是已提交的变更单（{{ ed.id }}），内容只读。评估结果随复核单保存。</div>
+    <fieldset v-if="ed.step === 1" :disabled="ed.view" style="border:0;padding:0;margin:0;min-width:0">
+      <!-- 统计维度模板 -->
+      <template v-if="ed.kind === 'tpl'">
+        <el-form label-width="104px">
+          <el-form-item label="模板名称"><el-input v-model="ed.f.name" style="width:200px" maxlength="12" /><span class="small muted" style="margin-left:10px">模板键名 <span class="code">{{ ed.f.key }}</span> 发布后不能改</span></el-form-item>
+          <el-form-item label="维度定义">
+            <table class="plain-table ed-table">
+              <thead><tr><th style="width:76px">维度</th><th style="width:150px">名称</th><th style="width:84px">取值类型</th><th style="width:110px">单位</th><th style="width:170px">接口字段</th><th style="width:60px">必填</th><th>说明</th></tr></thead>
+              <tbody><tr v-for="(d, i) in ed.f.dims" :key="d.key">
+                <td>{{ i === 0 ? '第一维度' : '第二维度' }}</td>
+                <td><el-input v-model="d.name" size="small" /></td>
+                <td><el-tooltip content="取值类型发布后不能改，要改须新建模板" placement="top"><span class="lock-val"><el-icon><Lock /></el-icon>{{ d.type }}</span></el-tooltip></td>
+                <td><el-input v-model="d.unit" size="small" placeholder="无" /></td>
+                <td><el-tooltip content="接口字段的键名发布后不能改" placement="top"><span class="lock-val code"><el-icon><Lock /></el-icon>{{ d.key }}</span></el-tooltip></td>
+                <td><el-switch v-model="d.req" size="small" /></td>
+                <td><el-input v-model="d.note" size="small" placeholder="选填" /></td>
+              </tr></tbody>
+            </table>
+            <div class="small muted" style="line-height:1.6">有品名在用的模板不能删除维度。第一维度改为选填后，缺少它的行仍进入待映射队列；第二维度缺失的归入“未分段”。</div>
+          </el-form-item>
+          <el-form-item label="披露层级路径">
+            <el-radio-group v-model="ed.f.pathIdx" class="path-radio">
+              <el-radio v-for="(x, i) in ed.f.paths" :key="i" :value="i"><b>{{ x.t }}</b><el-tag v-if="x.both" size="small" effect="plain" style="margin-left:6px">并存层级，系统给出</el-tag><div class="small muted">{{ x.note }}</div></el-radio>
+            </el-radio-group>
+            <div class="small muted" style="line-height:1.6">只能从系统列出的合法路径中选：每一步只把一个维度变粗。并存层级（【】内的两层）由系统给出，可以选用，不能自行配置出其他互相交叉的层级。</div>
+          </el-form-item>
+          <el-form-item label="归属的大类">
+            <el-select v-model="ed.f.catList" multiple style="width:100%"><el-option v-for="c in allCats" :key="c.name" :label="c.name + (c.steel === false ? '（非钢材）' : '')" :value="c.name" /></el-select>
+            <div class="small muted" style="line-height:1.6">加入一个大类，等于把它的品名改归到这个模板；从这里移出的大类回到“其他品类”模板。</div>
+          </el-form-item>
+        </el-form>
+      </template>
+
+      <!-- 品名归属与计量单位 -->
+      <template v-else-if="ed.kind === 'unit'">
+        <el-form label-width="120px">
+          <el-form-item label="大类"><b>{{ ed.f.cat }}</b><span class="small muted" style="margin-left:10px">{{ ed.f.prods }}</span></el-form-item>
+          <el-form-item label="统计维度模板">
+            <el-select v-model="ed.f.tpl" style="width:180px"><el-option v-for="t in tpls" :key="t.key" :label="t.name + '（' + t.dims.map((x) => x.name).join(' + ') + '）'" :value="t.key" /></el-select>
+            <div v-if="ed.f.tpl !== ed.f.was" class="small" style="line-height:1.7;color:#9a6400">新模板的必备维度在近 90 天历史数据中的可得率：<template v-for="(x, i) in unitAvail" :key="x.name"><span v-if="i">；</span>{{ x.name }} <b>{{ x.pct }}%</b></template>。可得率低的维度，改归后大量数据会归入“未分段”或进入待映射。</div>
+          </el-form-item>
+          <el-form-item label="计量类型"><span class="unit-pill" :class="{ns: !ed.f.steel}">{{ ed.f.steel ? '吨位' : '数量' }}</span><span class="lock-val" style="margin-left:10px"><el-icon><Lock /></el-icon>该大类的品名已有数据，计量类型不能改；要改须新建品名并迁移映射</span></el-form-item>
+          <el-form-item v-if="!ed.f.steel" label="数量单位">
+            <table class="plain-table ed-table">
+              <thead><tr><th style="width:130px">品名</th><th style="width:110px">标准数量单位</th><th>可换算的上传单位（写法 = 换算成多少个标准单位）</th></tr></thead>
+              <tbody><tr v-for="u in ed.f.units" :key="u.name">
+                <td>{{ u.name }}</td>
+                <td><el-select v-model="u.unit" size="small" style="width:84px"><el-option v-for="x in ['个','套','片','件','米','张']" :key="x" :label="x" :value="x" /></el-select></td>
+                <td><span v-for="(c, i) in u.convs" :key="i" class="conv-item"><el-input v-model="c.from" size="small" style="width:64px" placeholder="写法" /> = <el-input-number v-model="c.k" size="small" :min="0.001" :step="1" :controls="false" style="width:64px" /> {{ u.unit }}<el-icon class="x" @click="u.convs.splice(i, 1)"><Close /></el-icon></span><el-button size="small" link type="primary" @click="u.convs.push({ from: '', k: 1 })">+ 换算关系</el-button></td>
+              </tr></tbody>
+            </table>
+            <div class="small muted" style="line-height:1.6">上传单位与标准单位不同、且这里没有换算关系的，拒收（UNIT_MISMATCH）。吨位与数量不互相换算。</div>
+          </el-form-item>
+        </el-form>
+      </template>
+
+      <!-- 型材的第二维度 -->
+      <template v-else-if="ed.kind === 'sec'">
+        <el-form label-width="120px">
+          <el-form-item label="品名"><b>{{ ed.f.name }}</b></el-form-item>
+          <el-form-item label="第二维度"><el-radio-group v-model="ed.f.dim"><el-radio value="公斤">公斤段</el-radio><el-radio value="负差">负差段</el-radio><el-radio value="">暂不配置（只披露到规格）</el-radio></el-radio-group></el-form-item>
+          <el-form-item v-if="ed.f.dim === '公斤'" label="公斤数口径"><el-radio-group v-model="ed.f.basis"><el-radio value="每米">每米重量</el-radio><el-radio value="单支">单支重量（须同时有长度）</el-radio></el-radio-group></el-form-item>
+          <el-form-item v-if="ed.f.dim" label="采用的分段"><el-tag v-for="b in secBands(ed.f.dim)" :key="b" effect="plain" style="margin-right:6px">{{ b }}</el-tag><div class="small muted">分段点在“分段字典”里维护，这里只选用哪一种</div></el-form-item>
+          <el-form-item v-if="ed.f.dim" label="下游必填字段"><span class="code">{{ ed.f.dim === '公斤' ? 'unitWeightKg、unitWeightBasis' : 'negTolerancePct' }}</span></el-form-item>
+        </el-form>
+        <div class="tip-box small">一个品名只用一种，上游查询、看板、导出按这里的配置出列，不提供切换。公斤段与负差段互不嵌套：已有数据的品名改类型后，历史数据不按新类型重算。</div>
+      </template>
+
+      <!-- 分段字典、规格段方案：同一个编辑器 -->
+      <template v-else-if="ed.kind === 'band'">
+        <div class="row" style="gap:16px;margin-bottom:10px;flex-wrap:wrap">
+          <span>品名 <b>{{ ed.f.prod }}</b></span><span>维度 <b>{{ ed.f.dimName }}</b><span class="small muted">（{{ ed.f.di === 0 ? '第一维度，即规格段方案' : '第二维度' }}）</span></span>
+          <span class="small muted">当前版本 <span class="code">{{ bandVer.ver }}</span>：<el-tag v-for="x in ed.f.orig" :key="x" size="small" type="info" effect="plain" style="margin-right:4px">{{ x }}</el-tag></span>
+        </div>
+        <div class="grid" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-bottom:0">
+          <div v-if="ed.f.mode === 'cut'">
+            <table class="plain-table ed-table">
+              <thead><tr><th style="width:44px">序号</th><th style="width:170px">分段点{{ ed.f.unit ? '（' + ed.f.unit + '）' : '' }}</th><th>从这个点起的一段，显示名称</th><th style="width:60px">操作</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td class="muted">首段</td>
+                  <td><template v-if="ed.f.first !== null"><span class="small muted">起点 </span><el-input-number v-model="ed.f.first" size="small" :step="ed.f.step" :precision="ed.f.dec" :min="0" :controls="false" style="width:86px" /></template><span v-else class="small muted">不设起点（开口）</span></td>
+                  <td><el-input v-model="ed.f.names[0]" size="small" :placeholder="bandSegs.segs[0] ? bandSegs.segs[0].auto : ''" /></td><td></td>
+                </tr>
+                <tr v-for="(c, i) in ed.f.cuts" :key="c.id" :class="{bad: bandSegs.badCut[i]}">
+                  <td class="muted">{{ i + 1 }}</td>
+                  <td><el-input-number v-model="c.v" size="small" :step="ed.f.step" :precision="ed.f.dec" :min="0" style="width:130px" /></td>
+                  <td><el-input v-model="ed.f.names[c.id]" size="small" :placeholder="bandSegs.auto[c.id] || ''" /></td>
+                  <td><el-tooltip content="删除这个分段点：它两侧的两段合并" placement="top"><el-button size="small" link type="danger" :disabled="ed.f.cuts.length <= 1" @click="ed.f.cuts.splice(i, 1)">删除</el-button></el-tooltip></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="row mt8"><el-button size="small" type="primary" plain @click="addCut"><el-icon><Plus /></el-icon>新增分段点</el-button><el-button size="small" @click="sortCuts">按数值排序</el-button><el-button size="small" link @click="resetBand">恢复为当前版本</el-button></div>
+            <div class="small muted mt8" style="line-height:1.6">一行一个分段点。新增分段点是把一段拆成两段，删除分段点是把相邻两段合并；直接改数值是移动边界。显示名称留空时按分段点自动生成。</div>
+          </div>
+          <div v-else>
+            <table class="plain-table ed-table">
+              <thead><tr><th style="width:44px">序号</th><th style="width:170px">段的显示名称</th><th>包含的规格</th><th style="width:60px">操作</th></tr></thead>
+              <tbody><tr v-for="(g, i) in ed.f.groups" :key="g.id" :class="{bad: bandSegs.badCut[i]}">
+                <td class="muted">{{ i + 1 }}</td><td><el-input v-model="g.name" size="small" /></td>
+                <td><el-select v-if="ed.f.all.length" v-model="g.members" multiple size="small" collapse-tags :max-collapse-tags="3" style="width:100%" @change="(v) => takeMembers(g, v)"><el-option v-for="s in ed.f.all" :key="s" :label="s" :value="s" /></el-select><span v-else class="small muted">该品名尚未配置单规格，按上传的规格文本归组</span></td>
+                <td><el-button size="small" link type="danger" :disabled="ed.f.groups.length <= 1" @click="dropGroup(i)">删除</el-button></td>
+              </tr></tbody>
+            </table>
+            <div class="row mt8"><el-button size="small" type="primary" plain @click="ed.f.groups.push({ id: 'g' + Date.now(), name: '', members: [] })"><el-icon><Plus /></el-icon>新增一段</el-button><el-button size="small" link @click="resetBand">恢复为当前版本</el-button></div>
+            <div class="small muted mt8" style="line-height:1.6">这个维度按系列归组，没有数值边界：每一段是一组规格。把规格选进另一段时自动从原来的段移出；删除一段时它的规格并入上一段。</div>
+          </div>
+          <div>
+            <div class="side-panel-title" style="margin-top:0">修改后的各段（实时）</div>
+            <div v-for="(s, i) in bandSegs.segs" :key="i" class="seg-line" :class="{chg: s.chg}">
+              <span class="no">{{ i + 1 }}</span><b>{{ s.label }}</b><span class="small muted">{{ s.range }}</span><el-tag v-if="s.chg" size="small" type="warning" effect="plain">有变化</el-tag>
+            </div>
+            <div v-if="ed.f.di === 1" class="seg-line"><span class="no">—</span><b>未分段</b><span class="small muted">缺少该维度的数据，系统固定保留</span></div>
+            <div class="side-panel-title">校验</div>
+            <div v-for="c in bandSegs.checks" :key="c.t" class="chk-line" :class="{ok: c.ok}"><el-icon><component :is="c.ok ? 'CircleCheck' : 'CircleClose'" /></el-icon>{{ c.t }}<span v-if="!c.ok && c.why" class="small">：{{ c.why }}</span></div>
+            <div class="small" style="margin-top:8px;line-height:1.6" :style="{color: bandSegs.nest === 'none' ? '#9a6400' : '#3d6b3d'}">变更类型：<b>{{ bandSegs.nestText }}</b></div>
+          </div>
+        </div>
+      </template>
+
+      <!-- 规格属性模板 -->
+      <template v-else-if="ed.kind === 'attr'">
+        <div class="small muted mb8">{{ ed.f.prod }} 的规格属性模板。作为统计维度的属性，名称和单位随统计维度模板，不在这里改。</div>
+        <table class="plain-table ed-table">
+          <thead><tr><th style="width:130px">属性</th><th style="width:90px">单位</th><th style="width:190px">取值范围</th><th style="width:56px">必填</th><th style="width:170px">文本解析规则</th><th>解析示例</th><th style="width:50px">操作</th></tr></thead>
+          <tbody><tr v-for="(a, i) in ed.f.attrs" :key="a.id">
+            <td><span v-if="a.lock" class="lock-val"><el-icon><Lock /></el-icon>{{ a.name }}</span><el-input v-else v-model="a.name" size="small" /></td>
+            <td><span v-if="a.lock" class="lock-val">{{ a.unit }}</span><el-input v-else v-model="a.unit" size="small" /></td>
+            <td><div v-if="a.num" class="row" style="gap:4px;flex-wrap:nowrap"><el-input-number v-model="a.lo" size="small" :controls="false" style="width:74px" /><span>至</span><el-input-number v-model="a.hi" size="small" :controls="false" style="width:74px" /></div><el-input v-else v-model="a.range" size="small" /></td>
+            <td><el-switch v-model="a.req" size="small" /></td>
+            <td><el-input v-model="a.rule" size="small" placeholder="如：取 * 之后的数字" /></td>
+            <td><el-input v-model="a.parse" size="small" /></td>
+            <td><el-button v-if="!a.lock" size="small" link type="danger" @click="ed.f.attrs.splice(i, 1)">删除</el-button><el-tooltip v-else content="统计维度的属性不能删除" placement="top"><el-icon style="color:#a0a8b5"><Lock /></el-icon></el-tooltip></td>
+          </tr></tbody>
+        </table>
+        <div class="row mt8"><el-button size="small" type="primary" plain @click="ed.f.attrs.push({ id: 'a' + Date.now(), name: '', unit: '', range: '', req: false, rule: '', parse: '', lock: false, num: false })"><el-icon><Plus /></el-icon>新增属性</el-button></div>
+        <div class="small muted mt8">修改只对生效日之后的上传生效。取值范围收窄时，影响评估会给出有多少在传数据会转为可疑。</div>
+      </template>
+
+      <!-- 标准取值表 -->
+      <template v-else-if="ed.kind === 'val'">
+        <div class="row" style="gap:16px;margin-bottom:10px"><span>品名 <b>{{ ed.f.prod }}</b></span><span>维度 <b>{{ ed.f.dim }}</b>（mm）</span><span class="small muted">纳入门槛：近 90 天上传过该数值的企业不少于 {{ valVer.minN }} 家</span></div>
+        <div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;margin-bottom:0">
+          <div>
+            <table class="plain-table ed-table">
+              <thead><tr><th style="width:84px">数值</th><th style="width:120px">所在的段</th><th>等价写法（逗号分隔）</th><th style="width:96px" class="r">上传企业数</th><th style="width:70px">启用</th><th style="width:50px">操作</th></tr></thead>
+              <tbody><tr v-for="(x, i) in valSorted" :key="x.v" :class="{bad: x.isNew && x.ents < valVer.minN, add: x.isNew}">
+                <td class="num"><b>{{ x.v }}</b><el-tag v-if="x.isNew" size="small" type="success" effect="plain" style="margin-left:4px">新增</el-tag></td>
+                <td class="small">{{ segOfVal(x.v) }}</td>
+                <td><el-input v-model="x.alias" size="small" placeholder="如 2.75mm、2.75厚" /></td>
+                <td class="r"><span class="num">{{ x.ents }}</span> 家</td>
+                <td><el-switch v-model="x.on" size="small" /></td>
+                <td><el-button v-if="x.isNew" size="small" link type="danger" @click="ed.f.vals.splice(ed.f.vals.indexOf(x), 1)">移除</el-button></td>
+              </tr></tbody>
+            </table>
+            <div class="small muted mt8" style="line-height:1.6">已启用过的取值不能删除，只能停用：停用后这个数值并回“其他取值”。所在的段由分段字典自动确定。</div>
+          </div>
+          <div>
+            <div class="side-panel-title" style="margin-top:0">增加取值</div>
+            <div class="row" style="gap:6px"><el-input-number v-model="ed.f.add" size="small" :min="0" :step="0.25" :precision="2" :controls="false" placeholder="数值" style="width:110px" /><el-button size="small" type="primary" plain @click="addVal([ed.f.add])">增加</el-button></div>
+            <div class="side-panel-title">批量粘贴</div>
+            <el-input v-model="ed.f.paste" type="textarea" :rows="3" placeholder="从表格粘贴一列数值，或用逗号、空格、换行分隔，如：3.25, 3.5, 3.75" />
+            <div class="row mt8"><el-button size="small" :disabled="!ed.f.paste.trim()" @click="pasteVals">解析并加入</el-button><span v-if="ed.f.pasteMsg" class="small muted">{{ ed.f.pasteMsg }}</span></div>
+            <div class="side-panel-title">从候选取值纳入</div>
+            <div v-if="!valCands.length" class="small muted">这个品名和维度暂无候选取值</div>
+            <div v-for="c in valCands" :key="c.v" class="seg-line"><b>{{ c.v }}</b><span class="small muted">{{ c.ents }} 家，占 {{ c.pct.toFixed(1) }}%</span><el-button size="small" link type="primary" :disabled="c.ents < valVer.minN || ed.f.vals.some((x) => x.v === c.v)" @click="addVal([c.v])">{{ ed.f.vals.some((x) => x.v === c.v) ? '已加入' : c.ents < valVer.minN ? '未到门槛' : '纳入' }}</el-button></div>
+            <div class="side-panel-title">校验</div>
+            <div v-for="c in valChecks" :key="c.t" class="chk-line" :class="{ok: c.ok}"><el-icon><component :is="c.ok ? 'CircleCheck' : 'CircleClose'" /></el-icon>{{ c.t }}<span v-if="!c.ok && c.why" class="small">：{{ c.why }}</span></div>
+          </div>
+        </div>
+      </template>
+
+      <!-- 品名披露粒度 -->
+      <template v-else-if="ed.kind === 'open'">
+        <div class="row" style="gap:16px;margin-bottom:10px"><span>品名 <b>{{ ed.f.prod }}</b></span><span>模板 <b>{{ ed.f.tpl }}</b></span></div>
+        <table class="plain-table ed-table">
+          <thead><tr><th style="width:110px">维度</th><th style="width:230px">最细披露到</th><th>前提与说明</th></tr></thead>
+          <tbody><tr v-for="x in ed.f.dims" :key="x.dim">
+            <td><b>{{ x.dim }}</b></td>
+            <td><el-radio-group :model-value="x.to" @change="(v) => setOpen(x, v)"><el-radio-button value="段">段</el-radio-button><el-radio-button value="实际取值" :disabled="!x.can">实际取值</el-radio-button></el-radio-group></td>
+            <td class="small">{{ x.why || (x.can ? '取值表已启用，标准化已到单规格，可以开放' : '') }}<div v-if="x.link" class="muted">{{ x.link }}</div></td>
+          </tr></tbody>
+        </table>
+        <div class="kv mt12" style="grid-template-columns:120px 1fr"><dt>修改后的路径</dt><dd><b>{{ openPath }}</b></dd></div>
+        <div class="tip-box small mt12">开放到实际取值后，上游在查询、看板、导出里默认按具体数值查看，仍可切回按段。样本不足的取值自动退回所在的段，表外的数值归“其他取值”，披露门槛不变。板材的厚度和宽度一并开放或一并收回。</div>
+      </template>
+
+      <!-- 钢厂与品牌（MD-31） -->
+      <template v-else-if="ed.kind === 'brand'">
+        <el-form label-width="124px">
+          <el-form-item label="所属的生产厂家"><el-input v-if="!ed.f.fixed" v-model="ed.f.mill" style="width:300px" placeholder="生产厂家的标准名，如 华固连接件制造" /><span v-else class="muted">标准值“无品牌”不对应具体厂家</span></el-form-item>
+          <el-form-item label="品牌名称"><el-input v-model="ed.f.brand" :disabled="ed.f.fixed || !!ed.f.id" style="width:200px" /><span v-if="ed.f.id" class="small muted" style="margin-left:8px">已启用的品牌不能改名；改名请新增品牌并把旧名登记为别名</span></el-form-item>
+          <el-form-item label="简称、别名">
+            <span class="alias-tags"><el-tag v-for="a in ed.f.alias" :key="a" size="small" type="info" closable @close="ed.f.alias.splice(ed.f.alias.indexOf(a), 1)">{{ a }}</el-tag></span>
+            <el-input v-model="ed.f.add" size="small" style="width:150px;margin-left:6px" placeholder="输入后回车" @keyup.enter="addAlias" /><el-button size="small" style="margin-left:6px" @click="addAlias">加入</el-button>
+          </el-form-item>
+          <el-form-item label="适用的大类">
+            <el-select v-model="ed.f.cats" multiple style="width:100%"><el-option v-for="c in allCats" :key="c.name" :label="c.steel === false ? c.name + '（非钢材）' : c.name" :value="c.name" /></el-select>
+            <div class="small muted" style="line-height:1.6">品牌只在这些大类内识别和匹配；别的大类里同名的品牌是另一条记录。</div>
+          </el-form-item>
+          <el-form-item v-if="!ed.f.fixed" label="关联的购买主体">
+            <el-select v-model="ed.f.entity" clearable filterable placeholder="不关联" style="width:320px"><el-option v-for="x in entityOpts" :key="x" :label="x" :value="x" /></el-select>
+            <div class="small muted" style="line-height:1.6">关联后，该购买主体在上游厂家端把这个品牌看作“本厂品牌”。只能关联到已取得厂家资格的购买主体。</div>
+          </el-form-item>
+          <el-form-item v-if="!ed.f.fixed" label="归属依据"><el-input v-model="ed.f.basis" style="width:100%" placeholder="商标注册号或授权文件，如 商标注册证 第 1234567 号（示例）" /></el-form-item>
+        </el-form>
+        <div v-if="ed.f.fixed" class="tip-box small">“无品牌”是标准值：非钢材的货物没有品牌、或 ERP 里没有记录时映射到这里，在上游厂家端计入“其他品牌”，不单列。这里可以维护它的别名（下游常见的写法）和适用的大类。</div>
+        <div v-else class="tip-box orange small">品牌与购买主体的关联错误，会让一家厂家把别家的品牌看成本厂，属于披露事故。修改关联须核对商标注册或授权文件，并由另一人复核。</div>
+      </template>
+    </fieldset>
+
+    <!-- 影响评估（MD-30） -->
+    <template v-else-if="ed.step === 2">
+      <div class="row between mb8"><span><b>本次修改</b></span><span class="ex-tag">数值为原型估算</span></div>
+      <ul class="rule-ul" style="margin:0 0 12px"><li v-for="x in edDiff" :key="x">{{ x }}</li><li v-if="!edDiff.length" class="muted">没有修改</li></ul>
+      <table class="plain-table">
+        <thead><tr><th style="width:250px">评估项</th><th class="r" style="width:150px">变更前</th><th class="r" style="width:150px">变更后</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr v-for="r in edImpact.rows" :key="r.k"><td>{{ r.k }}</td><td class="r num">{{ r.a }}</td><td class="r num" :style="{color: r.dir > 0 ? '#18a058' : r.dir < 0 ? '#e5484d' : ''}">{{ r.b }}</td><td class="small muted">{{ r.note }}</td></tr>
+        </tbody>
+      </table>
+      <dl class="kv mt12" style="grid-template-columns:150px 1fr">
+        <dt>历史数据</dt><dd><el-tag size="small" :type="edImpact.hist.t === '不重算' ? 'info' : edImpact.hist.t === '可以申请重算' ? 'success' : 'warning'" effect="plain">{{ edImpact.hist.t }}</el-tag> {{ edImpact.hist.d }}</dd>
+        <dt>下游</dt><dd>{{ edImpact.down }}</dd>
+        <dt>版本</dt><dd>{{ edImpact.ver }}</dd>
+      </dl>
+      <div v-if="edImpact.warn" class="tip-box orange small mt12">{{ edImpact.warn }}</div>
+    </template>
+
+    <!-- 提交 -->
+    <template v-else>
+      <el-form label-width="104px">
+        <el-form-item label="变更内容"><div style="line-height:1.7"><div v-for="x in edDiff" :key="x">{{ x }}</div></div></el-form-item>
+        <el-form-item label="变更原因"><el-input v-model="ed.reason" type="textarea" :rows="2" :disabled="ed.view" placeholder="必填，例如：DN65–150 一段长期不足阈值，上卷率偏高；品类业务人员建议按 DN100 拆开" /></el-form-item>
+        <el-form-item label="生效日期">
+          <el-date-picker v-model="ed.eff" type="date" value-format="YYYY-MM-DD" style="width:170px" :clearable="false" :disabled="ed.view || !ed.used" :disabled-date="effDisabled" />
+          <span class="small muted" style="margin-left:10px">{{ ed.used ? '不早于提交后第 7 日（' + effMin + '），生效前向上游公告；到生效日期自动生效并通过字典接口下发' : '该方案从未启用，可以自由修改，保存后直接生效，不出新版本' }}</span>
+        </el-form-item>
+        <el-form-item label="历史数据"><el-checkbox v-model="ed.recalc" :disabled="ed.view || edImpact.hist.t !== '可以申请重算'">申请按新方案重算历史数据</el-checkbox><span class="small muted" style="margin-left:8px">{{ edImpact.hist.t === '可以申请重算' ? '本次是嵌套的变更，可以申请' : '本次变更' + edImpact.hist.t + '，不能申请' }}</span></el-form-item>
+        <el-form-item label="复核"><span v-if="!ed.view">提交人 <b>{{ me }}</b>；须由<b>另一人</b>复核，提交人不能复核本人的变更。复核前可以撤回。</span><span v-else>提交人 <b>{{ ed.by }}</b>　状态 <el-tag size="small">{{ ed.status }}</el-tag><template v-if="ed.reviewer">　复核人 <b>{{ ed.reviewer }}</b></template></span></el-form-item>
+      </el-form>
+    </template>
+
+    <template #footer>
+      <div class="row between">
+        <span class="small muted">{{ ed.view ? '' : ed.savedAt ? '草稿已保存 ' + ed.savedAt : '尚未保存草稿' }}</span>
+        <span>
+          <el-button v-if="!ed.view" @click="dropCurrent">放弃</el-button>
+          <el-button v-if="!ed.view" @click="saveDraft(true)">保存草稿</el-button>
+          <el-button v-if="ed.step > 1" @click="ed.step--">上一步</el-button>
+          <el-tooltip v-if="ed.step === 1 && !ed.view" :disabled="!edBlock" :content="edBlock" placement="top"><span style="margin-left:12px"><el-button type="primary" :disabled="!!edBlock" @click="toImpact">下一步：影响评估</el-button></span></el-tooltip>
+          <el-button v-if="ed.step < 3 && (ed.view || ed.step === 2)" type="primary" @click="ed.step++">下一步</el-button>
+          <el-button v-if="ed.step === 3 && !ed.view" type="primary" :disabled="!ed.reason.trim()" @click="submitEd">{{ ed.used ? '提交复核' : '保存并生效' }}</el-button>
+          <el-button v-if="ed.view" @click="ed.open = false">关闭</el-button>
+        </span>
+      </div>
+    </template>
+  </el-dialog>
+
+  <el-dialog v-model="newValDlg" title="新建标准取值表" width="460px">
+    <el-form label-width="80px">
+      <el-form-item label="品名"><el-select v-model="nv.prod" filterable style="width:100%" @change="nv.dim = ''"><el-option v-for="x in newValProds" :key="x.name" :label="x.name + '（' + x.tpl + '）'" :value="x.name" /></el-select></el-form-item>
+      <el-form-item label="维度"><el-select v-model="nv.dim" style="width:100%"><el-option v-for="x in newValDims" :key="x" :label="x" :value="x" /></el-select><div class="small muted" style="line-height:1.6">公斤数、负差率不开放取值，不建取值表。离散的规格本身就是取值，在规格字典里维护。</div></el-form-item>
+    </el-form>
+    <template #footer><el-button @click="newValDlg = false">取消</el-button><el-button type="primary" :disabled="!nv.prod || !nv.dim" @click="newValDlg = false; openEd('val', { prod: nv.prod, dim: nv.dim, fresh: true })">开始编辑</el-button></template>
+  </el-dialog>
+
+  <el-dialog v-model="depthDlg" :title="'提升标准化深度 · ' + (cur ? cur.name : '')" width="620px">
+    <template v-if="cur">
+      <div class="row" style="justify-content:center;gap:16px;margin:4px 0 6px">
+        <span class="level-tag" style="font-size:14px;line-height:26px;padding:0 12px;margin:0">L{{ cur.depth }} {{ levels[cur.depth - 1].t }}</span>
+        <el-icon><Right /></el-icon>
+        <span class="level-tag" style="font-size:14px;line-height:26px;padding:0 12px;margin:0;background:#f0faf4;color:#1b7a47;border-color:#cfe9da">L{{ cur.depth + 1 }} {{ levels[cur.depth].t }}</span>
+      </div>
+      <div class="small muted" style="text-align:center">提升后，上游可在该大类下钻到{{ levels[cur.depth].t }}（仍受披露粒度配置与披露门槛约束）</div>
+      <div class="impact">
+        <div><span>受影响企业数</span><b class="num">{{ $fmt(cur.ents) }} 家</b></div>
+        <div><span>需回补重算的历史数据量</span><b class="num">{{ $fmt(cur.hist) }} 万行</b></div>
+        <div><span>预计回补重算时长</span><b class="num">约 {{ Math.max(2, Math.round(cur.hist / 9000)) }} 小时</b></div>
+      </div>
+      <table class="plain-table">
+        <thead><tr><th>前置条件</th><th style="width:230px">当前情况</th><th class="c" style="width:80px">结果</th></tr></thead>
+        <tbody>
+          <tr v-for="c in depthChecks" :key="c.t"><td>{{ c.t }}</td><td>{{ c.v }}</td><td class="c"><el-tag size="small" :type="c.ok ? 'success' : 'danger'">{{ c.ok ? '满足' : '不满足' }}</el-tag></td></tr>
+        </tbody>
+      </table>
+      <div class="tip-box green small mt12">深度提升生效后，系统<b>自动对历史数据回补并重算</b>：按新的{{ levels[cur.depth].t }}字典重新映射历史明细，重算企业日粒度事实层与聚合结果；回补期间该大类维持原深度对外提供，完成后一次切换。提交后须另一人复核。</div>
+    </template>
+    <template #footer><el-button @click="depthDlg = false">取消</el-button><el-button type="primary" :disabled="!depthOk" @click="submitDepth">{{ depthOk ? '提交复核' : '前置条件未满足' }}</el-button></template>
+  </el-dialog>
+
+  <!-- 拆分归口项 -->
+  <el-dialog v-model="splitDlg" :title="'拆分归口项 · ' + (cur ? cur.name : '') + ' › 其他品名'" width="660px">
+    <template v-if="cur">
+      <div class="small muted mb8">“其他品名”占{{ cur.name }}入库行数的 {{ cur.other.toFixed(1) }}%。下列为归口项中出现最多的原始品名，选择一项拆出为新的标准品名：</div>
+      <el-table :data="splitCands" size="small" border highlight-current-row @current-change="r => r && pickSplit(r)">
+        <el-table-column label="" width="46" align="center"><template #default="{row}"><el-radio :model-value="sf.raw" :value="row.raw" @change="pickSplit(row)">&nbsp;</el-radio></template></el-table-column>
+        <el-table-column prop="raw" label="归口项中的原始品名" min-width="170" />
+        <el-table-column label="出现企业数" width="110" align="right"><template #default="{row}"><span class="num">{{ row.ents }}</span> 家</template></el-table-column>
+        <el-table-column label="占该大类行数" width="120" align="right"><template #default="{row}"><span class="num">{{ row.pct }}%</span></template></el-table-column>
+        <el-table-column prop="alias" label="相近写法" min-width="170" />
+      </el-table>
+      <el-form label-width="110px" class="mt16">
+        <el-form-item label="新标准品名"><el-input v-model="sf.name" placeholder="请选择上方原始品名，或直接输入" /></el-form-item>
+        <el-form-item label="规格属性模板"><el-select v-model="sf.tpl" style="width:100%"><el-option v-for="p in cur.products" :key="p.name" :label="'沿用“' + p.name + '”的模板（' + p.attrs + '）'" :value="p.name" /><el-option label="新建模板" value="new" /></el-select></el-form-item>
+      </el-form>
+      <div class="impact" v-if="sf.raw">
+        <div><span>受影响企业数</span><b class="num">{{ sf.ents }} 家</b></div>
+        <div><span>需回补的数据量</span><b class="num">{{ $fmt(Math.round(cur.hist * sf.pct / 100)) }} 万行</b></div>
+        <div><span>新品名初始深度</span><b>L2 品名</b></div>
+      </div>
+      <div class="tip-box small">拆出后，归口项内匹配的历史数据自动回补到新品名并重算；新品名可单独下钻，“其他品名”仍只参与大类级聚合，不开放下钻。提交后须另一人复核。</div>
+    </template>
+    <template #footer><el-button @click="splitDlg = false">取消</el-button><el-button type="primary" :disabled="!sf.name" @click="submitSplit">提交复核</el-button></template>
+  </el-dialog>
+  <!-- 待映射项改选 -->
+  <el-dialog v-model="re.show" title="改选标准值" width="560px">
+    <template v-if="re.row">
+      <el-descriptions :column="2" border size="small" class="mb12">
+        <el-descriptions-item label="大类">{{ re.row.cat }}</el-descriptions-item><el-descriptions-item label="类型">{{ re.row.kind }}</el-descriptions-item>
+        <el-descriptions-item label="原始值"><span class="code">{{ re.row.raw }}</span></el-descriptions-item><el-descriptions-item label="系统推荐">{{ re.row.rec }}（{{ Math.round(re.row.conf * 100) }}%）</el-descriptions-item>
+        <el-descriptions-item label="出现企业数">{{ re.row.ents }} 家</el-descriptions-item><el-descriptions-item label="影响行数">{{ $fmt(re.row.rows) }}</el-descriptions-item>
+      </el-descriptions>
+      <el-form label-width="96px">
+        <el-form-item label="处理方式">
+          <el-radio-group v-model="re.mode"><el-radio value="pick">改选其他标准值</el-radio><el-radio value="back">退回企业确认</el-radio></el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="re.mode === 'pick'" label="标准值" required>
+          <el-select v-model="re.val" filterable style="width:100%" placeholder="从该大类已有的标准值里选"><el-option v-for="o in reOpts" :key="o" :label="o" :value="o" /></el-select>
+          <div class="small muted">只能选已有的标准值。需要新的标准值时，先新增品名或在材质库里新增牌号，生效后再回来映射。</div>
+        </el-form-item>
+        <el-form-item :label="re.mode === 'pick' ? '说明' : '退回说明'" :required="re.mode === 'back'"><el-input v-model="re.note" type="textarea" :rows="2" :placeholder="re.mode === 'pick' ? '选填：为什么不用系统推荐的值' : '告诉企业需要确认什么，例如这个写法对应哪个标准品名'" /></el-form-item>
+      </el-form>
+      <div class="tip-box small">{{ re.mode === 'pick' ? '确认后写入别名库，相关的待映射数据自动回补并参与聚合。' : '退回后该项从队列移出，向出现这个写法的企业发出确认通知（不告知其他企业的情况）；企业确认前相关数据留在待映射区，不参与聚合。' }}</div>
+    </template>
+    <template #footer><el-button @click="re.show = false">取消</el-button><el-button type="primary" :disabled="re.mode === 'pick' ? !re.val : !re.note.trim()" @click="submitRe">{{ re.mode === 'pick' ? '确认映射' : '退回企业' }}</el-button></template>
+  </el-dialog>
+
+  <!-- 新增品名 -->
+  <el-dialog v-model="np.show" title="新增标准品名" width="600px">
+    <el-form label-width="110px">
+      <el-form-item label="所属大类" required><el-select v-model="np.cat" style="width:260px" @change="np.ref = ''"><el-option v-for="c in allCatNames" :key="c" :label="c" :value="c" /></el-select><span class="small muted" style="margin-left:10px">统计维度模板：{{ npTpl }}</span></el-form-item>
+      <el-form-item label="标准品名" required><el-input v-model="np.name" style="width:260px" maxlength="20" placeholder="如 耐候卷板" /><div v-if="npDup" class="small" style="color:#e5484d">已有同名的标准品名</div></el-form-item>
+      <el-form-item label="别名"><el-input v-model="np.alias" placeholder="选填，多个用顿号分隔；用于自动匹配企业 ERP 里的写法" /></el-form-item>
+      <el-form-item label="参照品名" required><el-select v-model="np.ref" style="width:260px" placeholder="选择同大类的一个品名"><el-option v-for="r in npRefs" :key="r" :label="r" :value="r" /></el-select><div class="small muted">规格属性模板、分段方案先从参照品名复制，生效后可以在本页分别修改。</div></el-form-item>
+      <el-form-item label="计量单位">{{ npUnit }}</el-form-item>
+      <el-form-item label="生效日期" required><el-date-picker v-model="np.eff" type="date" value-format="YYYY-MM-DD" :disabled-date="effDisabled" :clearable="false" style="width:180px" /><span class="small muted" style="margin-left:10px">不早于 {{ effMin }}，须提前经字典接口下发</span></el-form-item>
+      <el-form-item label="新增原因" required><el-input v-model="np.reason" type="textarea" :rows="2" placeholder="例如：待映射队列里该写法出现的企业数已超过拆分阈值" /></el-form-item>
+    </el-form>
+    <div class="tip-box small">新增的品名不开放实际取值，披露只到段；生效前接口不接收该品名，企业报送的相关货物仍归入“其他品名”。历史数据不重算。</div>
+    <template #footer><el-button @click="np.show = false">取消</el-button><el-button type="primary" :disabled="!np.cat || !np.name.trim() || npDup || !np.ref || !np.reason.trim()" @click="submitNewProd">提交复核</el-button></template>
+  </el-dialog>
+
+  <!-- 品类受理范围 -->
+  <el-dialog v-model="sc.show" title="维护品类受理范围" width="760px">
+    <div class="grid c2" style="margin-bottom:10px">
+      <div><div class="small muted mb8">受理（一行一条）</div><el-input v-model="sc.yes" type="textarea" :rows="7" /></div>
+      <div><div class="small muted mb8">不受理（一行一条）</div><el-input v-model="sc.no" type="textarea" :rows="7" /></div>
+    </div>
+    <el-form label-width="96px">
+      <el-form-item label="生效日期" required><el-date-picker v-model="sc.eff" type="date" value-format="YYYY-MM-DD" :disabled-date="effDisabled" :clearable="false" style="width:180px" /><span class="small muted" style="margin-left:10px">不早于 {{ effMin }}</span></el-form-item>
+      <el-form-item label="调整原因" required><el-input v-model="sc.reason" type="textarea" :rows="2" /></el-form-item>
+    </el-form>
+    <div class="tip-box orange small">受理范围的调整须经主数据评审，并提前公告全部下游企业。缩小范围时，已入库的历史数据保留，不再接收新数据；扩大范围时，新品类须先配好统计维度模板和计量单位。</div>
+    <template #footer><el-button @click="sc.show = false">取消</el-button><el-button type="primary" :disabled="!scChanged || !sc.reason.trim()" @click="submitScope">提交复核</el-button></template>
+  </el-dialog>
+  <el-dialog v-model="sg.show" :title="sg.drop ? '解散规格合并组' : sg.gi >= 0 ? '编辑规格合并组' : '新建规格合并组'" width="640px">
+    <el-form label-width="96px">
+      <el-form-item v-if="!sg.drop" label="组内规格" required>
+        <el-select v-model="sg.members" multiple filterable style="width:100%" placeholder="至少选两个规格"><el-option v-for="s in sqBase" :key="s" :label="s + (sgTaken(s) ? '（已在“' + sgTaken(s) + '”组）' : '')" :value="s" :disabled="!!sgTaken(s)" /></el-select>
+        <div class="small muted" style="line-height:1.6;margin-top:4px">一个规格只能在一个合并组里。常见的做法是把周长相同、用同一种带钢生产的规格设为一组，如 40*80 和 60*60。</div>
+      </el-form-item>
+      <el-form-item label="厂家端显示"><b v-if="sg.drop">{{ sgOld.join('、') }}</b><b v-else-if="sg.members.length >= 2">{{ sgName }}</b><span v-else class="muted">至少选两个规格</span><span class="small muted" style="margin-left:8px">{{ sg.drop ? '解散后各自单独一行' : '合为一行；壁厚仍按实际数值' }}</span></el-form-item>
+      <el-form-item label="适用品名">{{ sqProds.join('、') }}<span class="small muted" style="margin-left:8px">三个品名共用同一套合并组</span></el-form-item>
+      <el-form-item label="生效日期" required><el-date-picker v-model="sg.eff" type="date" value-format="YYYY-MM-DD" :disabled-date="effDisabled" :clearable="false" style="width:180px" /><span class="small muted" style="margin-left:10px">不早于 {{ effMin }}</span></el-form-item>
+      <el-form-item label="调整原因" required><el-input v-model="sg.reason" type="textarea" :rows="2" placeholder="如：两个规格用同一种带钢生产，厂家排产时合并看" /></el-form-item>
+    </el-form>
+    <div class="tip-box orange small">影响：{{ sg.drop ? '这一组在厂家端拆成 ' + sgOld.length + ' 行，每行的企业数变少，可单独披露的格子可能减少。' : '所选规格在厂家端合为一行，企业数增加，可单独披露的格子增多。' }}历史数据默认不重算，生效日之前的按原来的行展示，趋势图标注口径变更；合并是嵌套的变更，可以申请重算。企业上传不需要调整。</div>
+    <template #footer><el-button @click="sg.show = false">取消</el-button><el-button type="primary" :disabled="!sgOk" @click="submitSqGroup">提交复核</el-button></template>
+  </el-dialog>
+
+  <el-dialog v-model="ss.show" title="新增标准规格（方矩管）" width="600px">
+    <el-form label-width="96px">
+      <el-form-item label="边长" required><el-input-number v-model="ss.a" :min="10" :max="600" :step="10" controls-position="right" style="width:120px" /><span style="margin:0 8px">*</span><el-input-number v-model="ss.b" :min="10" :max="600" :step="10" controls-position="right" style="width:120px" /><span class="small muted" style="margin-left:10px">单位 mm</span></el-form-item>
+      <el-form-item label="标准规格"><b>{{ ssName }}</b><span class="small muted" style="margin-left:8px">小边在前；{{ ss.a !== ss.b ? Math.max(ss.a, ss.b) + '*' + Math.min(ss.a, ss.b) + ' 的写法归到这个规格' : '方管' }}</span><el-tag v-if="ssDup" size="small" type="danger" effect="plain" style="margin-left:8px">所选品名里已有这个规格</el-tag></el-form-item>
+      <el-form-item label="适用品名" required><el-checkbox-group v-model="ss.prods"><el-checkbox v-for="p in sqProds" :key="p" :value="p">{{ p }}</el-checkbox></el-checkbox-group></el-form-item>
+      <el-form-item label="生效日期" required><el-date-picker v-model="ss.eff" type="date" value-format="YYYY-MM-DD" :disabled-date="effDisabled" :clearable="false" style="width:180px" /><span class="small muted" style="margin-left:10px">不早于 {{ effMin }}</span></el-form-item>
+      <el-form-item label="新增原因" required><el-input v-model="ss.reason" type="textarea" :rows="2" placeholder="如：待归一队列里有 6 家企业上传了这个规格" /></el-form-item>
+    </el-form>
+    <div class="tip-box orange small">新增后，厂家端多出一行“{{ ssName }}”。生效后，待归一队列里同样写法的数据自动归到这个规格，历史数据按新规则回补。新规格的企业数少时，它的格子多数会合并披露。</div>
+    <template #footer><el-button @click="ss.show = false">取消</el-button><el-button type="primary" :disabled="ssDup || !ss.prods.length || !ss.reason.trim()" @click="submitSqSpec">提交复核</el-button></template>
+  </el-dialog>
+
+  <el-dialog v-model="de.show" :title="'编辑公称口径对照 · ' + (de.dn || '请选择公称口径')" width="640px">
+    <el-form label-width="110px">
+      <el-form-item label="公称口径" required><el-select v-model="de.dn" style="width:160px" :disabled="de.lock" @change="dnLoad"><el-option v-for="x in dnList" :key="x.dn" :label="x.dn" :value="x.dn" /></el-select><span v-if="de.q" class="small muted" style="margin-left:10px">待归一的写法：{{ de.q.raw }}</span></el-form-item>
+      <template v-if="de.dn">
+        <el-form-item label="标准外径"><b class="num">{{ de.ods[0] }}</b> mm<span class="small muted" style="margin-left:8px">取自国家标准，不能在这里改</span></el-form-item>
+        <el-form-item label="企业常报的外径">
+          <el-tag v-for="o in de.ods.slice(1)" :key="o" closable effect="plain" style="margin:2px 6px 2px 0" @close="de.ods = de.ods.filter((y) => y !== o)">{{ o }}</el-tag>
+          <el-input-number v-model="de.addOd" :min="5" :max="700" :step="0.5" :precision="1" controls-position="right" size="small" style="width:120px" /><el-button size="small" style="margin-left:6px" :disabled="!de.addOd" @click="dnAddOd">加入</el-button>
+          <div v-if="de.err" class="small" style="color:#d9363e;line-height:1.6">{{ de.err }}</div>
+          <div class="small muted" style="line-height:1.6">与这些外径相差 ±{{ dnTol }} mm 以内的写法，都归到 {{ de.dn }}。</div>
+        </el-form-item>
+        <el-form-item label="英制、俗称">
+          <el-tag v-for="n in de.names" :key="n" closable type="info" effect="plain" style="margin:2px 6px 2px 0" @close="de.names = de.names.filter((y) => y !== n)">{{ n }}</el-tag>
+          <el-input v-model="de.addName" size="small" style="width:120px" placeholder="如 2寸" @keyup.enter="dnAddName" /><el-button size="small" style="margin-left:6px" :disabled="!de.addName.trim()" @click="dnAddName">加入</el-button>
+        </el-form-item>
+        <el-form-item label="生效日期" required><el-date-picker v-model="de.eff" type="date" value-format="YYYY-MM-DD" :disabled-date="effDisabled" :clearable="false" style="width:180px" /><span class="small muted" style="margin-left:10px">不早于 {{ effMin }}</span></el-form-item>
+        <el-form-item label="调整原因" required><el-input v-model="de.reason" type="textarea" :rows="2" /></el-form-item>
+      </template>
+    </el-form>
+    <div class="tip-box orange small">适用品名：焊管、镀锌管。生效后按新对照表归一，待归一队列里对得上的写法自动处理，历史数据按新规则回补。去掉一个外径写法后，这种写法的新数据进入待归一队列。</div>
+    <template #footer><el-button @click="de.show = false">取消</el-button><el-button type="primary" :disabled="!de.dn || !dnChanged || !de.reason.trim()" @click="submitDn">提交复核</el-button></template>
+  </el-dialog>
+
+  <el-dialog v-model="tl.show" title="调整外径匹配容差" width="560px">
+    <el-form label-width="96px">
+      <el-form-item label="容差" required>± <el-input-number v-model="tl.v" :min="0" :max="3" :step="0.1" :precision="1" controls-position="right" style="width:120px;margin:0 6px" /> mm<span class="small muted" style="margin-left:10px">当前 ±{{ dnTol }} mm</span></el-form-item>
+      <el-form-item label="校验"><span v-if="!tlClash.length" style="color:#1a9c5b">各公称口径的外径范围互不重叠</span><span v-else style="color:#d9363e">容差过大，以下外径会同时落在两个公称口径里：{{ tlClash.join('；') }}</span></el-form-item>
+      <el-form-item label="生效日期" required><el-date-picker v-model="tl.eff" type="date" value-format="YYYY-MM-DD" :disabled-date="effDisabled" :clearable="false" style="width:180px" /></el-form-item>
+      <el-form-item label="调整原因" required><el-input v-model="tl.reason" type="textarea" :rows="2" /></el-form-item>
+    </el-form>
+    <div class="tip-box orange small">容差越大，自动归一的写法越多，但把别的管径误归进来的风险也越大。容差调小后，原来对得上、现在对不上的写法进入待归一队列。</div>
+    <template #footer><el-button @click="tl.show = false">取消</el-button><el-button type="primary" :disabled="tl.v === dnTol || tlClash.length > 0 || !tl.reason.trim()" @click="submitTol">提交复核</el-button></template>
+  </el-dialog>
+
+  <el-dialog v-model="am.show" title="确认规格写法按哪一种处理" width="580px">
+    <template v-if="am.q">
+      <dl class="kv" style="grid-template-columns:110px 1fr"><dt>品名</dt><dd>{{ am.q.prod }}</dd><dt>企业上传的写法</dt><dd><b class="code">{{ am.q.raw }}</b>（{{ am.q.ents }} 家企业）</dd><dt>没有自动归一</dt><dd>{{ am.q.res.fail }}</dd></dl>
+      <el-form label-width="110px" class="mt12">
+        <el-form-item label="按哪一种处理" required><el-radio-group v-model="am.as"><el-radio v-for="o in amOpts" :key="o.k" :value="o.k">{{ o.t }}</el-radio></el-radio-group></el-form-item>
+        <el-form-item label="适用范围"><el-radio-group v-model="am.scope"><el-radio value="ents">只对这 {{ am.q.ents }} 家企业</el-radio><el-radio value="all">所有企业的这种写法</el-radio></el-radio-group><div class="small muted" style="line-height:1.6">只对这些企业生效时，等于替它们在上传设置里做了声明，企业可以自己改。</div></el-form-item>
+        <el-form-item label="依据" required><el-input v-model="am.reason" type="textarea" :rows="2" placeholder="如：已与企业电话确认，他们的台账按公称口径记" /></el-form-item>
+      </el-form>
+    </template>
+    <template #footer><el-button @click="am.show = false">取消</el-button><el-button type="primary" :disabled="!am.as || !am.reason.trim()" @click="submitAmb">提交复核</el-button></template>
+  </el-dialog>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/mock.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+(function () {
+  const LEVELS = [{ k: 'L1', t: '大类' }, { k: 'L2', t: '品名' }, { k: 'L3', t: '材质' }, { k: 'L4', t: '规格段' }, { k: 'L5', t: '单规格' }];
+  /* 与“数据质量监控 › 分品类质量看板”一致的示例值；门槛为示例参数 */
+  const META = {
+    建筑钢材: { target: 5, map: 98.4, th: 95, backlog: 38, other: 0.4, ents: 9862, hist: 182400 },
+    热轧板卷: { target: 4, map: 97.8, th: 95, backlog: 64, other: 0.9, ents: 6415, hist: 103500 },
+    中厚板: { target: 4, map: 96.5, th: 95, backlog: 92, other: 2.6, ents: 3208, hist: 49300 },
+    冷轧及涂镀: { target: 4, map: 94.6, th: 92, backlog: 148, other: 3.8, ents: 2946, hist: 44400 },
+    管材: { target: 4, map: 92.1, th: 90, backlog: 236, other: 6.4, ents: 2731, hist: 39400 },
+    型钢: { target: 4, map: 95.8, th: 92, backlog: 87, other: 2.9, ents: 2514, hist: 34500 },
+    优特钢: { target: 3, map: 89.4, th: 88, backlog: 342, other: 8.7, ents: 1376, hist: 29600 },
+    不锈钢: { target: 3, map: 87.2, th: 88, backlog: 239, other: 11.2, ents: 642, hist: 9900 },
+  };
+  const cats = M.categories.map((c) => {
+    const depth = +c.depth.slice(1);
+    return Object.assign({ name: c.name, depth, geo: c.geo, time: c.time, spec: Math.min(depth, 4), products: c.products, pending: false, backfill: false }, META[c.name]);
+  });
+
+  /* 牌号：钢种、别名、国标、美标、日标、欧标（近似对应） */
+  const STD = {
+    HRB400E: ['热轧带肋钢筋 400 级（抗震）', ['三级螺纹', '抗震螺纹', 'HRB400', 'Ⅲ级抗震', '400E'], 'HRB400E', 'A615 Gr.60', 'SD390', 'B500B'],
+    HRB500E: ['热轧带肋钢筋 500 级（抗震）', ['四级螺纹', 'HRB500', '500E'], 'HRB500E', 'A615 Gr.75', 'SD490', 'B500C'],
+    HPB300: ['热轧光圆钢筋', ['一级钢', '光圆', '圆钢 300'], 'HPB300', 'A615 Gr.40', 'SR295', '—'],
+    Q195: ['碳素结构钢', ['Q195L', '195'], 'Q195', 'A283 Gr.B', 'SS330', 'S185'],
+    Q235B: ['碳素结构钢', ['Q235', '普碳', 'A3', '235B'], 'Q235B', 'A36', 'SS400', 'S235JR'],
+    Q355B: ['低合金高强度结构钢', ['Q345B', '16Mn', '低合金', '355B'], 'Q355B', 'A572 Gr.50', 'SM490A', 'S355JR'],
+    Q390B: ['低合金高强度结构钢', ['Q390', '390B'], 'Q390B', 'A572 Gr.55', '—', '—'],
+    SPHC: ['热轧低碳钢（冲压用）', ['SPHC-P', '酸洗基料', '热轧冲压'], 'Q195 / 08Al', 'A1011 CS', 'SPHC', 'DD11'],
+    DC01: ['冷轧低碳钢', ['DC01-A', '冷板 01', 'St12'], 'DC01', 'A1008 CS', 'SPCC', 'DC01'],
+    SPCC: ['冷轧低碳钢（与 DC01 归并）', ['SPCC-SD', 'SPCC-1B', '冷轧一般用'], 'DC01', 'A1008 CS', 'SPCC', 'DC01'],
+    'DX51D+Z': ['热镀锌低碳钢', ['DX51D', '镀锌 51D', 'DX51D+Z80'], 'DX51D+Z', 'A653 CS', 'SGCC', 'DX51D+Z'],
+    SGCC: ['热镀锌低碳钢（与 DX51D+Z 归并）', ['SGCC-Z', '白铁皮', 'SGCC-Z80'], 'DX51D+Z', 'A653 CS', 'SGCC', 'DX51D+Z'],
+    'TDC51D+Z': ['彩涂板（热镀锌基板）', ['彩钢', 'CGCC', '彩涂 51D'], 'TDC51D+Z', 'A755', 'CGCC', '—'],
+    '20#': ['优质碳素结构钢', ['20 号钢', '20', 'S20C', '1020'], '20', '1020', 'S20C', 'C22E'],
+    '45#': ['优质碳素结构钢', ['45 号钢', '45', 'S45C', '1045', 'C45'], '45', '1045', 'S45C', 'C45E'],
+    '40Cr': ['合金结构钢', ['40 铬', '5140', 'SCr440', '41Cr4'], '40Cr', '5140', 'SCr440', '41Cr4'],
+    '42CrMo': ['合金结构钢', ['42 铬钼', '4140', 'SCM440', '42CrMo4', '42CrMoA'], '42CrMo', '4140', 'SCM440', '42CrMo4'],
+    GCr15: ['高碳铬轴承钢', ['轴承钢 15', '52100', 'SUJ2', '100Cr6'], 'GCr15', '52100', 'SUJ2', '100Cr6'],
+    '20CrMnTi': ['合金结构钢（渗碳齿轮钢）', ['20 铬锰钛', '20CrMnTiH', '18CrMnTi'], '20CrMnTi', '—', '—', '—'],
+    304: ['奥氏体不锈钢', ['SUS304', '06Cr19Ni10', '0Cr18Ni9', '304 2B', '1.4301'], '06Cr19Ni10', '304', 'SUS304', '1.4301'],
+    201: ['奥氏体不锈钢（铬锰系）', ['SUS201', '12Cr17Mn6Ni5N', '201 J1', 'J4'], '12Cr17Mn6Ni5N', '201', 'SUS201', '1.4372'],
+    '316L': ['奥氏体不锈钢（含钼）', ['SUS316L', '022Cr17Ni12Mo2', '00Cr17Ni14Mo2', '1.4404'], '022Cr17Ni12Mo2', '316L', 'SUS316L', '1.4404'],
+  };
+  const SPEC = {
+    螺纹钢: [['直径', 'mm', '6–50（枚举）', 'Φ20×9m → 直径 20'], ['长度', 'm', '6–12', 'Φ20×9m → 长度 9']],
+    盘螺: [['直径', 'mm', '6–12（枚举）', 'Φ8 盘螺 → 直径 8']],
+    高线: [['直径', 'mm', '5.5–14', 'Φ6.5 → 直径 6.5']],
+    热轧卷板: [['厚度', 'mm', '1.2–25.4', '5.75×1500×C → 厚度 5.75'], ['宽度', 'mm', '900–2,150', '5.75×1500×C → 宽度 1500']],
+    热轧带钢: [['厚度', 'mm', '1.5–12', '2.5×355 → 厚度 2.5'], ['宽度', 'mm', '145–850', '2.5×355 → 宽度 355']],
+    普碳中厚板: [['厚度', 'mm', '6–400', '20×2200×10000 → 厚度 20'], ['宽度', 'mm', '1,500–4,800', '→ 宽度 2200'], ['长度', 'mm', '3,000–18,000', '→ 长度 10000']],
+    低合金中厚板: [['厚度', 'mm', '6–400', '30×2500×L → 厚度 30'], ['宽度', 'mm', '1,500–4,800', '→ 宽度 2500'], ['长度', 'mm', '3,000–18,000', 'L 表示不定尺']],
+    冷轧卷板: [['厚度', 'mm', '0.2–3.0', '1.0×1250×C → 厚度 1.0'], ['宽度', 'mm', '700–2,080', '→ 宽度 1250']],
+    镀锌板卷: [['厚度', 'mm', '0.25–3.0', '0.8×1250 Z80 → 厚度 0.8'], ['宽度', 'mm', '700–1,850', '→ 宽度 1250'], ['锌层', 'g/m²', '40–275', 'Z80 → 锌层 80']],
+    彩涂板卷: [['厚度', 'mm', '0.2–1.2', '0.5×1000 → 厚度 0.5'], ['宽度', 'mm', '700–1,250', '→ 宽度 1000'], ['涂层', '枚举', 'PE、SMP、HDP、PVDF', '海蓝 PE → 涂层 PE']],
+    焊管: [['外径', 'mm', '21.3–610', 'DN100×4.0 → 外径 114.3'], ['壁厚', 'mm', '1.5–16', '→ 壁厚 4.0']],
+    镀锌管: [['外径', 'mm', '21.3–219', 'DN50×3.5 → 外径 60.3'], ['壁厚', 'mm', '2.0–6.0', '→ 壁厚 3.5']],
+    无缝管: [['外径', 'mm', '10–914', 'Φ108×6 → 外径 108'], ['壁厚', 'mm', '2–100', '→ 壁厚 6']],
+    方矩管: [['边长', 'mm', '20–500', '100×100×4 → 边长 100×100'], ['壁厚', 'mm', '1.5–16', '→ 壁厚 4']],
+    'H 型钢': [['型号', '枚举', 'HW、HM、HN 系列，国标、日标、欧标对照', 'HN400×200 → HN 系列']],
+    工字钢: [['型号', '枚举', '10#–63#', '25a → 25#']],
+    槽钢: [['型号', '枚举', '5#–40#', '16a → 16#']],
+    角钢: [['型号', '枚举', '2#–25#，等边与不等边', '∠50×5 → 5#']],
+    碳结钢: [['直径', 'mm', '12–600', 'Φ80 → 直径 80'], ['交货状态', '枚举', '热轧、退火、调质（选填）', '—']],
+    合结钢: [['直径', 'mm', '12–600', 'Φ120 调质 → 直径 120'], ['交货状态', '枚举', '热轧、退火、调质（选填）', '调质']],
+    轴承钢: [['直径', 'mm', '12–300', 'Φ40 → 直径 40'], ['交货状态', '枚举', '热轧、球化退火（选填）', '—']],
+    齿轮钢: [['直径', 'mm', '12–300', 'Φ60 → 直径 60']],
+    不锈钢冷轧卷板: [['厚度', 'mm', '0.3–3.0', '1.0×1219×C 2B → 厚度 1.0'], ['宽度', 'mm', '1,000–1,524', '→ 宽度 1219'], ['表面', '枚举', '2B、BA、No.4、HL（选填）', '2B'], ['边部状态', '枚举', '切边、毛边（选填）', '—']],
+    不锈钢热轧卷板: [['厚度', 'mm', '3.0–14', '4.0×1500×C No.1 → 厚度 4.0'], ['宽度', 'mm', '1,250–2,000', '→ 宽度 1500'], ['表面', '枚举', 'No.1（选填）', 'No.1']],
+  };
+  const UNIT = (p, c) => {
+    const n = p.name;
+    if (/螺纹钢|盘螺|高线|碳结钢|合结钢|轴承钢|齿轮钢/.test(n)) return ['吨、件（捆）', '每米重量（kg）= 0.00617 × 直径² ；直径单位 mm。' + (n === '螺纹钢' ? '理计与磅计并存，上传结算重量并带计重方式标识' : '')];
+    if (/不锈钢/.test(n)) return ['吨、卷、张', '重量（kg）= 密度 × 厚度 × 宽度 × 长度；304、201 取 7.93，316L 取 7.98（g/cm³）'];
+    if (/卷板|带钢|中厚板|板卷/.test(n)) return ['吨、卷、张', '重量（kg）= 7.85 × 厚度(mm) × 宽度(m) × 长度(m)' + (/镀锌|彩涂/.test(n) ? '；另加镀层、涂层重量' : '')];
+    if (n === '方矩管') return ['吨、支', '每米重量（kg）= 0.0157 × 壁厚 ×（边长A + 边长B − 2.8584 × 壁厚）'];
+    if (/管/.test(n)) return ['吨、支、米', '每米重量（kg）= 0.02466 × 壁厚 ×（外径 − 壁厚）' + (n === '镀锌管' ? '；镀锌管乘以镀层系数' : '')];
+    return ['吨、支', '按型号查理论重量表（kg/m）× 长度；国标、日标、欧标型号分别维护'];
+  };
+  const SPLIT = {
+    建筑钢材: [['精轧螺纹钢', 86, 0.2, 'PSB830、精轧螺纹'], ['圆钢（建筑用）', 64, 0.1, '建筑圆钢、光圆棒'], ['钢绞线', 31, 0.1, '预应力钢绞线']],
+    热轧板卷: [['花纹板卷', 214, 0.4, '花纹板、扁豆形花纹'], ['酸洗板卷', 168, 0.3, '酸洗卷、SPHC 酸洗'], ['开平板', 97, 0.2, '热轧开平、定尺板']],
+    中厚板: [['容器板', 286, 1.1, '锅炉板、Q345R、压力容器板'], ['船板', 174, 0.8, 'CCS-A、AH36'], ['桥梁板', 92, 0.4, 'Q345qD、桥梁钢']],
+    冷轧及涂镀: [['镀铝锌板卷', 312, 1.6, '覆铝锌、AZ150、DX51D+AZ'], ['电工钢', 148, 1.2, '硅钢、无取向硅钢'], ['镀锡板', 76, 0.5, '马口铁、SPTE']],
+    管材: [['螺旋管', 412, 2.4, '螺旋钢管、螺旋焊管'], ['直缝埋弧焊管', 236, 1.7, 'LSAW、直缝钢管'], ['不锈钢复合管', 58, 0.6, '复合钢管'], ['热扩管', 44, 0.5, '热扩无缝']],
+    型钢: [['扁钢', 198, 1.2, '热轧扁钢、扁铁'], ['钢板桩', 67, 0.8, '拉森钢板桩'], ['矿用钢', 41, 0.5, 'U 型钢、矿工钢']],
+    优特钢: [['弹簧钢', 186, 2.6, '60Si2Mn、65Mn'], ['模具钢', 142, 2.2, 'Cr12MoV、H13'], ['工具钢', 98, 1.5, 'T8、T10'], ['易切削钢', 53, 0.9, 'Y15、1215']],
+    不锈钢: [['不锈钢管', 164, 4.1, '304 无缝管、不锈钢焊管'], ['不锈钢中厚板', 121, 3.3, '304 中板、No.1 中厚板'], ['不锈钢棒', 88, 2.4, '304 圆钢、不锈圆棒']],
+  };
+  const Q = (cat, kind, raw, ents, rows, rec, conf, note) => ({ cat, kind, raw, ents, rows, rec, conf, note: note || '' });
+  const queue = [
+    Q('建筑钢材', '材质', 'HRB400E抗震', 146, 28640, 'HRB400E', 0.94), Q('建筑钢材', '品名', '盘圆', 58, 9120, '高线', 0.82),
+    Q('热轧板卷', '材质', 'Q235B-1', 92, 15480, 'Q235B', 0.93), Q('热轧板卷', '品名', '热卷开平板', 97, 11260, '热轧卷板', 0.74, '或拆分为“开平板”'),
+    Q('中厚板', '品名', '普板', 121, 18300, '普碳中厚板', 0.93), Q('中厚板', '品名', '锅炉板 Q345R', 86, 7940, '其他品名', 0.58, '建议拆分“容器板”'),
+    Q('冷轧及涂镀', '材质', 'SGCC-Z80', 133, 20150, 'SGCC', 0.94), Q('冷轧及涂镀', '品名', '白铁皮', 74, 8830, '镀锌板卷', 0.88), Q('冷轧及涂镀', '品名', '覆铝锌板', 112, 13760, '其他品名', 0.61, '建议拆分“镀铝锌板卷”'),
+    Q('管材', '品名', '热镀锌钢管', 208, 31400, '镀锌管', 0.93), Q('管材', '品名', '流体管 20#', 95, 10220, '无缝管', 0.86), Q('管材', '品名', '螺旋钢管', 164, 22600, '其他品名', 0.66, '建议拆分“螺旋管”'),
+    Q('型钢', '品名', 'H钢 Q355B', 117, 14980, 'H 型钢', 0.92), Q('型钢', '品名', '日标槽钢', 49, 5360, '槽钢', 0.84, '日标型号对照'),
+    Q('优特钢', '材质', 'S45C', 138, 16720, '45#', 0.95, '日标 → 国标对照'), Q('优特钢', '材质', 'SCM440', 104, 11890, '42CrMo', 0.96, '日标 → 国标对照'), Q('优特钢', '材质', '4140', 77, 8450, '42CrMo', 0.9, '美标 → 国标对照'), Q('优特钢', '品名', '弹簧钢 60Si2Mn', 83, 9670, '其他品名', 0.55, '建议拆分“弹簧钢”'),
+    Q('不锈钢', '材质', '06Cr19Ni10', 96, 7280, '304', 0.96, '国标 → 统一钢种'), Q('不锈钢', '材质', 'SUS304 2B', 141, 12340, '304', 0.95, '日标 → 统一钢种'), Q('不锈钢', '材质', '316', 52, 3150, '316L', 0.71, '需人工确认是否低碳'), Q('不锈钢', '品名', '不锈钢管 304', 88, 6410, '其他品名', 0.6, '建议拆分“不锈钢管”'),
+  ];
+
+  /* ---------- 主数据编辑器用到的常量和小函数 ---------- */
+  const EFF_MIN = '2026-12-01', NOW = () => '2026-11-24 14:' + String(20 + (seq % 39)).padStart(2, '0');
+  const ED_NAME = { tpl: '统计维度模板', unit: '品名归属与计量单位', sec: '型材第二维度', band: '分段字典', attr: '规格属性模板', val: '标准取值表', open: '品名披露粒度', brand: '钢厂与品牌' };
+  const VER_OF = { tpl: 'DT-V2', unit: 'MD-2026.12.1', sec: 'SD-2026.12', band: 'BD-2026.12', attr: 'SA-2026.12', val: 'SV-2026.12', open: 'DG-2026.12', brand: 'MB-2026.12' };
+  const convText = (cs) => (cs.length ? cs.map((c) => '“' + c.from + '”按 1:' + c.k + ' 换算').join('，') : '未维护换算关系，其他单位拒收');
+  /* 系统列出的合法路径（MD-17、PV-77）：每一步只把一个维度变粗；板材、型材的并存层级由系统给出（PV-113） */
+  const PATHS = {
+    建材: [{ t: M.DIM_TPL.建材.path.join(' → '), note: '单维度模板，只有这一条路径' }],
+    板材: M.isFlat('板材') ? [{ t: M.DIM_TPL.板材.path.join(' → '), note: '不分段（业务方 2026-11-26 反馈）：厂家直接看实际厚度 × 实际宽度，没有厚度段、宽度段一层；样本不足的宽度并入同一厚度的“其他（合并披露）”，仍不足的只显示这个厚度的合计。需求文档 V0.10 的 N-62 待修订' }] : [{ t: M.DIM_TPL.板材.valPath.join(' → '), both: true, note: '已确认（N-62、N-69）。具体厚度的合计与厚度段 × 宽度段并存，共同的下一级是厚度 × 宽度段，再到具体规格' },
+      { t: '厚度 × 宽度段 → 厚度（不分宽度） → 厚度段 → 品名', note: '单链：开放取值后不保留厚度段 × 宽度段，没有具体规格一层' },
+      { t: '厚度 × 宽度段 → 厚度段 × 宽度段 → 厚度段 → 品名', note: '单链：先把厚度合并到厚度段、保留宽度段，不单独提供具体厚度的合计' }],
+    管材: M.isFlat('管材') ? [{ t: M.DIM_TPL.管材.path.join(' → '), note: '不分段（业务方 2026-11-26 反馈）：厂家直接看单一规格 × 实际壁厚，没有规格段、壁厚段一层；规格的归一和合并组在“规格归一”页签维护。需求文档 V0.10 的 N-63 待修订' }] : [{ t: M.DIM_TPL.管材.valPath ? M.DIM_TPL.管材.valPath.join(' → ') : M.DIM_TPL.管材.path.join(' → '), note: '已确认（N-63）。格子不足时先把规格合并到规格段，保留壁厚；壁厚可开放到具体数值' },
+      { t: '规格 × 壁厚段 → 规格（不分壁厚） → 规格段 → 品名', note: '先去掉壁厚，再从规格到规格段；这条路径下壁厚不能开放到具体数值' }],
+    型材: [{ t: M.DIM_TPL.型材.valPath.join(' → '), both: true, note: '已确认（N-70）。规格的合计与规格段 × 段并存，共同的下一级是规格 × 段' },
+      { t: '规格 × 段 → 规格段 × 段 → 规格段 → 品名', note: '单链：照管材的顺序，先把规格合并到规格段，不单独提供规格的合计' },
+      { t: '规格 × 段 → 规格（不分段） → 规格段 → 品名', note: '单链：先去掉第二维度，规格段层级不带公斤段或负差段' }],
+    其他: [{ t: M.DIM_TPL.其他.path.join(' → '), note: '单维度模板，只有这一条路径' }],
+  };
+  /* 连续型维度：板材的厚度、宽度，管材的壁厚（公斤数、负差率不开放取值，不在此列） */
+  const contDims = (prod) => { const d = M.dimsOf(prod); return d.tplKey === '板材' ? [d.d1.name, d.d2.name] : d.tplKey === '管材' && d.d2 ? [d.d2.name] : []; };
+  const dimIdx = (prod, dim) => (M.dimsOf(prod).d1.name === dim ? 0 : 1);
+  const segOf = (bands, v) => { const n = Number(v), b = bands.find((x) => { const r = M.bandRange(x); return r && n >= r[0] && n < r[1]; }); return b || '—'; };
+  const openPathOf = (prod, open) => {
+    const d = M.dimsOf(prod), t = d.tpl;
+    if (d.flat) return d.pathText;
+    if (d.tplKey === '板材') return open.length >= 2 ? t.valPath.join(' → ') : open.length === 1 ? t.valPath.slice(1).join(' → ') : t.path.join(' → ');
+    if (d.tplKey === '管材') return open.length ? (t.valPath || t.path).join(' → ') : d.d1.fine ? '规格 × 壁厚段 → 规格段 × 壁厚段 → 规格段（不分壁厚） → 品名' : '规格段 × 壁厚段 → 规格段（不分壁厚） → 品名';
+    return d.pathText;
+  };
+  /* 分段点编辑器生效后的各段名称（与编辑器里实时显示的一致） */
+  const bandLabels = (f, o) => {
+    if (f.mode === 'group') return f.groups.map((g) => g.name);
+    const fm = (v) => (f.dec ? Number(v).toFixed(f.dec) : String(v)), K = (v) => (v === null ? 'x' : Number(v).toFixed(3)), u = f.unit, pre = f.prefix, oc = o.cuts.map((c) => c.v), olab = {};
+    oc.map((v, i) => K(i ? oc[i - 1] : o.first) + '~' + K(v)).concat([K(oc[oc.length - 1]) + '~x']).forEach((k, i) => { olab[k] = o.asc[i]; });
+    const cuts = f.cuts.map((c) => c.v), ids = [0].concat(f.cuts.map((c) => c.id)), lo = [f.first].concat(cuts), hi = cuts.concat([null]);
+    const out = ids.map((id, i) => (f.names[id] || '').trim() || olab[K(lo[i]) + '~' + K(hi[i])] || (lo[i] === null ? pre + fm(hi[i]) + u + ' 以下' : hi[i] === null ? pre + fm(lo[i]) + u + ' 以上' : f.discrete ? pre + fm(lo[i]) + ' 至 ' + pre + fm(hi[i]) + ' 之前' : u === '%' ? pre + fm(lo[i]) + '%–' + fm(hi[i]) + '%' : pre + fm(lo[i]) + '–' + fm(hi[i]) + u));
+    return f.desc ? out.reverse() : out;
+  };
+
+  let seq = 3;
+  /* 大类变更的权限影响评估（MD-32）用的示例：各厂家登记的自产品名（按大类）、各大类的在用导出文件和定时任务数 */
+  const NSC = STP.NS_CAT;
+  const CC_MFR = [
+    { name: '东岳钢铁集团有限公司', made: Object.assign({}, STP.MFRS.steel.prods) },
+    { name: '华固连接件制造有限公司', made: { [NSC]: ['钢筋连接套筒', '脚手架扣件'] } },
+    { name: '苏北建筑扣件厂', made: { [NSC]: ['脚手架扣件'] } },
+    { name: '鲁中管件集团有限公司', made: { [NSC]: ['法兰'], 管材: ['无缝管'] } },
+    { name: '瀚阳钢铁集团有限公司', made: { 建筑钢材: ['螺纹钢', '高线'], 热轧板卷: ['热轧卷板'] } },
+    { name: '北辰钢铁有限责任公司', made: { 中厚板: ['普碳中厚板'], 型钢: ['H 型钢', '角钢'], 冷轧及涂镀: ['冷轧卷板'] } },
+    { name: '中州钢管制造有限公司', made: { 管材: ['焊管', '镀锌管', '方矩管'] } },
+    { name: '海川特钢有限公司', made: { 优特钢: ['碳结钢', '合结钢'], 不锈钢: ['不锈钢热轧卷板'] } },
+  ];
+  const CC_STAT = { 建筑钢材: [142, 7340, 318, 96], 热轧板卷: [88, 3920, 204, 61], 中厚板: [61, 2060, 131, 38], 冷轧及涂镀: [47, 1880, 97, 29], 管材: [58, 1790, 112, 33], 型钢: [52, 1640, 104, 30], 优特钢: [39, 1180, 76, 22], 不锈钢: [25, 620, 41, 12] };
+  CC_STAT[NSC] = [44, 1260, 63, 17];
+  STP.mount({
+    data() {
+      const self = this;
+      return {
+        me: '林若彤', levels: LEVELS, cats, queue,
+        dimTab: 'tpl', bandProd: '角钢', bandVer: M.BAND_VER, valVer: M.VAL_VER, allCats: M.allCats,
+        tpls: ['建材', '板材', '管材', '型材', '其他'].map((k) => Object.assign({}, M.DIM_TPL[k], { dims: M.DIM_TPL[k].dims.map((x) => Object.assign({ req: true, note: '' }, x)), paths: PATHS[k], pathIdx: 0, ver: 'DT-V1', eff: '2026-11-01', catList: M.allCats.filter((c) => (c.steel === false ? '其他' : M.CAT_TPL[c.name]) === k).map((c) => c.name) })),
+        /* 主数据编辑器（MD-29）。ed 是当前打开的变更单；bandOv、attrOv、valOv、openSt 是生效后的本页覆盖值（原型只在本页生效，不改动其他页面的示例数据） */
+        ed: { open: false, view: false, id: '', kind: '', title: '', step: 1, f: {}, base: '{}', reason: '', eff: EFF_MIN, recalc: false, used: true, savedAt: '' },
+        bandOv: {}, attrOv: {}, valOv: {}, openSt: JSON.parse(JSON.stringify(M.DIM_OPT.valueOpen)),
+        secNew: { name: 'T 型钢', dim: '', basis: '每米', ver: '' },
+        /* 钢厂与品牌（MD-31）：每条品牌记录登记所属的生产厂家、适用的大类、关联的购买主体。企业名称均为虚构 */
+        brandCat: '',
+        brands: [
+          { id: 'b1', mill: '东岳钢铁', brand: '东岳', alias: ['东岳钢铁', 'DY', '东岳牌'], cats: ['建筑钢材', '热轧板卷', '中厚板'], entity: '东岳钢铁集团有限公司', ver: 'MB-2026.11' },
+          { id: 'b2', mill: '金江钢铁', brand: '金江', alias: ['金江钢铁', 'JJ'], cats: ['建筑钢材', '热轧板卷'], entity: '金江钢铁股份有限公司', ver: 'MB-2026.11' },
+          { id: 'b3', mill: '太行钢铁', brand: '太行', alias: ['太行钢铁', '太钢行'], cats: ['建筑钢材', '型钢'], entity: '', note: '厂家资格审核中', ver: 'MB-2026.11' },
+          { id: 'b4', mill: '海川特钢', brand: '海川', alias: ['海川特钢'], cats: ['优特钢'], entity: '', note: '该厂家尚未入驻', ver: 'MB-2026.11' },
+          { id: 'b5', mill: '华固连接件制造', brand: '华固', alias: ['华固牌', 'HG'], cats: ['配套辅材'], entity: '华固连接件制造有限公司', ver: 'MB-2026.11' },
+          { id: 'b6', mill: '华固连接件制造', brand: 'HG-LOCK', alias: ['HGLOCK', 'HG 锁扣'], cats: ['配套辅材'], entity: '华固连接件制造有限公司', ver: 'MB-2026.11' },
+          { id: 'b7', mill: '鲁中管件集团', brand: '鲁中', alias: ['鲁中管件', 'LZ'], cats: ['配套辅材'], entity: '鲁中管件集团有限公司', ver: 'MB-2026.11' },
+          { id: 'b8', mill: '鲁中钢铁', brand: '鲁中', alias: ['鲁中钢铁'], cats: ['建筑钢材'], entity: '', note: '该厂家尚未入驻；与配套辅材的“鲁中”不是同一个品牌', ver: 'MB-2026.11' },
+          { id: 'b0', fixed: true, mill: '', brand: '无品牌', alias: ['无', '/', '空', '杂牌', '散件'], cats: ['配套辅材'], entity: '', ver: 'MB-2026.11' },
+        ],
+        newValDlg: false, nv: { prod: '', dim: '' },
+        /* 规格归一（MD-20）：本页的可编辑副本，生效后写回 M 并重新生成各品名的规格清单（只在本页生效） */
+        normTick: 0, tryProd: '方矩管', tryText: '100*50*2.75',
+        sqBase: M.SQ_BASE.slice(), sqGroups: M.SQ_GROUPS.map((g) => g.slice()), sqProds: M.SQ_PRODS, dnList: JSON.parse(JSON.stringify(M.PIPE_DN)), dnTol: M.DN_TOL.v,
+        normQ: [
+          { prod: '方矩管', raw: '70*70*3.0', ents: 6, kind: 'sq', st: '' },
+          { prod: '热镀锌方矩管', raw: '120*80*4.75', ents: 3, kind: 'sq', st: '' },
+          { prod: '焊管', raw: '20*2.75', ents: 4, kind: 'amb', st: '' },
+          { prod: '镀锌管', raw: '108*4.0', ents: 3, kind: 'od', st: '' },
+          { prod: '焊管', raw: '32.5*3.25', ents: 2, kind: 'od', st: '' },
+          { prod: '热轧卷板', raw: '2.3*1250*C', ents: 5, kind: 'val', st: '' },
+        ],
+        sg: { show: false, gi: -1, drop: false, members: [], eff: EFF_MIN, reason: '' },
+        ss: { show: false, a: 70, b: 70, prods: [], eff: EFF_MIN, reason: '', q: null },
+        de: { show: false, dn: '', lock: false, ods: [], names: [], addOd: undefined, addName: '', err: '', eff: EFF_MIN, reason: '', q: null },
+        tl: { show: false, v: 0.5, eff: EFF_MIN, reason: '' },
+        am: { show: false, q: null, as: '', scope: 'ents', reason: '' },
+        cands: [
+          { prod: '焊管', dim: '壁厚', v: '2.3', ents: 14, pct: 3.1, tip: '企业数已到门槛，建议纳入取值表', st: '' },
+          { prod: '焊管', dim: '壁厚', v: '3.2', ents: 11, pct: 1.9, tip: '疑为 3.25 的简写，建议登记为 3.25 的等价写法', st: '' },
+          { prod: '焊管', dim: '壁厚', v: '2.2', ents: 5, pct: 0.8, tip: '企业数未到门槛，继续观察', st: '' },
+          { prod: '热轧卷板', dim: '厚度', v: '11.75', ents: 17, pct: 2.6, tip: '企业数已到门槛，建议纳入取值表', st: '' },
+          { prod: '热轧卷板', dim: '厚度', v: '13.75', ents: 12, pct: 2.2, tip: '12.0mm 以上一段目前没有取值，建议纳入', st: '' },
+          { prod: '热轧卷板', dim: '厚度', v: '5.7', ents: 6, pct: 0.4, tip: '疑为 5.75 的误写，可登记为等价写法或忽略', st: '' },
+          { prod: '热轧卷板', dim: '宽度', v: '1510', ents: 9, pct: 1.2, tip: '与 1500 接近，先确认单据上是公称值还是实测值', st: '' },
+          { prod: '镀锌管', dim: '壁厚', v: '2.75', ents: 21, pct: 9.4, tip: '该品名还没有取值表，可先新建', st: '' },
+        ],
+        unitRows: M.allCats.map((c) => ({ cat: c.name, steel: c.steel !== false, tpl: c.steel === false ? '其他' : M.CAT_TPL[c.name], was: c.steel === false ? '其他' : M.CAT_TPL[c.name], prods: c.products.map((p) => p.name).join('、') })),
+        secRows: Object.keys(M.SEC_DIM2).map((name) => { const model = Object.keys(M.THEO_KG).find((m) => m.indexOf(name) >= 0) || (M.FINE[name] ? [].concat.apply([], M.FINE[name]).find((m) => M.THEO_KG[m]) : null); return { name, dim: M.SEC_DIM2[name], was: M.SEC_DIM2[name], basis: '每米', basisWas: '每米', ver: 'SD-2026.11', eff: '2026-11-01', eg: model ? { model, w: M.THEO_KG[model], r: M.kgRange(model) } : null }; }),
+        nsUnits: M.nonSteel[0].products.map((p) => { const convs = p.unit === '个' ? [{ from: '只', k: 1 }, { from: '枚', k: 1 }] : p.unit === '套' ? [] : [{ from: '块', k: 1 }]; return { name: p.name, unit: p.unit, convs, conv: convText(convs) }; }),
+        sel: { cat: M.categories[0], prod: M.categories[0].products[0] }, mdTab: 'material', treeKw: '',
+        tree: M.categories.map((c) => ({ id: c.name, label: c.name, depth: true, children: c.products.map((p) => ({ id: c.name + '/' + p.name, label: p.name, cat: c.name })).concat([{ id: c.name + '/其他', label: '其他品名', other: true, cat: c.name }]) })),
+        matCache: {},
+        re: { show: false, row: null, mode: 'pick', val: '', note: '' },
+        np: { show: false, cat: '', name: '', alias: '', ref: '', eff: EFF_MIN, reason: '' }, newProds: [],
+        scope: {
+          yes: ['钢材成品：建筑钢材、热轧板卷、中厚板、冷轧及涂镀、管材、型钢、优特钢', '含不锈钢', '暂时无法归类的钢材成品归入各大类“其他品名”', '非钢材配套品类（按数量统计，不折算吨位）：配套辅材，目前为钢筋连接套筒、脚手架扣件、法兰'],
+          no: ['钢坯及原料：钢坯、生铁、废钢、铁合金、铁矿石、焦炭', '有色金属：铜、铝、锌等', '深加工件：钢结构件、紧固件、机加工件'],
+        },
+        sc: { show: false, yes: '', no: '', eff: EFF_MIN, reason: '' },
+        qCat: '', qHigh: false, qSel: [],
+        cur: null, grainDlg: false, gf: { geo: '市', time: '日', spec: 4, reason: '' },
+        depthDlg: false, splitDlg: false, sf: { raw: '', name: '', tpl: '', ents: 0, pct: 0 },
+        dict: { pub: 'MD-2026.11.5', at: '2026-11-25 10:20', n: 5 },
+        cc: { show: false, type: 'move', prod: [], to: '', from: '', prods: [], name: '', srcs: [], steel: false, first: '', eff: '', notify: [], why: '', ack: false },
+        ccChg: {},
+        pendings: [
+          { id: 'MDC-1124-002', type: '披露粒度', cat: '管材', content: '管材：最细地区 地级市 → 省（原因：地级市层级屏蔽率 57%）', by: '赵启明', time: '2026-11-24 09:26', status: '待复核', reviewer: '', apply() { const c = cats.find((x) => x.name === '管材'); const r = self.cats.find((x) => x.name === c.name); r.geo = '省'; r.pending = false; } },
+        ],
+        logs: [
+          { time: '2026-11-26 11:10', by: '赵启明', obj: '统计维度模板 · 管材', what: '披露层级路径调整为“' + M.DIM_TPL.管材.path.join(' → ') + '”：格子不足时先把规格合并到规格段、保留壁厚，再去掉壁厚；多维查询的规格段层级带出壁厚段、厚度段带出宽度段（业务方已确认，N-63）', impact: '管材全部品名；预聚合增加“规格段 × 壁厚段”一层', ver: '—', st: '待复核' },
+          { time: '2026-11-25 10:20', by: '林若彤', obj: '管材 · 标准化深度', what: 'L3 材质 → L4 规格段；按统计维度模板启用“规格 × 壁厚段”（复核人 赵启明）', impact: '2,731 家企业，39,400 万行，回补 5 小时', ver: 'MD-2026.11.5', st: '已生效' },
+          { time: '2026-11-25 09:40', by: '赵启明', obj: '统计维度模板 · 分段字典', what: '启用模板 DT-V1 与分段字典 BD-2026.11（壁厚段、厚度段、宽度段、公斤段、负差段；型材第二维度按品名配置：H 型钢用负差段，工字钢、槽钢、角钢用公斤段；复核人 林若彤）；新增非钢材大类“配套辅材”，按数量统计', impact: '全部品名；非钢材 486 家企业', ver: 'MD-2026.11.4', st: '已生效' },
+          { time: '2026-11-24 09:26', by: '赵启明', obj: '管材 · 披露粒度', what: '最细地区：地级市 → 省', impact: '影响 438 个数据池中的 291 个', ver: '—', st: '待复核' },
+          { time: '2026-11-21 16:40', by: '赵启明', obj: '型钢 · 标准化深度', what: 'L3 材质 → L4 规格段；启用 H 型钢、工字钢、槽钢、角钢规格段方案', impact: '2,514 家企业，34,500 万行，回补 4 小时', ver: 'MD-2026.11.3', st: '已生效' },
+          { time: '2026-11-19 11:05', by: '林若彤', obj: '中厚板 · 其他品名', what: '拆分归口项：新增标准品名“低合金中厚板”', impact: '1,460 家企业，回补 20,700 万行', ver: 'MD-2026.11.2', st: '已生效' },
+          { time: '2026-11-18 09:12', by: '赵启明', obj: '不锈钢、优特钢 · 披露粒度', what: '最细地区到省、最细时间到旬（复核人 林若彤）', impact: '已提前 3 日向上游公告', ver: '—', st: '已生效' },
+          { time: '2026-11-15 14:30', by: '赵启明', obj: '优特钢 · 牌号对照', what: '新增 86 组国标、美标、日标、欧标牌号对照，别名 412 个', impact: '映射率 +1.8 个百分点', ver: 'MD-2026.11.1', st: '已生效' },
+        ],
+      };
+    },
+    computed: {
+      /* ---------------- 大类变更（MD-32） ---------------- */
+      ccName() { return { move: '品名调到另一个大类', split: '拆分大类', merge: '合并大类', add: '新增大类' }[this.cc.type]; },
+      ccCats() { return M.fullCats.map((c) => c.name); },
+      ccProdOpts() { return M.fullCats.map((c) => ({ value: c.name, label: c.name, children: c.products.map((p) => ({ value: p.name, label: p.name })) })); },
+      ccMinEff() { return '2026-12-24'; },
+      ccEffBad() { return !this.cc.eff || this.cc.eff < this.ccMinEff; },
+      ccReady() {
+        const c = this.cc;
+        if (c.type === 'move') return c.prod.length === 2 && !!c.to;
+        if (c.type === 'split') return !!c.from && c.prods.length > 0 && c.prods.length < this.ccProdsOf(c.from).length && !!c.name.trim();
+        if (c.type === 'merge') return c.srcs.length === 2 && !!c.name.trim();
+        return !!c.name.trim();
+      },
+      ccRows() { return M.fullCats.map((c) => { const s = CC_STAT[c.name] || [0, 0, 0, 0]; return { name: c.name, steel: c.steel !== false, prods: c.products.length, mfr: s[0], dn: s[1], files: s[2], tasks: s[3], chg: this.ccChg[c.name] || '' }; }); },
+      /* 权限影响评估：受影响的厂家按登记的自产品名迁移；下游企业、导出文件、定时任务按大类的示例家数估算 */
+      ccImpact() {
+        if (!this.ccReady) return null;
+        const c = this.cc, st = (n) => CC_STAT[n] || [0, 0, 0, 0], q = (m) => Object.keys(m.made), R = (k, n, u, t) => ({ k, n, u, t });
+        const fmt = (a) => a.join('、');
+        let rows, mfrs, title, short, cats, sum, loss = false;
+        if (c.type === 'move' || c.type === 'split') {
+          const from = c.type === 'move' ? c.prod[0] : c.from, moved = c.type === 'move' ? [c.prod[1]] : c.prods, to = c.type === 'move' ? c.to : c.name.trim();
+          const all = this.ccProdsOf(from), frac = moved.length / all.length, s = st(from);
+          mfrs = CC_MFR.filter((m) => m.made[from]).map((m) => {
+            const mine = m.made[from], go = mine.filter((p) => moved.indexOf(p) >= 0), stay = mine.filter((p) => moved.indexOf(p) < 0);
+            const b = q(m).filter((x) => x !== from).concat(stay.length ? [from] : [], go.length && q(m).indexOf(to) < 0 ? [to] : []);
+            return { name: m.name, prods: from + '：' + fmt(mine), a: fmt(q(m)), b: fmt(b), note: !go.length ? '自产品名不含被调整的品名，资格大类不变；但它不再能看到“' + fmt(moved) + '”的数据' : !stay.length ? '自产品名全部随品名走：失去“' + from + '”，得到“' + to + '”' : '两个大类都有自产品名：保留“' + from + '”，增加“' + to + '”' };
+          });
+          const lose = Math.round(s[0] * (1 - frac) * 0.8), gain = Math.round(s[0] * frac);
+          rows = [
+            R('厂家', s[0], '家', '以“' + from + '”为资格大类的厂家：约 ' + gain + ' 家的自产品名含被调整的品名，资格大类随之变化；约 ' + lose + ' 家只是不再能看到“' + fmt(moved) + '”的数据'),
+            R('下游企业', s[1], '家', '申报经营“' + from + '”的企业：上传过“' + fmt(moved) + '”的约 ' + STP.fmt(Math.round(s[1] * frac * 0.7)) + ' 家，需要确认是否补充申报“' + to + '”'),
+            R('导出文件', Math.round(s[2] * frac) + 6, '个', '内容含“' + fmt(moved) + '”的在用导出文件：生效日起，持有厂家的范围不再覆盖的停止下载'),
+            R('定时任务', Math.round(s[3] * frac) + 2, '个', '条件含“' + fmt(moved) + '”的定时发送和拉取：生效日起按新范围执行，范围外的任务停止并通知'),
+          ];
+          title = c.type === 'move' ? '品名“' + moved[0] + '”从“' + from + '”调到“' + to + '”' : '拆分大类“' + from + '”：' + fmt(moved) + ' 归到新大类“' + to + '”';
+          short = c.type === 'move' ? moved[0] + ' 调到 ' + to : '拆出 ' + to;
+          cats = c.type === 'move' ? [from, to] : [from];
+          loss = lose > 0;
+          sum = '有厂家的可见范围会缩小：约 ' + lose + ' 家生效后看不到“' + fmt(moved) + '”的数据。范围缩小按“减少资格品类”处理：不保留历史入口，含这些品名的导出文件停止下载。须提前通知，并给出申请增加资格品类的入口。';
+        } else if (c.type === 'merge') {
+          const a = c.srcs[0], b = c.srcs[1], sa = st(a), sb = st(b), nm = c.name.trim();
+          mfrs = CC_MFR.filter((m) => m.made[a] || m.made[b]).map((m) => ({ name: m.name, prods: [a, b].filter((x) => m.made[x]).map((x) => x + '：' + fmt(m.made[x])).join('；'), a: fmt(q(m)), b: fmt(q(m).filter((x) => x !== a && x !== b).concat([nm])), note: m.made[a] && m.made[b] ? '两个大类都有资格，范围不变' : '只有其中一个大类的资格：合并后可见范围扩大到另一个大类' }));
+          const both = Math.round(Math.min(sa[0], sb[0]) * 0.45), wider = sa[0] + sb[0] - both * 2;
+          rows = [
+            R('厂家', sa[0] + sb[0] - both, '家', '其中约 ' + wider + ' 家只有一个大类的资格，合并后可见范围扩大；约 ' + both + ' 家两个都有，范围不变'),
+            R('下游企业', sa[1] + sb[1] - Math.round(Math.min(sa[1], sb[1]) * 0.5), '家', '申报经营其中任一大类的企业：申报自动改为“' + nm + '”，通知企业确认；它们的数据会被更多厂家看到'),
+            R('导出文件', sa[2] + sb[2], '个', '按大类筛选的导出文件：大类名称改为“' + nm + '”，内容不变'),
+            R('定时任务', sa[3] + sb[3], '个', '条件里的大类改为“' + nm + '”，继续执行'),
+          ];
+          title = '合并大类“' + a + '”和“' + b + '”为“' + nm + '”'; short = '合并为 ' + nm; cats = [a, b]; loss = true;
+          sum = '有厂家的可见范围会扩大：约 ' + wider + ' 家只生产其中一类的厂家，合并后能看到另一类的数据。这与“只能看自产大类”的规则有冲突，一般不建议合并；确需合并的，下游企业须提前收到通知，可以调整上传条件或退出。';
+        } else {
+          const nm = c.name.trim();
+          mfrs = [];
+          rows = [R('厂家', 0, '家', '新大类没有厂家取得资格。厂家要看“' + nm + '”的数据，须申请增加资格品类并逐个大类核实自产证明'), R('下游企业', 0, '家', '没有企业申报。经营这类货物的企业补充申报经营大类后，才会出现在相应厂家的名录里'), R('导出文件', 0, '个', '不影响现有文件'), R('定时任务', 0, '个', '不影响现有任务')];
+          title = '新增大类“' + nm + '”（' + (c.steel ? '钢材，按吨位' : '非钢材，按数量') + (c.first.trim() ? '；首批品名：' + c.first.trim() : '') + '）'; short = '新增'; cats = [nm];
+          sum = '新增大类不改变任何厂家现有的可见范围。' + (c.steel ? '' : '非钢材大类按产品族划分：请确认“' + nm + '”里的产品属于同一个产品族，不要把不相关的产品放在一起，否则生产其中一种的厂家会看到另一种的数据。');
+        }
+        return { rows, mfrs: mfrs.slice(0, 6), title, short, cats, sum, loss };
+      },
+      ccBlock() {
+        const c = this.cc;
+        if (!this.ccReady) return c.type === 'split' && c.from && c.prods.length === this.ccProdsOf(c.from).length ? '不能把全部品名都拆出去' : '请填好变更内容';
+        if (this.ccEffBad) return '生效日期要留出提前通知期';
+        if (!c.why.trim()) return '请填写变更原因';
+        if (!c.ack) return '请核对权限影响评估并勾选确认';
+        return '';
+      },
+      backlogTotal() { return this.cats.reduce((a, c) => a + c.backlog, 0); },
+      passCount() { return this.cats.filter((c) => c.map >= c.th).length; },
+      highConf() { return this.queue.filter((q) => q.conf >= 0.9).length; },
+      selCat() { return this.cats.find((c) => c.name === this.sel.cat.name); },
+      bandInfo() {
+        const d = M.dimsOf(this.bandProd), rows = [];
+        if (d.flat) return { tplName: d.tpl.name, unit: d.unit, steel: d.steel, open: d.open, rows, flat: true, d1: d.d1.name, d2: d.d2.name, specs: d.d1.bands, vals: d.d2.bands, rule: M.flatRule(this.bandProd) };
+        const one = d.tplKey === '板材' ? '厚度段' : '规格段';
+        rows.push({ di: 0, dim: one, lv: '第一维度' + (d.d1.fine ? '（单规格之上的一层）' : ''), type: d.tplKey === '板材' ? '连续分段' : '规格归组', bands: this.bandsOf(this.bandProd, 0), note: d.d1.fine ? '已配置单规格 ' + d.d1.fine.reduce((a, x) => a + x.length, 0) + ' 个，单规格不足阈值时上卷到这一层' : '未配置单规格，第一维度以这一层为最细' });
+        if (d.d2) rows.push({ di: 1, dim: d.d2.segName, lv: '第二维度', type: '连续分段', bands: this.bandsOf(this.bandProd, 1), note: '缺少该维度的数据归入“' + M.UNBANDED + '”，只参与更粗层级的聚合' + (d.tplKey === '型材' ? '；该品名固定用' + d.d2.segName + '，在“品名归属与计量单位”页签里配置' : '') });
+        return { tplName: d.tpl.name, unit: d.unit, steel: d.steel, open: d.open, rows };
+      },
+      /* ---------- 主数据编辑器 ---------- */
+      effMin() { return EFF_MIN; },
+      /* 改选时可选的标准值：品名取该大类的标准品名，材质取该大类各品名的牌号 */
+      reOpts() {
+        const r = this.re.row; if (!r) return [];
+        const c = M.allCats.find((x) => x.name === r.cat); if (!c) return [];
+        const out = r.kind === '品名' ? c.products.map((x) => x.name).concat(['其他品名']) : r.kind === '材质' ? [].concat.apply([], c.products.map((x) => x.materials || [])) : [r.rec];
+        return out.filter((x, i) => out.indexOf(x) === i && x !== r.rec);
+      },
+      allCatNames() { return M.allCats.map((c) => c.name); },
+      npCat() { return M.allCats.find((c) => c.name === this.np.cat); },
+      npTpl() { return this.np.cat ? M.CAT_TPL[this.np.cat] || '其他' : '—'; },
+      npRefs() { return this.npCat ? this.npCat.products.map((x) => x.name) : []; },
+      npUnit() { const r = this.np.ref || this.npRefs[0]; return !this.np.cat ? '—' : M.categories.some((c) => c.name === this.np.cat) ? '吨（钢材按重量统计）' : '数量，单位随参照品名（' + (r ? M.unitOf(r) : '—') + '），不折算吨位'; },
+      npDup() { const n = this.np.name.trim(); return !!n && (M.allCats.some((c) => c.products.some((x) => x.name === n)) || this.newProds.some((x) => x.name === n && x.st !== '已驳回')); },
+      scChanged() { const j = (a) => a.join('\n'), t = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean).join('\n'); return t(this.sc.yes) !== j(this.scope.yes) || t(this.sc.no) !== j(this.scope.no); },
+      brandRows() { return this.brands.filter((b) => !this.brandCat || b.cats.indexOf(this.brandCat) >= 0); },
+      entityOpts() { return ['东岳钢铁集团有限公司', '金江钢铁股份有限公司', '太行钢铁集团有限公司', '北辰钢铁有限责任公司', '瀚阳钢铁集团有限公司', '华固连接件制造有限公司', '鲁中管件集团有限公司']; },
+      edBase() { return JSON.parse(this.ed.base || '{}'); },
+      /* 分段点编辑器：由分段点实时生成各段，并做校验（PV-79） */
+      bandSegs() {
+        const f = this.ed.f, none = { segs: [], checks: [], badCut: [], auto: {}, nest: 'same', nestText: '', labels: [] };
+        if (this.ed.kind !== 'band') return none;
+        const o = this.edBase, nestText = { same: '只改显示名称，分段点没有变化', merge: '只合并相邻段（新旧分段互相嵌套），可以申请重算历史数据', split: '只在既有边界内拆分（新旧分段互相嵌套），可以申请重算历史数据', none: '移动了边界（新旧分段不嵌套），历史数据不重算，按当时生效的版本展示' };
+        if (f.mode === 'group') {
+          const names = f.groups.map((g) => g.name.trim()), dup = names.map((n, i) => !n || names.indexOf(n) !== i);
+          const cnt = {}; f.groups.forEach((g) => g.members.forEach((m) => { cnt[m] = (cnt[m] || 0) + 1; }));
+          const lost = f.all.filter((m) => !cnt[m]), multi = f.all.filter((m) => cnt[m] > 1);
+          const key = (gs) => gs.map((g) => g.members.slice().sort().join(',')), a = key(o.groups), b = key(f.groups);
+          const sub = (xs, ys) => xs.every((x) => ys.some((y) => x.split(',').every((m) => y.split(',').indexOf(m) >= 0)));
+          const same = a.join('|') === b.join('|'), nest = same ? 'same' : !f.all.length ? (f.groups.length < o.groups.length ? 'merge' : 'none') : sub(a, b) ? 'merge' : sub(b, a) ? 'split' : 'none';
+          return { segs: f.groups.map((g, i) => ({ label: g.name || '（未命名）', range: f.all.length ? g.members.length + ' 个规格' : '', chg: !o.groups[i] || o.groups[i].name !== g.name || key([o.groups[i]])[0] !== key([g])[0] })), badCut: dup, auto: {}, nest, nestText: nestText[nest], labels: names,
+            checks: [{ t: '各段都有名称，且不重复', ok: !dup.some((x) => x) }, { t: '每个规格只属于一个段', ok: !multi.length, why: multi.join('、') }, { t: '覆盖全部规格', ok: !lost.length, why: '未归入任何段：' + lost.join('、') }] };
+        }
+        const fm = (v) => (v == null ? '?' : f.dec ? Number(v).toFixed(f.dec) : String(v)), cuts = f.cuts.map((c) => c.v), u = f.unit, pre = f.prefix;
+        const badCut = cuts.map((v, i) => v == null || (i > 0 && v <= cuts[i - 1]) || (i === 0 && f.first !== null && v <= f.first) || cuts.indexOf(v) !== i);
+        const K = (v) => (v === null ? 'x' : Number(v).toFixed(3)), oc = o.cuts.map((c) => c.v), ob = oc.map((v, i) => K(i ? oc[i - 1] : o.first) + '~' + K(v)).concat([K(oc[oc.length - 1]) + '~x']);
+        const olab = {}; ob.forEach((k, i) => { olab[k] = o.asc[i]; });
+        const lab = (a, b) => olab[K(a) + '~' + K(b)] || (a === null ? pre + fm(b) + u + ' 以下' : b === null ? pre + fm(a) + u + ' 以上' : f.discrete ? pre + fm(a) + ' 至 ' + pre + fm(b) + ' 之前' : u === '%' ? pre + fm(a) + '%–' + fm(b) + '%' : pre + fm(a) + '–' + fm(b) + u);
+        const ids = [0].concat(f.cuts.map((c) => c.id)), lo = [f.first].concat(cuts), hi = cuts.concat([null]), auto = {};
+        const segs = ids.map((id, i) => { const au = lab(lo[i], hi[i]); auto[id] = au; return { label: (f.names[id] || '').trim() || au, auto: au, range: lo[i] === null ? '小于 ' + fm(hi[i]) : hi[i] === null ? '大于等于 ' + fm(lo[i]) : '大于等于 ' + fm(lo[i]) + '，小于 ' + fm(hi[i]), chg: !olab[K(lo[i]) + '~' + K(hi[i])] || !!(f.names[id] || '').trim() }; });
+        const labels = segs.map((s) => s.label), dupName = labels.some((l, i) => labels.indexOf(l) !== i);
+        const A = oc.map(K), B = cuts.map(K), firstSame = K(o.first) === K(f.first), inA = B.every((x) => A.indexOf(x) >= 0), inB = A.every((x) => B.indexOf(x) >= 0);
+        const nest = !firstSame ? 'none' : inA && inB ? 'same' : inA ? 'merge' : inB ? 'split' : 'none';
+        return { segs, badCut, auto, nest, nestText: nestText[nest], labels: f.desc ? labels.slice().reverse() : labels,
+          checks: [{ t: '分段点从小到大排列，没有重复', ok: !badCut.some((x) => x), why: '标红的行需要修改，或点“按数值排序”' }, { t: '各段互不重叠', ok: !badCut.some((x) => x) }, { t: '覆盖全部取值（末段开口' + (f.first === null ? '，首段开口' : '，首段从 ' + fm(f.first) + ' 起，小于它的数据进入待映射') + '）', ok: true }, { t: '显示名称不重复', ok: !dupName }] };
+      },
+      valSorted() { return this.ed.kind === 'val' ? this.ed.f.vals.slice().sort((a, b) => Number(a.v) - Number(b.v)) : []; },
+      valCands() { const f = this.ed.f; return this.cands.filter((c) => c.prod === f.prod && c.dim === f.dim && !c.st); },
+      valChecks() {
+        const f = this.ed.f, vs = f.vals || [], low = vs.filter((x) => x.isNew && x.ents < this.valVer.minN), out = vs.filter((x) => this.segOfVal(x.v) === '—');
+        return [{ t: '数值不重复', ok: true }, { t: '新增取值满足企业数门槛（不少于 ' + this.valVer.minN + ' 家）', ok: !low.length, why: low.map((x) => x.v + '（' + x.ents + ' 家）').join('、') + ' 未到门槛，请移除' }, { t: '每个取值都落在某一段内', ok: !out.length, why: out.map((x) => x.v).join('、') }];
+      },
+      unitAvail() { const f = this.ed.f, t = this.tpls.find((x) => x.key === f.tpl); return t ? t.dims.map((x) => ({ name: x.name, pct: (68 + M.hash(f.cat + x.name) % 300 / 10).toFixed(1) })) : []; },
+      openPath() { const f = this.ed.f; return this.ed.kind === 'open' ? openPathOf(f.prod, f.dims.filter((x) => x.to === '实际取值').map((x) => x.dim)) : ''; },
+      /* ---------- 规格归一 ---------- */
+      flatProds() { return Object.keys(M.FLAT); },
+      tryEgs() { const r = M.flatRule(this.tryProd); return r ? r.eg : []; },
+      tryRes() { this.normTick; return this.tryText && this.tryText.trim() ? M.parseSpec(this.tryProd, this.tryText) : null; },
+      sqRowsView() {
+        this.normTick; const out = [], seen = {};
+        this.sqBase.forEach((s) => { const gi = this.sqGroups.findIndex((g) => g.indexOf(s) >= 0), members = gi >= 0 ? this.sqGroups[gi] : [s], name = members.join('/'); if (seen[name]) return; seen[name] = 1; out.push({ name, members, gi, prods: this.sqProds.filter((p) => members.some((m) => M.FLAT[p].sq.indexOf(m) >= 0)) }); });
+        return out;
+      },
+      normRows() { this.normTick; return this.normQ.map((q) => Object.assign({ src: q, res: M.parseSpec(q.prod, q.raw) }, q)); },
+      sgOld() { return this.sg.gi >= 0 ? this.sqGroups[this.sg.gi] || [] : []; },
+      sgName() { return this.sqBase.filter((s) => this.sg.members.indexOf(s) >= 0).join('/'); },
+      sgOk() { const s = this.sg; return !!s.reason.trim() && (s.drop || (s.members.length >= 2 && s.members.slice().sort().join() !== this.sgOld.slice().sort().join())); },
+      ssName() { return Math.min(this.ss.a || 0, this.ss.b || 0) + '*' + Math.max(this.ss.a || 0, this.ss.b || 0); },
+      ssDup() { this.normTick; return this.ss.prods.length > 0 && this.ss.prods.every((p) => M.FLAT[p].sq.indexOf(this.ssName) >= 0); },
+      dnChanged() { const x = this.dnList.find((y) => y.dn === this.de.dn); return !!x && (x.ods.join() !== this.de.ods.join() || x.names.join() !== this.de.names.join()); },
+      tlClash() { const out = [], L = this.dnList, t = this.tl.v; L.forEach((x, i) => L.slice(i + 1).forEach((y) => x.ods.forEach((a) => y.ods.forEach((b) => { if (Math.abs(a - b) <= 2 * t + 1e-9) out.push(x.dn + ' 的 ' + a + ' 与 ' + y.dn + ' 的 ' + b); })))); return out.slice(0, 3); },
+      amOpts() {
+        const q = this.am.q; if (!q) return [];
+        const v = Number((q.raw.match(/\d+(?:\.\d+)?/) || [])[0]), byOd = this.dnList.find((x) => x.ods.some((o) => Math.abs(o - v) <= this.dnTol + 1e-9));
+        return [{ k: 'dn', t: '按公称口径（DN' + v + '）' }].concat(byOd ? [{ k: 'od', t: '按外径（归到 ' + byOd.dn + '）' }] : []);
+      },
+      /* 标准取值表（MD-26）：示例取值来自 M.VAL_TBL，本页生效后的修改放在 valOv */
+      valTables() {
+        const out = [], keys = [];
+        Object.keys(M.VAL_TBL).forEach((prod) => Object.keys(M.VAL_TBL[prod]).forEach((dim) => keys.push(prod + '|' + dim)));
+        Object.keys(this.valOv).forEach((k) => { if (keys.indexOf(k) < 0) keys.push(k); });
+        keys.forEach((k) => {
+          const prod = k.split('|')[0], dim = k.split('|')[1], vals = this.valList(prod, dim), bands = this.bandsOf(prod, dimIdx(prod, dim));
+          const flat = !!M.dimsOf(prod).flat, groups = flat ? [{ seg: '', vals }] : bands.map((b) => ({ seg: b, vals: vals.filter((x) => segOf(bands, x.v) === b) }));
+          out.push({ prod, dim, groups, flat, count: vals.filter((x) => x.on).length, ver: this.valOv[k] ? 'SV-2026.12' : this.valVer.ver, eff: this.valOv[k] ? this.valOv[k].eff : this.valVer.eff, opened: (this.openSt[prod] || []).indexOf(dim) >= 0 });
+        });
+        return out;
+      },
+      newValProds() { return [].concat.apply([], M.categories.map((c) => c.products.map((x) => ({ name: x.name, tpl: M.DIM_TPL[M.CAT_TPL[c.name]].name, k: M.CAT_TPL[c.name] })))).filter((x) => (x.k === '板材' || x.k === '管材') && contDims(x.name).some((dm) => !this.valList(x.name, dm).length)); },
+      newValDims() { return this.nv.prod ? contDims(this.nv.prod).filter((dm) => !this.valList(this.nv.prod, dm).length) : []; },
+      /* 品名披露粒度（MD-28） */
+      openRows() {
+        const out = [];
+        M.categories.forEach((c) => c.products.forEach((x) => {
+          const d = M.dimsOf(x.name), tk = d.tplKey, has = contDims(x.name).some((dm) => this.valList(x.name, dm).length);
+          if (d.flat) { out.push({ prod: x.name, cat: c.name, tpl: d.tpl.name, flat: true, dims: [{ dim: d.d1.name, to: '实际取值', fixed: true, why: tk === '板材' ? '不分段，按标准取值表' : '不分段，按标准规格（见“规格归一”）' }, { dim: d.d2.name, to: '实际取值', fixed: true, why: '不分段，按标准取值表' }], path: d.pathText, geo: d.combo.geo, time: d.combo.time }); return; }
+          if (!has && !d.d1.fine) return;
+          const st = this.openSt[x.name] || [], dims = [];
+          if (tk !== '板材') dims.push({ dim: d.d1.name, to: d.d1.fine ? '实际取值' : '段', can: false, fixed: true, why: d.d1.fine ? '规格是离散取值，已配置单规格（L5）' : '尚未配置单规格' });
+          contDims(x.name).forEach((dm) => { const tbl = this.valList(x.name, dm).length > 0; dims.push({ dim: dm, to: st.indexOf(dm) >= 0 ? '实际取值' : '段', can: tbl, why: tbl ? '' : '取值表未建，只能到段', link: tk === '板材' ? '厚度和宽度一并开放或收回' : '' }); });
+          if (tk === '型材' && d.d2) dims.push({ dim: d.d2.name === '公斤' ? '公斤数' : '负差率', to: '段', can: false, fixed: true, why: '公斤数、负差率不开放取值' });
+          out.push({ prod: x.name, cat: c.name, tpl: d.tpl.name, dims, path: openPathOf(x.name, st), geo: d.vcombo.geo, time: d.vcombo.time });
+        }));
+        return out;
+      },
+      /* 本次修改的内容：逐项列出，提交后作为变更内容留痕 */
+      edDiff() {
+        const e = this.ed, f = e.f, o = this.edBase, a = [];
+        if (!e.kind || !o) return a;
+        if (e.kind === 'tpl') {
+          if (f.name !== o.name) a.push('模板名称：' + o.name + ' → ' + f.name);
+          f.dims.forEach((d, i) => { const x = o.dims[i], w = i === 0 ? '第一维度' : '第二维度'; if (d.name !== x.name) a.push(w + '名称：' + x.name + ' → ' + d.name); if (d.unit !== x.unit) a.push(w + '单位：' + (x.unit || '无') + ' → ' + (d.unit || '无')); if (d.req !== x.req) a.push(w + (d.req ? '改为必填' : '改为选填')); if ((d.note || '') !== (x.note || '')) a.push(w + '说明：' + (d.note || '（清空）')); });
+          if (f.pathIdx !== o.pathIdx) a.push('披露层级路径：' + f.paths[o.pathIdx].t + ' → ' + f.paths[f.pathIdx].t);
+          const add = f.catList.filter((c) => o.catList.indexOf(c) < 0), del = o.catList.filter((c) => f.catList.indexOf(c) < 0);
+          if (add.length) a.push('归属的大类增加：' + add.join('、')); if (del.length) a.push('归属的大类移出：' + del.join('、') + '（改归“其他品类”模板）');
+        } else if (e.kind === 'unit') {
+          if (f.tpl !== o.tpl) a.push(f.cat + '：统计维度模板 ' + this.tplName(o.tpl) + ' → ' + this.tplName(f.tpl));
+          f.units.forEach((u, i) => { const x = o.units[i]; if (u.unit !== x.unit) a.push(u.name + '：标准数量单位 ' + x.unit + ' → ' + u.unit); if (convText(u.convs) !== convText(x.convs)) a.push(u.name + '：可换算的上传单位改为 ' + convText(u.convs)); });
+        } else if (e.kind === 'sec') {
+          if (f.dim !== o.dim) a.push(f.name + '：第二维度 ' + (o.dim ? o.dim + '段' : '尚未配置') + ' → ' + (f.dim ? f.dim + '段' : '不配置'));
+          if (f.dim === '公斤' && (f.basis !== o.basis || o.dim !== '公斤')) a.push(f.name + '：公斤数口径 ' + f.basis + '重量');
+        } else if (e.kind === 'band') {
+          const s = this.bandSegs;
+          if (s.nest !== 'same' || s.labels.join('|') !== f.orig.join('|')) {
+            a.push(f.prod + ' · ' + f.dimName + '：' + f.orig.length + ' 段 → ' + s.labels.length + ' 段（' + s.labels.join('、') + '）');
+            if (f.mode === 'cut') { const K = (v) => Number(v).toFixed(3), A = o.cuts.map((c) => K(c.v)), B = f.cuts.map((c) => K(c.v)), add = f.cuts.filter((c) => A.indexOf(K(c.v)) < 0).map((c) => c.v), del = o.cuts.filter((c) => B.indexOf(K(c.v)) < 0).map((c) => c.v); if (add.length) a.push('新增分段点：' + add.join('、')); if (del.length) a.push('删除分段点：' + del.join('、')); if (o.first !== f.first) a.push('首段起点：' + o.first + ' → ' + f.first); }
+          }
+        } else if (e.kind === 'attr') {
+          const txt = (x) => (x.num ? x.lo + '–' + x.hi : x.range);
+          f.attrs.forEach((x) => { const y = o.attrs.find((z) => z.id === x.id); if (!y) { a.push('新增属性：' + (x.name || '（未命名）') + (x.unit ? '（' + x.unit + '）' : '')); return; } if (x.name !== y.name) a.push('属性名称：' + y.name + ' → ' + x.name); if (x.unit !== y.unit) a.push(x.name + ' 单位：' + y.unit + ' → ' + x.unit); if (txt(x) !== txt(y)) a.push(x.name + ' 取值范围：' + txt(y) + ' → ' + txt(x)); if (x.req !== y.req) a.push(x.name + (x.req ? ' 改为必填' : ' 改为选填')); if ((x.rule || '') !== (y.rule || '')) a.push(x.name + ' 文本解析规则：' + (x.rule || '（清空）')); if (x.parse !== y.parse) a.push(x.name + ' 解析示例：' + x.parse); });
+          o.attrs.forEach((y) => { if (!f.attrs.some((x) => x.id === y.id)) a.push('删除属性：' + y.name); });
+        } else if (e.kind === 'val') {
+          const add = f.vals.filter((x) => x.isNew).map((x) => x.v), off = f.vals.filter((x) => { const y = o.vals.find((z) => z.v === x.v); return y && y.on && !x.on; }).map((x) => x.v), on = f.vals.filter((x) => { const y = o.vals.find((z) => z.v === x.v); return y && !y.on && x.on; }).map((x) => x.v);
+          if (add.length) a.push(f.prod + ' · ' + f.dim + ' 新增取值：' + add.join('、')); if (off.length) a.push('停用取值：' + off.join('、')); if (on.length) a.push('重新启用：' + on.join('、'));
+          f.vals.forEach((x) => { const y = o.vals.find((z) => z.v === x.v); if ((x.alias || '') !== ((y && y.alias) || '') && x.alias) a.push(x.v + ' 的等价写法：' + x.alias); });
+        } else if (e.kind === 'open') {
+          f.dims.forEach((x, i) => { if (x.to !== o.dims[i].to) a.push(f.prod + ' · ' + x.dim + '：最细披露到 ' + o.dims[i].to + ' → ' + x.to); });
+        } else if (e.kind === 'brand') {
+          if (!f.id) a.push('新增品牌：' + (f.brand || '（未命名）') + (f.mill ? '，生产厂家 ' + f.mill : ''));
+          else if (f.mill !== o.mill) a.push('所属的生产厂家：' + o.mill + ' → ' + f.mill);
+          const add = f.alias.filter((x) => o.alias.indexOf(x) < 0), del = o.alias.filter((x) => f.alias.indexOf(x) < 0);
+          if (add.length) a.push('增加别名：' + add.join('、')); if (del.length) a.push('删除别名：' + del.join('、'));
+          if (f.cats.join() !== o.cats.join()) a.push('适用的大类：' + (o.cats.join('、') || '—') + ' → ' + (f.cats.join('、') || '—'));
+          if ((f.entity || '') !== (o.entity || '')) a.push('关联的购买主体：' + (o.entity || '未关联') + ' → ' + (f.entity || '未关联'));
+          if ((f.basis || '') !== (o.basis || '') && f.basis) a.push('归属依据：' + f.basis);
+        }
+        return a;
+      },
+      /* 不能进入下一步的原因 */
+      edBlock() {
+        const e = this.ed, f = e.f;
+        if (!e.kind) return '';
+        if (e.kind === 'band') { const bad = this.bandSegs.checks.find((c) => !c.ok); if (bad) return '校验未通过：' + bad.t; }
+        if (e.kind === 'val') { const bad = this.valChecks.find((c) => !c.ok); if (bad) return '校验未通过：' + bad.t; }
+        if (e.kind === 'tpl' && (!f.name.trim() || f.dims.some((d) => !d.name.trim()))) return '模板名称和维度名称不能为空';
+        if (e.kind === 'attr' && f.attrs.some((x) => !x.name.trim() || (x.num && !(x.lo < x.hi)))) return '属性名称不能为空，取值范围的下限须小于上限';
+        if (e.kind === 'brand') {
+          if (!f.brand.trim() || (!f.fixed && !f.mill.trim())) return '生产厂家和品牌名称不能为空';
+          if (!f.cats.length) return '至少选择一个适用的大类';
+          const dup = this.brands.find((b) => b.id !== f.id && b.brand === f.brand.trim() && b.cats.some((c) => f.cats.indexOf(c) >= 0));
+          if (dup) return '“' + dup.cats.filter((c) => f.cats.indexOf(c) >= 0).join('、') + '”大类里已有同名品牌（' + dup.mill + '），同一大类内品牌不能重名';
+          if (f.entity && (f.entity || '') !== (this.edBase.entity || '') && !f.basis.trim()) return '修改关联的购买主体须填写归属依据';
+        }
+        if (e.kind === 'unit' && f.units.some((u) => u.convs.some((c) => !c.from.trim() || !(c.k > 0)))) return '换算关系要填写上传写法和大于 0 的换算比例';
+        return this.edDiff.length ? '' : '还没有修改';
+      },
+      /* 影响评估（MD-30）：受影响的品名和在传企业、可披露比例按段和按实际取值的前后对比、受影响的方案与任务、历史数据、下游。数值为原型估算 */
+      edImpact() {
+        const e = this.ed, f = e.f, o = this.edBase, none = { rows: [], hist: { t: '', d: '' }, down: '', ver: '', warn: '' };
+        if (!e.kind || !o) return none;
+        const prodsOfCat = (cn) => { const c = M.allCats.find((x) => x.name === cn); return c ? c.products.map((x) => x.name) : []; };
+        let names = [], h = M.hash(e.kind + (f.target || ''));
+        if (e.kind === 'tpl') names = [].concat.apply([], f.catList.concat(o.catList.filter((c) => f.catList.indexOf(c) < 0)).map(prodsOfCat));
+        else if (e.kind === 'unit') names = prodsOfCat(f.cat); else if (e.kind === 'brand') names = [].concat.apply([], f.cats.concat(o.cats.filter((c) => f.cats.indexOf(c) < 0)).map(prodsOfCat)); else names = [f.prod || f.name];
+        const share = names.reduce((a, n) => { const fp = M.findProd(n); return a + (fp && fp.c.share ? fp.c.share * fp.p.share : 0.004); }, 0), ents = Math.max(38, Math.round(21386 * Math.min(0.72, share * 1.6)));
+        const d0 = M.findProd(names[0]) ? M.dimsOf(names[0]) : null, n0 = d0 ? M.dimN(names[0]) : 0;
+        const rate = (lv) => { if (!d0 || !d0.levels.some((l) => l.k === lv)) return null; const t = M.dimTree(names[0], n0 * 1000, n0, { level: lv }), s = t.stat; return t.vshare && t.vshare.all ? Math.round(t.vshare.ok / t.vshare.all * 100) : s.cellAll ? Math.round(s.cellOk / s.cellAll * 100) : s.specAll ? Math.round(s.specOk / s.specAll * 100) : Math.round((s.segAll - s.segRolled) / Math.max(1, s.segAll) * 100); };
+        let segB = d0 ? rate(d0.levels.some((l) => l.k === 'sx') ? 'sx' : 'seg') : null, valB = d0 && d0.flat ? segB : d0 && d0.valOpen ? rate(d0.pipeVal ? 'sv' : 'spec') : null;
+        const cl = (v) => Math.max(0, Math.min(100, Math.round(v))), pc = (v) => (v === null ? '—' : v + '%');
+        let segA = segB, valA = valB, hist = { t: '不涉及', d: '不改变已入库数据的归类' }, down = '不需要调整上传；字典接口下发新版本，按字典归段上传的日汇总企业重新拉取即可', warn = '', extra = [], valNote = '';
+        const verOf = VER_OF[e.kind];
+        if (e.kind === 'band') {
+          const s = this.bandSegs, dn = s.labels.length - f.orig.length;
+          segA = segB === null ? null : cl(segB - dn * 7 - (s.nest === 'none' ? 3 : 0));
+          valNote = valB === null ? '该品名这个维度只到段' : '取值本身不变，只是所属的段重新确定';
+          extra.push({ k: f.dimName + '的段数', a: f.orig.length, b: s.labels.length, dir: 0, note: '' });
+          hist = s.nest === 'none' ? { t: '不重算', d: '移动了边界，新旧分段不嵌套：生效日之前的数据按当时的版本展示，趋势图标注口径变更' } : s.nest === 'same' ? { t: '不涉及', d: '只改显示名称' } : { t: '可以申请重算', d: (s.nest === 'merge' ? '只合并相邻段' : '只在既有边界内拆分') + '，新旧分段互相嵌套；不申请时默认不重算' };
+          down = '按分段字典归段上传的日汇总企业须重新拉取字典；行级上传的企业不需要调整';
+          if (dn > 0) warn = '拆分会让格子变细、可披露比例下降，并可能被用来与旧分段做差分：新旧分段的差分校验通过后才允许生效。';
+        } else if (e.kind === 'val') {
+          const add = f.vals.filter((x) => x.isNew).length, off = f.vals.filter((x) => { const y = o.vals.find((z) => z.v === x.v); return y && y.on && !x.on; }).length;
+          const base = valB === null ? 58 + h % 20 : valB; valA = cl(base - add * 2 + off * 3); if (valB === null) valNote = '该维度尚未开放，按典型数据池试算，开放后为这个比例';
+          extra.push({ k: f.dim + '取值表的取值数', a: o.vals.filter((x) => x.on).length, b: f.vals.filter((x) => x.on).length, dir: 0, note: '“其他取值”占比相应' + (add > off ? '下降' : off > add ? '上升' : '不变') });
+          hist = { t: '可以申请重算', d: '新增取值相当于从“其他取值”里拆出一个成员，停用相当于并回，都是嵌套的变更；不申请时默认不重算' };
+          down = '行级上传的企业不需要调整。日汇总企业对已开放取值的维度须按原始值汇总，并重新拉取字典';
+        } else if (e.kind === 'open') {
+          const toVal = f.dims.some((x, i) => x.to === '实际取值' && o.dims[i].to !== x.to);
+          valA = toVal ? (valB === null ? 52 + h % 24 : valB) : null; if (!toVal) valNote = '收回后只到段';
+          hist = { t: '不涉及', d: '只改变披露到哪一层，不改变已入库数据的归类；从生效日起对查询结果生效' };
+          down = toVal ? '行级上传的企业不需要调整；日汇总企业须按原始值汇总该维度。开放前通知全部下游，并更新披露规则公示' : '不需要调整上传。更新披露规则公示';
+          if (toVal) warn = '开放到实际取值不放宽披露门槛：样本不足的取值自动退回所在的段。开放后请在“实际取值层级监控”里观察可披露比例。';
+        } else if (e.kind === 'tpl') {
+          const pathChg = f.pathIdx !== o.pathIdx, catChg = f.catList.join() !== o.catList.join();
+          if (pathChg) { segA = segB === null ? null : cl(segB + (f.paths[f.pathIdx].both ? 0 : 4)); valA = valB === null ? null : cl(valB - 3); }
+          hist = pathChg ? { t: '不重算', d: '路径变更按分段字典变更处理：生效日之前的数据按原路径展示，趋势图标注口径变更' } : catChg ? { t: '不重算', d: '改归模板的大类：生效日之后的数据按新模板展示，之前的按原模板展示，趋势图标注口径变更' } : { t: '不涉及', d: '只改名称、单位、必填或说明' };
+          down = f.dims.some((d, i) => d.req !== o.dims[i].req) || catChg ? '下游接口的必填维度随之变化，须提前公告；字典接口下发新版本' : '字典接口下发新版本，页面和导出的列名随之更新';
+        } else if (e.kind === 'unit') {
+          const tplChg = f.tpl !== o.tpl;
+          if (tplChg) extra.push({ k: '新模板必备维度的历史可得率', a: '—', b: this.unitAvail.map((x) => x.name + ' ' + x.pct + '%').join('，'), dir: 0, note: '近 90 天；可得率低的维度改归后会大量归入“未分段”' });
+          hist = { t: '不重算', d: tplChg ? '生效日之后的数据按新模板展示，之前的按原模板展示，趋势图标注口径变更' : '历史数量按原单位保存；生效日之后的上传按新单位和换算关系校验' };
+          down = tplChg ? '下游接口的必填维度随之变化，须提前公告' : '上传单位与新标准单位不同、且没有换算关系的将被拒收（UNIT_MISMATCH），须提前通知在传企业';
+        } else if (e.kind === 'sec') {
+          hist = o.dim ? { t: '不能重算', d: '公斤段与负差段互不嵌套，历史数据一律不按新类型重算，生效日之前仍按原类型展示' } : { t: '不涉及', d: '此前没有第二维度；从生效日起按新配置披露' };
+          down = f.dim ? '下游须上传 ' + (f.dim === '公斤' ? 'unitWeightKg 并注明 unitWeightBasis' : 'negTolerancePct') + '；只传了另一种的按理论重量表换算并标记“换算值”' : '不再要求第二维度字段';
+        } else if (e.kind === 'brand') {
+          /* 品牌记录：不改变披露层级，影响的是哪些购买主体把它看作本厂品牌 */
+          segB = segA = null; valB = valA = null; valNote = '不涉及披露层级';
+          const entChg = (f.entity || '') !== (o.entity || ''), catChg = f.cats.join() !== o.cats.join();
+          extra.push({ k: '把该品牌看作“本厂品牌”的购买主体', a: o.entity || '无', b: f.entity || '无', dir: 0, note: entChg ? '生效后，新关联的主体在本厂品牌视图里看到这个品牌，原主体不再看到' : '关联没有变化' });
+          if (catChg) extra.push({ k: '识别范围（适用的大类）', a: (o.cats || []).join('、') || '—', b: f.cats.join('、'), dir: 0, note: '只在这些大类内识别和匹配' });
+          hist = entChg || catChg ? { t: '不重算', d: '生效日之后按新的关联和范围识别本厂品牌；之前已披露的结果不回溯修改' } : { t: '不涉及', d: '只改名称或别名：新别名匹配到的待映射数据自动回补' };
+          down = '下游不需要调整上传。别名有变化的，待映射队列里的相关条目按新别名重新匹配';
+          if (entChg) warn = '品牌与购买主体的关联错误，会让一家厂家把别家的品牌看成本厂，属于披露事故。须核对商标注册或授权文件，另一人复核后才生效。';
+          if (f.fixed) { hist = { t: '不涉及', d: '“无品牌”始终计入“其他品牌”' }; }
+        } else if (e.kind === 'attr') {
+          const narrow = f.attrs.filter((x) => { const y = o.attrs.find((z) => z.id === x.id); return y && x.num && y.num && (x.lo > y.lo || x.hi < y.hi); });
+          extra.push({ k: '取值范围收窄后转为可疑的在传数据', a: '0 行', b: narrow.length ? (0.4 + h % 30 / 10).toFixed(1) + '% 的行（近 30 天）' : '0 行', dir: narrow.length ? -1 : 0, note: narrow.length ? narrow.map((x) => x.name).join('、') + ' 的范围收窄；超出范围的规格解析结果置空，进入待映射队列' : '没有收窄取值范围' });
+          hist = { t: '不涉及', d: '只对生效日之后的上传生效，已入库的数据不重新解析' };
+          down = '接口文档的规格属性说明随之更新；必填项有变化的须提前公告';
+        }
+        const rows = [
+          { k: '受影响的品名', a: names.length + ' 个', b: names.length + ' 个', dir: 0, note: names.slice(0, 4).join('、') + (names.length > 4 ? ' 等' : '') },
+          { k: '在传企业数', a: STP.fmt(ents) + ' 家', b: STP.fmt(ents) + ' 家', dir: 0, note: '近 30 天上传过这些品名的企业' },
+          { k: '可披露比例 · 按段（典型数据池）', a: pc(segB), b: pc(segA), dir: segA === null || segB === null ? 0 : segA - segB, note: segA === segB ? '没有变化' : '' },
+          { k: '可披露比例 · 按实际取值（典型数据池）', a: pc(valB), b: pc(valA), dir: valA === null || valB === null ? 0 : valA - valB, note: valNote || (valA === valB ? '没有变化' : '') },
+        ].concat(extra, [
+          { k: '已保存的查询方案', a: '—', b: (12 + h % 60) + ' 个', dir: 0, note: '生效后按新方案重新展示，保存的条件里已不存在的段或取值会提示重选' },
+          { k: '定时发送', a: '—', b: (3 + h % 14) + ' 个', dir: 0, note: '下一期起按新方案生成' },
+          { k: '排队中的导出任务', a: '—', b: (h % 5) + ' 个', dir: 0, note: '已导出的文件不变，文件内带版本号' },
+        ]);
+        return { rows, hist, down, ver: e.used ? '生成新版本 ' + verOf + '，旧版本保留，供历史数据回看' : '该方案从未启用过，直接修改，不出新版本', warn };
+      },
+      detail() {
+        const p = this.sel.prod, c = this.sel.cat, cc = this.selCat;
+        const key = c.name + '/' + p.name;
+        if (!this.matCache[key]) {
+          this.matCache[key] = p.materials.map((m) => { const s = STD[m] || [m, [], m, '—', '—', '—']; return { std: m, steel: s[0], alias: s[1].slice(), gb: s[2], astm: s[3], jis: s[4], en: s[5] }; });
+        }
+        const spec = SPEC[p.name] || p.attrs.split('、').map((a) => [a, 'mm', '—', '—']);
+        const rangeTxt = spec.map((s) => s[0] + ' ' + s[2] + (s[1] === '枚举' ? '' : ' ' + s[1])).join('；');
+        const compat = p.materials.map((m) => ({ prod: p.name, mat: m, range: rangeTxt, ok: true, use: '—' }));
+        const bad = c.name === '建筑钢材' ? 'Q355B' : c.name === '不锈钢' ? 'Q235B' : c.name === '优特钢' ? 'HRB400E' : 'HRB400E';
+        compat.push({ prod: p.name, mat: bad, range: '任意', ok: false, use: '该行校验失败，进入失败明细，提示企业核对品名或材质' });
+        compat.push({ prod: p.name, mat: p.materials[0], range: '超出上述取值范围', ok: false, use: '规格解析结果置空，进入待映射队列' });
+        const cap = { 建筑钢材: 500, 热轧板卷: 800, 中厚板: 600, 冷轧及涂镀: 400, 管材: 300, 型钢: 300, 优特钢: 200, 不锈钢: 120 }[c.name];
+        return {
+          materials: this.matCache[key],
+          attrs: this.attrOv[p.name] ? this.attrOv[p.name].map((a) => ({ name: a.name, unit: a.unit, range: a.num ? a.lo + '–' + a.hi : a.range, req: a.req, parse: a.parse })) : spec.map((s) => ({ name: s[0], unit: s[1], range: s[2], req: s[2].indexOf('选填') < 0, parse: s[3] })),
+          compat,
+          units: c.products.map((x) => { const u = UNIT(x, c); return { prod: x.name, unit: u[0], formula: u[1] }; }),
+          rules: [
+            { rule: '单行吨位上限', def: cap + ' 吨', own: p === c.products[0] ? Math.round(cap * 1.2) + ' 吨' : '', lv: '该行标记失败' },
+            { rule: '规格属性取值范围', def: '按各品名规格模板', own: '', lv: '进入待映射队列' },
+            { rule: '品名与材质兼容性', def: '按兼容性规则', own: '', lv: '该行标记失败' },
+            { rule: '计量单位与重量齐全', def: '重量必填', own: /管|型钢|工字钢|槽钢|角钢/.test(p.name) ? '重量必填；支数选填' : '', lv: '该行标记失败' },
+            { rule: '销量相对自身近 30 日均值的突变', def: '超过 ' + (cc.depth >= 4 ? 5 : 8) + ' 倍', own: '', lv: '标记可疑并隔离' },
+            { rule: '自动映射生效的置信度', def: '不低于 95%', own: c.name === '优特钢' || c.name === '不锈钢' ? '不低于 97%' : '', lv: '低于阈值进入待映射队列' },
+          ],
+        };
+      },
+      queueRows() {
+        const order = this.cats.map((c) => c.name);
+        return this.queue.filter((q) => (!this.qCat || q.cat === this.qCat) && (!this.qHigh || q.conf >= 0.9)).sort((a, b) => order.indexOf(a.cat) - order.indexOf(b.cat));
+      },
+      grainChanged() { const c = this.cur, g = this.gf; return !!c && (c.geo !== g.geo || c.time !== g.time || c.spec !== g.spec); },
+      depthChecks() {
+        const c = this.cur; if (!c) return [];
+        const next = LEVELS[c.depth].t;
+        return [
+          { t: '映射率达到该大类门槛', v: c.map.toFixed(1) + '%（门槛 ' + c.th + '%，示例参数）', ok: c.map >= c.th },
+          { t: next + '字典与方案已通过品类评审', v: c.depth + 1 <= c.target ? '已评审（' + (c.depth === 2 ? '牌号字典与多标准对照' : c.depth === 3 ? '规格段方案 ' + c.products.length + ' 套' : '单规格字典') + '）' : '尚未评审', ok: c.depth + 1 <= c.target },
+          { t: '兼容性规则已配置', v: '已配置 ' + c.products.length + ' 组', ok: true },
+          { t: '待映射积压不超过 200 项', v: c.backlog + ' 项', ok: c.backlog <= 200 },
+        ];
+      },
+      depthOk() { return this.depthChecks.every((c) => c.ok); },
+      splitCands() { return this.cur ? SPLIT[this.cur.name].map((s) => ({ raw: s[0], ents: s[1], pct: s[2], alias: s[3] })) : []; },
+    },
+    watch: { treeKw(v) { this.$refs.tree.filter(v); } },
+    methods: {
+      /* ---------------- 发布字典版本 ---------------- */
+      publishDict() {
+        const wait = this.pendings.filter((p) => p.status === '待复核' || p.status === '草稿').length, next = 'MD-2026.11.' + (this.dict.n + 1);
+        const done = this.logs.filter((l) => l.st === '已生效' && (l.ver === '—' || !l.ver)).length;
+        this.$op({
+          title: '发布字典版本', okText: '发布并下发', width: '640px',
+          info: [['当前已发布', this.dict.pub + '（' + this.dict.at + '）'], ['本次包含', '上次发布之后已生效的变更 ' + done + ' 项'], ['不包含', wait ? '草稿和待复核的变更 ' + wait + ' 项' : '没有未完成的变更']],
+          fields: [
+            { k: 'ver', label: '版本号', type: 'text', value: next, required: true },
+            { k: 'when', label: '下发时间', type: 'radio', options: [{ value: 'now', label: '立即下发' }, { value: 'date', label: '指定日期 00:00' }], value: 'now' },
+            { k: 'date', label: '日期', type: 'date', required: true, show: (f) => f.when === 'date' },
+            { k: 'note', label: '版本说明', type: 'textarea', rows: 3, required: true, value: done ? '包含 ' + done + ' 项已生效的主数据变更，见变更日志。' : '', placeholder: '写给接口对接员看的变更摘要' },
+            { k: 'notify', label: '通知', type: 'checks', options: ['下游企业的接口对接员', '上游厂家的企业管理员', '运营内部'], value: ['下游企业的接口对接员', '运营内部'] },
+          ],
+          tip: '发布后 ERP 端可通过字典接口比对版本并拉取增量。发布不改变已生效的规则，只是把字典内容打成一个版本下发。',
+          onOk: (f) => {
+            const at = f.when === 'now' ? NOW() : f.date + ' 00:00';
+            this.logs.unshift({ time: NOW(), by: this.me, obj: '字典版本', what: '发布字典版本 ' + f.ver + '：' + f.note.trim() + '（通知：' + (f.notify.join('、') || '不通知') + '）', impact: f.when === 'now' ? '已通过字典接口下发' : at + ' 下发', ver: f.ver, st: f.when === 'now' ? '已生效' : '待生效' });
+            this.logs.forEach((l) => { if (l.st === '已生效' && (l.ver === '—' || !l.ver)) l.ver = f.ver; });
+            if (f.when === 'now') { this.dict.pub = f.ver; this.dict.at = at; }
+            this.dict.n += 1;
+            this.$demo(f.when === 'now' ? '字典版本 ' + f.ver + ' 已发布并下发' : '字典版本 ' + f.ver + ' 将在 ' + at + ' 下发');
+          },
+        });
+      },
+      /* ---------------- 大类变更与权限影响评估（MD-32） ---------------- */
+      ccProdsOf(c) { const t = M.fullCats.find((x) => x.name === c); return t ? t.products.map((p) => p.name) : []; },
+      openCc(type) {
+        this.cc = { show: true, type, prod: [], to: '', from: type === 'split' ? '配套辅材' : '', prods: [], name: '', srcs: [], steel: false, first: '', eff: this.ccMinEff, notify: ['受影响的厂家', '受影响的下游企业'], why: '', ack: false };
+      },
+      submitCc() {
+        const c = this.cc, im = this.ccImpact, id = 'MDC-1124-00' + (seq++), t = NOW();
+        const content = im.title + '；权限影响：厂家 ' + im.rows[0].n + ' 家、下游企业 ' + im.rows[1].n + ' 家、导出文件 ' + im.rows[2].n + ' 个、定时任务 ' + im.rows[3].n + ' 个（原因：' + c.why.trim() + '）';
+        const names = im.cats;
+        this.pendings.unshift({ id, type: '大类变更', cat: names[0], target: names.join('、'), content, by: this.me, time: t, status: '待复核', reviewer: '', later: c.eff, eff: c.eff, apply() {}, onPass: () => { names.forEach((n) => { this.ccChg[n] = c.eff + ' 生效：' + im.short; }); }, onReject: () => { names.forEach((n) => { delete this.ccChg[n]; }); } });
+        names.forEach((n) => { this.ccChg[n] = '待复核：' + im.short; });
+        this.logs.unshift({ time: t, by: this.me, obj: '大类变更 · ' + names.join('、'), what: im.title + '（原因：' + c.why.trim() + '）', impact: '权限影响评估：厂家 ' + im.rows[0].n + ' 家、下游企业 ' + im.rows[1].n + ' 家、导出文件 ' + im.rows[2].n + ' 个、定时任务 ' + im.rows[3].n + ' 个；提前通知 ' + c.notify.join('、'), ver: '—', st: '待复核' });
+        c.show = false;
+        this.$demo('大类变更已提交复核（' + id + '），权限影响评估随复核单保存');
+        this.$nextTick(() => { const el = document.getElementById('pend'); if (el) el.scrollIntoView({ block: 'center' }); });
+      },
+      depthOf(name) { return this.cats.find((c) => c.name === name).depth; },
+      backlogOf(name) { return this.cats.find((c) => c.name === name).backlog; },
+      filterNode(v, data) { return !v || data.label.indexOf(v) >= 0; },
+      pick(data) {
+        const c = M.categories.find((x) => x.name === (data.cat || data.label));
+        if (data.other) { this.openSplit(this.cats.find((x) => x.name === c.name)); return; }
+        this.sel = { cat: c, prod: data.cat ? c.products.find((p) => p.name === data.label) : c.products[0] };
+        this.$nextTick(() => { if (this.$refs.tree) this.$refs.tree.setCurrentKey(c.name + '/' + this.sel.prod.name); });
+      },
+      addAlias(row) {
+        ElementPlus.ElMessageBox.prompt('为标准牌号 ' + row.std + ' 添加别名', '添加别名', { confirmButtonText: '添加', cancelButtonText: '取消', inputPlaceholder: '企业 ERP 中的写法' })
+          .then(({ value }) => { if (value && row.alias.indexOf(value) < 0) { row.alias.push(value); this.$demo('别名已添加，自动匹配即时生效'); } }).catch(() => {});
+      },
+      qSpan({ row, column, rowIndex }) {
+        if (column.label !== '大类') return undefined;
+        const rows = this.queueRows;
+        if (rowIndex > 0 && rows[rowIndex - 1].cat === row.cat) return { rowspan: 0, colspan: 0 };
+        let n = 1; while (rows[rowIndex + n] && rows[rowIndex + n].cat === row.cat) n++;
+        return { rowspan: n, colspan: 1 };
+      },
+      openRe(row) { this.re = { show: true, row, mode: 'pick', val: '', note: '' }; },
+      submitRe() {
+        const r = this.re.row, t = this.re;
+        if (t.mode === 'pick') { r.rec = t.val; r.conf = 1; r.note = t.note; t.show = false; this.confirmMap([r]); return; }
+        const i = this.queue.indexOf(r); if (i >= 0) this.queue.splice(i, 1);
+        const c = this.cats.find((x) => x.name === r.cat); if (c) c.backlog = Math.max(0, c.backlog - 1);
+        this.logs.unshift({ time: NOW(), by: this.me, obj: '待映射队列', what: '退回企业确认：' + r.kind + '“' + r.raw + '”（' + r.ents + ' 家企业）。说明：' + t.note, impact: '相关数据留在待映射区，不参与聚合', ver: '—', st: '已退回' });
+        t.show = false; this.$demo('已退回，已通知出现该写法的 ' + r.ents + ' 家企业确认');
+      },
+      openNewProd() { this.np = { show: true, cat: this.sel.cat.name, name: '', alias: '', ref: '', eff: EFF_MIN, reason: '' }; },
+      submitNewProd() {
+        const n = this.np, c = this.cats.find((x) => x.name === n.cat) || { name: n.cat };
+        const rec = { name: n.name.trim(), cat: n.cat, ref: n.ref, st: '待复核' };
+        this.newProds.unshift(rec);
+        this.submit('新增品名', c, '新增标准品名“' + rec.name + '”，归入' + n.cat + '（模板 ' + this.npTpl + '，计量 ' + this.npUnit + '）；规格属性模板与分段方案参照“' + n.ref + '”' + (n.alias.trim() ? '；别名 ' + n.alias.trim() : '') + '；' + n.eff + ' 生效（原因：' + n.reason.trim() + '）', '生效前接口不接收该品名；历史数据不重算；经字典接口下发', () => {
+          rec.st = '已生效';
+          const mc = M.allCats.find((x) => x.name === rec.cat), ref = mc.products.find((x) => x.name === rec.ref);
+          mc.products.push(Object.assign({}, ref, { name: rec.name, share: 0 }));
+          const node = this.tree.find((t) => t.id === rec.cat);
+          if (node) node.children.splice(node.children.length - 1, 0, { id: rec.cat + '/' + rec.name, label: rec.name, cat: rec.cat });
+          else { const u = this.nsUnits.find((x) => x.name === rec.ref); this.nsUnits.push({ name: rec.name, unit: u ? u.unit : ref.unit, convs: [], conv: convText([]) }); }
+        }, () => { rec.st = '已驳回'; }, n.eff);
+        this.pendings[0].onPass = () => { rec.st = '待生效 ' + n.eff; };
+        n.show = false;
+      },
+      openScope() { this.sc = { show: true, yes: this.scope.yes.join('\n'), no: this.scope.no.join('\n'), eff: EFF_MIN, reason: '' }; },
+      submitScope() {
+        const lines = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean), yes = lines(this.sc.yes), no = lines(this.sc.no), s = this.sc;
+        const diff = (a, b) => a.filter((x) => b.indexOf(x) < 0);
+        const parts = [];
+        diff(yes, this.scope.yes).forEach((x) => parts.push('受理新增“' + x + '”')); diff(this.scope.yes, yes).forEach((x) => parts.push('受理去掉“' + x + '”'));
+        diff(no, this.scope.no).forEach((x) => parts.push('不受理新增“' + x + '”')); diff(this.scope.no, no).forEach((x) => parts.push('不受理去掉“' + x + '”'));
+        this.submit('品类受理范围', { name: '全部大类' }, parts.join('；') + '；' + s.eff + ' 生效（原因：' + s.reason.trim() + '）', '提前公告全部下游企业；已入库的历史数据保留', () => { this.scope.yes = yes; this.scope.no = no; }, null, s.eff);
+        s.show = false;
+      },
+      confirmMap(rows) {
+        const list = rows.slice();
+        list.forEach((r) => { const i = this.queue.indexOf(r); if (i >= 0) this.queue.splice(i, 1); const c = this.cats.find((x) => x.name === r.cat); c.backlog = Math.max(0, c.backlog - 1); });
+        this.qSel = [];
+        this.logs.unshift({ time: '2026-11-24 14:' + (20 + seq), by: this.me, obj: '待映射队列', what: '确认映射 ' + list.length + ' 项：' + list.slice(0, 3).map((r) => r.raw + ' → ' + r.rec).join('；') + (list.length > 3 ? ' 等' : ''), impact: '写入别名库，相关数据自动回补并重算', ver: '—', st: '已生效' });
+        this.$demo('已确认 ' + list.length + ' 项映射，已写入别名库；相关待映射数据将自动回补并参与聚合');
+      },
+      tplOf(cat) { return M.DIM_TPL[M.CAT_TPL[cat] || '其他']; },
+      secBands(k) { return k === '公斤' ? M.KG_BANDS : M.DIM2['H 型钢'][1]; },
+      secChange(s) {
+        const to = s.dim, from = s.was; s.dim = from;
+        if (to === from) return;
+        const c = this.cats.find((x) => x.name === '型钢');
+        this.submit('型材第二维度', c, s.name + '：第二维度 ' + from + '段 → ' + to + '段' + (to === '公斤' ? '，公斤数口径每米重量' : ''), '视同分段字典变更：历史数据不按新类型重算，生效日前仍按原类型展示；下游接口的必填字段随之变化，须提前公告并经字典接口下发', () => { s.dim = s.was = to; s.ver = 'SD-2026.12'; s.eff = '2026-12-01'; });
+      },
+      basisChange(s) {
+        const to = s.basis, from = s.basisWas; s.basis = from;
+        if (to === from) return;
+        const c = this.cats.find((x) => x.name === '型钢');
+        this.submit('型材公斤数口径', c, s.name + '：公斤数口径 ' + from + '重量 → ' + to + '重量', '下游须按新口径上传 unitWeightKg 并注明 unitWeightBasis；历史数据不重算', () => { s.basis = s.basisWas = to; s.ver = 'SD-2026.12'; s.eff = '2026-12-01'; });
+      },
+      /* ---------- 主数据编辑器 ---------- */
+      tplName(k) { const t = this.tpls.find((x) => x.key === k); return t ? t.name : k; },
+      bandsOf(prod, di) { const k = prod + '|' + di; if (this.bandOv[k]) return this.bandOv[k]; const d = M.dimsOf(prod); return di === 0 ? d.d1.bands.slice() : d.d2 ? d.d2.bands.filter((x) => x !== M.UNBANDED) : []; },
+      valList(prod, dim) { const k = prod + '|' + dim; if (this.valOv[k]) return this.valOv[k].vals; return ((M.VAL_TBL[prod] || {})[dim] || []).map((v) => ({ v: M.fmtVal(v), alias: '', on: true, ents: 9 + M.hash(prod + dim + v) % 34 })); },
+      segOfVal(v) { const f = this.ed.f; if (M.dimsOf(f.prod).flat) return '不分段'; return segOf(this.bandsOf(f.prod, dimIdx(f.prod, f.dim)), v); },
+      /* 打开编辑器：kind 为对象类型，src 为页面上的那一行 */
+      openEd(kind, src) {
+        const f = this.buildF(kind, src);
+        this.ed = { open: true, view: false, id: '', kind, title: '编辑' + ED_NAME[kind] + ' · ' + f.target, step: 1, f, base: JSON.stringify(f), reason: '', eff: EFF_MIN, recalc: false, used: f.used !== false, savedAt: '' };
+      },
+      buildF(kind, s) {
+        const cp = (x) => JSON.parse(JSON.stringify(x));
+        if (kind === 'tpl') return { target: s.name, key: s.key, name: s.name, dims: cp(s.dims), paths: cp(s.paths), pathIdx: s.pathIdx, catList: s.catList.slice() };
+        if (kind === 'unit') return { target: s.cat, cat: s.cat, prods: s.prods, steel: s.steel, tpl: s.tpl, was: s.tpl, units: s.steel ? [] : cp(this.nsUnits.map((u) => ({ name: u.name, unit: u.unit, convs: u.convs }))) };
+        if (kind === 'sec') return { target: s.name, name: s.name, dim: s.dim, basis: s.basis, used: !!s.dim };
+        if (kind === 'attr') {
+          const tk = M.CAT_TPL[this.sel.cat.name];
+          return { target: s.name, prod: s.name, attrs: this.detail.attrs.map((a, i) => { const m = String(a.range).replace(/,/g, '').match(/^(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)$/); return { id: 'a' + i, name: a.name, unit: a.unit, range: a.range, req: a.req, parse: a.parse, rule: '', lock: i === 0 || /厚度|宽度|壁厚/.test(a.name) && (tk === '板材' || tk === '管材'), num: !!m, lo: m ? +m[1] : 0, hi: m ? +m[2] : 0 }; }) };
+        }
+        if (kind === 'val') return { target: s.prod + ' · ' + s.dim, prod: s.prod, dim: s.dim, vals: cp(this.valList(s.prod, s.dim)), add: undefined, paste: '', pasteMsg: '', used: this.valList(s.prod, s.dim).length > 0 };
+        if (kind === 'open') return { target: s.prod, prod: s.prod, tpl: s.tpl, dims: cp(s.dims) };
+        if (kind === 'brand') return s ? { target: s.fixed ? s.brand : s.mill + ' · ' + s.brand, id: s.id, mill: s.mill, brand: s.brand, alias: s.alias.slice(), cats: s.cats.slice(), entity: s.entity, basis: '', fixed: !!s.fixed, add: '' } : { target: '新增品牌', id: '', mill: '', brand: '', alias: [], cats: this.brandCat ? [this.brandCat] : [], entity: '', basis: '', fixed: false, add: '' };
+        /* 分段字典 */
+        const d = M.dimsOf(s.prod), dim = s.di === 0 ? d.d1 : d.d2, labels = this.bandsOf(s.prod, s.di), c = this.cats.find((x) => x.name === d.cat.name);
+        const base = { target: s.prod + ' · ' + (s.di === 0 ? dim.segName : d.d2.segName), prod: s.prod, di: s.di, dimName: s.di === 0 ? (d.tplKey === '板材' ? '厚度段' : '规格段') : d.d2.segName, orig: labels.slice(), names: {}, used: !c || c.depth >= 4 };
+        const ns = labels.map((l) => (String(l).match(/\d+(?:\.\d+)?/g) || []).map(Number));
+        if (ns.some((a) => !a.length)) { const all = dim.fine ? [].concat.apply([], dim.fine) : []; return Object.assign(base, { mode: 'group', all, groups: labels.map((l, i) => ({ id: 'g' + i, name: l, members: dim.fine && dim.fine[i] ? dim.fine[i].slice() : [] })) }); }
+        /* 数值型：分段点是除最小一段以外各段的起点；最小一段不是“以下、以内”时另有首段起点 */
+        const desc = /以上/.test(labels[0]) && /以下|以内/.test(labels[labels.length - 1]), asc = desc ? labels.slice().reverse() : labels.slice(), na = desc ? ns.slice().reverse() : ns;
+        const txt = labels.join(' '), unit = (txt.match(/mm|%|#/) || [''])[0], dec = /\d\.\d/.test(txt) ? 1 : 0;
+        return Object.assign(base, { mode: 'cut', desc, asc, unit, dec, step: dec ? 0.5 : unit === 'mm' && na[na.length - 1][0] >= 500 ? 50 : 1, prefix: (asc[asc.length - 1].match(/^[^\d]*/) || [''])[0], discrete: s.di === 0 && d.tplKey !== '板材',
+          first: /以下|以内/.test(asc[0]) ? null : na[0][0], cuts: asc.slice(1).map((l, i) => ({ id: 'c' + (i + 1), v: na[i + 1][0] })) });
+      },
+      addCut() { const f = this.ed.f, last = f.cuts.length ? f.cuts[f.cuts.length - 1].v : f.first || 0; f.cuts.push({ id: 'n' + Date.now(), v: +(Number(last) + f.step * (f.dec ? 3 : f.step >= 50 ? 5 : 10)).toFixed(f.dec) }); },
+      sortCuts() { this.ed.f.cuts.sort((a, b) => a.v - b.v); },
+      resetBand() { const o = this.edBase; if (o.mode === 'cut') { this.ed.f.cuts = JSON.parse(JSON.stringify(o.cuts)); this.ed.f.first = o.first; this.ed.f.names = {}; } else this.ed.f.groups = JSON.parse(JSON.stringify(o.groups)); },
+      takeMembers(g, v) { this.ed.f.groups.forEach((x) => { if (x !== g) x.members = x.members.filter((m) => v.indexOf(m) < 0); }); },
+      dropGroup(i) { const gs = this.ed.f.groups, g = gs[i], to = gs[i ? i - 1 : 1]; to.members = to.members.concat(g.members); gs.splice(i, 1); },
+      addVal(list, entsOf) {
+        const f = this.ed.f; let added = 0, dup = 0, bad = 0;
+        list.forEach((raw) => { const n = Number(raw); if (raw === undefined || raw === null || raw === '' || !(n > 0)) { bad++; return; } const v = M.fmtVal(n); if (f.vals.some((x) => x.v === v)) { dup++; return; } const c = this.cands.find((x) => x.prod === f.prod && x.dim === f.dim && x.v === v); f.vals.push({ v, alias: '', on: true, isNew: true, ents: c ? c.ents : entsOf != null ? entsOf : 3 + M.hash(f.prod + v) % 22 }); added++; });
+        f.add = undefined;
+        return { added, dup, bad };
+      },
+      pasteVals() { const f = this.ed.f, r = this.addVal(f.paste.split(/[\s,，、;；]+/).filter((x) => x)); f.pasteMsg = '加入 ' + r.added + ' 个' + (r.dup ? '，已存在 ' + r.dup + ' 个' : '') + (r.bad ? '，无法识别 ' + r.bad + ' 项' : ''); f.paste = ''; },
+      candAdd(c) { this.openEd('val', c); this.addVal([c.v]); },
+      candAlias(c) {
+        this.openEd('val', c);
+        const vs = this.ed.f.vals; if (!vs.length) { this.$info(c.prod + ' 的' + c.dim + '还没有取值表，先增加取值'); return; }
+        const near = vs.slice().sort((a, b) => Math.abs(a.v - c.v) - Math.abs(b.v - c.v))[0];
+        near.alias = near.alias ? near.alias + '、' + c.v : c.v;
+        this.$info('已把 ' + c.v + ' 填入最接近的取值 ' + near.v + ' 的等价写法，可在表里改到别的取值上');
+      },
+      /* ---------- 规格归一：合并组、标准规格、公称口径对照、容差、待归一队列。都走提交 → 复核 → 到生效日期生效 ---------- */
+      pipeCat() { return this.cats.find((x) => x.name === '管材') || { name: '管材' }; },
+      normApply() {
+        M.SQ_BASE.splice(0, M.SQ_BASE.length, ...this.sqBase); M.SQ_GROUPS.splice(0, M.SQ_GROUPS.length, ...this.sqGroups.map((g) => g.slice()));
+        M.PIPE_DN.splice(0, M.PIPE_DN.length, ...JSON.parse(JSON.stringify(this.dnList))); M.DN_TOL.v = this.dnTol;
+        M.reflat(); this.normTick++;
+      },
+      sgTaken(s) { const g = this.sqGroups.find((x, i) => i !== this.sg.gi && x.indexOf(s) >= 0); return g ? g.join('/') : ''; },
+      openSqGroup(gi, drop, seed) { this.sg = { show: true, gi, drop: !!drop, members: gi >= 0 ? this.sqGroups[gi].slice() : seed ? [seed] : [], eff: EFF_MIN, reason: '' }; },
+      submitSqGroup() {
+        const s = this.sg, old = this.sgOld.slice(), mem = this.sqBase.filter((x) => s.members.indexOf(x) >= 0);
+        const content = s.drop ? '解散规格合并组“' + old.join('/') + '”，组内规格各自单独一行' : old.length ? '规格合并组“' + old.join('/') + '”改为“' + mem.join('/') + '”' : '新建规格合并组“' + mem.join('/') + '”';
+        this.submit('规格合并组', this.pipeCat(), content + '；' + s.eff + ' 生效（原因：' + s.reason.trim() + '）', this.sqProds.join('、') + '在厂家端的行随之变化；历史数据默认不重算，趋势图标注口径变更', () => {
+          const i = old.length ? this.sqGroups.findIndex((g) => g.join() === old.join()) : -1;
+          if (s.drop) { if (i >= 0) this.sqGroups.splice(i, 1); } else if (i >= 0) this.sqGroups.splice(i, 1, mem); else this.sqGroups.push(mem);
+          this.normApply();
+        }, null, s.eff);
+        s.show = false;
+      },
+      openSqSpec(raw, q) { const ns = (String(raw || '').match(/\d+(?:\.\d+)?/g) || []).map(Number); this.ss = { show: true, a: ns[0] || 70, b: ns[1] || ns[0] || 70, prods: q ? [q.prod] : this.sqProds.slice(), eff: EFF_MIN, reason: q ? '待归一队列：' + q.ents + ' 家企业上传了 ' + q.raw : '', q: q ? q.src : null }; },
+      submitSqSpec() {
+        const s = this.ss, nm = this.ssName, prods = s.prods.slice();
+        this.submit('标准规格', this.pipeCat(), '新增方矩管标准规格“' + nm + '”（适用：' + prods.join('、') + '）；' + s.eff + ' 生效（原因：' + s.reason.trim() + '）', '厂家端多出一行；待归一队列里同样写法的数据自动归到这个规格，历史数据回补', () => {
+          if (this.sqBase.indexOf(nm) < 0) { this.sqBase.push(nm); this.sqBase.sort(M.sqCmp); }
+          prods.forEach((p) => { const a = M.FLAT[p].sq; if (a.indexOf(nm) < 0) { a.push(nm); a.sort(M.sqCmp); } });
+          this.normApply();
+        }, null, s.eff);
+        s.show = false;
+      },
+      openDn(x, q) { const v = q ? Number((q.raw.match(/\d+(?:\.\d+)?/) || [])[0]) : undefined; this.de = { show: true, dn: x ? x.dn : '', lock: !!x, ods: x ? x.ods.slice() : [], names: x ? x.names.slice() : [], addOd: v, addName: '', err: '', eff: EFF_MIN, reason: q ? '待归一队列：' + q.ents + ' 家企业上传了 ' + q.raw : '', q: q ? q.src : null }; },
+      dnLoad() { const x = this.dnList.find((y) => y.dn === this.de.dn); this.de.ods = x.ods.slice(); this.de.names = x.names.slice(); this.de.err = ''; },
+      dnAddOd() {
+        const e = this.de, v = +Number(e.addOd).toFixed(1);
+        if (e.ods.indexOf(v) >= 0) { e.err = v + ' 已在列表里'; return; }
+        let clash = '';
+        this.dnList.forEach((x) => { if (x.dn !== e.dn) x.ods.forEach((o) => { if (Math.abs(o - v) <= 2 * this.dnTol + 1e-9) clash = x.dn + ' 的外径 ' + o; }); });
+        if (clash) { e.err = v + ' 与 ' + clash + ' 太近，容差内会同时对上两个公称口径，不能加入'; return; }
+        e.ods.push(v); e.addOd = undefined; e.err = '';
+      },
+      dnAddName() { const e = this.de, v = e.addName.trim().replace(/\s+/g, ''); if (v && e.names.indexOf(v) < 0 && !this.dnList.some((x) => x.dn !== e.dn && x.names.indexOf(v) >= 0)) e.names.push(v); else if (v) this.$info('“' + v + '”已登记在某个公称口径下'); e.addName = ''; },
+      submitDn() {
+        const e = this.de, x = this.dnList.find((y) => y.dn === e.dn), ods = e.ods.slice(), names = e.names.slice(), parts = [];
+        const add = (a, b) => a.filter((v) => b.indexOf(v) < 0);
+        if (add(ods, x.ods).length) parts.push('外径写法新增 ' + add(ods, x.ods).join('、')); if (add(x.ods, ods).length) parts.push('外径写法去掉 ' + add(x.ods, ods).join('、'));
+        if (add(names, x.names).length) parts.push('英制、俗称新增 ' + add(names, x.names).join('、')); if (add(x.names, names).length) parts.push('英制、俗称去掉 ' + add(x.names, names).join('、'));
+        this.submit('公称口径对照', this.pipeCat(), e.dn + '：' + parts.join('；') + '；' + e.eff + ' 生效（原因：' + e.reason.trim() + '）', '焊管、镀锌管按新对照表归一；对得上的待归一数据自动处理，历史数据回补', () => { x.ods = ods; x.names = names; this.normApply(); }, null, e.eff);
+        e.show = false;
+      },
+      openTol() { this.tl = { show: true, v: this.dnTol, eff: EFF_MIN, reason: '' }; },
+      submitTol() { const t = this.tl, v = t.v; this.submit('外径匹配容差', this.pipeCat(), '外径匹配容差由 ±' + this.dnTol + ' mm 改为 ±' + v + ' mm；' + t.eff + ' 生效（原因：' + t.reason.trim() + '）', '焊管、镀锌管的外径写法按新容差匹配；调小后对不上的写法进入待归一队列', () => { this.dnTol = v; this.normApply(); }, null, t.eff); t.show = false; },
+      openAmb(q) { this.am = { show: true, q, as: '', scope: 'ents', reason: '' }; },
+      submitAmb() {
+        const a = this.am, q = a.q, o = this.amOpts.find((x) => x.k === a.as), sc = a.scope === 'ents' ? '只对这 ' + q.ents + ' 家企业' : '所有企业的这种写法';
+        this.submit('规格写法确认', this.pipeCat(), q.prod + ' “' + q.raw + '”' + o.t + '，' + sc + '（依据：' + a.reason.trim() + '）', '这些数据从待归一队列进入统计；历史数据回补', () => { q.src.st = '已确认：' + o.t + '，' + sc; }, () => { q.src.st = ''; });
+        q.src.st = '待复核：' + o.t; a.show = false;
+      },
+      normToVal(q) {
+        const r = q.res, ns = (q.raw.match(/\d+(?:\.\d+)?/g) || []), first = r.d1 === M.otherOf(r.d1Name);
+        this.dimTab = 'val'; this.openEd('val', { prod: q.prod, dim: first ? r.d1Name : r.d2Name }); this.addVal([first ? ns[0] : ns[1]], q.ents);
+      },
+      normIgnore(q) { q.src.st = '已忽略'; this.logs.unshift({ time: NOW(), by: this.me, obj: '待归一规格 · ' + q.prod, what: '忽略写法 ' + q.raw, impact: '这种写法的数据继续留在待归一队列，不进入统计', ver: '—', st: '已生效' }); },
+      candIgnore(c) { c.st = '已忽略'; this.logs.unshift({ time: NOW(), by: this.me, obj: '候选取值 · ' + c.prod + ' ' + c.dim, what: '忽略候选取值 ' + c.v, impact: '继续归入“其他取值”', ver: '—', st: '已生效' }); },
+      isNs(c) { const x = M.allCats.find((y) => y.name === c); return !!x && x.steel === false; },
+      addAlias() { const f = this.ed.f, v = (f.add || '').trim(); if (v && f.alias.indexOf(v) < 0) f.alias.push(v); f.add = ''; },
+      setOpen(x, v) { const f = this.ed.f; x.to = v; if (f.tpl === '板材') f.dims.forEach((y) => { if (!y.fixed) y.to = v === '实际取值' && !y.can ? '段' : v; }); },
+      effDisabled(d) { return d < new Date(EFF_MIN + 'T00:00:00'); },
+      toImpact() { this.saveDraft(false); this.ed.step = 2; },
+      snapOf() { const e = this.ed; return JSON.stringify({ kind: e.kind, title: e.title, step: e.step, f: e.f, base: e.base, reason: e.reason, eff: e.eff, recalc: e.recalc, used: e.used }); },
+      saveDraft(tip) {
+        const e = this.ed; if (e.view) return;
+        e.savedAt = NOW().slice(11);
+        const content = this.edDiff.length ? this.edDiff.join('；') : '（尚无修改）';
+        let p = this.pendings.find((x) => x.id === e.id);
+        if (!p) { e.id = 'MDC-1124-0' + (10 + seq++); p = { id: e.id, by: this.me, reviewer: '', apply() {} }; this.pendings.unshift(p); }
+        Object.assign(p, { type: ED_NAME[e.kind], target: e.f.target, cat: e.f.cat || '', content, time: NOW(), status: '草稿', eff: '', snap: this.snapOf() });
+        if (tip) this.$demo('草稿已保存（' + e.id + '），可以稍后在“草稿与待复核的变更”里继续编辑');
+      },
+      resumeEd(p) { this.ed = Object.assign(JSON.parse(p.snap), { open: true, view: false, id: p.id, savedAt: p.time.slice(11) }); },
+      viewEd(p) { this.ed = Object.assign(JSON.parse(p.snap), { open: true, view: true, id: p.id, step: 2, by: p.by, status: p.status, reviewer: p.reviewer, savedAt: '' }); },
+      dropEd(p) { ElementPlus.ElMessageBox.confirm('放弃后草稿不保留。', '放弃这份草稿？', { confirmButtonText: '放弃草稿', cancelButtonText: '再想想', type: 'warning' }).then(() => { this.pendings.splice(this.pendings.indexOf(p), 1); if (this.ed.id === p.id) this.ed.open = false; }).catch(() => {}); },
+      dropCurrent() { const p = this.pendings.find((x) => x.id === this.ed.id); if (p) this.dropEd(p); else if (this.edDiff.length) ElementPlus.ElMessageBox.confirm('修改尚未保存。', '放弃本次修改？', { confirmButtonText: '放弃', cancelButtonText: '再想想', type: 'warning' }).then(() => { this.ed.open = false; }).catch(() => {}); else this.ed.open = false; },
+      submitEd() {
+        const e = this.ed, im = this.edImpact;
+        this.saveDraft(false);
+        const p = this.pendings.find((x) => x.id === e.id), snap = JSON.parse(p.snap), impact = '在传企业 ' + im.rows[1].b + '；按段 ' + im.rows[2].a + ' → ' + im.rows[2].b + '；按实际取值 ' + im.rows[3].a + ' → ' + im.rows[3].b + '；历史数据' + im.hist.t + (e.recalc ? '，已申请重算' : '');
+        p.content = this.edDiff.join('；') + '（原因：' + e.reason.trim() + '）'; p.apply = () => this.applyEd(snap, p);
+        if (!e.used) { p.status = '已生效'; p.eff = NOW().slice(0, 10); p.apply(); this.logs.unshift({ time: NOW(), by: this.me, obj: p.type + ' · ' + p.target, what: p.content, impact: '该方案从未启用，直接保存，不出新版本', ver: '—', st: '已生效' }); this.$demo('已保存。该方案从未启用过，直接生效，不出新版本'); }
+        else { p.status = '待复核'; p.eff = e.eff; this.logs.unshift({ time: NOW(), by: this.me, obj: p.type + ' · ' + p.target, what: p.content, impact, ver: '—', st: '待复核' }); this.$demo('已提交复核（' + p.id + '），须由另一人复核；复核前可以撤回'); }
+        e.open = false;
+      },
+      recall(p) { p.status = '草稿'; p.eff = ''; this.logs.unshift({ time: NOW(), by: this.me, obj: p.type + ' · ' + p.target, what: '撤回变更单 ' + p.id + '，退回草稿', impact: '—', ver: '—', st: '已撤回' }); this.$demo('已撤回，变更单退回草稿，可以继续修改'); },
+      effect(p) {
+        p.apply(); p.status = '已生效';
+        this.logs.unshift({ time: p.eff + ' 00:00', by: '系统', obj: p.type + ' · ' + p.target, what: '到生效日期自动生效：' + p.content, impact: '已通过字典接口下发新版本', ver: p.snap ? VER_OF[JSON.parse(p.snap).kind] : '—', st: '已生效' });
+        this.$demo('已按生效日期生效，新版本通过字典接口下发');
+      },
+      /* 生效：把变更写回本页的数据 */
+      applyEd(s, p) {
+        const f = s.f, eff = (p && p.eff) || EFF_MIN;
+        if (s.kind === 'tpl') {
+          const t = this.tpls.find((x) => x.key === f.key), was = t.catList.slice();
+          Object.assign(t, { name: f.name, dims: f.dims, pathIdx: f.pathIdx, catList: f.catList, ver: 'DT-V2', eff });
+          this.unitRows.forEach((r) => { if (f.catList.indexOf(r.cat) >= 0) r.tpl = r.was = f.key; else if (was.indexOf(r.cat) >= 0) r.tpl = r.was = '其他'; });
+          this.tpls.forEach((x) => { if (x !== t) x.catList = x.catList.filter((c) => f.catList.indexOf(c) < 0); });
+          const other = this.tpls.find((x) => x.key === '其他'); was.forEach((c) => { if (f.catList.indexOf(c) < 0 && other !== t && other.catList.indexOf(c) < 0) other.catList.push(c); });
+        } else if (s.kind === 'unit') {
+          const r = this.unitRows.find((x) => x.cat === f.cat);
+          if (r.tpl !== f.tpl) { this.tpls.forEach((x) => { x.catList = x.catList.filter((c) => c !== f.cat); }); this.tpls.find((x) => x.key === f.tpl).catList.push(f.cat); r.tpl = r.was = f.tpl; }
+          f.units.forEach((u) => { const x = this.nsUnits.find((y) => y.name === u.name); if (x) Object.assign(x, { unit: u.unit, convs: u.convs, conv: convText(u.convs) }); });
+        } else if (s.kind === 'sec') Object.assign(this.secNew, { dim: f.dim, basis: f.basis, ver: 'SD-2026.12，' + eff + ' 生效' });
+        else if (s.kind === 'band') this.bandOv[f.prod + '|' + f.di] = bandLabels(f, JSON.parse(s.base));
+        else if (s.kind === 'attr') this.attrOv[f.prod] = f.attrs;
+        else if (s.kind === 'val') this.valOv[f.prod + '|' + f.dim] = { vals: f.vals.map((x) => ({ v: x.v, alias: x.alias, on: x.on, ents: x.ents })), eff };
+        else if (s.kind === 'brand') { const rec = { mill: f.mill.trim(), brand: f.brand.trim(), alias: f.alias, cats: f.cats, entity: f.entity || '', note: '', ver: f.id ? 'MB-2026.12' : 'MB-2026.11' }, b = this.brands.find((x) => x.id === f.id); if (b) Object.assign(b, rec); else this.brands.unshift(Object.assign({ id: 'b' + Date.now(), fixed: false }, rec)); }
+        else if (s.kind === 'open') this.openSt[f.prod] = f.dims.filter((x) => !x.fixed && x.to === '实际取值').map((x) => x.dim);
+      },
+      submit(type, cat, content, impact, apply, onReject, later) {
+        const id = 'MDC-1124-00' + (seq++);
+        this.pendings.unshift({ id, type, cat: cat.name, content, by: this.me, time: '2026-11-24 14:' + (18 + seq), status: '待复核', reviewer: '', apply, onReject, later: !!later, eff: later || '', target: cat.name });
+        this.logs.unshift({ time: '2026-11-24 14:' + (18 + seq), by: this.me, obj: cat.name + ' · ' + type, what: content, impact, ver: '—', st: '待复核' });
+        cat.pending = true;
+        this.$demo('已提交复核（' + id + '），须由另一人复核后生效');
+      },
+      approve(p, who) {
+        if (p.snap || p.later) { if (p.onPass) p.onPass(); p.status = '待生效'; p.reviewer = who; this.logs.unshift({ time: NOW(), by: who, obj: p.type + ' · ' + p.target, what: '复核通过（' + p.id + '），' + p.eff + ' 生效', impact: '评估结果随复核单保存', ver: '—', st: '待生效' }); this.$demo('复核通过，将在 ' + p.eff + ' 生效并通过字典接口下发'); return; }
+        p.apply(); p.status = '已生效'; p.reviewer = who;
+        const c = this.cats.find((x) => x.name === p.cat); if (c) c.pending = this.pendings.some((x) => x.cat === p.cat && x.status === '待复核');
+        const l = this.logs.find((x) => x.what === p.content || (x.obj.indexOf(p.cat) === 0 && x.st === '待复核')); if (l) { l.st = '已生效'; l.what += '（复核人 ' + who + '）'; }
+        this.$demo('复核通过，变更已生效并留痕');
+      },
+      reject(p) { if (p.onReject) p.onReject(); p.status = '已驳回'; p.reviewer = this.me; const c = this.cats.find((x) => x.name === p.cat); if (c) c.pending = false; this.$demo('已驳回，已通知提交人'); },
+      openGrain(row) { this.cur = row; this.gf = { geo: row.geo, time: row.time, spec: row.spec, reason: '' }; this.grainDlg = true; },
+      submitGrain() {
+        const c = this.cur, g = Object.assign({}, this.gf);
+        const txt = (geo, time, spec) => (geo === '市' ? '地级市' : '省') + ' / ' + time + ' / ' + LEVELS[spec - 1].t;
+        this.submit('披露粒度', c, c.name + '：' + txt(c.geo, c.time, c.spec) + ' → ' + txt(g.geo, g.time, g.spec) + '（原因：' + g.reason + '）', '生效前向上游公告', () => { c.geo = g.geo; c.time = g.time; c.spec = g.spec; });
+        this.grainDlg = false;
+      },
+      openDepth(row) { this.cur = row; this.depthDlg = true; },
+      submitDepth() {
+        const c = this.cur, to = c.depth + 1;
+        this.submit('标准化深度', c, c.name + '：L' + c.depth + ' ' + LEVELS[c.depth - 1].t + ' → L' + to + ' ' + LEVELS[to - 1].t, STP.fmt(c.ents) + ' 家企业，' + STP.fmt(c.hist) + ' 万行，自动回补重算', () => { c.depth = to; c.backfill = true; });
+        this.depthDlg = false;
+      },
+      openSplit(row) { this.cur = row; this.sf = { raw: '', name: '', tpl: row.products[0].name, ents: 0, pct: 0 }; this.splitDlg = true; },
+      pickSplit(r) { this.sf.raw = r.raw; this.sf.name = r.raw.replace(/（.*）/, ''); this.sf.ents = r.ents; this.sf.pct = r.pct; },
+      submitSplit() {
+        const c = this.cur, s = Object.assign({}, this.sf);
+        this.submit('归口项拆分', c, c.name + '：从“其他品名”拆出新标准品名“' + s.name + '”', (s.ents || '—') + ' 家企业，回补后重算', () => { c.other = Math.max(0, +(c.other - s.pct).toFixed(1)); });
+        this.splitDlg = false;
+      },
+    },
+  });
+})();
+</script>
+</body>
+</html>

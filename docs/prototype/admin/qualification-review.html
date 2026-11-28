@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>厂家资格审核 · 平台运营后台 · 钢贸上下游数据平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/app.css">
+<style>
+.filter-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.sec-title { font-size: 14px; font-weight: 600; margin: 16px 0 8px; display: flex; align-items: center; }
+.sec-title::before { content: ""; width: 3px; height: 14px; background: var(--el-color-primary); border-radius: 2px; margin-right: 8px; }
+.sec-title:first-child { margin-top: 0; }
+.sec-title small { font-weight: 400; color: var(--stp-sub); margin-left: 8px; font-size: 12px; }
+.rv { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); gap: 18px; }
+.mat-li { display: grid; grid-template-columns: minmax(0, 1fr) 64px 150px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px dashed #edf0f4; font-size: 13px; }
+.mat-li:last-child { border-bottom: 0; }
+.mat-li .d { font-size: 12px; color: var(--stp-sub); }
+.chk-li { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 8px; align-items: start; padding: 7px 0; border-bottom: 1px dashed #edf0f4; font-size: 13px; }
+.chk-li:last-child { border-bottom: 0; }
+.chk-li .d { font-size: 12px; color: var(--stp-sub); line-height: 1.6; }
+.flag { color: #b25e00; font-size: 12px; line-height: 1.6; }
+.who-bar { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.cfg-li { display: grid; grid-template-columns: 110px minmax(0, 1fr) 110px 70px 60px; gap: 10px; align-items: center; padding: 7px 10px; border-bottom: 1px solid #edf0f4; font-size: 13px; }
+.cfg-li.hd { background: #f6f8fa; font-weight: 600; color: #4a5568; }
+.cat-rv td { vertical-align: top; font-size: 12.5px; }
+.cat-rv .el-radio-group { flex-wrap: nowrap; }
+.cat-rv tr.off td { background: #fafbfc; color: #8a94a3; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="admin" active="qualification-review" title="厂家资格审核" :user="me" :role="me === '林若彤' ? '运营主管' : '主数据管理员'"
+  desc="审核企业的厂家资格申请：逐个大类核实是否自产并记录自产的品名、品牌是否归其所有、是否有集团关联企业。初审和复核由两人完成；通过后登记资格品类、把品牌关联到购买主体，并设有效期。登记的资格品类就是这家厂家的可见范围。">
+  <template #actions>
+    <span class="who-bar">当前操作人
+      <el-radio-group v-model="me" size="small"><el-radio-button v-for="p in people" :key="p" :value="p" :label="p" /></el-radio-group>
+      <el-tooltip placement="bottom" content="原型演示用：切换操作人，体验初审和复核须由两人完成。"><el-icon style="color:#a0a9b6"><QuestionFilled /></el-icon></el-tooltip>
+    </span>
+    <el-button @click="$go('scope.html')"><el-icon><View /></el-icon>可见范围管理</el-button>
+    <el-button @click="$go('enterprises.html')"><el-icon><OfficeBuilding /></el-icon>企业管理</el-button>
+  </template>
+
+  <el-alert type="warning" show-icon :closable="false" style="margin-bottom:12px">
+    <template #title><b>登记的资格品类就是可见范围。</b>厂家只能查看资格品类所在大类的聚合数据，名录也只列经营这些大类的企业。所以要逐个大类核实自产证明、只登记材料能证明的大类，并记录每个大类自产的品名（品类树调整时按品名迁移）。同一集团的成员各自的资格大类合并为购买主体的可见范围。资格通过后的增加、减少、到期和撤销在 <a href="scope.html">可见范围管理</a> 里执行。</template>
+  </el-alert>
+
+  <div class="grid c5">
+    <stat-card label="待初审" :value="cnt('待初审')" unit="项" icon="Document"><span>最早一项已等待 <b>{{ oldest }}</b> 小时</span></stat-card>
+    <stat-card label="待复核" :value="cnt('待复核')" unit="项" icon="Stamp"><span>复核人须与初审人不同</span></stat-card>
+    <stat-card label="60 天内到期" :value="expRows.filter((r) => r.st === '有效').length" unit="家" icon="Timer" tip="资格有效期起步 1 年（示例），到期前须完成复核"><span>已发起复核 <b>{{ expRows.filter((r) => r.st === '复核中').length }}</b></span></stat-card>
+    <stat-card label="已取得资格的厂家" :value="512" unit="家" icon="Medal" tip="按购买主体统计，同一集团归并为一个"><span>钢材 <b>468</b></span><span>非钢材 <b>31</b></span><span>两类都有 <b>13</b></span></stat-card>
+    <stat-card label="近 90 天通过率" :value="passRate" :d="1" unit="%" icon="DataLine"><span>平均在审 <b>{{ avgHours }}</b> 小时</span></stat-card>
+  </div>
+
+  <div class="card">
+    <el-tabs v-model="tab">
+      <el-tab-pane name="queue"><template #label>资格申请 <el-badge v-if="cnt('待初审') + cnt('待复核')" :value="cnt('待初审') + cnt('待复核')" type="warning" style="margin-left:2px" /></template></el-tab-pane>
+      <el-tab-pane name="exp" label="到期复核与资格状态"></el-tab-pane>
+      <el-tab-pane name="stat" label="按资格品类统计"></el-tab-pane>
+      <el-tab-pane name="cfg" label="材料清单配置"></el-tab-pane>
+    </el-tabs>
+
+    <!-- 资格申请 -->
+    <template v-if="tab === 'queue'">
+      <div class="filter-bar">
+        <el-select v-model="qf.st" clearable placeholder="全部状态" style="width:130px"><el-option v-for="s in ['待初审', '待复核', '已通过', '已驳回']" :key="s" :label="s" :value="s" /></el-select>
+        <el-select v-model="qf.type" clearable placeholder="全部类型" style="width:130px"><el-option v-for="s in ['首次申请', '资格变更', '到期复核']" :key="s" :label="s" :value="s" /></el-select>
+        <el-select v-model="qf.kind" clearable placeholder="钢材 / 非钢材" style="width:140px"><el-option label="钢材" value="steel" /><el-option label="非钢材" value="ns" /></el-select>
+        <el-input v-model="qf.kw" placeholder="企业名称" clearable style="width:200px" />
+        <span class="flex1"></span><span class="small muted">原型展示 {{ apps.length }} 项示例</span>
+      </div>
+      <el-table :data="queueRows" size="default">
+        <el-table-column label="申请企业" min-width="230"><template #default="{row}"><b style="font-weight:500">{{ row.ent }}</b><div class="small muted num">{{ row.id }} · {{ row.type }}</div></template></el-table-column>
+        <el-table-column label="申报的资格品类" min-width="180"><template #default="{row}"><span v-for="c in row.quals" :key="c" class="unit-pill" :class="{ns: c === NS_CAT}" style="margin:0 4px 2px 0">{{ c }}</span><div v-if="row.chgText" class="small muted">{{ row.chgText }}</div></template></el-table-column>
+        <el-table-column label="申报的品牌" width="130"><template #default="{row}">{{ row.brands.map((b) => b.name).filter((b, i, a) => a.indexOf(b) === i).join('、') }}</template></el-table-column>
+        <el-table-column label="提交时间" width="140"><template #default="{row}"><span class="num">{{ row.at }}</span><div class="small muted">{{ row.st === '已通过' || row.st === '已驳回' ? '用时 ' + row.hours + ' 小时' : '已等待 ' + row.hours + ' 小时' }}</div></template></el-table-column>
+        <el-table-column label="系统提示" min-width="200"><template #default="{row}"><div v-for="f in row.flags" :key="f" class="flag"><el-icon style="vertical-align:-2px"><WarningFilled /></el-icon> {{ f }}</div><span v-if="!row.flags.length" class="muted">—</span></template></el-table-column>
+        <el-table-column label="状态" width="150"><template #default="{row}"><el-tag size="small" :type="stTag(row.st)" effect="plain" disable-transitions>{{ row.st }}</el-tag><div class="small muted" v-if="row.first">初审 {{ row.first.by }}<template v-if="row.second"> · 复核 {{ row.second.by }}</template></div></template></el-table-column>
+        <el-table-column label="操作" width="90"><template #default="{row}">
+          <el-button v-if="row.st === '待初审'" link type="primary" @click="open(row)">初审</el-button>
+          <el-button v-else-if="row.st === '待复核'" link type="primary" @click="open(row)">复核</el-button>
+          <el-button v-else link type="primary" @click="open(row)">查看</el-button>
+        </template></el-table-column>
+      </el-table>
+      <div class="small muted mt8">只做贸易的企业、资讯机构不具备购买资格；委托他人生产、自己没有生产场所的品牌方一期不纳入。生产兼做贸易的按生产主体认定，贸易业务走下游身份。<span class="ex-tag" style="margin-left:4px">认定口径待业务方确认</span></div>
+    </template>
+
+    <!-- 到期复核 -->
+    <template v-else-if="tab === 'exp'">
+      <el-alert type="info" show-icon :closable="false" style="margin-bottom:12px" title="资格设有效期，到期前复核。材料过期、停产或发现申报不实的，暂停或撤销资格；撤销后停止访问数据，已付费用的处理按退款规则另行确定。" />
+      <el-table :data="expRows" size="default">
+        <el-table-column label="厂家（购买主体）" min-width="220"><template #default="{row}"><b style="font-weight:500">{{ row.ent }}</b><div class="small muted">{{ row.paid ? '付费中 · 在订名额 ' + row.quota + ' 个' : '未付费' }}</div></template></el-table-column>
+        <el-table-column label="资格品类" min-width="180"><template #default="{row}"><span v-for="c in row.quals" :key="c" class="unit-pill" :class="{ns: c === NS_CAT}" style="margin:0 4px 2px 0">{{ c }}</span></template></el-table-column>
+        <el-table-column label="有效期至" width="150"><template #default="{row}"><span class="num">{{ row.to }}</span><div class="small" :style="{color: row.left <= 30 ? '#d03050' : '#b25e00'}">{{ row.left >= 0 ? '还有 ' + row.left + ' 天' : '已过期 ' + (-row.left) + ' 天' }}</div></template></el-table-column>
+        <el-table-column label="复核信号" min-width="220"><template #default="{row}"><div v-for="s in row.sig" :key="s" class="flag">{{ s }}</div><span v-if="!row.sig.length" class="muted">无异常</span></template></el-table-column>
+        <el-table-column label="资格状态" width="120"><template #default="{row}"><el-tag size="small" :type="row.st === '有效' ? 'success' : row.st === '复核中' ? 'warning' : 'danger'" effect="plain" disable-transitions>{{ row.st }}</el-tag><div v-if="row.stNote" class="small muted">{{ row.stNote }}</div></template></el-table-column>
+        <el-table-column label="操作" width="190"><template #default="{row}">
+          <template v-if="row.st === '有效'"><el-button link type="primary" @click="startRecheck(row)">发起复核</el-button><el-button link type="danger" @click="openSusp(row, '暂停')">暂停资格</el-button></template>
+          <template v-else-if="row.st === '复核中'"><el-button link type="primary" @click="gotoApp(row)">去复核</el-button><el-button link type="danger" @click="openSusp(row, '暂停')">暂停资格</el-button></template>
+          <template v-else-if="row.st === '已暂停'"><el-button link type="primary" @click="resume(row)">恢复</el-button><el-button link type="danger" @click="openSusp(row, '撤销')">撤销资格</el-button></template>
+          <span v-else class="muted">—</span>
+        </template></el-table-column>
+      </el-table>
+      <div class="small muted mt8">暂停期间厂家不能浏览名录、下单和查看聚合数据，订阅天数是否顺延随退款与顺延规则确定。暂停、撤销须填写依据并留痕，撤销须另一人复核。</div>
+    </template>
+
+    <!-- 统计 -->
+    <template v-else-if="tab === 'stat'">
+      <div class="small muted mb8">近 90 天，按申报的资格品类统计；一份申请申报多个品类的，在每个品类各计一次。<span class="ex-tag" style="margin-left:4px">示例数据</span></div>
+      <table class="plain-table">
+        <thead><tr><th>资格品类</th><th class="c">计量</th><th class="r">申请量</th><th class="r">通过</th><th class="r">驳回</th><th class="r">在审</th><th class="r">通过率</th><th class="r">平均在审时长</th><th>驳回的主要原因</th></tr></thead>
+        <tbody>
+          <tr v-for="r in statRows" :key="r.name" :class="{total: r.sum}"><td>{{ r.name }}</td><td class="c"><span v-if="!r.sum" class="unit-pill" :class="{ns: !r.steel}">{{ r.steel ? '吨位' : '数量' }}</span></td><td class="r num">{{ r.n }}</td><td class="r num">{{ r.ok }}</td><td class="r num">{{ r.no }}</td><td class="r num">{{ r.ing }}</td><td class="r num">{{ (r.ok / Math.max(1, r.ok + r.no) * 100).toFixed(1) }}%</td><td class="r num">{{ r.h }} 小时</td><td class="small muted">{{ r.why }}</td></tr>
+        </tbody>
+      </table>
+      <div class="small muted mt8">“钢材小计”“非钢材小计”按申请份数去重后统计，所以不等于各品类之和。非钢材品类的驳回率偏高，多为只做贸易的企业或没有生产场所的品牌方申请。</div>
+    </template>
+
+    <!-- 材料清单配置 -->
+    <template v-else>
+      <div class="row between mb8"><span class="small muted">材料清单按品类配置，申请页按企业所选的资格品类显示对应的清单。<span class="ex-tag" style="margin-left:4px">清单内容为示例，待业务方确认</span></span><el-button size="small" type="primary" plain @click="openCfg(null)"><el-icon><Plus /></el-icon>增加材料</el-button></div>
+      <div style="border:1px solid var(--stp-border);border-radius:6px;overflow:hidden">
+        <div class="cfg-li hd"><span>适用品类</span><span>材料与核对要点</span><span>要求</span><span>启用</span><span>操作</span></div>
+        <div class="cfg-li" v-for="c in cfg" :key="c.id"><span>{{ c.scope }}</span><span><b style="font-weight:500">{{ c.t }}</b><div class="small muted">{{ c.d }}</div></span><span>{{ c.need }}</span><span><el-switch v-model="c.on" size="small" @change="logCfg(c)" /></span><span><el-button link type="primary" @click="openCfg(c)">编辑</el-button></span></div>
+      </div>
+      <div class="small muted mt8">停用后，新提交的申请不再要求这项材料；已提交的申请不受影响。修改记入下方的操作记录。</div>
+    </template>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>操作记录<small>审核结论和依据留痕</small></span></div>
+    <el-table :data="logs" size="small">
+      <el-table-column label="时间" width="150"><template #default="{row}"><span class="num">{{ row.at }}</span></template></el-table-column>
+      <el-table-column label="操作人" width="90" prop="by" />
+      <el-table-column label="对象" min-width="200" prop="obj" />
+      <el-table-column label="操作与依据" min-width="420" prop="what" />
+    </el-table>
+  </div>
+
+  <!-- 审核 -->
+  <el-dialog v-model="dlg" :title="dlgTitle" width="1080px" top="5vh">
+    <template v-if="cur">
+      <div class="rv">
+        <div>
+          <div class="sec-title">申报内容<small>{{ cur.id }} · {{ cur.type }} · {{ cur.at }} 提交</small></div>
+          <el-descriptions :column="1" border size="small">
+            <el-descriptions-item label="申请企业">{{ cur.ent }}</el-descriptions-item>
+            <el-descriptions-item label="申报的资格品类"><span v-for="c in cur.quals" :key="c" class="unit-pill" :class="{ns: c === NS_CAT}" style="margin-right:4px">{{ c }}</span><span v-if="cur.chgText" class="small muted">{{ cur.chgText }}</span></el-descriptions-item>
+            <el-descriptions-item label="自产的货物">{{ cur.made }}</el-descriptions-item>
+            <el-descriptions-item label="申报的品牌">{{ cur.brands.map((b) => b.name + '（' + b.cat + '）').join('、') }}</el-descriptions-item>
+            <el-descriptions-item label="申报的关联企业">{{ cur.group.length ? cur.group.join('、') : '未申报' }}</el-descriptions-item>
+            <el-descriptions-item label="营业执照经营范围">{{ cur.scope }}</el-descriptions-item>
+          </el-descriptions>
+          <div v-if="cur.flags.length" class="tip-box orange small mt8"><b>系统提示：</b><div v-for="f in cur.flags" :key="f">· {{ f }}</div></div>
+
+          <div class="sec-title">证明材料<small>逐项打开核对后给出结论</small></div>
+          <div class="mat-li" v-for="m in cur.mats" :key="m.t">
+            <div><b style="font-weight:500">{{ m.t }}</b><div class="d">{{ m.file }} · {{ m.d }}</div></div>
+            <el-button size="small" link type="primary" :disabled="ro" @click="m.seen = true">{{ m.seen ? '已查看' : '查看' }}</el-button>
+            <el-radio-group v-model="m.ok" size="small" :disabled="ro || !m.seen"><el-radio-button value="y" label="相符" /><el-radio-button value="n" label="不符" /></el-radio-group>
+          </div>
+          <div class="small muted mt8">原型里“查看”只标记为已查看，不打开文件。</div>
+        </div>
+
+        <div>
+          <div class="sec-title">审核内容<small>四项都要给出结论</small></div>
+          <div class="chk-li" v-for="c in cur.checks" :key="c.k">
+            <div><b style="font-weight:500">{{ c.t }}</b><div class="d">{{ c.d }}</div></div>
+            <el-radio-group v-model="c.v" size="small" :disabled="ro"><el-radio-button value="y" :label="c.y" /><el-radio-button value="n" :label="c.n" /></el-radio-group>
+          </div>
+
+          <div class="sec-title">逐个大类核实<small>每个申报的大类分别核对自产证明，记录自产的品名</small></div>
+          <table class="plain-table cat-rv">
+            <thead><tr><th style="width:92px">申报的大类</th><th>自产证明</th><th style="width:176px">自产的品名</th><th style="width:136px" class="c">是否登记</th></tr></thead>
+            <tbody>
+              <tr v-for="x in cur.reg.cats" :key="x.name" :class="{off: x.v === 'n'}">
+                <td><span class="unit-pill" :class="{ns: x.name === NS_CAT}">{{ x.name }}</span><div v-if="x.keep" class="small muted" style="margin-top:3px">已登记，本次不变</div><div v-else-if="cur.type === '资格变更'" class="small" style="margin-top:3px;color:#b26a00">本次新增</div></td>
+                <td class="small"><template v-if="x.keep">上次认定时已核实</template><template v-else>{{ x.proof }}<div class="muted">{{ x.from ? '生产企业：' + x.from : '' }}</div><a href="javascript:;" v-if="!ro" @click="x.seen = true; $file('查看证明材料', '打开企业上传的文件；这里只标记为已查看')">{{ x.seen ? '已查看' : '查看' }}</a></template></td>
+                <td><el-select v-model="x.prods" multiple size="small" :disabled="ro || x.keep || x.v === 'n'" placeholder="选择品名" style="width:100%"><el-option v-for="p in prodOpts(x.name)" :key="p" :label="p" :value="p" /></el-select></td>
+                <td class="c"><template v-if="x.keep"><el-tag size="small" type="success" effect="plain">已登记</el-tag></template><el-radio-group v-else v-model="x.v" size="small" :disabled="ro || !x.seen"><el-radio-button value="y" label="登记" /><el-radio-button value="n" label="不登记" /></el-radio-group></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="small muted mt8" style="line-height:1.7">只登记材料能证明的大类；证明不了的大类选“不登记”，企业可以补材料后再申请增加。资格品类须在平台的受理范围内。</div>
+          <div class="tip-box small mt8" :class="regQuals.length ? 'blue' : 'orange'">
+            <template v-if="regQuals.length"><b>通过后的可见范围：</b>{{ regQuals.join('、') }}。这家厂家只能查看这 {{ regQuals.length }} 个大类的聚合数据，名录只列经营这些大类的企业；其他大类不出现在它的筛选项和结果里。<template v-if="cutQuals.length"><br><b>不登记：</b>{{ cutQuals.join('、') }}，它看不到这{{ cutQuals.length > 1 ? '些' : '个' }}大类的数据。</template></template>
+            <template v-else>还没有选定要登记的大类。</template>
+          </div>
+
+          <div class="sec-title">通过后登记<small>品牌关联、关联企业、有效期</small></div>
+          <el-form label-width="92px" size="small">
+            <el-form-item label="关联品牌">
+              <table class="plain-table" style="font-size:12px">
+                <thead><tr><th>品牌</th><th>适用大类</th><th>品牌主数据</th><th class="c">关联到本主体</th></tr></thead>
+                <tbody><tr v-for="b in cur.reg.brands" :key="b.name + b.cat"><td>{{ b.name }}</td><td>{{ b.cat }}</td>
+                  <td><span v-if="b.clash" style="color:#d03050">已关联到 {{ b.clash }}</span><span v-else>{{ b.exist ? '已有记录，尚未关联' : '没有记录，通过后新建' }}</span></td>
+                  <td class="c"><el-switch v-model="b.link" size="small" :disabled="ro || !!b.clash" /></td></tr></tbody>
+              </table>
+              <div class="small muted" style="line-height:1.6">品牌在大类内识别。已关联到其他购买主体的品牌不能重复关联：关联错误会让一家厂家把别家的品牌看成本厂，属于披露事故，须先到<a href="master-category.html">主数据“钢厂与品牌”</a>核实归属。</div>
+            </el-form-item>
+            <el-form-item label="关联企业">
+              <el-select v-model="cur.reg.group" multiple filterable allow-create default-first-option :disabled="ro" style="width:100%" placeholder="同一集团内的其他企业，归并为一个购买主体"><el-option v-for="g in cur.groupOpts" :key="g" :label="g" :value="g" /></el-select>
+            </el-form-item>
+            <el-form-item label="有效期至">
+              <el-date-picker v-model="cur.reg.to" type="date" value-format="YYYY-MM-DD" :disabled="ro" :clearable="false" style="width:160px" />
+              <span class="small muted" style="margin-left:8px">起步 1 年<span class="ex-tag" style="margin-left:4px">示例</span></span>
+            </el-form-item>
+          </el-form>
+
+          <div class="sec-title">{{ cur.st === '待复核' || cur.second ? '初审结论' : '结论' }}</div>
+          <template v-if="cur.first">
+            <div class="tip-box small" :class="cur.first.pass ? 'green' : 'red'"><b>初审{{ cur.first.pass ? '通过' : '驳回' }}</b>　{{ cur.first.by }} · {{ cur.first.at }}<br>{{ cur.first.note }}</div>
+          </template>
+          <template v-if="cur.second">
+            <div class="sec-title">复核结论</div>
+            <div class="tip-box small" :class="cur.second.pass ? 'green' : 'red'"><b>复核{{ cur.second.pass ? '通过' : '退回' }}</b>　{{ cur.second.by }} · {{ cur.second.at }}<br>{{ cur.second.note }}</div>
+          </template>
+          <template v-if="!ro">
+            <div v-if="cur.st === '待复核'" class="sec-title">复核结论</div>
+            <el-radio-group v-model="rv.pass"><el-radio :value="true">{{ cur.st === '待复核' ? '复核通过，资格生效' : '初审通过，转另一人复核' }}</el-radio><el-radio :value="false">{{ cur.st === '待复核' ? '退回初审' : '驳回' }}</el-radio></el-radio-group>
+            <el-input v-model="rv.note" type="textarea" :rows="2" style="margin-top:6px" :placeholder="rv.pass ? '结论的依据（必填）' : '驳回或退回的原因，以及需要补充的材料（必填）'" />
+          </template>
+          <el-alert v-if="selfBlock" type="warning" show-icon :closable="false" style="margin-top:8px" :title="'初审人是 ' + cur.first.by + '，复核须由另一人完成。请在页面右上角切换操作人。'" />
+        </div>
+      </div>
+    </template>
+    <template #footer>
+      <span v-if="!ro && block" class="small" style="color:#b26a00;margin-right:12px">{{ block }}</span>
+      <el-button @click="dlg = false">{{ ro ? '关闭' : '取消' }}</el-button>
+      <el-button v-if="!ro" type="primary" :disabled="!!block" @click="submit">{{ cur && cur.st === '待复核' ? '提交复核结论' : '提交初审结论' }}</el-button>
+    </template>
+  </el-dialog>
+
+  <!-- 暂停、撤销 -->
+  <el-dialog v-model="susp.show" :title="susp.act + '厂家资格'" width="520px">
+    <template v-if="susp.row">
+      <el-descriptions :column="1" border size="small"><el-descriptions-item label="厂家">{{ susp.row.ent }}</el-descriptions-item><el-descriptions-item label="当前状态">{{ susp.row.st }} · 有效期至 {{ susp.row.to }}</el-descriptions-item></el-descriptions>
+      <el-form label-width="70px" style="margin-top:12px">
+        <el-form-item label="原因"><el-select v-model="susp.why" style="width:100%"><el-option v-for="w in suspWhy" :key="w" :label="w" :value="w" /></el-select></el-form-item>
+        <el-form-item label="依据"><el-input v-model="susp.note" type="textarea" :rows="2" placeholder="写明依据（必填），留痕" /></el-form-item>
+      </el-form>
+      <div class="tip-box orange small">{{ susp.act === '暂停' ? '暂停后该厂家不能浏览名录、下单和查看聚合数据，可以恢复。' : '撤销后停止访问数据，须重新申请资格；撤销须另一人复核后生效，已付费用的处理按退款规则另行确定。' }}</div>
+    </template>
+    <template #footer><el-button @click="susp.show = false">取消</el-button><el-button type="danger" :disabled="!susp.note.trim()" @click="doSusp">确认{{ susp.act }}</el-button></template>
+  </el-dialog>
+
+  <!-- 材料配置 -->
+  <el-dialog v-model="cf.show" :title="cf.id ? '编辑材料' : '增加材料'" width="520px">
+    <el-form label-width="84px">
+      <el-form-item label="适用品类"><el-select v-model="cf.scope" style="width:100%"><el-option v-for="s in ['全部品类', '钢材各大类', '非钢材各大类']" :key="s" :label="s" :value="s" /></el-select></el-form-item>
+      <el-form-item label="材料名称"><el-input v-model="cf.t" /></el-form-item>
+      <el-form-item label="核对要点"><el-input v-model="cf.d" type="textarea" :rows="2" /></el-form-item>
+      <el-form-item label="要求"><el-radio-group v-model="cf.need"><el-radio value="必传">必传</el-radio><el-radio value="同组任选其一">同组任选其一</el-radio></el-radio-group></el-form-item>
+    </el-form>
+    <template #footer><el-button @click="cf.show = false">取消</el-button><el-button type="primary" :disabled="!cf.t.trim()" @click="saveCfg">保存</el-button></template>
+  </el-dialog>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/mock.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+(function () {
+  const NS_CAT = STP.NS_CAT, TODAY = '2026-11-24';
+  /* 证明材料（OP-25，示例清单；N-71 待确认） */
+  const MAT = {
+    lic: ['营业执照', '经营范围含相应产品的生产、制造或加工'],
+    cap1: ['排污许可证或排污登记回执', '登记的生产经营场所与申报的品类相符'],
+    cap2: ['工业产品生产许可证', '产品属于发证目录的，提供许可证'],
+    cap3: ['行业主管部门的规范或准入公告', '公告名单中有该企业'],
+    b1: ['商标注册证或授权文件', '品牌归本企业所有或被授权使用'],
+    b2: ['产品质量证明书或合格证样本', '带本厂厂名和品牌'],
+    x1: ['钢材：近一年的产品质量证明书样本', '核对自产品类'],
+    x2: ['非钢材：产品检验报告或型式检验报告', '核对自产品类'],
+  };
+  const FILES = { lic: '营业执照.pdf', cap1: '排污许可证.pdf', cap2: '工业产品生产许可证.pdf', cap3: '行业规范公告.pdf', b1: '商标注册证.pdf', b2: '质量证明书样本.pdf', x1: '质保书样本_钢材.pdf', x2: '型式检验报告.pdf' };
+  const mats = (keys, done) => keys.map((k) => ({ t: MAT[k][0], d: MAT[k][1], file: FILES[k], seen: !!done, ok: done ? 'y' : '' }));
+  const checks = (v) => [
+    { k: 'self', t: '是否有自己的生产能力', d: '有自己的生产场所，申报的货物由本企业生产；只做贸易、委托他人生产的不通过。各大类是否自产在下面逐个核实', y: '是', n: '否', v: v ? v[0] : '' },
+    { k: 'scope', t: '资格品类是否在受理范围内', d: '申报的品类属于平台受理的大类（钢材和非钢材都可以）', y: '在', n: '不在', v: v ? v[1] : '' },
+    { k: 'brand', t: '品牌是否归其所有', d: '以商标注册或授权文件为准；委托加工的货物归品牌方', y: '是', n: '否', v: v ? v[2] : '' },
+    { k: 'group', t: '集团关联企业是否已核对', d: '核对企业认证里的关联关系；同一集团归并为一个购买主体，共用一个数据池', y: '已核对', n: '有疑问', v: v ? v[3] : '' },
+  ];
+  /* 逐个大类核实（OP-25 修订，V0.11）：每个申报的大类一行，核对该大类的自产证明并记录自产品名；只有“登记”的大类进入可见范围 */
+  const DEF_PRODS = { 建筑钢材: ['螺纹钢', '盘螺'], 热轧板卷: ['热轧卷板', '热轧带钢'], 中厚板: ['普碳中厚板', '低合金中厚板'], 冷轧及涂镀: ['冷轧卷板', '镀锌板卷'], 管材: ['焊管', '镀锌管'], 型钢: ['H 型钢', '工字钢'], 优特钢: ['碳结钢', '合结钢'], 不锈钢: ['不锈钢冷轧卷板'] };
+  DEF_PRODS[NS_CAT] = ['钢筋连接套筒', '脚手架扣件'];
+  const prodsOf = (c) => { const t = M.fullCats.find((x) => x.name === c); return t ? t.products.map((p) => p.name) : []; };
+  const regCats = (quals, o, st, type) => quals.map((c) => {
+    const keep = type === '资格变更' && o && o.old && o.old.indexOf(c) >= 0, all = prodsOf(c);
+    const decl = (o && o.prods && o.prods[c]) || (DEF_PRODS[c] || []).filter((p) => all.indexOf(p) >= 0);
+    return { name: c, keep, prods: (decl.length ? decl : all.slice(0, 2)).slice(), proof: c === NS_CAT ? '产品检验报告或型式检验报告' : '近一年的产品质量证明书样本', from: (o && o.from && o.from[c]) || '', seen: keep || st !== '待初审', v: keep ? 'y' : st === '待初审' ? '' : st === '已驳回' ? 'n' : 'y' };
+  });
+  const RQ = (c) => c.reg.cats.filter((x) => x.v === 'y').map((x) => x.name);
+  const A = (id, ent, type, quals, brands, at, hours, st, o) => Object.assign({
+    id, ent, type, quals, brands, at, hours, st, flags: [], group: [], groupOpts: [], chgText: '', made: '', scope: '',
+    mats: mats(['lic', 'cap1', 'b1'].concat(quals.some((c) => c !== NS_CAT) ? ['x1'] : [], quals.indexOf(NS_CAT) >= 0 ? ['x2'] : []), st !== '待初审'),
+    checks: checks(st === '待初审' ? null : st === '已驳回' ? ['n', 'y', 'y', 'y'] : ['y', 'y', 'y', 'y']),
+    reg: { quals: quals.slice(), cats: regCats(quals, o, st, type), brands: brands.map((b) => Object.assign({ exist: false, clash: '', link: !b.clash }, b)), group: [], to: '2027-11-23' }, first: null, second: null,
+  }, o);
+  const APPS = [
+    A('QA-20261124-006', '冀南紧固件制造有限公司', '首次申请', [NS_CAT], [{ name: '冀固', cat: NS_CAT }], '2026-11-24 09:12', 5, '待初审', { made: '钢筋连接套筒、脚手架扣件', scope: '紧固件、建筑五金的制造与销售' }),
+    A('QA-20261124-003', '东岳钢铁集团有限公司', '资格变更', ['建筑钢材', '热轧板卷', '中厚板', '管材', '型钢', '不锈钢', NS_CAT], [{ name: '东岳紧固', cat: NS_CAT }], '2026-11-24 08:40', 6, '待初审', { old: ['建筑钢材', '热轧板卷', '中厚板', '管材', '型钢', '不锈钢'], from: { 配套辅材: '东岳紧固件制造有限公司（集团成员）' }, prods: { 不锈钢: ['不锈钢冷轧卷板'], 管材: ['焊管', '镀锌管', '方矩管'], 配套辅材: ['钢筋连接套筒'] }, chgText: '在原有六个钢材大类之外，增加“配套辅材”', made: '钢筋连接套筒（由集团内的东岳紧固件制造有限公司生产）', scope: '钢铁冶炼、钢压延加工；金属制品制造', group: ['东岳紧固件制造有限公司'], groupOpts: ['东岳钢铁集团国际贸易有限公司', '东岳特钢有限公司', '东岳紧固件制造有限公司'], flags: ['同一集团内既有钢材厂家又有非钢材厂家：归并为一个购买主体，共用一个数据池，不另建数据池'] }),
+    A('QA-20261123-011', '鲁中法兰制造有限公司', '首次申请', [NS_CAT], [{ name: '鲁中', cat: NS_CAT, exist: true, clash: '鲁中管件集团有限公司' }], '2026-11-23 15:30', 23, '待初审', { made: '法兰', scope: '法兰、管件的制造与销售', flags: ['品牌“鲁中”在“配套辅材”大类已关联到另一个购买主体，须先核实品牌归属'] }),
+    A('QA-20261122-007', '佛山万隆钢铁有限公司', '首次申请', ['建筑钢材'], [{ name: '万隆', cat: '建筑钢材' }], '2026-11-22 14:30', 48, '待初审', { made: '螺纹钢（申报）', scope: '金属材料销售；钢材加工配送', flags: ['营业执照的经营范围以销售为主，没有生产、制造', '排污登记回执登记的是仓储场所'] }),
+    A('QA-20261122-002', '太行钢铁集团有限公司', '首次申请', ['建筑钢材', '型钢'], [{ name: '太行', cat: '建筑钢材', exist: true }, { name: '太行', cat: '型钢', exist: true }], '2026-11-22 10:20', 52, '待复核', { made: '螺纹钢、盘螺、H 型钢、工字钢', scope: '钢铁冶炼、钢压延加工', group: ['太行钢铁国际贸易有限公司'], groupOpts: ['太行钢铁国际贸易有限公司'], first: { by: '赵启明', at: '2026-11-23 11:05', pass: true, note: '材料齐全。排污许可证登记的生产场所与申报一致；商标“太行”注册人为本企业。关联的贸易公司已标注。' } }),
+    A('QA-20261116-004', '华固连接件制造有限公司', '首次申请', [NS_CAT], [{ name: '华固', cat: NS_CAT }, { name: 'HG-LOCK', cat: NS_CAT }], '2026-11-16 09:30', 54, '已通过', { made: '钢筋连接套筒、脚手架扣件', scope: '建筑连接件、紧固件的制造与销售', first: { by: '赵启明', at: '2026-11-18 10:05', pass: true, note: '材料齐全，自产品类与申报一致。两个品牌的商标注册人均为本企业。' }, second: { by: '林若彤', at: '2026-11-18 15:20', pass: true, note: '复核无异议。登记资格品类“配套辅材”，有效期至 2027-11-17。' } }),
+    A('QA-20261114-009', '浙东金属制品贸易有限公司', '首次申请', [NS_CAT], [{ name: '浙东', cat: NS_CAT }], '2026-11-14 16:10', 41, '已驳回', { made: '脚手架扣件（申报）', scope: '金属制品、建筑材料的批发零售', first: { by: '林若彤', at: '2026-11-16 09:20', pass: false, note: '只做贸易，没有生产场所；提交的质量证明书厂名为其他企业。可以走下游身份入驻。' } }),
+  ];
+  APPS.forEach((a) => { if (a.st === '已通过') a.reg.to = '2027-11-17'; a.reg.group = a.group.slice(); });
+  const E = (ent, quals, to, paid, quota, sig, st, stNote) => ({ ent, quals, to, paid, quota, sig: sig || [], st: st || '有效', stNote: stNote || '', left: Math.round((new Date(to) - new Date(TODAY)) / 864e5) });
+  const EXP = [
+    E('瀚阳钢铁集团有限公司', ['建筑钢材', '热轧板卷'], '2026-12-09', true, 120, []),
+    E('北辰钢铁有限责任公司', ['中厚板', '型钢'], '2026-12-21', true, 300, ['排污许可证将于 2026-12-15 到期']),
+    E('苏北建筑扣件厂', [NS_CAT], '2026-12-30', false, 0, ['近 6 个月品牌“苏北”在数据池内没有销量']),
+    E('昆仑钢铁有限公司', ['建筑钢材'], '2027-01-12', true, 200, []),
+    E('中州钢管制造有限公司', ['管材'], '2027-01-18', true, 80, ['工商登记显示经营范围变更，已去掉“制造”'], '已暂停', '2026-11-20 暂停：经营范围变更，待补充材料'),
+  ];
+  const CFG = [
+    { id: 'c1', scope: '全部品类', t: '营业执照', d: '经营范围含相应产品的生产、制造或加工', need: '必传', on: true },
+    { id: 'c2', scope: '全部品类', t: '排污许可证或排污登记回执', d: '生产能力的证明；登记的生产经营场所与申报的品类相符', need: '同组任选其一', on: true },
+    { id: 'c3', scope: '全部品类', t: '工业产品生产许可证', d: '生产能力的证明；产品属于发证目录的提供', need: '同组任选其一', on: true },
+    { id: 'c4', scope: '全部品类', t: '行业主管部门的规范或准入公告', d: '生产能力的证明；公告名单中有该企业', need: '同组任选其一', on: true },
+    { id: 'c5', scope: '全部品类', t: '商标注册证或授权文件', d: '自有品牌的证明；每个品牌一份', need: '同组任选其一', on: true },
+    { id: 'c6', scope: '全部品类', t: '产品质量证明书或合格证样本', d: '自有品牌的证明；带本厂厂名和品牌', need: '同组任选其一', on: true },
+    { id: 'c7', scope: '钢材各大类', t: '近一年的产品质量证明书样本', d: '每个资格品类至少一份，核对自产品类', need: '必传', on: true },
+    { id: 'c8', scope: '非钢材各大类', t: '产品检验报告或型式检验报告', d: '每个申报的品名至少一份，核对自产品类', need: '必传', on: true },
+  ];
+  let seq = 0;
+
+  STP.mount({
+    data() {
+      return {
+        NS_CAT, me: '林若彤', people: ['林若彤', '赵启明'], tab: 'queue', catOpts: M.allCats,
+        apps: APPS, qf: { st: '', type: '', kind: '', kw: '' }, dlg: false, cur: null, rv: { pass: true, note: '' },
+        expRows: EXP, susp: { show: false, row: null, act: '暂停', why: '', note: '' }, suspWhy: ['材料过期', '已停产', '申报不实', '经营范围变更，不再生产', '其他'],
+        cfg: CFG, cf: { show: false, id: '', scope: '全部品类', t: '', d: '', need: '必传' },
+        logs: [
+          { at: '2026-11-23 11:05', by: '赵启明', obj: '太行钢铁集团有限公司 · 首次申请', what: '初审通过，转复核。依据：排污许可证登记的生产场所与申报一致；商标“太行”注册人为本企业' },
+          { at: '2026-11-20 16:40', by: '林若彤', obj: '中州钢管制造有限公司 · 资格状态', what: '暂停资格。依据：工商登记的经营范围已去掉“制造”，通知企业 10 个工作日内补充材料' },
+          { at: '2026-11-18 15:20', by: '林若彤', obj: '华固连接件制造有限公司 · 首次申请', what: '复核通过，资格生效。登记资格品类：配套辅材；关联品牌：华固、HG-LOCK（配套辅材）；有效期至 2027-11-17' },
+          { at: '2026-11-18 10:05', by: '赵启明', obj: '华固连接件制造有限公司 · 首次申请', what: '初审通过，转复核' },
+          { at: '2026-11-16 09:20', by: '林若彤', obj: '浙东金属制品贸易有限公司 · 首次申请', what: '驳回。依据：只做贸易，没有生产场所；质量证明书厂名为其他企业' },
+        ],
+      };
+    },
+    computed: {
+      queueRows() { const f = this.qf; return this.apps.filter((a) => (!f.st || a.st === f.st) && (!f.type || a.type === f.type) && (!f.kw || a.ent.indexOf(f.kw) >= 0) && (!f.kind || (f.kind === 'ns' ? a.quals.indexOf(NS_CAT) >= 0 : a.quals.some((c) => c !== NS_CAT)))); },
+      oldest() { return Math.max.apply(null, this.apps.filter((a) => a.st === '待初审').map((a) => a.hours).concat([0])); },
+      passRate() { const r = this.statRows.find((x) => x.name === '合计'); return +(r.ok / (r.ok + r.no) * 100).toFixed(1); },
+      avgHours() { return this.statRows.find((x) => x.name === '合计').h; },
+      /* 按资格品类统计（OP-25 第 5 点） */
+      statRows() {
+        const R = (name, steel, n, ok, no, ing, h, why, sum) => ({ name, steel, n, ok, no, ing, h, why, sum });
+        const live = (fn) => this.apps.filter((a) => (a.st === '待初审' || a.st === '待复核') && fn(a)).length;
+        const rows = M.categories.map((c, i) => { const n = [34, 21, 16, 12, 18, 14, 9, 7][i], no = [2, 1, 1, 1, 2, 1, 1, 1][i], ing = live((a) => a.quals.indexOf(c.name) >= 0); return R(c.name, true, n + ing, n - no, no, ing, [38, 41, 40, 44, 46, 43, 52, 55][i], ['经营范围以销售为主', '—', '—', '—', '加工配送企业，无生产场所', '—', '品牌归属材料不全', '品牌归属材料不全'][i]); });
+        const nsIng = live((a) => a.quals.indexOf(NS_CAT) >= 0), stIng = live((a) => a.quals.some((c) => c !== NS_CAT));
+        rows.push(R(NS_CAT, false, 27 + nsIng, 19, 8, nsIng, 57, '只做贸易；没有生产场所的品牌方；品牌已关联到其他主体'));
+        rows.push(R('钢材小计', true, 96 + stIng, 88, 8, stIng, 42, '', true), R('非钢材小计', false, 27 + nsIng, 19, 8, nsIng, 57, '', true));
+        const all = this.apps.filter((a) => a.st === '待初审' || a.st === '待复核').length;
+        rows.push(R('合计', true, 121 + all, 105, 16, all, 45, '按申请份数去重', true));
+        return rows;
+      },
+      ro() { return !this.cur || this.cur.st === '已通过' || this.cur.st === '已驳回'; },
+      regQuals() { return this.cur ? RQ(this.cur) : []; },
+      cutQuals() { return this.cur ? this.cur.reg.cats.filter((x) => x.v === 'n').map((x) => x.name) : []; },
+      dlgTitle() { const c = this.cur; return c ? (c.st === '待初审' ? '初审 · ' : c.st === '待复核' ? '复核 · ' : '查看 · ') + c.ent : ''; },
+      selfBlock() { const c = this.cur; return !!c && c.st === '待复核' && c.first.by === this.me; },
+      block() {
+        const c = this.cur; if (!c || this.ro) return '';
+        if (this.selfBlock) return '复核须由另一人完成';
+        if (!this.rv.note.trim()) return this.rv.pass ? '请填写结论的依据' : '请填写原因';
+        if (!this.rv.pass) return '';
+        if (c.mats.some((m) => !m.seen || !m.ok)) return '证明材料要逐项查看并给出结论';
+        if (c.mats.some((m) => m.ok === 'n')) return '有材料不符，不能通过';
+        if (c.checks.some((x) => !x.v)) return '四项审核内容都要给出结论';
+        if (c.checks.some((x) => x.v === 'n')) return '有审核内容不满足，不能通过';
+        if (c.reg.cats.some((x) => !x.v)) return '申报的每个大类都要查看自产证明并选择是否登记';
+        if (!RQ(c).length) return '至少登记一个资格品类';
+        if (c.reg.cats.some((x) => x.v === 'y' && !x.prods.length)) return '登记的每个大类都要记录自产的品名';
+        if (c.reg.brands.some((b) => b.clash)) return '有品牌已关联到其他购买主体，须先核实归属';
+        if (!c.reg.brands.some((b) => b.link && RQ(c).indexOf(b.cat) >= 0)) return '至少关联一个品牌，且适用大类在登记的资格品类之内';
+        return '';
+      },
+    },
+    methods: {
+      now() { return TODAY + ' 14:' + String(20 + (seq++ % 39)).padStart(2, '0'); },
+      cnt(s) { return this.apps.filter((a) => a.st === s).length; },
+      prodOpts(c) { return prodsOf(c); },
+      stTag(s) { return { 待初审: 'warning', 待复核: 'primary', 已通过: 'success', 已驳回: 'danger' }[s]; },
+      log(obj, what) { this.logs.unshift({ at: this.now(), by: this.me, obj, what }); },
+      open(row) { this.cur = row; this.rv = { pass: true, note: '' }; this.dlg = true; },
+      submit() {
+        const c = this.cur, rv = this.rv, at = this.now(), obj = c.ent + ' · ' + c.type;
+        if (c.st === '待初审') {
+          c.first = { by: this.me, at, pass: rv.pass, note: rv.note.trim() };
+          c.st = rv.pass ? '待复核' : '已驳回';
+          this.log(obj, (rv.pass ? '初审通过，转复核。依据：' : '驳回。依据：') + rv.note.trim());
+          this.$demo(rv.pass ? '初审结论已提交，等待另一人复核' : '已驳回，原因已通知企业');
+        } else if (rv.pass) {
+          c.second = { by: this.me, at, pass: true, note: rv.note.trim() }; c.st = '已通过'; c.reg.quals = RQ(c); c.quals = c.reg.quals.slice();
+          const linked = c.reg.brands.filter((b) => b.link).map((b) => b.name + '（' + b.cat + '）');
+          this.log(obj, '复核通过，资格生效。登记资格品类（即可见范围）：' + c.reg.cats.filter((x) => x.v === 'y').map((x) => x.name + '（自产：' + x.prods.join('、') + '）').join('；') + (c.reg.cats.some((x) => x.v === 'n') ? '；不登记：' + c.reg.cats.filter((x) => x.v === 'n').map((x) => x.name).join('、') : '') + '；关联品牌：' + linked.join('、') + (c.reg.group.length ? '；关联企业：' + c.reg.group.join('、') : '') + '；有效期至 ' + c.reg.to);
+          const e = this.expRows.find((x) => x.ent === c.ent); if (e) Object.assign(e, { st: '有效', to: c.reg.to, left: Math.round((new Date(c.reg.to) - new Date(TODAY)) / 864e5), stNote: '', quals: c.reg.quals.slice() });
+          this.$demo('复核通过：资格已生效，品牌已关联到该购买主体，并通知企业');
+        } else {
+          c.second = null; c.st = '待初审';
+          this.log(obj, '复核退回初审。原因：' + rv.note.trim());
+          c.first = null; c.checks.forEach((x) => { x.v = ''; });
+          this.$demo('已退回初审');
+        }
+        this.dlg = false;
+      },
+      startRecheck(row) {
+        row.st = '复核中';
+        const id = 'QA-20261124-0' + (20 + seq++);
+        this.apps.unshift(A(id, row.ent, '到期复核', row.quals.slice(), [{ name: row.ent.slice(0, 2), cat: row.quals[0], exist: true }], this.now(), 0, '待初审', { made: '与上次认定一致，企业已重新提交材料', scope: '（与上次认定时一致）', flags: row.sig.slice() }));
+        this.log(row.ent + ' · 到期复核', '发起到期复核（' + id + '），通知企业在 10 个工作日内更新材料');
+        this.$demo('已发起到期复核，申请进入“资格申请”列表');
+      },
+      gotoApp(row) { const a = this.apps.find((x) => x.ent === row.ent && x.type === '到期复核'); this.tab = 'queue'; if (a) this.open(a); },
+      openSusp(row, act) { this.susp = { show: true, row, act, why: this.suspWhy[0], note: '' }; },
+      doSusp() {
+        const s = this.susp, r = s.row;
+        if (s.act === '暂停') { r.st = '已暂停'; r.stNote = TODAY + ' 暂停：' + s.why; } else { r.st = '撤销待复核'; r.stNote = this.me + ' 提交撤销，待另一人复核'; }
+        this.log(r.ent + ' · 资格状态', (s.act === '暂停' ? '暂停资格。' : '提交撤销资格，待另一人复核。') + '原因：' + s.why + '；依据：' + s.note.trim());
+        s.show = false; this.$demo(s.act === '暂停' ? '资格已暂停，并通知企业' : '已提交撤销，须另一人复核后生效');
+      },
+      resume(row) { row.st = '有效'; row.stNote = ''; this.log(row.ent + ' · 资格状态', '恢复资格'); this.$demo('资格已恢复'); },
+      openCfg(c) { this.cf = c ? { show: true, id: c.id, scope: c.scope, t: c.t, d: c.d, need: c.need } : { show: true, id: '', scope: '全部品类', t: '', d: '', need: '必传' }; },
+      saveCfg() {
+        const f = this.cf, c = this.cfg.find((x) => x.id === f.id);
+        if (c) Object.assign(c, { scope: f.scope, t: f.t.trim(), d: f.d.trim(), need: f.need }); else this.cfg.push({ id: 'n' + Date.now(), scope: f.scope, t: f.t.trim(), d: f.d.trim(), need: f.need, on: true });
+        this.log('材料清单 · ' + f.scope, (c ? '修改材料“' : '增加材料“') + f.t.trim() + '”（' + f.need + '）');
+        f.show = false;
+      },
+      logCfg(c) { this.log('材料清单 · ' + c.scope, (c.on ? '启用' : '停用') + '材料“' + c.t + '”'); },
+    },
+  });
+})();
+</script>
+</body>
+</html>

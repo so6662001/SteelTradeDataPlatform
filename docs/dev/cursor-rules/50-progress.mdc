@@ -1,0 +1,28 @@
+---
+description: 任务文件和进度记录的格式要求
+globs: docs/dev/tasks/**,docs/dev/progress/**,docs/dev/acceptance/**
+alwaysApply: false
+---
+
+# 任务与进度记录
+
+进度由 `docs/dev/tools/progress.mjs` 从任务文件计算。格式不对，进度就算不对。
+
+## 任务文件
+
+- 不改任务编号、标题、依据、交付项和完成标准的文字。只改三样：状态、勾选框、记录。
+- 状态只能是：未开始、进行中、待验收、已完成、阻塞。
+- 勾选：把 `- [ ]` 改成 `- [x]`。没有证据不勾。
+- “未开始”的任务不能有勾选；“待验收”要求除“验收”以外全部勾上；“已完成”要求全部勾上。
+- 阻塞的任务在“状态”下面加一行 `- 阻塞原因：……`，写清等什么、需要谁做什么。解除后删掉这一行。
+- “记录”下面的内容缩进两个空格，每条一行，以日期开头。
+- 需要新增任务时（缺陷之外的新工作、用户确认的新需求），加在对应里程碑文件的末尾，编号顺延，格式与已有任务相同。不删除已有任务；不做的任务状态标“阻塞”并写明原因，等用户决定。
+
+改完任务文件后运行 `node docs/dev/tools/progress.mjs check`，有错误就改到没有。
+
+## 其他文件
+
+- `docs/dev/progress/STATUS.md` 由 `node docs/dev/tools/progress.mjs write` 生成，不手改。
+- `docs/dev/progress/journal.md` 只在末尾追加，不改以前的内容。
+- `docs/dev/progress/open-questions.md` 里的问题有了结论后，把状态改成“已确认”并写上结论和日期，不删除。
+- 验收报告、页面对照、联调记录、性能结果放在 `docs/dev/acceptance/` 下。

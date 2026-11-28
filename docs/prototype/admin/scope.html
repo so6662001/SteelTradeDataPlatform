@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>可见范围管理 · 平台运营后台 · 钢贸上下游数据平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/app.css">
+<style>
+.ent-name b { font-weight: 600; }
+.ent-name span { display: block; font-size: 12px; color: var(--stp-sub); margin-top: 2px; }
+.q-tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 4px; font-size: 12px; line-height: 20px; margin: 2px 6px 2px 0; background: #eef4ff; color: #2b5fb8; border: 1px solid #d5e3fb; }
+.q-tag.grp { background: #f4f0ff; color: #6a42c2; border-color: #e0d6fb; }
+.q-tag.out { background: #fff3f3; color: #c0392b; border-color: #f6d2d2; text-decoration: line-through; }
+.q-tag.wait { background: #fff8eb; color: #b26a00; border-color: #f5dfb5; border-style: dashed; }
+.q-tag.low::after { content: "池不足"; font-size: 11px; color: #c0392b; margin-left: 2px; text-decoration: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--stp-sub); align-items: center; }
+.sec-title { font-size: 14px; font-weight: 600; margin: 18px 0 10px; display: flex; align-items: center; }
+.sec-title::before { content: ""; width: 3px; height: 14px; background: var(--el-color-primary); border-radius: 2px; margin-right: 8px; }
+.sec-title small { font-weight: 400; color: var(--stp-sub); margin-left: 8px; font-size: 12px; }
+.sc-grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+.aff { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.aff .box { border: 1px solid var(--stp-border); border-radius: 6px; padding: 10px 12px; }
+.aff .box span { font-size: 12px; color: var(--stp-sub); }
+.aff .box b { display: block; font-size: 20px; font-weight: 600; margin-top: 2px; }
+.aff .box em { font-style: normal; font-size: 12px; font-weight: 400; color: var(--stp-sub); margin-left: 3px; }
+.aff-list { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.9; }
+.steps-txt { font-size: 12.5px; line-height: 1.9; margin: 0; padding-left: 18px; }
+.mon-card { border: 1px solid var(--stp-border); border-radius: 6px; padding: 14px 16px; margin-bottom: 14px; }
+.mon-card h4 { margin: 0 0 4px; font-size: 14px; }
+.mon-card p { margin: 0 0 10px; font-size: 12px; color: var(--stp-sub); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="admin" active="scope" title="可见范围管理"
+  desc="厂家只能查看资格品类所在大类的数据。这里看每个购买主体的可见范围和它的来源（哪家成员企业的哪项资格），执行资格大类的增加、减少、到期和撤销，并监控范围外的请求。">
+  <template #actions>
+    <el-button @click="$go('qualification-review.html')"><el-icon><Stamp /></el-icon>厂家资格审核</el-button>
+    <el-button type="primary" @click="openNew()"><el-icon><Plus /></el-icon>发起范围变更</el-button>
+  </template>
+
+  <div class="grid c5">
+    <stat-card label="有可见范围的购买主体" :value="438" unit="家" icon="OfficeBuilding" tip="按集团归并后的购买主体。集团的可见范围是各成员企业资格大类的并集（推断，待确认 N-80）"><span>钢材 <b>394</b></span><span>非钢材 <b>31</b></span><span>两类 <b>13</b></span></stat-card>
+    <stat-card label="待处理的范围变更" :value="todo" unit="项" icon="Switch"><span>待复核 <b>{{ count('待复核') }}</b></span><span>待生效 <b>{{ count('待生效') }}</b></span></stat-card>
+    <stat-card label="范围外品类的请求" :value="outReq.reduce((a, r) => a + r.n, 0)" unit="次" icon="CircleClose" tip="近 7 日对资格大类之外的品类发起的查询、导出和接口请求。全部拒绝，不返回任何数据，也不提示该品类有没有数据"><span>涉及 <b>{{ outReq.length }}</b> 家厂家</span><span style="color:#18a058">全部已拒绝</span></stat-card>
+    <stat-card label="反复增减大类的厂家" :value="flip.length" unit="家" icon="Refresh" tip="近 90 天内对同一大类增加又减少（或相反）2 次及以上的厂家。次数阈值是参数，没有数据支持"><span>近 90 天</span></stat-card>
+    <stat-card label="品类有效池不足的厂家" :value="lowRows.length" unit="家" icon="Warning" tip="某个资格大类里，数据池内申报经营该大类的企业不到最小规模。该大类暂停提供聚合数据，其他大类不受影响（推断，待确认 N-79）"><span>最小规模 <b>{{ $PV.nMin }}</b> 家</span><span>原型示例</span></stat-card>
+  </div>
+
+  <div class="card">
+    <el-tabs v-model="tab">
+      <!-- ================= 各购买主体的可见范围 ================= -->
+      <el-tab-pane name="ent" label="各购买主体的可见范围">
+        <div class="row between mb12">
+          <div class="row">
+            <el-input v-model="kw" placeholder="购买主体或成员企业名称" clearable style="width:240px"><template #prefix><el-icon><Search /></el-icon></template></el-input>
+            <el-select v-model="catF" placeholder="资格大类" clearable style="width:150px"><el-option v-for="c in allCats" :key="c" :label="c" :value="c" /></el-select>
+            <el-checkbox v-model="onlyGrp">只看有集团成员带来的大类</el-checkbox>
+            <el-checkbox v-model="onlyLow">只看品类有效池不足</el-checkbox>
+          </div>
+          <span class="muted small">全平台 438 个购买主体；原型展示 {{ ents.length }} 个示例</span>
+        </div>
+        <div class="legend mb12">
+          <span><span class="q-tag">建筑钢材</span>本企业的资格</span>
+          <span><span class="q-tag grp">不锈钢</span>集团成员带来的资格</span>
+          <span><span class="q-tag wait">配套辅材</span>申请中，还不在范围里</span>
+          <span><span class="q-tag out">冷轧及涂镀</span>已定移除，等生效日</span>
+          <span>点开一行可以看每个大类的来源</span>
+        </div>
+        <el-table :data="entRows" size="small" border row-key="id" :expand-row-keys="expanded" @expand-change="(r, rows) => expanded = rows.map((x) => x.id)">
+          <el-table-column type="expand">
+            <template #default="{row}">
+              <div style="padding:6px 12px 12px 36px">
+                <table class="plain-table" style="font-size:12.5px">
+                  <thead><tr><th style="width:96px">资格大类</th><th>来源（哪家企业的哪项资格）</th><th>核实的自产品名</th><th style="width:92px">范围生效日</th><th style="width:96px">资格有效期至</th><th class="r" style="width:128px">品类有效池</th><th style="width:128px">状态</th><th style="width:60px">操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="q in row.quals" :key="q.c">
+                      <td><b>{{ q.c }}</b></td>
+                      <td>{{ q.src }}<el-tag v-if="q.kind === 'grp'" size="small" effect="plain" style="margin-left:6px">集团成员</el-tag><div class="small muted num">{{ q.no }}</div></td>
+                      <td class="small">{{ q.prods }}</td>
+                      <td class="num">{{ q.from || '—' }}</td>
+                      <td class="num" :style="{color: q.soon ? '#b26a00' : ''}">{{ q.to || '—' }}<div v-if="q.soon" class="small">即将到期</div></td>
+                      <td class="r num"><template v-if="q.st === '申请中'">—</template><template v-else>{{ q.n }} 家<span v-if="q.n < $PV.nMin" style="color:#c0392b">　差 {{ $PV.nMin - q.n }} 家</span></template></td>
+                      <td><el-tag size="small" :type="q.st === '生效中' ? 'success' : q.st === '申请中' ? 'warning' : 'danger'" effect="plain">{{ q.st }}</el-tag><div v-if="q.stNote" class="small muted">{{ q.stNote }}</div></td>
+                      <td><el-button v-if="q.st === '生效中'" link type="danger" size="small" @click="openNew(row, '减少资格大类', q.c)">移除</el-button><el-button v-else-if="q.st === '申请中'" link type="primary" size="small" @click="$go('qualification-review.html')">去审核</el-button><span v-else class="muted">—</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="small muted mt8">数据池内企业 {{ row.pool }} 家。品类有效池 = 数据池内申报经营该大类的企业数；不足 {{ $PV.nMin }} 家的大类暂停提供聚合数据（推断，待确认 N-79）。{{ row.kind === '集团' ? '集团的可见范围是各成员资格大类的并集，成员解除关联时，它带来的大类随之移除（推断，待确认 N-80）。' : '' }}</div>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column label="购买主体" min-width="196"><template #default="{row}"><div class="ent-name"><b>{{ row.name }}</b><span>{{ row.id }} · {{ row.kind }}{{ row.kind === '集团' ? '（成员 ' + row.members + ' 家）' : '' }}</span></div></template></el-table-column>
+          <el-table-column label="可见范围（资格大类）" min-width="330">
+            <template #default="{row}">
+              <el-tooltip v-for="q in row.quals" :key="q.c" placement="top" :content="q.src + ' · ' + q.no + (q.stNote ? ' · ' + q.stNote : '')">
+                <span class="q-tag" :class="{grp: q.kind === 'grp' && q.st === '生效中', wait: q.st === '申请中', out: q.st === '待移除', low: q.st === '生效中' && q.n < $PV.nMin}">{{ q.c }}</span>
+              </el-tooltip>
+            </template>
+          </el-table-column>
+          <el-table-column label="来源" width="118"><template #default="{row}"><span class="small">{{ srcSum(row) }}</span></template></el-table-column>
+          <el-table-column label="数据池" width="76" align="right"><template #default="{row}"><span class="num">{{ row.pool }} 家</span></template></el-table-column>
+          <el-table-column label="待处理变更" width="100"><template #default="{row}"><a v-if="pendOf(row).length" href="javascript:;" @click="tab = 'chg'; chgKw = row.name">{{ pendOf(row).length }} 项</a><span v-else class="muted">—</span></template></el-table-column>
+          <el-table-column label="操作" width="168">
+            <template #default="{row}"><el-button link type="primary" @click="toggle(row)">来源明细</el-button><el-button link type="primary" @click="openNew(row)">变更范围</el-button></template>
+          </el-table-column>
+        </el-table>
+        <div class="tip-box blue small mt12" style="line-height:1.8">
+          可见范围不在这里手工勾选：它由厂家资格审核里<b>逐个大类核实并登记的资格品类</b>决定，这里只负责执行变更和处理它带来的影响。范围变更是整个大类的加入或移出，不改变数据池成员，也不改变范围内任何格子的数值，所以变更前后的两次导出相减，得不到单家企业的数据（PV-120）。
+        </div>
+      </el-tab-pane>
+
+      <!-- ================= 范围变更 ================= -->
+      <el-tab-pane name="chg">
+        <template #label>范围变更<el-badge v-if="todo" :value="todo" style="margin-left:6px" /></template>
+        <div class="row between mb12">
+          <div class="row">
+            <el-input v-model="chgKw" placeholder="购买主体名称" clearable style="width:220px"><template #prefix><el-icon><Search /></el-icon></template></el-input>
+            <el-select v-model="chgType" placeholder="变更类型" clearable style="width:160px"><el-option v-for="t in TYPES" :key="t" :label="t" :value="t" /></el-select>
+            <el-select v-model="chgSt" placeholder="状态" clearable style="width:130px"><el-option v-for="t in ['待资格审核', '待复核', '待生效', '已执行', '已驳回']" :key="t" :label="t" :value="t" /></el-select>
+          </div>
+          <span class="muted small">当前操作人：{{ me }}（提交人不能复核自己提交的变更）</span>
+        </div>
+        <el-table :data="chgRows" size="small" border>
+          <el-table-column label="变更单" width="138"><template #default="{row}"><span class="num">{{ row.id }}</span><div class="small muted">{{ row.by }} · {{ row.at }}</div></template></el-table-column>
+          <el-table-column label="类型" width="112"><template #default="{row}"><el-tag size="small" :type="typeTag(row.type)" effect="plain">{{ row.type }}</el-tag></template></el-table-column>
+          <el-table-column label="购买主体与大类" min-width="220"><template #default="{row}"><b>{{ row.ent }}</b><div class="small">{{ row.type.indexOf('增加') >= 0 || row.type === '集团关联' ? '加入范围' : '移出范围' }}：{{ row.cats.join('、') }}</div><div class="small muted">{{ row.why }}</div></template></el-table-column>
+          <el-table-column label="受影响的内容" min-width="200">
+            <template #default="{row}">
+              <template v-if="row.aff"><span class="small">池内企业 <b class="num">{{ row.aff.pool }}</b> 家 · 导出文件 <b class="num">{{ row.aff.files }}</b> 个<br>定时任务 <b class="num">{{ row.aff.tasks }}</b> 个 · 查询方案 <b class="num">{{ row.aff.plans }}</b> 个<br><a href="javascript:;" @click="openAff(row)">看清单</a></span></template>
+              <span v-else class="small muted">加入范围，不影响现有内容</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="生效日" width="96"><template #default="{row}"><span class="num">{{ row.eff || '审核通过后' }}</span></template></el-table-column>
+          <el-table-column label="状态" width="132"><template #default="{row}"><el-tag size="small" :type="stTag(row.st)">{{ row.st }}</el-tag><div v-if="row.reviewer" class="small muted">复核人 {{ row.reviewer }}</div><div v-if="row.done" class="small muted">{{ row.done }}</div></template></el-table-column>
+          <el-table-column label="操作" width="196">
+            <template #default="{row}">
+              <template v-if="row.st === '待资格审核'"><el-button link type="primary" @click="$go('qualification-review.html')">去资格审核</el-button></template>
+              <template v-else-if="row.st === '待复核'">
+                <template v-if="row.by !== me"><el-button link type="primary" @click="approve(row, me)">复核通过</el-button><el-button link type="info" @click="reject(row)">驳回</el-button></template>
+                <template v-else><el-tooltip content="提交人不能复核自己提交的变更" placement="top"><span><el-button link disabled>复核</el-button></span></el-tooltip><el-button link type="primary" @click="approve(row, '赵启明')">模拟赵启明复核</el-button></template>
+              </template>
+              <template v-else-if="row.st === '待生效'"><el-button link type="primary" @click="run(row)">模拟到生效日</el-button><el-button link type="info" @click="cancel(row)">撤销</el-button></template>
+              <template v-else><el-button link type="primary" @click="openAff(row)">查看</el-button></template>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div class="tip-box orange small mt12" style="line-height:1.8">
+          <b>到生效日，平台自动执行（UP-117）：</b>被移出的大类自生效日起不能查看，包括历史，不保留“只看历史”的入口；导出中心里含该大类的文件停止下载；定时发送和拉取接口不再包含该大类；保存的查询方案里涉及该大类的条件失效并提示。只因该大类进入数据池的企业，自下一个调整周期起移出，名额释放，厂家可以改分给名录里的其他企业。已经下载的文件平台收不回，按《数据服务协议》的使用限制约束。这些处理是推断，<b>待业务方确认（N-80）</b>。
+        </div>
+      </el-tab-pane>
+
+      <!-- ================= 监控 ================= -->
+      <el-tab-pane name="mon" label="监控">
+        <div class="mon-card">
+          <h4>对范围外品类的请求</h4>
+          <p>厂家账号对资格大类之外的品类发起的请求。页面上范围外的品类不出现，所以这类请求主要来自接口、改过的链接和旧的查询方案。全部拒绝并记入审计，不返回数据，也不提示该品类有没有数据。</p>
+          <el-table :data="outReq" size="small" border>
+            <el-table-column prop="at" label="最近一次" width="138"><template #default="{row}"><span class="num">{{ row.at }}</span></template></el-table-column>
+            <el-table-column prop="ent" label="购买主体" min-width="170" />
+            <el-table-column prop="acc" label="账号" width="128" />
+            <el-table-column label="请求的大类" width="108"><template #default="{row}"><span class="q-tag out" style="text-decoration:none">{{ row.cat }}</span></template></el-table-column>
+            <el-table-column prop="via" label="入口" width="118" />
+            <el-table-column label="近 7 日" width="72" align="right"><template #default="{row}"><b class="num" :style="{color: row.n >= 20 ? '#c0392b' : ''}">{{ row.n }}</b></template></el-table-column>
+            <el-table-column prop="note" label="判断" min-width="190"><template #default="{row}"><span class="small">{{ row.note }}</span></template></el-table-column>
+            <el-table-column label="处理" width="150">
+              <template #default="{row}"><span v-if="row.done" class="small" style="color:#18a058">{{ row.done }}</span><template v-else><el-button link type="primary" @click="handleOut(row)">处理</el-button><el-button link type="info" @click="$go('audit.html')">看审计</el-button></template></template>
+            </el-table-column>
+          </el-table>
+        </div>
+        <div class="mon-card">
+          <h4>短期内反复增减资格大类的厂家</h4>
+          <p>增加大类后可以查到与订阅相同深度的历史，所以“加上、看完、去掉”可能被用来绕过范围限制。近 90 天内对同一大类增减 2 次及以上的列在这里。次数和天数是参数，没有数据支持。</p>
+          <el-table :data="flip" size="small" border>
+            <el-table-column prop="ent" label="购买主体" min-width="200" />
+            <el-table-column prop="cat" label="大类" width="120" />
+            <el-table-column label="近 90 天的变更" min-width="320"><template #default="{row}"><span class="small num">{{ row.trail }}</span></template></el-table-column>
+            <el-table-column label="期间的导出" width="130" align="right"><template #default="{row}"><span class="num">{{ row.exp }} 个文件</span></template></el-table-column>
+            <el-table-column label="处理" width="260">
+              <template #default="{row}"><span v-if="row.done" class="small" style="color:#b26a00">{{ row.done }}</span><template v-else><el-button link type="primary" @click="handleFlip(row)">处理</el-button></template></template>
+            </el-table-column>
+          </el-table>
+        </div>
+        <div class="mon-card" style="margin-bottom:0">
+          <h4>品类有效池不足的厂家</h4>
+          <p>数据池的企业总数够，但申报经营某个资格大类的企业不到 {{ $PV.nMin }} 家，这个大类暂停提供聚合数据，厂家端显示“差多少家”。运营可以提醒厂家调整数据池，平台不替厂家选企业。</p>
+          <el-table :data="lowRows" size="small" border>
+            <el-table-column prop="ent" label="购买主体" min-width="220" />
+            <el-table-column prop="c" label="资格大类" width="120" />
+            <el-table-column label="数据池" width="100" align="right"><template #default="{row}"><span class="num">{{ row.pool }} 家</span></template></el-table-column>
+            <el-table-column label="品类有效池" width="110" align="right"><template #default="{row}"><b class="num" style="color:#c0392b">{{ row.n }} 家</b></template></el-table-column>
+            <el-table-column label="还差" width="90" align="right"><template #default="{row}"><span class="num">{{ $PV.nMin - row.n }} 家</span></template></el-table-column>
+            <el-table-column label="名录里可选的企业" width="150" align="right"><template #default="{row}"><span class="num">{{ row.avail }} 家</span></template></el-table-column>
+            <el-table-column label="处理" width="220"><template #default="{row}"><span v-if="row.told" class="small" style="color:#18a058">{{ row.told }}</span><el-button v-else link type="primary" @click="tell(row)">提醒厂家</el-button></template></el-table-column>
+          </el-table>
+        </div>
+      </el-tab-pane>
+
+      <!-- ================= 操作记录 ================= -->
+      <el-tab-pane name="log" label="操作记录">
+        <el-table :data="logs" size="small" border>
+          <el-table-column prop="t" label="时间" width="150"><template #default="{row}"><span class="num">{{ row.t }}</span></template></el-table-column>
+          <el-table-column prop="who" label="操作人" width="110" />
+          <el-table-column prop="ent" label="购买主体" width="230" />
+          <el-table-column prop="act" label="操作" min-width="420" />
+          <el-table-column prop="ref" label="变更单" width="150"><template #default="{row}"><span class="num">{{ row.ref }}</span></template></el-table-column>
+        </el-table>
+        <div class="small muted mt8">范围变更的提交、复核、执行和通知全部留痕，同时记入审计日志。</div>
+      </el-tab-pane>
+    </el-tabs>
+  </div>
+
+  <!-- ================= 发起范围变更 ================= -->
+  <el-dialog v-model="nw.show" title="发起范围变更" width="940px" top="5vh" :close-on-click-modal="false">
+    <div class="sc-grid">
+      <div>
+        <div class="sec-title" style="margin-top:0">变更内容</div>
+        <el-form label-width="96px" size="small">
+          <el-form-item label="购买主体" required><el-select v-model="nw.ent" filterable style="width:100%" @change="nw.cats = []; nw.member = ''"><el-option v-for="e in ents" :key="e.id" :label="e.name" :value="e.id" /></el-select></el-form-item>
+          <el-form-item label="变更类型" required>
+            <el-select v-model="nw.type" style="width:100%" @change="nw.cats = []; nw.member = ''"><el-option v-for="t in TYPES" :key="t" :label="t" :value="t" :disabled="(t === '解除集团关联') && (!nwEnt || nwEnt.kind !== '集团')" /></el-select>
+            <div class="small muted" style="line-height:1.6;margin-top:4px">{{ TYPE_TIP[nw.type] }}</div>
+          </el-form-item>
+          <template v-if="nw.type === '解除集团关联'">
+            <el-form-item label="成员企业" required><el-select v-model="nw.member" style="width:100%" placeholder="选择解除关联的成员" @change="nw.cats = memberCats(nw.member)"><el-option v-for="m in nwMembers" :key="m" :label="m" :value="m" /></el-select></el-form-item>
+            <el-form-item label="随之移除"><span v-if="nw.cats.length">{{ nw.cats.join('、') }}</span><span v-else class="muted">选成员后带出它带来的大类</span></el-form-item>
+          </template>
+          <template v-else-if="nw.type === '撤销全部资格'">
+            <el-form-item label="移出范围"><span>全部资格大类：{{ nwLive.join('、') }}</span></el-form-item>
+          </template>
+          <template v-else-if="nw.type === '增加资格大类' || nw.type === '集团关联'">
+            <el-form-item :label="nw.type === '集团关联' ? '成员企业' : '来源企业'" required><el-input v-model="nw.member" :placeholder="nw.type === '集团关联' ? '新关联的成员企业全称' : '默认是购买主体本企业'" /></el-form-item>
+            <el-form-item label="加入范围" required><el-select v-model="nw.cats" multiple style="width:100%" placeholder="选择大类"><el-option v-for="c in allCats.filter((x) => nwLive.indexOf(x) < 0)" :key="c" :label="c" :value="c" /></el-select></el-form-item>
+            <el-form-item label="资格编号" required><el-input v-model="nw.no" placeholder="厂家资格审核通过的申请编号，如 QA-20261124-003" /></el-form-item>
+          </template>
+          <template v-else>
+            <el-form-item label="移出范围" required><el-select v-model="nw.cats" multiple style="width:100%" placeholder="选择大类"><el-option v-for="c in nwLive" :key="c" :label="c" :value="c" /></el-select></el-form-item>
+          </template>
+          <el-form-item label="生效日期" required><el-date-picker v-model="nw.eff" type="date" value-format="YYYY-MM-DD" :clearable="false" style="width:160px" /><span class="small muted" style="margin-left:8px">不早于 {{ TODAY }}</span></el-form-item>
+          <el-form-item label="原因" required><el-input v-model="nw.why" type="textarea" :rows="2" :placeholder="nwAdd ? '如：资格审核通过，补录范围' : '如：厂家主动申请；年度复核不通过；该大类已停产'" /></el-form-item>
+          <el-form-item label="通知"><el-checkbox-group v-model="nw.notify"><el-checkbox value="厂家的企业管理员" disabled>厂家的企业管理员</el-checkbox><el-checkbox value="受影响账号的使用人">受影响账号的使用人</el-checkbox></el-checkbox-group></el-form-item>
+        </el-form>
+      </div>
+      <div>
+        <div class="sec-title" style="margin-top:0">受影响的内容<small>{{ nwReady ? '按当前选择计算（示例）' : '选好购买主体和大类后给出' }}</small></div>
+        <div v-if="!nwReady" class="empty-block" style="border:1px dashed var(--stp-border);border-radius:6px;padding:40px 0">先在左边选好购买主体和大类</div>
+        <template v-else-if="nwAdd">
+          <div class="tip-box green small" style="line-height:1.8">加入范围不影响现有的数据池、导出文件、定时任务和查询方案。生效后：<br>· “{{ nw.cats.join('、') }}”自生效日起可以查看，可查的历史深度与订阅相同，各日期的数值按当日的数据池成员计算；<br>· 名录相应扩大，新选入的企业仍按数据池调整周期生效；<br>· 新大类的品类有效池不到 {{ $PV.nMin }} 家时，这个大类暂不提供聚合数据。</div>
+          <div class="tip-box orange small mt8">增加资格大类一般由“厂家资格审核”通过后自动带入，这里用于补录和集团关联。没有通过审核的资格编号不能提交。</div>
+        </template>
+        <template v-else>
+          <div class="aff">
+            <div class="box"><span>数据池内企业</span><b class="num">{{ nwAff.pool }}<em>家移出</em></b></div>
+            <div class="box"><span>导出文件</span><b class="num">{{ nwAff.files }}<em>个停止下载</em></b></div>
+            <div class="box"><span>定时任务</span><b class="num">{{ nwAff.tasks }}<em>个调整</em></b></div>
+            <div class="box"><span>查询方案</span><b class="num">{{ nwAff.plans }}<em>个失效</em></b></div>
+          </div>
+          <ol class="steps-txt mt12">
+            <li v-for="s in nwAff.steps" :key="s">{{ s }}</li>
+          </ol>
+          <div class="tip-box red small mt8" v-if="nw.type === '撤销全部资格'">整体撤销：停止访问全部数据、名录和导出文件，数据池和名额冻结。在原订阅期内恢复资格的，恢复访问，订阅期不顺延（推断，待确认 N-80）。</div>
+          <el-checkbox v-model="nw.ack" class="mt8">我已核对受影响的内容，清单随变更单保存并发给厂家的企业管理员</el-checkbox>
+        </template>
+      </div>
+    </div>
+    <template #footer>
+      <span v-if="nwBlock" class="small" style="color:#b26a00;margin-right:12px">{{ nwBlock }}</span>
+      <el-button @click="nw.show = false">取消</el-button>
+      <el-button type="primary" :disabled="!!nwBlock" @click="submitNew">提交复核</el-button>
+    </template>
+  </el-dialog>
+
+  <!-- ================= 受影响内容清单 ================= -->
+  <el-dialog v-model="af.show" :title="'受影响的内容 · ' + (af.row ? af.row.id : '')" width="760px">
+    <template v-if="af.row">
+      <el-descriptions :column="2" border size="small" class="mb12">
+        <el-descriptions-item label="购买主体">{{ af.row.ent }}</el-descriptions-item>
+        <el-descriptions-item label="变更">{{ af.row.type }}：{{ af.row.cats.join('、') }}</el-descriptions-item>
+        <el-descriptions-item label="生效日">{{ af.row.eff || '审核通过后' }}</el-descriptions-item>
+        <el-descriptions-item label="状态">{{ af.row.st }}{{ af.row.done ? '（' + af.row.done + '）' : '' }}</el-descriptions-item>
+      </el-descriptions>
+      <template v-if="af.row.aff">
+        <div class="aff mb12">
+          <div class="box"><span>数据池内企业</span><b class="num">{{ af.row.aff.pool }}<em>家</em></b></div>
+          <div class="box"><span>导出文件</span><b class="num">{{ af.row.aff.files }}<em>个</em></b></div>
+          <div class="box"><span>定时任务</span><b class="num">{{ af.row.aff.tasks }}<em>个</em></b></div>
+          <div class="box"><span>查询方案</span><b class="num">{{ af.row.aff.plans }}<em>个</em></b></div>
+        </div>
+        <el-tabs v-model="af.tab">
+          <el-tab-pane name="pool" :label="'数据池内企业（' + af.row.aff.pool + '）'">
+            <div class="small muted mb8">只因被移出的大类进入数据池的企业：自下一个调整周期（2026-12-01）起移出，名额释放，厂家可以改分给名录里的其他企业。其他企业不动。</div>
+            <table class="plain-table" style="font-size:12.5px"><thead><tr><th>企业</th><th>申报的经营大类</th><th>处理</th></tr></thead>
+              <tbody><tr v-for="r in affList.pool" :key="r.n"><td>{{ r.n }}</td><td>{{ r.c }}</td><td>下一周期移出，名额释放</td></tr><tr v-if="af.row.aff.pool > affList.pool.length"><td colspan="3" class="muted">另有 {{ af.row.aff.pool - affList.pool.length }} 家（原型略）</td></tr><tr v-if="!af.row.aff.pool"><td colspan="3" class="muted">没有只因这个大类入池的企业</td></tr></tbody></table>
+          </el-tab-pane>
+          <el-tab-pane name="files" :label="'导出文件（' + af.row.aff.files + '）'">
+            <div class="small muted mb8">内容含被移出大类的文件，生效日起停止下载，导出中心显示“因范围变更停止下载”。已经下载的文件平台收不回。</div>
+            <table class="plain-table" style="font-size:12.5px"><thead><tr><th style="width:150px">任务号</th><th>文件</th><th style="width:110px">生成人</th><th style="width:130px">处理</th></tr></thead>
+              <tbody><tr v-for="r in affList.files" :key="r.id"><td class="num">{{ r.id }}</td><td>{{ r.f }}</td><td>{{ r.by }}</td><td>停止下载</td></tr><tr v-if="af.row.aff.files > affList.files.length"><td colspan="4" class="muted">另有 {{ af.row.aff.files - affList.files.length }} 个（原型略）</td></tr></tbody></table>
+          </el-tab-pane>
+          <el-tab-pane name="tasks" :label="'定时任务（' + af.row.aff.tasks + '）'">
+            <table class="plain-table" style="font-size:12.5px"><thead><tr><th>任务</th><th style="width:150px">方式</th><th style="width:260px">处理</th></tr></thead>
+              <tbody><tr v-for="r in affList.tasks" :key="r.t"><td>{{ r.t }}</td><td>{{ r.via }}</td><td>{{ r.do }}</td></tr><tr v-if="!af.row.aff.tasks"><td colspan="3" class="muted">没有受影响的定时任务</td></tr></tbody></table>
+          </el-tab-pane>
+          <el-tab-pane name="plans" :label="'查询方案（' + af.row.aff.plans + '）'">
+            <table class="plain-table" style="font-size:12.5px"><thead><tr><th>方案</th><th style="width:110px">保存人</th><th style="width:300px">处理</th></tr></thead>
+              <tbody><tr v-for="r in affList.plans" :key="r.t"><td>{{ r.t }}</td><td>{{ r.by }}</td><td>{{ r.do }}</td></tr><tr v-if="!af.row.aff.plans"><td colspan="3" class="muted">没有受影响的查询方案</td></tr></tbody></table>
+          </el-tab-pane>
+        </el-tabs>
+      </template>
+      <div v-else class="tip-box green small">加入范围，不影响现有的数据池、导出文件、定时任务和查询方案。</div>
+    </template>
+    <template #footer><el-button type="primary" @click="af.show = false">关闭</el-button></template>
+  </el-dialog>
+</app-layout>
+</script>
+
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/mock.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+(function () {
+  const NSC = STP.NS_CAT, TODAY = '2026-11-24', NEXT = '2026-12-01';
+  const TYPES = ['增加资格大类', '减少资格大类', '资格到期', '撤销全部资格', '集团关联', '解除集团关联'];
+  const TYPE_TIP = {
+    增加资格大类: '厂家新增了自产大类并通过资格审核。一般由资格审核自动带入，这里用于补录。',
+    减少资格大类: '厂家主动申请、年度复核不通过，或该大类已停产。',
+    资格到期: '某个大类的资格到期没有续期。到期日当天自动移出范围。',
+    撤销全部资格: '资格整体被撤销（材料造假、不再具备生产能力等）。',
+    集团关联: '新关联的成员企业有生产资格，它的资格大类并入购买主体的范围。',
+    解除集团关联: '成员企业解除关联，它带来的资格大类从范围中移除。',
+  };
+  const Q = (c, src, kind, no, prods, from, to, n, st, stNote, soon) => ({ c, src, kind, no, prods, from, to, n, st: st || '生效中', stNote: stNote || '', soon: !!soon });
+  const P = STP.MFRS.steel.prods;
+  const DY = '东岳钢铁集团有限公司';
+  const ents = [
+    { id: 'U20001', name: DY, kind: '集团', members: 4, pool: 186, quals: [
+      Q('建筑钢材', DY, 'self', 'QA-20260318-001', P['建筑钢材'].join('、'), '2026-03-18', '2027-03-17', 75),
+      Q('热轧板卷', DY, 'self', 'QA-20260318-001', P['热轧板卷'].join('、'), '2026-03-18', '2027-03-17', 65),
+      Q('中厚板', DY, 'self', 'QA-20260318-001', P['中厚板'].join('、'), '2026-03-18', '2027-03-17', 63),
+      Q('管材', DY, 'self', 'QA-20260318-001', P['管材'].join('、'), '2026-03-18', '2027-03-17', 37),
+      Q('型钢', DY, 'self', 'QA-20260318-001', P['型钢'].join('、'), '2026-03-18', '2027-03-17', 47),
+      Q('不锈钢', '东岳特钢有限公司', 'grp', 'QA-20261008-006', '不锈钢冷轧卷板', '2026-10-08', '2027-10-07', 11),
+      Q('冷轧及涂镀', DY, 'self', 'QA-20260318-001', '冷轧卷板（2026-10 停产）', '2026-03-18', '2027-03-17', 34, '待移除', NEXT + ' 生效'),
+      Q(NSC, '东岳紧固件制造有限公司', 'grp', 'QA-20261124-003', '钢筋连接套筒', '', '', 0, '申请中', '资格审核中'),
+    ] },
+    { id: 'U20417', name: '华固连接件制造有限公司', kind: '单一企业', pool: 24, quals: [Q(NSC, '华固连接件制造有限公司', 'self', 'QA-20261116-004', '钢筋连接套筒、脚手架扣件', '2026-11-18', '2027-11-17', 24)] },
+    { id: 'U20006', name: '瀚阳钢铁集团有限公司', kind: '集团', members: 2, pool: 76, quals: [
+      Q('建筑钢材', '瀚阳钢铁集团有限公司', 'self', 'QA-20260402-011', '螺纹钢、高线', '2026-04-02', '2027-04-01', 61),
+      Q('热轧板卷', '瀚阳板材有限公司', 'grp', 'QA-20260402-012', '热轧卷板', '2026-04-02', '2027-04-01', 38)] },
+    { id: 'U20005', name: '北辰钢铁有限责任公司', kind: '单一企业', pool: 1168, quals: [
+      Q('中厚板', '北辰钢铁有限责任公司', 'self', 'QA-20260511-004', '普碳中厚板', '2026-05-11', '2027-05-10', 486),
+      Q('型钢', '北辰钢铁有限责任公司', 'self', 'QA-20260511-004', 'H 型钢、角钢', '2026-05-11', '2027-05-10', 412),
+      Q('冷轧及涂镀', '北辰钢铁有限责任公司', 'self', 'QA-20260511-004', '冷轧卷板', '2026-05-11', '2027-05-10', 305)] },
+    { id: 'U20102', name: '中州钢管制造有限公司', kind: '单一企业', pool: 40, quals: [Q('管材', '中州钢管制造有限公司', 'self', 'QA-20260620-007', '焊管、镀锌管、方矩管', '2026-06-20', '2027-06-19', 36)] },
+    { id: 'U20003', name: '海川特钢有限公司', kind: '单一企业', pool: 60, quals: [
+      Q('优特钢', '海川特钢有限公司', 'self', 'QA-20260115-003', '碳结钢、合结钢', '2026-01-15', '2027-01-14', 44),
+      Q('不锈钢', '海川特钢有限公司', 'self', 'QA-20251211-009', '不锈钢热轧卷板', '2025-12-11', '2026-12-10', 21, '生效中', '到期未续，2026-12-10 移出', true)] },
+    { id: 'U20263', name: '鲁中管件集团有限公司', kind: '集团', members: 2, pool: 38, quals: [
+      Q(NSC, '鲁中管件集团有限公司', 'self', 'QA-20260908-005', '法兰', '2026-09-08', '2027-09-07', 22),
+      Q('管材', '鲁中钢管有限公司', 'grp', 'QA-20260908-006', '无缝管', '2026-09-08', '2027-09-07', 17)] },
+    { id: 'U20391', name: '苏北建筑扣件厂', kind: '单一企业', pool: 21, quals: [Q(NSC, '苏北建筑扣件厂', 'self', 'QA-20261020-010', '脚手架扣件', '2026-10-20', '2027-10-19', 21)] },
+  ];
+  const C = (id, type, ent, cats, why, eff, st, by, at, aff, extra) => Object.assign({ id, type, ent, cats, why, eff, st, by, at, aff, reviewer: '', done: '' }, extra || {});
+  const chgs = [
+    C('SC-20261125-002', '解除集团关联', '鲁中管件集团有限公司', ['管材'], '成员企业鲁中钢管有限公司股权转让，解除集团关联', NEXT, '待复核', '林若彤', '11-24 11:20', { pool: 9, files: 3, tasks: 1, plans: 2 }, { member: '鲁中钢管有限公司' }),
+    C('SC-20261125-001', '资格到期', '海川特钢有限公司', ['不锈钢'], '不锈钢的资格 2026-12-10 到期，厂家没有提交续期', '2026-12-10', '待复核', '赵启明', '11-24 09:40', { pool: 7, files: 5, tasks: 2, plans: 4 }),
+    C('SC-20261124-003', '增加资格大类', DY, [NSC], '集团成员东岳紧固件制造有限公司申请资格（QA-20261124-003）', '', '待资格审核', '系统', '11-24 10:05', null),
+    C('SC-20261121-002', '减少资格大类', DY, ['冷轧及涂镀'], '厂家主动申请：冷轧产线 2026-10 停产', NEXT, '待生效', '赵启明', '11-21 15:30', { pool: 6, files: 4, tasks: 1, plans: 3 }, { reviewer: '林若彤' }),
+    C('SC-20261118-001', '增加资格大类', '华固连接件制造有限公司', [NSC], '资格审核通过（QA-20261116-004）', '2026-11-18', '已执行', '系统', '11-18 16:12', null, { reviewer: '林若彤', done: '11-18 已生效并通知' }),
+    C('SC-20261110-004', '撤销全部资格', '皖东金属制品有限公司', ['建筑钢材'], '年度复核：生产许可证已注销，不再具备生产能力', '2026-11-12', '已执行', '赵启明', '11-10 14:02', { pool: 23, files: 11, tasks: 2, plans: 6 }, { reviewer: '林若彤', done: '11-12 已停止访问，数据池和名额冻结' }),
+  ];
+  const logs = [
+    { t: '2026-11-24 11:20', who: '林若彤', ent: '鲁中管件集团有限公司', act: '提交范围变更：解除集团关联（鲁中钢管有限公司），移出“管材”，2026-12-01 生效', ref: 'SC-20261125-002' },
+    { t: '2026-11-24 09:40', who: '赵启明', ent: '海川特钢有限公司', act: '提交范围变更：“不锈钢”资格到期，2026-12-10 移出', ref: 'SC-20261125-001' },
+    { t: '2026-11-21 16:02', who: '林若彤', ent: DY, act: '复核通过：减少资格大类“冷轧及涂镀”，2026-12-01 生效；受影响内容清单已发给企业管理员', ref: 'SC-20261121-002' },
+    { t: '2026-11-18 16:12', who: '系统', ent: '华固连接件制造有限公司', act: '资格审核通过，自动带入可见范围：' + NSC, ref: 'SC-20261118-001' },
+    { t: '2026-11-12 00:00', who: '系统', ent: '皖东金属制品有限公司', act: '到生效日自动执行：停止访问全部数据、名录和导出文件，数据池和名额冻结；已通知企业管理员', ref: 'SC-20261110-004' },
+  ];
+  let seq = 3;
+  const hh = (s) => M.hash(s);
+
+  STP.mount({
+    data() {
+      return {
+        me: '林若彤', TODAY, TYPES, TYPE_TIP, tab: new URLSearchParams(location.search).get('tab') || 'ent', kw: '', catF: '', onlyGrp: false, onlyLow: false, expanded: ['U20001'],
+        ents, chgs, logs, chgKw: '', chgType: '', chgSt: '',
+        nw: { show: false, ent: '', type: '减少资格大类', cats: [], member: '', no: '', eff: NEXT, why: '', notify: ['厂家的企业管理员'], ack: false },
+        af: { show: false, row: null, tab: 'pool' },
+        outReq: [
+          { at: '2026-11-24 10:42', ent: '苏北建筑扣件厂', acc: '接口应用 app-3391', cat: '建筑钢材', via: '数据拉取接口', n: 46, note: '定时脚本反复请求，请求参数里的大类是手工写的', done: '' },
+          { at: '2026-11-23 16:18', ent: DY, acc: '陈志远（数据分析员）', cat: '冷轧及涂镀', via: '保存的查询方案', n: 7, note: '范围即将移除的大类，旧方案还在用；生效后会自动提示失效', done: '' },
+          { at: '2026-11-22 09:05', ent: '中州钢管制造有限公司', acc: '吴海峰（销售经理）', cat: '型钢', via: '改过的页面链接', n: 3, note: '次数少，像是误操作', done: '' },
+          { at: '2026-11-20 14:31', ent: '华固连接件制造有限公司', acc: '接口应用 app-4170', cat: '管材', via: '导出接口', n: 12, note: '接入调试期间的请求，11-21 之后没有再出现', done: '已联系，对方已改参数' },
+        ],
+        flip: [
+          { ent: '苏北建筑扣件厂', cat: '管材', trail: '09-02 增加 → 09-19 减少 → 10-28 增加（审核中撤回） → 11-15 再次申请', exp: 14, done: '' },
+          { ent: '皖南型材有限公司', cat: '中厚板', trail: '08-30 增加 → 10-08 减少 → 11-11 增加', exp: 9, done: '' },
+        ],
+        told: {},
+      };
+    },
+    computed: {
+      allCats() { return M.fullCats.map((c) => c.name); },
+      todo() { return this.chgs.filter((c) => c.st === '待复核' || c.st === '待生效').length; },
+      entRows() {
+        const k = this.kw.trim();
+        return this.ents.filter((e) => (!k || e.name.indexOf(k) >= 0 || e.quals.some((q) => q.src.indexOf(k) >= 0)) && (!this.catF || e.quals.some((q) => q.c === this.catF && q.st !== '申请中')) && (!this.onlyGrp || e.quals.some((q) => q.kind === 'grp' && q.st === '生效中')) && (!this.onlyLow || e.quals.some((q) => q.st === '生效中' && q.n < STP.PV.nMin)));
+      },
+      lowRows() { const out = []; this.ents.forEach((e) => e.quals.forEach((q) => { if (q.st === '生效中' && q.n < STP.PV.nMin) out.push({ ent: e.name, c: q.c, pool: e.pool, n: q.n, avail: 40 + hh(e.name + q.c) % 160, told: this.told[e.name + q.c] || '' }); })); return out; },
+      chgRows() { const k = this.chgKw.trim(); return this.chgs.filter((c) => (!k || c.ent.indexOf(k) >= 0) && (!this.chgType || c.type === this.chgType) && (!this.chgSt || c.st === this.chgSt)); },
+      nwEnt() { return this.ents.find((e) => e.id === this.nw.ent); },
+      nwLive() { return this.nwEnt ? this.nwEnt.quals.filter((q) => q.st === '生效中').map((q) => q.c) : []; },
+      nwMembers() { return this.nwEnt ? Array.from(new Set(this.nwEnt.quals.filter((q) => q.kind === 'grp' && q.st === '生效中').map((q) => q.src))) : []; },
+      nwAdd() { return this.nw.type === '增加资格大类' || this.nw.type === '集团关联'; },
+      nwCats() { return this.nw.type === '撤销全部资格' ? this.nwLive : this.nw.cats; },
+      nwReady() { return !!this.nwEnt && this.nwCats.length > 0 && (this.nw.type !== '解除集团关联' || !!this.nw.member); },
+      /* 受影响内容：示例数字，按购买主体和大类算出一个固定值 */
+      nwAff() {
+        if (!this.nwReady || this.nwAdd) return null;
+        const e = this.nwEnt, cs = this.nwCats, all = this.nw.type === '撤销全部资格';
+        const pool = all ? e.pool : cs.reduce((a, c) => a + 3 + hh(e.id + c + 'p') % 7, 0), files = cs.reduce((a, c) => a + 2 + hh(e.id + c + 'f') % 5, 0), tasks = cs.reduce((a, c) => a + hh(e.id + c + 't') % 3, 0), plans = cs.reduce((a, c) => a + 1 + hh(e.id + c + 'q') % 4, 0);
+        const nm = '“' + cs.join('、') + '”';
+        const steps = all ? [
+          '生效日起停止访问全部数据、名录和导出文件。',
+          '数据池内 ' + pool + ' 家企业和全部名额冻结，不参与聚合。',
+          files + ' 个导出文件停止下载，' + tasks + ' 个定时任务停止，' + plans + ' 个查询方案不能打开。',
+          '站内通知企业管理员，附本清单。费用的处理随待确认事项确定。',
+        ] : [
+          nm + '自生效日起不能查看，包括历史，不保留“只看历史”的入口。',
+          '只因' + nm + '进入数据池的 ' + pool + ' 家企业，自下一个调整周期（' + NEXT + '）起移出，名额释放。',
+          '导出中心里含' + nm + '的 ' + files + ' 个文件停止下载；已经下载的收不回，按协议约束。',
+          (tasks ? tasks + ' 个定时发送和拉取任务不再包含' + nm : '没有受影响的定时任务') + '；' + plans + ' 个查询方案里涉及的条件失效并提示。',
+          '生效时站内通知企业管理员，附本清单。',
+        ];
+        return { pool, files, tasks, plans, steps };
+      },
+      nwBlock() {
+        const n = this.nw;
+        if (!this.nwEnt) return '请选择购买主体';
+        if (n.type === '解除集团关联' && !n.member) return '请选择解除关联的成员企业';
+        if (!this.nwCats.length) return '请选择大类';
+        if (this.nwAdd && !n.member.trim()) return '请填写来源企业';
+        if (this.nwAdd && !/^QA-\d{8}-\d{3}$/.test(n.no.trim())) return '请填写审核通过的资格编号（QA-年月日-序号）';
+        if (!n.eff || n.eff < TODAY) return '生效日期不能早于今天';
+        if (!n.why.trim()) return '请填写原因';
+        if (!this.nwAdd && !n.ack) return '请核对受影响的内容并勾选确认';
+        if (!this.nwAdd && this.nwCats.length === this.nwLive.length && n.type !== '撤销全部资格') return '移出全部大类请用“撤销全部资格”';
+        return '';
+      },
+      affList() {
+        const r = this.af.row; if (!r || !r.aff) return { pool: [], files: [], tasks: [], plans: [] };
+        const c = r.cats[0], names = ['常州瑞丰金属材料有限公司', '无锡联合板材贸易有限公司', '宁波甬江钢铁物资有限公司', '合肥天润实业有限公司', '南京宁港钢材销售有限公司', '杭州钱塘物资有限公司'];
+        const who = ['周立明', '陈志远', '吴海峰'];
+        return {
+          pool: names.slice(0, Math.min(5, r.aff.pool)).map((n) => ({ n, c })),
+          files: Array.from({ length: Math.min(4, r.aff.files) }, (_, i) => ({ id: 'EX-202611' + (12 + i * 3) + '-0' + (17 + i * 4), f: c + ['销量库存按周', '地区分布', '规格明细', '月度汇总'][i] + '.xlsx', by: who[i % 3] })),
+          tasks: Array.from({ length: Math.min(3, r.aff.tasks) }, (_, i) => ({ t: ['每周一发送“' + c + '”周报', '每日拉取销量库存（含“' + c + '”）', '每月 1 日发送月度汇总'][i], via: ['邮件定时发送', '数据拉取接口', '邮件定时发送'][i], do: i === 0 ? '只含这个大类：停止' : '去掉这个大类，其余照常' })),
+          plans: Array.from({ length: Math.min(4, r.aff.plans) }, (_, i) => ({ t: [c + ' · 华东 · 按周', c + ' 规格对比', '全部资格大类 · 库存周转', c + ' · 重点城市'][i], by: who[(i + 1) % 3], do: i === 2 ? '去掉这个大类的条件，其余保留，打开时提示' : '只含这个大类：打开时提示已失效' })),
+        };
+      },
+    },
+    methods: {
+      count(st) { return this.chgs.filter((c) => c.st === st).length; },
+      srcSum(e) { const live = e.quals.filter((q) => q.st === '生效中' || q.st === '待移除'), s = live.filter((q) => q.kind === 'self').length, g = live.length - s; return '本企业 ' + s + ' 项' + (g ? '，集团成员 ' + g + ' 项' : ''); },
+      pendOf(e) { return this.chgs.filter((c) => c.ent === e.name && ['待资格审核', '待复核', '待生效'].indexOf(c.st) >= 0); },
+      toggle(row) { const i = this.expanded.indexOf(row.id); if (i >= 0) this.expanded.splice(i, 1); else this.expanded.push(row.id); },
+      typeTag(t) { return t.indexOf('增加') >= 0 || t === '集团关联' ? 'success' : t === '撤销全部资格' ? 'danger' : 'warning'; },
+      stTag(s) { return s === '已执行' ? 'success' : s === '待生效' ? 'primary' : s === '已驳回' ? 'info' : 'warning'; },
+      memberCats(m) { return this.nwEnt ? this.nwEnt.quals.filter((q) => q.src === m && q.st === '生效中').map((q) => q.c) : []; },
+      openNew(row, type, cat) { this.nw = { show: true, ent: row ? row.id : '', type: type || '减少资格大类', cats: cat ? [cat] : [], member: '', no: '', eff: NEXT, why: '', notify: ['厂家的企业管理员'], ack: false }; },
+      openAff(row) { this.af = { show: true, row, tab: 'pool' }; },
+      log(ent, act, ref, who) { this.logs.unshift({ t: '2026-11-24 14:' + String(20 + (seq * 3) % 39).padStart(2, '0'), who: who || this.me, ent, act, ref }); },
+      submitNew() {
+        const n = this.nw, e = this.nwEnt, cats = this.nwCats.slice(), id = 'SC-20261124-0' + String(10 + seq++);
+        const aff = this.nwAdd ? null : { pool: this.nwAff.pool, files: this.nwAff.files, tasks: this.nwAff.tasks, plans: this.nwAff.plans };
+        this.chgs.unshift({ id, type: n.type, ent: e.name, cats, why: n.why.trim(), eff: n.eff, st: '待复核', by: this.me, at: '11-24 14:' + (20 + seq), aff, reviewer: '', done: '', member: n.member, no: n.no.trim() });
+        this.log(e.name, '提交范围变更：' + n.type + '，' + (this.nwAdd ? '加入' : '移出') + '“' + cats.join('、') + '”，' + n.eff + ' 生效', id);
+        n.show = false; this.tab = 'chg'; this.chgKw = ''; this.chgSt = '';
+        this.$demo('范围变更已提交复核（' + id + '），须由另一人复核');
+      },
+      mark(row, st, note) {
+        const e = this.ents.find((x) => x.name === row.ent); if (!e) return;
+        const add = row.type === '增加资格大类' || row.type === '集团关联';
+        row.cats.forEach((c) => {
+          let q = e.quals.find((x) => x.c === c);
+          if (add) {
+            if (st === 'run') { if (q) { q.st = '生效中'; q.stNote = ''; q.from = row.eff; q.n = 8 + hh(e.id + c) % 30; } else e.quals.push(Q(c, row.member || e.name, row.type === '集团关联' ? 'grp' : 'self', row.no || '—', '见资格审核记录', row.eff, '', 8 + hh(e.id + c) % 30)); }
+          } else if (q) {
+            if (st === 'wait') { q.st = '待移除'; q.stNote = row.eff + ' 生效'; }
+            else if (st === 'back') { q.st = '生效中'; q.stNote = note || ''; }
+            else if (st === 'run') e.quals.splice(e.quals.indexOf(q), 1);
+          }
+        });
+      },
+      approve(row, who) {
+        row.st = '待生效'; row.reviewer = who; this.mark(row, 'wait');
+        this.log(row.ent, '复核通过：' + row.type + '“' + row.cats.join('、') + '”，' + row.eff + ' 生效' + (row.aff ? '；受影响内容清单已发给企业管理员' : ''), row.id, who);
+        this.$demo('复核通过，' + row.eff + ' 自动执行' + (row.aff ? '；受影响内容清单已发给厂家的企业管理员' : ''));
+      },
+      reject(row) {
+        this.$op({ title: '驳回范围变更', okText: '驳回', danger: true, info: [['变更单', row.id], ['内容', row.ent + ' · ' + row.type + '：' + row.cats.join('、')]],
+          fields: [{ k: 'why', label: '驳回原因', type: 'textarea', rows: 2, required: true, placeholder: '如：厂家已提交续期申请，等资格审核结论' }],
+          onOk: (f) => { row.st = '已驳回'; row.reviewer = this.me; row.done = f.why.trim(); this.log(row.ent, '驳回范围变更：' + f.why.trim(), row.id); this.$demo('已驳回，已通知提交人'); } });
+      },
+      cancel(row) {
+        this.$op({ title: '撤销待生效的范围变更', okText: '撤销', danger: true, info: [['变更单', row.id], ['内容', row.ent + ' · ' + row.type + '：' + row.cats.join('、')], ['原定生效日', row.eff]],
+          fields: [{ k: 'why', label: '撤销原因', type: 'textarea', rows: 2, required: true, placeholder: '如：厂家恢复生产并补交了证明' }],
+          tip: '撤销后范围保持不变，并通知厂家的企业管理员。撤销同样记入操作记录。',
+          onOk: (f) => { row.st = '已驳回'; row.done = '已撤销：' + f.why.trim(); this.mark(row, 'back'); this.log(row.ent, '撤销待生效的范围变更：' + f.why.trim(), row.id); this.$demo('已撤销，可见范围保持不变'); } });
+      },
+      run(row) {
+        const add = row.type === '增加资格大类' || row.type === '集团关联', all = row.type === '撤销全部资格';
+        this.mark(row, 'run'); row.st = '已执行';
+        row.done = all ? '已停止访问，数据池和名额冻结' : add ? '已加入范围并通知' : '已移出范围并通知';
+        this.log(row.ent, '到生效日自动执行：' + (add ? '“' + row.cats.join('、') + '”加入可见范围，名录相应扩大' : all ? '停止访问全部数据、名录和导出文件，数据池和名额冻结' : '“' + row.cats.join('、') + '”移出可见范围；' + row.aff.files + ' 个导出文件停止下载，' + row.aff.tasks + ' 个定时任务调整，' + row.aff.plans + ' 个查询方案提示失效；' + row.aff.pool + ' 家企业下一周期移出数据池') + '；已通知企业管理员', row.id, '系统');
+        this.$demo('已模拟到生效日：平台自动执行并通知厂家的企业管理员');
+      },
+      handleOut(row) {
+        this.$op({ title: '处理范围外品类的请求', okText: '记录处理', width: '600px',
+          info: [['购买主体', row.ent], ['账号', row.acc], ['请求的大类', row.cat + '（不在它的可见范围里）'], ['入口与次数', row.via + '，近 7 日 ' + row.n + ' 次，全部已拒绝']],
+          fields: [
+            { k: 'act', label: '处理方式', type: 'radio', options: ['联系厂家说明范围', '标记为误操作，不处理', '限制该账号的接口调用', '转安全审计调查'], value: row.n >= 20 ? '联系厂家说明范围' : '标记为误操作，不处理', required: true },
+            { k: 'note', label: '处理说明', type: 'textarea', rows: 2, required: true, placeholder: '如：已电话告知对方数据对接人，范围只有配套辅材' },
+          ],
+          tip: '请求已经被拒绝，没有数据返回。这里只记录运营的跟进；限制账号和转调查须另一人复核。',
+          onOk: (f) => { row.done = f.act + (f.act.indexOf('限制') >= 0 || f.act.indexOf('转') >= 0 ? '（待复核）' : ''); this.log(row.ent, '处理范围外品类的请求（' + row.cat + '，' + row.n + ' 次）：' + f.act + '。' + f.note.trim(), '—'); this.$demo('已记录处理结果'); } });
+      },
+      handleFlip(row) {
+        this.$op({ title: '处理反复增减资格大类的厂家', okText: '提交', width: '600px',
+          info: [['购买主体', row.ent], ['大类', row.cat], ['近 90 天', row.trail], ['期间的导出', row.exp + ' 个文件']],
+          fields: [
+            { k: 'act', label: '处理方式', type: 'radio', options: ['列入关注，下次申请加严核实', '暂停受理该大类的增加申请', '约谈并要求说明'], value: '列入关注，下次申请加严核实', required: true },
+            { k: 'days', label: '暂停天数', type: 'number', value: 90, min: 30, max: 365, required: true, show: (f) => f.act.indexOf('暂停') >= 0 },
+            { k: 'note', label: '说明', type: 'textarea', rows: 2, required: true, placeholder: '写明判断依据' },
+          ],
+          tip: '暂停受理须另一人复核，并告知厂家原因和恢复条件。',
+          onOk: (f) => { row.done = f.act.indexOf('暂停') >= 0 ? '暂停受理“' + row.cat + '”的增加申请 ' + f.days + ' 天（待复核）' : f.act; this.log(row.ent, '处理反复增减资格大类（' + row.cat + '）：' + row.done + '。' + f.note.trim(), '—'); this.$demo('已提交处理'); } });
+      },
+      tell(row) {
+        this.$op({ title: '提醒厂家：品类有效池不足', okText: '发送提醒',
+          info: [['购买主体', row.ent], ['资格大类', row.c], ['品类有效池', row.n + ' 家，还差 ' + (STP.PV.nMin - row.n) + ' 家'], ['名录里可选', '申报经营“' + row.c + '”的企业 ' + row.avail + ' 家']],
+          fields: [
+            { k: 'via', label: '提醒方式', type: 'checks', options: ['站内信', '邮件', '短信'], value: ['站内信'], required: true },
+            { k: 'note', label: '附言', type: 'textarea', rows: 2, placeholder: '可不填' },
+          ],
+          tip: '提醒里只说明这个大类暂不提供聚合数据的原因和差多少家，不推荐具体企业，平台不替厂家选企业。',
+          onOk: (f) => { this.told[row.ent + row.c] = '已提醒（' + f.via.join('、') + '）'; this.log(row.ent, '提醒厂家：“' + row.c + '”的品类有效池 ' + row.n + ' 家，还差 ' + (STP.PV.nMin - row.n) + ' 家', '—'); this.$demo('已提醒厂家的企业管理员'); } });
+      },
+    },
+  });
+})();
+</script>
+</body>
+</html>
