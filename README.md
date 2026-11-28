@@ -29,11 +29,12 @@
 | 检查测试环境，打印访问地址和账号 | `deploy/env.sh check` | 能 |
 | 停止测试环境（数据保留）／清空重来 | `deploy/env.sh down`／`deploy/env.sh reset` | 能 |
 | 启动全部（加六个后端应用和前端） | `deploy/env.sh up-all` | 还没有，T-M0-09 |
-| 编译和运行后端 | 见 `backend/README.md` | 还没有，T-M0-03 |
+| 编译后端并跑完后端的全部测试 | `cd backend && ./mvnw verify` | 能。约 40 秒 |
+| 启动某个后端应用 | `java -jar backend/sdp-biz-api/target/sdp-biz-api-0.1.0-SNAPSHOT.jar`，六个应用和端口见 `backend/README.md` | 能。现在只有健康检查和接口文档，还没有业务接口 |
 | 运行前端 | 见 `frontend/README.md` | 还没有，T-M0-07 |
 | 一条命令跑完全部检查 | — | 还没有，T-M0-09 |
 
-需要的软件：Git、Node.js 20 或更新的版本；测试环境需要 Docker（带 Compose 插件）和 16 GB 内存，详见 `deploy/README.md`。后端、前端需要的软件在对应任务完成时补到这里。
+需要的软件：Git、Node.js 20 或更新的版本；测试环境需要 Docker（带 Compose 插件）和 16 GB 内存，详见 `deploy/README.md`；后端需要 JDK 17 或更新的版本（Maven 不用装，用 `backend/mvnw`）。前端需要的软件在对应任务完成时补到这里。
 
 ## 进度
 

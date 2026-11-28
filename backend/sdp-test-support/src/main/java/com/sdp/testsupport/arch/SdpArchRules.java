@@ -1,0 +1,231 @@
+package com.sdp.testsupport.arch;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+
+import com.tngtech.archunit.core.domain.Dependency;
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 后端的架构规则：模块依赖方向、哪个模块能用哪个库。
+ *
+ * <p>约定（根包 com.sdp）：
+ * <ul>
+ *   <li>库模块的包：common、ports、masterdata、disclosure、engine；应用的包：app.gateway、app.processor、
+ *       app.aggregator、app.upstream、app.downstream、app.biz。</li>
+ *   <li>访问数据库的代码（Mapper、JdbcTemplate、数据源的使用）只能放在 persistence.加库名 的包里，
+ *       库名是 biz、audit、detail、pool、fact；数据源本身的配置放在 common.datasource。</li>
+ * </ul>
+ *
+ * <p>这些规则和数据库账号授权是两道闸：账号授权在运行时挡，这里在编译后就挡。两道都不能去掉。
+ */
+public final class SdpArchRules {
+
+    public static final String ROOT = "com.sdp";
+
+    /** 用到这些包里的类型，就算在访问数据库。 */
+    private static final String[] DATA_ACCESS_PACKAGES = {
+            "java.sql..", "javax.sql..", "org.springframework.jdbc..", "org.apache.ibatis..",
+            "org.mybatis..", "com.baomidou..", "com.zaxxer.hikari.."
+    };
+
+    private static final String[] LIBRARY_MODULES = {"common", "ports", "masterdata", "disclosure", "engine"};
+
+    /** 库模块可以依赖哪些库模块（不含自己）。 */
+    private static final Map<String, List<String>> LIBRARY_DEPENDENCIES = new LinkedHashMap<>();
+
+    static {
+        LIBRARY_DEPENDENCIES.put("common", List.of());
+        LIBRARY_DEPENDENCIES.put("disclosure", List.of());
+        LIBRARY_DEPENDENCIES.put("ports", List.of("common"));
+        LIBRARY_DEPENDENCIES.put("masterdata", List.of("common", "ports"));
+        LIBRARY_DEPENDENCIES.put("engine", List.of("common", "ports", "masterdata", "disclosure"));
+    }
+
+    private final String root;
+
+    public SdpArchRules() {
+        this(ROOT);
+    }
+
+    /** 根包可以换，只是为了能拿一组故意违规的类来证明规则拦得住。 */
+    public SdpArchRules(String root) {
+        this.root = root;
+    }
+
+    /** 读入类路径上根包下的所有正式代码（不含测试代码）。 */
+    public JavaClasses importProductionClasses() {
+        return new ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages(root);
+    }
+
+    /** 对所有模块都成立的规则。 */
+    public List<ArchRule> moduleRules() {
+        List<ArchRule> rules = new ArrayList<>();
+        LIBRARY_DEPENDENCIES.forEach((module, allowed) -> {
+            // 引擎可以依赖其余全部库模块，没有可禁的，不单独出规则
+            if (allowed.size() < LIBRARY_MODULES.length - 1) {
+                rules.add(libraryDependsOnlyOn(module, allowed));
+            }
+        });
+        rules.add(librariesDoNotDependOnApps());
+        rules.add(appsDoNotDependOnEachOther());
+        rules.add(disclosureIsPure());
+        rules.add(productionCodeDoesNotDependOnTestSupport());
+        rules.add(dataAccessOnlyInPersistencePackages());
+        rules.add(persistencePackageNamesADatabase());
+        rules.add(factAccessCodeLivesInEngine());
+        rules.add(factAccessCodeOnlyUsedByEngine());
+        return rules;
+    }
+
+    /** 某个应用的规则：它的类路径上不能有访问禁用库的代码，它自己的代码也不能引用。 */
+    public List<ArchRule> appRules(SdpApp app) {
+        List<ArchRule> rules = new ArrayList<>();
+        for (SdpDatabase database : app.forbiddenDatabases()) {
+            rules.add(classpathHasNoAccessCodeFor(app, database));
+            rules.add(appDoesNotUse(app, database));
+        }
+        return rules;
+    }
+
+    private ArchRule libraryDependsOnlyOn(String module, List<String> allowed) {
+        List<String> forbidden = new ArrayList<>();
+        for (String other : LIBRARY_MODULES) {
+            if (!other.equals(module) && !allowed.contains(other)) {
+                forbidden.add(pkg(other));
+            }
+        }
+        String allowedText = allowed.isEmpty() ? "不依赖其他模块" : "只能依赖 " + String.join("、", allowed);
+        return noClasses().that().resideInAPackage(pkg(module))
+                .should().dependOnClassesThat().resideInAnyPackage(forbidden.toArray(String[]::new))
+                .as("模块依赖方向：" + module + " " + allowedText)
+                .allowEmptyShould(true);
+    }
+
+    private ArchRule librariesDoNotDependOnApps() {
+        return noClasses().that().resideInAnyPackage(libraryPackages())
+                .should().dependOnClassesThat().resideInAPackage(root + ".app..")
+                .as("模块依赖方向：库模块不依赖应用")
+                .allowEmptyShould(true);
+    }
+
+    private ArchRule appsDoNotDependOnEachOther() {
+        ArchCondition<JavaClass> notDependOnAnotherApp = new ArchCondition<>("不依赖另一个应用的类") {
+            @Override
+            public void check(JavaClass origin, ConditionEvents events) {
+                String originApp = appOf(origin);
+                for (Dependency dependency : origin.getDirectDependenciesFromSelf()) {
+                    String targetApp = appOf(dependency.getTargetClass());
+                    if (targetApp != null && !targetApp.equals(originApp)) {
+                        events.add(SimpleConditionEvent.violated(dependency, dependency.getDescription()));
+                    }
+                }
+            }
+        };
+        return classes().that().resideInAPackage(root + ".app..")
+                .should(notDependOnAnotherApp)
+                .as("模块依赖方向：应用之间互不依赖")
+                .allowEmptyShould(true);
+    }
+
+    private ArchRule disclosureIsPure() {
+        List<String> forbidden = new ArrayList<>(List.of("org.springframework..", "jakarta.servlet..",
+                "jakarta.persistence.."));
+        forbidden.addAll(Arrays.asList(DATA_ACCESS_PACKAGES));
+        return noClasses().that().resideInAPackage(pkg("disclosure"))
+                .should().dependOnClassesThat().resideInAnyPackage(forbidden.toArray(String[]::new))
+                .as("披露判定内核是纯函数：不依赖 Spring、不依赖数据库")
+                .allowEmptyShould(true);
+    }
+
+    private ArchRule productionCodeDoesNotDependOnTestSupport() {
+        return noClasses().that().resideInAnyPackage(root + ".app..").or().resideInAnyPackage(libraryPackages())
+                .should().dependOnClassesThat().resideInAPackage(root + ".testsupport..")
+                .as("正式代码不依赖测试支持模块")
+                .allowEmptyShould(true);
+    }
+
+    private ArchRule dataAccessOnlyInPersistencePackages() {
+        List<String> allowed = new ArrayList<>();
+        for (SdpDatabase database : SdpDatabase.values()) {
+            allowed.add(root + database.packagePattern());
+        }
+        allowed.add(pkg("common.datasource"));
+        return noClasses().that().resideInAPackage(root + "..")
+                .and().resideOutsideOfPackages(allowed.toArray(String[]::new))
+                .should().dependOnClassesThat().resideInAnyPackage(DATA_ACCESS_PACKAGES)
+                .as("访问数据库的代码只能放在 persistence.库名 的包里（数据源配置放 common.datasource）")
+                .allowEmptyShould(true);
+    }
+
+    private ArchRule persistencePackageNamesADatabase() {
+        List<String> allowed = new ArrayList<>();
+        for (SdpDatabase database : SdpDatabase.values()) {
+            allowed.add(root + database.packagePattern());
+        }
+        return classes().that().resideInAPackage(root + "..persistence..")
+                .should().resideInAnyPackage(allowed.toArray(String[]::new))
+                .as("persistence 包的下一级必须是库名（biz、audit、detail、pool、fact），不能含糊")
+                .allowEmptyShould(true);
+    }
+
+    private ArchRule factAccessCodeLivesInEngine() {
+        return classes().that().resideInAPackage(root + SdpDatabase.FACT.packagePattern())
+                .should().resideInAPackage(pkg("engine"))
+                .as("事实库的访问代码只能在聚合引擎模块里")
+                .allowEmptyShould(true);
+    }
+
+    private ArchRule factAccessCodeOnlyUsedByEngine() {
+        return noClasses().that().resideOutsideOfPackage(pkg("engine"))
+                .should().dependOnClassesThat().resideInAPackage(root + SdpDatabase.FACT.packagePattern())
+                .as("事实库只有聚合引擎模块能访问，其他模块只能调引擎对外的接口")
+                .allowEmptyShould(true);
+    }
+
+    private ArchRule classpathHasNoAccessCodeFor(SdpApp app, SdpDatabase database) {
+        return noClasses().should().resideInAPackage(root + database.packagePattern())
+                .as(app.artifactId() + " 的类路径上不能有访问 " + database.segment() + " 库的代码")
+                .allowEmptyShould(true);
+    }
+
+    private ArchRule appDoesNotUse(SdpApp app, SdpDatabase database) {
+        return noClasses().that().resideInAPackage(root + ".app." + app.packageSegment() + "..")
+                .should().dependOnClassesThat().resideInAPackage(root + database.packagePattern())
+                .as(app.artifactId() + " 自己的代码不能引用访问 " + database.segment() + " 库的代码")
+                .allowEmptyShould(true);
+    }
+
+    private String appOf(JavaClass javaClass) {
+        String prefix = root + ".app.";
+        String name = javaClass.getPackageName();
+        if (!name.startsWith(prefix)) {
+            return null;
+        }
+        String rest = name.substring(prefix.length());
+        int dot = rest.indexOf('.');
+        return dot < 0 ? rest : rest.substring(0, dot);
+    }
+
+    private String pkg(String module) {
+        return root + "." + module + "..";
+    }
+
+    private String[] libraryPackages() {
+        return Arrays.stream(LIBRARY_MODULES).map(this::pkg).toArray(String[]::new);
+    }
+}

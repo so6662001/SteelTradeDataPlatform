@@ -12,6 +12,8 @@ alwaysApply: false
 
 - Java 17，Spring Boot 3，Maven 多模块，MyBatis-Plus。
 - 一个模块只用它被允许用的数据源。ArchUnit 测试会检查，不要为了方便跨模块引用 Mapper。
+- 访问数据库的代码（Mapper、JdbcTemplate、数据源的使用）只放在 `persistence.库名` 的包里，库名是 `biz`、`audit`、`detail`、`pool`、`fact` 之一；包结构和各应用能用哪些库见 `backend/README.md`。
+- 架构测试是守卫测试，不删、不跳过。新加一条架构规则，要同时加一个故意违规的例子证明它拦得住。
 - 事实库和汇总立方只有聚合引擎模块能访问，而且只通过引擎的存储接口，业务代码不直接写这些表的 SQL。
 - 披露判定内核是纯函数，不依赖数据库、不依赖 Spring，方便做属性测试。
 - 货袋子的能力（账号、认证、支付、发票、签约、通知、存储）只通过 `sdp-ports` 的端口调用，不在业务代码里直接调对方接口。

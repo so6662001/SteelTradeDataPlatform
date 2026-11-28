@@ -1,0 +1,7 @@
+# 各应用共用的默认配置在 sdp-common 的 sdp-defaults.properties 里，这里只写本应用自己的。
+spring:
+  application:
+    name: sdp-upstream-api
+
+server:
+  port: ${SERVER_PORT:8104}

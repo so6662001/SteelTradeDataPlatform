@@ -1,0 +1,112 @@
+package com.sdp.testsupport.arch;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.EvaluationResult;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+
+/**
+ * 证明架构规则真的拦得住：拿一组故意违规的类（fixture.bad）去检查，每条规则都要报出预期的那个类；
+ * 再拿一组守规矩的类（fixture.good）去检查，不能误报。
+ */
+class SdpArchRulesTest {
+
+    private static final String GOOD_ROOT = "com.sdp.testsupport.fixture.good";
+    private static final String BAD_ROOT = "com.sdp.testsupport.fixture.bad";
+
+    /** 规则描述 -> 应该被报出来的类。新加规则时要在这里补一个违规的例子，否则这个测试会失败。 */
+    private static final Map<String, List<String>> EXPECTED = new LinkedHashMap<>();
+
+    static {
+        EXPECTED.put("模块依赖方向：common 不依赖其他模块", List.of("CommonUsesPorts"));
+        EXPECTED.put("模块依赖方向：disclosure 不依赖其他模块", List.of("DisclosureUsesCommon"));
+        EXPECTED.put("模块依赖方向：ports 只能依赖 common", List.of("PortUsesMasterdata"));
+        EXPECTED.put("模块依赖方向：masterdata 只能依赖 common、ports", List.of("MasterdataUsesEngine"));
+        EXPECTED.put("模块依赖方向：库模块不依赖应用", List.of("EngineUsesApp"));
+        EXPECTED.put("模块依赖方向：应用之间互不依赖", List.of("UpstreamUsesBizApp"));
+        EXPECTED.put("披露判定内核是纯函数：不依赖 Spring、不依赖数据库",
+                List.of("DisclosureUsesSpring", "DisclosureUsesJdbc"));
+        EXPECTED.put("正式代码不依赖测试支持模块", List.of("ProdUsesTestSupport"));
+        EXPECTED.put("访问数据库的代码只能放在 persistence.库名 的包里（数据源配置放 common.datasource）",
+                List.of("JdbcOutsidePersistence", "JdbcTemplateOutsidePersistence"));
+        EXPECTED.put("persistence 包的下一级必须是库名（biz、audit、detail、pool、fact），不能含糊",
+                List.of("VaguePersistence", "UnknownDatabase"));
+        EXPECTED.put("事实库的访问代码只能在聚合引擎模块里", List.of("FactOutsideEngine"));
+        EXPECTED.put("事实库只有聚合引擎模块能访问，其他模块只能调引擎对外的接口",
+                List.of("UpstreamUsesFactDirectly", "BizUsesFact"));
+        EXPECTED.put("sdp-upstream-api 的类路径上不能有访问 detail 库的代码", List.of("DetailDao"));
+        EXPECTED.put("sdp-upstream-api 自己的代码不能引用访问 detail 库的代码", List.of("UpstreamUsesDetail"));
+        EXPECTED.put("sdp-biz-api 的类路径上不能有访问 detail 库的代码", List.of("DetailDao"));
+        EXPECTED.put("sdp-biz-api 自己的代码不能引用访问 detail 库的代码", List.of("BizUsesDetail"));
+        EXPECTED.put("sdp-biz-api 的类路径上不能有访问 pool 库的代码", List.of("PoolDao"));
+        EXPECTED.put("sdp-biz-api 自己的代码不能引用访问 pool 库的代码", List.of("BizUsesPool"));
+        EXPECTED.put("sdp-biz-api 的类路径上不能有访问 fact 库的代码", List.of("FactStore"));
+        EXPECTED.put("sdp-biz-api 自己的代码不能引用访问 fact 库的代码", List.of("BizUsesFact"));
+    }
+
+    @TestFactory
+    Stream<DynamicTest> 故意违规的类_每条规则都拦得住() {
+        SdpArchRules rules = new SdpArchRules(BAD_ROOT);
+        JavaClasses classes = new ClassFileImporter().importPackages(BAD_ROOT);
+        assertThat(classes.size()).isGreaterThan(20);
+
+        List<ArchRule> all = new ArrayList<>(rules.moduleRules());
+        all.addAll(rules.appRules(SdpApp.UPSTREAM_API));
+        all.addAll(rules.appRules(SdpApp.BIZ_API));
+
+        return all.stream().map(rule -> DynamicTest.dynamicTest(rule.getDescription(), () -> {
+            List<String> expectedClasses = EXPECTED.get(rule.getDescription());
+            assertThat(expectedClasses)
+                    .as("规则“%s”没有对应的违规例子，请在 fixture.bad 里补一个并登记到 EXPECTED", rule.getDescription())
+                    .isNotNull();
+            EvaluationResult result = rule.evaluate(classes);
+            assertThat(result.hasViolation()).as("规则“%s”没有拦住违规的类", rule.getDescription()).isTrue();
+            String details = String.join("\n", result.getFailureReport().getDetails());
+            for (String expectedClass : expectedClasses) {
+                assertThat(details).as("规则“%s”应该报出 %s", rule.getDescription(), expectedClass)
+                        .contains(expectedClass);
+            }
+        }));
+    }
+
+    @Test
+    void 登记的违规例子和规则一一对应_没有多余的() {
+        SdpArchRules rules = new SdpArchRules(BAD_ROOT);
+        List<String> descriptions = new ArrayList<>();
+        rules.moduleRules().forEach(rule -> descriptions.add(rule.getDescription()));
+        rules.appRules(SdpApp.UPSTREAM_API).forEach(rule -> descriptions.add(rule.getDescription()));
+        rules.appRules(SdpApp.BIZ_API).forEach(rule -> descriptions.add(rule.getDescription()));
+        assertThat(descriptions).containsExactlyInAnyOrderElementsOf(EXPECTED.keySet());
+    }
+
+    @TestFactory
+    Stream<DynamicTest> 守规矩的类_不误报() {
+        SdpArchRules rules = new SdpArchRules(GOOD_ROOT);
+        JavaClasses classes = new ClassFileImporter().importPackages(GOOD_ROOT);
+        assertThat(classes.size()).isGreaterThanOrEqualTo(11);
+
+        List<ArchRule> all = new ArrayList<>(rules.moduleRules());
+        all.addAll(rules.appRules(SdpApp.UPSTREAM_API));
+        return all.stream().map(rule -> DynamicTest.dynamicTest(rule.getDescription(), () -> rule.check(classes)));
+    }
+
+    @Test
+    void 守规矩的一组放到没有分析库权限的应用里_也要被拦住() {
+        SdpArchRules rules = new SdpArchRules(GOOD_ROOT);
+        JavaClasses classes = new ClassFileImporter().importPackages(GOOD_ROOT);
+        long violated = rules.appRules(SdpApp.GATEWAY).stream()
+                .filter(rule -> rule.evaluate(classes).hasViolation()).count();
+        // 这组类里有访问 audit、pool、fact 的代码，网关三个都不许用
+        assertThat(violated).isEqualTo(3);
+    }
+}

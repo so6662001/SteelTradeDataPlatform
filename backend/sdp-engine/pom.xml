@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.sdp</groupId>
+        <artifactId>sdp-backend</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>sdp-engine</artifactId>
+    <name>sdp-engine</name>
+    <description>聚合引擎：查询执行器、合并上卷、范围过滤、分析库的存储实现</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-ports</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-masterdata</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-disclosure</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

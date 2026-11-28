@@ -1,0 +1,2 @@
+com.sdp.common.web.SdpWebAutoConfiguration
+com.sdp.common.web.SdpOpenApiAutoConfiguration

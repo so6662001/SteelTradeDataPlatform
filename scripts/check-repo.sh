@@ -47,6 +47,20 @@ done
 [ -f .gitignore ] && ok "有 .gitignore" || bad "缺少 .gitignore"
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 && ok "是 git 仓库" || bad "不是 git 仓库"
 
+# 后端工程：自带的 Maven 命令能用，每个模块都在父工程里登记了，每个应用都有架构测试
+if [ -f backend/pom.xml ]; then
+  [ -x backend/mvnw ] && ok "backend/mvnw 可执行" || bad "backend/mvnw 缺失或没有可执行权限"
+  for m in backend/sdp-*/; do
+    name=$(basename "$m")
+    [ -f "$m/pom.xml" ] || { bad "backend/$name 缺少 pom.xml"; continue; }
+    grep -q "<module>$name</module>" backend/pom.xml || bad "backend/$name 没有登记到 backend/pom.xml 的 modules"
+  done
+  for app in sdp-open-gateway sdp-processor sdp-aggregator sdp-upstream-api sdp-downstream-api sdp-biz-api; do
+    n=$(find "backend/$app/src/test" -name '*ArchitectureTest.java' 2>/dev/null | wc -l | tr -d ' ')
+    [ "$n" -ge 1 ] && ok "backend/$app 有架构测试" || bad "backend/$app 缺少架构测试（守卫测试不能去掉）"
+  done
+fi
+
 while IFS= read -r f; do
   if bash -n "$f" 2>/dev/null; then ok "脚本 $f 语法正确"; else bad "脚本 $f 有语法错误"; fi
   [ -x "$f" ] || bad "脚本 $f 没有可执行权限"
