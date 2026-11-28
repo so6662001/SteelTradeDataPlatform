@@ -30,9 +30,15 @@
             <groupId>com.sdp</groupId>
             <artifactId>sdp-disclosure</artifactId>
         </dependency>
+        <!-- 只为了给分析库加一项健康检查；应用自己带 actuator，引擎不强加 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-test-support</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
