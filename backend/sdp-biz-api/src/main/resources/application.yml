@@ -18,3 +18,8 @@ sdp:
       url: jdbc:mysql://${SDP_TIDB_ADDRESS:127.0.0.1:4000}/sdp_audit
       username: sdp_biz
       password: ${SDP_TIDB_PASSWORD:}
+
+  # 通知组件（T-M0-11）：通知的投递、外部通道的发送和重试、站内信都在这个应用里跑；别的应用只发布，不投递。
+  notify:
+    dispatcher:
+      enabled: true

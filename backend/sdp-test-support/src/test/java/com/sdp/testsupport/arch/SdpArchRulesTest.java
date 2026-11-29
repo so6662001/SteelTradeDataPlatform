@@ -60,6 +60,12 @@ class SdpArchRulesTest {
         EXPECTED.put("sdp-biz-api 自己的代码不能引用访问 pool 库的代码", List.of("BizUsesPool"));
         EXPECTED.put("sdp-biz-api 的类路径上不能有访问 fact 库的代码", List.of("FactStore"));
         EXPECTED.put("sdp-biz-api 自己的代码不能引用访问 fact 库的代码", List.of("BizUsesFact"));
+
+        EXPECTED.put("模块依赖方向：notify 只能依赖 common、ports",
+                List.of("NotifyUsesMasterdata", "NotifyUsesApp", "NotifyUsesTestSupport"));
+        EXPECTED.put("通知组件的实现只能由应用引用，其他模块发布通知用 common 里的发布接口",
+                List.of("EngineUsesNotify", "PortUsesNotify"));
+
     }
 
     @TestFactory

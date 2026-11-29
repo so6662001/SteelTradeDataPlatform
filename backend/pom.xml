@@ -32,6 +32,9 @@
         <module>sdp-upstream-api</module>
         <module>sdp-downstream-api</module>
         <module>sdp-biz-api</module>
+
+        <module>sdp-notify</module>
+
     </modules>
 
     <properties>
@@ -85,6 +88,13 @@
                 <artifactId>sdp-audit</artifactId>
                 <version>${project.version}</version>
             </dependency>
+
+            <dependency>
+                <groupId>com.sdp</groupId>
+                <artifactId>sdp-notify</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
             <dependency>
                 <groupId>com.baomidou</groupId>
                 <artifactId>mybatis-plus-spring</artifactId>

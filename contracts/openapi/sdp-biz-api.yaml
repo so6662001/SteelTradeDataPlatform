@@ -8,6 +8,10 @@ info:
 tags:
   - name: session
     description: 会话：当前登录的人、所在的端、角色
+
+  - name: notify
+    description: 通知组件：平台运营后台配置通知模板和通道；三个端的人看自己的站内信
+
 paths:
   /api/biz/session:
     get:
@@ -767,6 +771,308 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: 仓库已合并（3605）；不是同一个地级市（3606）；合并的目标不能用（3607）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/biz/admin/notify/events:
+    get:
+      operationId: listNotifyEvents
+      tags: [notify]
+      summary: 通知事件和它们的模板、通道设置
+      description: |
+        平台运营后台配置通知模板用（OP-12）。返回 PRD 08 第 8 节的全部通知事件，以及每个事件在每个能配的通道上现在的设置。
+        事件有哪些、发给哪些角色、有哪些变量是固定的，后台只能改站内信的标题和正文，以及短信、邮件、微信的开关和
+        货袋子那边报备的模板编码。只有运营和超级管理员能用。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifyEventListResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 不是平台运营后台的运营或超级管理员（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/notify/events/{eventCode}/channels/{channel}:
+    put:
+      operationId: saveNotifyTemplate
+      tags: [notify]
+      summary: 保存一个通知事件在一个通道上的模板和开关
+      description: |
+        站内信：只能改标题和正文，不能关。短信、邮件、微信：只能改开关和通道一侧的模板编码，打开时必须填编码。
+        模板里只能用这个事件登记了的变量（写成 {变量名}），不能写数量、价格、金额。
+        要带上页面上看到的版本号，别人先改过时报 3505。修改记入审计日志。
+      parameters:
+        - name: eventCode
+          in: path
+          required: true
+          description: 通知事件编码，取自 listNotifyEvents
+          schema:
+            type: string
+        - name: channel
+          in: path
+          required: true
+          description: 通道，INBOX、SMS、EMAIL、WECHAT 之一
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotifySaveTemplateRequest'
+      responses:
+        '200':
+          description: 成功，返回保存后的设置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifyChannelSettingResponse'
+        '400':
+          description: 请求格式不对（2002 必填缺失、2003 格式错误、2004 不是合法的 JSON）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 不是平台运营后台的运营或超级管理员（1102）；请求来自别的站点，已拒绝（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这个通知事件或通道（3501）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 这个事件的这个通道不能这样配置（3502）；模板已经被别人修改（3505）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: 模板里用了这个事件没有的变量（3503）；模板内容不符合要求（3504）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/notify/events/{eventCode}/channels/{channel}/reset:
+    post:
+      operationId: resetNotifyTemplate
+      tags: [notify]
+      summary: 把一个通知事件在一个通道上的设置恢复成默认
+      description: 恢复以后版本号回到 0。本来就没有改过的，什么都不做。记入审计日志。
+      parameters:
+        - name: eventCode
+          in: path
+          required: true
+          description: 通知事件编码，取自 listNotifyEvents
+          schema:
+            type: string
+        - name: channel
+          in: path
+          required: true
+          description: 通道，INBOX、SMS、EMAIL、WECHAT 之一
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotifyResetTemplateRequest'
+      responses:
+        '200':
+          description: 成功，返回默认的设置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifyChannelSettingResponse'
+        '400':
+          description: 请求格式不对（2002 必填缺失、2003 格式错误、2004 不是合法的 JSON）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 不是平台运营后台的运营或超级管理员（1102）；请求来自别的站点，已拒绝（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这个通知事件或通道（3501）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 这个事件没有这个通道（3502）；模板已经被别人修改（3505）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/notify/inbox:
+    get:
+      operationId: listNotifyInbox
+      tags: [notify]
+      summary: 我的站内信
+      description: |
+        当前登录的人在当前所在端收到的站内信，新的在前。只看得到自己的：是谁、哪家企业、在哪一端都从登录态来，
+        请求里没有这些参数。只返回最近一段时间的（默认 90 天）。翻页用上一页返回的游标。
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor；第一页不传
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: 一页多少条，1 到 100，默认 20
+          schema:
+            type: integer
+            format: int32
+        - name: unreadOnly
+          in: query
+          required: false
+          description: 只要未读的，默认 false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifyInboxPageResponse'
+        '400':
+          description: 游标或条数的写法不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 这个账号在本板块没有任何身份（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/notify/inbox/unread-count:
+    get:
+      operationId: getNotifyInboxUnreadCount
+      tags: [notify]
+      summary: 我有多少条未读的站内信
+      description: 最多数到 999；实际更多时 more 为 true，页面显示成“999+”。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifyUnreadCountResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 这个账号在本板块没有任何身份（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/notify/inbox/read:
+    post:
+      operationId: markNotifyInboxRead
+      tags: [notify]
+      summary: 把几条站内信标成已读
+      description: 一次 1 到 100 条。不是自己的、已经读过的、不存在的消息不算数，也不报错。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotifyMarkReadRequest'
+      responses:
+        '200':
+          description: 成功，返回这一次标了几条
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifyMarkReadResponse'
+        '400':
+          description: 请求格式不对（2002 必填缺失、2003 格式错误、2004 不是合法的 JSON）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 这个账号在本板块没有任何身份（1102）；请求来自别的站点，已拒绝（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/notify/inbox/read-all:
+    post:
+      operationId: markAllNotifyInboxRead
+      tags: [notify]
+      summary: 把我的站内信全部标成已读
+      description: 只标当前所在端的。一次最多标一万条，更多时再调一次。
+      responses:
+        '200':
+          description: 成功，返回这一次标了几条
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifyMarkReadResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 这个账号在本板块没有任何身份（1102）；请求来自别的站点，已拒绝（1301）
           content:
             application/json:
               schema:
@@ -1572,3 +1878,276 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/WarehouseMergePreview'
+
+
+    NotifyChannelCode:
+      type: string
+      description: 通知通道。INBOX 站内信（本板块自己的），SMS 短信，EMAIL 邮件，WECHAT 微信（后三个经货袋子的通知通道发）
+      enum: [INBOX, SMS, EMAIL, WECHAT]
+    NotifyLevelCode:
+      type: string
+      description: 一条通知要人注意的程度。INFO 知会，WARN 需要留意或尽快处理，ERROR 出了问题
+      enum: [INFO, WARN, ERROR]
+    NotifyVariable:
+      type: object
+      description: 通知事件的一个变量，模板里写成 {name}
+      required: [name, label, type]
+      properties:
+        name:
+          type: string
+          description: 变量名
+        label:
+          type: string
+          description: 这个变量是什么
+        type:
+          type: string
+          description: WORD 固定的几个词之一，NAME 名称，CODE 编号，DATE 日期，DAYS 天数。没有数量、价格、金额这类变量
+          enum: [WORD, NAME, CODE, DATE, DAYS]
+        allowed:
+          type: array
+          description: type 是 WORD 时可以取的词
+          items:
+            type: string
+    NotifyChannelSetting:
+      type: object
+      description: 一个通知事件在一个通道上现在的设置
+      required: [channel, channelName, enabled, switchable, customized, version]
+      properties:
+        channel:
+          $ref: '#/components/schemas/NotifyChannelCode'
+        channelName:
+          type: string
+          description: 通道的名称
+        enabled:
+          type: boolean
+          description: 这个通道发不发
+        switchable:
+          type: boolean
+          description: 能不能在后台开关。站内信一定发，不能关
+        title:
+          type: string
+          description: 站内信的标题模板；外部通道没有
+        body:
+          type: string
+          description: 站内信的正文模板；外部通道没有
+        channelTemplateCode:
+          type: string
+          description: 外部通道在货袋子那边报备的模板编码；站内信没有
+        customized:
+          type: boolean
+          description: 后台改过没有。没改过的是默认设置
+        version:
+          type: integer
+          format: int32
+          description: 版本号，保存和恢复默认时原样带回来；没改过的是 0
+        updatedAt:
+          type: string
+          format: date-time
+          description: 上一次是什么时候改的；没改过时不返回
+    NotifyEventSetting:
+      type: object
+      description: 一个通知事件（PRD 08 第 8 节的一行）和它在各通道上的设置
+      required: [eventCode, portal, name, trigger, recipients, level, variables, channels]
+      properties:
+        eventCode:
+          type: string
+          description: 事件编码
+        portal:
+          $ref: '#/components/schemas/Portal'
+        name:
+          type: string
+          description: 事件的名称
+        trigger:
+          type: string
+          description: 什么时候发；给平台人员的事件没有写触发条件，是空串
+        recipients:
+          type: string
+          description: 发给谁（角色名称）
+        level:
+          $ref: '#/components/schemas/NotifyLevelCode'
+        linkPage:
+          type: string
+          description: 接收人点开以后去的页面（PRD 07 的页面编号）；没有时不返回
+        variables:
+          type: array
+          description: 模板里能用的变量
+          items:
+            $ref: '#/components/schemas/NotifyVariable'
+        channels:
+          type: array
+          description: 这个事件能配的通道，各一项
+          items:
+            $ref: '#/components/schemas/NotifyChannelSetting'
+    NotifyEventList:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotifyEventSetting'
+    NotifySaveTemplateRequest:
+      type: object
+      required: [enabled, expectedVersion]
+      properties:
+        enabled:
+          type: boolean
+          description: 这个通道发不发。站内信只能是 true
+        title:
+          type: string
+          description: 站内信的标题模板，最长 120 个字符，一行。外部通道不传
+        body:
+          type: string
+          description: 站内信的正文模板，最长 1000 个字符。外部通道不传
+        channelTemplateCode:
+          type: string
+          description: 外部通道在货袋子那边报备的模板编码，字母、数字、下划线、点、连字符，最长 64 个字符。站内信不传
+        expectedVersion:
+          type: integer
+          format: int32
+          description: 页面上看到的版本号
+    NotifyResetTemplateRequest:
+      type: object
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          type: integer
+          format: int32
+          description: 页面上看到的版本号
+    NotifyInboxMessage:
+      type: object
+      description: 一条站内信
+      required: [messageId, eventCode, level, title, body, read, createdAt]
+      properties:
+        messageId:
+          type: string
+          description: 消息标识，标已读时原样带回来
+        eventCode:
+          type: string
+          description: 通知事件编码
+        level:
+          $ref: '#/components/schemas/NotifyLevelCode'
+        title:
+          type: string
+        body:
+          type: string
+        linkPage:
+          type: string
+          description: 点开以后去的页面（PRD 07 的页面编号）；没有时不返回
+        read:
+          type: boolean
+          description: 读过没有
+        createdAt:
+          type: string
+          format: date-time
+          description: 什么时候发的
+        readAt:
+          type: string
+          format: date-time
+          description: 什么时候读的；没读过时不返回
+    NotifyInboxPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotifyInboxMessage'
+        nextCursor:
+          type: string
+          description: 取下一页时带上；没有下一页时不返回
+    NotifyUnreadCount:
+      type: object
+      required: [count, more]
+      properties:
+        count:
+          type: integer
+          format: int32
+          minimum: 0
+          description: 未读条数，最多 999
+        more:
+          type: boolean
+          description: 实际比 count 还多
+    NotifyMarkReadRequest:
+      type: object
+      required: [messageIds]
+      properties:
+        messageIds:
+          type: array
+          description: 要标成已读的消息标识，1 到 100 个
+          items:
+            type: string
+    NotifyMarkReadResult:
+      type: object
+      required: [updated]
+      properties:
+        updated:
+          type: integer
+          format: int32
+          minimum: 0
+          description: 这一次标了几条
+    NotifyEventListResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/NotifyEventList'
+    NotifyChannelSettingResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/NotifyChannelSetting'
+    NotifyInboxPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/NotifyInboxPage'
+    NotifyUnreadCountResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/NotifyUnreadCount'
+    NotifyMarkReadResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/NotifyMarkReadResult'

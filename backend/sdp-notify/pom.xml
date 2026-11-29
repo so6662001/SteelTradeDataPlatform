@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.sdp</groupId>
+        <artifactId>sdp-backend</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>sdp-notify</artifactId>
+    <name>sdp-notify</name>
+    <description>通知组件的实现：发件箱、接收人、模板、站内信、外部通道的发送和重试、发送记录。表在业务库</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-ports</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-test-support</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

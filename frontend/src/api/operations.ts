@@ -39,4 +39,11 @@ export const OPERATIONS: { readonly [K in OperationId]: OperationMeta } = {
   updateWarehouse: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/warehouses/{warehouseId}', status: 200, tags: [], summary: '修改标准仓库' },
   previewWarehouseMerge: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/warehouses/{warehouseId}/merge-preview', status: 200, tags: [], summary: '合并标准仓库：影响评估' },
   mergeWarehouse: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/warehouses/{warehouseId}/merge', status: 200, tags: [], summary: '合并标准仓库' },
+  listNotifyEvents: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/notify/events', status: 200, tags: ['notify'], summary: '通知事件和它们的模板、通道设置' },
+  saveNotifyTemplate: { app: 'sdp-biz-api', method: 'PUT', path: '/api/biz/admin/notify/events/{eventCode}/channels/{channel}', status: 200, tags: ['notify'], summary: '保存一个通知事件在一个通道上的模板和开关' },
+  resetNotifyTemplate: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/notify/events/{eventCode}/channels/{channel}/reset', status: 200, tags: ['notify'], summary: '把一个通知事件在一个通道上的设置恢复成默认' },
+  listNotifyInbox: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/notify/inbox', status: 200, tags: ['notify'], summary: '我的站内信' },
+  getNotifyInboxUnreadCount: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/notify/inbox/unread-count', status: 200, tags: ['notify'], summary: '我有多少条未读的站内信' },
+  markNotifyInboxRead: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/notify/inbox/read', status: 200, tags: ['notify'], summary: '把几条站内信标成已读' },
+  markAllNotifyInboxRead: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/notify/inbox/read-all', status: 200, tags: ['notify'], summary: '把我的站内信全部标成已读' },
 }
