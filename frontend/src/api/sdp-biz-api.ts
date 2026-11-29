@@ -46,6 +46,311 @@ export interface SwitchPortalRequest {
   portal: Portal
 }
 
+/** 行政区划的层级。province 省级，city 地级，district 县级 */
+export type RegionLevel = 'province' | 'city' | 'district'
+
+/** 行政区划代码的状态。enabled 启用，disabled 停用（撤并后停用，不删除） */
+export type RegionStatus = 'enabled' | 'disabled'
+
+/**
+ * 对上游披露到不到这一级。disclosed 可披露（省级），finest 可披露并且是最细的地区粒度（地级），
+ * hidden 不披露，只用于仓库地址归属（县级）
+ */
+export type RegionDisclosure = 'disclosed' | 'finest' | 'hidden'
+
+/** 一个行政区划代码 */
+export interface Region {
+  /** 行政区划代码，6 位数字 */
+  regionCode: string
+  /** 名称。直辖市下面地级这一层的名称是“市辖区”“县” */
+  name: string
+  /** 带上级的全称，例如“江苏省 · 苏州市”“上海市（市辖区）” */
+  fullName: string
+  level: RegionLevel
+  /** 上级的代码；省级没有上级，是 null */
+  parentCode: string | null
+  status: RegionStatus
+}
+
+export interface RegionList {
+  items: Region[]
+}
+
+/** 一个行政区划代码的详情 */
+export interface RegionDetail {
+  regionCode: string
+  name: string
+  fullName: string
+  level: RegionLevel
+  parentCode: string | null
+  /** 上级的名称；省级没有上级，是 null */
+  parentName: string | null
+  status: RegionStatus
+  /** 停用以后并入了哪个代码；没有停用、或者不知道并入了哪里时是 null */
+  successorCode: string | null
+  disclosure: RegionDisclosure
+  /** 这个地区里启用和停用的标准仓库数（不含已合并的） */
+  warehouseCount: number
+  /** 在这个地区有仓库的企业数。要等企业的仓库映射做出来以后才有，现在是 null */
+  enterpriseCount: number | null
+}
+
+/** 行政区划概况 */
+export interface RegionSummary {
+  /** 启用的省级代码数 */
+  provinceCount: number
+  /** 启用的地级代码数（包括直辖市的“市辖区”这类地级一层的节点） */
+  cityCount: number
+  /** 启用的县级代码数 */
+  districtCount: number
+  /** 字典现在的版本标签 */
+  version: string
+  /** 数据来源的说明 */
+  sourceNote: string
+  /** 是不是已经用官方清单同步过。false 表示还只是没有对照官方文件核对过的初始数据 */
+  verified: boolean
+  /** 这个版本生效的时间 */
+  syncedAt: string
+}
+
+/** 官方清单里的一个行政区划代码 */
+export interface RegionSyncEntry {
+  regionCode: string
+  name: string
+  level: RegionLevel
+  /** 上级的代码。省级不写；地级的上级是省级，县级的上级是地级 */
+  parentCode?: string
+}
+
+/** 明确要停用的一个代码，以及它并入了哪个代码 */
+export interface RegionSyncRetire {
+  regionCode: string
+  /** 并入了哪个代码；不知道就不写 */
+  successorCode?: string
+}
+
+/** 一份用来比对的行政区划清单。比对和生效用同一个请求体 */
+export interface RegionSyncRequest {
+  /** 版本标签，给人看的，例如 2025 */
+  version: string
+  /** 数据来源的说明，例如官方文件的名称和发布日期 */
+  sourceNote: string
+  /** 清单是不是完整的。true 时，清单里出现了的上级下面、字典里启用而清单里没有的下级会被停用；false 时只做新增、更名、改上级和 retired 里写明的停用 */
+  full: boolean
+  items: RegionSyncEntry[]
+  /** 明确要停用的代码，可以带上它并入了哪个代码。不能同时出现在 items 里 */
+  retired?: RegionSyncRetire[]
+  /** 比对时返回的 baseSyncId。比对时不用给；生效时必须给 */
+  baseSyncId?: string
+}
+
+/** 一个代码的变化。added 新增，renamed 更名，moved 改了上级，disabled 停用，reenabled 重新启用 */
+export type RegionSyncChangeType = 'added' | 'renamed' | 'moved' | 'disabled' | 'reenabled'
+
+/** 一次同步里一个代码的一种变化 */
+export interface RegionSyncChange {
+  regionCode: string
+  changeType: RegionSyncChangeType
+  level: RegionLevel
+  /** 变化之前的名称；新增的是 null */
+  oldName: string | null
+  /** 变化之后的名称 */
+  newName: string | null
+  oldParentCode: string | null
+  newParentCode: string | null
+  /** 停用时并入了哪个代码；不是停用、或者不知道时是 null */
+  successorCode: string | null
+  /** 比对时给出：这个地区里现在有多少个标准仓库（影响评估用）。变更记录里不保存，是 null */
+  warehouseCount: number | null
+}
+
+/** 比对的结果 */
+export interface RegionSyncDiff {
+  /** 比对时字典所在的批次。生效时原样带上 */
+  baseSyncId: string
+  addedCount: number
+  renamedCount: number
+  movedCount: number
+  disabledCount: number
+  reenabledCount: number
+  /** 变化的总条数 */
+  changeCount: number
+  /** 逐条的变化，按代码升序，最多 500 条 */
+  changes: RegionSyncChange[]
+  /** 变化超过 500 条，changes 里只有前 500 条 */
+  truncated: boolean
+}
+
+/** 批次的来历。seed 初始数据（没有对照官方文件核对过），import 用官方清单同步 */
+export type RegionSyncOrigin = 'seed' | 'import'
+
+/** 一个行政区划同步批次 */
+export interface RegionSyncBatch {
+  syncId: string
+  version: string
+  origin: RegionSyncOrigin
+  sourceNote: string
+  addedCount: number
+  renamedCount: number
+  movedCount: number
+  disabledCount: number
+  reenabledCount: number
+  /** 操作人的姓名 */
+  operatorName: string
+  appliedAt: string
+}
+
+/** 同步批次的一页，从新到旧 */
+export interface RegionSyncBatchPage {
+  items: RegionSyncBatch[]
+  /** 取下一页用的游标；没有下一页时是 null */
+  nextCursor: string | null
+}
+
+/** 一个批次里逐条变化的一页，按代码升序 */
+export interface RegionSyncChangePage {
+  items: RegionSyncChange[]
+  /** 取下一页用的游标；没有下一页时是 null */
+  nextCursor: string | null
+}
+
+/** 变更的是什么。region 行政区划，warehouse 标准仓库 */
+export type RegionChangeObject = 'region' | 'warehouse'
+
+/** 做了什么。create 新增，update 修改，enable 启用，disable 停用，merge 合并，sync 同步行政区划 */
+export type RegionChangeAction = 'create' | 'update' | 'enable' | 'disable' | 'merge' | 'sync'
+
+/** 变更日志的一条 */
+export interface RegionChangeLog {
+  logId: string
+  occurredAt: string
+  /** 操作人的姓名 */
+  operatorName: string
+  objectType: RegionChangeObject
+  /** 标准仓库标识，或者同步批次标识 */
+  objectId: string
+  /** 仓库名称，或者“行政区划” */
+  objectName: string
+  action: RegionChangeAction
+  /** 变更内容 */
+  content: string
+  /** 影响评估；没有时是 null */
+  impact: string | null
+}
+
+/** 变更日志的一页，从新到旧 */
+export interface RegionChangeLogPage {
+  items: RegionChangeLog[]
+  /** 取下一页用的游标；没有下一页时是 null */
+  nextCursor: string | null
+}
+
+/** 标准仓库的状态。enabled 启用，disabled 停用，merged 已合并到别的仓库 */
+export type WarehouseStatus = 'enabled' | 'disabled' | 'merged'
+
+/** 新增、修改时可以选的状态。enabled 启用，disabled 停用 */
+export type WarehouseEditableStatus = 'enabled' | 'disabled'
+
+/** 一个标准仓库 */
+export interface Warehouse {
+  warehouseId: string
+  /** 仓库编码，例如 WH-320500-001 */
+  warehouseCode: string
+  /** 标准名称 */
+  name: string
+  /** 详细地址，可以是空串 */
+  address: string
+  provinceCode: string
+  provinceName: string
+  /** 所在的地级代码。销量和库存的地区口径按它统计 */
+  cityCode: string
+  /** 所在市的显示名称。直辖市显示成直辖市的名称（例如“上海市”），不显示“市辖区” */
+  cityName: string
+  /** 所在的县级代码，只用于地址归属；没有填时是 null */
+  districtCode: string | null
+  districtName: string | null
+  /** 所在地区的全称，例如“江苏省 · 苏州市 · 相城区” */
+  regionName: string
+  /** 别名 */
+  aliases: string[]
+  aliasCount: number
+  /** 使用这个仓库的企业数。要等企业的仓库映射做出来以后才有，现在是 null */
+  enterpriseCount: number | null
+  status: WarehouseStatus
+  /** 是不是疑似重复：地址和同市另一个启用的仓库基本一样 */
+  suspectedDuplicate: boolean
+  /** 疑似和哪个仓库重复；不是疑似重复时是 null */
+  duplicateOfId: string | null
+  /** 已合并到哪个仓库；没有合并时是 null */
+  mergedIntoId: string | null
+  updatedAt: string
+}
+
+/** 标准仓库的一页，按仓库编码升序 */
+export interface WarehousePage {
+  items: Warehouse[]
+  /** 取下一页用的游标；没有下一页时是 null */
+  nextCursor: string | null
+  /** 关键字匹配到的仓库太多，只在前一部分里筛选和翻页。没有用关键字时是 false */
+  keywordTruncated: boolean
+}
+
+export interface WarehouseCreateRequest {
+  /** 标准名称 */
+  name: string
+  /** 所在的地级代码，必须是启用的。建好以后不能改 */
+  cityCode: string
+  /** 所在的县级代码，必须是 cityCode 的下级；可以不填 */
+  districtCode?: string
+  address?: string
+  aliases?: string[]
+  status?: WarehouseEditableStatus
+}
+
+export interface WarehouseUpdateRequest {
+  name: string
+  address: string
+  /** 修改以后的全部别名 */
+  aliases: string[]
+  status: WarehouseEditableStatus
+}
+
+export interface WarehouseMergeRequest {
+  /** 合并到哪个标准仓库 */
+  targetId: string
+}
+
+/** 合并的影响评估 */
+export interface WarehouseMergePreview {
+  source: Warehouse
+  target: Warehouse
+  /** 要迁到目标仓库的词数：被合并仓库的名称加上它的别名 */
+  aliasMoveCount: number
+  /** 受影响的企业数。要等企业的仓库映射做出来以后才有，现在是 null */
+  enterpriseCount: number | null
+  /** 要改指的企业侧映射条数。现在是 null */
+  mappingCount: number | null
+  /** 涉及的历史数据量。现在是 null */
+  historyRowCount: number | null
+}
+
+/** 标准仓库概况 */
+export interface WarehouseSummary {
+  /** 标准仓库数：启用的加停用的，不含已合并的 */
+  total: number
+  enabledCount: number
+  /** 启用的仓库里疑似重复的个数 */
+  suspectedCount: number
+  disabledCount: number
+  mergedCount: number
+  /** 别名的个数（不含标准名称） */
+  aliasCount: number
+  /** 仓库映射率。要等企业的仓库映射做出来以后才有，现在是 null */
+  mappingRate: number | null
+  /** 待确认的仓库映射数。现在是 null */
+  pendingMappingCount: number | null
+}
+
 /**
  * 取当前会话。GET /api/biz/session
  *
@@ -66,8 +371,257 @@ export function switchPortal(body: SwitchPortalRequest, options?: ApiCallOptions
   return request<Session>('/biz/session/switch-portal', { ...options, method: 'POST', operationId: 'switchPortal', body })
 }
 
+/** listRegions 的参数 */
+export interface ListRegionsParams {
+  /** 上级的行政区划代码，取它的直接下级 */
+  parentCode?: string
+  /** 名称里包含的字，或者代码的开头几位 */
+  keyword?: string
+  /** 最细到哪一级：1 省级，2 地级，3 县级。只在按关键字查找和取全部时起作用 */
+  maxLevel?: number
+}
+
+/**
+ * 行政区划列表。GET /api/biz/admin/regions
+ *
+ * 行政区划字典（国家标准行政区划代码，省、市、区县），给页面的地区树和级联选择用。返回的是平铺的列表，按代码升序。
+ * 三种用法：给了 parentCode，返回它的直接下级；给了 keyword，按名称包含或代码开头查找，最多返回 200 条；
+ * 两个都没给，返回省级和地级的全部（maxLevel 给 1 时只有省级），县级要按上级去取。
+ * 停用的代码（撤并后停用，不删除）也在里面，由 status 区分。
+ */
+export function listRegions(params: ListRegionsParams = {}, options?: ApiCallOptions): Promise<RegionList> {
+  return request<RegionList>('/biz/admin/regions', { ...options, method: 'GET', operationId: 'listRegions', query: { parentCode: params.parentCode, keyword: params.keyword, maxLevel: params.maxLevel } })
+}
+
+/** getRegion 的参数 */
+export interface GetRegionParams {
+  regionCode: string
+}
+
+/**
+ * 行政区划详情。GET /api/biz/admin/regions/{regionCode}
+ *
+ * 一个行政区划代码的详情：层级、上级、状态、这个地区里的标准仓库数、对上游披露到不到这一级。
+ * “在该地区有仓库的企业数”要等企业的仓库映射做出来以后才有，现在是 null。
+ */
+export function getRegion(params: GetRegionParams, options?: ApiCallOptions): Promise<RegionDetail> {
+  return request<RegionDetail>(`/biz/admin/regions/${encodeURIComponent(String(params.regionCode))}`, { ...options, method: 'GET', operationId: 'getRegion', pathParams: { regionCode: String(params.regionCode) } })
+}
+
+/**
+ * 行政区划概况。GET /api/biz/admin/region-summary
+ *
+ * 页面指标卡用：省级、地级、县级各有多少个启用的代码，字典现在是哪个版本、来源是什么。
+ * verified 为 false 表示字典还只是没有对照官方文件核对过的初始数据。
+ */
+export function getRegionSummary(options?: ApiCallOptions): Promise<RegionSummary> {
+  return request<RegionSummary>('/biz/admin/region-summary', { ...options, method: 'GET', operationId: 'getRegionSummary' })
+}
+
+/**
+ * 同步行政区划：比对。POST /api/biz/admin/region-sync/preview
+ *
+ * 拿一份官方的行政区划清单和字典比对，列出差异（新增、更名、改了上级、停用、重新启用），不改任何数据。
+ * 清单由操作的人从官方文件整理成请求体里的样子；代码是不变的，名称和上级以清单为准。
+ * full 为 true 表示清单是完整的：清单里出现了某个上级时，字典里它下面启用而清单里没有的下级会被停用（不删除）；
+ * 省级代码不会因为清单里没有而停用，只能写在 retired 里明确停用。停用一个代码时，它下面启用的下级要一并停用或者改到别的上级。
+ * 返回的 baseSyncId 要在“生效”时原样带上。
+ */
+export function previewRegionSync(body: RegionSyncRequest, options?: ApiCallOptions): Promise<RegionSyncDiff> {
+  return request<RegionSyncDiff>('/biz/admin/region-sync/preview', { ...options, method: 'POST', operationId: 'previewRegionSync', body })
+}
+
+/**
+ * 同步行政区划：生效。POST /api/biz/admin/region-sync/apply
+ *
+ * 把比对出来的差异写进字典，并记一个同步批次。请求体和“比对”时一样，另外必须带上比对时返回的 baseSyncId：
+ * 比对以后字典被别人更新过的，报 3609，要重新比对。没有任何差异时报 3610，不生成批次。
+ * 代码只增不删：清单里没有的代码只停用；有标准仓库的地区被停用以后，仓库仍然指着原来的代码。
+ */
+export function applyRegionSync(body: RegionSyncRequest, options?: ApiCallOptions): Promise<RegionSyncBatch> {
+  return request<RegionSyncBatch>('/biz/admin/region-sync/apply', { ...options, method: 'POST', operationId: 'applyRegionSync', body })
+}
+
+/** listRegionSyncs 的参数 */
+export interface ListRegionSyncsParams {
+  /** 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页 */
+  cursor?: string
+  /** 每页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 区划变更记录：同步批次。GET /api/biz/admin/region-syncs
+ *
+ * 历次行政区划同步的批次，从新到旧。第一批是初始数据。
+ */
+export function listRegionSyncs(params: ListRegionSyncsParams = {}, options?: ApiCallOptions): Promise<RegionSyncBatchPage> {
+  return request<RegionSyncBatchPage>('/biz/admin/region-syncs', { ...options, method: 'GET', operationId: 'listRegionSyncs', query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** listRegionSyncChanges 的参数 */
+export interface ListRegionSyncChangesParams {
+  syncId: string
+  /** 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页 */
+  cursor?: string
+  /** 每页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 区划变更记录：一个批次里的逐条变化。GET /api/biz/admin/region-syncs/{syncId}/changes
+ *
+ * 一个同步批次里每个代码的变化（撤并、更名等），按代码升序。停用的代码带着它并入了哪个代码（知道的话）。
+ * 初始数据那一批没有逐条的记录。
+ */
+export function listRegionSyncChanges(params: ListRegionSyncChangesParams, options?: ApiCallOptions): Promise<RegionSyncChangePage> {
+  return request<RegionSyncChangePage>(`/biz/admin/region-syncs/${encodeURIComponent(String(params.syncId))}/changes`, { ...options, method: 'GET', operationId: 'listRegionSyncChanges', pathParams: { syncId: String(params.syncId) }, query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** listRegionChangeLogs 的参数 */
+export interface ListRegionChangeLogsParams {
+  /** 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页 */
+  cursor?: string
+  /** 每页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 地区与标准仓库的变更日志。GET /api/biz/admin/region-change-logs
+ *
+ * 行政区划同步和标准仓库的新增、修改、启用、停用、合并，从新到旧。
+ */
+export function listRegionChangeLogs(params: ListRegionChangeLogsParams = {}, options?: ApiCallOptions): Promise<RegionChangeLogPage> {
+  return request<RegionChangeLogPage>('/biz/admin/region-change-logs', { ...options, method: 'GET', operationId: 'listRegionChangeLogs', query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/**
+ * 标准仓库概况。GET /api/biz/admin/warehouse-summary
+ *
+ * 页面指标卡用：标准仓库和别名的个数。仓库映射率、待确认的仓库映射数要等企业的仓库映射做出来以后才有，现在是 null。
+ */
+export function getWarehouseSummary(options?: ApiCallOptions): Promise<WarehouseSummary> {
+  return request<WarehouseSummary>('/biz/admin/warehouse-summary', { ...options, method: 'GET', operationId: 'getWarehouseSummary' })
+}
+
+/** listWarehouses 的参数 */
+export interface ListWarehousesParams {
+  /** 只看这个地区里的仓库，可以是省级、地级、县级代码 */
+  regionCode?: string
+  /** 仓库名称或别名里包含的字，或者仓库编码的开头几位 */
+  keyword?: string
+  /** 只看这个状态的；不传是启用和停用的，不含已合并的 */
+  status?: WarehouseStatus
+  /** 只看疑似重复的 */
+  suspectedOnly?: boolean
+  /** 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页 */
+  cursor?: string
+  /** 每页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 标准仓库列表。GET /api/biz/admin/warehouses
+ *
+ * 平台级的标准仓库，按仓库编码升序。可以按地区、关键字、状态筛选。
+ * 关键字匹配到的仓库太多时只取前一部分（keywordTruncated 为 true），要把关键字写得更具体或者加上地区。
+ */
+export function listWarehouses(params: ListWarehousesParams = {}, options?: ApiCallOptions): Promise<WarehousePage> {
+  return request<WarehousePage>('/biz/admin/warehouses', { ...options, method: 'GET', operationId: 'listWarehouses', query: { regionCode: params.regionCode, keyword: params.keyword, status: params.status, suspectedOnly: params.suspectedOnly, cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/**
+ * 新增标准仓库。POST /api/biz/admin/warehouses
+ *
+ * 新增一个标准仓库，保存即生效并留痕。所在地区至少选到地级，定下来以后不能改（会改变历史数据的地区口径）。
+ * 同一个地级市里，标准名称和别名不能和已有的重复（比较时忽略全角半角、空白和大小写）。
+ * 地址和同市另一个启用的仓库基本一样时仍然能建，但会标成疑似重复。
+ */
+export function createWarehouse(body: WarehouseCreateRequest, options?: ApiCallOptions): Promise<Warehouse> {
+  return request<Warehouse>('/biz/admin/warehouses', { ...options, method: 'POST', operationId: 'createWarehouse', body })
+}
+
+/** getWarehouse 的参数 */
+export interface GetWarehouseParams {
+  warehouseId: string
+}
+
+/**
+ * 标准仓库详情。GET /api/biz/admin/warehouses/{warehouseId}
+ *
+ * 一个标准仓库的详情，已合并的也查得到。
+ */
+export function getWarehouse(params: GetWarehouseParams, options?: ApiCallOptions): Promise<Warehouse> {
+  return request<Warehouse>(`/biz/admin/warehouses/${encodeURIComponent(String(params.warehouseId))}`, { ...options, method: 'GET', operationId: 'getWarehouse', pathParams: { warehouseId: String(params.warehouseId) } })
+}
+
+/** updateWarehouse 的参数 */
+export interface UpdateWarehouseParams {
+  warehouseId: string
+}
+
+/**
+ * 修改标准仓库。POST /api/biz/admin/warehouses/{warehouseId}
+ *
+ * 修改名称、地址、别名、状态（启用或停用），保存即生效并留痕。所在地区不能改。
+ * aliases 是修改以后的全部别名：不在里面的别名会被去掉。改了名称的，原来的名称自动留作别名。
+ * 停用以后不再作为自动匹配的候选，也不能作为合并的目标；名称和别名仍然占着，可以重新启用。
+ * 已合并的仓库不能再改。
+ */
+export function updateWarehouse(params: UpdateWarehouseParams, body: WarehouseUpdateRequest, options?: ApiCallOptions): Promise<Warehouse> {
+  return request<Warehouse>(`/biz/admin/warehouses/${encodeURIComponent(String(params.warehouseId))}`, { ...options, method: 'POST', operationId: 'updateWarehouse', pathParams: { warehouseId: String(params.warehouseId) }, body })
+}
+
+/** previewWarehouseMerge 的参数 */
+export interface PreviewWarehouseMergeParams {
+  warehouseId: string
+  /** 合并到哪个标准仓库 */
+  targetId: string
+}
+
+/**
+ * 合并标准仓库：影响评估。GET /api/biz/admin/warehouses/{warehouseId}/merge-preview
+ *
+ * 把路径里的仓库合并到 targetId 指的仓库之前，先看影响：要迁移多少个名称和别名。
+ * 受影响的企业数、企业侧映射条数、历史数据量要等企业的仓库映射和数据接收做出来以后才有，现在是 null。
+ * 不能合并的（不是同一个地级市、目标不是启用的、合并到自己、已经合并过）在这里就报错。
+ */
+export function previewWarehouseMerge(params: PreviewWarehouseMergeParams, options?: ApiCallOptions): Promise<WarehouseMergePreview> {
+  return request<WarehouseMergePreview>(`/biz/admin/warehouses/${encodeURIComponent(String(params.warehouseId))}/merge-preview`, { ...options, method: 'GET', operationId: 'previewWarehouseMerge', pathParams: { warehouseId: String(params.warehouseId) }, query: { targetId: params.targetId } })
+}
+
+/** mergeWarehouse 的参数 */
+export interface MergeWarehouseParams {
+  warehouseId: string
+}
+
+/**
+ * 合并标准仓库。POST /api/biz/admin/warehouses/{warehouseId}/merge
+ *
+ * 把路径里的仓库合并到 targetId 指的仓库：被合并仓库的名称和别名全部迁到目标仓库的别名里，被合并的仓库变成“已合并”。
+ * 只允许同一个地级市里的仓库合并，目标必须是启用的。留痕，不能撤销。返回合并以后的目标仓库。
+ */
+export function mergeWarehouse(params: MergeWarehouseParams, body: WarehouseMergeRequest, options?: ApiCallOptions): Promise<Warehouse> {
+  return request<Warehouse>(`/biz/admin/warehouses/${encodeURIComponent(String(params.warehouseId))}/merge`, { ...options, method: 'POST', operationId: 'mergeWarehouse', pathParams: { warehouseId: String(params.warehouseId) }, body })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   getSession: { params: undefined; body: undefined; data: Session }
   switchPortal: { params: undefined; body: SwitchPortalRequest; data: Session }
+  listRegions: { params: ListRegionsParams; body: undefined; data: RegionList }
+  getRegion: { params: GetRegionParams; body: undefined; data: RegionDetail }
+  getRegionSummary: { params: undefined; body: undefined; data: RegionSummary }
+  previewRegionSync: { params: undefined; body: RegionSyncRequest; data: RegionSyncDiff }
+  applyRegionSync: { params: undefined; body: RegionSyncRequest; data: RegionSyncBatch }
+  listRegionSyncs: { params: ListRegionSyncsParams; body: undefined; data: RegionSyncBatchPage }
+  listRegionSyncChanges: { params: ListRegionSyncChangesParams; body: undefined; data: RegionSyncChangePage }
+  listRegionChangeLogs: { params: ListRegionChangeLogsParams; body: undefined; data: RegionChangeLogPage }
+  getWarehouseSummary: { params: undefined; body: undefined; data: WarehouseSummary }
+  listWarehouses: { params: ListWarehousesParams; body: undefined; data: WarehousePage }
+  createWarehouse: { params: undefined; body: WarehouseCreateRequest; data: Warehouse }
+  getWarehouse: { params: GetWarehouseParams; body: undefined; data: Warehouse }
+  updateWarehouse: { params: UpdateWarehouseParams; body: WarehouseUpdateRequest; data: Warehouse }
+  previewWarehouseMerge: { params: PreviewWarehouseMergeParams; body: undefined; data: WarehouseMergePreview }
+  mergeWarehouse: { params: MergeWarehouseParams; body: WarehouseMergeRequest; data: Warehouse }
 }

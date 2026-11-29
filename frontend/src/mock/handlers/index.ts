@@ -2,8 +2,10 @@
  * 写一个“把 mock 登记进去”的函数，再在这里调用它。做法见 frontend/README.md“接口契约、生成和 mock”。 */
 import { OPERATIONS, type OperationTypes } from '@/api/operations'
 import { createMockRegistry } from '../registry'
+import { masterRegionMocks } from './master-region'
 import { sessionMocks } from './session'
 
 export const mocks = createMockRegistry<OperationTypes>(OPERATIONS)
 
 sessionMocks(mocks)
+masterRegionMocks(mocks)

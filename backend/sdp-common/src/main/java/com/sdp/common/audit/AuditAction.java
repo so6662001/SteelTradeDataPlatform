@@ -36,6 +36,7 @@ public enum AuditAction {
     POOL_CHANGE(AuditCategory.POOL_CHANGE, "数据池变更"),
 
     PARAM_CHANGE(AuditCategory.PARAM_CHANGE, "后台参数变更"),
+    MASTER_DATA_CHANGE(AuditCategory.PARAM_CHANGE, "主数据变更"),
 
     REFERRAL_ESTABLISH(AuditCategory.REFERRAL_RELATION, "建立带动关系"),
     REFERRAL_TERMINATE(AuditCategory.REFERRAL_RELATION, "解除带动关系"),
