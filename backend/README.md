@@ -742,6 +742,206 @@ queryAuditRecorder.record(QueryAuditEntry.builder(QueryChannel.MULTIDIM_QUERY, c
 
 ## 参数中心与双人复核
 
+平台参数（PRD 08 第 7 节）和要走“提交、另一人复核、到时间生效、留版本”这套流程的规则（PRD 04 的 SM-26），都由参数中心管。它只管参数怎么登记、怎么改、怎么读，不实现参数背后的业务：门槛怎么判、达标怎么评在各自的任务里做，那里只管读。
+
+### 代码在哪
+
+| 位置 | 内容 |
+|---|---|
+| `sdp-common` 的 `com.sdp.common.params` | 别的模块用的那一面：读参数的 `ParamReader`、`ParamSnapshot`，参数的登记 `PlatformParams`、`ParamDefinition`、`ParamGroup`，可复核的变更类型 `ReviewableChangeType`、`SingleObjectChangeType`、`ChangeAccess`，读规则内容的 `EffectiveContentReader`，查历史版本的 `ParamHistory`，领域事件（`event` 包），错误码 `ParamErrorCode`。不碰数据库，哪个模块都能引用 |
+| `sdp-params`（包 `com.sdp.params`，只依赖 `sdp-common`） | 实现：变更的流程 `ParamChangeService`、状态和转换 `ParamTransition`、生效任务 `ParamActivator` 和 `ParamActivationScheduler`、带缓存的读取 `CachedParamReader`、平台参数这一种变更类型 `PlatformParamChangeType`、自动配置。访问业务库的代码在 `com.sdp.params.persistence.biz` |
+| `sdp-biz-api` 的 `com.sdp.app.biz.params` | 页面接口，十一个，都在 `/api/biz/` 下（契约里的 `param-change-types`、`params`、`param-objects`、`param-changes`） |
+
+六个应用都引用了 `sdp-params`，各自装上的组件跟着数据库账号的权限走（见下面“数据库表和授权”）。架构测试多了两条规则：**`sdp-params` 只能依赖 `sdp-common`**；**参数中心的实现只能由应用引用**，别的库模块读参数、登记变更类型只认 `com.sdp.common.params` 里的接口。
+
+### 怎么读参数
+
+注入 `ParamReader`，用 `PlatformParams` 里的常量取：
+
+```java
+ParamSnapshot params = paramReader.snapshot();
+int k = params.intValue(PlatformParams.DISCLOSURE_K);
+LocalTime cutoff = params.time(PlatformParams.COMPLIANCE_CUTOFF_TIME);
+```
+
+- 读到的是**此刻生效的版本**。待复核、待生效的变更读不到；从来没有改过的参数是登记的默认值（`EffectiveParam.usingDefault()` 为真，版本号是 0）。
+- `snapshot()` 走进程内的缓存，最多旧一个缓存有效期（默认 5 秒）；`fresh()` 不走缓存，直接读库。
+- **一段处理里前后要用同一版参数的**（一次聚合批次、一次达标评定）：开始时调用一次 `fresh()`，整段都用这一份，把 `revision()`（各参数版本号之和，每生效一条变更加一）记进结果里，以后查得到当时用的是哪一版。不要在处理中途再取。
+- **读不到时不放宽**：缓存过了有效期而库又读不到，或者库里的值按现在的定义读不懂，抛 5530（`ParamErrorCode.PARAMS_UNAVAILABLE`）。不返回默认值（默认值可能比现行值宽），也不返回过期的缓存（里面可能是已经被收紧掉的旧值）。**调用的一方不要接住这个异常以后自己拿一个值继续算**：披露门槛读不到，这一批就不发布。
+- 参数什么时候起作用是给读的一方的约定，登记在 `ParamDefinition.effect()` 里：披露和价格参数是“下一个发布批次”，达标和无库存经营标记的参数是“下一个周期”（已发布的周期不改，OP-21），其余是“马上”。参数中心只保证“到了生效时间才读得到”，批次、周期的边界由读的一方按上面的办法取快照来保证。
+- 规则型变更（整份规则）此刻生效的内容用 `EffectiveContentReader.current(类型编码, 对象键)` 读，不走缓存，每次按主键读一行；只有业务后台和聚合服务有这个组件。
+- 按“当时生效的规则”重算历史（BL-24）用 `ParamHistory.versionAt(类型编码, 对象键, 时刻)`；只有业务后台有这个组件。
+
+### 缓存、生效和多实例
+
+- **生效**：业务后台里的生效任务隔一会儿（默认 30 秒）找一次到了生效时间的待生效变更，一条变更在一个事务里做三件事：这条变更改成“已生效”并得到版本号；这个对象原来生效的那一条改成“已被取代”；把新内容写进“此刻生效的内容”表（`param_effective` 或 `param_rule_effective`）。三件事一起成或者一起不成。所以实际生效的时刻比填的生效时间最多晚一个间隔，**不会早**；没到时间的内容根本不在读的一方读的那张表里。
+- **多个业务后台实例**都在跑生效任务，不选主：第一件事是带条件的更新（状态还是待生效、生效时间已经到了），同一条变更只有一个实例改得动。判断“到没到时间”用的是应用所在机器的钟，各实例的钟要对时。
+- **缓存怎么失效**：只靠有效期，没有跨实例的失效通知。各实例各读各的，都以库为准，所以一条变更生效以后最晚一个缓存有效期（默认 5 秒，最长只能配到 60 秒）之后所有实例都读到新值；这中间不同实例读到的可能差一版。不能容忍的地方用 `fresh()`。
+- 整套平台参数一次读出来，是一条按主键前缀的范围查询，现在 56 行。
+
+### 怎么登记一个新参数
+
+在 `PlatformParams` 里加一个常量并放进 `ALL`。现有的一个：
+
+```java
+public static final ParamDefinition INGEST_BATCH_MAX_ROWS = ParamDefinition.integer("ingest.batchMaxRows", INGEST, "单次批量上限（行数）")
+        .defaultValue(1000).unit("行").range(1, 10000, DEV).prd("单次批量上限", "1000 行").build();
+```
+
+- 分组（`ParamGroup`，对应 PRD 08 第 7.1 至 7.7 小节）带着这一组默认的规矩：归权限矩阵的哪一项功能管、须不须双人复核、要不要生效前公告、什么时候起作用。个别参数不一样的，用 `feature(...)`、`reviewRequired(...)`、`announce(...)`、`effect(...)` 另外指定。
+- 类型有整数、小数、选项、时刻、整数列表（`ParamValueType`）。取值范围写明出处：`PRD`（PRD 给了范围）、`PROTOTYPE`（原型参数页上的范围）、`DEV`（PRD 和原型都没有，开发定的保护性范围）。
+- 改大是放宽还是改小是放宽，用 `loosenWhen(HIGHER)` 或 `loosenWhen(LOWER)` 说明；不说明的按“说不清方向”处理，要公告的参数说不清方向时按放宽对待。
+- `prd(行名, 原文)` 写这个参数对应 PRD 那张表的哪一行、“建议值”一格的原文；PRD 标了〔待确认〕或“示例”的加 `tentative(问题编号)`，取暂定值。
+- 两个参数之间有大小关系的（k 不能大于 N_min 这类），在 `CONSTRAINTS` 里加一条 `ParamConstraint`。
+- `PlatformParamsPrdTest` 读 PRD 的原文逐行核对：PRD 第 7 节的每一行要么登记成了参数，要么列在 `PlatformParams.unregistered()` 里并写明留给哪个任务。加了参数要在这个测试里补上它对应的行；把一行从“没登记”改成登记，同时从 `UNREGISTERED` 里去掉。PRD 改了，这个测试失败：回来对着 PRD 改登记，不是改测试。
+- 参数的编码会写进库里，定了以后不要改。不用写迁移脚本：没有生效过变更的参数就是默认值。
+- 加了参数以后，页面接口、提交、复核、生效、审计、事件都不用动。
+
+### 登记一种新的可复核的变更类型
+
+整份规则（带动奖励规则、商品与价格、非钢材规模档这类“一整份一起改”的内容）也走这套流程。登记一种新类型只要实现 `ReviewableChangeType` 并登记成 Spring 组件；只有一个对象的用基类 `SingleObjectChangeType`，只写内容的检查：
+
+```java
+/** 带动奖励规则：运营配置，财务不参与；矩阵里这一格是“●（配置、审核）”。 */
+public final class RewardRuleChangeType extends SingleObjectChangeType {
+
+    public static final String CODE = "REWARD_RULE";
+
+    public RewardRuleChangeType() {
+        super(CODE, "带动奖励规则", "RWD",
+                new ChangeAccess(Feature.OP_REFERRAL_REWARDS, FeatureAction.CONFIGURE, FeatureAction.AUDIT));
+    }
+
+    @Override
+    protected String normalize(String rawValue) {
+        RewardRule rule = RewardRule.parse(rawValue);   // 解析不了、不合规则时抛 BizException(ParamErrorCode.VALUE_INVALID, 给提交的人看的说明)
+        return rule.toCanonicalJson();                  // 整理以后的写法：存进库里、以后原样给读的一方
+    }
+
+    @Override
+    public AuditAction auditAction() {
+        return AuditAction.REWARD_RULE_CHANGE;
+    }
+}
+```
+
+```java
+// 在业务后台的配置类里（或者库模块的自动配置里）登记成组件
+@Bean
+RewardRuleChangeType rewardRuleChangeType() {
+    return new RewardRuleChangeType();
+}
+
+// 读的一方（业务后台、聚合服务）
+Optional<EffectiveContent> rule = effectiveContentReader.current(RewardRuleChangeType.CODE, SingleObjectChangeType.OBJECT_KEY);
+```
+
+做完这些，这一类变更就有了：十一个页面接口（`paramType` 传类型编码）、申请编号（`RWD-日期-当日序号`）、提交人不能复核自己提交的变更、同一个对象同时只能有一条在途的变更、到时间生效、历史版本、审计留痕、领域事件。不用加表、不用加接口、不用改 `sdp-params`。
+
+- 类型的实现放在它所属的业务模块或业务后台里，只依赖 `sdp-common`，不要引用 `sdp-params`（架构规则会拦）。
+- **权限只能挂到权限矩阵已有的一行上**（`ChangeAccess`）。矩阵里那一格带限定的（“●（复核）”“●（申请）”），写明提交、复核各要哪个动作：只有“复核”动作的人提交不了，只有“申请”动作的人复核不了。不要为了一类变更加矩阵里没有的权限点。
+- 一个类型下面有多个对象的（比如按品类各一份）直接实现 `ReviewableChangeType`：`objectKeys()` 列出对象，`access(objectKey)` 说明每个对象归谁管；对象列不出来的要自己实现 `accesses()`。
+- 可以按需要覆盖：`describe`（给人看的写法）、`defaultValue`（从来没生效过时的内容）、`reviewRequired`（默认须复核）、`direction`（放宽还是收紧）、`announces` 和 `minAnnounceDays`（要不要生效前公告、至少提前几天）、`check`（和同一类里别的对象冲突不冲突，提交和复核时各查一次）。
+- 内容里带着某一家企业的价格、金额这类经营数据的（例如合同价），`auditValues()` 返回 false，审计里只记“变过”，不记内容。
+- 类型编码（大写字母、数字、下划线，最长 32 个字符）和申请编号前缀（2 到 8 个大写字母，各类型不能重复）会写进库里，定了以后不要改。编码或前缀重复时业务后台启动失败。
+- 规则的内容存在 `param_rule_effective`，现在只有业务后台和聚合服务的账号读得到。别的应用要读某一类规则：先定授权（见下面），再改 `ParamAppConditions.OnRuleReadingApp` 和那个应用的接线测试。这张表按表授权，授了就是所有规则类型都读得到，内容敏感的规则不要这样做。
+- 写法可以照 `sdp-biz-api` 测试里的 `ParamApiTest.ApiTestRule`，那个测试把一种规则型变更从提交走到了生效。
+
+### 变更的流程和强制的规则
+
+状态和转换照 SM-26，写在 `ParamTransition` 里，`ParamTransitionTest` 读 PRD 的状态图核对：
+
+| 转换 | 从 | 到 | 谁做 |
+|---|---|---|---|
+| 提交变更 | （新建） | 待复核 | 有提交权限的人，填原因和生效方式 |
+| 复核通过 | 待复核 | 待生效 | 有复核权限的另一个人 |
+| 复核驳回 | 待复核 | 已驳回 | 有复核权限的另一个人，意见必填 |
+| 提交人撤回 | 待复核 | 已撤回 | 只有提交人 |
+| 生效前撤销 | 待生效 | 已撤回 | 提交人或有复核权限的人，原因必填〔自行决定：SM-26 没写谁能做〕 |
+| 到达生效时间 | 待生效 | 已生效 | 系统（生效任务） |
+| 新版本生效 | 已生效 | 已被取代 | 系统，和上一条在同一个事务里 |
+
+SM-26 以外只有一条：**不须复核的参数提交以后直接进入待生效**（7.5、7.7 的参数 PRD 没有要求复核）〔自行决定〕。
+
+服务端强制的规则（都有反向测试）：
+
+- **提交人不能复核（通过或驳回）自己提交的变更**，报 1530。按用户标识比，不看角色：同一个账号换了角色还是同一个人。服务层先判一次，更新语句的条件里再带一次（`submitter_id <> ?`），提交人这样的尝试也留痕。
+- 改状态都是带条件的更新（状态还是原来那个才改），改不到就是别人先动过了，报 3102。并发复核同一条只有一个成。
+- 同一个对象同时只能有一条在途（待复核、待生效）的变更，靠唯一键保证，报 3531。
+- 生效方式两种：指定时间（要晚于现在，最晚 366 天以后）；复核通过后即生效（不须复核的就是提交即生效）。
+- 要公告的变更（披露和价格参数），放宽的、说不清方向的至少提前 7 天公告〔自行决定：PRD 只说“生效前公告”，7 天是原型参数页上的值〕，收紧的可以不提前。公告期从复核通过那一刻算：复核时离生效时间不足公告天数的不能通过（3534），只能驳回以后重新提交。
+- 参数之间的约束，新值要同时满足相关参数现行的取值和在途的变更，提交和复核时各查一次：不管两条变更谁先生效，任何时刻生效的一组取值都满足约束。
+- 生效以后的版本不能改，要改只能再提交一条新的变更；变更单不删。
+
+### 权限
+
+权限只有 `RolePermissions` 那一份矩阵，参数中心没有加权限点。每个对象归矩阵的哪一行管由变更类型说了算：看要这一行的“只读”，提交要“可操作”加提交的动作，复核、驳回要“可操作”加复核的动作。平台参数各组归哪一行：
+
+| PRD 小节 | 归哪一行 | 须复核 | 说明 |
+|---|---|---|---|
+| 7.1 披露参数、7.2 价格参数 | 防反推参数 | 是 | 矩阵里运营只读，安全审计员、超级管理员可操作 |
+| 7.3 报送达标参数、7.4 无库存经营标记的参数 | 报送达标参数、无库存经营核实 | 是 | 7.4 须复核是跟着达标参数走的〔自行决定〕 |
+| 7.5 接入与数据质量参数 | 数据质量监控、隔离处置、补传审批 | 否 | 〔自行决定〕 |
+| 7.6 交易参数 | 订单与计费、核销、退款、发票 | 是 | 〔自行决定〕；每周期可替换比例上限归防反推参数并要公告，续费提醒不须复核，导出文件保留期归审计日志、不须复核 |
+| 7.7 其他参数 | 企业管理、名录管理 | 否 | 〔自行决定〕；审计日志保留期、明细在线保留期归审计日志并须复核，大类变更公示期归主数据，申报核对的阈值归非钢材下游准入与申报核对 |
+
+页面接口里只有“平台参数列表”在接口上声明了权限（登记的参数所属的功能里有任一项只读就能进），其余十个只声明要登录，权限在 `ParamChangeService` 里按对象判断：列表里只有看得到的对象的变更，直接取一个没有查看权限的对象或变更报 1102，上游、下游的人一律 1102。
+
+### 审计留痕
+
+提交、复核通过、驳回、撤回、生效前撤销、到时间生效各记一条，先留痕再动手（`AuditLogger`）。动作是变更类型的 `auditAction()`（平台参数是 `PARAM_CHANGE`），对象是“类型编码 + 对象键”，关联单号是申请编号。平台参数的变更前后内容用 `AuditValues.platformParam` 原样记；类型声明了内容里有企业经营数据的不记内容。到时间生效由系统做，主体是任务 `param-activation`。没有加新的审计类别。
+
+### 通知事件
+
+通知现在只做到领域事件：`ParamEventPublisher` 在业务库的事务提交以后，每个事件写一行日志，再用 Spring 的事件机制发出 `ParamChangeEvent`。和 PRD 08 第 8 节的对应（写在 `ParamChangeEventType.notification()` 里）：
+
+| 领域事件 | 什么时候发 | PRD 08 第 8 节的通知事件 |
+|---|---|---|
+| `SUBMITTED` | 提交了一条须复核的变更 | 8.3“参数变更待复核”（给安全审计员） |
+| `ANNOUNCED` | 要提前公告的变更定下来了（复核通过，或者不须复核的已提交） | 8.2“披露参数将调整”（给全部下游的企业管理员） |
+| `APPROVED`、`REJECTED`、`WITHDRAWN`、`CANCELLED`、`ACTIVATED` | 复核通过、驳回、提交人撤回、生效前撤销、已生效 | 没有对应的事件，事件照发，要不要通知由接通知时定 |
+
+接到通知组件上时：在业务后台里写一个 `@EventListener` 接 `ParamChangeEvent`，按事件类型发对应的通知。事件里不带变更的内容和原因（规则的内容可能敏感）；正文要用的内容按 `changeId` 到 `ParamChangeStore` 里查。接的一方出错不影响变更本身，只打错误日志；要保证“变更成了通知一定发”，监听的地方要自己做到可重试。
+
+### 数据库表和授权
+
+三张表都在业务库，迁移脚本 V30 至 V32：
+
+| 表 | 内容 | 谁读写 |
+|---|---|---|
+| `param_change` | 变更单：一条变更从提交到生效的全过程，也是历史版本。只增不删 | 只有业务后台（`sdp_biz`，库级读写）；聚合的账号整库只读，读得到但不装组件 |
+| `param_effective` | 平台参数此刻生效的取值，每个参数最多一行 | 业务后台写；六个应用的账号都能读 |
+| `param_rule_effective` | 规则型变更此刻生效的内容，每个对象最多一行 | 业务后台写；业务后台和聚合服务读 |
+
+表级授权只有四条（`deploy/init/tidb/90-table-grants.sql`），都是只给查询：
+
+| 账号 | 授权 | 理由 |
+|---|---|---|
+| `sdp_gateway` | `SELECT ON sdp_biz.param_effective` | 网关要读接入参数（时间戳允许偏差、单次批量上限、限流） |
+| `sdp_processor` | 同上 | 数据处理要读接入与数据质量参数（补传窗口、外径匹配容差这些） |
+| `sdp_upstream` | 同上 | 上游查询服务要读披露参数和价格参数 |
+| `sdp_downstream` | 同上 | 下游业务服务要读报送达标、无库存经营标记的参数，披露规则公示也要展示披露参数 |
+
+这张表里是平台自己定的参数，不是任何一家企业的数据，而且只有已经生效的值。变更单（里面有没生效的内容、原因、提交人和复核人）和规则内容不授给这四个账号。`ParamGrantsIT` 用六个真账号在三张正式表上逐个试读和写；授权脚本里参数中心的表多了一条或者少了一条，这个测试失败。
+
+各应用装了哪些组件，由 `ParamAppConditions` 按应用名决定，各应用有一个 `XxxParamWiringTest` 守着：
+
+| 应用 | `ParamReader` | `EffectiveContentReader` | 变更管理（`ParamChangeService`、生效任务、`ParamHistory`） |
+|---|---|---|---|
+| `sdp-biz-api` | 有 | 有 | 有 |
+| `sdp-aggregator` | 有 | 有 | 没有 |
+| `sdp-open-gateway`、`sdp-processor`、`sdp-upstream-api`、`sdp-downstream-api` | 有 | 没有 | 没有 |
+
+### 配置项
+
+| 配置项 | 默认值 | 说明 |
+|---|---|---|
+| `sdp.params.cache-ttl` | `5s` | 参数缓存的有效期，0 到 60 秒；0 是不缓存。配到范围以外应用启动失败 |
+| `sdp.params.activation.enabled` | `true` | 要不要跑生效任务。只在业务后台有意义；关掉以后到时间的变更不会生效 |
+| `sdp.params.activation.interval` | `30s` | 生效任务的间隔，1 秒到 10 分钟 |
+
+没有新增环境变量和端口。
+
 ### 错误码（x5xx 子段的 30 至 59）
 
 参数中心的错误码在 sdp-common 的 `ParamErrorCode` 里，占各分段 x5xx 子段里后两位 30 至 59 的号〔开发设计〕。有测试检查编号在这个范围里、不和别的子段撞号，并且和下面这张表一致。变更不存在用公共的 3101，当前状态不允许这个操作用公共的 3102，没有权限用公共的 1102。
@@ -758,6 +958,13 @@ queryAuditRecorder.record(QueryAuditEntry.builder(QueryChannel.MULTIDIM_QUERY, c
 | 3533 | 409 | 和相关参数的现行取值或在途变更冲突 |
 | 3534 | 409 | 复核时生效时间已过，或者离生效时间不够提前公告的天数 |
 | 5530 | 503 | 参数读不到或者读到的内容不认识；不用默认值顶替，也不用过期的缓存 |
+
+### 测试
+
+- 单元测试在 `sdp-common`（`com.sdp.common.params`：参数的定义、和 PRD 逐行核对、错误码）和 `sdp-params` 里（提交、复核、撤回撤销、生效、查询、缓存、事件、状态机和 PRD 状态图核对），表用内存里的替身；内存替身和真的存取跑同一套契约测试（`ParamChangeStoreContract`）。
+- 集成测试（`sdp-params` 里类名以 `IT` 结尾的）连真的 TiDB，用照迁移脚本建的临时表（`it_params_` 开头，跑完删掉）：存取、并发（八个人同时复核同一条、提交人和别人同时复核、两个实例同时跑生效任务、生效和撤销同时发生）、六个真账号的授权、执行计划和耗时（结果写到 `sdp-params/target/params-perf-report.txt`）。测试里用的用户标识在 9510000 至 9519999 这一段。
+- `sdp-biz-api` 的 `ParamApiTest` 把应用真的起起来走十一个接口，三张表换成 `it_params_api_` 开头的临时表，不往正式表里写。
+- 六个应用各有一个 `XxxParamWiringTest`，和冒烟测试共用一个已经起好的应用：装了哪些组件，用这个应用自己的账号读不读得到正式表。这些测试只读正式表。
 
 ## 架构测试
 
