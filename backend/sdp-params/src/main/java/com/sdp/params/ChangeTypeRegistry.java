@@ -2,9 +2,11 @@ package com.sdp.params;
 
 import com.sdp.common.error.BizException;
 import com.sdp.common.params.ParamErrorCode;
+import com.sdp.common.params.PlatformParams;
 import com.sdp.common.params.ReviewableChangeType;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +15,8 @@ import java.util.regex.Pattern;
 /**
  * 登记了的“可复核的变更类型”。应用里每个 {@link ReviewableChangeType} 组件都会被收进来；
  * 编码、申请编号前缀写得不对或者重复，应用起不来。
+ *
+ * <p>顺序是固定的：平台参数在最前面，其余按编码排。不跟着组件登记的先后走，页面上的顺序才不会因为多装了一个模块就变。
  */
 public final class ChangeTypeRegistry {
 
@@ -23,7 +27,11 @@ public final class ChangeTypeRegistry {
 
     public ChangeTypeRegistry(Collection<? extends ReviewableChangeType> types) {
         Map<String, String> prefixes = new LinkedHashMap<>();
-        for (ReviewableChangeType type : types) {
+        List<ReviewableChangeType> ordered = new ArrayList<>(types);
+        ordered.sort(Comparator
+                .comparing((ReviewableChangeType type) -> !PlatformParams.CHANGE_TYPE.equals(type.code()))
+                .thenComparing(type -> type.code() == null ? "" : type.code()));
+        for (ReviewableChangeType type : ordered) {
             String code = type.code();
             if (code == null || !CODE.matcher(code).matches()) {
                 throw new IllegalStateException("变更类型的编码只能是大写字母、数字、下划线，最长 32 个字符：" + code);

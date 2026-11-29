@@ -48,6 +48,14 @@ class ChangeTypeRegistryTest {
     }
 
     @Test
+    void 顺序固定_平台参数在最前面_其余按编码排_不跟着登记的先后走() {
+        ChangeTypeRegistry registry = new ChangeTypeRegistry(List.of(new ScaleTier("NS_SCALE_TIER", "TIER"),
+                new ScaleTier("AWARD_RULE", "AWD"), new PlatformParamChangeType()));
+        assertThat(registry.all()).extracting(ReviewableChangeType::code)
+                .containsExactly(PlatformParams.CHANGE_TYPE, "AWARD_RULE", "NS_SCALE_TIER");
+    }
+
+    @Test
     void 一份规则一个对象的类型_基类给出的默认行为() {
         ScaleTier tier = new ScaleTier("NS_SCALE_TIER", "TIER");
         assertThat(tier.objectKeys()).containsExactly(SingleObjectChangeType.OBJECT_KEY);
