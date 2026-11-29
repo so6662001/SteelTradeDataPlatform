@@ -5,6 +5,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.sdp.common.app.SdpApp;
 import com.sdp.common.app.SdpDatabase;
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -93,6 +94,10 @@ public final class SdpArchRules {
         rules.add(factAccessCodeOnlyUsedByEngine());
         rules.add(auditAccessCodeLivesInAudit());
         rules.add(portStubsOnlyUsedInsidePorts());
+
+        rules.add(notifyDependsOnlyOnCommonAndPorts());
+        rules.add(notifyImplementationOnlyUsedByApps());
+
         return rules;
     }
 
@@ -220,6 +225,36 @@ public final class SdpArchRules {
         return noClasses().that().resideOutsideOfPackage(pkg("ports"))
                 .should().dependOnClassesThat().resideInAPackage(root + ".ports..stub..")
                 .as("适配端口的本地替身只能由端口模块自己登记，其他模块只能用端口接口")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * 通知组件（notify）是通知的实现：发件箱、投递、站内信、模板。它只用公共模块和适配端口；
+     * 别的库模块、应用、测试支持模块都不许引用，哪个应用都能带上它而不带进多余的东西。
+     */
+    private ArchRule notifyDependsOnlyOnCommonAndPorts() {
+        DescribedPredicate<JavaClass> otherModule = new DescribedPredicate<>("根包下 common、ports、notify 以外的类") {
+            @Override
+            public boolean test(JavaClass target) {
+                String name = target.getPackageName() + ".";
+                return name.startsWith(root + ".") && !name.startsWith(root + ".common.")
+                        && !name.startsWith(root + ".ports.") && !name.startsWith(root + ".notify.");
+            }
+        };
+        return noClasses().that().resideInAPackage(pkg("notify"))
+                .should().dependOnClassesThat(otherModule)
+                .as("模块依赖方向：notify 只能依赖 common、ports")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * 业务模块要发通知，只认 common 里的发布接口（com.sdp.common.notify）。通知组件的实现由应用带上、由自动配置登记；
+     * 别的库模块直接引用它，就把“这个应用能不能写通知的表”这件事绕过去了。
+     */
+    private ArchRule notifyImplementationOnlyUsedByApps() {
+        return noClasses().that().resideOutsideOfPackages(pkg("notify"), root + ".app..")
+                .should().dependOnClassesThat().resideInAPackage(pkg("notify"))
+                .as("通知组件的实现只能由应用引用，其他模块发布通知用 common 里的发布接口")
                 .allowEmptyShould(true);
     }
 
