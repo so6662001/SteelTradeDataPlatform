@@ -47,6 +47,6 @@ CREATE TABLE param_change (
     UNIQUE KEY uk_param_change_no (change_no),
     UNIQUE KEY uk_param_change_in_flight (in_flight_key),
     KEY idx_param_change_object (param_type, object_key, change_id),
-    KEY idx_param_change_status (status, change_id),
-    KEY idx_param_change_submitter (submitter_id, change_id)
+    KEY idx_param_change_status (status, change_id, param_type),
+    KEY idx_param_change_submitter (submitter_id, change_id, param_type)
 ) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '参数与规则的变更单（SM-26）';
