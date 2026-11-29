@@ -1,6 +1,7 @@
 package com.sdp.notify.persistence.biz;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sdp.common.app.SdpApp;
 import com.sdp.common.auth.Role;
@@ -8,6 +9,7 @@ import com.sdp.common.context.PortalSide;
 import com.sdp.common.error.BizException;
 import com.sdp.common.notify.NotificationPublisher;
 import com.sdp.common.notify.NotificationRequest;
+import com.sdp.common.notify.NotifyErrorCode;
 import com.sdp.common.notify.NotifyEvent;
 import com.sdp.notify.NotifyProperties;
 import com.sdp.notify.NotifyTables;
@@ -23,6 +25,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -31,6 +34,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -128,6 +132,42 @@ class NotifyDispatchIT {
     private int eventRows(long enterpriseId) {
         return admin.queryForObject("SELECT COUNT(*) FROM " + tables.event() + " WHERE enterprise_id = ?",
                 Integer.class, enterpriseId);
+    }
+
+    // ---------------------------------------------------------------- 发布时的限制
+
+    @Test
+    void 发生日期只收最近三十一天到明天_一批最多五百个_不合规的一个都不写() {
+        publisher.publish(NotificationRequest.of(NotifyEvent.UP_QUALIFICATION_REVIEW_RESULT).enterprise(enterprise)
+                .dedupKey("day-back").occurredOn(today().minusDays(31)).variable("result", "通过").build());
+        publisher.publish(NotificationRequest.of(NotifyEvent.UP_QUALIFICATION_REVIEW_RESULT).enterprise(enterprise)
+                .dedupKey("day-next").occurredOn(today().plusDays(1)).variable("result", "通过").build());
+        assertThat(outboxRows()).isEqualTo(2);
+
+        assertPublishRejected(() -> publisher.publishAll(List.of(reviewResult("ok-before-bad"),
+                NotificationRequest.of(NotifyEvent.UP_QUALIFICATION_REVIEW_RESULT).enterprise(enterprise)
+                        .dedupKey("too-old").occurredOn(today().minusDays(32)).variable("result", "通过").build())));
+        assertPublishRejected(() -> publisher.publish(NotificationRequest
+                .of(NotifyEvent.UP_QUALIFICATION_REVIEW_RESULT).enterprise(enterprise).dedupKey("too-new")
+                .occurredOn(today().plusDays(2)).variable("result", "通过").build()));
+        List<NotificationRequest> tooMany = new ArrayList<>();
+        for (int i = 0; i <= NotificationPublisher.MAX_BATCH; i++) {
+            tooMany.add(reviewResult("many-" + i));
+        }
+        assertPublishRejected(() -> publisher.publishAll(tooMany));
+        assertPublishRejected(() -> publisher.publishAll(Arrays.asList(reviewResult("ok-before-null"), null)));
+
+        assertThat(outboxRows()).as("被拒的那几批一行都没有写").isEqualTo(2);
+        publisher.publishAll(List.of());
+        publisher.publishAll(null);
+        assertThat(outboxRows()).isEqualTo(2);
+    }
+
+    private static void assertPublishRejected(ThrowingCallable publish) {
+        assertThatThrownBy(publish).isInstanceOfSatisfying(BizException.class, e -> {
+            assertThat(e.errorCode()).isEqualTo(NotifyErrorCode.PUBLISH_REJECTED);
+            assertThat(e.getMessage()).isEqualTo(NotifyErrorCode.PUBLISH_REJECTED.message());
+        });
     }
 
     // ---------------------------------------------------------------- 可靠发布
