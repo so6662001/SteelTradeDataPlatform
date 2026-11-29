@@ -30,28 +30,56 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 
 /**
- * 性能自检：在 20 万家企业的临时表上，看本模块每一条查询的执行计划（实际执行，取实际扫描行数）和耗时。
+ * 性能自检：在一批企业的临时表上，看本模块每一条查询的执行计划（实际执行，取实际扫描行数）和耗时。
  * 对照 docs/dev/performance.md：在线交易类 SQL 不超过 200 毫秒、扫描不超过 1 万行；普通接口 P95 不超过 500 毫秒。
  * 计划和耗时写到 target/enterprise-perf-report.txt，写汇报时引用。
  *
- * <p>数据（i 从 0 到 199999，企业标识是 1000000 加 i）：
- * 每 40 家里 1 家只有上游身份（共 5000 家，各有一个购买主体），其余 195000 家是下游企业；
- * 名称是“城市＋钢贸＋六位序号＋有限公司”，20 个城市轮着来，所以“上海”开头的有 1 万家；
+ * <p>规模：平时的 verify 里是 2 万家企业（五张临时表合起来约 6 万行）。20 万家只在手工触发时跑，
+ * 命令行加 {@code -Dsdp.perf.enterprises=200000}（写法见 backend/README.md 的“企业与购买主体”一节）。
+ * 共用测试环境的 TiKV 内存上限是 3 GB，以前每次 verify 都用一条语句灌 20 万行，把它撑到重启过，所以：
+ * 平时不要调大规模；造数据一条语句最多写 {@value #LOAD_BATCH} 行，在一个连接上一条一条顺序写；跑完删表。
+ *
+ * <p>数据（企业总数记作 N，i 从 0 到 N 减 1，企业标识是 1000000 加 i；括号里是 N 等于 2 万、20 万时的数）：
+ * 每 40 家里 1 家只有上游身份（500、5000 家，各有一个购买主体），其余（19500、195000 家）是下游企业；
+ * 名称是“城市＋钢贸＋六位序号＋有限公司”，20 个城市轮着来，所以“上海”开头的占二十分之一（1000、1 万家）；
  * 板块状态按 i 除以 100 的余数分：0 至 79 正常，80 至 89 入驻中，90 至 95 已暂停，96 退出冷静期，97 至 99 已退出；
  * 入驻来源：余数是 7 的是平台运营邀请（百里挑一），其余三种轮着来；
- * 每家下游企业一条已发出的状态变更事件，另有约 50 条待发出；500 多条已生效的归并关系，其中一个购买主体下有 195 家。
+ * 每家下游企业一条已发出的状态变更事件，另有 N 除以 4000 条待发出（5、50 条）；
+ * 已生效的归并关系：一个购买主体下有 195 家，另外每 400 家里有 1 家（共 244、694 条）。
+ *
+ * <p>每一条查询该走哪个索引、扫描多少行以内、多少毫秒以内，这些断言不随规模变。只有两处的期望值跟着 N 算：
+ * 数据里各类企业的个数，以及“名称加一个一家都没有的状态”要翻几次才翻到头（候选是 N 除以 20 个，一次看 2000 个）。
  */
 @SdpIntegrationTest
 class EnterpriseQueryPlanIT {
 
-    private static final int ENTERPRISES = 200_000;
+    /** 规模的系统属性名。 */
+    static final String SCALE_PROPERTY = "sdp.perf.enterprises";
+
+    /** 平时的规模，也是允许的最小规模（再小，下面几处“翻五页”“翻到中间”的数据就不够了）。 */
+    static final int DAILY_ENTERPRISES = 20_000;
+
+    /** 手工触发时允许的最大规模。 */
+    static final int MAX_ENTERPRISES = 200_000;
+
+    /** 造数据时一条语句最多写多少行。 */
+    static final int LOAD_BATCH = 500;
+
+    /** 一次列表请求最多看多少个候选，同 EnterpriseQueries 里的上限。 */
+    private static final int MAX_SCAN = 2000;
+
+    private static final int ENTERPRISES = scale();
     private static final long FIRST_ID = 1_000_000;
     private static final long FIRST_BUYER = 7_000_000;
     private static final String NUMBERS = SdpTestEnv.requireItName("it_ent_perf_num");
@@ -63,6 +91,12 @@ class EnterpriseQueryPlanIT {
     private static final double API_P95_MILLIS = 500;
 
     private static final List<String> REPORT = new ArrayList<>();
+
+    /** 序号在中间的一家下游企业（除以 40 余 17）。 */
+    private static final int PROBE = ENTERPRISES / 2 + 457;
+
+    /** “上海”开头的企业有多少家。 */
+    private static final int SHANGHAI = ENTERPRISES / 20;
 
     private static EnterpriseItDb db;
     private static JdbcTemplate app;
@@ -85,14 +119,49 @@ class EnterpriseQueryPlanIT {
         buyers = new JdbcBuyerStore(app, t);
         queries = new EnterpriseQueries(enterprises, statuses);
 
-        JdbcTemplate admin = db.admin();
-        admin.execute("DROP TABLE IF EXISTS " + NUMBERS);
-        admin.execute("CREATE TABLE " + NUMBERS + " (n INT NOT NULL, PRIMARY KEY (n))");
-        admin.batchUpdate("INSERT INTO " + NUMBERS + " (n) VALUES (?)",
-                LongStream.range(0, 1000).mapToObj(n -> new Object[] {n}).toList());
-        String all = "(SELECT a.n * 1000 + b.n AS i FROM " + NUMBERS + " a JOIN " + NUMBERS + " b WHERE a.n < "
-                + ENTERPRISES / 1000 + ") t";
         long started = System.nanoTime();
+        // 整个造数据的过程只占一个连接，语句一条跑完再跑下一条，每条各自提交
+        db.admin().execute((ConnectionCallback<Void>) connection -> {
+            JdbcTemplate admin = new JdbcTemplate(new SingleConnectionDataSource(connection, true));
+            admin.execute("DROP TABLE IF EXISTS " + NUMBERS);
+            admin.execute("CREATE TABLE " + NUMBERS + " (n INT NOT NULL, PRIMARY KEY (n))");
+            admin.update("INSERT INTO " + NUMBERS + " (n) VALUES " + IntStream.range(0, LOAD_BATCH)
+                    .mapToObj(n -> "(" + n + ")").collect(Collectors.joining(", ")));
+            for (int from = 0; from < ENTERPRISES; from += LOAD_BATCH) {
+                loadBatch(admin, t, from);
+            }
+            return null;
+        });
+        long loadMillis = (System.nanoTime() - started) / 1_000_000;
+        for (String table : List.of(t.enterprise(), t.status(), t.event(), t.buyer(), t.member())) {
+            db.admin().execute("ANALYZE TABLE " + table);
+        }
+        report("规模：%d 家企业（%s）", ENTERPRISES, ENTERPRISES == DAILY_ENTERPRISES ? "平时的规模"
+                : "手工触发，-D" + SCALE_PROPERTY + "=" + ENTERPRISES);
+        report("造数据：企业档案 %d 行，板块状态 %d 行，状态变更事件 %d 行，购买主体 %d 行，归并关系 %d 行；"
+                + "一条语句最多 %d 行，单连接顺序写；共 %d 毫秒",
+                count(t.enterprise()), count(t.status()), count(t.event()), count(t.buyer()), count(t.member()),
+                LOAD_BATCH, loadMillis);
+        assertThat(count(t.enterprise())).isEqualTo(ENTERPRISES);
+        assertThat(count(t.status())).isEqualTo(ENTERPRISES / 40 * 39);
+        assertThat(count(t.event())).isEqualTo(ENTERPRISES / 40 * 39 + ENTERPRISES / 4000);
+        assertThat(count(t.buyer())).isEqualTo(ENTERPRISES / 40);
+        assertThat(count(t.member())).isEqualTo(195 + ENTERPRISES / 400 - 1);
+    }
+
+    /** 读规模。只认 2 万到 20 万之间、4000 的整倍数（数据的分布按 40、100、400、4000 取余数，要整除才对得上）。 */
+    private static int scale() {
+        int enterprises = Integer.getInteger(SCALE_PROPERTY, DAILY_ENTERPRISES);
+        if (enterprises < DAILY_ENTERPRISES || enterprises > MAX_ENTERPRISES || enterprises % 4000 != 0) {
+            throw new IllegalArgumentException("-D" + SCALE_PROPERTY + " 要在 " + DAILY_ENTERPRISES + " 到 "
+                    + MAX_ENTERPRISES + " 之间，是 4000 的整倍数：" + enterprises);
+        }
+        return enterprises;
+    }
+
+    /** 写序号从 from 起的 {@value #LOAD_BATCH} 家企业和它们的状态、事件、购买主体、归并关系：六条语句，每条最多这么多行。 */
+    private static void loadBatch(JdbcTemplate admin, EnterpriseTables t, int from) {
+        String all = "(SELECT " + from + " + n AS i FROM " + NUMBERS + ") t";
         admin.update("INSERT INTO " + t.enterprise() + " (enterprise_id, name, credit_code, upstream_identity, "
                 + "downstream_identity, enterprise_type, source, joined_at, certified_at, cert_synced_at, "
                 + "profile_version, created_at, updated_at) SELECT " + FIRST_ID + " + i, "
@@ -127,15 +196,6 @@ class EnterpriseQueryPlanIT {
                 + "8000000 + i, IF(i < 200, " + FIRST_BUYER + ", " + FIRST_BUYER + " + i - 3), " + FIRST_ID + " + i, "
                 + "'AFFILIATED_TRADER', 'EQUITY', 'ACTIVE', 1, 1, ?, 2, ?, ? FROM " + all
                 + " WHERE (i < 200 AND i % 40 <> 0) OR (i >= 400 AND i % 400 = 3)", BASE, BASE, BASE);
-        long loadMillis = (System.nanoTime() - started) / 1_000_000;
-        for (String table : List.of(t.enterprise(), t.status(), t.event(), t.buyer(), t.member())) {
-            admin.execute("ANALYZE TABLE " + table);
-        }
-        report("造数据：企业档案 %d 行，板块状态 %d 行，状态变更事件 %d 行，购买主体 %d 行，归并关系 %d 行；共 %d 毫秒",
-                count(t.enterprise()), count(t.status()), count(t.event()), count(t.buyer()), count(t.member()),
-                loadMillis);
-        assertThat(count(t.enterprise())).isEqualTo(ENTERPRISES);
-        assertThat(count(t.status())).isEqualTo(195_000);
     }
 
     @AfterAll
@@ -224,37 +284,43 @@ class EnterpriseQueryPlanIT {
 
     @Test
     void 企业档案_按企业标识和按统一社会信用代码都是点查() {
-        check("企业档案 按企业标识", "Point_Get", enterprises.findSql(), FIRST_ID + 123_457);
+        check("企业档案 按企业标识", "Point_Get", enterprises.findSql(), idOf(PROBE));
         check("企业档案 按统一社会信用代码", "Point_Get:uk_enterprise_credit_code", enterprises.findByCreditCodeSql(),
-                "91T" + "000000000123457");
-        check("企业档案 一次取 200 家", "Batch_Point_Get", enterprises.findByIdsSql(200), ids(200, FIRST_ID + 50_001, 7));
+                String.format("91T%015d", PROBE));
+        check("企业档案 一次取 200 家", "Batch_Point_Get", enterprises.findByIdsSql(200),
+                ids(200, idOf(ENTERPRISES / 4 + 1), 7));
     }
 
     @Test
     void 企业档案_按名称的开头找_走名称索引的范围_第一批和接着取都只读一批() {
-        Plan first = check("企业档案 按名称开头找 第一批 200 家（“上海”开头的有 1 万家）", "IndexRangeScan:idx_enterprise_name",
-                enterprises.nameFirstPageSql(), JdbcEnterpriseStore.likePrefix("上海"), 200);
-        assertThat(first.scannedRows()).as("读一批，不是把 1 万家都读出来").isLessThanOrEqualTo(600);
+        Plan first = check("企业档案 按名称开头找 第一批 200 家（“上海”开头的有 " + SHANGHAI + " 家）",
+                "IndexRangeScan:idx_enterprise_name", enterprises.nameFirstPageSql(),
+                JdbcEnterpriseStore.likePrefix("上海"), 200);
+        assertThat(first.scannedRows()).as("读一批，不是把“上海”开头的都读出来").isLessThanOrEqualTo(600);
+        // 序号在正中间的那一家是“上海”开头的（N 的一半是 20 的倍数）
+        String middle = String.format("上海钢贸%06d有限公司", ENTERPRISES / 2);
         Plan next = check("企业档案 按名称开头找 从中间接着取 200 家", "IndexRangeScan:idx_enterprise_name",
-                enterprises.nameNextPageSql(), JdbcEnterpriseStore.likePrefix("上海"), "上海钢贸100000有限公司",
-                "上海钢贸100000有限公司", "上海钢贸100000有限公司", FIRST_ID + 100_000, 200);
+                enterprises.nameNextPageSql(), JdbcEnterpriseStore.likePrefix("上海"), middle, middle, middle,
+                idOf(ENTERPRISES / 2), 200);
         assertThat(next.scannedRows()).as("从上一批最后一家的位置接着读，不从头扫").isLessThanOrEqualTo(600);
     }
 
     @Test
     void 板块状态_点查_批量取_列表翻页_找到期的退出() {
         check("板块状态 按企业标识（开放接入网关每次受理上传读的就是这一条）", "Point_Get", statuses.findSql(),
-                FIRST_ID + 123_457);
-        check("板块状态 一次取 200 家", "Batch_Point_Get", statuses.findByIdsSql(200), ids(200, FIRST_ID + 50_001, 7));
+                idOf(PROBE));
+        check("板块状态 一次取 200 家", "Batch_Point_Get", statuses.findByIdsSql(200),
+                ids(200, idOf(ENTERPRISES / 4 + 1), 7));
         Plan first = check("板块状态 列表第一页 101 家", "TableRangeScan", statuses.pageSql(), Long.MAX_VALUE, 101);
         assertThat(first.scannedRows()).isLessThanOrEqualTo(300);
-        Plan deep = check("板块状态 列表翻到中间 101 家", "TableRangeScan", statuses.pageSql(), FIRST_ID + 100_000, 101);
+        Plan deep = check("板块状态 列表翻到中间 101 家", "TableRangeScan", statuses.pageSql(), idOf(ENTERPRISES / 2),
+                101);
         assertThat(deep.scannedRows()).as("翻到多深都只读一页").isLessThanOrEqualTo(300);
         Plan byStatus = check("板块状态 按状态筛 已暂停 200 家", "IndexRangeScan:idx_eds_status", statuses.pageByStatusSql(),
-                SectorStatus.PAUSED.name(), FIRST_ID + 100_000, 200);
+                SectorStatus.PAUSED.name(), idOf(ENTERPRISES / 2), 200);
         assertThat(byStatus.scannedRows()).isLessThanOrEqualTo(600);
-        check("板块状态 找冷静期到了的企业 100 家（退出冷静期的共 1950 家）", "IndexRangeScan:idx_eds_status",
-                statuses.dueExitsSql(), BASE.plusDays(7), 100);
+        check("板块状态 找冷静期到了的企业 100 家（退出冷静期的共 " + ENTERPRISES / 100 + " 家）",
+                "IndexRangeScan:idx_eds_status", statuses.dueExitsSql(), BASE.plusDays(7), 100);
     }
 
     @Test
@@ -275,11 +341,11 @@ class EnterpriseQueryPlanIT {
         String firstSql = buyers.activeBuyersSql(spec, null, 100, firstArgs);
         check("购买主体 列表第一页 101 个", "IndexRangeScan:idx_buyer_status", firstSql, firstArgs.toArray());
         List<Object> deepArgs = new ArrayList<>();
-        String deepSql = buyers.activeBuyersSql(spec, KeysetCursor.encode(List.of(FIRST_BUYER + 100_000)), 100,
-                deepArgs);
+        String deepSql = buyers.activeBuyersSql(spec, KeysetCursor.encode(List.of(FIRST_BUYER + ENTERPRISES / 2)),
+                100, deepArgs);
         Plan deep = check("购买主体 列表翻到中间 101 个", "IndexRangeScan:idx_buyer_status", deepSql, deepArgs.toArray());
         assertThat(deep.scannedRows()).isLessThanOrEqualTo(300);
-        check("购买主体 家数（有效的共 5000 个，数的就是这么多行）", "IndexRangeScan:idx_buyer_status",
+        check("购买主体 家数（有效的共 " + ENTERPRISES / 40 + " 个，数的就是这么多行）", "IndexRangeScan:idx_buyer_status",
                 buyers.countActiveBuyersSql());
         check("归并关系 一家企业没结束的那一条", "Point_Get:uk_bm_enterprise_open", buyers.openMemberOfSql(), FIRST_ID + 403);
         check("归并关系 一组企业（200 家）没结束的", "Batch_Point_Get", buyers.openMembersOfSql(200),
@@ -304,13 +370,14 @@ class EnterpriseQueryPlanIT {
     void 列表_不筛_按企业标识从大到小_只有下游企业_翻页接得上() {
         KeysetPage<DownstreamEnterprise> first = timed("下游企业列表 不筛 第一页 20 家",
                 () -> queries.pageDownstream(DownstreamEnterpriseFilter.NONE, null, 20));
-        // 199999 往下数，跳过只有上游身份的（序号是 40 的倍数）
-        assertThat(idsOf(first)).hasSize(20).startsWith(idOf(199_999), idOf(199_998)).endsWith(idOf(199_980));
+        // 从最后一家往下数，跳过只有上游身份的（序号是 40 的倍数）
+        int n = ENTERPRISES;
+        assertThat(idsOf(first)).hasSize(20).startsWith(idOf(n - 1), idOf(n - 2)).endsWith(idOf(n - 20));
         KeysetPage<DownstreamEnterprise> second = queries.pageDownstream(DownstreamEnterpriseFilter.NONE,
                 first.nextCursor(), 20);
-        assertThat(idsOf(second)).hasSize(20).startsWith(idOf(199_979)).endsWith(idOf(199_961), idOf(199_959));
+        assertThat(idsOf(second)).hasSize(20).startsWith(idOf(n - 21)).endsWith(idOf(n - 39), idOf(n - 41));
         timed("下游企业列表 不筛 每页 100 家 翻到中间", () -> queries.pageDownstream(DownstreamEnterpriseFilter.NONE,
-                KeysetCursor.encode(List.of(idOf(100_000))), 100));
+                KeysetCursor.encode(List.of(idOf(n / 2))), 100));
     }
 
     @Test
@@ -320,7 +387,7 @@ class EnterpriseQueryPlanIT {
                 () -> queries.pageDownstream(exiting, null, 20));
         assertThat(page.items()).hasSize(20)
                 .allSatisfy(item -> assertThat(item.status().status()).isEqualTo(SectorStatus.EXITING));
-        assertThat(idsOf(page)).startsWith(idOf(199_996), idOf(199_896));
+        assertThat(idsOf(page)).startsWith(idOf(ENTERPRISES - 4), idOf(ENTERPRISES - 104));
         assertThat(page.hasMore()).isTrue();
     }
 
@@ -342,7 +409,7 @@ class EnterpriseQueryPlanIT {
             cursor = next.nextCursor();
         }
         // 序号除以 100 余 7 的（都不是 40 的倍数），从大到小
-        List<Long> expected = LongStream.iterate(199_907, i -> i - 100).limit(collected.size())
+        List<Long> expected = LongStream.iterate(ENTERPRISES - 93, i -> i - 100).limit(collected.size())
                 .mapToObj(i -> FIRST_ID + i).toList();
         assertThat(collected).hasSizeGreaterThan(80).isEqualTo(expected);
 
@@ -350,7 +417,7 @@ class EnterpriseQueryPlanIT {
                 EnterpriseSource.PLATFORM_INVITE);
         KeysetPage<DownstreamEnterprise> normalInvited = timed("下游企业列表 筛正常加平台运营邀请 第一页 20 家",
                 () -> queries.pageDownstream(both, null, 20));
-        assertThat(idsOf(normalInvited)).hasSize(20).startsWith(idOf(199_907), idOf(199_807));
+        assertThat(idsOf(normalInvited)).hasSize(20).startsWith(idOf(ENTERPRISES - 93), idOf(ENTERPRISES - 193));
     }
 
     @Test
@@ -362,7 +429,7 @@ class EnterpriseQueryPlanIT {
         assertThat(few.hasMore()).isFalse();
 
         DownstreamEnterpriseFilter shanghai = new DownstreamEnterpriseFilter("上海", null, null);
-        KeysetPage<DownstreamEnterprise> first = timed("下游企业列表 名称以“上海”开头（1 万家）第一页 20 家",
+        KeysetPage<DownstreamEnterprise> first = timed("下游企业列表 名称以“上海”开头（" + SHANGHAI + " 家）第一页 20 家",
                 () -> queries.pageDownstream(shanghai, null, 20));
         assertThat(first.items()).hasSize(20)
                 .allSatisfy(item -> assertThat(item.profile().name()).startsWith("上海"));
@@ -381,12 +448,15 @@ class EnterpriseQueryPlanIT {
 
     @Test
     void 列表_按名称找又筛一个一家都没有的状态_最坏的情况_每次看满候选就返回_翻到头为止() {
-        // “上海”开头的企业没有一家是已暂停的：每一页都是空的，但在看完 1 万家之前一直有下一页
+        // “上海”开头的企业没有一家是已暂停的：每一页都是空的，但在把“上海”开头的看完之前一直有下一页。
+        // 一次最多看 2000 个候选：20 万家时候选 1 万个，要 5 到 6 次；2 万家时候选 1000 个，一次就看完了
+        //（“看满 2000 个就先返回”在 2 万家时由上面“按入驻来源筛”的那个测试走到，按名称找的这一支只有调大规模才走到）
         DownstreamEnterpriseFilter none = new DownstreamEnterpriseFilter("上海", SectorStatus.PAUSED, null);
-        KeysetPage<DownstreamEnterprise> first = timed("下游企业列表 最坏情况：名称以“上海”开头加筛已暂停（没有符合的），一次看满 2000 个候选",
-                () -> queries.pageDownstream(none, null, 20));
+        int least = (SHANGHAI + MAX_SCAN - 1) / MAX_SCAN;
+        KeysetPage<DownstreamEnterprise> first = timed("下游企业列表 最坏情况：名称以“上海”开头加筛已暂停（没有符合的），候选 "
+                + SHANGHAI + " 个，一次最多看 " + MAX_SCAN + " 个", () -> queries.pageDownstream(none, null, 20));
         assertThat(first.items()).isEmpty();
-        assertThat(first.hasMore()).isTrue();
+        assertThat(first.hasMore()).as("候选不到 " + MAX_SCAN + " 个就一次看完，否则还有下一页").isEqualTo(SHANGHAI >= MAX_SCAN);
         int requests = 1;
         String cursor = first.nextCursor();
         while (cursor != null) {
@@ -394,9 +464,9 @@ class EnterpriseQueryPlanIT {
             assertThat(next.items()).isEmpty();
             cursor = next.nextCursor();
             requests++;
-            assertThat(requests).as("1 万个候选，一次看 2000 个").isLessThanOrEqualTo(6);
+            assertThat(requests).as(SHANGHAI + " 个候选，一次看 " + MAX_SCAN + " 个").isLessThanOrEqualTo(least + 1);
         }
-        assertThat(requests).isGreaterThanOrEqualTo(5);
+        assertThat(requests).isGreaterThanOrEqualTo(least);
     }
 
     @Test
@@ -442,7 +512,7 @@ class EnterpriseQueryPlanIT {
 
     @Test
     void 单家下游企业_两次点查() {
-        assertThat(timed("单家下游企业（详情用）", () -> queries.findDownstream(idOf(123_457)))).isPresent();
+        assertThat(timed("单家下游企业（详情用）", () -> queries.findDownstream(idOf(PROBE)))).isPresent();
         assertThat(queries.findDownstream(idOf(40))).as("只有上游身份的不是下游企业").isEmpty();
         assertThat(queries.findDownstream(1)).isEmpty();
     }
