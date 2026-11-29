@@ -1,0 +1,2 @@
+com.sdp.audit.persistence.audit.SdpAuditStoreAutoConfiguration
+com.sdp.audit.SdpAuditAutoConfiguration

@@ -32,9 +32,11 @@ class SdpArchRulesTest {
         EXPECTED.put("模块依赖方向：common 不依赖其他模块", List.of("CommonUsesPorts"));
         EXPECTED.put("模块依赖方向：disclosure 不依赖其他模块", List.of("DisclosureUsesCommon"));
         EXPECTED.put("模块依赖方向：ports 只能依赖 common", List.of("PortUsesMasterdata"));
-        EXPECTED.put("模块依赖方向：masterdata 只能依赖 common、ports", List.of("MasterdataUsesEngine"));
+        EXPECTED.put("模块依赖方向：masterdata 只能依赖 common、ports",
+                List.of("MasterdataUsesEngine", "MasterdataUsesAudit"));
         EXPECTED.put("模块依赖方向：engine 只能依赖 common、ports、masterdata、disclosure", List.of("EngineUsesDetail"));
         EXPECTED.put("模块依赖方向：detail 只能依赖 common", List.of("DetailUsesPorts"));
+        EXPECTED.put("模块依赖方向：audit 只能依赖 common", List.of("AuditUsesPorts"));
         EXPECTED.put("模块依赖方向：库模块不依赖应用", List.of("EngineUsesApp"));
         EXPECTED.put("模块依赖方向：应用之间互不依赖", List.of("UpstreamUsesBizApp"));
         EXPECTED.put("披露判定内核是纯函数：不依赖 Spring、不依赖数据库",
@@ -47,6 +49,7 @@ class SdpArchRulesTest {
         EXPECTED.put("事实库的访问代码只能在聚合引擎模块里", List.of("FactOutsideEngine"));
         EXPECTED.put("事实库只有聚合引擎模块能访问，其他模块只能调引擎对外的接口",
                 List.of("UpstreamUsesFactDirectly", "BizUsesFact"));
+        EXPECTED.put("审计库的访问代码只能在审计模块里", List.of("AuditDaoOutsideAuditModule"));
         EXPECTED.put("适配端口的本地替身只能由端口模块自己登记，其他模块只能用端口接口",
                 List.of("BizUsesPortStub", "MasterdataUsesPortStub"));
         EXPECTED.put("sdp-upstream-api 的类路径上不能有访问 detail 库的代码", List.of("DetailDao"));
@@ -98,7 +101,7 @@ class SdpArchRulesTest {
     Stream<DynamicTest> 守规矩的类_不误报() {
         SdpArchRules rules = new SdpArchRules(GOOD_ROOT);
         JavaClasses classes = new ClassFileImporter().importPackages(GOOD_ROOT);
-        assertThat(classes.size()).isGreaterThanOrEqualTo(11);
+        assertThat(classes.size()).isGreaterThanOrEqualTo(12);
 
         List<ArchRule> all = new ArrayList<>(rules.moduleRules());
         all.addAll(rules.appRules(SdpApp.UPSTREAM_API));

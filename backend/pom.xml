@@ -25,6 +25,7 @@
         <module>sdp-engine</module>
         <module>sdp-test-support</module>
         <module>sdp-detail</module>
+        <module>sdp-audit</module>
         <module>sdp-open-gateway</module>
         <module>sdp-processor</module>
         <module>sdp-aggregator</module>
@@ -77,6 +78,11 @@
             <dependency>
                 <groupId>com.sdp</groupId>
                 <artifactId>sdp-detail</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.sdp</groupId>
+                <artifactId>sdp-audit</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

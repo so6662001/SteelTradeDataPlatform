@@ -331,6 +331,201 @@ guard.analyze(sql, enterpriseId, from, to).assertOk(2_000);   // 没有全表扫
 - 测试跑完以后 `deploy/env.sh check` 仍然要全部通过。
 - 每个应用有三组公共测试，继承 `sdp-test-support` 里的基类：`XxxSmokeTest`（能启动、健康检查、统一响应）、`XxxDefaultConfigTest`、`XxxBoundaryTest`（配了不该用的库、没给密码、换成迁移账号，启动失败）。
 
+## 审计留痕
+
+登录、权限变更、规则变更、密钥操作、查询、导出、数据池变更、后台参数变更、带动关系的建立与解除、协议户名单的导入与导出这些关键操作都要留痕（SEC-04、US-S13）。留痕由 `sdp-audit` 模块写进审计库，只追加，不能改、不能删。
+
+### 代码在哪
+
+| 位置 | 内容 |
+|---|---|
+| `sdp-common` 的 `com.sdp.common.audit` | 业务代码用的那一面：`AuditLogger`、`@Audited`、`AuditEvent`、`AuditValues`、操作类型的枚举、`QueryAuditRecorder`。不碰数据库，哪个模块都能引用 |
+| `sdp-audit`（包 `com.sdp.audit`，只依赖 `sdp-common`） | 实现：先后和失败处理、摘要链、查询审计的缓冲、注解的拦截器、自动配置。访问审计库的代码在 `com.sdp.audit.persistence.audit` |
+
+能用审计库的五个应用（数据处理、聚合、上游查询、下游、业务后台）引用了 `sdp-audit`，启动后自动有 `AuditLogger` 和 `QueryAuditRecorder` 两个组件，带 `@Audited` 的方法自动留痕。开放接入网关不能用审计库，不引用这个模块。
+
+架构测试多了一条规则：**审计库的访问代码只能在 `sdp-audit` 里**。以后的审计检索、完整性校验（T-M7-02）、明细访问记录的读写也放在这个模块的 `persistence.audit` 包里，别的模块通过它提供的组件用。
+
+### 怎么给一个操作加审计
+
+**写法一：注解。** 适合“一个方法就是一次操作”。
+
+```java
+@Audited(action = AuditAction.ROLE_CHANGE, objectType = "ROLE", objectId = "#command.roleId()",
+        summary = "修改角色的权限点", reason = "#command.reason()")
+@Transactional(transactionManager = SdpDataSources.BIZ_TX)
+public void changeRole(ChangeRoleCommand command) {
+    Role before = roles.get(command.roleId());
+    // ……改数据……
+    AuditScope.require()
+            .before(AuditValues.builder().putCodes("权限点", before.permissions()).build())
+            .after(AuditValues.builder().putCodes("权限点", command.permissions()).build());
+}
+```
+
+- `objectId`、`targetEnterpriseId`、`reason`、`refNo` 是表达式，用 `#参数名` 取方法的参数；`summary`、`objectType` 是固定的文字。表达式在方法执行前算，算不出来方法不执行。
+- 方法做到一半才知道的内容（新生成的标识、前后值）在方法里用 `AuditScope.require()` 补。
+- 和 `@Transactional` 一样，只对从外面调进来的公开方法起作用，同一个类里互相调用不经过它。
+- 平台人员动某一家企业的数据时，一定要填 `targetEnterpriseId`（被操作的数据属于哪家企业），这家企业以后在“数据使用透明账本”里靠它看到这条记录。
+
+**写法二：编程。** 适合一个方法里有几次操作，或者要自己决定记成功还是失败。
+
+```java
+auditLogger.run(AuditEvent.of(AuditAction.KEY_ROTATE).object("API_KEY", keyId).reason(reason).build(),
+        operation -> {
+            // ……轮换密钥……
+            operation.after(AuditValues.builder().keyRef("新密钥", newKeyId).build());
+        });
+```
+
+**写法三：一次记完。** 登录这类没有“动手之前”的事，结果出来以后记一行：`auditLogger.record(event)` 记成功，`auditLogger.recordFailure(event, 错误码)` 记失败。先记，再把结果告诉对方。
+
+**操作主体是谁。** 默认取 `RequestContext` 里登录的人（用户、所属企业、端、角色）。定时任务、消息消费没有登录的人，要写明是哪个系统任务，否则按“未登录”报错、操作不执行：
+
+```java
+AuditActors.runAs(AuditActor.system("pool-refresh-job"), () -> poolService.refresh(poolId));
+// 系统任务替某一家企业做事：AuditActor.systemOnBehalfOf(enterpriseId, "任务名")
+// 还没有登录的人（登录失败）：AuditActor.anonymous(AuditSide.DOWNSTREAM)
+```
+
+取“现在是谁”的代码集中在 `AuditActors` 一处，`CurrentUser` 以后加了字段（账号名等）只改这一处。
+
+**查询审计**（上游每次查询、导出）走另一个组件，记在另一张表里：
+
+```java
+queryAuditRecorder.record(QueryAuditEntry.builder(QueryChannel.MULTIDIM_QUERY, conditions)
+        .includesPrice(true).buyer(buyerId).memberVersion(memberVersion).paramVersion(paramVersion)
+        .cells(hitCells, maskedCells).maskedBreakdown(byReason).build());
+```
+
+查询被拒绝也要记（`.rejected(错误码)`）。导出、定时发送用同一个方法，组件会当场写进去而不是攒批。接进聚合引擎是 T-M4-11 的事。
+
+### 操作类型
+
+`AuditCategory` 是操作类型（审计日志页的筛选项），`AuditAction` 是具体动作，每个动作属于一个类型。SEC-04 列的十类一个不少，有测试对着需求文档逐项核对；另外三类（可见范围变更、价格闸口操作、奖励规则变更）来自 US-S13 和审计日志页的原型。
+
+| 操作类型 | 动作 |
+|---|---|
+| 登录 `LOGIN` | `LOGIN`、`LOGOUT` |
+| 权限变更 `PERMISSION_CHANGE` | `ACCOUNT_CHANGE`、`ROLE_CHANGE`、`DETAIL_ACCESS_AUTHORIZATION` |
+| 规则变更 `RULE_CHANGE` | `UPLOAD_RULE_CHANGE`、`UPLOAD_SETTING_CHANGE` |
+| 密钥操作 `KEY_OPERATION` | `KEY_CREATE`、`KEY_ROTATE`、`KEY_DISABLE` |
+| 查询 `QUERY` | `DATA_QUERY`、`PRICE_QUERY`（上游的查询记在查询审计表，这两个动作留给不走查询审计的场合） |
+| 导出 `EXPORT` | `DATA_EXPORT`、`PRICE_EXPORT`、`AUDIT_EXPORT` |
+| 数据池变更 `POOL_CHANGE` | `POOL_CHANGE` |
+| 后台参数变更 `PARAM_CHANGE` | `PARAM_CHANGE` |
+| 带动关系的建立与解除 `REFERRAL_RELATION` | `REFERRAL_ESTABLISH`、`REFERRAL_TERMINATE` |
+| 协议户名单的导入与导出 `ROSTER_TRANSFER` | `ROSTER_IMPORT`、`ROSTER_EXPORT` |
+| 可见范围变更 `VISIBLE_SCOPE_CHANGE` | `VISIBLE_SCOPE_CHANGE` |
+| 价格闸口操作 `PRICE_GATE` | `PRICE_GATE_OPERATION` |
+| 奖励规则变更 `REWARD_RULE_CHANGE` | `REWARD_RULE_CHANGE` |
+
+要加动作就在 `AuditAction` 里加一项并归到一个类型下；加类型要先有需求依据。
+
+### 哪些内容不许记
+
+审计库不是放业务数据的地方。下面这些由组件挡住，挡不住的靠写代码的人守规矩：
+
+- **查询结果不记。** 查询审计只有查询条件、范围、命中多少格、屏蔽多少格、导出多少行。`QueryAuditEntry`、`QueryConditions` 上没有任何能放“结果数值”的方法，有测试守着这两个类的形状；表里也没有放结果的列。
+- **密钥、口令、令牌不记。** 密钥操作只记密钥的编号：对象标识填编号，前后值里用 `keyRef(名字, 编号)`。名字像密钥（含 secret、password、token、密钥、口令等）的项，值一律换成“[已屏蔽]”。
+- **价格、金额、单家企业的数量、客户名称不记。** 前后值只能用 `AuditValues` 装。名字像这几类（含 price、amount、qty、customer、价、金额、数量、吨、客户等）的项，或者值是带小数的数字的项，一律换成“[已屏蔽]”：只留下“改过”，不留下“改成了多少”。平台自己的参数（比如披露门槛）不是企业的数据，要原样记下来的用 `platformParam(名字, 值)`，它只屏蔽密钥类的名字。
+- **`summary`、`reason` 是自由文字，组件不检查。** 不要往里拼价格、数量、客户名称、密钥。`@Audited` 的 `summary` 只能写固定的文字，就是为了不让参数的值混进去。
+- **应用日志里也不打。** 审计组件自己的日志只有动作、操作标识、结果和失败的类别（异常类名、数据库错误号），不打操作内容、事由、前后值、查询条件。`AuditEvent`、`AuditValues`、`QueryAuditEntry` 的 `toString()` 不带内容，误打进日志也看不到。
+
+每项最长 200 字，前后值最多 40 项，超出的截断并注明。
+
+### 先后和失败时的行为
+
+审计库和业务库是两个库、两条连接，不在一个事务里。所以先后是定死的：**先留痕，再动手**。
+
+| 情况 | 结果 |
+|---|---|
+| 动手之前的“开始”行写不进去 | 抛 5401，业务操作不执行。不会有“做了却没有留痕” |
+| 业务操作抛异常 | 写“失败”行，带错误码；异常原样抛出 |
+| 业务操作做完，事务提交了 | 写“成功”行 |
+| 方法正常返回，但事务回滚了（代码把事务标成了只能回滚） | 写“失败”行，原因是“所在的事务已回滚”。成功是按事务的真实结果记的，不是按方法有没有抛异常 |
+| 事务提交时出错，不知道提交了没有 | 写“结果不确定”行 |
+| “结果”行写不进去 | 重试两次（隔 50 毫秒、200 毫秒），还不行只打错误日志，不改变业务结果。审计里这次操作只有“开始” |
+| 进程在“开始”和“结果”之间被杀掉 | 审计里这次操作只有“开始” |
+| 没有登录、也没有指定系统任务 | 抛 1101，业务操作不执行，不留痕 |
+
+所以会有“留了痕却没有做成”，但看得出来：同一个 `op_id` 的“开始”行后面跟着“失败”，或者后面什么都没有。**只有“开始”、没有结果的操作，意思是“结果没有记下来”，要当作可能做了去核实**。
+
+查询审计：
+
+| 情况 | 结果 |
+|---|---|
+| 页面上的查询 | 先放进内存里的缓冲，攒够 500 条或者过 1 秒写一批 |
+| 导出、定时发送（数据离开平台） | 当场写进去；写不进去抛 5402，不给数据 |
+| 缓冲满了（审计库长时间写不进去，默认 1 万条） | 抛 5402，查询不放行。宁可不让查，也不让没有留痕的查询继续 |
+| 应用正常关闭 | 先把缓冲写完再停（排在 Web 服务器停止接收请求之后） |
+| 进程被强行杀掉 | 丢掉缓冲里还没写的：最多是最近一个写入间隔（默认 1 秒）加上当时的积压 |
+
+### 表在哪，保留多久
+
+审计库 `sdp_audit` 里两张表，迁移脚本在 `deploy/migration/tidb/audit/`，每一列的含义写在脚本的列注释里：
+
+| 表 | 内容 |
+|---|---|
+| `audit_log` | 操作审计。一次有副作用的操作两行（开始、结果），`op_id` 相同；一次记完的一行 |
+| `query_audit` | 查询审计。一次查询或导出一行。含价格的用 `includes_price = 1` 单独筛出来（SEC-11） |
+
+- 都按月分区（分区列 `audit_date`），主键是 `(enterprise_id, audit_date, audit_id)`。
+- `enterprise_id` 是**操作主体所属的企业**。平台人员、平台级的系统任务、没有登录的人没有所属企业，记 0。被操作的数据属于谁看 `target_enterprise_id`。
+- 保留 36 个月（3 年），过期的月分区先归档再删除，由 `deploy/migrate.sh partitions` 按 `deploy/migration/tidb/partitions.conf` 里的登记维护；下个月起的分区提前 3 个月建好。
+- 明细访问记录（工单的每次查看）不在这里，由后面工单的任务建表。
+
+查这两张表时（审计检索接口 T-M7-02 要做的）：
+
+- 一定带 `enterprise_id = ?` 和 `audit_date` 的范围，守卫测试会检查。看平台人员和系统任务的操作用 `enterprise_id = 0`。
+- 按操作人、操作类型、被操作企业筛选，对应三个索引 `idx_actor`、`idx_category`、`idx_target`，都以 `(audit_date, audit_id)` 结尾。排序写 `ORDER BY audit_date DESC, audit_id DESC`，翻页用上一页最后一行的 `(audit_date, audit_id)` 接着取。
+- 一家企业的“数据使用透明账本”要查两处：自己人的操作（`enterprise_id = 这家企业`），和平台动过它数据的操作（`enterprise_id = 0 AND target_enterprise_id = 这家企业`）。
+- 取一次操作的各行：`op_id = ?`，日期范围取“开始那天和后一天”（结果行可能跨了零点）。
+- 按操作类型筛选时，优化器有时不选 `idx_category`（它按全表估这个类型有多常见），这时扫的是“这家企业这段时间”的全部行。行数多的时候用 `/*+ USE_INDEX(audit_log, idx_category) */` 指定。
+- “不选企业，看全平台最近的操作”一条 SQL 做不到（主键以企业开头），怎么做留给 T-M7-02 定。
+
+### 只追加，做到了哪一步
+
+三道闸：
+
+1. **数据库账号。** 五个应用的账号对审计库只有 INSERT（业务后台服务的账号另有 SELECT），没有 UPDATE、DELETE，也不能清空、改表、删分区。有集成测试用每个应用的真实账号逐项去试。
+2. **代码。** 守卫测试不许代码里出现对审计库的 UPDATE、DELETE、REPLACE、TRUNCATE；审计表的写入只有 `BatchWriter` 拼出来的 INSERT 一种。
+3. **每行带摘要，连成链。** 每行的 `row_digest` 是“本行全部内容 + 同一条链上一行的摘要”的 SHA-256，`chain_seq` 在链里连续。一个应用实例对一张表是一条链，写失败以后另起一条。有人绕过应用直接改了一行，这一行的摘要对不上；删了链中间的一行，序号断开、下一行的 `prev_digest` 对不上。校验的方法在 `AuditDigest`（`matchesLog`、`matchesQuery`、`firstBreak`）。
+
+没有做到的：
+
+- 摘要不带密钥。能直接写库、又知道算法的人可以改完把后面的摘要全部重算；删掉一条链的末尾几行或者整条链也发现不了。要防这个，需要带密钥的校验值或者把每天的链尾摘要存到库外面，现在没有做。
+- 定期跑完整性校验的任务没有做，归 T-M7-02。
+- 审计日志页原型里的“全局序号”，现在对应的是 `chain_id` 加 `chain_seq`（每条链自己的序号），不是全库一个序号。
+
+### 配置项
+
+都有默认值，一般不用配。
+
+| 配置项 | 默认 | 含义 |
+|---|---|---|
+| `sdp.audit.lock-wait` | 3s | 同一个实例对同一张审计表的写入是一行接一行的。等前一行等得比这久，按写入失败处理 |
+| `sdp.audit.query.buffer-capacity` | 10000 | 查询审计的缓冲最多放多少条，满了查询不放行 |
+| `sdp.audit.query.batch-size` | 500 | 攒够多少条写一批，最多 1000 |
+| `sdp.audit.query.flush-interval` | 1s | 没攒够一批时隔多久也写一次 |
+
+没有新的环境变量和端口。审计行的标识用雪花标识，所以审计写入要求业务库可用（机器号在业务库里领）。
+
+### 错误码
+
+审计组件的错误码占 **x4xx** 子段，在 `AuditErrorCode` 里，有测试检查不和别的子段撞号：
+
+| 编号 | HTTP 状态 | 含义 |
+|---|---|---|
+| 5401 | 503 | 操作留痕暂时不可用，操作没有执行，请稍后再试 |
+| 5402 | 503 | 查询留痕暂时不可用，请稍后再试 |
+
+### 测试
+
+- 单元测试在 `sdp-common`（`com.sdp.common.audit`）和 `sdp-audit` 里，审计表用内存里的替身。
+- 集成测试（`sdp-audit` 里类名以 `IT` 结尾的）连真的 TiDB，用和正式表结构相同的临时表（`it_audit_` 开头，跑完删掉）：真实账号的授权、写进去读回来、动手脚能发现、执行计划和耗时（结果写到 `sdp-audit/target/audit-perf-report.txt`）。
+- `sdp-biz-api` 的 `BizApiAuditEndToEndIT` 把应用真的起起来，调用带 `@Audited` 的方法，到正式表里看。它是唯一往正式表里写数据的测试，每跑一次留下 6 行操作审计、1 行查询审计，`enterprise_id` 是 9400900，对象类型或视图编码是 `IT_AUDIT_E2E`。审计表只能追加，这些行不删。
+
 ## 架构测试
 
 规则在 `sdp-test-support` 的 `SdpArchRules` 里，每个应用有一个 `XxxArchitectureTest`，检查这个应用类路径上的全部正式代码：
