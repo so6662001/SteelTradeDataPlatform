@@ -27,7 +27,7 @@ pnpm install --frozen-lockfile
 | --- | --- | --- |
 | `pnpm test` | 三端外壳的端到端用例（`tests/`） | 2 分钟 |
 | `pnpm parity` | 三端外壳与原型的并排比对（`parity/`），生成截图和差异清单 | 2 分钟 |
-| `pnpm check` | 类型检查，加上面两项。`scripts/check-all.sh` 调的就是它 | 3.5 分钟 |
+| `pnpm check` | 类型检查，加上面两项。`scripts/check-all.sh` 调的就是它 | 3.5 分钟；机器上同时在跑别的任务时 5 到 6 分钟 |
 | `pnpm typecheck` | 只做类型检查 | 几秒 |
 
 只跑一部分：`pnpm test tests/roles.spec.ts`，或者 `pnpm test -g "资格"`。
