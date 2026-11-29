@@ -1611,6 +1611,219 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /api/biz/admin/enterprises:
+    get:
+      operationId: listAdminEnterprises
+      summary: 平台运营后台 · 下游企业列表
+      description: |
+        企业管理页（PG-O02）“下游企业”的列表，只有平台运营、超级管理员能看（PRD 01 第 3.4 节“企业管理、名录管理”）。
+        只含企业资料、板块状态、入驻来源、关联集团，不含任何销量、库存、价格数值。
+        没有关键字时按企业标识从大到小（新入驻的在前）；按名称找时按名称排。
+        一页可能不满，甚至是空的：只要 nextCursor 有值就还有下一页（筛选是在取出候选以后做的，一次请求看的候选有上限）。
+        换了筛选条件要从第一页重新取。
+      parameters:
+        - name: keyword
+          in: query
+          required: false
+          description: 全是数字时按企业标识精确找；否则按企业名称的开头找（不是“包含”）
+          schema:
+            type: string
+            maxLength: 64
+        - name: status
+          in: query
+          required: false
+          description: 只看这个板块状态的
+          schema:
+            $ref: '#/components/schemas/EnterpriseSectorStatus'
+        - name: source
+          in: query
+          required: false
+          description: 只看这个入驻来源的
+          schema:
+            $ref: '#/components/schemas/EnterpriseSource'
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor，原样传回；第一页不传
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少家，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseListResponse'
+        '400':
+          description: 参数格式不对（2003，例如游标无效、状态不是合法取值、一页的大小超出范围）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“企业管理、名录管理”的权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/enterprises/{enterpriseId}:
+    get:
+      operationId: getAdminEnterprise
+      summary: 平台运营后台 · 下游企业详情
+      description: |
+        企业管理页（PG-O02）下游企业详情的基础部分：企业资料、板块状态、集团归并。
+        平台的人看一家企业的资料属于“动这家企业的数据”，每次查看留一条审计，被操作企业是这家企业。
+        统一社会信用代码只给掩码。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 要看的企业
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseDetailResponse'
+        '400':
+          description: 企业标识不是数字（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“企业管理、名录管理”的权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这家下游企业（3660）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/buyers:
+    get:
+      operationId: listAdminBuyers
+      summary: 平台运营后台 · 购买主体列表
+      description: |
+        企业管理页（PG-O02）“上游厂家”的列表里和购买主体、集团归并有关的部分：有效的购买主体，新建的在前。
+        同一集团的关联企业按同一购买主体归并，一个集团只算一家，被归并的企业不另列。
+        只有平台运营、超级管理员能看。
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor，原样传回；第一页不传
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少个，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerListResponse'
+        '400':
+          description: 参数格式不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“企业管理、名录管理”的权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/buyers/{buyerId}:
+    get:
+      operationId: getAdminBuyer
+      summary: 平台运营后台 · 购买主体详情
+      description: |
+        一个购买主体和它的集团归并关系：本部企业，已生效和待复核的关联企业。
+        每次查看留一条审计，被操作企业是购买主体的本部企业。
+      parameters:
+        - name: buyerId
+          in: path
+          required: true
+          description: 要看的购买主体
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerDetailResponse'
+        '400':
+          description: 购买主体标识不是数字（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“企业管理、名录管理”的权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这个购买主体（3670）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     Portal:
@@ -3176,3 +3389,300 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/ParamChangeDetail'
+
+
+    EnterpriseSectorStatus:
+      type: string
+      description: |
+        下游企业的板块状态（PRD 04 的 SM-04）。ONBOARDING 入驻中，NORMAL 正常，PAUSED 已暂停，
+        EXITING 退出冷静期，EXITED 已退出
+      enum: [ONBOARDING, NORMAL, PAUSED, EXITING, EXITED]
+    EnterpriseSource:
+      type: string
+      description: |
+        入驻来源。MILL_REFERRAL 厂家带动，AGENT_REFERRAL 一级代理带动，PLATFORM_INVITE 平台运营邀请，
+        SELF_REGISTERED 自主注册
+      enum: [MILL_REFERRAL, AGENT_REFERRAL, PLATFORM_INVITE, SELF_REGISTERED]
+    EnterpriseType:
+      type: string
+      description: |
+        企业类型，由运营认定（PRD 05 第 1 节）。UNDETERMINED 尚未认定，MANUFACTURER 生产厂家，
+        AFFILIATED_TRADER 厂家关联贸易公司，TRADER 贸易企业
+      enum: [UNDETERMINED, MANUFACTURER, AFFILIATED_TRADER, TRADER]
+    EnterpriseIdentity:
+      type: string
+      description: 企业在本板块的身份。UPSTREAM 上游，DOWNSTREAM 下游。一家企业可以两种都有
+      enum: [UPSTREAM, DOWNSTREAM]
+    EnterpriseStatusActor:
+      type: string
+      description: 是谁暂停的。ENTERPRISE 企业管理员，OPERATOR 运营
+      enum: [ENTERPRISE, OPERATOR]
+    EnterpriseGroupRef:
+      type: object
+      description: 企业已生效归并到的购买主体（关联集团）
+      required: [buyerId, name]
+      properties:
+        buyerId:
+          type: string
+        name:
+          type: string
+          description: 购买主体的名称，取本部企业的名称
+    EnterpriseListItem:
+      type: object
+      required: [enterpriseId, name, sectorStatus, statusChangedAt, joinedAt, enterpriseType, identities]
+      properties:
+        enterpriseId:
+          type: string
+        name:
+          type: string
+          description: 企业名称，取自货袋子的企业认证
+        sectorStatus:
+          $ref: '#/components/schemas/EnterpriseSectorStatus'
+        statusChangedAt:
+          type: string
+          format: date-time
+          description: 最近一次板块状态变化的时间
+        joinedAt:
+          type: string
+          format: date-time
+          description: 入驻时间
+        source:
+          $ref: '#/components/schemas/EnterpriseSource'
+        enterpriseType:
+          $ref: '#/components/schemas/EnterpriseType'
+        identities:
+          type: array
+          description: 有哪几种身份
+          items:
+            $ref: '#/components/schemas/EnterpriseIdentity'
+        group:
+          $ref: '#/components/schemas/EnterpriseGroupRef'
+    EnterpriseListPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnterpriseListItem'
+        nextCursor:
+          type: string
+          description: 还有下一页时有值，下一次原样传回；没有下一页时不返回
+    EnterpriseListResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/EnterpriseListPage'
+    EnterpriseAffiliation:
+      type: object
+      description: 企业没结束的集团归并关系（待复核或已生效）
+      required: [memberId, buyerId, buyerName, role, basis, status, registeredAt]
+      properties:
+        memberId:
+          type: string
+          description: 归并关系的标识
+        buyerId:
+          type: string
+        buyerName:
+          type: string
+        role:
+          $ref: '#/components/schemas/BuyerMemberRole'
+        basis:
+          $ref: '#/components/schemas/BuyerAffiliationBasis'
+        status:
+          $ref: '#/components/schemas/BuyerMemberStatus'
+        registeredAt:
+          type: string
+          format: date-time
+          description: 登记时间
+    EnterpriseDetail:
+      type: object
+      required: [enterpriseId, name, creditCodeMasked, sectorStatus, statusVersion, statusChangedAt, uploadAccepted,
+                 joinedAt, certifiedAt, enterpriseType, identities]
+      properties:
+        enterpriseId:
+          type: string
+        name:
+          type: string
+        creditCodeMasked:
+          type: string
+          description: 统一社会信用代码的掩码：只留前 4 位和后 4 位
+        sectorStatus:
+          $ref: '#/components/schemas/EnterpriseSectorStatus'
+        statusVersion:
+          type: integer
+          format: int32
+          description: 状态版本号，每变一次加 1
+        statusChangedAt:
+          type: string
+          format: date-time
+        uploadAccepted:
+          type: boolean
+          description: 这个状态下开放接口收不收这家企业的数据
+        pausedBy:
+          $ref: '#/components/schemas/EnterpriseStatusActor'
+        exitRequestedAt:
+          type: string
+          format: date-time
+          description: 申请退出的时间，只在退出冷静期和已退出时有
+        coolingOffEndsAt:
+          type: string
+          format: date-time
+          description: 冷静期结束的时间，只在退出冷静期和已退出时有
+        joinedAt:
+          type: string
+          format: date-time
+        certifiedAt:
+          type: string
+          format: date-time
+          description: 货袋子企业认证通过的时间
+        source:
+          $ref: '#/components/schemas/EnterpriseSource'
+        enterpriseType:
+          $ref: '#/components/schemas/EnterpriseType'
+        identities:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnterpriseIdentity'
+        affiliation:
+          $ref: '#/components/schemas/EnterpriseAffiliation'
+    EnterpriseDetailResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/EnterpriseDetail'
+    BuyerType:
+      type: string
+      description: 购买主体的类型。SINGLE 单一企业，GROUP 关联集团
+      enum: [SINGLE, GROUP]
+    BuyerMemberRole:
+      type: string
+      description: 企业在购买主体里的角色。PRINCIPAL 集团本部，AFFILIATED_TRADER 关联贸易公司，AFFILIATED_MILL 关联生产企业
+      enum: [PRINCIPAL, AFFILIATED_TRADER, AFFILIATED_MILL]
+    BuyerMemberStatus:
+      type: string
+      description: 归并关系的状态。ACTIVE 已生效，PENDING_REVIEW 已登记、待另一人复核（还不算归并）
+      enum: [ACTIVE, PENDING_REVIEW]
+    BuyerAffiliationBasis:
+      type: string
+      description: |
+        关联依据。EQUITY 工商登记的股权关系，SAME_CONTROLLER 同一实际控制人，
+        SELF_DECLARED 企业自行申报并提供证明，CONTRACT_CONTROL 协议控制
+      enum: [EQUITY, SAME_CONTROLLER, SELF_DECLARED, CONTRACT_CONTROL]
+    BuyerListItem:
+      type: object
+      required: [buyerId, name, buyerType, principalEnterpriseId, enterpriseCount]
+      properties:
+        buyerId:
+          type: string
+        name:
+          type: string
+        buyerType:
+          $ref: '#/components/schemas/BuyerType'
+        principalEnterpriseId:
+          type: string
+          description: 本部企业
+        enterpriseCount:
+          type: integer
+          format: int32
+          description: 归并在这个购买主体下的企业数：本部加已生效的关联企业
+    BuyerListPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BuyerListItem'
+        nextCursor:
+          type: string
+          description: 还有下一页时有值，下一次原样传回；没有下一页时不返回
+    BuyerListResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/BuyerListPage'
+    BuyerMember:
+      type: object
+      description: 购买主体下的一家企业。本部企业没有 memberId、basis、registeredAt
+      required: [enterpriseId, name, role, status, identities]
+      properties:
+        enterpriseId:
+          type: string
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/BuyerMemberRole'
+        status:
+          $ref: '#/components/schemas/BuyerMemberStatus'
+        identities:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnterpriseIdentity'
+        memberId:
+          type: string
+          description: 归并关系的标识
+        basis:
+          $ref: '#/components/schemas/BuyerAffiliationBasis'
+        registeredAt:
+          type: string
+          format: date-time
+    BuyerDetail:
+      type: object
+      required: [buyerId, name, buyerType, principalEnterpriseId, enterpriseCount, members]
+      properties:
+        buyerId:
+          type: string
+        name:
+          type: string
+        buyerType:
+          $ref: '#/components/schemas/BuyerType'
+        principalEnterpriseId:
+          type: string
+        enterpriseCount:
+          type: integer
+          format: int32
+          description: 本部加已生效的关联企业
+        members:
+          type: array
+          description: 本部在最前，然后是已生效的关联企业，最后是待复核的
+          items:
+            $ref: '#/components/schemas/BuyerMember'
+    BuyerDetailResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/BuyerDetail'
+

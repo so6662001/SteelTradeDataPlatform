@@ -57,4 +57,8 @@ export const OPERATIONS: { readonly [K in OperationId]: OperationMeta } = {
   rejectParamChange: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/param-changes/{changeId}/reject', status: 200, tags: ['params'], summary: '复核驳回' },
   withdrawParamChange: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/param-changes/{changeId}/withdraw', status: 200, tags: ['params'], summary: '提交人撤回' },
   cancelParamChange: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/param-changes/{changeId}/cancel', status: 200, tags: ['params'], summary: '生效前撤销' },
+  listAdminEnterprises: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/enterprises', status: 200, tags: [], summary: '平台运营后台 · 下游企业列表' },
+  getAdminEnterprise: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/enterprises/{enterpriseId}', status: 200, tags: [], summary: '平台运营后台 · 下游企业详情' },
+  listAdminBuyers: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/buyers', status: 200, tags: [], summary: '平台运营后台 · 购买主体列表' },
+  getAdminBuyer: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/buyers/{buyerId}', status: 200, tags: [], summary: '平台运营后台 · 购买主体详情' },
 }

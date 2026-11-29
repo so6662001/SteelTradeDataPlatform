@@ -32,11 +32,9 @@
         <module>sdp-upstream-api</module>
         <module>sdp-downstream-api</module>
         <module>sdp-biz-api</module>
-
         <module>sdp-notify</module>
-
-
         <module>sdp-params</module>
+        <module>sdp-enterprise</module>
 
     </modules>
 
@@ -122,6 +120,13 @@
             <dependency>
                 <groupId>com.sdp</groupId>
                 <artifactId>sdp-params</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+
+            <dependency>
+                <groupId>com.sdp</groupId>
+                <artifactId>sdp-enterprise</artifactId>
                 <version>${project.version}</version>
             </dependency>
 

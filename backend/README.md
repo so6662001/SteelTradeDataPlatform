@@ -1349,6 +1349,181 @@ SM-26 以外只有一条：**不须复核的参数提交以后直接进入待生
 - `sdp-biz-api` 的 `ParamApiTest` 把应用真的起起来走十一个接口，三张表换成 `it_params_api_` 开头的临时表，不往正式表里写。
 - 六个应用各有一个 `XxxParamWiringTest`，和冒烟测试共用一个已经起好的应用：装了哪些组件，用这个应用自己的账号读不读得到正式表。这些测试只读正式表。
 
+## 企业与购买主体
+
+模块 `sdp-enterprise`（包 `com.sdp.enterprise`，T-M1-07）：企业板块档案和身份类型、下游企业的板块状态机（PRD 04 的 SM-04）和状态变更事件、购买主体和集团归并。数据库访问在 `com.sdp.enterprise.persistence.biz`，表在业务库 `sdp_biz`（迁移 V50 至 V54）。只依赖 `sdp-common`、`sdp-ports`；别的库模块不依赖它，只有应用引用它（现在只有 `sdp-biz-api`），两条都有架构规则。
+
+接口拒收、名额冻结、带动显示不在这个模块里做，由后面的任务订阅状态变更事件去做。暂停、恢复、关联企业登记这些操作的页面接口也不在这一批（T-M1-10、T-M1-12），这里只有服务。
+
+### 表
+
+| 表 | 主键和唯一约束 | 说明 |
+|---|---|---|
+| `enterprise` | 主键 `enterprise_id`；唯一 `credit_code` | 企业板块档案。`enterprise_id` 就是货袋子的企业标识（PRD 05：取自货袋子），和登录态里的企业标识是同一个，不另发号：主键保证一家货袋子企业只有一份档案。名称、统一社会信用代码从企业认证端口带入 |
+| `enterprise_downstream_status` | 主键 `enterprise_id` | 下游企业现在的板块状态、状态版本号、谁暂停的、冷静期到什么时候。只有有下游身份的企业有行 |
+| `enterprise_status_event` | 主键（`enterprise_id`，`status_version`）；唯一 `event_id` | 状态变更事件，同时是发件箱。主键保证同一个旧状态只能变一次 |
+| `buyer` | 主键 `buyer_id`（雪花）；唯一 `principal_enterprise_id` | 购买主体。一家有上游身份的企业一个 |
+| `buyer_member` | 主键 `member_id`（雪花）；唯一（`enterprise_id`，`open_marker`） | 集团归并关系。唯一约束保证一家企业同一时间最多一条没结束的关系 |
+
+五张表里除了开放接入网关只读 `enterprise_downstream_status` 一张以外，没有给别的账号授权（`deploy/init/tidb/90-table-grants.sql`）。上游查询服务的账号五张表都读不了，有测试（`EnterpriseGrantsIT`）。
+
+### 身份类型存在哪，和登录态是什么关系
+
+- **存在档案上，一份档案两个身份**（PRD 05 第 1 节关键约束 2 留给研发定的那一项）：`enterprise` 的 `upstream_identity`、`downstream_identity` 两列。取得上游身份（厂家资格通过时调 `EnterpriseProfileService.grantUpstreamIdentity`）时同一个事务里建购买主体；取得下游身份（准入通过，`SectorStatusService.admit`）时同一个事务里建板块状态。两种身份的数据互不相通：下游的板块状态和上游的购买主体是两张表，查询入口也分开。
+- **登录的人能进哪一端，这一批仍然由身份端口决定**（T-M0-05 的登录和权限判断没有动，OQ-028 的暂定口径）。这个模块不参与登录，也不改登录态。
+- **两边不一致时**：登录、进哪一端、角色，以身份端口为准；板块里的业务数据（有没有板块状态、有没有购买主体、家数、运营后台的企业列表）以档案为准。具体到两种情形：
+  - 身份端口说这家企业有下游身份、档案上没有：人能登录下游钢贸端，但企业管理员暂停、申请退出这些入口报 3660（没有档案）或 3661（不是下游企业），不会凭登录态自动建档。建档只发生在准入通过时；
+  - 档案上有、身份端口没有：登录不进那一端，档案和板块状态照常，运营后台看得到。
+- 本地替身的种子企业两边是一致的：`deploy/seed/tidb/10-enterprise.sql` 里每家企业的身份和 `deploy/seed-accounts.txt` 一致，有测试。
+
+企业名称、统一社会信用代码不在本板块维护：建档时从企业认证端口（`EnterpriseCertificationPort`）带入，之后用 `refreshFromCertification` 同步。认证没有通过（或已失效）的不建档、不准入，报端口的 3281；应用没有接企业认证端口报 5660。
+
+### 板块状态机
+
+五个状态：`ONBOARDING` 入驻中、`NORMAL` 正常、`PAUSED` 已暂停、`EXITING` 退出冷静期、`EXITED` 已退出。只有下表的转换能走，其余一律拒绝（`SectorStateMachineTest` 对着 PRD 04 的状态表和状态图逐条核对）。
+
+| 转换 | 从 | 到 | 谁能触发 | 条件 |
+|---|---|---|---|---|
+| `ADMIT` 准入通过 | 还没有板块状态 | `ONBOARDING` | 平台人员、系统任务 | 企业认证已通过 |
+| `FIRST_VALID_REPORT` 首次有效报送 | `ONBOARDING` | `NORMAL` | 系统任务 | |
+| `PAUSE` 暂停 | `NORMAL` | `PAUSED` | 企业管理员；运营 | 企业管理员要“已阅读影响提示”（3664）；运营要写依据（3665） |
+| `RESUME` 恢复 | `PAUSED` | `NORMAL` | 企业管理员；运营 | 谁暂停的谁恢复（3666）；运营要写依据 |
+| `REQUEST_EXIT` 申请退出 | `ONBOARDING`、`NORMAL`、`PAUSED` | `EXITING` | 企业管理员 | 开始计冷静期 |
+| `WITHDRAW_EXIT` 冷静期内撤回 | `EXITING` | `PAUSED` | 企业管理员 | 冷静期还没结束（3668）。回到已暂停，不是直接回到正常 |
+| `COMPLETE_EXIT` 冷静期结束 | `EXITING` | `EXITED` | 系统任务 | 冷静期已经结束（3667） |
+| `READMIT` 重新认证、签约、联调 | `EXITED` | `ONBOARDING` | 平台人员、系统任务 | 企业认证已通过 |
+
+- 从现在的状态出发没有这条转换报 3662；这一方不能触发这条转换报 1102。
+- 改状态是带条件的更新（`WHERE enterprise_id = ? AND status = ? AND status_version = ?`），几个请求同时改，只有一个成功，其余报 3663。
+- 运营暂停是 SM-04 的说明里保留的操作，效果和“已暂停”相同。运营恢复是开发时定的（运营暂停的总得有人能恢复）。运营“办理退出”PRD 列为待确认，不支持。
+- 冷静期的天数是配置项，默认 7 天。办结到期的退出有入口（`SectorStatusService.completeDueExits`，给调度任务用），**调度任务本身这一批没有接**。
+- 每次状态变化留一条审计（`ENTERPRISE_STATUS_CHANGE`），被操作企业填这家企业；运营写的依据进审计和事件表，不随事件发出去。
+
+入口都在 `SectorStatusService`：企业管理员的四个（`pauseByEnterpriseAdmin`、`resumeByEnterpriseAdmin`、`requestExitByEnterpriseAdmin`、`withdrawExitByEnterpriseAdmin`）只动登录的人自己的企业，企业标识取自登录态；运营的两个（`pauseByOperator`、`resumeByOperator`）要“企业管理、名录管理”的操作权限；内部的四个（`admit`、`markFirstValidReport`、`completeExit`、`completeDueExits`）给准入流程、报送处理和调度任务调用。
+
+只要读一家企业现在的状态（例如网关决定收不收数据），用 `SectorStatusReader`：一次主键点查，只读，不需要审计。
+
+### 状态变更事件
+
+状态每变一次有一个事件，**结构定稿**如下。字段名和顺序由 `SectorStatusChangedEvent.toPayload()` 给出，有测试锁住（`SectorStatusChangedEventTest`，包括这张表和代码对不对得上）。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `eventId` | 字符串 | 事件标识（雪花）。订阅方按它去重 |
+| `enterpriseId` | 字符串 | 企业标识 |
+| `transition` | 字符串 | 发生的转换：`ADMIT`、`FIRST_VALID_REPORT`、`PAUSE`、`RESUME`、`REQUEST_EXIT`、`WITHDRAW_EXIT`、`COMPLETE_EXIT`、`READMIT` |
+| `fromStatus` | 字符串或 null | 变化前的状态；第一次进入板块时是 null |
+| `toStatus` | 字符串 | 变化后的状态 |
+| `statusVersion` | 整数 | 变化后的状态版本号，从 1 起，每变一次加 1 |
+| `occurredAt` | 字符串 | 状态变化的时间，带东八区偏移，到毫秒，例如 `2026-11-29T10:00:00.000+08:00` |
+| `actorType` | 字符串 | 哪一方触发的：`ENTERPRISE` 企业管理员、`OPERATOR` 运营、`SYSTEM` 系统任务 |
+| `pausedBy` | 字符串或 null | 变化后“是谁暂停的”：`ENTERPRISE` 或 `OPERATOR` |
+| `coolingOffEndsAt` | 字符串或 null | 变化后冷静期结束的时间，格式同 `occurredAt` |
+| `effects.uploadAccepted` | 布尔 | 变化后开放接口收不收这家企业的数据（SM-04 状态表“接口”一列） |
+| `effects.subscriberEffect` | 字符串 | 对订阅厂家（SM-04 状态表“对订阅厂家”一列）：`NOT_IN_POOL` 未上架或未入池、`IN_POOL` 在池、`QUOTA_FROZEN` 名额冻结、`QUOTA_RELEASED` 名额释放 |
+| `effects.referrerDisplay` | 字符串 | 对带动厂家显示什么（SM-04 状态表“对带动厂家”一列）：`NOT_CONNECTED` 未接入或接入中、`CONNECTED` 已接入、`PAUSED` 已暂停、`EXITED` 已退出 |
+
+三项影响放在 `effects` 这一个对象里（`effects` 是事件的最后一个字段）。没有的项是 null，不省略。事件里没有企业名称、没有运营写的依据、没有触发人是谁，要这些去查企业档案和审计。
+
+**订阅方要知道的三件事**：至少一次，同一个事件可能收到不止一次，按 `eventId` 去重；同一家企业的事件按 `statusVersion` 从小到大交付，前一个没交付成就不交付后一个；收到版本号不大于已经处理过的，丢掉。
+
+**进程内怎么保证不丢、不误发**：事件和状态更新在同一个事务里写进 `enterprise_status_event`（发件箱）。状态改成了，事件一定在表里；状态没改成（被拒绝、并发输了、事务回滚），表里没有，也就不会发。事务提交以后马上交给订阅方（实现 `SectorStatusListener` 的 Bean），全部订阅方处理完才标成已发出；有一个抛异常就算没发成，留在表里，由 `SectorStatusRedispatcher` 每隔一段时间补发。发不成不影响改状态的一方（状态已经改了）。几个实例同时运行时靠事件表上的“占用到什么时候”互相让开。
+
+**跨进程（RocketMQ）这一批没有做**：没有发消息的代码，主题、标签、消费组都没有定。已经做好的是它的两个前提：定稿的事件结构，和发件箱。后面要发到 RocketMQ 时，写一个 `SectorStatusListener` 把 `toPayload()` 发出去就行（发送成功才返回，发送失败抛异常，补发会再来），不用动改状态的代码。现在订阅事件只能在业务后台这个进程里。
+
+**状态变化对应的通知**（PRD 08 第 8 节）统一由 `SectorStatusNotifier` 发出，它自己就是一个订阅方：
+
+| 转换 | 通知 |
+|---|---|
+| `PAUSE`（企业或运营）、`REQUEST_EXIT`、`COMPLETE_EXIT` | 8.1“池内企业状态异常”（暂停、退出），类型 `POOL_ENTERPRISE_STATUS_ABNORMAL` |
+| `RESUME`、`WITHDRAW_EXIT`、`FIRST_VALID_REPORT` | 第 8 节没有对应的通知，不发 |
+| `ADMIT`、`READMIT` | 8.2 的“准入审核结果”由准入流程发，不从状态变化发 |
+
+现在只写日志（`SectorStatusNotifier.Logging`）。通知组件接进来时提供一个 `SectorNoticeListener` 的 Bean，写日志的那个自动让位。发给哪些厂家（这家企业在谁的池里）要到数据池做好以后才知道，通知里只带企业、状态、事件标识和时间。
+
+### 购买主体和集团归并
+
+- 一家企业取得上游身份时建一个以它为本部的购买主体（`buyer`，类型 `SINGLE`）。
+- 集团归并是把一家关联企业归到另一个购买主体下（`buyer_member`）：登记以后是待复核，**另一个人**复核通过才生效（登记人自己复核报 3677）；可以复核不通过、登记人撤回、解除。入口在 `BuyerService`，都要“企业管理、名录管理”的操作权限，每一步留一条审计（`BUYER_GROUPING_CHANGE`），被操作企业填被归并的那家。
+- 约束：一家企业同一时间只能有一条没结束的归并关系（待复核的也占着，3673，库里有唯一约束兜底）；本部企业不能登记成自己的关联企业（3674）；集团不套集团（3675）；一个购买主体下最多 200 家关联企业（3680）。
+- **对“家数”的影响**：归并生效时，被归并企业如果自己有购买主体，这个购买主体变成 `MERGED`（记下并进了谁），接收方变成 `GROUP`；解除时恢复原来的购买主体，标识不变。“家数”数的是 `ACTIVE` 的购买主体，所以一个集团只算一家，待复核的不影响家数。被归并的企业没有上游身份（关联贸易公司）时不涉及家数，只是能查到它属于哪个集团。
+- 查询入口在 `BuyerQueries`：`buyerOf`（一家企业现在算在哪个购买主体名下，已归并的返回集团的）、`affiliationOf`、`membersOf`、`enterpriseIdsOf`（一个购买主体名下的全部企业）、`countActiveBuyers`（家数）、`pageActiveBuyers`。同一集团“同一时间只有一个生效数据池”由数据池的任务按 `buyerOf` 的结果去保证，这里不管数据池。
+
+### 页面接口
+
+运营后台“企业管理”页（PG-O02）基础部分，在 `sdp-biz-api`（`AdminEnterpriseController`），契约 `contracts/openapi/sdp-biz-api.yaml`：
+
+| 接口 | 说明 |
+|---|---|
+| `GET /api/biz/admin/enterprises` | 下游企业列表。可按名称的开头或企业标识找，可筛状态、入驻来源；键集分页。一页可能不满，只要 `nextCursor` 有值就还有下一页 |
+| `GET /api/biz/admin/enterprises/{enterpriseId}` | 下游企业详情。统一社会信用代码只给掩码 |
+| `GET /api/biz/admin/buyers` | 有效的购买主体列表 |
+| `GET /api/biz/admin/buyers/{buyerId}` | 购买主体详情：本部、已生效和待复核的关联企业 |
+
+四个接口都要“企业管理、名录管理”的查看权限（只有平台运营、超级管理员有），控制器上声明一遍，`EnterpriseAdminQueries` 里再查一遍。上游、下游的人进不来，所以上游在这里看不到任何一家下游企业。平台的人看一家企业的详情留一条查询审计（`DATA_QUERY`），被操作企业填这家企业（购买主体填它的本部企业）；留痕写不进去就不给看。列表不逐次留痕。
+
+### 配置项
+
+| 配置项 | 默认 | 说明 |
+|---|---|---|
+| `sdp.enterprise.exit-cooling-off-days` | 7 | 退出冷静期的天数（PRD 08 参数总表“退出冷静期”，示例值）。后台参数管理做好以后改成从那里读 |
+| `sdp.enterprise.status-event.redispatch-interval` | 30s | 隔多久补发一遍没发成的事件。配成 0 是这个应用不补发 |
+| `sdp.enterprise.status-event.claim-timeout` | 60s | 一个实例开始发一个事件以后，别的实例多久之内不碰它。要比订阅方处理一个事件的时间长 |
+
+### 错误码
+
+占 **x6xx** 子段的后两位 60 至 99，在 `EnterpriseErrorCode` 里，有测试检查不撞号。
+
+| 编号 | HTTP 状态 | 提示语 |
+|---|---|---|
+| 3660 | 404 | 企业还没有板块档案 |
+| 3661 | 409 | 这家企业没有下游身份，没有板块状态 |
+| 3662 | 409 | 企业当前的板块状态不允许这个操作 |
+| 3663 | 409 | 企业的板块状态刚刚被别的操作改过，请刷新后再试 |
+| 3664 | 409 | 暂停之前须先阅读并确认影响提示 |
+| 3665 | 400 | 须写明依据 |
+| 3666 | 409 | 这次暂停不是由这一方发起的，不能由这一方恢复 |
+| 3667 | 409 | 退出冷静期还没有结束 |
+| 3668 | 409 | 退出冷静期已经结束，不能撤回 |
+| 3669 | 409 | 企业档案刚刚被别的操作改过，请刷新后再试 |
+| 3670 | 404 | 购买主体不存在 |
+| 3671 | 409 | 这家企业没有上游身份，没有购买主体 |
+| 3672 | 404 | 关联关系不存在 |
+| 3673 | 409 | 这家企业已经登记在一个购买主体下，须先解除原来的关联关系 |
+| 3674 | 409 | 购买主体的本部企业不能登记为它自己的关联企业 |
+| 3675 | 409 | 集团之间不能层层归并，须先解除原有的关联关系 |
+| 3676 | 409 | 这条关联关系当前的状态不允许这个操作 |
+| 3677 | 409 | 复核人不能是登记人 |
+| 3678 | 409 | 购买主体已经归并到别的购买主体下，不能办理这个操作 |
+| 3679 | 409 | 统一社会信用代码已经登记在另一家企业名下 |
+| 3680 | 409 | 这个购买主体下登记的关联企业已经到上限 |
+| 5660 | 503 | 企业认证服务没有接入，暂时不能办理 |
+
+企业认证没有通过用的是企业认证端口的 3281，不在这张表里。
+
+### 种子数据
+
+本地替身的种子企业（`deploy/seed-accounts.txt` 里有身份的七家）在这五张表里的行不在迁移脚本里，在 `deploy/seed/tidb/10-enterprise.sql`：只用于开发和测试环境。可以重复执行：企业档案按脚本里的定义覆盖（名称、统一社会信用代码、身份以脚本为准）；板块状态、状态变更事件、购买主体已经有行的不动，测试时改过的状态不会被冲掉。
+
+```bash
+cd deploy && bash -c '. ./lib.sh; load_env; tidb_root sdp_biz < seed/tidb/10-enterprise.sql'
+```
+
+`deploy/env.sh` 现在不会自动执行它：换了新的测试环境、或者数据卷重建以后，要在迁移之后手工执行一次。
+
+### 测试
+
+- 单元测试：状态机（`SectorStateMachineTest`）、事件结构、事件的分发和补发、通知的对应关系、错误码、种子脚本和种子账号的一致性。
+- 集成测试（类名以 `IT` 结尾）连真的 TiDB，用和正式表结构相同的临时表（`it_ent_` 开头，跑完删掉）；被测代码用业务后台服务的真实账号。
+- `sdp-biz-api` 的 `AdminEnterpriseApiTest` 把应用起起来走真的 HTTP，往正式表里写六家企业（企业标识 9538001 至 9538006，名称以“接口测试”开头），跑完删掉。测试往正式表里写的企业标识都在 9530000 至 9539999 里。
+- **性能自检** `EnterpriseQueryPlanIT`：在临时表上看每一条查询的执行计划（该走哪个索引、扫描多少行、多少毫秒），结果写到 `sdp-enterprise/target/enterprise-perf-report.txt`。平时的 `verify` 里只造 2 万家企业（五张临时表合起来约 6 万行，一条语句最多写 500 行，单连接顺序写）。**20 万家要手工触发**，不要放进平时的 `verify`：
+
+  ```bash
+  flock /tmp/sdp-mvn.lock ./mvnw test -pl sdp-enterprise -am -Dtest='EnterpriseQueryPlanIT' -Dsurefire.failIfNoSpecifiedTests=false -Dsdp.perf.enterprises=200000
+  ```
+
+  `sdp.perf.enterprises` 只认 2 万到 20 万之间、4000 的整倍数。共用测试环境的 TiKV 内存上限是 3 GB，跑 20 万家之前先看 `free -m`（可用内存 3 GB 以上）和 TiKV 容器的占用（2.3 GB 以下），不满足就不要跑。
+
 ## 架构测试
 
 规则在 `sdp-test-support` 的 `SdpArchRules` 里，每个应用有一个 `XxxArchitectureTest`，检查这个应用类路径上的全部正式代码：

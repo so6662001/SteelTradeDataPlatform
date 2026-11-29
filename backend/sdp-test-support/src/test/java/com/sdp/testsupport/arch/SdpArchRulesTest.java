@@ -72,6 +72,11 @@ class SdpArchRulesTest {
         EXPECTED.put("参数中心的实现只能由应用引用，其他模块读参数、登记变更类型用 common 里的接口",
                 List.of("EngineUsesParams", "MasterdataUsesParams"));
 
+
+        EXPECTED.put("模块依赖方向：enterprise 只能依赖 common、ports，不依赖应用和测试支持模块",
+                List.of("EnterpriseUsesAudit", "EnterpriseUsesApp"));
+        EXPECTED.put("模块依赖方向：其他库模块不依赖 enterprise（只有应用引用它）", List.of("EngineUsesEnterprise"));
+
     }
 
     @TestFactory

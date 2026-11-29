@@ -37,3 +37,8 @@ GRANT SELECT ON sdp_biz.param_effective TO 'sdp_gateway'@'%';
 GRANT SELECT ON sdp_biz.param_effective TO 'sdp_processor'@'%';
 GRANT SELECT ON sdp_biz.param_effective TO 'sdp_upstream'@'%';
 GRANT SELECT ON sdp_biz.param_effective TO 'sdp_downstream'@'%';
+
+-- 下游企业的板块状态（T-M1-07，SM-04）：开放接入网关每次收数据要先看这家企业的板块状态，已暂停、退出冷静期、已退出的拒收。
+-- 只给网关查询这一张表（按企业标识的主键点查，表里只有状态、版本号和几个时间，没有企业名称和信用代码）；企业档案、状态变更事件、购买主体都不给。
+-- 改状态只发生在业务后台，sdp_biz 账号对业务库已有库级读写权限，不用再授。别的账号这一批还没有真的去读，先不授。
+GRANT SELECT ON sdp_biz.enterprise_downstream_status TO 'sdp_gateway'@'%';
