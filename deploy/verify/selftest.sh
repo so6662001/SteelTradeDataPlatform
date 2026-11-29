@@ -25,7 +25,8 @@ pass() { printf '通过  %s\n' "$1"; }
 fail() { printf '失败  %s\n' "$1"; FAILED=$((FAILED + 1)); }
 step() { printf '\n== %s\n' "$*"; }
 
-compose() { docker compose -f docker-compose.yml "$@"; }
+# 两个编排文件一起用，和 lib.sh 里的一样：down 以后“没有容器在运行”要把六个后端应用和前端也算进去
+compose() { docker compose -f docker-compose.yml -f docker-compose.apps.yml "$@"; }
 tidb() {
   compose exec -T -e MYSQL_PWD="$TIDB_ROOT_PASSWORD" starrocks \
     mysql --protocol=tcp -h tidb -P 4000 -u root --default-character-set=utf8mb4 "$@"

@@ -1,0 +1,60 @@
+/* Playwright 的配置。两组用例：
+ *   shell   tests/   三端外壳的端到端用例（pnpm test）
+ *   parity  parity/  三端外壳与原型的并排比对（pnpm parity）
+ * 两组都会自己起前端的开发服务器，用完关掉；并排比对另起一个只读的静态服务来打开原型。 */
+import { defineConfig } from '@playwright/test'
+import { FRONTEND_DIR, FRONTEND_PORT, FRONTEND_URL, PROTOTYPE_DIR, PROTOTYPE_PORT, PROTOTYPE_URL, browserLaunch } from './support/env'
+
+const ci = !!process.env.CI
+const browser = browserLaunch()
+
+export default defineConfig({
+  outputDir: 'test-results',
+  forbidOnly: ci,
+  /* 机器上还有数据库和别的任务，浏览器不多开 */
+  workers: Number(process.env.E2E_WORKERS || 2),
+  fullyParallel: true,
+  retries: 0,
+  timeout: 30_000,
+  expect: { timeout: 5_000 },
+  reporter: [
+    ['list'],
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
+    ['junit', { outputFile: 'test-results/junit.xml' }],
+  ],
+  use: {
+    ...browser,
+    baseURL: FRONTEND_URL,
+    locale: 'zh-CN',
+    timezoneId: 'Asia/Shanghai',
+    viewport: { width: 1440, height: 900 },
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+  projects: [
+    { name: 'shell', testDir: 'tests' },
+    /* 并排比对分两步：先逐页量（parity-pages），量完再汇总成差异清单（parity）。跑 parity 会自动先跑 parity-pages */
+    { name: 'parity-pages', testDir: 'parity', testMatch: 'pages.spec.ts' },
+    { name: 'parity', testDir: 'parity', testMatch: 'report.spec.ts', dependencies: ['parity-pages'] },
+  ],
+  webServer: [
+    {
+      /* 开发模式才有本地的开发会话。端口被占用就直接报错，不换端口、不借用别人起的服务 */
+      command: `pnpm exec vite --host 127.0.0.1 --port ${FRONTEND_PORT} --strictPort`,
+      cwd: FRONTEND_DIR,
+      url: FRONTEND_URL,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      stdout: 'ignore',
+      stderr: 'pipe',
+    },
+    {
+      command: `node support/static-server.mjs ${JSON.stringify(PROTOTYPE_DIR)} ${PROTOTYPE_PORT}`,
+      url: `${PROTOTYPE_URL}/index.html`,
+      reuseExistingServer: false,
+      timeout: 30_000,
+      stdout: 'ignore',
+      stderr: 'pipe',
+    },
+  ],
+})

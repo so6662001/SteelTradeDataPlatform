@@ -1,0 +1,95 @@
+# 前端容器的站点配置。${SDP_...} 在容器启动时换成环境变量的值（见 deploy/docker-compose.apps.yml）。
+#
+# 做四件事：
+#   1. 按地址前缀把请求转给后端，地址原样转过去，不改写（前缀和应用的对应关系见 contracts/README.md）；
+#   2. 不是静态文件的地址一律回 index.html：三个端的页面地址由前端的路由处理（history 模式）；
+#   3. 文件名带哈希的静态文件长期缓存，index.html 每次都向服务器确认；
+#   4. 带上基本的安全响应头。
+
+# 日志里记下请求转给了哪个后端（upstream=地址:端口），deploy/env.sh check 靠它核对转发有没有转对
+log_format sdp '$remote_addr [$time_iso8601] "$request" $status $body_bytes_sent '
+               'upstream=$upstream_addr time=$request_time id=$sent_http_x_request_id';
+
+# 网页服务器自己回的错误（下面两处）也带一个追踪号，格式和后端的一样：req- 加 16 位十六进制
+map $request_id $sdp_request_id {
+    "~^(?<head>[0-9a-f]{16})" "req-$head";
+}
+
+server {
+    listen 8080;
+    server_name _;
+    server_tokens off;
+    access_log /var/log/nginx/access.log sdp;
+
+    root /usr/share/nginx/html;
+    index index.html;
+    charset utf-8;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+    gzip_min_length 1024;
+
+    # 后端的地址写成变量，每次请求时再解析：后端容器没起来或者重建过，这个容器不用跟着重启
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $sdp_biz        "${SDP_BIZ_BACKEND}";
+    set $sdp_upstream   "${SDP_UPSTREAM_BACKEND}";
+    set $sdp_downstream "${SDP_DOWNSTREAM_BACKEND}";
+
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    # 主机名原样带给后端，浏览器看到的和后端看到的是同一个来源
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 60s;
+    proxy_send_timeout 60s;
+
+    # ---------- 转给后端。proxy_pass 后面不带路径：地址原样转过去 ----------
+    location /api/biz/        { proxy_pass http://$sdp_biz; }
+    location /api/upstream/   { proxy_pass http://$sdp_upstream; }
+    location /api/downstream/ { proxy_pass http://$sdp_downstream; }
+    # 替身专用的地址（例如替身登录页）在业务后台服务上
+    location /stub/           { proxy_pass http://$sdp_biz; }
+
+    # /api/ 下别的前缀没有对应的后端。照接口的统一格式回“地址不存在”，不回页面
+    location /api/ {
+        default_type application/json;
+        add_header X-Request-Id $sdp_request_id always;
+        add_header Cache-Control "no-store" always;
+        return 404 '{"code":2101,"message":"请求的地址不存在","requestId":"$sdp_request_id","data":null}';
+    }
+
+    # 后端连不上、没有应答。照接口的统一格式回“服务暂不可用”
+    error_page 502 503 504 = @backend_unavailable;
+    location @backend_unavailable {
+        default_type application/json;
+        add_header X-Request-Id $sdp_request_id always;
+        add_header Cache-Control "no-store" always;
+        return 503 '{"code":5002,"message":"服务暂不可用","requestId":"$sdp_request_id","data":null}';
+    }
+
+    # ---------- 静态文件 ----------
+    # 构建出来的脚本和样式，文件名里带内容的哈希，内容变了文件名就变，可以一直缓存。找不到就是找不到，不回页面
+    location /assets/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    # 容器的健康检查用
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # 其余的地址：有这个文件就给文件，没有就给 index.html，由前端的路由决定显示哪个页面。
+    # 这些文件的名字不带哈希，不能长期缓存：no-cache 的意思是每次用之前都向服务器确认有没有变。
+    location / {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri /index.html;
+    }
+}

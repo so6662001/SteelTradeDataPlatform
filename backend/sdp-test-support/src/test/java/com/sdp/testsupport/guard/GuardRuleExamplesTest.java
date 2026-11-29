@@ -1,6 +1,5 @@
 package com.sdp.testsupport.guard;
 
-import static com.sdp.testsupport.guard.GuardSamples.AUDIT_LOG;
 import static com.sdp.testsupport.guard.GuardSamples.ENTERPRISE;
 import static com.sdp.testsupport.guard.GuardSamples.IMPORT_BATCH;
 import static com.sdp.testsupport.guard.GuardSamples.SALES_LINE;

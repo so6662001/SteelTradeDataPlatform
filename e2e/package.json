@@ -1,0 +1,22 @@
+{
+  "name": "sdp-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "钢贸上下游数据平台的端到端测试（Playwright），以及三端外壳与原型的并排比对",
+  "type": "module",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "playwright test --project=shell",
+    "parity": "playwright test --project=parity",
+    "check": "pnpm run typecheck && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.20.7",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,143 @@
+# 单机测试环境：六个后端应用和前端。和 docker-compose.yml 是同一套环境（同一个项目名、同一个网络），
+# 分成两个文件是为了让数据库和中间件的定义一个字都不动。用 deploy/env.sh up-all 或 up-apps 启动，不要直接用 docker compose。
+#
+# 这里的服务故意不写 depends_on：启动、重建应用容器时，不能带着数据库和中间件的容器一起动。
+# 数据库有没有起来，由 deploy/env.sh 在启动应用之前检查。
+#
+# 镜像是 deploy/env.sh 在本机构建的（做法见 deploy/apps/），这里只引用。
+# 环境变量分三处：
+#   各应用都一样、不是密码的，在 deploy/apps.env（本机要改就写 deploy/apps.env.local）；
+#   密码和密钥，在下面每个服务的 environment 里，值来自 deploy/env.defaults 和 deploy/.env；
+#   只有某一个应用要的，也写在那个服务的 environment 里。
+
+x-app: &app
+  restart: unless-stopped
+  env_file:
+    - path: ./apps.env
+    - path: ./apps.env.local
+      required: false
+  mem_limit: ${MEM_APP}
+  logging:
+    driver: json-file
+    options:
+      max-size: "20m"
+      max-file: "3"
+
+# 健康检查用应用的就绪检查（数据库连得上才算就绪）。间隔、次数六个应用一样，端口各不相同
+x-health: &health
+  interval: 5s
+  timeout: 3s
+  retries: 6
+  start_period: 180s
+
+services:
+  sdp-open-gateway:
+    <<: *app
+    image: sdp-test/sdp-open-gateway:${APP_IMAGE_TAG}
+    environment:
+      JAVA_TOOL_OPTIONS: ${APP_JAVA_OPTS}
+      SDP_TIDB_PASSWORD: ${TIDB_PW_GATEWAY}
+    ports:
+      - "${BIND_ADDR}:${APP_PORT_GATEWAY}:8101"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8101/actuator/health/readiness"]
+
+  sdp-processor:
+    <<: *app
+    image: sdp-test/sdp-processor:${APP_IMAGE_TAG}
+    environment:
+      JAVA_TOOL_OPTIONS: ${APP_JAVA_OPTS}
+      SDP_TIDB_PASSWORD: ${TIDB_PW_PROCESSOR}
+      # 能访问明细库的应用才需要字段加密的主密钥
+      SDP_CRYPTO_LOCAL_MASTER_KEY: ${SDP_CRYPTO_LOCAL_MASTER_KEY}
+    ports:
+      - "${BIND_ADDR}:${APP_PORT_PROCESSOR}:8102"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8102/actuator/health/readiness"]
+
+  sdp-aggregator:
+    <<: *app
+    image: sdp-test/sdp-aggregator:${APP_IMAGE_TAG}
+    environment:
+      JAVA_TOOL_OPTIONS: ${APP_JAVA_OPTS}
+      SDP_TIDB_PASSWORD: ${TIDB_PW_AGGREGATOR}
+      SDP_STARROCKS_PASSWORD: ${STARROCKS_PW_FACT_WRITER}
+      SDP_CRYPTO_LOCAL_MASTER_KEY: ${SDP_CRYPTO_LOCAL_MASTER_KEY}
+    ports:
+      - "${BIND_ADDR}:${APP_PORT_AGGREGATOR}:8103"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8103/actuator/health/readiness"]
+
+  sdp-upstream-api:
+    <<: *app
+    image: sdp-test/sdp-upstream-api:${APP_IMAGE_TAG}
+    environment:
+      JAVA_TOOL_OPTIONS: ${APP_JAVA_OPTS}
+      SDP_TIDB_PASSWORD: ${TIDB_PW_UPSTREAM}
+      SDP_STARROCKS_PASSWORD: ${STARROCKS_PW_FACT_READER}
+      # 有页面接口的三个应用要认登录：用哪个实现，和替身登录 Cookie 的签名密钥（三个应用同一个值）
+      SDP_PORTS_IDENTITY_PROVIDER: ${APP_IDENTITY_PROVIDER}
+      SDP_PORTS_IDENTITY_STUB_SIGNINGKEY: ${SDP_PORTS_IDENTITY_STUB_SIGNINGKEY}
+    ports:
+      - "${BIND_ADDR}:${APP_PORT_UPSTREAM}:8104"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8104/actuator/health/readiness"]
+
+  sdp-downstream-api:
+    <<: *app
+    image: sdp-test/sdp-downstream-api:${APP_IMAGE_TAG}
+    environment:
+      JAVA_TOOL_OPTIONS: ${APP_JAVA_OPTS}
+      SDP_TIDB_PASSWORD: ${TIDB_PW_DOWNSTREAM}
+      SDP_CRYPTO_LOCAL_MASTER_KEY: ${SDP_CRYPTO_LOCAL_MASTER_KEY}
+      SDP_PORTS_IDENTITY_PROVIDER: ${APP_IDENTITY_PROVIDER}
+      SDP_PORTS_IDENTITY_STUB_SIGNINGKEY: ${SDP_PORTS_IDENTITY_STUB_SIGNINGKEY}
+    ports:
+      - "${BIND_ADDR}:${APP_PORT_DOWNSTREAM}:8105"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8105/actuator/health/readiness"]
+
+  sdp-biz-api:
+    <<: *app
+    image: sdp-test/sdp-biz-api:${APP_IMAGE_TAG}
+    environment:
+      JAVA_TOOL_OPTIONS: ${APP_JAVA_OPTS}
+      SDP_TIDB_PASSWORD: ${TIDB_PW_BIZ}
+      SDP_PORTS_IDENTITY_PROVIDER: ${APP_IDENTITY_PROVIDER}
+      SDP_PORTS_IDENTITY_STUB_SIGNINGKEY: ${SDP_PORTS_IDENTITY_STUB_SIGNINGKEY}
+    ports:
+      - "${BIND_ADDR}:${APP_PORT_BIZ}:8106"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8106/actuator/health/readiness"]
+
+  # ---------- 前端：构建产物加网页服务器，按地址前缀把请求转给后端 ----------
+  frontend:
+    image: sdp-test/frontend:${APP_IMAGE_TAG}
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      # 只替换站点配置里 SDP_ 开头的变量
+      NGINX_ENVSUBST_FILTER: "^SDP_"
+      SDP_BIZ_BACKEND: sdp-biz-api:8106
+      SDP_UPSTREAM_BACKEND: sdp-upstream-api:8104
+      SDP_DOWNSTREAM_BACKEND: sdp-downstream-api:8105
+    ports:
+      - "${BIND_ADDR}:${WEB_PORT}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+      start_period: 20s
+    mem_limit: ${MEM_WEB}
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
