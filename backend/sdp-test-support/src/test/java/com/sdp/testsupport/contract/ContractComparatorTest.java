@@ -26,8 +26,13 @@ import org.springframework.test.web.servlet.MockMvc;
  * 取 springdoc 实际输出的接口文档；“契约”这一边是 contracts/fixtures/sdp-fixture-api.yaml。
  * 先证明一致的时候不误报，再逐个做出不一致的情况（改后端输出的那棵树，等于后端没有照契约实现），
  * 每一种都要正好报出预期的那一处。
+ *
+ * <p>各应用共用的默认配置不让 /stub/ 下的地址进接口文档（sdp-defaults.properties 的 springdoc.paths-to-exclude）。
+ * 这里特意把这一项改回只排除 /error，让夹具应用 /stub/ 下的那个地址出现在接口文档里：
+ * 要证明的是“就算接口文档里有 /stub/ 下的地址，比对器也不拿它和契约比”，不能靠默认配置碰巧把它排除掉。
  */
-@SpringBootTest(classes = ContractFixtureApp.class, properties = "springdoc.api-docs.enabled=true")
+@SpringBootTest(classes = ContractFixtureApp.class,
+        properties = {"springdoc.api-docs.enabled=true", "springdoc.paths-to-exclude=/error"})
 @AutoConfigureMockMvc
 class ContractComparatorTest {
 
