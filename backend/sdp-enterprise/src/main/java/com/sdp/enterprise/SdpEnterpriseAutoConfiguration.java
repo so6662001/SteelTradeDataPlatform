@@ -3,6 +3,7 @@ package com.sdp.enterprise;
 import com.sdp.common.audit.AuditLogger;
 import com.sdp.common.datasource.SdpDataSources;
 import com.sdp.common.id.IdGenerator;
+import com.sdp.enterprise.admin.EnterpriseAdminQueries;
 import com.sdp.enterprise.buyer.BuyerQueries;
 import com.sdp.enterprise.buyer.BuyerService;
 import com.sdp.enterprise.persistence.biz.JdbcBuyerStore;
@@ -48,6 +49,21 @@ public class SdpEnterpriseAutoConfiguration {
     @ConditionalOnMissingBean
     public BuyerQueries sdpBuyerQueries(JdbcBuyerStore buyers) {
         return new BuyerQueries(buyers);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public EnterpriseQueries sdpEnterpriseQueries(JdbcEnterpriseStore enterprises, JdbcSectorStatusStore statuses) {
+        return new EnterpriseQueries(enterprises, statuses);
+    }
+
+    /** 运营后台的查询入口：看详情要留痕，所以也要有审计。 */
+    @Bean
+    @ConditionalOnBean(AuditLogger.class)
+    @ConditionalOnMissingBean
+    public EnterpriseAdminQueries sdpEnterpriseAdminQueries(EnterpriseQueries enterprises, BuyerQueries buyers,
+            JdbcEnterpriseStore profiles, AuditLogger auditLogger) {
+        return new EnterpriseAdminQueries(enterprises, buyers, profiles, auditLogger);
     }
 
     @Bean

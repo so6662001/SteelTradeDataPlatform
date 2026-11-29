@@ -49,6 +49,11 @@ public class BuyerQueries {
         return buyers.findOpenMemberOf(enterpriseId).filter(member -> member.status() == MemberStatus.ACTIVE);
     }
 
+    /** 这家企业没结束的归并关系：待复核的也算。运营后台看一家企业的归并情况用；算“家数”、定可见范围不要用这个。 */
+    public Optional<BuyerMember> openAffiliationOf(long enterpriseId) {
+        return buyers.findOpenMemberOf(enterpriseId);
+    }
+
     /** 一组企业里已生效的归并关系（一次最多 {@link JdbcBuyerStore#MAX_IDS} 家）。列表页标注“关联集团”用。 */
     public List<BuyerMember> affiliationsOf(Collection<Long> enterpriseIds) {
         return buyers.findOpenMembersOf(enterpriseIds).stream()

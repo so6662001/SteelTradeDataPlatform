@@ -161,8 +161,7 @@ public final class JdbcBuyerStore {
             return List.of();
         }
         requireWithinLimit(enterpriseIds);
-        return jdbc.query("SELECT " + MEMBER_COLUMNS + " FROM " + member + " WHERE enterprise_id IN ("
-                + marks(enterpriseIds.size()) + ") AND open_marker = 1", MEMBER_MAPPER, enterpriseIds.toArray());
+        return jdbc.query(openMembersOfSql(enterpriseIds.size()), MEMBER_MAPPER, enterpriseIds.toArray());
     }
 
     /** 一个购买主体下某个状态的归并关系，按关系标识从小到大，最多 limit 条。 */
@@ -177,8 +176,7 @@ public final class JdbcBuyerStore {
             return counts;
         }
         requireWithinLimit(buyerIds);
-        jdbc.query("SELECT buyer_id, COUNT(*) AS member_count FROM " + member + " WHERE buyer_id IN ("
-                + marks(buyerIds.size()) + ") AND status = 'ACTIVE' GROUP BY buyer_id",
+        jdbc.query(countActiveMembersSql(buyerIds.size()),
                 rs -> {
                     counts.put(rs.getLong("buyer_id"), rs.getInt("member_count"));
                 }, buyerIds.toArray());
@@ -213,8 +211,10 @@ public final class JdbcBuyerStore {
     }
 
     String activeBuyersSql(KeysetSpec spec, String cursor, int pageSize, List<Object> args) {
-        StringBuilder sql = new StringBuilder("SELECT " + BUYER_COLUMNS + " FROM " + buyer
-                + " WHERE status = 'ACTIVE'");
+        // 指定走 (status, buyer_id) 索引：有效的购买主体占绝大多数时优化器会改成扫主键再筛状态，
+        // 那样已归并的购买主体一多，读的行数就跟着变多
+        StringBuilder sql = new StringBuilder("SELECT /*+ USE_INDEX(" + buyer + ", idx_buyer_status) */ "
+                + BUYER_COLUMNS + " FROM " + buyer + " WHERE status = 'ACTIVE'");
         if (cursor != null && !cursor.isBlank()) {
             sql.append(" AND ").append(spec.predicate());
             args.addAll(KeysetCursor.decode(cursor, Long.class));
@@ -232,9 +232,21 @@ public final class JdbcBuyerStore {
         return "SELECT " + MEMBER_COLUMNS + " FROM " + member + " WHERE enterprise_id = ? AND open_marker = 1";
     }
 
+    String openMembersOfSql(int count) {
+        return "SELECT " + MEMBER_COLUMNS + " FROM " + member + " WHERE enterprise_id IN (" + marks(count)
+                + ") AND open_marker = 1";
+    }
+
+    String countActiveMembersSql(int count) {
+        return "SELECT /*+ USE_INDEX(" + member + ", idx_bm_buyer) */ buyer_id, COUNT(*) AS member_count FROM "
+                + member + " WHERE buyer_id IN (" + marks(count)
+                + ") AND status = 'ACTIVE' GROUP BY buyer_id";
+    }
+
     String membersSql() {
-        return "SELECT " + MEMBER_COLUMNS + " FROM " + member + " WHERE buyer_id = ? AND status = ? "
-                + "ORDER BY member_id LIMIT ?";
+        // 归并关系表很小，不指定的话优化器会选全表扫描；指定走 (buyer_id, status) 索引，读的行数只跟这个购买主体有关
+        return "SELECT /*+ USE_INDEX(" + member + ", idx_bm_buyer) */ " + MEMBER_COLUMNS + " FROM " + member
+                + " WHERE buyer_id = ? AND status = ? ORDER BY member_id LIMIT ?";
     }
 
     private static void requireWithinLimit(Collection<Long> ids) {

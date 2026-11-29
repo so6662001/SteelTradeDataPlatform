@@ -62,9 +62,27 @@ public final class JdbcEnterpriseStore {
         if (enterpriseIds.size() > MAX_IDS) {
             throw new IllegalArgumentException("一次最多取 " + MAX_IDS + " 家企业的档案");
         }
-        String sql = "SELECT " + COLUMNS + " FROM " + enterprise + " WHERE enterprise_id IN ("
-                + "?, ".repeat(enterpriseIds.size() - 1) + "?)";
-        return jdbc.query(sql, MAPPER, new ArrayList<>(enterpriseIds).toArray());
+        return jdbc.query(findByIdsSql(enterpriseIds.size()), MAPPER, new ArrayList<>(enterpriseIds).toArray());
+    }
+
+    /**
+     * 名称以 prefix 开头的企业，按（名称，企业标识）从小到大，最多 limit 家。不分身份，调用方自己筛。
+     *
+     * @param prefix    名称的开头，不能为空；里面的 % 和 _ 按字面匹配
+     * @param afterName 从哪里接着取（上一批最后一家的名称）；第一批传 null
+     * @param afterId   上一批最后一家的企业标识；第一批不用
+     */
+    public List<EnterpriseProfile> pageByNamePrefix(String prefix, String afterName, long afterId, int limit) {
+        String pattern = likePrefix(prefix);
+        if (afterName == null) {
+            return jdbc.query(nameFirstPageSql(), MAPPER, pattern, limit);
+        }
+        return jdbc.query(nameNextPageSql(), MAPPER, pattern, afterName, afterName, afterName, afterId, limit);
+    }
+
+    /** LIKE 的前缀模式：反斜杠、%、_ 前面加反斜杠，后面接 %。 */
+    static String likePrefix(String prefix) {
+        return prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
     }
 
     /**
@@ -120,5 +138,23 @@ public final class JdbcEnterpriseStore {
 
     String findByCreditCodeSql() {
         return "SELECT " + COLUMNS + " FROM " + enterprise + " WHERE credit_code = ?";
+    }
+
+    String findByIdsSql(int count) {
+        return "SELECT " + COLUMNS + " FROM " + enterprise + " WHERE enterprise_id IN ("
+                + "?, ".repeat(count - 1) + "?)";
+    }
+
+    String nameFirstPageSql() {
+        return "SELECT " + COLUMNS + " FROM " + enterprise + " WHERE name LIKE ? ORDER BY name, enterprise_id LIMIT ?";
+    }
+
+    /**
+     * 接着往下取。“名称不小于上一批最后一家的名称”单独写一个条件，名称索引的扫描就从那里开始，
+     * 不会从前缀的开头重新扫一遍。
+     */
+    String nameNextPageSql() {
+        return "SELECT " + COLUMNS + " FROM " + enterprise + " WHERE name LIKE ? AND name >= ? "
+                + "AND (name > ? OR (name = ? AND enterprise_id > ?)) ORDER BY name, enterprise_id LIMIT ?";
     }
 }
