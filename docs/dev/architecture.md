@@ -85,6 +85,9 @@ backend/            Maven 多模块
   sdp-engine/       聚合引擎：查询执行器、合并上卷、范围过滤、分析库的存储实现
   sdp-detail/       明细库的公共访问代码（现在只有企业数据密钥的存取）。只依赖 sdp-common；只有能用明细库的应用引用它，引擎不引用〔开发设计，T-M0-04〕
   sdp-audit/        审计库的公共访问代码和审计组件的实现。只依赖 sdp-common；只有能用审计库的五个应用引用它，网关不引用〔开发设计，T-M0-10〕
+  sdp-notify/       通知组件的实现（发件箱、投递、站内信、外部通道的发送和重试、模板配置）。只依赖 sdp-common、sdp-ports；业务代码发布通知用 sdp-common 里的发布接口〔开发设计，T-M0-11〕
+  sdp-params/       参数中心与双人复核的实现（变更单的状态机、到时间生效、带缓存的读取）。只依赖 sdp-common；别的模块读参数用 sdp-common 里的接口〔开发设计，T-M0-12〕
+  sdp-enterprise/   企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并。只依赖 sdp-common、sdp-ports；其他库模块不依赖它〔开发设计，T-M1-07〕
   ...               其余按 13.3 的模块
   sdp-open-gateway/ sdp-processor/ sdp-aggregator/ sdp-upstream-api/ sdp-downstream-api/ sdp-biz-api/
 contracts/          接口契约（OpenAPI），一个应用一个文件，手写，是前后端共同的依据（第 9 节）
@@ -141,6 +144,16 @@ docs/               需求文档、PRD、原型、开发文档
 上表之外有一处表级授权〔开发设计，T-M0-04〕：雪花标识的机器号靠租约表 `sdp_biz.sys_worker_lease` 分配，六个应用都要占用和续租机器号。所以 `sdp_gateway`、`sdp_processor`、`sdp_aggregator`、`sdp_upstream`、`sdp_downstream` 对这一张表有查询、插入、更新权限（没有删除，也不涉及别的表）；`sdp_biz` 账号对业务库本来就能读写。这让 `sdp_gateway` 和 `sdp_aggregator` 在业务库里不再是纯只读，但表里只有应用名、机器号和租期，没有业务数据。表级授权统一写在 `deploy/init/tidb/90-table-grants.sql`，`deploy/env.sh check` 逐条对照实际授权，多一条少一条都报失败。这一条等用户确认，见 OQ-012。
 
 另一处表级授权〔开发设计，T-M0-05〕：双身份账号“当前在哪个端”记在 `sdp_biz.identity_active_portal`，三个有页面接口的应用每个请求都要读它，切换身份只由 `sdp-biz-api` 写。所以 `sdp_upstream`、`sdp_downstream` 对这一张表有查询权限（没有写）；`sdp_biz` 账号本来就能读写。同样写在 `90-table-grants.sql` 里，由 `check` 对照。
+
+2026-11-29 新增的表级授权〔开发设计，待用户确认，见 open-questions.md 的 OQ-049〕，都写在 `deploy/init/tidb/90-table-grants.sql`，只授确实要用的那一张表和那一种操作：
+
+| 表 | 账号 | 操作 | 为什么（任务） |
+|---|---|---|---|
+| `sdp_biz.notify_outbox` | `sdp_upstream`、`sdp_downstream`、`sdp_processor` | 只插入 | 这三个应用要在自己的业务事务里发布通知，发布就是往发件箱插一行。读发件箱、投递、发送、站内信只在业务后台（T-M0-11） |
+| `sdp_biz.param_effective` | `sdp_gateway`、`sdp_processor`、`sdp_upstream`、`sdp_downstream` | 只查询 | 读此刻生效的平台参数（接入参数、披露和价格参数、达标参数）。表里是平台自己定的参数，不是哪家企业的数据。变更单和规则内容不授（T-M0-12） |
+| `sdp_biz.enterprise_downstream_status` | `sdp_gateway` | 只查询 | 网关要按下游企业的板块状态决定收不收上传。这张表只有企业标识和状态，没有企业名称（T-M1-07） |
+
+`sdp_aggregator` 对业务库本来就整库只读，上面的表它都读得到，不另授。按表授权意味着这些账号读得到整张表：四个应用读得到全部平台参数（不只是自己用的那几组）。
 
 下游的更正、作废、价格清除不由 `sdp-downstream-api` 直接写明细，而是发消息给 `sdp-processor` 执行。审计库对所有账号都只允许追加，不授予更新和删除（表里“追加”就是只有插入；`sdp_biz` 另有查询，给审计检索用）。审计表的访问代码只在 `sdp-audit` 模块里，业务代码通过审计组件留痕，不自己写审计表；每一行带上一行的摘要，连成链，事后能查出中间有没有被改过或删过〔开发设计，T-M0-10；摘要不带密钥、没有库外存证，见 OQ-036〕。
 

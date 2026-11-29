@@ -97,6 +97,21 @@ migrate_tidb() {
     render_sql "$f" | tidb_root
     say "已执行 $f"
   done
+  seed_tidb
+}
+
+# 测试环境的种子数据：登录替身的种子账号所在的那些虚构企业，在业务库里要有对应的行，登录以后页面才对得上。
+# 只属于测试环境：种子不是迁移脚本，生产环境的部署不经过这里。脚本可以重复执行，不会冲掉测试时改过的状态。
+# 库名取自目录：seed/tidb/ 下的脚本都在业务库 sdp_biz 里执行。不想要种子数据时在 .env 里设 SEED_TEST_DATA=0。
+seed_tidb() {
+  [ "${SEED_TEST_DATA:-1}" = 1 ] || { say "跳过种子数据（SEED_TEST_DATA=${SEED_TEST_DATA}）"; return 0; }
+  compgen -G "seed/tidb/*.sql" >/dev/null || return 0
+  step "测试环境的种子数据"
+  local f
+  for f in seed/tidb/*.sql; do
+    tidb_root sdp_biz <"$f" || die "种子脚本 $f 执行失败"
+    say "已执行 $f"
+  done
 }
 
 init_starrocks() {
@@ -494,6 +509,21 @@ check_tidb_migration() {
     fi
   done
   expect "按月分区的表都已提前建好分区（deploy/migrate.sh partitions check）" ./migrate.sh partitions check
+  check_seed
+}
+
+# 种子账号里有上游或下游身份的企业，在企业表里都要有档案（seed/tidb/ 的种子脚本灌的）
+check_seed() {
+  [ "${SEED_TEST_DATA:-1}" = 1 ] || { say "跳过  种子数据：SEED_TEST_DATA=${SEED_TEST_DATA}，没有灌"; return 0; }
+  [ -f seed/tidb/10-enterprise.sql ] || return 0
+  local want have
+  want=$(grep -oE '^ +\((92[0-9]{5}), ' seed/tidb/10-enterprise.sql | grep -oE '92[0-9]{5}' | sort -u | wc -l | tr -d ' ')
+  have=$(tidb_root -N -e "SELECT COUNT(*) FROM sdp_biz.enterprise WHERE enterprise_id BETWEEN 9200001 AND 9299999" 2>/dev/null || true)
+  if [ -n "$have" ] && [ "$want" -gt 0 ] && [ "$have" -ge "$want" ]; then
+    pass "种子企业已经在企业表里（脚本里 $want 家，库里 $have 家）"
+  else
+    fail "种子企业已经在企业表里（脚本里 $want 家，库里 ${have:-读不到} 家）。重新执行：deploy/env.sh up"
+  fi
 }
 
 # 把 GRANT 语句规范成 “权限,权限 ON 库.表”，权限按字母排序。从标准输入读，每行一条；$1 是账号

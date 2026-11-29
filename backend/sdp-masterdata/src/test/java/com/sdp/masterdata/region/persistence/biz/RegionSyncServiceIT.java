@@ -324,8 +324,13 @@ class RegionSyncServiceIT {
         assertThat(rows(db.region)).isEqualTo(377);
         assertThat(rows(db.item)).isEqualTo(2);
         assertThat(rows(db.log)).isEqualTo(1);
-        assertThat(db.audit.rows()).filteredOn(r -> r.outcome() == AuditOutcome.FAILURE).singleElement()
-                .matches(r -> r.errorCode() == RegionErrorCode.REGION_SYNC_STALE.code());
+        // 输的一方在哪一步被挡住取决于两个线程谁快：两人都过了“基准批次还是不是最新”的检查，输的一方在插入批次时被唯一键挡住，
+        // 留下一条失败的留痕；赢的一方先提交了，输的一方在检查那一步就被挡住，和上面“别人先生效了一批”一样不留痕。
+        // 两种都算对。不管哪一种，成功的留痕只有一条，失败的留痕最多一条而且原因是基准过期。
+        assertThat(db.audit.rows()).filteredOn(r -> r.outcome() == AuditOutcome.SUCCESS).hasSize(1);
+        assertThat(db.audit.rows()).filteredOn(r -> r.outcome() == AuditOutcome.FAILURE)
+                .hasSizeLessThanOrEqualTo(1)
+                .allMatch(r -> r.errorCode() == RegionErrorCode.REGION_SYNC_STALE.code());
     }
 
     @Test

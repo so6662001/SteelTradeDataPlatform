@@ -39,11 +39,14 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 |---|---|---|---|
 | `sdp-common` | `com.sdp.common` | 统一响应、错误码、异常处理、请求追踪号、请求上下文、各应用共用的默认配置；交易库多数据源、批量写入、键集分页、雪花标识、字段加密 | 不依赖其他模块 |
 | `sdp-ports` | `com.sdp.ports` | 货袋子能力的九个端口（八项业务能力加身份）、本地替身、按配置选实现。用法见 [`sdp-ports/README.md`](sdp-ports/README.md) | common |
-| `sdp-masterdata` | `com.sdp.masterdata` | 主数据（现在是空壳） | common、ports |
+| `sdp-masterdata` | `com.sdp.masterdata` | 主数据。现在有行政区划字典与同步、标准仓库与别名（见“地区与标准仓库”）；品类、品名、材质、品牌在后面的任务里 | common、ports |
 | `sdp-disclosure` | `com.sdp.disclosure` | 披露判定内核，纯函数（现在是空壳） | 不依赖其他模块，也不依赖 Spring 和数据库 |
 | `sdp-engine` | `com.sdp.engine` | 聚合引擎，事实库只有它能访问。现在有分析库的访问组件（查询、Stream Load 导入），引擎本身还没做 | common、ports、masterdata、disclosure |
 | `sdp-detail` | `com.sdp.detail` | 需要访问明细库的公共代码。现在只有企业数据密钥的存取（字段加密用）。只有能访问明细库的三个应用引用它 | common |
 | `sdp-audit` | `com.sdp.audit` | 审计组件的实现和审计库的访问代码。只有能用审计库的五个应用引用它，网关不引用。用法见下面“审计留痕” | common |
+| `sdp-notify` | `com.sdp.notify` | 通知组件的实现：发件箱、投递、站内信、外部通道的发送和重试、模板配置。业务代码发布通知用 `com.sdp.common.notify` 的接口，不引用这个模块。业务后台、数据处理、上游查询、下游业务四个应用引用它。用法见下面“通知组件” | common、ports |
+| `sdp-params` | `com.sdp.params` | 参数中心与双人复核的实现：变更单的状态机、到时间生效、带缓存的读取。别的模块读参数、登记可复核的变更类型用 `com.sdp.common.params` 的接口。六个应用都引用它。用法见下面“参数中心与双人复核” | common |
+| `sdp-enterprise` | `com.sdp.enterprise` | 企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并。现在只有业务后台引用它。用法见下面“企业与购买主体” | common、ports |
 | `sdp-test-support` | `com.sdp.testsupport` | 只在测试时用：架构规则、应用冒烟测试的公共部分、连测试环境的支持、大表 SQL 守卫 | common |
 
 六个可部署应用：
@@ -90,7 +93,18 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 - 页面接口用的错误码原型没有列，放在 x1xx 子段，避开原型已经占用的编号〔开发设计〕：1101 未登录、1102 没有权限、2101 地址不存在、2102 请求方法不支持、2103 内容类型不支持、3101 数据不存在、3102 当前状态不允许这个操作。新加错误码时沿用这个办法，并且有测试检查不和原型的编号撞车。
 - 货袋子适配端口的错误码放在 x2xx 子段〔开发设计〕，在 `sdp-ports` 的 `PortErrorCode` 里，共 43 个：1201；3201、3202（公共），3211 到 3218（支付），3221 到 3227（对公核销），3231 到 3234（发票），3241 到 3244（签约），3251 到 3255（通知），3261 到 3264（存储），3271 到 3274（邀请），3281（认证）；4201；5201、5202。每个编号的含义和 HTTP 状态见 [`sdp-ports/README.md`](sdp-ports/README.md) 第 6 节。
 
-已经占用的子段：x0xx 是原型的开放接口，x1xx 是页面接口的公共错误码，x2xx 是适配端口，x3xx 是身份与权限（`AuthErrorCode`，见“身份、角色与数据范围”），x4xx 是审计组件（`AuditErrorCode`，见“审计留痕”）。别的模块新加错误码时另起一个子段，并把占用的范围登记到这里。
+已经占用的子段：x0xx 是原型的开放接口，x1xx 是页面接口的公共错误码，x2xx 是适配端口，x3xx 是身份与权限（`AuthErrorCode`，见“身份、角色与数据范围”），x4xx 是审计组件（`AuditErrorCode`，见“审计留痕”）。
+
+子段不够每个模块占一个，x5xx 起按业务域分，一个子段里再按后两位分给各模块〔开发设计〕：
+
+| 子段 | 业务域 | 后两位 | 模块 | 错误码在哪 |
+|---|---|---|---|---|
+| x5xx | 平台基础组件 | 01 至 29 | 通知组件 | `NotifyErrorCode`，见“通知组件” |
+| x5xx | 平台基础组件 | 30 至 59 | 参数中心与双人复核 | `ParamErrorCode`，见“参数中心与双人复核” |
+| x6xx | 主数据与企业 | 01 至 19 | 地区与标准仓库 | `RegionErrorCode`，见“地区与标准仓库” |
+| x6xx | 主数据与企业 | 60 至 99 | 企业与购买主体 | `EnterpriseErrorCode`，见“企业与购买主体” |
+
+别的模块新加错误码时，在所属业务域的子段里取一段没人用的后两位（没有合适的业务域就另起一个子段），并登记到这张表里。每个模块的错误码枚举都有测试检查不出自己的范围、不和别的编号撞。
 
 ### 出错时对外说什么
 
@@ -619,20 +633,20 @@ queryAuditRecorder.record(QueryAuditEntry.builder(QueryChannel.MULTIDIM_QUERY, c
 | 操作类型 | 动作 |
 |---|---|
 | 登录 `LOGIN` | `LOGIN`、`LOGOUT`、`PORTAL_SWITCH`（切换身份）、`CREDENTIAL_REJECTED`、`CROSS_SITE_REJECTED`、`ACCESS_DENIED`（后面四个由登录和权限检查自动记，见“身份、角色与数据范围”的“需要留痕的事”） |
-| 权限变更 `PERMISSION_CHANGE` | `ACCOUNT_CHANGE`、`ROLE_CHANGE`、`DETAIL_ACCESS_AUTHORIZATION`、`ROLE_CONFLICT`（互斥的角色同时出现，自动记） |
+| 权限变更 `PERMISSION_CHANGE` | `ACCOUNT_CHANGE`、`ROLE_CHANGE`、`DETAIL_ACCESS_AUTHORIZATION`、`ROLE_CONFLICT`（互斥的角色同时出现，自动记）、`ENTERPRISE_PROFILE_CHANGE`（企业板块档案的建立，身份类型、企业类型的变更）、`ENTERPRISE_STATUS_CHANGE`（下游企业板块状态变更） |
 | 规则变更 `RULE_CHANGE` | `UPLOAD_RULE_CHANGE`、`UPLOAD_SETTING_CHANGE` |
 | 密钥操作 `KEY_OPERATION` | `KEY_CREATE`、`KEY_ROTATE`、`KEY_DISABLE` |
 | 查询 `QUERY` | `DATA_QUERY`、`PRICE_QUERY`（上游的查询记在查询审计表，这两个动作留给不走查询审计的场合） |
 | 导出 `EXPORT` | `DATA_EXPORT`、`PRICE_EXPORT`、`AUDIT_EXPORT` |
 | 数据池变更 `POOL_CHANGE` | `POOL_CHANGE` |
-| 后台参数变更 `PARAM_CHANGE` | `PARAM_CHANGE` |
+| 后台参数变更 `PARAM_CHANGE` | `PARAM_CHANGE`、`MASTER_DATA_CHANGE`（主数据变更）、`NOTIFY_TEMPLATE_CHANGE`（通知模板和通知通道的变更） |
 | 带动关系的建立与解除 `REFERRAL_RELATION` | `REFERRAL_ESTABLISH`、`REFERRAL_TERMINATE` |
 | 协议户名单的导入与导出 `ROSTER_TRANSFER` | `ROSTER_IMPORT`、`ROSTER_EXPORT` |
-| 可见范围变更 `VISIBLE_SCOPE_CHANGE` | `VISIBLE_SCOPE_CHANGE` |
+| 可见范围变更 `VISIBLE_SCOPE_CHANGE` | `VISIBLE_SCOPE_CHANGE`、`BUYER_GROUPING_CHANGE`（集团归并关系的登记、复核、解除） |
 | 价格闸口操作 `PRICE_GATE` | `PRICE_GATE_OPERATION` |
 | 奖励规则变更 `REWARD_RULE_CHANGE` | `REWARD_RULE_CHANGE` |
 
-要加动作就在 `AuditAction` 里加一项并归到一个类型下；加类型要先有需求依据。
+要加动作就在 `AuditAction` 里加一项并归到一个类型下；加类型要先有需求依据。企业档案、板块状态、主数据、通知模板、集团归并这五个动作在 SEC-04 的十类里没有专门的类型，归到了最接近的一类〔自行决定〕，要不要单列类型见 open-questions.md。
 
 ### 哪些内容不许记
 
@@ -1536,6 +1550,9 @@ cd deploy && bash -c '. ./lib.sh; load_env; tidb_root sdp_biz < seed/tidb/10-ent
 - `sdp-detail` 只能依赖 `sdp-common`；引擎模块不能依赖 `sdp-detail`（上游查询服务引用了引擎模块，它碰不到明细库）。
 - 适配端口的本地替身（`com.sdp.ports..stub..`）只能由端口模块自己按配置登记，其他模块只能用端口接口。
 - `sdp-audit` 只能依赖 `sdp-common`；审计库的访问代码只在 `sdp-audit` 里，业务代码通过 `com.sdp.common.audit` 的接口留痕。
+- `sdp-notify` 只能依赖 `sdp-common`、`sdp-ports`；通知组件的实现只能由应用引用，其他模块发布通知用 `com.sdp.common.notify` 的发布接口。
+- `sdp-params` 只能依赖 `sdp-common`；参数中心的实现只能由应用引用，其他模块读参数、登记变更类型用 `com.sdp.common.params` 的接口。
+- `sdp-enterprise` 只能依赖 `sdp-common`、`sdp-ports`；其他库模块不依赖它，只有应用引用。
 
 另外两个测试保证规则本身靠得住：
 
