@@ -26,6 +26,10 @@ public final class ParamApiItTables {
             new String[] {"deploy/migration/tidb/biz/V31__param_effective.sql", "param_effective", "effective"},
             new String[] {"deploy/migration/tidb/biz/V32__param_rule_effective.sql", "param_rule_effective", "rule"});
 
+    /** 建表以后改过 param_change 的迁移脚本，按版本号的先后。 */
+    private static final List<String> CHANGE_ALTER_SCRIPTS = List.of(
+            "deploy/migration/tidb/biz/V60__param_change_notice.sql",
+            "deploy/migration/tidb/biz/V61__param_change_notice_index.sql");
     private final String prefix;
 
     /** @param name 这组表的名字，表名是 it_params_ 加上它再加上 _change、_effective、_rule */
@@ -52,6 +56,25 @@ public final class ParamApiItTables {
             admin.execute("DROP TABLE IF EXISTS " + table);
             admin.execute(ddl.replace(head, "CREATE TABLE " + table + " ("));
         }
+        for (String script : CHANGE_ALTER_SCRIPTS) {
+            alter(admin, script, "param_change", prefix + "_change");
+        }
+    }
+
+    /** 照后来改表的迁移脚本把临时表也改一遍。 */
+    private static void alter(JdbcTemplate admin, String script, String table, String itTable) {
+        String ddl;
+        try {
+            ddl = Files.readString(ENV.repoRoot().resolve(script), StandardCharsets.UTF_8)
+                    .replaceAll("(?m)^\\s*--.*$", "").trim().replaceAll(";$", "");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        String head = "ALTER TABLE " + table + "\n";
+        if (!ddl.startsWith(head) || ddl.contains(";")) {
+            throw new IllegalStateException(script + " 应当只有一条 ALTER TABLE " + table + " 的语句");
+        }
+        admin.execute("ALTER TABLE " + itTable + "\n" + ddl.substring(head.length()));
     }
 
     public void truncate() {

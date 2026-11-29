@@ -978,6 +978,8 @@ class QualificationNotifications {
 
 要点：领域事件要在业务事务里发布（`ApplicationEventPublisher.publishEvent` 写在带事务的方法里）；监听者只依赖 `com.sdp.common.notify`，放在库模块里也不违反架构规则；用 `@TransactionalEventListener` 的话阶段写 `BEFORE_COMMIT`。
 
+业务不是在一个事务里完成的、或者一件事要通知很多家企业时，不要硬塞进一个事务：照参数中心的做法，把“还有通知没发”记在业务行上（和状态同一条语句），由定时任务按标记发、发完清标记，靠固定的幂等键和发生日期去重。见下面“参数中心与双人复核”的“通知事件”。
+
 测试里要看“这一步发布了哪个通知”，在测试类上写 `@Import(InMemoryNotifyConfig.class)`，然后注入 `InMemoryNotificationPublisher` 看 `published()`；它同样是事务提交了才算发布。
 
 ### 哪些应用能发布
@@ -1290,19 +1292,36 @@ SM-26 以外只有一条：**不须复核的参数提交以后直接进入待生
 
 ### 通知事件
 
-通知现在只做到领域事件：`ParamEventPublisher` 在业务库的事务提交以后，每个事件写一行日志，再用 Spring 的事件机制发出 `ParamChangeEvent`。和 PRD 08 第 8 节的对应（写在 `ParamChangeEventType.notification()` 里）：
+PRD 08 第 8 节里和参数变更有关的两种通知已经接到通知组件上，做到“变更成了，通知一定发，而且只发一次”：
 
-| 领域事件 | 什么时候发 | PRD 08 第 8 节的通知事件 |
-|---|---|---|
-| `SUBMITTED` | 提交了一条须复核的变更 | 8.3“参数变更待复核”（给安全审计员） |
-| `ANNOUNCED` | 要提前公告的变更定下来了（复核通过，或者不须复核的已提交） | 8.2“披露参数将调整”（给全部下游的企业管理员） |
-| `APPROVED`、`REJECTED`、`WITHDRAWN`、`CANCELLED`、`ACTIVATED` | 复核通过、驳回、提交人撤回、生效前撤销、已生效 | 没有对应的事件，事件照发，要不要通知由接通知时定 |
+| 通知 | 什么时候 | 通知组件的事件 | 发给谁 |
+|---|---|---|---|
+| 待复核（`REVIEW_PENDING`） | 提交了一条须复核的变更 | 8.3“参数变更待复核”`OP_SECURITY_REVIEW_PENDING`，变量 `item` 固定是“参数变更待复核” | 安全审计员，一条 |
+| 生效前公告（`ANNOUNCEMENT`） | 要公告的变更进入待生效（复核通过，或者不须复核的已提交） | 8.2“披露参数将调整”`DN_DISCLOSURE_PARAM_NOTICE`，变量 `effectiveDate` 是生效日期 | 全部下游企业的企业管理员，一家企业一条 |
 
-接到通知组件上时：在业务后台里写一个 `@EventListener` 接 `ParamChangeEvent`，按事件类型发对应的通知。事件里不带变更的内容和原因（规则的内容可能敏感）；正文要用的内容按 `changeId` 到 `ParamChangeStore` 里查。接的一方出错不影响变更本身，只打错误日志；要保证“变更成了通知一定发”，监听的地方要自己做到可重试。
+通知里不带参数的名称和取值。
+
+怎么做到不丢：
+
+1. 要发的通知是变更单上的一个标记（`param_change.notice_pending`，迁移脚本 V60、V61）。标记和状态在同一条语句里一起写（提交、复核通过）或者一起清（驳回、撤回、生效前撤销），不存在“状态改了、通知没记下来”。
+2. `ParamNoticeDispatcher` 按标记找要发的，交给 `ParamNoticeHandler`（接口在 `com.sdp.common.params.event`），它正常返回了才清标记；出错了、进程停了，标记还在，下一轮从头再发。
+3. 业务后台里的实现是 `com.sdp.app.biz.params.ParamNotifications`：幂等键只和变更有关（`param-review-变更标识`、`param-announce-变更标识`），发生日期用提交或进入待生效的那一天，所以重发的在通知组件眼里是同一件事，不会多发。业务后台有多个实例同时发同一条也一样。
+
+什么时候发：待复核只有一条，在提交的请求里顺手发，没发成等定时任务；生效前公告要一家一家通知全部下游企业，只由定时任务发（和生效任务是同一个，`sdp.params.activation.interval`，默认 30 秒），不占复核人的请求，所以公告比复核通过最多晚一个间隔。公告分批发布，一批 500 家一个事务；发到一半出错，下一轮整个重来，已经发布的被去重。
+
+“全部下游企业”由 `DownstreamAudience` 列出，现在的实现（`SectorDownstreamAudience`）是有下游身份、板块状态不是“已退出”的企业〔开发设计：PRD 只写“全部下游的企业管理员”〕。
+
+几个边界：
+
+- 通知还没发出去变更就被驳回、撤回、撤销了：作废，不发。已经发出去的公告不会撤回，PRD 08 第 8 节没有“公告撤销”这个事件。
+- 公告一直发不成不耽误变更到时间生效；生效以后公告还会补发。
+- 以后新登记的可复核变更类型如果有自己的通知事件（例如价格闸口的 `OP_PRICE_GATE_EVENT`），在 `ParamNotifications` 里按 `ParamNotice.paramType()` 分开发；现在所有类型的待复核都按“参数变更待复核”发。
+
+另外还有七种领域事件（`ParamChangeEvent`），由 `ParamEventPublisher` 在事务提交以后写一行日志、再用 Spring 的事件机制发出，给进程内想知道“参数变了”的代码用：`SUBMITTED`、`APPROVED`、`REJECTED`、`WITHDRAWN`、`CANCELLED`、`ANNOUNCED`、`ACTIVATED`。它们可能丢（进程正好在那一刻停了），不能丢的事不要挂在上面。复核通过、驳回、撤回、撤销、已生效这五种在 PRD 08 第 8 节没有对应的通知事件，没有发通知。
 
 ### 数据库表和授权
 
-三张表都在业务库，迁移脚本 V30 至 V32：
+三张表都在业务库，迁移脚本 V30 至 V32（V60、V61 给变更单加了待发通知的标记和索引）：
 
 | 表 | 内容 | 谁读写 |
 |---|---|---|

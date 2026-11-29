@@ -10,9 +10,10 @@ import org.slf4j.LoggerFactory;
 /**
  * 发出参数与规则变更的领域事件。都在业务库的事务提交以后发：事务没成的事不通知。
  *
- * <p>现在每个事件写一行日志，再交给 Spring 的事件机制；通知组件合并进来以后，在那边写一个
- * {@code @EventListener} 接 {@link ParamChangeEvent}，按 {@link ParamChangeEventType#notification()} 对应的通知事件发。
- * 接的一方出错不影响变更本身（变更已经做完了），只打错误日志。
+ * <p>每个事件写一行日志，再交给 Spring 的事件机制，给进程内想知道“参数变了”的代码用。
+ * 接的一方出错不影响变更本身（变更已经做完了），只打错误日志；进程在这一刻停了，事件就没有了。
+ * 所以<b>不能丢的事不要挂在这里</b>：PRD 08 第 8 节的两种通知（待复核、生效前公告）不走这里，
+ * 走变更单上的标记和 {@link ParamNoticeDispatcher}。
  */
 public final class ParamEventPublisher {
 

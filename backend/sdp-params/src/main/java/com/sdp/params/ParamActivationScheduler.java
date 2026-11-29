@@ -21,14 +21,21 @@ public final class ParamActivationScheduler implements SmartLifecycle {
     private static final Logger log = LoggerFactory.getLogger(ParamActivationScheduler.class);
 
     private final ParamActivator activator;
+    private final ParamNoticeDispatcher notices;
     private final Duration interval;
     private ScheduledExecutorService executor;
 
     public ParamActivationScheduler(ParamActivator activator, Duration interval) {
+        this(activator, null, interval);
+    }
+
+    /** @param notices 每一轮顺带把没发出去的参数变更通知发掉；不发的传 null */
+    public ParamActivationScheduler(ParamActivator activator, ParamNoticeDispatcher notices, Duration interval) {
         if (interval == null || interval.toMillis() < 1000 || interval.compareTo(Duration.ofMinutes(10)) > 0) {
             throw new IllegalArgumentException("生效任务的间隔（sdp.params.activation.interval）要在 1 秒到 10 分钟之间");
         }
         this.activator = activator;
+        this.notices = notices;
         this.interval = interval;
     }
 
@@ -68,6 +75,17 @@ public final class ParamActivationScheduler implements SmartLifecycle {
         } catch (RuntimeException e) {
             // 接住：定时任务里漏出去的异常会让后面的轮次都不再执行
             log.error("检查到时间生效的参数变更时出错，下一轮再试", e);
+        }
+        if (notices == null) {
+            return;
+        }
+        try {
+            int sent = notices.dispatchPending();
+            if (sent > 0) {
+                log.info("这一轮发完了 {} 条参数变更的通知", sent);
+            }
+        } catch (RuntimeException e) {
+            log.error("发参数变更的通知时出错，下一轮再试", e);
         }
     }
 }

@@ -7,6 +7,7 @@ import com.sdp.common.params.EffectiveContentReader;
 import com.sdp.common.params.ParamHistory;
 import com.sdp.common.params.ParamReader;
 import com.sdp.common.params.ReviewableChangeType;
+import com.sdp.common.params.event.ParamNoticeHandler;
 import com.sdp.params.persistence.biz.SdpParamsStoreAutoConfiguration;
 import java.time.Clock;
 import java.time.Duration;
@@ -107,12 +108,26 @@ public class SdpParamsAutoConfiguration {
             return new ParamActivator(types, changes, stores, audit, bizTransaction, events, clock);
         }
 
+        /** 没有别的接收方时只写日志；业务后台里接通知组件的那个实现在，这个就不装。 */
+        @Bean
+        @ConditionalOnMissingBean(ParamNoticeHandler.class)
+        ParamNoticeDispatcher.Logging paramNoticeLoggingHandler() {
+            return new ParamNoticeDispatcher.Logging();
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        ParamNoticeDispatcher paramNoticeDispatcher(ParamChangeStore changes, ParamNoticeHandler handler,
+                ParamClock clock) {
+            return new ParamNoticeDispatcher(changes, handler, clock);
+        }
+
         @Bean
         @ConditionalOnMissingBean
         ParamChangeService paramChangeService(ChangeTypeRegistry types, ParamChangeStore changes,
                 EffectiveStores stores, IdGenerator ids, AuditLogger audit, ParamEventPublisher events,
-                ParamActivator activator, ParamClock clock) {
-            return new ParamChangeService(types, changes, stores, ids, audit, events, activator, clock);
+                ParamActivator activator, ParamNoticeDispatcher notices, ParamClock clock) {
+            return new ParamChangeService(types, changes, stores, ids, audit, events, activator, notices, clock);
         }
 
         @Bean
@@ -124,8 +139,9 @@ public class SdpParamsAutoConfiguration {
         @Bean
         @ConditionalOnMissingBean
         @ConditionalOnProperty(name = "sdp.params.activation.enabled", havingValue = "true", matchIfMissing = true)
-        ParamActivationScheduler paramActivationScheduler(ParamActivator activator, Environment environment) {
-            return new ParamActivationScheduler(activator, environment.getProperty("sdp.params.activation.interval",
+        ParamActivationScheduler paramActivationScheduler(ParamActivator activator, ParamNoticeDispatcher notices,
+                Environment environment) {
+            return new ParamActivationScheduler(activator, notices, environment.getProperty("sdp.params.activation.interval",
                     Duration.class, ParamActivationScheduler.DEFAULT_INTERVAL));
         }
     }

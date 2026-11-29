@@ -2,6 +2,7 @@ package com.sdp.params;
 
 import com.sdp.common.paging.KeysetCursor;
 import com.sdp.common.paging.KeysetPage;
+import com.sdp.common.params.event.ParamNotice;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -19,9 +20,10 @@ import java.util.function.UnaryOperator;
 public final class InMemoryParamChangeStore implements ParamChangeStore {
 
     private final Map<Long, ParamChange> rows = new TreeMap<>();
+    private final Map<Long, ParamNotice.Kind> notices = new TreeMap<>();
 
     @Override
-    public synchronized void insert(ParamChange change) {
+    public synchronized void insert(ParamChange change, ParamNotice.Kind notice) {
         for (ParamChange row : rows.values()) {
             if (row.changeNo().equals(change.changeNo())) {
                 throw new ChangeNoConflictException(null);
@@ -35,6 +37,9 @@ public final class InMemoryParamChangeStore implements ParamChangeStore {
             throw new IllegalStateException("主键重复");
         }
         rows.put(change.changeId(), change);
+        if (notice != null) {
+            notices.put(change.changeId(), notice);
+        }
     }
 
     @Override
@@ -61,34 +66,53 @@ public final class InMemoryParamChangeStore implements ParamChangeStore {
 
     @Override
     public synchronized boolean approve(long changeId, Actor reviewer, LocalDateTime at, String comment,
-            LocalDateTime effectiveAt) {
-        return update(changeId,
+            LocalDateTime effectiveAt, ParamNotice.Kind notice) {
+        boolean changed = update(changeId,
                 row -> row.status() == ParamChangeStatus.IN_REVIEW && row.submitter().id() != reviewer.id(),
                 row -> row.toBuilder().status(ParamChangeStatus.PENDING_EFFECTIVE).reviewer(reviewer).reviewedAt(at)
                         .reviewComment(comment).effectiveAt(effectiveAt).build());
+        if (changed) {
+            notices.remove(changeId);
+            if (notice != null) {
+                notices.put(changeId, notice);
+            }
+        }
+        return changed;
     }
 
     @Override
     public synchronized boolean reject(long changeId, Actor reviewer, LocalDateTime at, String comment) {
-        return update(changeId,
+        boolean changed = update(changeId,
                 row -> row.status() == ParamChangeStatus.IN_REVIEW && row.submitter().id() != reviewer.id(),
                 row -> row.toBuilder().status(ParamChangeStatus.REJECTED).reviewer(reviewer).reviewedAt(at)
                         .reviewComment(comment).build());
+        if (changed) {
+            notices.remove(changeId);
+        }
+        return changed;
     }
 
     @Override
     public synchronized boolean withdraw(long changeId, Actor submitter, LocalDateTime at) {
-        return update(changeId,
+        boolean changed = update(changeId,
                 row -> row.status() == ParamChangeStatus.IN_REVIEW && row.submitter().id() == submitter.id(),
                 row -> row.toBuilder().status(ParamChangeStatus.WITHDRAWN).withdrawnBy(submitter).withdrawnAt(at)
                         .build());
+        if (changed) {
+            notices.remove(changeId);
+        }
+        return changed;
     }
 
     @Override
     public synchronized boolean cancel(long changeId, Actor by, LocalDateTime at, String reason) {
-        return update(changeId, row -> row.status() == ParamChangeStatus.PENDING_EFFECTIVE,
+        boolean changed = update(changeId, row -> row.status() == ParamChangeStatus.PENDING_EFFECTIVE,
                 row -> row.toBuilder().status(ParamChangeStatus.WITHDRAWN).withdrawnBy(by).withdrawnAt(at)
                         .withdrawReason(reason).build());
+        if (changed) {
+            notices.remove(changeId);
+        }
+        return changed;
     }
 
     @Override
@@ -121,6 +145,24 @@ public final class InMemoryParamChangeStore implements ParamChangeStore {
                         && !row.effectiveAt().isAfter(now))
                 .sorted(Comparator.comparing(ParamChange::effectiveAt).thenComparing(ParamChange::changeId))
                 .limit(limit).toList();
+    }
+
+    @Override
+    public synchronized List<PendingNotice> findNoticePending(int limit) {
+        return notices.entrySet().stream()
+                .sorted(Map.Entry.<Long, ParamNotice.Kind>comparingByValue(Comparator.comparing(Enum::name))
+                        .thenComparing(Map.Entry.comparingByKey()))
+                .limit(limit).map(entry -> new PendingNotice(rows.get(entry.getKey()), entry.getValue())).toList();
+    }
+
+    @Override
+    public synchronized Optional<ParamNotice.Kind> noticePending(long changeId) {
+        return Optional.ofNullable(notices.get(changeId));
+    }
+
+    @Override
+    public synchronized boolean clearNotice(long changeId, ParamNotice.Kind kind, LocalDateTime at) {
+        return notices.remove(changeId, kind);
     }
 
     @Override

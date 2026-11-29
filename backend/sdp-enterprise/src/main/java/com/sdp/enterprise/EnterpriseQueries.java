@@ -33,6 +33,8 @@ public class EnterpriseQueries {
     /** 一页最多多少家。 */
     public static final int MAX_PAGE_SIZE = 100;
 
+    /** 走一遍全部下游企业时一批最多多少家。 */
+    public static final int MAX_WALK_BATCH = 500;
     /** 一次请求最多看多少个候选。 */
     static final int MAX_SCAN = 2000;
 
@@ -54,6 +56,20 @@ public class EnterpriseQueries {
             return Optional.empty();
         }
         return enterprises.find(enterpriseId).map(profile -> new DownstreamEnterprise(profile, status.get()));
+    }
+
+    /**
+     * 按企业标识从大到小，取标识比 beforeId 小的一批下游企业的板块状态（各种状态都在内，包括已退出）。
+     * 给要把全部下游企业走一遍的后台任务用（例如通知全部下游企业）：第一批传 {@link Long#MAX_VALUE}，
+     * 下一批传上一批最后一家的标识，取回来不满 limit 家就是走完了。只读板块状态一张表，顺着主键取。
+     *
+     * @param limit 1 到 {@link #MAX_WALK_BATCH}
+     */
+    public List<DownstreamStatus> downstreamStatusesBefore(long beforeId, int limit) {
+        if (limit < 1 || limit > MAX_WALK_BATCH) {
+            throw new IllegalArgumentException("一批 1 到 " + MAX_WALK_BATCH + " 家");
+        }
+        return statuses.pageBefore(null, beforeId, limit);
     }
 
     /**

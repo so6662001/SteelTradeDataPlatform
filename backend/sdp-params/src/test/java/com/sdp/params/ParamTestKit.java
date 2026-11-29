@@ -14,6 +14,7 @@ import com.sdp.common.params.PlatformParams;
 import com.sdp.common.params.ReviewableChangeType;
 import com.sdp.common.params.SingleObjectChangeType;
 import com.sdp.common.params.event.ParamChangeEvent;
+import com.sdp.common.params.event.ParamNotice;
 import com.sdp.common.params.event.ParamChangeEventType;
 import com.sdp.testsupport.audit.InMemoryAuditLogger;
 import java.time.Clock;
@@ -121,6 +122,11 @@ public final class ParamTestKit {
     public final ParamClock paramClock = new ParamClock(clock);
     public final InMemoryAuditLogger audit = new InMemoryAuditLogger();
     public final List<ParamChangeEvent> events = new CopyOnWriteArrayList<>();
+    /** 交到接收方手里的通知，按先后。 */
+    public final List<ParamNotice> notices = new CopyOnWriteArrayList<>();
+    /** 设成 true 以后接收方每次都出错，用来看“没发成的下一轮再发”。 */
+    public volatile boolean noticeHandlerFails;
+    public final ParamNoticeDispatcher noticeDispatcher;
     public final ParamChangeStore changes;
     public final EffectiveStores effective;
     public final ChangeTypeRegistry registry;
@@ -149,8 +155,14 @@ public final class ParamTestKit {
         this.registry = new ChangeTypeRegistry(types);
         ParamEventPublisher publisher = new ParamEventPublisher(event -> events.add((ParamChangeEvent) event));
         this.activator = new ParamActivator(registry, changes, effective, audit, transaction, publisher, paramClock);
+        this.noticeDispatcher = new ParamNoticeDispatcher(changes, notice -> {
+            if (noticeHandlerFails) {
+                throw new IllegalStateException("接收方出错（测试里故意的）");
+            }
+            notices.add(notice);
+        }, paramClock);
         this.service = new ParamChangeService(registry, changes, effective, ids::incrementAndGet, audit, publisher,
-                activator, paramClock);
+                activator, noticeDispatcher, paramClock);
     }
 
     public LocalDateTime now() {

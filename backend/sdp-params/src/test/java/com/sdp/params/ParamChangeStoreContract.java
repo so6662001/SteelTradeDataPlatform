@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sdp.common.paging.KeysetPage;
 import com.sdp.common.params.ChangeDirection;
+import com.sdp.common.params.event.ParamNotice;
 import com.sdp.params.ParamChangeStore.ChangeNoConflictException;
 import com.sdp.params.ParamChangeStore.Filter;
 import com.sdp.params.ParamChangeStore.InFlightConflictException;
@@ -371,5 +372,77 @@ public abstract class ParamChangeStoreContract {
         assertThat(store.list(new Filter(Set.of(TYPE, "OTHER_TYPE"), null, null, null, null), null, 10).items())
                 .hasSize(8);
         assertThat(store.list(new Filter(Set.of(), null, null, null, null), null, 10).items()).isEmpty();
+    }
+
+    // ---------------------------------------------------------------- 待发通知的标记
+
+    @Test
+    void 待发通知的标记_和变更一起写进去_发完才清_只清自己那一种() {
+        ParamChangeStore store = store();
+        ParamChange plain = draft("n.plain", ParamChangeStatus.IN_REVIEW, null);
+        ParamChange noticed = draft("n.review", ParamChangeStatus.IN_REVIEW, null);
+        store.insert(plain);
+        store.insert(noticed, ParamNotice.Kind.REVIEW_PENDING);
+
+        assertThat(store.noticePending(plain.changeId())).isEmpty();
+        assertThat(store.noticePending(noticed.changeId())).contains(ParamNotice.Kind.REVIEW_PENDING);
+        assertThat(store.noticePending(-1L)).isEmpty();
+        assertThat(store.findNoticePending(10)).hasSize(1);
+        assertThat(store.findNoticePending(10).get(0).kind()).isEqualTo(ParamNotice.Kind.REVIEW_PENDING);
+        assertThat(store.findNoticePending(10).get(0).change().changeId()).isEqualTo(noticed.changeId());
+        assertThat(store.findNoticePending(10).get(0).change().objectKey()).isEqualTo("n.review");
+
+        // 标记不是这一种的清不掉
+        assertThat(store.clearNotice(noticed.changeId(), ParamNotice.Kind.ANNOUNCEMENT, T0)).isFalse();
+        assertThat(store.clearNotice(plain.changeId(), ParamNotice.Kind.REVIEW_PENDING, T0)).isFalse();
+        assertThat(store.noticePending(noticed.changeId())).contains(ParamNotice.Kind.REVIEW_PENDING);
+        assertThat(store.clearNotice(noticed.changeId(), ParamNotice.Kind.REVIEW_PENDING, T0)).isTrue();
+        assertThat(store.clearNotice(noticed.changeId(), ParamNotice.Kind.REVIEW_PENDING, T0)).isFalse();
+        assertThat(store.noticePending(noticed.changeId())).isEmpty();
+        assertThat(store.findNoticePending(10)).isEmpty();
+        // 清标记不动状态
+        assertThat(store.find(noticed.changeId()).orElseThrow().status()).isEqualTo(ParamChangeStatus.IN_REVIEW);
+    }
+
+    @Test
+    void 待发通知的标记_复核通过时换成新的_驳回撤回撤销时清掉_生效时不动() {
+        ParamChangeStore store = store();
+        ParamChange toAnnounce = draft("n.a", ParamChangeStatus.IN_REVIEW, T0.plusDays(1));
+        ParamChange toNothing = draft("n.b", ParamChangeStatus.IN_REVIEW, T0.plusDays(1));
+        ParamChange toReject = draft("n.c", ParamChangeStatus.IN_REVIEW, null);
+        ParamChange toWithdraw = draft("n.d", ParamChangeStatus.IN_REVIEW, null);
+        ParamChange toCancel = draft("n.e", ParamChangeStatus.IN_REVIEW, T0.plusDays(1));
+        for (ParamChange change : List.of(toAnnounce, toNothing, toReject, toWithdraw, toCancel)) {
+            store.insert(change, ParamNotice.Kind.REVIEW_PENDING);
+        }
+        assertThat(store.findNoticePending(3)).hasSize(3);
+        assertThat(store.findNoticePending(10)).hasSize(5);
+
+        assertThat(store.approve(toAnnounce.changeId(), BOB, T0, null, T0.plusDays(1), ParamNotice.Kind.ANNOUNCEMENT))
+                .isTrue();
+        assertThat(store.approve(toNothing.changeId(), BOB, T0, null, T0.plusDays(1), null)).isTrue();
+        assertThat(store.reject(toReject.changeId(), BOB, T0, "不同意")).isTrue();
+        assertThat(store.withdraw(toWithdraw.changeId(), ALICE, T0)).isTrue();
+        assertThat(store.approve(toCancel.changeId(), BOB, T0, null, T0.plusDays(1), ParamNotice.Kind.ANNOUNCEMENT))
+                .isTrue();
+        assertThat(store.cancel(toCancel.changeId(), ALICE, T0, "再议")).isTrue();
+
+        assertThat(store.noticePending(toAnnounce.changeId())).contains(ParamNotice.Kind.ANNOUNCEMENT);
+        assertThat(store.noticePending(toNothing.changeId())).isEmpty();
+        assertThat(store.noticePending(toReject.changeId())).isEmpty();
+        assertThat(store.noticePending(toWithdraw.changeId())).isEmpty();
+        assertThat(store.noticePending(toCancel.changeId())).isEmpty();
+        // 没改到状态的复核不动标记
+        ParamChange own = draft("n.f", ParamChangeStatus.IN_REVIEW, T0.plusDays(1));
+        store.insert(own, ParamNotice.Kind.REVIEW_PENDING);
+        assertThat(store.approve(own.changeId(), ALICE, T0, null, T0.plusDays(1), ParamNotice.Kind.ANNOUNCEMENT))
+                .isFalse();
+        assertThat(store.noticePending(own.changeId())).contains(ParamNotice.Kind.REVIEW_PENDING);
+
+        // 公告没发完变更就生效了：标记还在，还要发
+        assertThat(store.activate(toAnnounce.changeId(), T0.plusDays(1), 1)).isTrue();
+        assertThat(store.noticePending(toAnnounce.changeId())).contains(ParamNotice.Kind.ANNOUNCEMENT);
+        assertThat(store.findNoticePending(10)).extracting(pending -> pending.change().changeId())
+                .containsExactly(toAnnounce.changeId(), own.changeId());
     }
 }

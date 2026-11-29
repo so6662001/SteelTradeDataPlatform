@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.List;
 import java.util.Properties;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -23,6 +24,10 @@ public final class ParamsItDb {
     static final SdpTestEnv ENV = SdpTestEnv.get();
 
     private static final String CHANGE_SCRIPT = "deploy/migration/tidb/biz/V30__param_change.sql";
+    /** 建表以后改过 param_change 的迁移脚本，按版本号的先后。 */
+    private static final List<String> CHANGE_ALTER_SCRIPTS = List.of(
+            "deploy/migration/tidb/biz/V60__param_change_notice.sql",
+            "deploy/migration/tidb/biz/V61__param_change_notice_index.sql");
     private static final String EFFECTIVE_SCRIPT = "deploy/migration/tidb/biz/V31__param_effective.sql";
     private static final String RULE_SCRIPT = "deploy/migration/tidb/biz/V32__param_rule_effective.sql";
 
@@ -60,6 +65,9 @@ public final class ParamsItDb {
         Tables tables = new Tables("it_params_" + name + "_change", "it_params_" + name + "_effective",
                 "it_params_" + name + "_rule");
         createLike(CHANGE_SCRIPT, "param_change", tables.change());
+        for (String script : CHANGE_ALTER_SCRIPTS) {
+            alterLike(script, "param_change", tables.change());
+        }
         createLike(EFFECTIVE_SCRIPT, "param_effective", tables.effective());
         createLike(RULE_SCRIPT, "param_rule_effective", tables.rule());
         return tables;
@@ -91,6 +99,23 @@ public final class ParamsItDb {
 
     public static TransactionTemplate transaction(JdbcTemplate jdbc) {
         return new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
+    }
+
+    /** 照后来改表的迁移脚本把临时表也改一遍。 */
+    private static void alterLike(String script, String table, String itTable) {
+        SdpTestEnv.requireItName(itTable);
+        String ddl;
+        try {
+            ddl = Files.readString(ENV.repoRoot().resolve(script), StandardCharsets.UTF_8)
+                    .replaceAll("(?m)^\\s*--.*$", "").trim().replaceAll(";$", "");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        String head = "ALTER TABLE " + table + "\n";
+        if (!ddl.startsWith(head) || ddl.contains(";")) {
+            throw new IllegalStateException(script + " 应当只有一条 ALTER TABLE " + table + " 的语句");
+        }
+        admin().execute("ALTER TABLE " + itTable + "\n" + ddl.substring(head.length()));
     }
 
     private static void createLike(String script, String table, String itTable) {

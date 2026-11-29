@@ -2,6 +2,7 @@ package com.sdp.params.persistence.biz;
 
 import com.sdp.common.paging.KeysetCursor;
 import com.sdp.common.paging.KeysetPage;
+import com.sdp.common.params.event.ParamNotice;
 import com.sdp.common.paging.KeysetSpec;
 import com.sdp.common.params.ChangeDirection;
 import com.sdp.params.Actor;
@@ -13,6 +14,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.dao.DuplicateKeyException;
@@ -38,6 +40,7 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
             + "withdrawn_by_id, withdrawn_by_account, withdrawn_by_name, withdrawn_at, withdraw_reason, "
             + "activated_at, superseded_at, superseded_by";
 
+    private static final Object[] NOTICE_KINDS = Arrays.stream(ParamNotice.Kind.values()).map(Enum::name).toArray();
     private static final KeysetSpec NEWEST_FIRST = KeysetSpec.descending("change_id");
     private static final RowMapper<ParamChange> MAPPER = JdbcParamChangeStore::map;
 
@@ -56,6 +59,9 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
     private final String supersedeSql;
     private final String findDueSql;
     private final String versionsSql;
+    private final String findNoticePendingSql;
+    private final String noticePendingSql;
+    private final String clearNoticeSql;
 
     public JdbcParamChangeStore(JdbcTemplate bizJdbcTemplate) {
         this(bizJdbcTemplate, DEFAULT_TABLE);
@@ -71,8 +77,8 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
         this.insertSql = "INSERT INTO " + table + " (change_id, change_no, param_type, object_key, object_name, "
                 + "before_value, after_value, before_label, after_label, direction, reason, effective_mode, "
                 + "effective_at, announce_days, review_required, status, in_flight_key, submitter_id, "
-                + "submitter_account, submitter_name, submitted_at, created_at, updated_at) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "submitter_account, submitter_name, submitted_at, created_at, updated_at, notice_pending) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         this.findSql = "SELECT " + COLUMNS + " FROM " + table + " WHERE change_id = ?";
         this.findInFlightSql = "SELECT " + COLUMNS + " FROM " + table + " WHERE in_flight_key = ?";
         this.findInFlightOfTypeSql = "SELECT " + COLUMNS + " FROM " + table
@@ -80,15 +86,17 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
         this.countByNoSql = "SELECT COUNT(*) FROM " + table + " WHERE change_no >= ? AND change_no < ?";
         this.approveSql = "UPDATE " + table + " SET status = 'PENDING_EFFECTIVE', reviewer_id = ?, "
                 + "reviewer_account = ?, reviewer_name = ?, reviewed_at = ?, review_comment = ?, effective_at = ?, "
-                + "updated_at = ? WHERE change_id = ? AND status = 'IN_REVIEW' AND submitter_id <> ?";
-        this.rejectSql = "UPDATE " + table + " SET status = 'REJECTED', in_flight_key = NULL, reviewer_id = ?, "
+                + "notice_pending = ?, updated_at = ? "
+                + "WHERE change_id = ? AND status = 'IN_REVIEW' AND submitter_id <> ?";
+        this.rejectSql = "UPDATE " + table + " SET status = 'REJECTED', in_flight_key = NULL, notice_pending = NULL, "
+                + "reviewer_id = ?, "
                 + "reviewer_account = ?, reviewer_name = ?, reviewed_at = ?, review_comment = ?, updated_at = ? "
                 + "WHERE change_id = ? AND status = 'IN_REVIEW' AND submitter_id <> ?";
         this.withdrawSql = "UPDATE " + table + " SET status = 'WITHDRAWN', in_flight_key = NULL, "
-                + "withdrawn_by_id = ?, withdrawn_by_account = ?, withdrawn_by_name = ?, withdrawn_at = ?, "
+                + "notice_pending = NULL, withdrawn_by_id = ?, withdrawn_by_account = ?, withdrawn_by_name = ?, withdrawn_at = ?, "
                 + "updated_at = ? WHERE change_id = ? AND status = 'IN_REVIEW' AND submitter_id = ?";
         this.cancelSql = "UPDATE " + table + " SET status = 'WITHDRAWN', in_flight_key = NULL, "
-                + "withdrawn_by_id = ?, withdrawn_by_account = ?, withdrawn_by_name = ?, withdrawn_at = ?, "
+                + "notice_pending = NULL, withdrawn_by_id = ?, withdrawn_by_account = ?, withdrawn_by_name = ?, withdrawn_at = ?, "
                 + "withdraw_reason = ?, updated_at = ? WHERE change_id = ? AND status = 'PENDING_EFFECTIVE'";
         this.activateSql = "UPDATE " + table + " SET status = 'EFFECTIVE', in_flight_key = NULL, activated_at = ?, "
                 + "version_no = ?, updated_at = ? "
@@ -97,13 +105,21 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
                 + "updated_at = ? WHERE param_type = ? AND object_key = ? AND status = 'EFFECTIVE' AND change_id <> ?";
         this.findDueSql = "SELECT " + COLUMNS + " FROM " + table
                 + " WHERE status = 'PENDING_EFFECTIVE' AND effective_at <= ? ORDER BY effective_at, change_id LIMIT ?";
+        // 带标记的就那么几行。条件写成“等于某一种通知”而不是“不为空”：前者在（标记，标识）的索引上是几段很短的范围，
+        // 后者优化器可能把整个索引（绝大多数是 NULL）扫一遍
+        this.findNoticePendingSql = "SELECT " + COLUMNS + ", notice_pending FROM " + table
+                + " WHERE notice_pending IN (" + "?, ".repeat(NOTICE_KINDS.length - 1) + "?) "
+                + "ORDER BY notice_pending, change_id LIMIT ?";
+        this.noticePendingSql = "SELECT notice_pending FROM " + table + " WHERE change_id = ?";
+        this.clearNoticeSql = "UPDATE " + table + " SET notice_pending = NULL, updated_at = ? "
+                + "WHERE change_id = ? AND notice_pending = ?";
         this.versionsSql = "SELECT " + COLUMNS + " FROM " + table
                 + " WHERE param_type = ? AND object_key = ? AND status IN ('EFFECTIVE', 'SUPERSEDED') "
                 + "ORDER BY change_id DESC LIMIT 500";
     }
 
     @Override
-    public void insert(ParamChange change) {
+    public void insert(ParamChange change, ParamNotice.Kind notice) {
         LocalDateTime now = change.submittedAt();
         try {
             jdbcTemplate.update(insertSql, change.changeId(), change.changeNo(), change.paramType(),
@@ -112,7 +128,8 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
                     change.effectiveMode().name(), change.effectiveAt(), change.announceDays(),
                     change.reviewRequired() ? 1 : 0, change.status().name(),
                     ParamChange.inFlightKey(change.paramType(), change.objectKey()), change.submitter().id(),
-                    change.submitter().account(), change.submitter().name(), change.submittedAt(), now, now);
+                    change.submitter().account(), change.submitter().name(), change.submittedAt(), now, now,
+                    notice == null ? null : notice.name());
         } catch (DuplicateKeyException e) {
             String message = String.valueOf(e.getMostSpecificCause().getMessage());
             if (message.contains("uk_param_change_no")) {
@@ -151,9 +168,9 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
 
     @Override
     public boolean approve(long changeId, Actor reviewer, LocalDateTime at, String comment,
-            LocalDateTime effectiveAt) {
+            LocalDateTime effectiveAt, ParamNotice.Kind notice) {
         return jdbcTemplate.update(approveSql, reviewer.id(), reviewer.account(), reviewer.name(), at, comment,
-                effectiveAt, at, changeId, reviewer.id()) == 1;
+                effectiveAt, notice == null ? null : notice.name(), at, changeId, reviewer.id()) == 1;
     }
 
     @Override
@@ -186,6 +203,25 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
     @Override
     public List<ParamChange> findDue(LocalDateTime now, int limit) {
         return jdbcTemplate.query(findDueSql, MAPPER, now, limit);
+    }
+
+    @Override
+    public List<PendingNotice> findNoticePending(int limit) {
+        return jdbcTemplate.query(findNoticePendingSql,
+                (rs, rowNum) -> new PendingNotice(map(rs, rowNum),
+                        ParamNotice.Kind.valueOf(rs.getString("notice_pending"))),
+                findNoticePendingArgs(limit));
+    }
+
+    @Override
+    public Optional<ParamNotice.Kind> noticePending(long changeId) {
+        return jdbcTemplate.query(noticePendingSql, (rs, rowNum) -> Optional.ofNullable(rs.getString(1)), changeId)
+                .stream().flatMap(Optional::stream).map(ParamNotice.Kind::valueOf).findFirst();
+    }
+
+    @Override
+    public boolean clearNotice(long changeId, ParamNotice.Kind kind, LocalDateTime at) {
+        return jdbcTemplate.update(clearNoticeSql, at, changeId, kind.name()) == 1;
     }
 
     @Override
@@ -245,6 +281,17 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
 
     String findInFlightOfTypeSql() {
         return findInFlightOfTypeSql;
+    }
+
+    String findNoticePendingSql() {
+        return findNoticePendingSql;
+    }
+
+    /** 上面那条语句的参数：每一种通知的名字，最后是行数。 */
+    Object[] findNoticePendingArgs(int limit) {
+        Object[] args = Arrays.copyOf(NOTICE_KINDS, NOTICE_KINDS.length + 1);
+        args[NOTICE_KINDS.length] = limit;
+        return args;
     }
 
     String findDueSql() {

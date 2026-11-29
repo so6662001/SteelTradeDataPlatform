@@ -1,6 +1,7 @@
 package com.sdp.params;
 
 import com.sdp.common.paging.KeysetPage;
+import com.sdp.common.params.event.ParamNotice;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -45,8 +46,21 @@ public interface ParamChangeStore {
             Long notSubmitterId) {
     }
 
-    /** 新建一条变更（待复核，或者不须复核的直接待生效）。 */
-    void insert(ParamChange change);
+    /** 一条变更和它还没有发出去的通知。 */
+    record PendingNotice(ParamChange change, ParamNotice.Kind kind) {
+    }
+
+    /**
+     * 新建一条变更（待复核，或者不须复核的直接待生效）。
+     *
+     * @param notice 这条变更一建出来就要发的通知，和这一行一起写进去；没有要发的为 null
+     */
+    void insert(ParamChange change, ParamNotice.Kind notice);
+
+    /** 新建一条没有通知要发的变更。 */
+    default void insert(ParamChange change) {
+        insert(change, null);
+    }
 
     Optional<ParamChange> find(long changeId);
 
@@ -59,10 +73,22 @@ public interface ParamChangeStore {
     /** 申请编号以 prefix 开头的有多少条，用来定当日的序号。 */
     int countByNoPrefix(String prefix);
 
-    /** 待复核 → 待生效。只有不是提交人自己的才会改到。 */
-    boolean approve(long changeId, Actor reviewer, LocalDateTime at, String comment, LocalDateTime effectiveAt);
+    /**
+     * 待复核 → 待生效。只有不是提交人自己的才会改到。
+     *
+     * @param notice 进入待生效以后要发的通知，和状态在同一条语句里写进去，原来没发出去的“待复核”通知就此作废；
+     *               没有要发的为 null
+     */
+    boolean approve(long changeId, Actor reviewer, LocalDateTime at, String comment, LocalDateTime effectiveAt,
+            ParamNotice.Kind notice);
 
-    /** 待复核 → 已驳回。只有不是提交人自己的才会改到。 */
+    /** 待复核 → 待生效，之后没有通知要发。 */
+    default boolean approve(long changeId, Actor reviewer, LocalDateTime at, String comment,
+            LocalDateTime effectiveAt) {
+        return approve(changeId, reviewer, at, comment, effectiveAt, null);
+    }
+
+    /** 待复核 → 已驳回。只有不是提交人自己的才会改到。没发出去的通知作废（驳回、撤回、生效前撤销都是）。 */
     boolean reject(long changeId, Actor reviewer, LocalDateTime at, String comment);
 
     /** 待复核 → 已撤回。只有提交人自己的才会改到。 */
@@ -79,6 +105,15 @@ public interface ParamChangeStore {
 
     /** 待生效并且生效时间已经到了的变更，先到的在前。 */
     List<ParamChange> findDue(LocalDateTime now, int limit);
+
+    /** 还有通知没发出去的变更，最多 limit 条。 */
+    List<PendingNotice> findNoticePending(int limit);
+
+    /** 这条变更还没有发出去的通知；没有为空。 */
+    Optional<ParamNotice.Kind> noticePending(long changeId);
+
+    /** 通知发完了，清掉标记。只有标记还是 kind 的才会改到：中间状态变了、标记换成了另一种通知的不动。 */
+    boolean clearNotice(long changeId, ParamNotice.Kind kind, LocalDateTime at);
 
     /** 变更记录，新的在前，键集分页。 */
     KeysetPage<ParamChange> list(Filter filter, String cursor, int pageSize);

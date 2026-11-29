@@ -291,6 +291,25 @@ class ParamQueryPlanIT {
         report("找到时间的待生效变更耗时：中位数 %.2f 毫秒", medianMillis(30, () -> changes.findDue(lastTime, 100)));
     }
 
+    @Test
+    void 找还有通知没发的变更_只碰带标记的那几行_不随表的大小长() {
+        // 表里近两万行都没有标记，给其中 3 行打上
+        admin.update("UPDATE " + tables.change() + " SET notice_pending = 'ANNOUNCEMENT' WHERE change_id IN (?, ?)",
+                FIRST_ID + 10, FIRST_ID + 5000);
+        admin.update("UPDATE " + tables.change() + " SET notice_pending = 'REVIEW_PENDING' WHERE change_id = ?",
+                FIRST_ID + 20);
+        try {
+            ExplainGuard.Plan plan = check("找还有通知没发的变更", 10, changes.findNoticePendingSql(),
+                    changes.findNoticePendingArgs(100));
+            assertThat(plan.hasFullScan()).isFalse();
+            assertThat(changes.findNoticePending(100)).extracting(pending -> pending.change().changeId())
+                    .containsExactly(FIRST_ID + 10, FIRST_ID + 5000, FIRST_ID + 20);
+            report("找还有通知没发的变更耗时：中位数 %.2f 毫秒", medianMillis(30, () -> changes.findNoticePending(100)));
+        } finally {
+            admin.update("UPDATE " + tables.change() + " SET notice_pending = NULL WHERE notice_pending IS NOT NULL");
+        }
+    }
+
     // ---------------------------------------------------------------- 历史版本
 
     @Test

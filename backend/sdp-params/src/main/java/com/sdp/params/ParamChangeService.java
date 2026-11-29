@@ -22,6 +22,7 @@ import com.sdp.common.params.ParamSnapshot;
 import com.sdp.common.params.PlatformParams;
 import com.sdp.common.params.ReviewableChangeType;
 import com.sdp.common.params.event.ParamChangeEventType;
+import com.sdp.common.params.event.ParamNotice;
 import com.sdp.params.ParamChangeStore.ChangeNoConflictException;
 import com.sdp.params.ParamChangeStore.Filter;
 import com.sdp.params.ParamChangeStore.InFlightConflictException;
@@ -98,11 +99,12 @@ public final class ParamChangeService {
     private final AuditLogger audit;
     private final ParamEventPublisher events;
     private final ParamActivator activator;
+    private final ParamNoticeDispatcher notices;
     private final ParamClock clock;
 
     public ParamChangeService(ChangeTypeRegistry types, ParamChangeStore changes, EffectiveStores effective,
             IdGenerator ids, AuditLogger audit, ParamEventPublisher events, ParamActivator activator,
-            ParamClock clock) {
+            ParamNoticeDispatcher notices, ParamClock clock) {
         this.types = types;
         this.changes = changes;
         this.effective = effective;
@@ -110,6 +112,7 @@ public final class ParamChangeService {
         this.audit = audit;
         this.events = events;
         this.activator = activator;
+        this.notices = notices;
         this.clock = clock;
     }
 
@@ -174,18 +177,21 @@ public final class ParamChangeService {
                 .submittedAt(now)
                 .build();
 
+        // 要发的通知和这一行一起写进去：须复核的通知复核人，不须复核的直接待生效，要公告的发公告
+        ParamNotice.Kind notice = reviewRequired ? ParamNotice.Kind.REVIEW_PENDING : announcement(type, objectKey);
         ParamChange saved = audit.call(
                 ParamAudit.event(type, draft, reviewRequired ? "提交变更" : "提交不须复核的变更").reason(reason)
                         .before(ParamAudit.before(type, draft, null))
                         .after(ParamAudit.after(type, draft, status, null)).build(),
                 operation -> {
-                    ParamChange inserted = insertWithNumber(type, draft, now);
+                    ParamChange inserted = insertWithNumber(type, draft, now, notice);
                     operation.refNo(inserted.changeNo());
                     return inserted;
                 });
 
         if (reviewRequired) {
             events.publish(ParamChangeEventType.SUBMITTED, saved, user.userId(), now);
+            notices.dispatchNow(saved.changeId(), ParamNotice.Kind.REVIEW_PENDING);
         } else {
             enteredPending(type, saved, user.userId(), now);
         }
@@ -196,13 +202,14 @@ public final class ParamChangeService {
      * 申请编号是“前缀-日期-当日序号”，序号是当日已有的条数加一（变更单不删，所以序号连续）。
      * 两个人同时提交可能算出同一个序号，撞了就重新数一遍再试。
      */
-    private ParamChange insertWithNumber(ReviewableChangeType type, ParamChange draft, LocalDateTime now) {
+    private ParamChange insertWithNumber(ReviewableChangeType type, ParamChange draft, LocalDateTime now,
+            ParamNotice.Kind notice) {
         String prefix = type.numberPrefix() + "-" + now.toLocalDate().format(NUMBER_DATE) + "-";
         for (int attempt = 0; attempt < NUMBER_ATTEMPTS; attempt++) {
             int sequence = changes.countByNoPrefix(prefix) + 1;
             ParamChange change = draft.toBuilder().changeNo(prefix + String.format("%02d", sequence)).build();
             try {
-                changes.insert(change);
+                changes.insert(change, notice);
                 return change;
             } catch (ChangeNoConflictException e) {
                 // 换下一个序号再试
@@ -289,7 +296,8 @@ public final class ParamChangeService {
                 .before(ParamAudit.status(change.status()))
                 .after(ParamAudit.status(ParamTransition.APPROVE.to())).build(),
                 operation -> {
-                    if (!changes.approve(changeId, reviewer, now, opinion, effectiveAt)) {
+                    if (!changes.approve(changeId, reviewer, now, opinion, effectiveAt,
+                            announcement(type, change.objectKey()))) {
                         throw lostRace(changeId, user);
                     }
                 });
@@ -413,7 +421,15 @@ public final class ParamChangeService {
         return view(type, cancelled, user);
     }
 
-    /** 一条变更进入“待生效”以后：要公告的发公告事件；生效时间已经到了的当场生效，不等定时任务。 */
+    /** 进入待生效以后要不要发生效前公告。 */
+    private static ParamNotice.Kind announcement(ReviewableChangeType type, String objectKey) {
+        return type.announces(objectKey) ? ParamNotice.Kind.ANNOUNCEMENT : null;
+    }
+
+    /**
+     * 一条变更进入“待生效”以后：要公告的发公告事件；生效时间已经到了的当场生效，不等定时任务。
+     * 给下游企业的公告通知不在这里发，由定时任务按变更单上的标记发（{@link ParamNoticeDispatcher}）。
+     */
     private void enteredPending(ReviewableChangeType type, ParamChange change, long actorId, LocalDateTime now) {
         if (type.announces(change.objectKey())) {
             events.publish(ParamChangeEventType.ANNOUNCED, change, actorId, now);

@@ -13,6 +13,8 @@ import com.sdp.common.auth.RequireAnyPermission;
 import com.sdp.common.auth.RequireLogin;
 import com.sdp.common.auth.RequirePermission;
 import com.sdp.common.error.BizException;
+import com.sdp.common.notify.NotificationRequest;
+import com.sdp.common.notify.NotifyEvent;
 import com.sdp.common.params.ChangeAccess;
 import com.sdp.common.params.EffectiveContentReader;
 import com.sdp.common.params.ParamDefinition;
@@ -24,6 +26,7 @@ import com.sdp.common.params.ReviewableChangeType;
 import com.sdp.common.params.SingleObjectChangeType;
 import com.sdp.common.params.event.ParamChangeEvent;
 import com.sdp.common.params.event.ParamChangeEventType;
+import com.sdp.common.params.event.ParamNoticeHandler;
 import com.sdp.common.datasource.SdpDataSources;
 import com.sdp.params.CachedParamReader;
 import com.sdp.params.ParamActivator;
@@ -31,11 +34,14 @@ import com.sdp.params.ParamBeans;
 import com.sdp.params.ParamChangeStore;
 import com.sdp.params.ParamClock;
 import com.sdp.params.ParamEffectiveStore;
+import com.sdp.params.ParamNoticeDispatcher;
 import com.sdp.params.persistence.biz.ParamApiItTables;
 import com.sdp.testsupport.audit.InMemoryAuditConfig;
 import com.sdp.testsupport.audit.InMemoryAuditLogger;
 import com.sdp.testsupport.env.SdpIntegrationTest;
 import com.sdp.testsupport.env.SdpTestEnvInitializer;
+import com.sdp.testsupport.notify.InMemoryNotificationPublisher;
+import com.sdp.testsupport.notify.InMemoryNotifyConfig;
 import java.lang.reflect.Method;
 import java.time.Clock;
 import java.time.Duration;
@@ -65,6 +71,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
@@ -75,16 +82,18 @@ import org.springframework.web.bind.annotation.PostMapping;
  * 参数中心的页面接口，在真的应用上走：真的启动类和 application.yml、替身登录、权限检查、统一的出错响应、
  * 业务库（用业务后台自己的账号）。参数中心读写的三张表换成了照迁移脚本建的临时表（it_params_api_ 开头），
  * 不动整个环境共用的平台参数；审计放在内存里；生效任务关掉，由测试拨时钟以后手动跑一轮。
+ * 通知发布器也换成内存里的（不往共用环境的发件箱里写），“全部下游企业”换成固定的三家。
  */
 @SpringBootTest(classes = BizApiApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "sdp.params.activation.enabled=false")
 @ContextConfiguration(initializers = SdpTestEnvInitializer.class)
 @SdpIntegrationTest
-@Import({InMemoryAuditConfig.class, ParamApiTest.ItConfig.class})
+@Import({InMemoryAuditConfig.class, InMemoryNotifyConfig.class, ParamApiTest.ItConfig.class})
 class ParamApiTest {
 
     private static final ParamApiItTables TABLES = new ParamApiItTables("api");
     private static final MutableClock CLOCK = new MutableClock();
+    private static final List<Long> AUDIENCE = List.of(9300003L, 9300002L, 9300001L);
 
     private static final String TYPES = "/api/biz/param-change-types";
     private static final String PARAMS = "/api/biz/params";
@@ -180,6 +189,13 @@ class ParamApiTest {
         EventCollector paramEventCollector() {
             return new EventCollector();
         }
+
+        /** “全部下游企业”固定成三家，不去读共用环境里的企业表。 */
+        @Bean
+        @Primary
+        DownstreamAudience fixedDownstreamAudience() {
+            return (batchSize, consumer) -> consumer.accept(AUDIENCE);
+        }
     }
 
     @LocalServerPort
@@ -198,6 +214,10 @@ class ParamApiTest {
     private EffectiveContentReader contentReader;
     @Autowired
     private ParamHistory history;
+    @Autowired
+    private InMemoryNotificationPublisher notifications;
+    @Autowired
+    private ParamNoticeDispatcher noticeDispatcher;
 
     private ParamApiClient client;
 
@@ -216,6 +236,7 @@ class ParamApiTest {
         TABLES.truncate();
         audit.clear();
         collector.events.clear();
+        notifications.clear();
         client = new ParamApiClient(port);
     }
 
@@ -688,5 +709,60 @@ class ParamApiTest {
         assertThat(paramReader.fresh().intValue(PlatformParams.INGEST_BATCH_MAX_ROWS)).isEqualTo(2000);
         assertThat(collector.events).extracting(ParamChangeEvent::type)
                 .containsExactly(ParamChangeEventType.ACTIVATED);
+    }
+
+    // ---------------------------------------------------------------- 通知
+
+    @Test
+    void 接通知的是业务后台里接通知组件的实现_只写日志的那个没有装() {
+        assertThat(context.getBeansOfType(ParamNoticeHandler.class).values()).hasSize(1)
+                .allSatisfy(handler -> assertThat(handler).isInstanceOf(ParamNotifications.class));
+        assertThat(context.getBeansOfType(DownstreamAudience.class).values())
+                .anySatisfy(audience -> assertThat(audience).isInstanceOf(SectorDownstreamAudience.class));
+    }
+
+    @Test
+    void 提交须复核的披露参数_安全审计员收到待复核通知_复核通过后公告发给全部下游企业_都只发一次() {
+        OffsetDateTime effectiveAt = now().plusDays(2);
+        String id = submitted("op_auditor", submitBody(PlatformParams.CHANGE_TYPE, "disclosure.k", "6", effectiveAt, 0));
+
+        // 提交的请求里就发了待复核通知
+        assertThat(notifications.published()).hasSize(1);
+        NotificationRequest review = notifications.published().get(0);
+        assertThat(review.event()).isEqualTo(NotifyEvent.OP_SECURITY_REVIEW_PENDING);
+        assertThat(review.enterpriseId()).isNull();
+        assertThat(review.dedupKey()).isEqualTo("param-review-" + id);
+        assertThat(review.occurredOn()).isEqualTo(now().toLocalDate());
+        assertThat(review.variables()).isEqualTo(Map.of("item", "参数变更待复核"));
+        assertThat(noticeDispatcher.dispatchPending()).isZero();
+
+        client.post("op_super", CHANGES + "/" + id + "/approve", "{}").ok();
+        // 公告不在复核的请求里发
+        assertThat(notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE)).isEmpty();
+
+        // 定时任务的一轮
+        assertThat(noticeDispatcher.dispatchPending()).isEqualTo(1);
+        List<NotificationRequest> announced = notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE);
+        assertThat(announced).extracting(NotificationRequest::enterpriseId).containsExactlyElementsOf(AUDIENCE);
+        assertThat(announced).allSatisfy(request -> {
+            assertThat(request.dedupKey()).isEqualTo("param-announce-" + id);
+            assertThat(request.occurredOn()).isEqualTo(now().toLocalDate());
+            assertThat(request.variables())
+                    .isEqualTo(Map.of("effectiveDate", effectiveAt.toLocalDate().toString()));
+        });
+        // 再跑几轮都没有可发的
+        assertThat(noticeDispatcher.dispatchPending()).isZero();
+        assertThat(notifications.published()).hasSize(1 + AUDIENCE.size());
+    }
+
+    @Test
+    void 不公告的规则型变更_只有待复核通知_驳回了的不再有别的通知() {
+        String id = submitted("op_operator", submitBody(ApiTestRule.CODE, "default", "{\"gate\":\"open\"}", null, null));
+        assertThat(notifications.published()).extracting(NotificationRequest::event)
+                .containsExactly(NotifyEvent.OP_SECURITY_REVIEW_PENDING);
+
+        client.post("op_auditor", CHANGES + "/" + id + "/reject", "{\"comment\":\"依据不足\"}").ok();
+        assertThat(noticeDispatcher.dispatchPending()).isZero();
+        assertThat(notifications.published()).hasSize(1);
     }
 }
