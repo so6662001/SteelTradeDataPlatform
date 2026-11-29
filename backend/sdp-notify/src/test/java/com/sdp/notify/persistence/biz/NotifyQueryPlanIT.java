@@ -40,8 +40,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 性能自检：通知组件每一条读写语句，在真的 TiDB 上、几万行数据上，都走主键或索引的范围扫描、
+ * 性能自检：通知组件每一条读写语句，在真的 TiDB 上、一万多行数据上，都走主键或索引的范围扫描、
  * 只碰用得到的月分区、扫描行数在预算内；顺带量一下发布和投递的耗时。
+ *
+ * <p>数据量是有意压小的：测试环境是几条开发线共用的一台机器，存储节点的内存有上限，
+ * 所以整个测试类写进库里的行加起来不超过两万（{@link #MAX_ROWS}，造完数据会核对），一条语句不超过 500 行。
+ * 数据的形状没有变：有消息很多的人、人很多的企业、平台人员都记在企业 0 上，够看出“只扫自己的那一段”。
  *
  * <p>数据写在照迁移脚本建的临时表里（it_notify_plan_ 开头），读写用业务后台服务的真实账号。
  * 被检查的语句就是各个存储类里实际执行的那几条，不是另写的。计划和耗时写到 target/notify-perf-report.txt。
@@ -51,20 +55,31 @@ class NotifyQueryPlanIT {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
     private static final long FIRST_ENTERPRISE = NotifyItDb.FIRST_ENTERPRISE + 5000;
-    private static final int ENTERPRISES = 200;
+    /** 整个测试类最多往库里写多少行，一条语句、一个事务最多多少行。 */
+    private static final int MAX_ROWS = 20_000;
+    private static final int MAX_ROWS_PER_STATEMENT = 500;
+    private static final int ENTERPRISES = 60;
     private static final int USERS_PER_ENTERPRISE = 5;
-    private static final int MESSAGES_PER_USER = 30;
+    private static final int MESSAGES_PER_USER = 10;
     /** 消息最多的一个人：三千条，其中两千条未读。 */
     private static final long HEAVY_ENTERPRISE = FIRST_ENTERPRISE;
     private static final long HEAVY_USER = 7_000_001L;
     private static final int HEAVY_MESSAGES = 3_000;
-    /** 人最多的一家企业：四百个人各二十条。查其中一个人的消息，不能把别人的八千条都扫一遍。 */
+    /** 人最多的一家企业：两百个人各十条。查其中一个人的消息，不能把别人的近两千条都扫一遍。 */
     private static final long BIG_ENTERPRISE = FIRST_ENTERPRISE + 4000;
-    private static final int BIG_USERS = 400;
-    private static final int BIG_MESSAGES_PER_USER = 20;
+    private static final int BIG_USERS = 200;
+    private static final int BIG_MESSAGES_PER_USER = 10;
     private static final long BIG_USER = 8_000_123L;
-    private static final int PLATFORM_USERS = 20;
-    private static final int MESSAGES_PER_PLATFORM_USER = 400;
+    private static final int PLATFORM_USERS = 10;
+    private static final int MESSAGES_PER_PLATFORM_USER = 200;
+    private static final int EVENTS_PER_ENTERPRISE = 10;
+    private static final int DELIVERIES_PER_EVENT = 3;
+    /** 发件箱、发送队列各放多少行，其中多少行已经到期。 */
+    private static final int QUEUED = 520;
+    private static final int QUEUED_DUE = 20;
+    /** 量耗时的那个测试发布多少个事件，每个事件多少个接收人。 */
+    private static final int TIMED_EVENTS = 100;
+    private static final int TIMED_RECIPIENTS = 5;
     private static final int DAYS = 60;
 
     private static final List<String> REPORT = new ArrayList<>();
@@ -112,8 +127,12 @@ class NotifyQueryPlanIT {
         int inboxRows = loadInbox();
         int recordRows = loadRecords();
         int queueRows = loadQueues();
-        report("造数据：站内信 %d 行，事件、发送记录、发送尝试各 %d 行，发件箱、发送队列各 %d 行，共 %d 毫秒", inboxRows,
+        report("造数据：站内信 %d 行，事件、发送记录、发送尝试共 %d 行，发件箱、发送队列共 %d 行，共 %d 毫秒", inboxRows,
                 recordRows, queueRows, (System.nanoTime() - started) / 1_000_000);
+        // 量耗时的那个测试还要写：一个事件一行发件箱、一行事件记录，每个接收人一行发送记录、一行站内信
+        int timedRows = TIMED_EVENTS * (2 + 2 * TIMED_RECIPIENTS);
+        assertThat(inboxRows + recordRows + queueRows + timedRows).as("整个测试类往库里写的行数").isLessThanOrEqualTo(
+                MAX_ROWS);
         for (String table : List.of(tables.inbox(), tables.delivery(), tables.attempt(), tables.event(),
                 tables.outbox(), tables.sendQueue())) {
             admin.execute("ANALYZE TABLE " + table);
@@ -166,9 +185,12 @@ class NotifyQueryPlanIT {
             }
         }
         insertInBatches(rows, inbox::insertAll);
-        // 每个人三条里读过一条；消息最多的那个人三千条里读过一千条
-        admin.update("UPDATE " + tables.inbox() + " SET read_flag = 1, read_at = created_at "
-                + "WHERE MOD(message_id, 3) = 0");
+        // 每个人三条里读过一条；消息最多的那个人三千条里读过一千条。分批改，一条语句不超过 500 行
+        int changed;
+        do {
+            changed = admin.update("UPDATE " + tables.inbox() + " SET read_flag = 1, read_at = created_at "
+                    + "WHERE MOD(message_id, 3) = 0 AND read_flag = 0 LIMIT " + MAX_ROWS_PER_STATEMENT);
+        } while (changed == MAX_ROWS_PER_STATEMENT);
         return rows.size();
     }
 
@@ -179,20 +201,21 @@ class NotifyQueryPlanIT {
                 "PG-D03", false, null, day.atTime(9, 0).plusSeconds(n));
     }
 
-    /** 事件、发送记录、发送尝试：每家企业每天若干个事件，一个事件 5 条发送记录，一条发送记录 1 行尝试。 */
+    /** 事件、发送记录、发送尝试：每家企业十个事件，一个事件 3 条发送记录，其中走短信的那一条有 1 行尝试。 */
     private static int loadRecords() {
         List<JdbcNotifyEventStore.Row> eventRows = new ArrayList<>();
         List<JdbcNotifyDeliveryStore.Row> deliveryRows = new ArrayList<>();
         List<JdbcNotifyAttemptStore.Row> attemptRows = new ArrayList<>();
         for (int e = 0; e < ENTERPRISES; e++) {
             long enterprise = FIRST_ENTERPRISE + e;
-            for (int n = 0; n < 20; n++) {
+            for (int n = 0; n < EVENTS_PER_ENTERPRISE; n++) {
                 LocalDate day = dayOf(e + n * 3);
                 LocalDateTime at = day.atTime(10, 0);
                 long eventId = NotifyItDb.ids().nextId();
                 eventRows.add(new JdbcNotifyEventStore.Row(enterprise, day, eventId, "DN_UPLOAD_ALERT",
-                        "upload-" + n, "{\"kind\":\"未上传\"}", "DISPATCHED", 5, "it-notify", at, at));
-                for (int u = 0; u < 5; u++) {
+                        "upload-" + n, "{\"kind\":\"未上传\"}", "DISPATCHED", DELIVERIES_PER_EVENT, "it-notify", at,
+                        at));
+                for (int u = 0; u < DELIVERIES_PER_EVENT; u++) {
                     long deliveryId = NotifyItDb.ids().nextId();
                     deliveryRows.add(new JdbcNotifyDeliveryStore.Row(enterprise, day, deliveryId, eventId,
                             "DN_UPLOAD_ALERT", u == 0 ? "SMS" : "INBOX", "USER", 1000L * (e + 1) + u, "DOWNSTREAM",
@@ -218,20 +241,21 @@ class NotifyQueryPlanIT {
         insertInBatches(eventRows, batch -> batch.forEach(events::insert));
         insertInBatches(deliveryRows, deliveries::insertAll);
         insertInBatches(attemptRows, batch -> batch.forEach(attempts::insert));
-        return eventRows.size();
+        return eventRows.size() + deliveryRows.size() + attemptRows.size();
     }
 
-    /** 发件箱和发送队列：平时几乎是空的；这里放两千行还没到期的、二十行到期的，看“取到期的行”是不是只扫到期的那一段。 */
+    /** 发件箱和发送队列：平时几乎是空的；这里放五百行还没到期的、二十行到期的，看“取到期的行”是不是只扫到期的那一段。 */
     private static int loadQueues() {
         LocalDateTime now = LocalDateTime.now(ZONE).withNano(0);
         List<JdbcNotifyOutboxStore.Row> outboxRows = new ArrayList<>();
         List<JdbcNotifySendQueueStore.Row> queueRows = new ArrayList<>();
-        for (int i = 0; i < 2020; i++) {
-            LocalDateTime next = i < 20 ? now.minusSeconds(i) : now.plusHours(1).plusSeconds(i);
-            outboxRows.add(new JdbcNotifyOutboxStore.Row(NotifyItDb.ids().nextId(), FIRST_ENTERPRISE + i % 200,
+        for (int i = 0; i < QUEUED; i++) {
+            LocalDateTime next = i < QUEUED_DUE ? now.minusSeconds(i) : now.plusHours(1).plusSeconds(i);
+            long enterprise = FIRST_ENTERPRISE + i % ENTERPRISES;
+            outboxRows.add(new JdbcNotifyOutboxStore.Row(NotifyItDb.ids().nextId(), enterprise,
                     "DN_UPLOAD_ALERT", today, "queued-" + i, "{\"variables\":{\"kind\":\"未上传\"}}", "it-notify", 0,
                     next, now));
-            queueRows.add(new JdbcNotifySendQueueStore.Row(NotifyItDb.ids().nextId(), FIRST_ENTERPRISE + i % 200,
+            queueRows.add(new JdbcNotifySendQueueStore.Row(NotifyItDb.ids().nextId(), enterprise,
                     today, "SMS", "SEND", 1, 0, "{\"templateCode\":\"SDP_X\",\"userId\":1}", "", null, next, now));
         }
         insertInBatches(outboxRows, outbox::insertAll);
@@ -239,12 +263,12 @@ class NotifyQueryPlanIT {
         // 另有一些已经放弃的行，不该被“取到期的行”扫到
         admin.update("UPDATE " + tables.outbox() + " SET state = 'DEAD' WHERE MOD(outbox_id, 10) = 0 "
                 + "AND next_attempt_at > ?", now.plusMinutes(30));
-        return outboxRows.size();
+        return outboxRows.size() + queueRows.size();
     }
 
     private static <T> void insertInBatches(List<T> rows, java.util.function.Consumer<List<T>> insert) {
-        for (int start = 0; start < rows.size(); start += 1000) {
-            List<T> batch = rows.subList(start, Math.min(rows.size(), start + 1000));
+        for (int start = 0; start < rows.size(); start += MAX_ROWS_PER_STATEMENT) {
+            List<T> batch = rows.subList(start, Math.min(rows.size(), start + MAX_ROWS_PER_STATEMENT));
             tx.executeWithoutResult(status -> insert.accept(batch));
         }
     }
@@ -328,11 +352,11 @@ class NotifyQueryPlanIT {
                 "DOWNSTREAM", from, to, today.minusDays(30), sampleMessageId, 21);
         check("站内信列表 只看未读 翻到中间", 300, window, null, inbox.listUnreadAfterSql(), HEAVY_ENTERPRISE,
                 HEAVY_USER, "DOWNSTREAM", from, to, today.minusDays(30), sampleMessageId, 21);
-        check("站内信列表 平台人员（企业 0，二十个人各四百条）", 300, window, null, inbox.listSql(), 0L, 500L, "PLATFORM",
+        check("站内信列表 平台人员（企业 0，十个人各两百条）", 300, window, null, inbox.listSql(), 0L, 500L, "PLATFORM",
                 from, to, 21);
-        check("站内信列表 四百人的企业里的一个人", 300, window, null, inbox.listSql(), BIG_ENTERPRISE, BIG_USER,
+        check("站内信列表 两百人的企业里的一个人", 300, window, null, inbox.listSql(), BIG_ENTERPRISE, BIG_USER,
                 "DOWNSTREAM", from, to, 21);
-        check("站内信列表 四百人的企业里的一个人 只看未读", 300, window, null, inbox.listUnreadSql(), BIG_ENTERPRISE,
+        check("站内信列表 两百人的企业里的一个人 只看未读", 300, window, null, inbox.listUnreadSql(), BIG_ENTERPRISE,
                 BIG_USER, "DOWNSTREAM", from, to, 21);
     }
 
@@ -344,7 +368,7 @@ class NotifyQueryPlanIT {
                 HEAVY_ENTERPRISE, HEAVY_USER, "DOWNSTREAM", from, to, 1000);
         check("未读数（普通用户）", 100, window, null, inbox.unreadIdsSql(), FIRST_ENTERPRISE + 7,
                 1000L * 8 + 2, "DOWNSTREAM", from, to, 1000);
-        check("未读数（四百人的企业里的一个人）", 100, window, null, inbox.unreadIdsSql(), BIG_ENTERPRISE, BIG_USER,
+        check("未读数（两百人的企业里的一个人）", 100, window, null, inbox.unreadIdsSql(), BIG_ENTERPRISE, BIG_USER,
                 "DOWNSTREAM", from, to, 1000);
     }
 
@@ -356,7 +380,7 @@ class NotifyQueryPlanIT {
                 "DOWNSTREAM");
         checkWrite("全部标已读（消息最多的人，一批 500）", 3_500, partitionsOf(from, to), null, inbox.markAllReadSql(),
                 LocalDateTime.now(ZONE).withNano(0), HEAVY_ENTERPRISE, HEAVY_USER, "DOWNSTREAM", from, to, 500);
-        checkWrite("全部标已读（四百人的企业里的一个人）", 100, partitionsOf(from, to), null, inbox.markAllReadSql(),
+        checkWrite("全部标已读（两百人的企业里的一个人）", 100, partitionsOf(from, to), null, inbox.markAllReadSql(),
                 LocalDateTime.now(ZONE).withNano(0), BIG_ENTERPRISE, BIG_USER, "DOWNSTREAM", from, to, 500);
     }
 
@@ -381,8 +405,8 @@ class NotifyQueryPlanIT {
     @Test
     void 取到期的行_走到期索引_只扫到期的那一段() {
         LocalDateTime now = LocalDateTime.now(ZONE).withNano(0).plusSeconds(1);
-        check("发件箱里到期的行（两千行里二十行到期）", 60, null, "idx_due", outbox.dueSql(), now, 50);
-        check("发送队列里到期的行（两千行里二十行到期）", 60, null, "idx_due", queue.dueSql(), now, 50);
+        check("发件箱里到期的行（五百多行里二十行到期）", 60, null, "idx_due", outbox.dueSql(), now, 50);
+        check("发送队列里到期的行（五百多行里二十行到期）", 60, null, "idx_due", queue.dueSql(), now, 50);
     }
 
     // ---------------------------------------------------------------- 耗时
@@ -396,13 +420,13 @@ class NotifyQueryPlanIT {
             OutboxNotificationPublisher publisher = new OutboxNotificationPublisher(timingOutbox, NotifyItDb.ids(),
                     clock, "it-notify");
             FakeDirectory directory = new FakeDirectory();
-            int eventCount = 300;
+            int eventCount = TIMED_EVENTS;
             long first = NotifyItDb.FIRST_ENTERPRISE + 9000;
             List<NotificationRequest> requests = new ArrayList<>();
             for (int i = 0; i < eventCount; i++) {
                 long enterprise = first + i % 50;
                 if (i < 50) {
-                    for (int u = 0; u < 5; u++) {
+                    for (int u = 0; u < TIMED_RECIPIENTS; u++) {
                         directory.add(NotifyItDb.enterpriseAccount(enterprise * 10 + u, enterprise,
                                 PortalSide.UPSTREAM, Role.UP_ADMIN.code()));
                     }
@@ -433,13 +457,14 @@ class NotifyQueryPlanIT {
 
             assertThat(handled).isEqualTo(eventCount);
             assertThat(admin.queryForObject("SELECT COUNT(*) FROM " + timing.inbox(), Integer.class))
-                    .isEqualTo(eventCount * 5);
+                    .isEqualTo(eventCount * TIMED_RECIPIENTS);
             report("发布 %d 个事件（一批，一个事务）：%d 毫秒", eventCount, publishMillis);
-            report("投递 %d 个事件、每个 5 个接收人（共 %d 条站内信，一个事件一个事务）：%d 毫秒，每个事件 %.1f 毫秒", eventCount,
-                    eventCount * 5, dispatchMillis, dispatchMillis / (double) eventCount);
-            // 只设很宽的上限，防的是“慢了一个数量级”；实际数字看报告
-            assertThat(publishMillis).as("发布 300 个事件").isLessThan(10_000);
-            assertThat(dispatchMillis).as("投递 300 个事件").isLessThan(120_000);
+            report("投递 %d 个事件、每个 %d 个接收人（共 %d 条站内信，一个事件一个事务）：%d 毫秒，每个事件 %.1f 毫秒",
+                    eventCount, TIMED_RECIPIENTS, eventCount * TIMED_RECIPIENTS, dispatchMillis,
+                    dispatchMillis / (double) eventCount);
+            // 只设很宽的上限，防的是“慢了一个数量级”；实际数字看报告。事件数是原来的三分之一，上限跟着收到三分之一
+            assertThat(publishMillis).as("发布 " + eventCount + " 个事件").isLessThan(3_400);
+            assertThat(dispatchMillis).as("投递 " + eventCount + " 个事件").isLessThan(40_000);
         } finally {
             NotifyItDb.drop(timing);
         }
