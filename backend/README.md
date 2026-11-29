@@ -894,7 +894,7 @@ queryAuditRecorder.record(QueryAuditEntry.builder(QueryChannel.MULTIDIM_QUERY, c
 
 ### 种子数据
 
-本地替身的种子企业（`deploy/seed-accounts.txt` 里有身份的七家）在这五张表里的行不在迁移脚本里，在 `deploy/seed/tidb/10-enterprise.sql`：只用于开发和测试环境，可以重复执行，不覆盖已有的行。
+本地替身的种子企业（`deploy/seed-accounts.txt` 里有身份的七家）在这五张表里的行不在迁移脚本里，在 `deploy/seed/tidb/10-enterprise.sql`：只用于开发和测试环境。可以重复执行：企业档案按脚本里的定义覆盖（名称、统一社会信用代码、身份以脚本为准）；板块状态、状态变更事件、购买主体已经有行的不动，测试时改过的状态不会被冲掉。
 
 ```bash
 cd deploy && bash -c '. ./lib.sh; load_env; tidb_root sdp_biz < seed/tidb/10-enterprise.sql'
