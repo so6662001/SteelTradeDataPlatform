@@ -223,17 +223,59 @@ PRD 要求安全审计员与运营角色互斥。角色是在货袋子那边分�
 
 SEC-04 要求登录、权限变更留痕。身份和权限这一块需要留痕的事都从一个地方发出来：`SecurityEventPublisher`，事件是 `SecurityEvent`（类型、时刻、请求追踪号、用户、账号、企业、所在的端、生效的角色、补充说明；不带姓名、企业名称、登录凭据）。
 
-| 事件 | 什么时候发 |
-|---|---|
-| `LOGIN_SUCCEEDED`、`LOGIN_REJECTED`、`LOGOUT` | 替身登录页的登录、登录失败、退出。真的登录发生在货袋子那边 |
-| `CREDENTIAL_REJECTED` | 请求带了登录凭据但验不过（伪造、被改、过期） |
-| `PORTAL_SWITCHED` | 显式切换身份成功。先发事件、后写库：留痕失败就不切换 |
-| `PORTAL_SWITCH_DENIED` | 想切换到自己没有的身份 |
-| `ACCESS_DENIED` | 已经登录，但不是这一端的人或角色没有权限点（包括业务代码里用 `Permissions.require`、`requireSide` 拒绝的） |
-| `CROSS_SITE_REJECTED` | 改数据的请求来自别的站点 |
-| `ROLE_CONFLICT` | 账号同时带了安全审计员和运营 |
+每个事件有两个去处，各由一个监听者（`SecurityEventListener`）负责：
 
-现在只有一个监听者 `LoggingSecurityEventListener`，把事件写进名叫 `sdp.security` 的日志。**审计组件接进来的办法**：实现 `SecurityEventListener` 并登记成 Bean，不用改这里的任何代码；监听者抛出的异常会让当前的操作失败（切换身份就是靠这一点保证“留痕失败就不切换”）。角色的分配和回收发生在货袋子的权限体系里，本板块看不到，所以没有“角色变更”事件；以后如果改成板块内自建角色，要补上。
+- **审计库**（正式的留痕）：`AuditingSecurityEventListener`，调审计组件（见下面“审计留痕”一节）写进 `sdp_audit.audit_log`。排在前面。
+- **应用日志**：`LoggingSecurityEventListener`，写进名叫 `sdp.security` 的日志，每一次事件都写，不限频。排查问题用，不是留痕的依据。
+
+三个有页面接口的应用都接了。**没有审计组件（`AuditLogger`）时应用启动失败**，不会退回“只写日志”。
+
+**每种事件在审计里记成什么**（操作类型和动作见“审计留痕”一节的表）：
+
+| 事件 | 什么时候发 | 审计动作（操作类型） | 记成 | 对象 | 前后值 |
+|---|---|---|---|---|---|
+| `LOGIN_SUCCEEDED` | 替身登录页登录成功。真的登录发生在货袋子那边 | `LOGIN`（登录） | 一行成功 | 账号 | 无 |
+| `LOGIN_REJECTED` | 替身登录页上填了不存在的账号 | `LOGIN`（登录） | 一行失败 1101 | 无（对方填的账号不记） | 无 |
+| `LOGOUT` | 替身登录页退出 | `LOGOUT`（登录） | 一行成功 | 账号 | 无 |
+| `CREDENTIAL_REJECTED` | 请求带了登录凭据但验不过（伪造、被改、过期） | `CREDENTIAL_REJECTED`（登录） | 一行失败 1101 | 无；依据里是原因的类别 | 无 |
+| `PORTAL_SWITCHED` | 显式切换身份 | `PORTAL_SWITCH`（登录） | 两行：先“开始”，做完再记成功或失败 | 要切换到的端 | 前：所在的端、生效的角色；后：切换以后的 |
+| `PORTAL_SWITCH_DENIED` | 想切换到自己没有的身份 | `PORTAL_SWITCH`（登录） | 一行失败 1102 | 要切换到的端 | 无 |
+| `ACCESS_DENIED` | 已经登录，但不是这一端的人或角色没有权限点（包括业务代码里用 `Permissions.require`、`requireSide` 拒绝的） | `ACCESS_DENIED`（登录） | 一行失败 1102 | 接口：方法加地址模式；依据里是需要的权限点 | 无 |
+| `CROSS_SITE_REJECTED` | 改数据的请求来自别的站点 | `CROSS_SITE_REJECTED`（登录） | 一行失败 1301 | 接口 | 无 |
+| `ROLE_CONFLICT` | 账号同时带了安全审计员和运营 | `ROLE_CONFLICT`（权限变更） | 一行成功 | 账号 | 前：账号带的角色；后：生效的角色 |
+
+没有新增操作类型〔自行决定〕：审计日志页的原型里“登录失败”本来就归在“登录”类下，被拒绝的几种都照这个归；角色冲突改变的是“哪些角色生效”，归“权限变更”。没有登录就没带凭据的 1101 不留痕（每个没登录的页面请求都是这样，不是安全事件）。
+
+**操作主体和企业怎么填**：
+
+- 已经确定在某一端里的人：主体是这个人——用户标识、**登录账号**（`actor_name`）、所属企业、当时**所在的端**、那一端里**生效的角色**。切换身份记的是切换之前的样子，切换以后的在“后值”里。审计行的企业（`enterprise_id`）和被操作企业都是他自己的企业；平台运营人员没有企业，记 0。
+- 不知道是谁的（登录被拒绝、凭据验不过、跨站请求——跨站的请求不解析登录态）：主体是“没有登录”（`ANONYMOUS`），企业记 0。
+- 登录凭据有效、但账号在本板块没有任何身份的：主体也记“没有登录”，但带上账号名，并把被操作企业填成他所属的企业，这家企业才查得到。
+- “没有登录”的主体不知道在哪一端，按应用所在的一端记〔自行决定〕：上游查询服务记上游，下游业务服务记下游，业务后台记平台运营后台。是哪个应用另有 `app_name` 一列。
+
+**留痕写不进去时**（审计库不可用等，错误码 5401）：
+
+| 事 | 怎么办 |
+|---|---|
+| 切换身份 | “开始”写不进去：**不切换**，返回 5401（503）。写“现在在哪一端”的表失败：审计里记失败，异常照旧 |
+| 登录（替身登录页） | **不发登录凭据**，返回 5401（503） |
+| 退出（替身登录页） | 登录凭据照样清掉（不能因为留痕失败不让人退出），返回 503 的页面写明“这次退出没有留痕”，并打错误日志 |
+| 被拒绝的五种、角色冲突 | 拒绝照旧（1101、1102、1301 不变），两个互斥的角色照旧不生效；打错误日志。不会因为留痕失败把该拒绝的放行，也不把错误码换成 5401（那等于告诉攻击者审计坏了） |
+| 请求结束时补记的“访问被拒绝”（业务代码里拒绝的） | 这时响应（403）已经发出去了，只打错误日志；应用日志里的那一条还在 |
+
+**被拒绝的事件限频**〔开发设计〕。被拒绝的事件谁都能大量制造（不用登录就能发伪造的凭据），不限频的话审计库会被写爆。`AuditingSecurityEventListener` 对五种被拒绝的事件：**同样的拒绝一分钟里只记一行，其余的只计数，下一次记的那一行在操作内容里带上“上一条之后另有 N 次同样的拒绝没有逐条记”**。
+
+- “同样的”怎么算：知道是谁的，按人、所在的端、接口（或要切换到的端）分；不知道是谁的，只按事件的种类分（凭据验不过的再按原因的类别分）。对方能随便改的东西（地址、来源、填的账号）都不参与，换着花样发请求绕不过去。
+- 这样，没有登录的人不管发多少请求，每个应用实例每分钟最多写进审计库几行；登录的人每分钟最多“他撞过的接口数”行。记着的“同样的”最多一万种，再多就挤掉最久没出现的（被挤掉的下次出现时重新记一行：只会多记，不会少记）。
+- 审计库写不进去的那一次不算记过，次数留着；同样的拒绝一分钟里只去写一次，不会在审计库出问题的时候每个请求都去撞。
+- 登录成功、退出、切换身份成功**不限频**，每次都记。角色冲突沿用原来的“同一个账号十分钟一次”。
+- 计数在应用实例的内存里：几个实例各记各的；重启以后重新计，重启前攒着没带出去的次数就丢了（应用日志里每一次都有）。
+
+**不进审计、也不进日志的东西**：登录凭据（Cookie）、签名密钥本来就不在事件里。审计里只放写死的文字、标识和编码：原因的类别只认大写字母、数字、下划线组成的编码（别的记成 `OTHER`）；接口只记匹配到的地址模式（例如 `/api/biz/t/enterprises/{enterpriseId}/pool`），没有匹配到接口的地址不记；登录被拒绝时对方填的账号不记。
+
+**同一次拒绝只留一条**：想切换到没有的身份，业务代码已经发了 `PORTAL_SWITCH_DENIED`，请求结束时就不再补一条 `ACCESS_DENIED`。
+
+角色的分配和回收发生在货袋子的权限体系里，本板块看不到，所以没有“角色变更”事件；以后如果改成板块内自建角色，要补上。要加一种事件：在 `SecurityEventType` 里加一项，并在 `AuditingSecurityEventListener` 里写明它记成什么（漏了会有测试失败）。
 
 ### 本地替身怎么登录
 
@@ -575,8 +617,8 @@ queryAuditRecorder.record(QueryAuditEntry.builder(QueryChannel.MULTIDIM_QUERY, c
 
 | 操作类型 | 动作 |
 |---|---|
-| 登录 `LOGIN` | `LOGIN`、`LOGOUT` |
-| 权限变更 `PERMISSION_CHANGE` | `ACCOUNT_CHANGE`、`ROLE_CHANGE`、`DETAIL_ACCESS_AUTHORIZATION` |
+| 登录 `LOGIN` | `LOGIN`、`LOGOUT`、`PORTAL_SWITCH`（切换身份）、`CREDENTIAL_REJECTED`、`CROSS_SITE_REJECTED`、`ACCESS_DENIED`（后面四个由登录和权限检查自动记，见“身份、角色与数据范围”的“需要留痕的事”） |
+| 权限变更 `PERMISSION_CHANGE` | `ACCOUNT_CHANGE`、`ROLE_CHANGE`、`DETAIL_ACCESS_AUTHORIZATION`、`ROLE_CONFLICT`（互斥的角色同时出现，自动记） |
 | 规则变更 `RULE_CHANGE` | `UPLOAD_RULE_CHANGE`、`UPLOAD_SETTING_CHANGE` |
 | 密钥操作 `KEY_OPERATION` | `KEY_CREATE`、`KEY_ROTATE`、`KEY_DISABLE` |
 | 查询 `QUERY` | `DATA_QUERY`、`PRICE_QUERY`（上游的查询记在查询审计表，这两个动作留给不走查询审计的场合） |
@@ -693,7 +735,9 @@ queryAuditRecorder.record(QueryAuditEntry.builder(QueryChannel.MULTIDIM_QUERY, c
 
 - 单元测试在 `sdp-common`（`com.sdp.common.audit`）和 `sdp-audit` 里，审计表用内存里的替身。
 - 集成测试（`sdp-audit` 里类名以 `IT` 结尾的）连真的 TiDB，用和正式表结构相同的临时表（`it_audit_` 开头，跑完删掉）：真实账号的授权、写进去读回来、动手脚能发现、执行计划和耗时（结果写到 `sdp-audit/target/audit-perf-report.txt`）。
-- `sdp-biz-api` 的 `BizApiAuditEndToEndIT` 把应用真的起起来，调用带 `@Audited` 的方法，到正式表里看。它是唯一往正式表里写数据的测试，每跑一次留下 6 行操作审计、1 行查询审计，`enterprise_id` 是 9400900，对象类型或视图编码是 `IT_AUDIT_E2E`。审计表只能追加，这些行不删。
+- `sdp-biz-api` 的 `BizApiAuditEndToEndIT` 把应用真的起起来，调用带 `@Audited` 的方法，到正式表里看。每跑一次留下 6 行操作审计、1 行查询审计，`enterprise_id` 是 9400900，对象类型或视图编码是 `IT_AUDIT_E2E`。审计表只能追加，这些行不删。
+- 登录和权限检查的留痕另有三个往正式表里写的测试：`sdp-biz-api` 的 `SessionAuditEndToEndIT`（每跑一次 5 行：登录、切换身份的开始和成功、访问被拒绝、凭据验证不通过）、`sdp-upstream-api` 的 `UpstreamApiLoginAuditIT`、`sdp-downstream-api` 的 `DownstreamApiLoginAuditIT`（各 2 行）。这些行的 `request_id` 都以 `req-a05e2e` 开头，企业和账号是替身的种子数据（企业标识 92000xx，虚构的；主体是“没有登录”的那一行企业是 0）。往正式表里写的测试只有这四个。
+- 别的要登录的测试（各应用的 `XxxApiAccessTest`、`SessionApiTest` 等）在测试类上写 `@Import(InMemoryAuditConfig.class)`，把审计换成放在内存里的，不往正式表里写。新写要登录的测试也这样做。
 
 ## 架构测试
 
