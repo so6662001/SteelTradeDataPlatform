@@ -231,6 +231,21 @@ deploy/migrate.sh repair 库          # 迁移脚本执行到一半失败、手�
 - 同一台机器上第二个 `migrate.sh` 会被拒绝。这把锁只管得了同一台机器；上线时由部署流程保证只有一个地方在执行。
 - 每个库有自己的历史表 `flyway_schema_history`，在各自的库里。
 
+### 几份代码共用一套环境并行开发时
+
+几个 git 工作区共用一套测试环境、各自往同一个库加迁移脚本时，每份代码只带着自己的脚本，库里却已经有别人执行过的版本，正常的迁移和校验会报“已执行的版本本地没有”。这时：
+
+```bash
+SDP_MIGRATE_PARALLEL=1 deploy/migrate.sh migrate biz     # 只执行自己目录里有、库里还没执行的版本
+SDP_MIGRATE_PARALLEL=1 deploy/migrate.sh validate biz
+```
+
+这个开关做三件事：本地没有而库里已经执行的版本不算错；允许补执行比库里最新版本小的版本；整台机器上只让一个 `migrate.sh` 在执行。前提是开工前把版本号的范围分好，各用各的，不撞号。
+
+只给并行开发用。`deploy/env.sh` 不认这个开关；合并以后在主目录不带开关再执行一遍迁移和校验，并跑 `deploy/verify/selftest.sh`（从空库按版本号顺序重新执行全部脚本）。
+
+业务库（`sdp_biz`）版本号的分配记在 `migration/tidb/biz/VERSIONS.md`，新任务开工前先在那里登记一段。
+
 ### 怎么写迁移脚本
 
 脚本按库分目录，一个库一套版本号：

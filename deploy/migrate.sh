@@ -13,6 +13,11 @@
 #   deploy/migrate.sh partitions drop-archived 库名.表名 分区名   归档完成以后，删除一个已过期的分区
 #
 # partitions 后面可以加（测试用）：--today 2026-11-28 把这一天当作今天；--rules 文件 换一份规则文件
+#
+# 几份代码（几个 git 工作区）共用一套测试环境并行开发时，各自只带着自己那几个迁移脚本，
+# 库里却已经有别人执行过的版本。这时设 SDP_MIGRATE_PARALLEL=1：允许补执行比库里最新版本小的版本，
+# 本地没有而库里已经执行的版本不算错，并且整台机器上只让一个 migrate.sh 在执行。
+# 只给并行开发用：合并以后在主目录不带这个开关再校验一遍；deploy/env.sh 不认这个开关。
 
 set -euo pipefail
 
@@ -70,7 +75,8 @@ flyway_run() {
     -url="jdbc:mysql://${MIGRATE_TIDB_ADDRESS}/sdp_${db}" \
     -locations=filesystem:/flyway/sql -table=flyway_schema_history \
     -connectRetries=3 -cleanDisabled=true -validateMigrationNaming=true \
-    -baselineOnMigrate=false -outOfOrder=false -mixed=false -group=false \
+    -baselineOnMigrate=false -mixed=false -group=false \
+    "${FLYWAY_ORDER_ARGS[@]}" \
     "$@"
 }
 
@@ -388,6 +394,13 @@ main() {
   : "${FLYWAY_VERSION:?env.defaults 里没有 FLYWAY_VERSION}"
   MIGRATE_NETWORK=${MIGRATE_NETWORK:-sdp-test_default}
   MIGRATE_TIDB_ADDRESS=${MIGRATE_TIDB_ADDRESS:-tidb:4000}
+  FLYWAY_ORDER_ARGS=(-outOfOrder=false)
+  if [ "${SDP_MIGRATE_PARALLEL:-0}" = 1 ]; then
+    FLYWAY_ORDER_ARGS=(-outOfOrder=true '-ignoreMigrationPatterns=*:missing,*:future')
+    say "注意：并行开发模式（SDP_MIGRATE_PARALLEL=1）。本地没有的已执行版本不算错，允许补执行较小的版本"
+    exec 9>"${SDP_MIGRATE_PARALLEL_LOCK:-/tmp/sdp-migrate.lock}"
+    flock 9
+  fi
   preflight
   case $cmd in
     all)

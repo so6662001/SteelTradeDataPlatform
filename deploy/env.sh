@@ -30,6 +30,9 @@ TIDB_APP_ACCOUNTS=(sdp_gateway sdp_processor sdp_aggregator sdp_upstream sdp_dow
 # shellcheck source=lib.sh
 . ./lib.sh
 
+# 并行开发模式只给直接调用 migrate.sh 的人用，这里一律按正式的规矩迁移和校验
+unset SDP_MIGRATE_PARALLEL
+
 # 等某个条件成立。用法：wait_for "说明" 秒数 命令...
 wait_for() {
   local what=$1 timeout=$2; shift 2
