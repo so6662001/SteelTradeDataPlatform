@@ -148,7 +148,10 @@ public final class NotifyContentRules {
         if (!declared.containsAll(used)) {
             return Optional.of(NotifyErrorCode.TEMPLATE_UNKNOWN_VARIABLE);
         }
-        if (looksLikeFigure(PLACEHOLDER.matcher(template).replaceAll(""))) {
+        // 变量的值可能以数字结尾（天数、日期、带型号的名称），所以再把变量当成一个数字看一遍：
+        // “{days}吨”“{date}元”这样的写法填进值以后就成了数量、金额
+        if (looksLikeFigure(PLACEHOLDER.matcher(template).replaceAll(""))
+                || looksLikeFigure(PLACEHOLDER.matcher(template).replaceAll("0"))) {
             return Optional.of(NotifyErrorCode.TEMPLATE_CONTENT_REJECTED);
         }
         return Optional.empty();
