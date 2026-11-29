@@ -350,6 +350,87 @@ guard.analyze(sql, enterpriseId, from, to).assertOk(2_000);   // 没有全表扫
 
 这些是守卫测试，和数据库账号授权是两道闸，都不能去掉。要改“哪个应用能用哪个库”，先改架构文档。
 
+## 契约一致性测试
+
+页面接口的契约在仓库根目录的 `contracts/openapi/`，一个应用一个文件（约定见 `contracts/README.md`）。契约先行：先改契约，再改实现；前端的类型和请求方法由契约生成。后端这边由测试保证实现和契约一致。
+
+### 每个应用的测试
+
+`sdp-upstream-api`、`sdp-downstream-api`、`sdp-biz-api` 各有一个 `XxxApiContractTest`，继承 `sdp-test-support` 的 `AbstractContractConformanceTest`：把应用起起来，取它输出的接口文档（`/v3/api-docs`），和 `contracts/openapi/<应用名>.yaml` 比对。
+
+```java
+class BizApiContractTest extends AbstractContractConformanceTest {
+    BizApiContractTest() {
+        super("sdp-biz-api");   // 应用名，也就是契约的文件名
+    }
+}
+```
+
+比什么：
+
+- 契约里的每个地址和方法，后端都实现了。
+- 后端 `/api/` 下的每个地址和方法，契约里都有。不在 `/api/` 下的不看：`/stub/` 下替身专用的地址、管理端点都不进契约。
+- 参数：名字、位置、类型、必填与否。
+- 请求体、成功响应里 `data` 的内容：字段名、类型（包括能不能是 `null`、枚举的取值、契约写了的 `format`）、必填与否，逐层往下比。后端多返回一个字段、少一个字段都算不一致。
+- 成功时的 HTTP 状态，以及返回的是统一结构。
+
+不比：说明文字、示例、长度和取值范围这类约束、出错的响应（出错的响应由统一的异常处理给出）。
+
+两边的写法不必一样，意思一样就行：用不用 `$ref`、schema 叫什么名字、“可以是 null”怎么写，都不算差异。
+
+应用还没有契约文件时（现在的 `sdp-upstream-api`、`sdp-downstream-api`），这个测试要求它也没有 `/api/` 下的接口：先有契约，再有接口。
+
+单独跑：
+
+```bash
+flock /tmp/sdp-mvn.lock ./mvnw test -pl sdp-biz-api -am -Dtest='BizApiContractTest' -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+它和 `XxxSmokeTest` 的启动方式完全一样，同一个模块里共用一个已经起好的应用，不会多起一次。
+
+### 没通过时怎么办
+
+失败信息逐条列出不一致的地方，例如：
+
+```
+sdp-biz-api 的实现和契约 contracts/openapi/sdp-biz-api.yaml 有 2 处不一致。契约先行：先改契约，再改实现。
+  - 契约里有，后端没有实现：GET /api/biz/session
+  - 类型不一样：GET /api/biz/session 响应 200 data.unreadCount（契约：integer（int32）；后端：integer（int64））
+```
+
+- 实现没有照契约做：改实现。
+- 契约该改：先改 `contracts/openapi/` 下的文件，在 `frontend/` 下运行 `pnpm check:contracts` 和 `pnpm gen:api`，再改实现。
+- 这是守卫测试，不要删、不要跳过、不要加条件。
+
+### 后端怎么写才和契约对得上
+
+接口文档是 springdoc 按代码生成的，下面几处要写明，否则生成出来的和契约对不上（例子见 `sdp-test-support` 测试代码里的 `ContractFixtureApp`）：
+
+| 契约里的写法 | 后端的写法 |
+|---|---|
+| 返回内容里必有的字段（`required`） | 字段上标 `@Schema(requiredMode = RequiredMode.REQUIRED)` |
+| 请求体里必填的字段 | Bean Validation 的 `@NotNull`、`@NotBlank`、`@NotEmpty`（springdoc 认得它们），不用再标 `@Schema` |
+| 可以是 `null` 的字段（`type: [number, 'null']`），例如被屏蔽的数值 | `@Schema(types = {"number", "null"})`；字符串是 `{"string", "null"}` |
+| 可选的字段（不在 `required` 里） | 什么都不标 |
+| 标识（名字以 `Id` 结尾，契约里是 `string`） | Java 里用 `String`，不要用 `long`（雪花标识超出了 JavaScript 能精确表示的整数范围） |
+| 枚举 | Java 的 `enum`，常量名和契约里的取值一字不差 |
+| `format: date`、`format: date-time` | `LocalDate`、`OffsetDateTime` |
+| `format: int32` 的整数 | `int` 或 `Integer`；`long` 生成出来是 `int64`，对不上 |
+| 没有返回内容（`data` 是 `null`） | 返回 `ApiResponse<Void>` |
+| 必填的查询参数 | `@RequestParam`；可选的写 `@RequestParam(required = false)` |
+
+控制器直接返回 `ApiResponse<T>`，不要返回 `ResponseEntity<?>` 或 `Object`，否则接口文档里看不出 `data` 的结构。
+
+### 比对器自己靠不靠得住
+
+`ContractComparatorTest`（在 `sdp-test-support` 里）用一份夹具契约 `contracts/fixtures/sdp-fixture-api.yaml` 和照它实现的夹具应用 `ContractFixtureApp` 证明：
+
+- 一致的时候不误报（比的是 springdoc 真实输出的接口文档，不是手写的样例）。
+- 不一致的时候逐个报出来：多一个接口、少一个接口、字段类型不同、少一个必填字段、多返回一个字段、必填与否不同、能不能是 `null` 不同、枚举不同、参数不同、请求体不同、成功状态不同、返回的不是统一结构。
+- 读不懂的写法（例如 `allOf` 合并多个 schema）报出来，不当成一致。
+
+读契约用的是 Spring Boot 自带的 SnakeYAML，没有加新的库。契约的写法限制在比对器、前端的生成器、mock 的校验三处都认识的范围内，由前端的 `pnpm check:contracts` 检查（`frontend/README.md`“契约检查”）。
+
 ## 新加一个接口时
 
 1. 控制器放在应用的包里，返回 `ApiResponse`。
