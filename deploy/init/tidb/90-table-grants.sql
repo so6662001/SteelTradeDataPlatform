@@ -15,3 +15,8 @@ GRANT SELECT, INSERT, UPDATE ON sdp_biz.sys_worker_lease TO 'sdp_processor'@'%';
 GRANT SELECT, INSERT, UPDATE ON sdp_biz.sys_worker_lease TO 'sdp_aggregator'@'%';
 GRANT SELECT, INSERT, UPDATE ON sdp_biz.sys_worker_lease TO 'sdp_upstream'@'%';
 GRANT SELECT, INSERT, UPDATE ON sdp_biz.sys_worker_lease TO 'sdp_downstream'@'%';
+
+-- 双身份账号当前所在的端（T-M0-05）：上游查询服务、下游业务服务每个请求要读它来判断登录的人在哪一端，只给查询。
+-- 写入只发生在业务后台的切换身份接口，sdp_biz 账号对业务库已有库级读写权限，不用再授。
+GRANT SELECT ON sdp_biz.identity_active_portal TO 'sdp_upstream'@'%';
+GRANT SELECT ON sdp_biz.identity_active_portal TO 'sdp_downstream'@'%';
