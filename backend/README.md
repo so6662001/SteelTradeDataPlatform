@@ -740,6 +740,238 @@ queryAuditRecorder.record(QueryAuditEntry.builder(QueryChannel.MULTIDIM_QUERY, c
 - 登录和权限检查的留痕另有三个往正式表里写的测试：`sdp-biz-api` 的 `SessionAuditEndToEndIT`（每跑一次 5 行：登录、切换身份的开始和成功、访问被拒绝、凭据验证不通过）、`sdp-upstream-api` 的 `UpstreamApiLoginAuditIT`、`sdp-downstream-api` 的 `DownstreamApiLoginAuditIT`（各 2 行）。这些行的 `request_id` 都以 `req-a05e2e` 开头，企业和账号是替身的种子数据（企业标识 92000xx，虚构的；主体是“没有登录”的那一行企业是 0）。往正式表里写的测试只有这四个。
 - 别的要登录的测试（各应用的 `XxxApiAccessTest`、`SessionApiTest` 等）在测试类上写 `@Import(InMemoryAuditConfig.class)`，把审计换成放在内存里的，不往正式表里写。新写要登录的测试也这样做。
 
+## 通知组件
+
+审核结果、到期提醒、待办提醒这些通知（PRD 08 第 8 节）由通知组件统一发：业务代码只说“发生了哪件事、发给哪家企业、变量是什么”，接收人是谁、用哪个模板、走哪些通道、失败了怎么重试都在组件里。
+
+### 代码在哪
+
+| 位置 | 内容 |
+|---|---|
+| `sdp-common` 的 `com.sdp.common.notify` | 业务代码用的那一面：`NotificationPublisher`、`NotificationRequest`、通知事件的清单 `NotifyEvent`、内容规则 `NotifyContentRules`、错误码。不碰数据库，哪个模块都能引用 |
+| `sdp-ports` 的 `com.sdp.ports.identity.IdentityDirectoryPort` | 找接收人用：一家企业有哪些账号、平台有哪些账号，各带什么角色。本地替身已经实现 |
+| `sdp-notify`（包 `com.sdp.notify`，只依赖 `sdp-common`、`sdp-ports`） | 实现：发件箱、投递、站内信、外部通道的发送和重试、模板配置、自动配置。访问业务库的代码在 `com.sdp.notify.persistence.biz` |
+| `sdp-biz-api` 的 `com.sdp.app.biz.notify` | 页面接口：平台运营后台配置模板和通道；三个端的人看自己的站内信 |
+| `sdp-test-support` 的 `com.sdp.testsupport.notify` | 测试用的放在内存里的发布器 |
+
+架构测试多了两条规则：**`sdp-notify` 只能依赖 `sdp-common`、`sdp-ports`**；**通知组件的实现只能由应用引用**，别的库模块要发通知只认 `com.sdp.common.notify` 里的接口。
+
+### 通知事件
+
+`NotifyEvent` 里一项对应 PRD 08 第 8 节三张表里的一行（给上游厂家 17 项、给下游企业 26 项、给平台人员 12 项），每一项登记了：事件编码（就是枚举名，`UP_`、`DN_`、`OP_` 开头）、接收对象、级别、接收人点开以后去的页面、变量、默认的站内信标题和正文。事件有哪些、发给哪些角色、有哪些变量以代码为准，后台改不了；后台能改的只有模板和通道开关。
+
+`NotifyEventPrdTest` 把代码和 PRD 逐行对照（事件名、触发、接收角色、需求编号一字不差，接收角色按角色名推出来的要和登记的一致）。PRD 的表增了行、删了行、改了字，这个测试失败：回来对着 PRD 改 `NotifyEvent`，不是改测试。
+
+接收对象有三种：
+
+| 种类 | 怎么找接收人 |
+|---|---|
+| 按角色（绝大多数） | 给企业的：这家企业里在事件那一端有任一接收角色的账号。给平台人员的：有任一接收角色的平台账号 |
+| 发布方指定用户（导出文件已生成的“提交人”、预警的“订阅人”、每日汇总的“按推送设置”） | 发布时列出用户标识；只留下确实属于这家企业、在事件那一端有生效角色的 |
+| 联系人（邀请短信、受理范围扩大的通知） | 发布时给手机号（未注册的人），或者指定已注册的用户 |
+
+“哪些角色生效”和登录时是同一套规则：角色编码不认识的、不属于那一端的不算；运营和安全审计员同时带着的两个都不算。
+
+### 怎么发布一个通知
+
+注入 `NotificationPublisher`，在**业务事务里**调用：
+
+```java
+publisher.publish(NotificationRequest.of(NotifyEvent.UP_QUALIFICATION_REVIEW_RESULT)
+        .enterprise(enterpriseId)                 // 发给哪家企业；给平台人员的事件不写
+        .dedupKey("qual-review-" + reviewId)      // 同一件事的幂等键
+        .variable("result", "通过")
+        .build());
+```
+
+- **跟着业务事务走**：发布只是往业务库的发件箱表里插一行，和业务数据在同一个事务里。事务提交了，通知一定会投递；事务回滚了，通知也没有了。不要在事务外面、事务提交以后再发布。
+- **幂等键**：同一家企业、同一个事件、同一天（`occurredOn`，不写就是发布那天）、同一个幂等键只投递一次。用业务单据的标识拼，不要用随机数。同一件事可能隔天重试的，把 `occurredOn` 写成事情发生的那天（只收最近 31 天到明天）。
+- **变量**要和事件登记的一个不多、一个不少，取值按类型检查（见下面“内容规则”）。不合规时 `build()` 抛 5501，业务事务应当回滚：这是代码的问题，不是用户的问题。
+- 一次发很多家企业（公告类）用 `publishAll`，一批最多 500 个，每家企业一个请求。
+- 发布不查接收人、不调外部服务，只有一次插入。
+
+### 把一个领域事件接到通知组件上
+
+各模块把“要通知”的地方做成自己的 Spring 领域事件，再在应用里（或者模块自己的配置里）写一个监听者把它翻译成通知。监听者和发布领域事件的代码在同一个事务里执行：
+
+```java
+@Component
+class QualificationNotifications {
+
+    private final NotificationPublisher publisher;
+
+    QualificationNotifications(NotificationPublisher publisher) {
+        this.publisher = publisher;
+    }
+
+    // 默认就在发布领域事件的那个线程、那个事务里执行；不要写成 AFTER_COMMIT，那样业务提交了通知却可能丢
+    @EventListener
+    void on(QualificationReviewed event) {
+        publisher.publish(NotificationRequest.of(NotifyEvent.UP_QUALIFICATION_REVIEW_RESULT)
+                .enterprise(event.enterpriseId())
+                .dedupKey("qual-review-" + event.reviewId())
+                .variable("result", event.approved() ? "通过" : "驳回")
+                .build());
+    }
+}
+```
+
+要点：领域事件要在业务事务里发布（`ApplicationEventPublisher.publishEvent` 写在带事务的方法里）；监听者只依赖 `com.sdp.common.notify`，放在库模块里也不违反架构规则；用 `@TransactionalEventListener` 的话阶段写 `BEFORE_COMMIT`。
+
+测试里要看“这一步发布了哪个通知”，在测试类上写 `@Import(InMemoryNotifyConfig.class)`，然后注入 `InMemoryNotificationPublisher` 看 `published()`；它同样是事务提交了才算发布。
+
+### 哪些应用能发布
+
+发布要往业务库的 `notify_outbox` 插入，按数据库账号的边界：
+
+| 应用 | 能不能发布 | 依据 |
+|---|---|---|
+| 业务后台 `sdp-biz-api` | 能；投递、发送、站内信、模板配置也都在这里 | 账号 `sdp_biz` 对业务库整库可读写 |
+| 上游查询 `sdp-upstream-api`、下游 `sdp-downstream-api`、数据处理 `sdp-processor` | 能发布，别的都不能 | `deploy/init/tidb/90-table-grants.sql` 里各一条：对 `sdp_biz.notify_outbox` 只有 `INSERT`。读不了、改不了、删不了发件箱，别的通知表碰不了 |
+| 聚合 `sdp-aggregator` | 现在不能 | 账号对业务库只读（architecture.md 第 3.2 节）。没有带 `sdp-notify`，注入 `NotificationPublisher` 应用起不来 |
+| 开放接入网关 `sdp-open-gateway` | 现在不能 | 账号对业务库只有个别表的授权；现在也没有要它发的通知 |
+
+三个只能发布的应用里，发布接口和业务后台一模一样；它们不投递（`sdp.notify.dispatcher.enabled` 默认是 false）。
+
+聚合服务以后要发通知（“每日聚合后”的数据池低于最小规模、每日发布任务未按时完成等）有两个接法，定了以后再做：
+
+1. 给它也加一条 `GRANT INSERT ON sdp_biz.notify_outbox`，应用加上 `sdp-notify` 的依赖。发布接口不变。先例是 `sys_worker_lease`（聚合服务对这一张表有写的授权）。
+2. 不给授权：聚合服务把“要通知的事”发到消息队列，由业务后台消费以后调 `NotificationPublisher`。发布接口对聚合服务的业务代码仍然不变（换一个 `NotificationPublisher` 的实现）。
+
+### 一个通知从发布到送达
+
+```
+业务事务：INSERT notify_outbox（PENDING）
+   │  业务后台的定时线程每 5 秒看一次
+   ▼
+投递（一个事件一个事务）：抢到发件箱的行 → 找接收人 → 写 notify_event、notify_delivery、
+   站内信写 notify_inbox（直接已送达），外部通道写 notify_send_queue → 删发件箱的行
+   ▼
+外部通道的发送：从 notify_send_queue 取到期的行 → 调通知端口 → 每一次在 notify_delivery_attempt 追加一行
+   → 已送达或确定失败时改 notify_delivery、从队列里拿掉；否则按退避间隔留在队列里
+```
+
+状态转换：
+
+| 对象 | 状态 | 怎么变 |
+|---|---|---|
+| 发件箱 `notify_outbox.state` | `PENDING` → 删除 | 投递成功，或者发现是重复的（同一个幂等键已经投递过） |
+| | `PENDING` → `DEAD` | 内容不合规（绕过发布接口写进去的）马上标；别的错误试满 `sdp.notify.dispatcher.max-attempts` 次以后标。`DEAD` 的行留着等人看，不再自动处理 |
+| 事件 `notify_event.outcome` | `DISPATCHED`、`NO_RECIPIENT`、`NO_CHANNEL` | 投递时写一次，不再变。没有找到接收人、没有打开的通道都不算出错 |
+| 发送记录 `notify_delivery.status` | `PENDING` → `DELIVERED` | 站内信一写就是 `DELIVERED`；外部通道送达 |
+| | `PENDING` → `ACCEPTED` → `DELIVERED` / `FAILED` | 通道已受理，等回执 |
+| | `PENDING` / `ACCEPTED` → `FAILED` | 确定失败，原因在 `failure_code` |
+| 站内信 `notify_inbox.read_flag` | 0 → 1 | 接收人标已读，不能改回未读 |
+
+账号目录暂时查不了（货袋子不可用）时，事件留在发件箱里等，不算次数、不会变成 `DEAD`，恢复以后照常投递。
+
+### 外部通道的重试
+
+外部通道（短信、邮件、微信）一律走通知端口 `NotificationChannelPort`，现在是本地替身。发一次以后：
+
+| 结果 | 怎么办 |
+|---|---|
+| 已送达 | 完成 |
+| 已受理 | 每 `sdp.notify.receipt.poll-interval` 查一次回执；超过 `sdp.notify.receipt.timeout` 没有回执，标失败（`RECEIPT_TIMEOUT`），不重发：通道已经受理，再发可能发出两条 |
+| 调用出错（货袋子不可用、超时、限流、意外的异常） | 这一条没有发出去，用**同一个**幂等键按退避间隔重试，端口那边不会发出两条 |
+| 通道说发送失败，原因是通道拒绝或其他 | 换一个幂等键（轮次加一）按退避间隔重发 |
+| 通道说接收人不可达、已退订；端口报通道没有开通、模板没有报备、不支持发给未注册的联系人 | 标失败，不重试 |
+| 发满 `sdp.notify.retry.max-attempts` 次 | 标失败 |
+| 应用没有配置通知端口 | 标失败（`CHANNEL_NOT_CONNECTED`），不退回替身、不假装发了 |
+
+退避间隔默认是 1 分钟、5 分钟、30 分钟、2 小时。端口的幂等键是 `n{发送记录标识}r{轮次}`。
+
+**谁来触发**：业务后台里的一个定时线程（`NotifyScheduler`），不是 XXL-Job：通知要在几秒内发出去，而且只是“看一眼两张小表”。**多个实例不重复发**靠数据库：投递时先在事务里删发件箱的行，删到的那个实例才投递，事件表上还有幂等键的唯一约束兜底；发送时对发送队列行的 `next_attempt_at` 做“读到的值没变才改”的更新当租约（`sdp.notify.send.lease`），实例发出去以后没来得及记结果就死了，租约到期后别的实例用同一个幂等键接手。
+
+通道的回执现在靠轮询端口的 `queryDelivery`。货袋子回调我们的 HTTP 入口没有做（回调的格式和验证方式还没有定，OQ-018）。
+
+### 模板和通道
+
+- 发给本板块用户的事件：**站内信一定发，后台不能关**，标题和正文可以改；短信、邮件、微信默认不发，平台运营后台填了货袋子那边报备的模板编码并打开以后才发（外部通道的文字在货袋子报备的模板里，本板块只传模板编码和变量）。
+- 发给联系人的两个事件：只有短信，默认打开，用代码里登记的模板编码（`SDP_INVITE`、`SDP_ACCEPTANCE_SCOPE_OPENED`）；可以在后台关掉或换编码。
+- 后台改过的存在 `notify_template`（一个事件一个通道一行，带版本号）；没有改过的没有行，用代码里的默认值。改模板要带页面上看到的版本号，别人先改过报 3505。
+- 模板变更进审计：操作类型 `NOTIFY_TEMPLATE_CHANGE`（归在“后台参数变更”），对象类型 `NOTIFY_TEMPLATE`，对象标识是 `事件编码/通道`，记修改前后的内容。
+- 谁能配：接口上的权限点是矩阵里“运营工作台”那一行（PRD 01 第 3.4 节没有单独的“通知模板”一行，没有加新的权限点）；那一行六个平台角色都能进，所以 `NotifyTemplateService` 里再收紧到**运营和超级管理员**，看和改都是。
+- 库里的模板以后用不了了（事件的变量在代码里改了名）时，投递按默认模板发并记一条告警，不会发不出去。
+
+### 内容规则
+
+通知内容不带价格、金额、单家企业的数量（PRD 08 第 8 节、PV-74），在三处拦：
+
+1. **变量的类型里没有数量和金额**。只有五种：固定的几个词之一（`WORD`，取值在事件里列出来）、名称（`NAME`，最长 64 个字符）、编号（`CODE`）、日期（`DATE`）、天数（`DAYS`，0 到 366 的整数）。
+2. **发布时检查变量的值**：名称、词里出现“数字加重量或货币单位”“百分比”“货币符号”“带小数的数字”的拒绝（5501）。
+3. **保存模板时检查模板的文字**：同样的规则；还把变量换成数字再查一遍，所以“{days}吨”这种写法也过不了（3504）。投递时渲染出来的文字再查一遍，不合规的不发。
+
+给厂家的通知不透露下游企业的上传条件、缺报原因、申报材料：事件的变量里没有放这些内容的地方，发布方也不要把它们塞进名称里。
+
+### 表在哪，存什么不存什么
+
+业务库 `sdp_biz` 里七张表，迁移脚本是 `deploy/migration/tidb/biz/` 的 V20 至 V26，每一列的含义写在脚本的列注释里：
+
+| 表 | 内容 | 大小 |
+|---|---|---|
+| `notify_template` | 后台改过的模板和通道开关 | 小表，最多“事件数 × 4” 行 |
+| `notify_outbox` | 发件箱：发布了还没有投递的事件 | 小表，投递完就删 |
+| `notify_event` | 投递过的事件，一个事件一行，带幂等键的唯一约束 | 按月分区 |
+| `notify_delivery` | 发送记录：一个事件、一个接收人、一个通道一行 | 按月分区 |
+| `notify_delivery_attempt` | 外部通道每一次发送、每一次有结果的回执一行，只追加 | 按月分区 |
+| `notify_send_queue` | 外部通道还没有发完的 | 小表，发完就删 |
+| `notify_inbox` | 站内信 | 按月分区 |
+
+- 四张按月分区的表主键都以 `enterprise_id` 开头，接着是日期和行标识，登记在 `partitions.conf`，保留 14 个月，过期先归档再删。`enterprise_id` 是**接收企业**；给平台人员的、平台发给未注册联系人的记 0。
+- 事件、发送记录、发送尝试的日期列是事件的日期（`event_date`）；站内信的日期列是投递那天（`msg_date`）。
+- **发送记录里存的**：事件编码、通道、接收人（用户标识，或者打过码的手机号 `138****5555`）、状态、次数、失败原因的编码、端口返回的发送标识、时间。事件记录里存变量（都是通过了内容规则的词、名称、编号、日期、天数）。
+- **不存的**：渲染以后的短信、邮件正文（文字在货袋子报备的模板里）；手机号明文；端口返回的错误原文（只存编码）；接收人的姓名。站内信的标题和正文存在 `notify_inbox` 里，那是站内信本身。
+- 手机号明文只在两张临时的小表里（`notify_outbox`、`notify_send_queue` 的 `payload`），发短信要用，处理完整行删掉。标成 `DEAD` 的发件箱行会留着，清理的办法还没有定。
+- 站内信按“企业 + 用户 + 端”归属。两种身份都有的账号在哪一端就只看得到哪一端的。接口只返回最近 `sdp.notify.inbox.visible-days` 天的。
+- 站内信现在只有接口，没有页面。外壳上的“消息中心”入口指向的是货袋子平台的消息中心（OQ-024），会话接口的 `unreadCount` 也是留给货袋子那边的未读数的，这里都没有动；本板块的站内信和货袋子的消息中心怎么合，由做页面的任务定。
+
+查这几张表的 SQL 都带 `enterprise_id = ?` 和日期范围，守卫测试会检查。站内信列表按 `(msg_date, message_id)` 倒序用键集分页；对外的消息标识是 `yyyyMMdd-消息标识`，带着日期是因为按标识找一条消息要先知道它在哪个月分区。
+
+### 配置项
+
+PRD 08 第 7 节的后台参数里没有通知这一类，下面都是开发设计定的默认值，写在各应用的配置里（前缀 `sdp.notify`）：
+
+| 配置项 | 默认 | 含义 |
+|---|---|---|
+| `dispatcher.enabled` | false | 这个应用跑不跑投递和发送。只有业务后台的 `application.yml` 里是 true |
+| `dispatcher.scheduling` | true | 起不起定时线程。业务后台的测试里关掉了（见下面“测试”） |
+| `dispatcher.poll-interval` | 5s | 多久看一次发件箱和发送队列 |
+| `dispatcher.batch-size` | 50 | 一次最多处理发件箱里的多少行 |
+| `dispatcher.max-attempts` | 10 | 一个事件投递不了，最多试几次 |
+| `dispatcher.retry-backoff` | 30s | 投递失败以后等多久再试：第 n 次失败等 n 个这么长，最长 30 分钟 |
+| `dispatcher.max-recipients` | 200 | 一个事件最多多少个接收人（上限 200），超过了不投递 |
+| `send.batch-size` | 50 | 一次最多处理发送队列里的多少行 |
+| `send.lease` | 2m | 抢到一行以后占多久，要比调一次通知端口的最长时间长 |
+| `retry.max-attempts` | 5 | 一条发送记录最多发几次（含第一次） |
+| `retry.backoff` | 1m,5m,30m,2h | 第 1、2、3……次失败以后各等多久，次数多了用最后一项 |
+| `receipt.poll-interval` | 1m | 多久查一次回执 |
+| `receipt.timeout` | 24h | 受理以后最多等多久的回执 |
+| `inbox.visible-days` | 90 | 站内信接口返回最近多少天的 |
+| `inbox.unread-cap` | 999 | 未读数最多数到多少 |
+
+配置写错了（比如间隔是 0），打开了投递的应用启动失败。业务后台要发外部通道，还要配置通知端口（`sdp.ports.notification.provider`）；要找接收人，身份端口的实现要同时实现 `IdentityDirectoryPort`（本地替身已经实现；接真实的货袋子时要一起做）。
+
+### 错误码（x5xx 子段的 01 至 29）
+
+| 编号 | HTTP 状态 | 含义 |
+|---|---|---|
+| 3501 | 404 | 没有这个通知事件或通道 |
+| 3502 | 409 | 这个通知事件的这个通道不能这样配置（站内信不能关；发给联系人的事件只有短信；外部通道不收标题正文） |
+| 3503 | 422 | 模板里用了这个通知事件没有的变量 |
+| 3504 | 422 | 模板内容不符合要求：空的、太长、带数量、价格、金额；外部通道打开了却没有合规的模板编码 |
+| 3505 | 409 | 模板已经被别人修改，请刷新后再改 |
+| 5501 | 500 | 发布通知时给的内容不合规，通知没有发布（代码的问题，业务事务应当回滚） |
+
+### 测试
+
+- 单元测试：`sdp-common` 的 `com.sdp.common.notify`（对着 PRD 的核对、内容规则、发布请求、错误码），`sdp-notify` 里类名以 `Test` 结尾的（接收人解析、模板合成、消息标识、配置项）。
+- 集成测试（`sdp-notify` 里类名以 `IT` 结尾的）连真的 TiDB，用照迁移脚本建的临时表（`it_notify_` 开头，跑完删掉）：发布和投递（提交、回滚、重复发布、两个实例同时投递）、外部通道的发送和重试（用端口的本地替身造各种结果）、站内信、模板、各应用账号的授权边界、执行计划和耗时（结果写到 `sdp-notify/target/notify-perf-report.txt`）。
+- 往正式表里写的测试只有 `NotifyGrantsIT`：用三个应用的账号各往 `notify_outbox` 插一行再由迁移账号删掉，企业标识 9509901，`source_app` 是 `it-notify-grants`，`next_attempt_at` 在 2099 年，不会被任何实例取走。
+- `sdp-biz-api` 的 `NotifyApiTest` 把应用真的起起来，用种子账号走页面接口；通知的七张表换成一套临时表（往容器里放一个 `NotifyTables` 的组件就换了）。
+- **业务后台的测试里不起通知的定时线程**（`sdp-biz-api/src/test/resources/config/application.properties`）：测试环境是共用的，后台线程会把别的测试写进发件箱的行取走。要看投递结果的测试自己注入 `NotifyDispatcher`、`NotifySender` 调 `runOnce()`，并且换成临时表。
+- 只想看“业务代码发布了什么”的测试用 `@Import(InMemoryNotifyConfig.class)`，不碰通知的表。
+
 ## 架构测试
 
 规则在 `sdp-test-support` 的 `SdpArchRules` 里，每个应用有一个 `XxxArchitectureTest`，检查这个应用类路径上的全部正式代码：
