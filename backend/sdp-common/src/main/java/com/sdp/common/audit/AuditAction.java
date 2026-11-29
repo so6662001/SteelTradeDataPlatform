@@ -1,0 +1,62 @@
+package com.sdp.common.audit;
+
+/**
+ * 具体的动作。每个动作属于一个操作类型。
+ *
+ * <p>业务任务要记一种这里没有的动作时，在这里加一项。名字会写进审计库，定了以后不要改名、不要删。
+ */
+public enum AuditAction {
+
+    LOGIN(AuditCategory.LOGIN, "登录"),
+    LOGOUT(AuditCategory.LOGIN, "退出登录"),
+
+    ACCOUNT_CHANGE(AuditCategory.PERMISSION_CHANGE, "账号的新增、停用、启用"),
+    ROLE_CHANGE(AuditCategory.PERMISSION_CHANGE, "角色、权限点、数据范围的变更"),
+    DETAIL_ACCESS_AUTHORIZATION(AuditCategory.PERMISSION_CHANGE, "明细访问的授权、拒绝、回收"),
+
+    UPLOAD_RULE_CHANGE(AuditCategory.RULE_CHANGE, "上传条件规则变更"),
+    UPLOAD_SETTING_CHANGE(AuditCategory.RULE_CHANGE, "上传设置变更"),
+
+    KEY_CREATE(AuditCategory.KEY_OPERATION, "生成密钥"),
+    KEY_ROTATE(AuditCategory.KEY_OPERATION, "轮换密钥"),
+    KEY_DISABLE(AuditCategory.KEY_OPERATION, "停用密钥"),
+
+    DATA_QUERY(AuditCategory.QUERY, "数据查询"),
+    PRICE_QUERY(AuditCategory.QUERY, "含价格的查询"),
+
+    DATA_EXPORT(AuditCategory.EXPORT, "数据导出"),
+    PRICE_EXPORT(AuditCategory.EXPORT, "含价格的导出"),
+    AUDIT_EXPORT(AuditCategory.EXPORT, "导出审计检索结果"),
+
+    POOL_CHANGE(AuditCategory.POOL_CHANGE, "数据池变更"),
+
+    PARAM_CHANGE(AuditCategory.PARAM_CHANGE, "后台参数变更"),
+
+    REFERRAL_ESTABLISH(AuditCategory.REFERRAL_RELATION, "建立带动关系"),
+    REFERRAL_TERMINATE(AuditCategory.REFERRAL_RELATION, "解除带动关系"),
+
+    ROSTER_IMPORT(AuditCategory.ROSTER_TRANSFER, "导入协议户名单"),
+    ROSTER_EXPORT(AuditCategory.ROSTER_TRANSFER, "导出协议户名单"),
+
+    VISIBLE_SCOPE_CHANGE(AuditCategory.VISIBLE_SCOPE_CHANGE, "可见范围变更"),
+
+    PRICE_GATE_OPERATION(AuditCategory.PRICE_GATE, "价格闸口的申请、复核、开启、关闭"),
+
+    REWARD_RULE_CHANGE(AuditCategory.REWARD_RULE_CHANGE, "带动奖励规则变更");
+
+    private final AuditCategory category;
+    private final String label;
+
+    AuditAction(AuditCategory category, String label) {
+        this.category = category;
+        this.label = label;
+    }
+
+    public AuditCategory category() {
+        return category;
+    }
+
+    public String label() {
+        return label;
+    }
+}

@@ -1,4 +1,4 @@
-package com.sdp.testsupport.fixture.good.app.upstream.persistence.audit;
+package com.sdp.testsupport.fixture.good.audit.persistence.audit;
 
 import javax.sql.DataSource;
 

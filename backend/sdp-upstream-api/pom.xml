@@ -28,6 +28,10 @@
         </dependency>
         <dependency>
             <groupId>com.sdp</groupId>
+            <artifactId>sdp-audit</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.sdp</groupId>
             <artifactId>sdp-disclosure</artifactId>
         </dependency>
         <dependency>

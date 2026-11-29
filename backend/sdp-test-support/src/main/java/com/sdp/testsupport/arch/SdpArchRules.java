@@ -25,7 +25,7 @@ import java.util.Map;
  *
  * <p>约定（根包 com.sdp）：
  * <ul>
- *   <li>库模块的包：common、ports、masterdata、disclosure、engine、detail；应用的包：app.gateway、app.processor、
+ *   <li>库模块的包：common、ports、masterdata、disclosure、engine、detail、audit；应用的包：app.gateway、app.processor、
  *       app.aggregator、app.upstream、app.downstream、app.biz。</li>
  *   <li>访问数据库的代码（Mapper、JdbcTemplate、数据源的使用）只能放在 persistence.加库名 的包里，
  *       库名是 biz、audit、detail、pool、fact；数据源本身的配置放在 common.datasource。</li>
@@ -43,7 +43,8 @@ public final class SdpArchRules {
             "org.mybatis..", "com.baomidou..", "com.zaxxer.hikari.."
     };
 
-    private static final String[] LIBRARY_MODULES = {"common", "ports", "masterdata", "disclosure", "engine", "detail"};
+    private static final String[] LIBRARY_MODULES = {"common", "ports", "masterdata", "disclosure", "engine", "detail",
+            "audit"};
 
     /** 库模块可以依赖哪些库模块（不含自己）。 */
     private static final Map<String, List<String>> LIBRARY_DEPENDENCIES = new LinkedHashMap<>();
@@ -56,6 +57,8 @@ public final class SdpArchRules {
         LIBRARY_DEPENDENCIES.put("engine", List.of("common", "ports", "masterdata", "disclosure"));
         // detail 是明细库的公共访问代码，只有能用明细库的应用引用它。引擎也给上游查询用，所以引擎不能依赖它
         LIBRARY_DEPENDENCIES.put("detail", List.of("common"));
+        // audit 是审计留痕的实现，只有能用审计库的应用引用它。别的库模块要留痕，用 common 里的审计接口
+        LIBRARY_DEPENDENCIES.put("audit", List.of("common"));
     }
 
     private final String root;
@@ -88,6 +91,7 @@ public final class SdpArchRules {
         rules.add(persistencePackageNamesADatabase());
         rules.add(factAccessCodeLivesInEngine());
         rules.add(factAccessCodeOnlyUsedByEngine());
+        rules.add(auditAccessCodeLivesInAudit());
         rules.add(portStubsOnlyUsedInsidePorts());
         return rules;
     }
@@ -194,6 +198,17 @@ public final class SdpArchRules {
         return noClasses().that().resideOutsideOfPackage(pkg("engine"))
                 .should().dependOnClassesThat().resideInAPackage(root + SdpDatabase.FACT.packagePattern())
                 .as("事实库只有聚合引擎模块能访问，其他模块只能调引擎对外的接口")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * 审计库只追加，每一行还带着摘要链。往审计库写的代码都收在审计模块里，才能保证每一行都经过同一套
+     * 屏蔽和摘要；哪个应用自己另写一份，就绕过去了。读审计库的代码（审计日志页的检索）也放在审计模块里。
+     */
+    private ArchRule auditAccessCodeLivesInAudit() {
+        return classes().that().resideInAPackage(root + SdpDatabase.AUDIT.packagePattern())
+                .should().resideInAPackage(pkg("audit"))
+                .as("审计库的访问代码只能在审计模块里")
                 .allowEmptyShould(true);
     }
 
