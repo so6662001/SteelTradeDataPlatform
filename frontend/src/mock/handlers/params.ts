@@ -1,12 +1,13 @@
 /* 参数中心与双人复核的 mock（T-M0-12）。
- * 示例数据取自原型的“防反推参数”页（docs/prototype/admin/privacy-params.html）：页面里的参数清单、待复核的变更、变更记录。
- * 那一页的数据写在页面自己的脚本里，不在 mock.js、app.js 里，所以这里把页面源码原样读进来，取出那几段对象字面量，不另外抄一份。
+ * 示例数据是原型的“防反推参数”页（docs/prototype/admin/privacy-params.html）用的那些：页面里的参数清单、待复核的变更、变更记录。
+ * 那一页的数据写在页面自己的脚本里，不在 mock.js、app.js 里；读原型文件只许经过 src/mock/prototype.ts（tests/devtools 里有检查），
+ * 它现在只读 mock.js 和 app.js，所以这几样是照页面的脚本原样转写在下面的（PROTO_ 开头的常量），一个字段都没有改。
+ * tests/mock/params.test.ts 每次都读原型的那一页逐项比对：原型改了，那个测试失败，回来照着改这里。
  * 和原型不一样的地方：
  * - 参数编码是后端登记的编码（PlatformParams），原型没有编码，按名称一一对应；
  * - 原型的“最细规格粒度”是分品类的配置，PRD 08 第 7.1 节没有把它列成一个全局参数，后端没有登记，这里也不返回；
  * - 原型变更记录里的“初始参数集上线”“价格类参数首次配置”是一次配置很多项，后端一条变更只改一个对象，这两条不返回；
  * - 原型里的示例身份是运营主管，能提交也能复核；真实的权限以后端按权限矩阵判断的为准。 */
-import pageSource from '../../../../docs/prototype/admin/privacy-params.html?raw'
 import type {
   ParamChange,
   ParamChangeDetail,
@@ -41,6 +42,11 @@ interface ProtoParam {
   loose?: 'up' | 'down'
   opts?: string[]
   last?: { t: string; by: string; rv: string } | null
+  /* 下面四个是原型页面自己展示用的，mock 不用，转写时照样留着 */
+  code?: string
+  desc?: string
+  step?: number
+  legal?: boolean
 }
 
 interface ProtoChange {
@@ -61,6 +67,8 @@ interface ProtoChange {
   rv?: string
   rvT?: string
   status?: string
+  /* 原型页面自己用的，mock 不用 */
+  raw?: string
 }
 
 /** 原型的参数对应后端登记的哪个参数；选项和区间在后端的取值是什么（顺序和原型的选项一致） */
@@ -101,27 +109,47 @@ const HISTORY_PARAM: Record<string, string> = { '价格单元格最小有价企�
 const STATUS_FROM_PROTO: Record<string, ParamChangeStatus> = { 已生效: 'EFFECTIVE', 已驳回: 'REJECTED', 已撤回: 'WITHDRAWN' }
 const DIRECTION_FROM_PROTO: Record<string, ParamChangeDirection> = { 放宽: 'LOOSEN', 收紧: 'TIGHTEN', 调整: 'ADJUST' }
 
-/* 原型页面的脚本是普通的对象字面量，只能这样取值；内容来自仓库里的文件，不是外来输入 */
-function evaluate<T>(literal: string): T {
-  return new Function(`return (${literal})`)() as T
-}
+/** 原型页面脚本里的参数清单（PARAMS 里的每一个 P({...})），原样转写 */
+export const PROTO_PARAMS: ProtoParam[] = [
+  { id: 'nMin', g: 'vol', name: '最小数据池企业数', code: 'N_min', type: 'num', v: 20, def: 20, unit: ' 家', min: 5, max: 200, loose: 'down', desc: '上游数据池的有效企业数低于该值时，不提供任何聚合数据（PV-01）。也是首次购买的最小名额数。' },
+  { id: 'k', g: 'vol', name: '单元格最小贡献企业数', code: 'k', type: 'num', v: 5, def: 5, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '单元格贡献企业数低于 k 时屏蔽（PV-02）。销量与库存分别判定。' },
+  { id: 'dom1', g: 'vol', name: '优势度 1', code: '最大一家占比上限', type: 'num', v: 50, def: 50, unit: '%', min: 20, max: 90, step: 5, loose: 'up', desc: '单元格内最大一家企业的占比超过该值时屏蔽（PV-03）。库存按库存吨位计算。' },
+  { id: 'dom2', g: 'vol', name: '优势度 2', code: '前两家合计占比上限', type: 'num', v: 80, def: 80, unit: '%', min: 30, max: 95, step: 5, loose: 'up', desc: '单元格内前两家企业合计占比超过该值时屏蔽（PV-03）。' },
+  { id: 'time', g: 'vol', name: '最细时间粒度', code: '量指标', type: 'select', v: '日（T+1）', def: '日（T+1）', opts: ['日（T+1）', '日（T+3）', '周', '旬', '月'], desc: '上游可查询的最细时间。日粒度本身须满足披露条件，否则该日只并入更长周期展示（PV-24）。' },
+  { id: 'geo', g: 'vol', name: '最细地区粒度', code: '量指标', type: 'select', v: '地级市', def: '地级市', opts: ['地级市', '省'], desc: '上游可查询的最细地区层级。各品类可在此基础上单独调粗。' },
+  { id: 'spec', g: 'vol', name: '最细规格粒度', code: '量指标', type: 'select', v: '规格段', def: '规格段', opts: ['规格段', '材质', '品名'], desc: '上游可查询的最细规格层级。满足门槛时可到单规格；与品类标准化深度挂钩。' },
+  { id: 'roundTon', g: 'vol', name: '吨位取整', code: '数值修约', type: 'select', v: '取整到 1 吨', def: '取整到 1 吨', opts: ['取整到 1 吨', '取整到 10 吨', '取整到 100 吨'], desc: '展示与导出的吨位精度，降低用多次查询做精确差分的可行性（PV-25）。' },
+  { id: 'bands', g: 'vol', name: '企业数展示区间', code: '贡献企业数', type: 'text', v: '5–9、10–19、20–49、50+', def: '5–9、10–19、20–49、50+', desc: '单元格贡献企业数只以区间展示，不展示精确家数与企业名称。' },
+  { id: 'freq', g: 'vol', name: '池变更频率', code: '数据池调整', type: 'select', v: '每自然月 1 次，下一周期生效', def: '每自然月 1 次，下一周期生效', opts: ['每自然月 1 次，下一周期生效', '每季度 1 次，下一周期生效'], desc: '数据池调整按周期集中生效，周期内不可反复调整（PV-35）；成员按日期版本化，变更不重算历史。' },
+  { id: 'replace', g: 'vol', name: '替换比例上限', code: '每周期，占在用名额', type: 'num', v: 20, def: 20, unit: '%', min: 5, max: 50, step: 5, loose: 'up', desc: '防止用“轮换”方式低成本遍历全部企业。冻结名额的免费替换不占额度（D-16）。', last: { t: '2026-09-22 16:40', by: '林若彤', rv: '吴靖' } },
+  { id: 'batch', g: 'vol', name: '最小变更批量', code: '历史重算门槛', type: 'num', v: 10, def: 10, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '新旧成员差集企业数不低于该值且差集整体满足优势度门槛时，才允许按新成员重算历史（PV-33）。' },
+  { id: 'kPrice', g: 'price', name: '价格单元格最小有价企业数', code: 'k_价', type: 'num', v: 8, def: 8, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '只统计上传了价格且同意参与披露的企业，有价企业数低于 k_价时价格屏蔽（PV-50）。不得低于 k。', last: { t: '2026-10-13 17:05', by: '吴靖', rv: '林若彤' } },
+  { id: 'pDom1', g: 'price', name: '价格优势度 1', code: '按有价销量，最大一家', type: 'num', v: 50, def: 50, unit: '%', min: 20, max: 90, step: 5, loose: 'up', desc: '按有价销量计算，最大一家占比超过该值时价格屏蔽（PV-51）。可比量指标单独收紧。' },
+  { id: 'pDom2', g: 'price', name: '价格优势度 2', code: '按有价销量，前两家合计', type: 'num', v: 80, def: 80, unit: '%', min: 30, max: 95, step: 5, loose: 'up', desc: '按有价销量计算，前两家合计占比超过该值时价格屏蔽（PV-51）。' },
+  { id: 'obN', g: 'price', name: '“其他品牌”最少品牌数', code: '其他品牌构成', type: 'num', v: 3, def: 3, unit: ' 个', min: 2, max: 10, loose: 'down', desc: '“其他品牌”合并均价至少由该数量的品牌构成，否则屏蔽（PV-57），避免合并项实际就是某一家竞品。' },
+  { id: 'obDom', g: 'price', name: '“其他品牌”单一品牌占比上限', code: '其他品牌构成', type: 'num', v: 50, def: 50, unit: '%', min: 20, max: 80, step: 5, loose: 'up', desc: '“其他品牌”内任一品牌的有价销量占比超过该值时屏蔽（PV-57）。' },
+  { id: 'pTime', g: 'price', name: '价格最细时间粒度与延迟', code: '价格指标', type: 'select', v: '日，T+1', def: '日，T+1', opts: ['日，T+1', '日，T+3', '周', '旬'], legal: true, desc: '备选为 T+3 或只到周、旬，以法务意见为准。不得比量指标更细、更早（PV-56）。' },
+  { id: 'roundPrice', g: 'price', name: '均价取整', code: '价格修约', type: 'select', v: '取整到 10 元/吨', def: '取整到 10 元/吨', opts: ['取整到 10 元/吨', '取整到 50 元/吨', '取整到 100 元/吨'], desc: '加权均价的展示精度；涨跌幅保留一位小数（PV-55）。' },
+  { id: 'cover', g: 'price', name: '价格覆盖率区间', code: '有价销量 ÷ 全部销量', type: 'text', v: '低于 30%、30%–60%、高于 60%', def: '低于 30%、30%–60%、高于 60%', desc: '覆盖率只以区间展示；不披露有价样本的精确销量与金额合计（PV-52），防止差分出“未上传价格的企业”。' },
+]
 
-function section(pattern: RegExp, what: string): string {
-  const m = pattern.exec(pageSource)
-  if (!m) throw new Error(`原型的防反推参数页里找不到${what}，页面的结构可能变了`)
-  return m[1]
-}
+/** 原型页面脚本里待复核的变更（data 的 pending），原样转写 */
+export const PROTO_PENDING: ProtoChange[] = [
+  { id: 'CHG-20261123-01', pid: 'pTime', name: '价格最细时间粒度与延迟', from: '日，T+1', to: '日，T+3', raw: '日，T+3', dir: '收紧', reason: '法务初步意见：成交价格的发布延迟不宜少于 3 天，以降低即时价格信息交换的风险。', effMode: 'date', eff: '2026-12-01', notice: true, days: 7, by: '吴靖', t: '2026-11-23 16:42' },
+]
 
-function protoParams(): ProtoParam[] {
-  const rows = Array.from(pageSource.matchAll(/^\s*P\((\{.*\})\),?\s*$/gm), (m) => evaluate<ProtoParam>(m[1]))
-  if (rows.length === 0) throw new Error('原型的防反推参数页里找不到参数清单，页面的结构可能变了')
-  return rows
-}
+/** 原型页面脚本里的变更记录（data 的 history），原样转写 */
+export const PROTO_HISTORY: ProtoChange[] = [
+  { id: 'CHG-20261013-01', name: '价格单元格最小有价企业数（k_价）', from: '6 家', to: '8 家', reason: '与待确认事项 N-03 的建议值对齐，在价格功能联调前收紧。', by: '吴靖', t: '2026-10-13 15:20', rv: '林若彤', rvT: '2026-10-13 17:05', effMode: 'date', eff: '2026-10-21', notice: true, days: 7, status: '已生效' },
+  { id: 'CHG-20260922-01', name: '替换比例上限', from: '25%', to: '20%', reason: '按 D-16 建议值执行，降低通过轮换遍历企业的可行性。', by: '林若彤', t: '2026-09-22 14:10', rv: '吴靖', rvT: '2026-09-22 16:40', effMode: 'date', eff: '2026-10-01', notice: true, days: 7, status: '已生效' },
+  { id: 'CHG-20260918-02', name: '优势度 2', from: '80%', to: '85%', reason: '部分上游反馈管材品类屏蔽率偏高，申请放宽。', rejectReason: '放宽优势度会降低对头部企业的保护；屏蔽率应通过扩大样本或调粗披露粒度解决。', by: '林若彤', t: '2026-09-18 10:26', rv: '吴靖', rvT: '2026-09-18 11:52', effMode: 'date', eff: '—', notice: true, days: 7, status: '已驳回' },
+  { id: 'CHG-20260520-01', name: '价格类参数首次配置', from: '', to: '新增 8 项价格类参数，按待确认事项 N-03 的建议值配置（其中 k_价初始为 6 家）', reason: '下游价格上传功能上线前配置；上游价格功能闸口保持关闭。', by: '吴靖', t: '2026-05-20 10:00', rv: '唐蕾', rvT: '2026-05-21 15:30', effMode: 'date', eff: '2026-06-01', notice: true, days: 7, status: '已生效' },
+  { id: 'CHG-20250620-01', name: '初始参数集上线', from: '', to: '12 项量指标参数按需求文档建议默认值配置（其中替换比例上限初始为 25%）', reason: '板块一期上线初始配置。', by: '吴靖', t: '2025-06-20 10:00', rv: '林若彤', rvT: '2025-06-20 16:10', effMode: 'date', eff: '2025-07-01', notice: false, days: 0, status: '已生效' },
+]
 
-const protoPending = (): ProtoChange[] => evaluate<ProtoChange[]>(`[${section(/pending: \[\n([\s\S]*?)\],\n\s*history: \[/, '待复核的变更')}]`)
-const protoHistory = (): ProtoChange[] => evaluate<ProtoChange[]>(`[${section(/history: \[\n([\s\S]*?)\],\n\s*dlg:/, '变更记录')}]`)
-const protoMe = (): string => section(/me: '([^']+)'/, '当前操作人')
-const protoVersion = (): number => Number(section(/\bver: (\d+)/, '参数版本'))
+/** 原型页面脚本里的当前操作人（data 的 me）和参数版本（data 的 ver） */
+export const PROTO_ME = '林若彤'
+export const PROTO_VERSION = 3
 
 const at = (text: string): string => (text.length === 10 ? `${text}T00:00:00+08:00` : `${text.replace(' ', 'T')}:00+08:00`)
 
@@ -201,9 +229,9 @@ function refresh(detail: ParamChangeDetail, me: string): ParamChangeDetail {
 
 function load(): MockState {
   if (state) return state
-  const params = protoParams()
-  const me = protoMe()
-  const changes = [...protoPending(), ...protoHistory()].map((c, i) => toChange(c, params, me, i + 1)).filter((c): c is ParamChangeDetail => c !== null)
+  const params = PROTO_PARAMS.map((p) => ({ ...p }))
+  const me = PROTO_ME
+  const changes = [...PROTO_PENDING, ...PROTO_HISTORY].map((c, i) => toChange(c, params, me, i + 1)).filter((c): c is ParamChangeDetail => c !== null)
   state = { me, params, changes, seq: changes.length }
   return state
 }
@@ -319,7 +347,7 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
     handler({ params }) {
       const st = requireAdmin()
       const items = registeredParams(st).map((p) => toItem(st, p)).filter((i) => !params.group || i.group === params.group)
-      return { revision: protoVersion(), items }
+      return { revision: PROTO_VERSION, items }
     },
     examples: [
       { name: '全部参数', before: asAdmin },
