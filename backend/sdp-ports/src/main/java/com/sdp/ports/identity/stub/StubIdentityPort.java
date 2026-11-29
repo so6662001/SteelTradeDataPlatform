@@ -1,7 +1,10 @@
 package com.sdp.ports.identity.stub;
 
+import com.sdp.common.auth.LoginAccount;
+import com.sdp.common.context.PortalSide;
 import com.sdp.ports.identity.AuthenticationResult;
 import com.sdp.ports.identity.AuthenticationResult.RejectReason;
+import com.sdp.ports.identity.IdentityDirectoryPort;
 import com.sdp.ports.identity.IdentityPort;
 import com.sdp.ports.identity.LoginCredentials;
 import com.sdp.ports.identity.ProvisionalUpstreamProfile;
@@ -9,6 +12,7 @@ import com.sdp.ports.identity.ProvisionalUpstreamProfileSource;
 import com.sdp.ports.identity.stub.StubSeedAccounts.SeedAccount;
 import com.sdp.ports.support.LocalStub;
 import com.sdp.ports.support.StubFaults;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -18,8 +22,11 @@ import java.util.Optional;
  * 没有状态：退出登录只是让浏览器删掉 Cookie，已经发出去的 Cookie 在过期之前仍然有效（真的登录不会这样）。
  *
  * <p>同时实现了临时的 {@link ProvisionalUpstreamProfileSource}，按种子企业给出上游的资格状态。
+ *
+ * <p>也是账号目录端口（{@link IdentityDirectoryPort}）的替身：目录里就是这些种子账号。
  */
-public class StubIdentityPort implements IdentityPort, ProvisionalUpstreamProfileSource, LocalStub {
+public class StubIdentityPort implements IdentityPort, ProvisionalUpstreamProfileSource, IdentityDirectoryPort,
+        LocalStub {
 
     private final StubLoginCookie cookie;
     private final StubFaults faults = new StubFaults();
@@ -56,6 +63,28 @@ public class StubIdentityPort implements IdentityPort, ProvisionalUpstreamProfil
                 .map(StubSeedAccounts.SeedEnterprise::upstreamProfile)
                 .filter(java.util.Objects::nonNull)
                 .findFirst();
+    }
+
+    @Override
+    public List<LoginAccount> listEnterpriseAccounts(long enterpriseId) {
+        faults.check();
+        if (enterpriseId <= 0) {
+            throw new IllegalArgumentException("enterpriseId 必须是正数");
+        }
+        return StubSeedAccounts.all().stream()
+                .filter(seed -> seed.enterprise() != null && seed.enterprise().enterpriseId() == enterpriseId)
+                .filter(seed -> !seed.rolesBySide().isEmpty())
+                .map(SeedAccount::toLoginAccount)
+                .toList();
+    }
+
+    @Override
+    public List<LoginAccount> listPlatformAccounts() {
+        faults.check();
+        return StubSeedAccounts.all().stream()
+                .filter(seed -> seed.rolesBySide().containsKey(PortalSide.PLATFORM))
+                .map(SeedAccount::toLoginAccount)
+                .toList();
     }
 
     @Override
