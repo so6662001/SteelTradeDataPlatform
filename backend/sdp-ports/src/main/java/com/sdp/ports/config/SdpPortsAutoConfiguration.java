@@ -2,7 +2,14 @@ package com.sdp.ports.config;
 
 import com.sdp.ports.banktransfer.NotProvidedBankTransferReconciliationPort;
 import com.sdp.ports.banktransfer.stub.StubBankTransferReconciliationPort;
+import com.sdp.common.app.ConditionalOnPageApp;
+import com.sdp.common.auth.event.SecurityEventPublisher;
 import com.sdp.ports.certification.stub.StubEnterpriseCertificationPort;
+import com.sdp.ports.identity.IdentityLoginAuthenticator;
+import com.sdp.ports.identity.IdentityPort;
+import com.sdp.ports.identity.stub.StubIdentityPort;
+import com.sdp.ports.identity.stub.StubLoginController;
+import com.sdp.ports.identity.stub.StubLoginCookie;
 import com.sdp.ports.invite.NotProvidedInviteRegistrationPort;
 import com.sdp.ports.invite.stub.StubInviteRegistrationPort;
 import com.sdp.ports.invoice.stub.StubInvoicePort;
@@ -14,8 +21,10 @@ import com.sdp.ports.signature.stub.StubElectronicSignaturePort;
 import com.sdp.ports.storage.stub.StubObjectStoragePort;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.Base64;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.env.Environment;
@@ -130,6 +139,55 @@ public class SdpPortsAutoConfiguration {
     @ConditionalOnPortProvider(port = PortKind.INVITE_REGISTRATION, provider = PortProvider.NONE)
     NotProvidedInviteRegistrationPort sdpNotProvidedInviteRegistrationPort() {
         return new NotProvidedInviteRegistrationPort();
+    }
+
+    @Bean
+    @ConditionalOnPortProvider(port = PortKind.IDENTITY, provider = PortProvider.STUB)
+    StubIdentityPort sdpStubIdentityPort(ObjectProvider<Clock> clock, SdpPortsProperties properties) {
+        SdpPortsProperties.Identity.Stub stub = properties.getIdentity().getStub();
+        return new StubIdentityPort(new StubLoginCookie(stubSigningKey(stub.getSigningKey()), stub.getSessionTtl(),
+                clockOf(clock)));
+    }
+
+    /** 替身的登录页。只在有页面接口的应用里登记：别的应用没有登录检查，登录页上的自检接口在那里没有人把关。 */
+    @Bean
+    @ConditionalOnPortProvider(port = PortKind.IDENTITY, provider = PortProvider.STUB)
+    @ConditionalOnPageApp
+    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+    StubLoginController sdpStubLoginController(StubIdentityPort identityPort, SdpPortsProperties properties,
+                                               ObjectProvider<SecurityEventPublisher> events) {
+        return new StubLoginController(identityPort, properties.getIdentity().getStub().isCookieSecure(),
+                events.getIfAvailable());
+    }
+
+    /** 配置了身份端口（不论哪种实现）就登记：页面接口的登录检查通过它调端口。 */
+    @Bean
+    @ConditionalOnIdentityConfigured
+    IdentityLoginAuthenticator sdpIdentityLoginAuthenticator(ObjectProvider<IdentityPort> identityPort,
+                                                             ObjectProvider<SecurityEventPublisher> events) {
+        return new IdentityLoginAuthenticator(identityPort, events);
+    }
+
+    private static byte[] stubSigningKey(String configured) {
+        String property = "sdp.ports.identity.stub.signing-key";
+        String action = "配置 " + property + "（环境变量 SDP_PORTS_IDENTITY_STUB_SIGNINGKEY）：Base64 编码，解码后至少 "
+                + StubLoginCookie.MIN_KEY_BYTES + " 字节，可以用 openssl rand -base64 32 生成。"
+                + "三个有页面接口的应用要配同一个值。这一项没有默认值。";
+        if (configured == null || configured.isBlank()) {
+            throw new PortConfigurationException(
+                    "账号与登录端口用的是本地替身，但没有配置替身登录 Cookie 的签名密钥（" + property + "）。", action);
+        }
+        byte[] key;
+        try {
+            key = Base64.getDecoder().decode(configured.trim());
+        } catch (IllegalArgumentException e) {
+            throw new PortConfigurationException(property + " 不是合法的 Base64。", action);
+        }
+        if (key.length < StubLoginCookie.MIN_KEY_BYTES) {
+            throw new PortConfigurationException(
+                    property + " 解码后只有 " + key.length + " 字节，太短。", action);
+        }
+        return key;
     }
 
     private static Clock clockOf(ObjectProvider<Clock> clock) {

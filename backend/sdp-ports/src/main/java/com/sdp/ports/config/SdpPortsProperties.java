@@ -25,6 +25,7 @@ public class SdpPortsProperties {
     private final Notification notification = new Notification();
     private final ObjectStorage objectStorage = new ObjectStorage();
     private final InviteRegistration inviteRegistration = new InviteRegistration();
+    private final Identity identity = new Identity();
 
     public EnterpriseCertification getEnterpriseCertification() {
         return enterpriseCertification;
@@ -56,6 +57,10 @@ public class SdpPortsProperties {
 
     public InviteRegistration getInviteRegistration() {
         return inviteRegistration;
+    }
+
+    public Identity getIdentity() {
+        return identity;
     }
 
     /** 各端口共有的一项：选实现。 */
@@ -340,6 +345,54 @@ public class SdpPortsProperties {
 
             public void setRegistrationBaseUrl(String registrationBaseUrl) {
                 this.registrationBaseUrl = registrationBaseUrl;
+            }
+        }
+    }
+
+    public static class Identity extends PortSettings {
+
+        private final Stub stub = new Stub();
+
+        public Stub getStub() {
+            return stub;
+        }
+
+        public static class Stub {
+
+            /**
+             * 替身登录 Cookie 的签名密钥，Base64 编码，解码后至少 32 字节。<b>没有默认值</b>，用替身就必须配置；
+             * 三个有页面接口的应用要配同一个值。生成办法：openssl rand -base64 32。
+             */
+            private String signingKey;
+
+            /** 替身登录的有效期。 */
+            private Duration sessionTtl = Duration.ofHours(12);
+
+            /** 替身登录 Cookie 要不要带 Secure 属性。用 HTTPS 访问的环境配成 true。 */
+            private boolean cookieSecure;
+
+            public String getSigningKey() {
+                return signingKey;
+            }
+
+            public void setSigningKey(String signingKey) {
+                this.signingKey = signingKey;
+            }
+
+            public Duration getSessionTtl() {
+                return sessionTtl;
+            }
+
+            public void setSessionTtl(Duration sessionTtl) {
+                this.sessionTtl = sessionTtl;
+            }
+
+            public boolean isCookieSecure() {
+                return cookieSecure;
+            }
+
+            public void setCookieSecure(boolean cookieSecure) {
+                this.cookieSecure = cookieSecure;
             }
         }
     }

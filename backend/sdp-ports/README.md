@@ -2,7 +2,7 @@
 
 本板块要复用货袋子平台的一批能力（PRD 09 第 2 节“外部依赖与对接”）。这些能力的真实接口还没有拿到，所以这里先把每项能力定义成一个**端口**（进程内的 Java 接口），再给每个端口配一个**本地替身**，让业务功能可以先开发、先测试。真的货袋子接口到手后，在本模块里补一个适配实现，业务代码不用改。
 
-本模块有八个端口：
+本模块有九个端口：
 
 | 端口 | 接口 | 配置里的名字 | 依据 | 货袋子可能不提供 |
 | --- | --- | --- | --- | --- |
@@ -14,8 +14,9 @@
 | 通知通道 | `notification.NotificationChannelPort` | `notification` | INT-08、INT-15 | 部分（短信可能发不到未注册手机号，兜底：只给邀请链接、邀请码和二维码） |
 | 对象存储 | `storage.ObjectStoragePort` | `object-storage` | INT-09 | 否 |
 | 邀请注册 | `invite.InviteRegistrationPort` | `invite-registration` | INT-16 | 是（兜底：邀请链接指向本板块自己的落地页） |
+| 账号与登录 | `identity.IdentityPort` | `identity` | INT-01、INT-03、AUTH-01、AUTH-02 | 否 |
 
-不在这里的：账号与登录、角色权限（INT-01、INT-03）的端口，以及“板块内自定义角色”的兜底，属于身份与权限的任务。
+账号与登录端口和别的端口有两点不一样：三个有页面接口的应用**必须配置它**，不配置就启动失败；它的替身带一个登录页和一批种子账号。见 5.9 节。角色有哪些权限（权限矩阵）、数据范围怎么判断不在这里，在 sdp-common 的 `com.sdp.common.auth`，说明在 `backend/README.md` 的“身份、角色与数据范围”一节。
 
 ## 1. 使用规则
 
@@ -58,7 +59,7 @@ sdp:
 - 容器里出现了本地替身，而对应端口没有配置成 `stub`：失败。替身不可能在没有明确配置的情况下生效，不管它是怎么进容器的。
 - 业务代码要注入某个端口，却没有配置 `provider`：因为找不到实现而失败，日志提示去配置。替身不会自动补上。
 
-六个应用现在都没有用到端口，不需要加任何配置。
+三个有页面接口的应用（sdp-upstream-api、sdp-downstream-api、sdp-biz-api）必须配置 `sdp.ports.identity.provider`；别的端口现在还没有应用用到，不需要配置。
 
 `none` 对应的实现（`NotProvided…Port`）不是替身，可以用在生产环境：它的 `availability()` 返回 `NOT_PROVIDED`，其余方法一律报 3201。业务代码应当先看 `availability()`（通知通道看 `capabilities()`），走兜底流程，而不是等 3201。
 
@@ -80,6 +81,9 @@ sdp:
 | `sdp.ports.notification.stub.rate-limit-window` | `PT1H` | 频率限制的时间窗口 |
 | `sdp.ports.object-storage.stub.directory` | 系统临时目录下的 `sdp-stub-object-storage` | 替身放文件的本地目录 |
 | `sdp.ports.invite-registration.stub.registration-base-url` | `https://stub.invalid/register` | 注册入口地址的前缀 |
+| `sdp.ports.identity.stub.signing-key` | **无，配成替身时必须给** | 替身登录 Cookie 的签名密钥：Base64 编码，解码后至少 32 字节（`openssl rand -base64 32`）。三个应用要配同一个值。环境变量 `SDP_PORTS_IDENTITY_STUB_SIGNINGKEY` |
+| `sdp.ports.identity.stub.session-ttl` | `12h` | 替身登录 Cookie 的有效期 |
+| `sdp.ports.identity.stub.cookie-secure` | `false` | 替身登录 Cookie 要不要带 `Secure`。测试环境走 HTTPS 时改成 `true` |
 
 替身用的时钟：容器里正好有一个 `java.time.Clock` 就用它，否则用 UTC 系统时钟。测试里放一个可以拨动的时钟，就能模拟“到了截止时间”。
 
@@ -395,6 +399,36 @@ sdp:
 - 测试代码调 `simulateRegistration(凭据, 企业标识)` 模拟“一家企业凭这个凭据完成了注册认证”，返回回调通知。凭据已过期、已作废、专属链接已使用时，这个方法报对应的错误码，和真的注册流程拒绝注册一样。同一家企业凭同一个凭据重复注册，不重复记。
 - 把时钟拨过有效期，凭据查到的是已过期。
 
+### 5.9 账号与登录 `IdentityPort`
+
+把请求里带的登录凭据交给货袋子验证，解析出登录的是谁（INT-01、INT-03）。本板块不自建账号体系、不存密码。
+
+| 方法 | 作用 |
+| --- | --- |
+| `authenticate(LoginCredentials)` | 验证这次请求带的凭据，返回 `AuthenticationResult` |
+
+- `LoginCredentials` 是这次请求的全部 Cookie 和请求头。凭据到底放在哪个 Cookie、哪个请求头里，由实现决定，业务代码和登录检查都不知道。它的 `toString()` 不带内容。
+- `AuthenticationResult` 有三种：`NO_CREDENTIALS`（没有带凭据）、`REJECTED`（带了但验不过，附原因：格式不对、签名不对、已过期、账号不可用）、`AUTHENTICATED`（验证通过，附 `LoginAccount`）。
+- `LoginAccount`（在 sdp-common）是端口解析出来的东西：用户标识、登录账号、姓名、所属企业的标识和名称（平台运营人员没有企业，名称是所在部门）、**有哪几种身份（上游、下游、平台）以及每种身份下的板块角色编码**。一个企业可以同时有上游和下游身份；平台身份和企业身份不会并存。
+- 端口只管“这个人是谁、有哪些身份和角色”。当前在哪一端、哪些角色生效、有什么权限，由 sdp-common 的 `LoginSessions` 和权限矩阵决定。
+- 货袋子不可用时端口报 5201、5202，请求按出错处理，**不会当成没登录，更不会当成已登录**。
+
+接到页面接口上：`identity.IdentityLoginAuthenticator` 实现 sdp-common 的 `LoginAuthenticator`，由自动配置在“配置了 `sdp.ports.identity.provider`”时登记；sdp-common 的登录检查每个请求调它一次。凭据验不过时它记一条 `CREDENTIAL_REJECTED` 留痕事件。
+
+这个端口没有“货袋子不提供”的选项：`provider` 只能是 `stub` 或 `huodaizi`，写 `none` 启动失败。
+
+替身（`identity.stub`，**只用于开发和测试，没有密码，谁都能以任何种子账号登录**）：
+
+- **种子账号**写死在 `StubSeedAccounts`：十五个角色各有一个只带这一个角色的账号；一家同时有上游和下游身份的企业（`dual_admin` 两种身份都有，`dual_dn_data` 只有下游身份）；上游企业覆盖资格已通过（有钢材、没有钢材各一家）、未申请、审核中、已驳回；平台运营人员六种角色各一个；另有 `op_conflict`（同时带运营和安全审计员，用来看互斥的效果）和 `no_identity`（没有开通任何身份）。企业名、人名都以“虚构”开头。给人看的清单在 `deploy/seed-accounts.txt`，有测试保证它和代码一致；改种子账号时用 `StubSeedAccounts.renderTable()` 的输出更新它。
+- **登录页** `GET /stub/identity/login?redirect=站内地址`：列出种子账号，点一个就登录并跳回 `redirect`。`redirect` 只接受站内地址（以一个 `/` 开头，不含反斜杠、空白和控制字符，没有协议和主机），别的一律当作 `/`。登录是 `POST /stub/identity/login`（表单字段 `account`、`redirect`），退出是 `POST /stub/identity/logout`。
+- **自检接口**：`GET /stub/identity/whoami` 返回服务端从登录态里看到的用户、企业、当前所在的端、生效的角色；`GET /stub/identity/probe/upstream`、`/downstream`、`/admin` 只有当前在那一端的人能访问，用来确认切换身份以后旧的一端被拒绝。
+- 这些地址只在“身份端口配成 `stub`，并且是有页面接口的应用”时才存在，不进接口契约，也不进接口文档。
+- **登录态**是一个 Cookie，名字 `SDP_STUB_LOGIN`，属性 `HttpOnly; SameSite=Lax; Path=/`，页面脚本读不到。值是 `v1.内容.签名`：内容只有账号、签发时刻、过期时刻和一个随机串，签名是用配置的密钥算的 HMAC-SHA256。企业和角色不在 Cookie 里，每次请求都从种子数据查，所以改 Cookie 换不了企业、加不了角色；内容或签名改过一个字、换了密钥、过了有效期，一律不认。
+- 签名密钥从配置读，**没有默认值**，不给就启动失败。三个应用是三个进程，配同一个密钥才能认同一个 Cookie。
+- **局限**：替身没有服务端的登录状态，退出只是让浏览器删掉 Cookie；已经发出去的 Cookie 在过期之前拿去重放仍然有效。真的货袋子登录要在服务端让登录态失效。
+- 替身还临时提供种子企业的厂家资格状态、有没有钢材大类、价格闸口是否开放（`ProvisionalUpstreamProfileSource`），给会话接口用。这是厂家资格和价格闸口的表建出来之前的临时安排，不属于端口的契约，以后删掉。种子里价格闸口一律关闭。
+- `faults()` 和别的替身一样，可以让下一次验证报 5201、5202。
+
 ## 6. 错误码
 
 端口的错误码在 `PortErrorCode`，实现 sdp-common 的 `ErrorCode`，编号都放在各分段的 x2xx 子段（PRD 08 第 10.3 节的分段）。有测试检查编号不重复、不占用原型“接口文档”页和 `CommonErrorCode` 已经用掉的编号。参数校验用 sdp-common 的 2002（必填字段缺失）和 2003（字段类型或格式错误），提示里只带字段名，不带字段的值。
@@ -445,6 +479,8 @@ sdp:
 | 5201 | 503 | 外部服务暂不可用（可以带着同一个幂等键重试） |
 | 5202 | 504 | 外部服务响应超时（结果未知；带着同一个幂等键重试，或用查询方法确认） |
 
+账号与登录端口没有自己的错误码：登录和权限的错误码是 sdp-common 的 1101、1102 和 1301（x3xx 子段，登记在 `backend/README.md`）。有测试检查 x1xx、x2xx、x3xx 三处不撞号。
+
 这些是端口抛给业务代码的错误码。业务接口对外返回什么，由业务模块决定：开放接口要与原型“接口文档”页一致，页面接口不要把“外部服务”的细节原样透给用户。
 
 ## 7. 契约测试
@@ -466,6 +502,15 @@ sdp:
 6. 调对方失败报 5201，超时报 5202；写操作要把幂等键传给对方（或在适配层自己去重）。
 7. 对方确认不提供的能力（对公核销、电子签约、邀请注册），生产环境配置 `none`；短信发不到未注册手机号的，在适配实现的 `capabilities()` 里如实返回。
 
+接真实的货袋子登录，除了上面几条，还要做：
+
+1. 实现 `IdentityPort`：从 `LoginCredentials` 里取出货袋子的登录凭据（哪个 Cookie 或请求头，等货袋子答复），调货袋子验证，把结果翻译成 `LoginAccount`。验证结果可以短时间缓存，但退出、禁用、角色变更后要能及时失效。
+2. 通过契约测试 `IdentityPortContract`。
+3. 登录页、退出由货袋子提供；前端把没登录的人带去货袋子的登录页。`/stub/identity/` 下的地址在 `huodaizi` 配置下不存在。
+4. 登录 Cookie 由货袋子发放。要确认它带 `HttpOnly` 和 `SameSite`；如果货袋子的页面和本板块不同源，还要在部署里配置 `sdp.auth.trusted-origins`，并重新评估跨站请求的防护（见 `backend/README.md`）。
+5. 板块角色由货袋子的角色权限体系承载（INT-03）。如果货袋子承载不了，按 PRD 的兜底在本板块自建“板块内自定义角色”，那时 `LoginAccount` 里的角色改由本板块的表提供，端口只给用户和企业。
+6. 上游、下游身份由谁认定（货袋子，还是本板块按厂家资格和数据授权协议认定）确定以后，`LoginAccount.rolesBySide` 的来源随之调整。
+
 替身以后可能要补的：
 
 - **跨进程共享状态**。现在替身状态在进程内存里，一个应用里发起的支付单，另一个应用查不到。目前只有业务后台一个应用会用到这些端口，够用。如果以后要多个应用共用（例如一个应用发通知、另一个应用查发送记录），替身的状态要落库或放到共享存储里，那需要在允许访问数据库的模块里做，本模块不能做。
@@ -478,5 +523,6 @@ sdp:
 - 各项能力的真实接口、字段、回调方式、验签方式、沙箱环境。
 - 货袋子是否提供对公转账核销、电子签约、邀请注册机制；短信能否发给未注册的手机号（Q-25）。
 - 对象存储是货袋子的统一服务，还是本板块自己部署兼容 S3 的存储。
+- 货袋子的登录态是什么形态（Cookie 还是令牌、是否同源、怎么验证、怎么退出）；板块角色能不能由货袋子的角色权限体系承载；上游、下游身份由谁认定。
 - 退款结果、对公到账有没有回调（现在的设计是查询）。
 - 企业标识的类型（现在按长整数）。

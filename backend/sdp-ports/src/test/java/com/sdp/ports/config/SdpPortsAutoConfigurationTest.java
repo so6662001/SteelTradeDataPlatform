@@ -72,9 +72,13 @@ class SdpPortsAutoConfigurationTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(SdpPortsAutoConfiguration.class));
 
+    /** 账号与登录端口的替身必须配置签名密钥（没有默认值），这里给一个只在测试里用的。 */
+    static final String STUB_SIGNING_KEY = "sdp.ports.identity.stub.signing-key="
+            + java.util.Base64.getEncoder().encodeToString("only-for-tests-0123456789abcdef!".getBytes());
+
     private ApplicationContextRunner withStub(PortKind kind) {
         return runner.withPropertyValues(kind.providerProperty() + "=stub",
-                "sdp.ports.object-storage.stub.directory=" + tempDir);
+                "sdp.ports.object-storage.stub.directory=" + tempDir, STUB_SIGNING_KEY);
     }
 
     private static PortConfigurationException portFailure(AssertableApplicationContext context) {
@@ -150,10 +154,11 @@ class SdpPortsAutoConfigurationTest {
     }
 
     @Test
-    void 八个端口可以同时配置成stub() {
+    void 所有端口可以同时配置成stub() {
         String[] properties = Stream.concat(
                 Stream.of(PortKind.values()).map(kind -> kind.providerProperty() + "=stub"),
-                Stream.of("sdp.ports.object-storage.stub.directory=" + tempDir)).toArray(String[]::new);
+                Stream.of("sdp.ports.object-storage.stub.directory=" + tempDir, STUB_SIGNING_KEY))
+                .toArray(String[]::new);
 
         runner.withPropertyValues(properties).run(context -> {
             assertThat(context).hasNotFailed();
@@ -208,7 +213,8 @@ class SdpPortsAutoConfigurationTest {
 
     @ParameterizedTest
     @EnumSource(value = PortKind.class,
-            names = {"ENTERPRISE_CERTIFICATION", "PAYMENT", "INVOICE", "NOTIFICATION", "OBJECT_STORAGE"})
+            names = {"ENTERPRISE_CERTIFICATION", "PAYMENT", "INVOICE", "NOTIFICATION", "OBJECT_STORAGE",
+                    "IDENTITY"})
     void 不允许兜底的端口配置成none时启动失败(PortKind kind) {
         assertThat(kind.noneAllowed()).isFalse();
         runner.withPropertyValues(kind.providerProperty() + "=none").run(context ->

@@ -2,6 +2,7 @@ package com.sdp.ports.config;
 
 import com.sdp.ports.banktransfer.BankTransferReconciliationPort;
 import com.sdp.ports.certification.EnterpriseCertificationPort;
+import com.sdp.ports.identity.IdentityPort;
 import com.sdp.ports.invite.InviteRegistrationPort;
 import com.sdp.ports.invoice.InvoicePort;
 import com.sdp.ports.notification.NotificationChannelPort;
@@ -10,7 +11,7 @@ import com.sdp.ports.signature.ElectronicSignaturePort;
 import com.sdp.ports.storage.ObjectStoragePort;
 
 /**
- * 本模块的八个端口，以及各自在配置里的名字。
+ * 本模块的端口，以及各自在配置里的名字。
  */
 public enum PortKind {
 
@@ -21,7 +22,9 @@ public enum PortKind {
     SIGNATURE("signature", "电子签约", ElectronicSignaturePort.class, true),
     NOTIFICATION("notification", "通知通道", NotificationChannelPort.class, false),
     OBJECT_STORAGE("object-storage", "对象存储", ObjectStoragePort.class, false),
-    INVITE_REGISTRATION("invite-registration", "邀请注册", InviteRegistrationPort.class, true);
+    INVITE_REGISTRATION("invite-registration", "邀请注册", InviteRegistrationPort.class, true),
+    /** 没有“货袋子不提供”的选项：没有登录态，页面接口就没法判断是谁在用。 */
+    IDENTITY("identity", "账号与登录", IdentityPort.class, false);
 
     private final String configKey;
     private final String displayName;
