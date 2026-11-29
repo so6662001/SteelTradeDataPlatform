@@ -129,6 +129,7 @@
                 <artifactId>maven-checkstyle-plugin</artifactId>
                 <version>3.6.0</version>
                 <dependencies>
+                    <!-- 升级时注意：Checkstyle 14.x 要 Java 21 才能运行，工程要求的是 JDK 17 或更新 -->
                     <dependency>
                         <groupId>com.puppycrawl.tools</groupId>
                         <artifactId>checkstyle</artifactId>
