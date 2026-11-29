@@ -49,7 +49,7 @@ cursor:
 | 对象存储 | S3 协议（本地用 MinIO） | 原始报文归档、导出文件、凭证、合同。MinIO 官方已不再发布容器镜像，测试环境用的镜像见 OQ-010 |
 | 任务调度 | XXL-Job，调度库放 TiDB | 每日聚合、周期生效、达标评定、台账、分区维护。调度库放 TiDB 能正常调度（T-M0-02 已验证，OQ-007）；执行器执行任务并回写结果这一段在后端接入执行器时补验。以后出现不能用的情况，换成“应用内定时任务加分布式锁，锁表放 TiDB”，不引入 MySQL |
 | 前端 | Vue 3，TypeScript，Vite，Pinia，Vue Router，Element Plus，ECharts | 与原型用的组件库一致，原型的组件和样式直接搬运 |
-| 测试 | JUnit 5，ArchUnit；集成测试连测试环境里真的 TiDB、StarRocks（第 12.1 节）；Vitest；Playwright；k6 | Testcontainers 用不用在 T-M0-09 定（OQ-011） |
+| 测试 | JUnit 5，ArchUnit，Checkstyle；集成测试连测试环境里真的 TiDB、StarRocks（第 12.1 节）；Vitest；Playwright；k6 | 不用 Testcontainers 另起一套数据库〔自行决定，T-M0-09，待确认，OQ-011〕 |
 
 ### 2.2 可部署应用
 
@@ -84,12 +84,15 @@ backend/            Maven 多模块
   sdp-disclosure/   披露判定内核（纯函数，不依赖数据库）
   sdp-engine/       聚合引擎：查询执行器、合并上卷、范围过滤、分析库的存储实现
   sdp-detail/       明细库的公共访问代码（现在只有企业数据密钥的存取）。只依赖 sdp-common；只有能用明细库的应用引用它，引擎不引用〔开发设计，T-M0-04〕
+  sdp-audit/        审计库的公共访问代码和审计组件的实现。只依赖 sdp-common；只有能用审计库的五个应用引用它，网关不引用〔开发设计，T-M0-10〕
   ...               其余按 13.3 的模块
   sdp-open-gateway/ sdp-processor/ sdp-aggregator/ sdp-upstream-api/ sdp-downstream-api/ sdp-biz-api/
+contracts/          接口契约（OpenAPI），一个应用一个文件，手写，是前后端共同的依据（第 9 节）
 frontend/           一个 Vue 工程，三端是三组路由
 deploy/             测试环境的容器编排和启动脚本、两套数据库的建库和账号授权脚本、分析库的建表脚本
 perf/               造数工具、k6 脚本
-e2e/                Playwright 端到端用例
+e2e/                Playwright 端到端用例、外壳与原型的并排比对
+scripts/            仓库结构检查、一条命令跑完全部检查
 docs/               需求文档、PRD、原型、开发文档
 ```
 
@@ -118,11 +121,11 @@ docs/               需求文档、PRD、原型、开发文档
 | 账号 | `sdp_biz` | `sdp_audit` | `sdp_detail` | `sdp_pool` |
 |---|---|---|---|---|
 | `sdp_gateway` | 只读（应用、规则、设置、企业状态） | 无 | 无 | 无 |
-| `sdp_processor` | 读主数据和映射，写批次 | 写 | 读写 | 无 |
-| `sdp_aggregator` | 只读 | 写 | 只读（待重算清单可写） | 读写 |
-| `sdp_upstream` | 读写自己的表，读资格、订阅、池成员 | 写 | **无** | 只读 |
-| `sdp_downstream` | 读写自己的表 | 写 | 只读 | 无 |
-| `sdp_biz` | 读写 | 读写 | **无** | **无** |
+| `sdp_processor` | 读主数据和映射，写批次 | 追加 | 读写 | 无 |
+| `sdp_aggregator` | 只读 | 追加 | 只读（待重算清单可写） | 读写 |
+| `sdp_upstream` | 读写自己的表，读资格、订阅、池成员 | 追加 | **无** | 只读 |
+| `sdp_downstream` | 读写自己的表 | 追加 | 只读 | 无 |
+| `sdp_biz` | 读写 | 读、追加 | **无** | **无** |
 
 分析库（StarRocks）的账号：
 
@@ -137,7 +140,9 @@ docs/               需求文档、PRD、原型、开发文档
 
 上表之外有一处表级授权〔开发设计，T-M0-04〕：雪花标识的机器号靠租约表 `sdp_biz.sys_worker_lease` 分配，六个应用都要占用和续租机器号。所以 `sdp_gateway`、`sdp_processor`、`sdp_aggregator`、`sdp_upstream`、`sdp_downstream` 对这一张表有查询、插入、更新权限（没有删除，也不涉及别的表）；`sdp_biz` 账号对业务库本来就能读写。这让 `sdp_gateway` 和 `sdp_aggregator` 在业务库里不再是纯只读，但表里只有应用名、机器号和租期，没有业务数据。表级授权统一写在 `deploy/init/tidb/90-table-grants.sql`，`deploy/env.sh check` 逐条对照实际授权，多一条少一条都报失败。这一条等用户确认，见 OQ-012。
 
-下游的更正、作废、价格清除不由 `sdp-downstream-api` 直接写明细，而是发消息给 `sdp-processor` 执行。审计库对所有账号都只允许追加，不授予更新和删除。
+另一处表级授权〔开发设计，T-M0-05〕：双身份账号“当前在哪个端”记在 `sdp_biz.identity_active_portal`，三个有页面接口的应用每个请求都要读它，切换身份只由 `sdp-biz-api` 写。所以 `sdp_upstream`、`sdp_downstream` 对这一张表有查询权限（没有写）；`sdp_biz` 账号本来就能读写。同样写在 `90-table-grants.sql` 里，由 `check` 对照。
+
+下游的更正、作废、价格清除不由 `sdp-downstream-api` 直接写明细，而是发消息给 `sdp-processor` 执行。审计库对所有账号都只允许追加，不授予更新和删除（表里“追加”就是只有插入；`sdp_biz` 另有查询，给审计检索用）。审计表的访问代码只在 `sdp-audit` 模块里，业务代码通过审计组件留痕，不自己写审计表；每一行带上一行的摘要，连成链，事后能查出中间有没有被改过或删过〔开发设计，T-M0-10；摘要不带密钥、没有库外存证，见 OQ-036〕。
 
 分析库里不建指向交易库的外部目录或外部表。建了以后，分析库的账号就能直接查到明细，第 2.2 节的第一条边界就破了。
 
@@ -379,8 +384,10 @@ flowchart TB
 
 ## 9. 接口契约与前端
 
-- **契约先行**：后端任务先写 OpenAPI，前端的类型和请求方法由契约生成，不手写。
-- **mock**：页面先用按契约返回的 mock 数据做出来，示例数据取自原型的 `assets/js/mock.js`。联调时关掉 mock。
+- **契约先行**：后端任务先写 OpenAPI，前端的类型和请求方法由契约生成，不手写。契约放在仓库根目录的 `contracts/openapi/<应用>.yaml`，手写，是唯一的源头；前端用 `pnpm gen:api` 由它生成 `frontend/src/api/`，后端每个有页面接口的应用有一个契约一致性测试，拿应用实际的接口文档和契约逐项比，不一致构建失败。约定见 `contracts/README.md`〔开发设计，T-M0-08〕。
+- **地址前缀**〔开发设计，T-M0-08〕：`/api/biz/` 归 `sdp-biz-api`，`/api/upstream/` 归 `sdp-upstream-api`，`/api/downstream/` 归 `sdp-downstream-api`。控制器写完整地址，反向代理按前缀分发、不改写。本地替身专用的地址放在 `/stub/` 下，不进契约，不进接口文档。
+- **登录态**〔开发设计，T-M0-05〕：同源的 HttpOnly Cookie。前端不保存、不传送令牌、企业标识、用户标识和角色；当前是谁、在哪个端、有什么角色，一律由后端从登录态得出，前端通过会话接口取来只用于显示和菜单。写操作有跨站请求检查。接口里以 `Id` 结尾的字段一律用字符串（OQ-013）。
+- **mock**：页面先用按契约返回的 mock 数据做出来，示例数据取自原型的 `assets/js/mock.js`。联调时关掉 mock。mock 按契约里的 `operationId` 登记，返回值由测试对照契约；生产构建不带 mock。
 - **原型就是页面的规格**：每个页面对着原型的 HTML 做，区块、字段、顺序、文案、弹窗都照原型。原型里的公共组件和样式直接搬运成 Vue 单文件组件。
 - **前端不做披露判定**：屏蔽、合并、上卷、取整都由后端返回，前端只展示。前端不从接口拿到任何被屏蔽的原始值。
 - **前端性能**：路由级按需加载；超过 500 行的表格和交叉表用虚拟滚动；图表按需引入；同一页面的重复请求合并；列表默认带时间范围。
@@ -450,12 +457,13 @@ flowchart TB
 
 要求：
 
-1. 统一入口是 `deploy/env.sh`，五个子命令：
+1. 统一入口是 `deploy/env.sh`，主要的子命令：
 
    | 命令 | 作用 |
    |---|---|
    | `up` | 只起数据库和中间件。开发时用 |
    | `up-all` | 再起六个后端应用和前端。测试、验收、联调时用 |
+   | `up-apps`、`down-apps` | 数据库和中间件已经起着时，只起、只停六个应用和前端 |
    | `down` | 停止，数据保留 |
    | `reset` | 清空数据，重新初始化 |
    | `check` | 逐项检查各组件是否正常，打印三端的访问地址和种子账号 |
@@ -465,7 +473,9 @@ flowchart TB
 4. 账号边界在测试环境同样生效：交易库的六个账号、分析库的两个账号照建，应用各用各的账号，不用一个超级账号图省事。否则边界测试没有意义。
 5. 两套数据库用真的 TiDB 和 StarRocks，不用 MySQL 或内存数据库代替。
 6. 镜像写明版本号，不用“最新版”。数据放在本机的卷里，重启不丢。
-7. 要连数据库的自动化测试（类名以 `IT` 结尾）现在直接连这套环境，和单元测试一起在 `./mvnw verify` 里跑；环境没起来时测试失败并提示先运行 `deploy/env.sh up`，不跳过。测试自己建的表以 `it_` 开头，跑完删掉〔自行决定，T-M0-04〕。原来的设想是用 Testcontainers 自己起容器，但 16 GB 的机器起不了第二套 TiDB 和 StarRocks；持续集成里怎么起环境在 T-M0-09 定（OQ-011）。
+7. 要连数据库的自动化测试（类名以 `IT` 结尾）现在直接连这套环境，和单元测试一起在 `./mvnw verify` 里跑；环境没起来时测试失败并提示先运行 `deploy/env.sh up`，不跳过。测试自己建的表以 `it_` 开头，跑完删掉〔自行决定，T-M0-04〕。原来的设想是用 Testcontainers 自己起容器，但 16 GB 的机器起不了第二套 TiDB 和 StarRocks。T-M0-09 评估后决定不用：持续集成也是先 `deploy/env.sh up` 再跑 `scripts/check-all.sh`，和本机一样〔自行决定，待确认，OQ-011〕。
+8. 应用和前端的容器同样设内存上限。有页面接口的三个应用在测试环境里用本地替身登录：打开登录页点一个种子账号就登录，没有密码，种子账号在 `deploy/seed-accounts.txt`〔开发设计，T-M0-05、T-M0-09〕。
+9. 几个工作目录共用一套环境时，`up`、`up-all`、`down`、`reset` 只能在最初启动环境的那个目录里执行，换目录要显式设 `SDP_ENV_TAKEOVER=1`，免得一个目录里的旧脚本把另一个目录正在用的环境重建掉〔自行决定，T-M0-09〕。
 
 ### 12.2 单机环境能说明什么
 

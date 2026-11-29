@@ -23,10 +23,10 @@ alwaysApply: false
 
 ## 接口
 
-- 契约先行：先写 OpenAPI，再实现。前端的类型由契约生成。
+- 契约先行：先在 `contracts/openapi/<应用>.yaml` 里写契约，再实现；前端的类型由契约生成。每个有页面接口的应用有一个 `*ApiContractTest`，拿实际的接口文档和契约逐项比，不一致构建失败。地址前缀、标识用字符串等约定见 `contracts/README.md`。
 - 统一的响应结构和错误码。错误信息不带内部细节，上游接口的错误信息不带任何企业名称和数量。
 - 企业标识、用户、角色从登录上下文取，不从请求体或查询参数取。
-- 每个接口声明需要的角色；数据范围在服务层再校验一次，不只靠网关。
+- 每个页面接口在控制器方法上声明权限（`@RequirePermission`、`@RequireAnyPermission`、`@RequireLogin`），不声明启动失败。哪个角色有哪个权限点只写在 `RolePermissions` 一处，不在别处另写角色判断。数据范围在服务层再校验一次，不只靠网关。
 - 写操作要幂等的（上传、支付回调、状态变更），用幂等键或状态条件更新实现。
 - 状态变更用带条件的更新（`WHERE status = 原状态`），按 PRD 04 的状态机实现；不允许的转换返回明确的错误码并有测试。
 - 金额用 `BigDecimal`，数量和吨位按 PRD 05 的精度，不用浮点数。
@@ -39,7 +39,7 @@ alwaysApply: false
 
 ## 审计与日志
 
-- PRD 要求留痕的操作都调审计组件，写清操作人、对象、前后值、依据。
+- PRD 要求留痕的操作都调审计组件，写清操作人、对象、前后值、依据。用 `com.sdp.common.audit` 的 `@Audited`、`AuditLogger`、`QueryAuditRecorder`，不自己写审计表；审计库的访问代码只放在 `sdp-audit` 的 `persistence.audit` 包里（架构测试会拦）。平台人员动某家企业数据的，一定填被操作的企业。
 - 日志里不打印密钥、价格、单家企业的数量、客户名称。
 
 ## 测试
@@ -48,3 +48,5 @@ alwaysApply: false
 - 访问大表的 SQL 要有守卫测试：`SqlGuard` 检查文本，`ExplainGuard` 连真的 TiDB 检查执行计划（`com.sdp.testsupport.guard`）。
 - 每条用户故事的验收标准至少有一个对应的测试，测试名带用户故事编号。
 - 权限和范围要有反向测试：换一个企业、换一个角色、改请求参数，确认拿不到。
+- 要登录的应用级测试，测试类上写 `@Import(InMemoryAuditConfig.class)`，免得每次登录都往测试环境的审计表里写行；专门测留痕的端到端测试除外。
+- `./mvnw verify` 带代码规范检查（Checkstyle），规则见 `backend/README.md`“代码规范检查”。

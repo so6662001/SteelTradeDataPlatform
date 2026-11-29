@@ -22,7 +22,7 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 | 启动某个应用 | `java -jar sdp-biz-api/target/sdp-biz-api-0.1.0-SNAPSHOT.jar`（先打包） |
 | 启动并打开接口文档 | `SDP_API_DOCS_ENABLED=true java -jar sdp-biz-api/target/sdp-biz-api-0.1.0-SNAPSHOT.jar` |
 
-全部测试大约跑 1 分半钟（其中 7 个集成测试类连测试环境）。机器内存紧张时先 `export MAVEN_OPTS=-Xmx768m`，不要同时开几个 Maven 进程。
+全部测试大约跑 2 分钟（118 个测试类、1783 个测试，其中类名以 `IT` 结尾的连测试环境）。机器内存紧张时先 `export MAVEN_OPTS=-Xmx768m`，不要同时开几个 Maven 进程。
 
 只跑一个测试类时要带上它依赖的模块：`./mvnw test -pl sdp-engine -am -Dtest='StreamLoad*' -Dsurefire.failIfNoSpecifiedTests=false`。
 
@@ -38,11 +38,12 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 | 模块 | 包 | 内容 | 可以依赖 |
 |---|---|---|---|
 | `sdp-common` | `com.sdp.common` | 统一响应、错误码、异常处理、请求追踪号、请求上下文、各应用共用的默认配置；交易库多数据源、批量写入、键集分页、雪花标识、字段加密 | 不依赖其他模块 |
-| `sdp-ports` | `com.sdp.ports` | 货袋子能力的八个端口、本地替身、按配置选实现。用法见 [`sdp-ports/README.md`](sdp-ports/README.md) | common |
+| `sdp-ports` | `com.sdp.ports` | 货袋子能力的九个端口（八项业务能力加身份）、本地替身、按配置选实现。用法见 [`sdp-ports/README.md`](sdp-ports/README.md) | common |
 | `sdp-masterdata` | `com.sdp.masterdata` | 主数据（现在是空壳） | common、ports |
 | `sdp-disclosure` | `com.sdp.disclosure` | 披露判定内核，纯函数（现在是空壳） | 不依赖其他模块，也不依赖 Spring 和数据库 |
 | `sdp-engine` | `com.sdp.engine` | 聚合引擎，事实库只有它能访问。现在有分析库的访问组件（查询、Stream Load 导入），引擎本身还没做 | common、ports、masterdata、disclosure |
 | `sdp-detail` | `com.sdp.detail` | 需要访问明细库的公共代码。现在只有企业数据密钥的存取（字段加密用）。只有能访问明细库的三个应用引用它 | common |
+| `sdp-audit` | `com.sdp.audit` | 审计组件的实现和审计库的访问代码。只有能用审计库的五个应用引用它，网关不引用。用法见下面“审计留痕” | common |
 | `sdp-test-support` | `com.sdp.testsupport` | 只在测试时用：架构规则、应用冒烟测试的公共部分、连测试环境的支持、大表 SQL 守卫 | common |
 
 六个可部署应用：
@@ -89,7 +90,7 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 - 页面接口用的错误码原型没有列，放在 x1xx 子段，避开原型已经占用的编号〔开发设计〕：1101 未登录、1102 没有权限、2101 地址不存在、2102 请求方法不支持、2103 内容类型不支持、3101 数据不存在、3102 当前状态不允许这个操作。新加错误码时沿用这个办法，并且有测试检查不和原型的编号撞车。
 - 货袋子适配端口的错误码放在 x2xx 子段〔开发设计〕，在 `sdp-ports` 的 `PortErrorCode` 里，共 43 个：1201；3201、3202（公共），3211 到 3218（支付），3221 到 3227（对公核销），3231 到 3234（发票），3241 到 3244（签约），3251 到 3255（通知），3261 到 3264（存储），3271 到 3274（邀请），3281（认证）；4201；5201、5202。每个编号的含义和 HTTP 状态见 [`sdp-ports/README.md`](sdp-ports/README.md) 第 6 节。
 
-已经占用的子段：x0xx 是原型的开放接口，x1xx 是页面接口的公共错误码，x2xx 是适配端口。别的模块新加错误码时另起一个子段，并把占用的范围登记到这里。
+已经占用的子段：x0xx 是原型的开放接口，x1xx 是页面接口的公共错误码，x2xx 是适配端口，x3xx 是身份与权限（`AuthErrorCode`，见“身份、角色与数据范围”），x4xx 是审计组件（`AuditErrorCode`，见“审计留痕”）。别的模块新加错误码时另起一个子段，并把占用的范围登记到这里。
 
 ### 出错时对外说什么
 
@@ -534,7 +535,7 @@ guard.analyze(sql, enterpriseId, from, to).assertOk(2_000);   // 没有全表扫
 
 ### 写集成测试
 
-集成测试直接连 `deploy/env.sh up` 起好的环境，不用 Testcontainers 再起一套（机器内存不够；Testcontainers 的编排留给 T-M0-09）。
+集成测试直接连 `deploy/env.sh up` 起好的环境，不用 Testcontainers 再起一套。T-M0-09 评估后决定不用：再起一套要多占 3.5 GB 以上内存；账号、授权、迁移、建表的初始化要再接一遍，两套迟早不一致；StarRocks 没有官方模块。持续集成里也是先起环境再跑测试（OQ-011，待确认）。
 
 - 测试类加 `@SdpIntegrationTest`。环境没起来时测试失败并提示怎么起。
 - 连接信息从 `SdpTestEnv` 取：先看环境变量，再看 `deploy/.env`，最后是 `deploy/env.defaults`。`SdpTestEnv.get().dataSourceProperties(SdpApp.PROCESSOR)` 给出某个应用的全套数据源配置。
@@ -750,6 +751,7 @@ queryAuditRecorder.record(QueryAuditEntry.builder(QueryChannel.MULTIDIM_QUERY, c
 - 事实库的访问代码只在引擎模块里，只有引擎模块能用。
 - `sdp-detail` 只能依赖 `sdp-common`；引擎模块不能依赖 `sdp-detail`（上游查询服务引用了引擎模块，它碰不到明细库）。
 - 适配端口的本地替身（`com.sdp.ports..stub..`）只能由端口模块自己按配置登记，其他模块只能用端口接口。
+- `sdp-audit` 只能依赖 `sdp-common`；审计库的访问代码只在 `sdp-audit` 里，业务代码通过 `com.sdp.common.audit` 的接口留痕。
 
 另外两个测试保证规则本身靠得住：
 
@@ -841,11 +843,14 @@ sdp-biz-api 的实现和契约 contracts/openapi/sdp-biz-api.yaml 有 2 处不�
 
 ## 新加一个接口时
 
-1. 控制器放在应用的包里，返回 `ApiResponse`。
-2. 参数用 Bean Validation 注解校验（`@Valid`、`@NotNull` 等），校验失败由统一异常处理返回 2002 或 2003。
-3. 需要登录的，从 `RequestContext` 取当前的人和企业。
-4. 出错抛 `BizException`，错误码用已有的，没有合适的就在本模块的错误码枚举里加。
-5. 写测试：正常情况、校验失败、没登录、换一个企业或角色拿不到。
+1. 先在 `contracts/openapi/<应用>.yaml` 里写契约（约定见 `contracts/README.md`），前端重新生成。
+1. 控制器放在应用的包里，写完整的地址（带本应用的前缀），返回 `ApiResponse`。
+1. 在控制器方法上声明权限（见“怎么声明权限”），不声明启动失败。
+1. 参数用 Bean Validation 注解校验（`@Valid`、`@NotNull` 等），校验失败由统一异常处理返回 2002 或 2003。
+1. 当前的人和企业从 `RequestContext` 取，不从请求里取。
+1. 出错抛 `BizException`，错误码用已有的，没有合适的就在本模块的错误码枚举里加。
+1. PRD 要求留痕的操作加 `@Audited` 或用 `AuditLogger`（见“审计留痕”）。
+1. 写测试：正常情况、校验失败、没登录、换一个企业或角色拿不到；要登录的应用级测试写 `@Import(InMemoryAuditConfig.class)`。跑本应用的 `*ApiContractTest`。
 
 ## 代码规范检查
 

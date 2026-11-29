@@ -1,0 +1,344 @@
+{
+ "name": "downstream-invite",
+ "browser": "chromium 157.0.8103.50",
+ "viewport": {
+  "width": 1440,
+  "height": 900
+ },
+ "portal": "downstream",
+ "key": "invite",
+ "title": "邀请下级经销商",
+ "variant": "normal",
+ "protoUrl": "docs/prototype/downstream/invite.html#s=gate:open",
+ "projectPath": "/downstream/invite",
+ "screenshots": {
+  "proto": "screenshots/downstream-invite.prototype.png",
+  "project": "screenshots/downstream-invite.project.png"
+ },
+ "elements": {
+  "proto": 86,
+  "project": 81
+ },
+ "styleProps": 56,
+ "compared": 4889,
+ "diffs": [
+  {
+   "key": "外壳",
+   "prop": "高",
+   "proto": "1914.97",
+   "project": "900",
+   "step": "page-content"
+  },
+  {
+   "key": "主区",
+   "prop": "高",
+   "proto": "1914.97",
+   "project": "900",
+   "step": "page-content"
+  },
+  {
+   "key": "页头/空白",
+   "prop": "宽",
+   "proto": "183.3",
+   "project": "511.05",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/原型开关[示例企业]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "proto-header-tools"
+  },
+  {
+   "key": "页头/工具[原型导航]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "proto-header-tools"
+  },
+  {
+   "key": "页头/工具[原型导航]/图标1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "proto-header-tools"
+  },
+  {
+   "key": "页头/工具[切换身份]",
+   "prop": "位置 x",
+   "proto": "1098",
+   "project": "1114.75",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/工具[切换身份]/图标1",
+   "prop": "位置 x",
+   "proto": "1098",
+   "project": "1114.75",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/工具[切换身份]/图标2",
+   "prop": "位置 x",
+   "proto": "1175",
+   "project": "1191.75",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/消息",
+   "prop": "位置 x",
+   "proto": "1204",
+   "project": "1220.75",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/消息/图标",
+   "prop": "位置 x",
+   "proto": "1204",
+   "project": "1220.75",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/消息/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "unread-count"
+  },
+  {
+   "key": "页头/用户",
+   "prop": "位置 x",
+   "proto": "1238",
+   "project": "1254.75",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/用户",
+   "prop": "宽",
+   "proto": "182",
+   "project": "165.25",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/用户/头像",
+   "prop": "文字",
+   "proto": "陈",
+   "project": "开",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/用户/头像",
+   "prop": "位置 x",
+   "proto": "1238",
+   "project": "1254.75",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/用户/姓名和角色",
+   "prop": "文字",
+   "proto": "陈海峰 · 企业管理员",
+   "project": "开发用户 · 企业管理员",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/用户/姓名和角色",
+   "prop": "位置 x",
+   "proto": "1276",
+   "project": "1292.75",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/用户/姓名和角色",
+   "prop": "宽",
+   "proto": "144",
+   "project": "127.25",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/用户/企业",
+   "prop": "文字",
+   "proto": "苏州恒运钢铁贸易有限公司",
+   "project": "开发示例贸易有限公司",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/用户/企业",
+   "prop": "位置 x",
+   "proto": "1276",
+   "project": "1300",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/用户/企业",
+   "prop": "宽",
+   "proto": "144",
+   "project": "120",
+   "step": "user-data"
+  },
+  {
+   "key": "内容区",
+   "prop": "高",
+   "proto": "1814.97",
+   "project": "800",
+   "step": "page-content"
+  },
+  {
+   "key": "标题区",
+   "prop": "高",
+   "proto": "71.59",
+   "project": "24",
+   "step": "page-content"
+  },
+  {
+   "key": "标题区/标题",
+   "prop": "宽",
+   "proto": "558.55",
+   "project": "140",
+   "step": "page-content"
+  },
+  {
+   "key": "标题区/说明",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "page-content"
+  },
+  {
+   "key": "标题区/操作区",
+   "prop": "位置 x",
+   "proto": "810.55",
+   "project": "1420",
+   "step": "page-content"
+  },
+  {
+   "key": "标题区/操作区",
+   "prop": "宽",
+   "proto": "609.45",
+   "project": "0",
+   "step": "page-content"
+  },
+  {
+   "key": "标题区/操作区",
+   "prop": "高",
+   "proto": "32",
+   "project": "0",
+   "step": "page-content"
+  },
+  {
+   "key": "页脚",
+   "prop": "文字",
+   "proto": "货袋子 · 钢贸上下游数据平台 高保真原型 · 页面数据均为模拟数据，企业名称均为虚构",
+   "project": "货袋子 · 钢贸上下游数据平台",
+   "step": "footer-text"
+  },
+  {
+   "key": "页脚",
+   "prop": "位置 y",
+   "proto": "1870.97",
+   "project": "856",
+   "step": "page-content"
+  }
+ ],
+ "late": [],
+ "hover": {
+  "item": "工作台",
+  "diffs": []
+ },
+ "dropdowns": [
+  {
+   "name": "切换身份",
+   "proto": [
+    "上游厂家端",
+    "下游钢贸端（当前）",
+    "平台运营后台"
+   ],
+   "project": [
+    "上游厂家端",
+    "下游钢贸端（当前）",
+    "平台运营后台"
+   ],
+   "diffs": [],
+   "remaining": []
+  },
+  {
+   "name": "用户菜单",
+   "proto": [
+    "成员与角色",
+    "企业认证信息",
+    "返回原型入口"
+   ],
+   "project": [
+    "成员与角色",
+    "企业认证信息"
+   ],
+   "diffs": [
+    {
+     "key": "下拉框",
+     "prop": "高",
+     "proto": "121",
+     "project": "76"
+    },
+    {
+     "key": "下拉项[返回原型入口]",
+     "prop": "存在",
+     "proto": "有",
+     "project": "没有"
+    },
+    {
+     "key": "分隔线[1]",
+     "prop": "存在",
+     "proto": "有",
+     "project": "没有"
+    }
+   ],
+   "remaining": []
+  }
+ ],
+ "pixels": [
+  {
+   "region": "侧栏",
+   "protoSize": "216×900",
+   "projectSize": "216×900",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 194400,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 68544,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "标题区",
+   "protoSize": "1184×24",
+   "projectSize": "1184×24",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 28416,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "页脚",
+   "protoSize": "1224×44",
+   "projectSize": "1224×44",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 53856,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

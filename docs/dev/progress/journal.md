@@ -64,3 +64,24 @@
   - OQ-016：连 TiDB 的驱动 MySQL Connector/J 是 GPL-2.0 附 FOSS 例外，对外交付安装包前请法务看一下。
   - OQ-026：前端外壳没有在真实浏览器里看过，现有证据是结构、类名、样式文件与原型一致。截图比对在 T-M0-09 补。
   - OQ-018、OQ-020 至 OQ-024：货袋子接口规格、几条业务规则、页面水印内容、角色与页面的对应、拦截页文字，按暂定做法继续，不停工。
+
+## 2026-11-29 第 3 次
+
+- 用户的指令：继续开发下一步要开发的多个任务。
+- 完成：T-M0-05 身份、角色与数据范围（待验收）、T-M0-08 接口契约与 mock 机制（待验收）、T-M0-09 测试与持续集成（待验收）、T-M0-10 审计日志组件（待验收）。四个任务分四条线并行，开工前先定了跨线的约定（接口前缀、登录态、迁移版本号的分配、会话契约），各在自己的分支上做，合并回 `cursor/m0-foundation-0d3d` 没有文本冲突。合并以后又做了两处收尾：身份的九种安全事件接上审计组件；资格拦截页的水印按原型改掉（并排比对查出来的）。
+- 没有一起做的：T-M0-11 通知组件（它和 T-M0-05 都要往业务库加迁移，同一个库上并行迁移会互相报错）、T-M0-13 测试数据生成器（要灌的表在 M1、M2 才建）。
+- 进行中：无。
+- 合并后在主目录重跑的结果：`scripts/check-all.sh` 全部通过，总耗时 6 分 33 秒——后端 `clean verify` 118 个测试类 1783 个测试，前端 687 个，端到端 165 个，失败、出错、跳过都是 0；`deploy/env.sh up-all` 起了六个应用和前端，`check` 118 项全部通过（含种子账号经前端登录）；`deploy/verify/selftest.sh` 全部通过（36 项，含迁移验证 41 项）；并排比对 40 对页面 197341 项，没有解释的差异 0 项；`scripts/check-repo.sh` 全部通过。
+- 现在能用的：`scripts/check-all.sh` 一条命令跑完全部检查；`deploy/env.sh up-all` 起整套，浏览器打开三个端，在替身登录页点种子账号登录（`deploy/seed-accounts.txt`）；15 个角色的权限矩阵在服务端强制，接口不声明权限启动失败；审计组件（`@Audited`、`AuditLogger`、`QueryAuditRecorder`）；`contracts/openapi/` 的契约、`pnpm gen:api`、按页面开关的 mock、后端的契约一致性测试；`e2e/` 的端到端用例和并排比对。
+- 目录变化：新增 `contracts/`、`backend/sdp-audit/`、`e2e/`（原来是空目录）、`scripts/check-all.sh`、`scripts/README.md`、`.github/workflows/check-all.yml`、`deploy/docker-compose.apps.yml`、`deploy/seed-accounts.txt`、`docs/dev/acceptance/pages/`（并排比对的清单和截图）。
+- 文档同步：architecture.md 第 2.1、2.3、3.2、9、12.1 节；规则 10-backend-java、30-frontend-vue（已复制到 `.cursor/rules/`）；`contracts/README.md`；`backend/README.md` 的模块表、错误码登记、架构规则、“新加一个接口时”；`deploy/README.md` 的“登录”；根 README 的目录和“怎么启动”；`scripts/check-repo.sh` 加检查项。
+- 未决问题：新登记 OQ-027 至 OQ-048；OQ-026 已处理；OQ-011、OQ-013、OQ-019、OQ-022、OQ-024 补了进展。
+- 下一步：依赖已经满足的有 T-M0-11 通知组件、T-M0-12 参数中心与双人复核、T-M0-13 测试数据生成器；T-M0-14 性能工具基座要等 T-M0-13。T-M0-11 和 T-M0-12 都要往业务库加迁移，并行时版本号先分好。
+- 需要用户知道：
+  - T-M0-09 的交付项 1 没有按原文做：原文要用 Testcontainers 自己起数据库容器，实际是连 `deploy/env.sh` 起好的那一套真的 TiDB、StarRocks。任务文字已改成实际做法并标明待确认（OQ-011）。
+  - 持续集成的配置只写好了，没有在真的流水线上跑过；仓库仍然没有远端（OQ-009、OQ-047）。
+  - 数据库授权多了一处：上游查询服务、下游业务服务的账号对 `sdp_biz.identity_active_portal` 一张表有查询权限（OQ-012 的机器号租约表仍待确认）。
+  - 权限矩阵里几处按保守口径做的：带括号的格子只允许括号里的动作、“经授权”的默认不给、安全审计员和运营同时出现时两个都不生效、双身份账号先进下游钢贸端（OQ-030 至 OQ-033）。
+  - 审计“不可篡改”做到的是账号只能追加、代码守卫、每行摘要连成链；防不了有数据库管理权限的人改完重算（OQ-036）。
+  - 新增的第三方：Playwright 1.65.1、Checkstyle 10.26.1（只在构建时用）、前端开发依赖 yaml 2.9.1，容器基础镜像 eclipse-temurin 17、nginx 1.28.3。
+  - 测试环境的替身登录没有密码，只用于开发和测试；上线的配置检查里要有“身份端口不得为 stub”（OQ-019）。

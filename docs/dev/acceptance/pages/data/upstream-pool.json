@@ -1,0 +1,351 @@
+{
+ "name": "upstream-pool",
+ "browser": "chromium 157.0.8103.50",
+ "viewport": {
+  "width": 1440,
+  "height": 900
+ },
+ "portal": "upstream",
+ "key": "pool",
+ "title": "数据来源企业名单",
+ "variant": "normal",
+ "protoUrl": "docs/prototype/upstream/pool.html#s=gate:open",
+ "projectPath": "/upstream/pool",
+ "screenshots": {
+  "proto": "screenshots/upstream-pool.prototype.png",
+  "project": "screenshots/upstream-pool.project.png"
+ },
+ "elements": {
+  "proto": 81,
+  "project": 75
+ },
+ "styleProps": 56,
+ "compared": 4519,
+ "diffs": [
+  {
+   "key": "外壳",
+   "prop": "高",
+   "proto": "1746.42",
+   "project": "900",
+   "step": "page-content"
+  },
+  {
+   "key": "主区",
+   "prop": "高",
+   "proto": "1746.42",
+   "project": "900",
+   "step": "page-content"
+  },
+  {
+   "key": "页头/空白",
+   "prop": "宽",
+   "proto": "37.3",
+   "project": "497.05",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/原型开关[价格闸口]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "proto-header-tools"
+  },
+  {
+   "key": "页头/原型开关[示例厂家]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "proto-header-tools"
+  },
+  {
+   "key": "页头/工具[原型导航]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "proto-header-tools"
+  },
+  {
+   "key": "页头/工具[原型导航]/图标1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "proto-header-tools"
+  },
+  {
+   "key": "页头/工具[切换身份]",
+   "prop": "位置 x",
+   "proto": "1122",
+   "project": "1114.75",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/工具[切换身份]/图标1",
+   "prop": "位置 x",
+   "proto": "1122",
+   "project": "1114.75",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/工具[切换身份]/图标2",
+   "prop": "位置 x",
+   "proto": "1199",
+   "project": "1191.75",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/消息",
+   "prop": "位置 x",
+   "proto": "1228",
+   "project": "1220.75",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/消息/图标",
+   "prop": "位置 x",
+   "proto": "1228",
+   "project": "1220.75",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/消息/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "unread-count"
+  },
+  {
+   "key": "页头/用户",
+   "prop": "位置 x",
+   "proto": "1262",
+   "project": "1254.75",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/用户",
+   "prop": "宽",
+   "proto": "158",
+   "project": "165.25",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/用户/头像",
+   "prop": "文字",
+   "proto": "周",
+   "project": "开",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/用户/头像",
+   "prop": "位置 x",
+   "proto": "1262",
+   "project": "1254.75",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/用户/姓名和角色",
+   "prop": "文字",
+   "proto": "周立明 · 企业管理员",
+   "project": "开发用户 · 企业管理员",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/用户/姓名和角色",
+   "prop": "位置 x",
+   "proto": "1300",
+   "project": "1292.75",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/用户/姓名和角色",
+   "prop": "宽",
+   "proto": "120",
+   "project": "127.25",
+   "step": "user-data"
+  },
+  {
+   "key": "页头/用户/企业",
+   "prop": "文字",
+   "proto": "东岳钢铁集团有限公司",
+   "project": "开发示例厂家有限公司",
+   "step": "user-data"
+  },
+  {
+   "key": "内容区",
+   "prop": "高",
+   "proto": "1646.42",
+   "project": "800",
+   "step": "page-content"
+  },
+  {
+   "key": "内容区/水印",
+   "prop": "高",
+   "proto": "1646.42",
+   "project": "800",
+   "step": "page-content"
+  },
+  {
+   "key": "内容区/水印",
+   "prop": "backgroundImage",
+   "proto": "url(\"data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'320'%20height%3D'200'%3E%3Ctext%20x%3D'20'%20y%3D'120'%20transform%3D'rotate(-22%20160%20100)'%20font-size%3D'13'%20fill%3D'rgba(60%2C80%2C110%2C0.13)'%20font-family%3D'sans-serif'%3E%E4%B8%9C%E5%B2%B3%E9%92%A2%E9%93%81%20zhoulm%202026-11-24%3C%2Ftext%3E%3C%2Fsvg%3E\")",
+   "project": "url(\"data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'320'%20height%3D'200'%3E%3Ctext%20x%3D'20'%20y%3D'120'%20transform%3D'rotate(-22%20160%20100)'%20font-size%3D'13'%20fill%3D'rgba(60%2C80%2C110%2C0.13)'%20font-family%3D'sans-serif'%3E%E5%BC%80%E5%8F%91%E7%A4%BA%E4%BE%8B%E5%8E%82%E5%AE%B6%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8%20dev%202026-11-29%3C%2Ftext%3E%3C%2Fsvg%3E\")",
+   "step": "watermark-text"
+  },
+  {
+   "key": "标题区",
+   "prop": "高",
+   "proto": "71.59",
+   "project": "24",
+   "step": "page-content"
+  },
+  {
+   "key": "标题区/标题",
+   "prop": "宽",
+   "proto": "766",
+   "project": "160",
+   "step": "page-content"
+  },
+  {
+   "key": "标题区/说明",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "page-content"
+  },
+  {
+   "key": "标题区/操作区",
+   "prop": "位置 x",
+   "proto": "1018",
+   "project": "1420",
+   "step": "page-content"
+  },
+  {
+   "key": "标题区/操作区",
+   "prop": "宽",
+   "proto": "402",
+   "project": "0",
+   "step": "page-content"
+  },
+  {
+   "key": "标题区/操作区",
+   "prop": "高",
+   "proto": "32",
+   "project": "0",
+   "step": "page-content"
+  },
+  {
+   "key": "页脚",
+   "prop": "文字",
+   "proto": "货袋子 · 钢贸上下游数据平台 高保真原型 · 页面数据均为模拟数据，企业名称均为虚构",
+   "project": "货袋子 · 钢贸上下游数据平台",
+   "step": "footer-text"
+  },
+  {
+   "key": "页脚",
+   "prop": "位置 y",
+   "proto": "1702.42",
+   "project": "856",
+   "step": "page-content"
+  }
+ ],
+ "late": [],
+ "hover": {
+  "item": "聚合看板",
+  "diffs": []
+ },
+ "dropdowns": [
+  {
+   "name": "切换身份",
+   "proto": [
+    "上游厂家端（当前）",
+    "下游钢贸端",
+    "平台运营后台"
+   ],
+   "project": [
+    "上游厂家端（当前）",
+    "下游钢贸端",
+    "平台运营后台"
+   ],
+   "diffs": [],
+   "remaining": []
+  },
+  {
+   "name": "用户菜单",
+   "proto": [
+    "成员与角色",
+    "厂家资格认证",
+    "返回原型入口"
+   ],
+   "project": [
+    "成员与角色",
+    "厂家资格认证"
+   ],
+   "diffs": [
+    {
+     "key": "下拉框",
+     "prop": "高",
+     "proto": "121",
+     "project": "76"
+    },
+    {
+     "key": "下拉项[返回原型入口]",
+     "prop": "存在",
+     "proto": "有",
+     "project": "没有"
+    },
+    {
+     "key": "分隔线[1]",
+     "prop": "存在",
+     "proto": "有",
+     "project": "没有"
+    }
+   ],
+   "remaining": []
+  }
+ ],
+ "pixels": [
+  {
+   "region": "侧栏",
+   "protoSize": "216×900",
+   "projectSize": "216×900",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 194400,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 68544,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "标题区",
+   "protoSize": "1184×24",
+   "projectSize": "1184×24",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 28416,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "页脚",
+   "protoSize": "1224×44",
+   "projectSize": "1224×44",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 53856,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

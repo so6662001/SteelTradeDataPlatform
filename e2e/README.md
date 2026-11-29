@@ -125,6 +125,8 @@ pnpm exec playwright install --with-deps chromium && export E2E_BROWSER=chromium
 
 把结果直接生成到别处：`PARITY_OUT=/别的目录 pnpm parity`。
 
+留作验收证据的那一份放在 `docs/dev/acceptance/pages/`（进版本库）。外壳或公共样式改过以后重新生成并提交：`PARITY_OUT=../docs/dev/acceptance/pages pnpm parity`。
+
 ### 比对什么时候不通过
 
 没有解释的差异，必须和 `parity/open-differences.ts` 里登记的一模一样：
