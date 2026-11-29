@@ -18,16 +18,6 @@ export interface OpenDifference {
   note: string
 }
 
-export const OPEN_DIFFERENCES: OpenDifference[] = [
-  {
-    page: 'upstream-dashboard-locked',
-    where: '外壳',
-    key: '内容区/水印',
-    prop: '存在',
-    note:
-      '没有厂家资格、页面被拦截的时候，原型的内容区照样铺着水印（页面本来带水印的话），工程的资格拦截页没有水印。' +
-      'T-M0-09 比对时发现，已写进 T-M0-09 的汇报，等协调者裁定：是让前端补上，还是认定拦截页不需要水印。',
-  },
-]
+export const OPEN_DIFFERENCES: OpenDifference[] = []
 
 export const openId = (d: Pick<OpenDifference, 'page' | 'where' | 'key' | 'prop'>): string => `${d.page} | ${d.where} | ${d.key} | ${d.prop}`

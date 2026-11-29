@@ -129,14 +129,17 @@ describe('页面不存在', () => {
 })
 
 describe('资格拦截页', () => {
-  it('上游没有取得厂家资格时进“聚合看板”：布局照常，内容区是拦截卡片，没有水印，没有页面内容', async () => {
+  it('上游没有取得厂家资格时进“聚合看板”：布局照常，内容区是拦截卡片，没有页面内容；聚合看板登记了水印，拦截页也有水印', async () => {
     const w = await open(sessionOf('upstream', { upstream: { qualStatus: 'none', hasSteelQual: true, priceGateOpen: false } }), '/upstream/dashboard')
     expect(app.router.currentRoute.value.fullPath).toBe('/upstream/locked/dashboard')
     expect(w.find('.stp-page-head h1').text()).toBe('聚合看板')
     expect(w.find('.stp-menu-item.active').text()).toContain('聚合看板')
     expect(w.find('.stp-content > .card h3').text()).toBe('尚未申请厂家资格，暂时不能使用“聚合看板”')
     expect(w.find('.stp-placeholder').exists()).toBe(false)
-    expect(w.find('.stp-watermark').exists()).toBe(false)
+    /* 与原型一致：被拦截的页面本来带水印的话，拦截页照样铺水印，文字还是企业、账号、当天日期 */
+    const style = w.find('.stp-watermark').attributes('style') || ''
+    expect(decodeURIComponent(style)).toContain(`>${app.session.watermarkText}<`)
+    expect(app.session.watermarkText).toContain('测试厂家有限公司 tester-a ')
     const links = w.findAll('.stp-content > .card a')
     expect(links.map((a) => a.text())).toEqual(['去申请厂家资格', '看演示看板'])
     await links[0].trigger('click')
@@ -145,3 +148,22 @@ describe('资格拦截页', () => {
     expect(w.find('.stp-placeholder h3').text()).toBe('厂家资格认证')
   })
 })
+
+  it('要去的页面没有登记水印时（协议户邀请与接入），拦截页也没有水印', async () => {
+    const w = await open(sessionOf('upstream', { upstream: { qualStatus: 'rejected', hasSteelQual: true, priceGateOpen: false } }), '/upstream/dealer-invite')
+    expect(app.router.currentRoute.value.fullPath).toBe('/upstream/locked/dealer-invite')
+    expect(w.find('.stp-content > .card h3').text()).toContain('暂时不能使用“协议户邀请与接入”')
+    expect(w.find('.stp-watermark').exists()).toBe(false)
+  })
+
+  it('每个登记了水印的上游页面被拦截时都有水印，没登记的都没有', async () => {
+    const info = sessionOf('upstream', { upstream: { qualStatus: 'wait1', hasSteelQual: true, priceGateOpen: true } })
+    for (const p of PAGES.filter((x) => x.portal === 'upstream' && !['qualification', 'demo'].includes(x.key))) {
+      const w = await open(info, `/upstream/${p.key}`)
+      expect(app.router.currentRoute.value.fullPath, p.key).toBe(`/upstream/locked/${p.key}`)
+      expect(w.find('.stp-watermark').exists(), p.key).toBe(!!p.watermark)
+      w.unmount()
+      wrapper = null
+      resetApp()
+    }
+  })

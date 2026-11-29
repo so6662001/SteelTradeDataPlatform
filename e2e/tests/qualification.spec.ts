@@ -44,8 +44,8 @@ test.describe('没有厂家资格的上游', () => {
       await expect(card.locator('p.muted')).toHaveText(LOCK_TEXT[kind].body)
       await expect(card.locator('.el-button--primary')).toHaveText(LOCK_TEXT[kind].action)
       await expect(card.getByRole('button', { name: '看演示看板' })).toBeVisible()
-      /* 拦截页不出水印 */
-      await expect(page.locator('.stp-watermark')).toHaveCount(0)
+      /* 被拦的页面登记了水印的话，拦截页照样铺水印（与原型一致）；没登记的没有 */
+      await expect(page.locator('.stp-watermark')).toHaveCount(target.watermark ? 1 : 0)
     })
   }
 
@@ -68,6 +68,7 @@ test.describe('没有厂家资格的上游', () => {
       await page.goto(pagePath(portal, m.key))
       await expectPath(page, `/upstream/locked/${m.key}`)
       await expect(lockCard(page).locator('h3')).toContainText(`暂时不能使用“${pageOf(portal, m.key).title}”`)
+      await expect(page.locator('.stp-watermark')).toHaveCount(pageOf(portal, m.key).watermark ? 1 : 0)
     }
     await page.goto(pagePath(portal, free[0]!.key))
     const first = needQual[0]!

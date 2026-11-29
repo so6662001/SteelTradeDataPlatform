@@ -1,11 +1,12 @@
 /* 页面布局：与原型的 app-layout 整体对照，再逐条验证菜单、页头、水印、资格前置拦截的规则。
  * 对照时把原型里演示用的东西先去掉（原型导航、价格闸口和示例厂家、示例企业的开关、“原型演示”一行、返回原型入口），
  * 把原型的页面链接换成路由地址，其余的结构、类名、文字必须一样。 */
-import { mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { ElConfigProvider, ElDropdown } from 'element-plus'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
+import App from '@/App.vue'
 import AppLayout from '@/components/AppLayout.vue'
 import { op, openOp } from '@/components/op-dialog'
 import { PORTALS } from '@/config/menus'
@@ -132,6 +133,31 @@ async function compare(s: Scene): Promise<void> {
   document.body.innerHTML = ''
 }
 
+/** 把整个应用开到某个页面的地址上（被拦截时守卫会把它转到拦截页），实际显示出来的布局与原型里这个页面的布局比。
+ * 原型那边按原型页面里 <app-layout> 的原样写法渲染（端、页面标识、标题、是否带水印都取自原型的页面文件），
+ * 工程这边什么参数都不给，显示什么全由路由和视图决定。 */
+async function compareLockedRoute(key: string, qual: 'none' | 'wait' | 'rejected'): Promise<boolean> {
+  const tag = protoPageTag(`upstream/${key}.html`)!
+  const s: Scene = { portal: 'upstream', active: tag.active, title: tag.title, watermark: tag.watermark, qual }
+  STP.setState('gate', 'closed')
+  STP.setState('qual', qual)
+  STP.setState('mfr', 'steel')
+  const proto = await renderProto(`<app-layout portal="upstream" active="${tag.active}" title="${tag.title}"${tag.watermark ? ' watermark' : ''}><template #actions>${SLOTS.actions}</template>${SLOTS.default}</app-layout>`)
+  app = await makeApp(sessionLikeProto(s), `/upstream/${key}`)
+  wrapper = mount(App, { attachTo: document.body, global: { plugins: [app.pinia, app.router], stubs: { transition: false, 'transition-group': false } } })
+  await flushPromises()
+  expect(app.router.currentRoute.value.fullPath, `${key} ${qual}`).toBe(`/upstream/locked/${key}`)
+  const home = app.router.resolve({ name: 'upstream-qualification' }).href
+  const mine = normalizeHtml(wrapper.find('.stp-shell').element.outerHTML)
+  expect(mine, `${key} ${qual}`).toBe(cleanProto(proto.html, s, home))
+  const marked = wrapper.find('.stp-watermark').exists()
+  wrapper.unmount()
+  wrapper = null
+  resetApp()
+  document.body.innerHTML = ''
+  return marked
+}
+
 describe('AppLayout 与原型整体对照', () => {
   it('39 个页面：侧栏、页头、标题区、水印、内容区、页脚与原型一致', async () => {
     expect(PAGES).toHaveLength(39)
@@ -157,6 +183,22 @@ describe('AppLayout 与原型整体对照', () => {
       }
       await compare({ portal: 'upstream', active: 'price', title: '量价视图', qual, gate: 'open' })
     }
+  }, 120_000)
+
+  /* 上面几条是把端、页面、标题、要不要水印当参数交给布局组件来比的，证明的是“参数给对了，布局就和原型一样”。
+   * 参数给得对不对，要走真的地址才知道：资格拦截页原来写死了不要水印，上面几条都发现不了。
+   * 这一条补上这个缺口。标题下面的说明文字属于页面内容，登记表里没有，不在这里比。 */
+  it('上游：没有取得厂家资格时直接打开各个页面的地址，实际显示的拦截页与原型里被拦截的页面一致，水印也一致', async () => {
+    const free = PORTALS.upstream.menu.flatMap((g) => g.items).filter((m) => m.free).map((m) => m.key)
+    const pages = PAGES.filter((p) => p.portal === 'upstream' && !free.includes(p.key))
+    const marked = new Set<string>()
+    for (const qual of ['none', 'wait', 'rejected'] as const) {
+      for (const p of pages) if (await compareLockedRoute(p.key, qual)) marked.add(p.key)
+    }
+    /* 确实比到了带水印的和不带水印的两种拦截页 */
+    expect([...marked].sort()).toEqual(pages.filter((p) => p.watermark).map((p) => p.key).sort())
+    expect(marked.size).toBeGreaterThan(0)
+    expect(marked.size).toBeLessThan(pages.length)
   }, 120_000)
 
   it('没有说明文字、没有操作区和内容时也一致', async () => {
