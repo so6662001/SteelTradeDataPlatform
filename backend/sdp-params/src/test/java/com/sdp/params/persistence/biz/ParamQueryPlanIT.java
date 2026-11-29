@@ -41,15 +41,18 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * 性能自检：参数中心用到的每一条查询，在真的 TiDB 上、近两万行变更单上，看执行计划和实际扫描的行数，顺带量耗时。
  *
  * <p>近两万行远多于这张表实际会有的量（人工提交，一年几百行），为的是让“没走索引”能看出来。
- * 共用的测试环境内存紧，一次测试往库里写的总量不许超过两万行：变更单 19,903 行加生效表 56 行，一条语句最多 500 行，一个连接顺着写。
+ * 共用的测试环境内存紧，一次测试往库里写的总量不许超过两万行：变更单 19,747 行加生效表 56 行，一条语句最多 500 行，一个连接顺着写。
  * 数据写在照迁移脚本建的临时表里（it_params_plan_ 开头），查询用业务后台自己的账号。
  * 计划和耗时写到 target/params-perf-report.txt，方便写汇报时引用。
  */
 @SdpIntegrationTest
 class ParamQueryPlanIT {
 
-    /** 加上稀少类型的 3 行和生效表的 56 行，总量在两万行以内（共用测试环境的规矩）。 */
-    private static final int ROWS = 19_900;
+    /**
+     * 加上稀少类型的 3 行和生效表的 56 行，总量在两万行以内（共用测试环境的规矩）。
+     * 行是按对象轮着造的，最新的 50 行是在途的变更；取这个数，在途的那 50 行里有平台参数的（下面查在途变更的几条要扫得到行）。
+     */
+    private static final int ROWS = 19_744;
     private static final int RULE_TYPES = 5;
     private static final int OBJECTS_PER_RULE_TYPE = 40;
     private static final int SUBMITTERS = 12;
