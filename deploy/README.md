@@ -89,17 +89,23 @@ deploy/env.sh logs tidb   # 看某个容器的日志
 
 `check` 会把这些地址打印出来；`deploy/seed-accounts.txt` 存在的话，也把里面的种子账号打印出来。
 
-**现在的状态**：身份和登录（T-M0-05）、前端接真实会话（T-M0-08）还没有合并进来。所以现在从上面三个入口进去，看到的都是“尚未登录或登录已失效”的页面；点“去登录”会跳到替身登录页的地址，后端回“请求的地址不存在”。这两个任务合并以后才能真的登录进去，到时候要做的事见 `deploy/apps.env` 里的说明。
+### 登录
+
+有页面接口的三个应用（`sdp-upstream-api`、`sdp-downstream-api`、`sdp-biz-api`）的身份端口配成本地替身（`stub`）：打开登录页，点一个种子账号就登录，没有密码。只用于开发和测试。用哪个实现是 `deploy/env.defaults` 里的 `APP_IDENTITY_PROVIDER`，替身给登录 Cookie 签名的密钥是同一个文件里的 `SDP_PORTS_IDENTITY_STUB_SIGNINGKEY`。
+
+**现在的状态**：写这一节的时候，身份和登录（T-M0-05）、前端接真实会话（T-M0-08）还没有合并进这条分支。在这条分支上，从上面三个入口进去看到的都是“尚未登录或登录已失效”；点“去登录”会跳到替身登录页的地址，后端回“请求的地址不存在”。
+
+把这两个任务和这条分支试着合在一起以后（在一个临时目录里，没有提交），实测是通的：没登录时进任何一个端都到“尚未登录”页，点“去登录”到替身登录页，点一个种子账号就回到对应的端，看到这个角色的菜单；没有厂家资格的账号落在资格认证页；下游的账号进运营后台是“没有权限”。合并以后 `check` 会多出“登录”一组检查（种子账号清单在才检查）：登录页打得开、用清单里第一个账号登录、带着登录 Cookie 取会话、不带 Cookie 回“未登录”。
 
 ### 镜像是怎么来的
 
 镜像在本机构建，镜像里不编译。`up-all`、`up-apps` 依次做：
 
-1. 后端：`cd backend && ./mvnw -DskipTests package`（不跑测试，测试由 `scripts/check-all.sh` 跑；和别的 Maven 命令排队，用同一把锁 `/tmp/sdp-mvn.lock`）。
+1. 后端：`cd backend && ./mvnw -DskipTests -Dcheckstyle.skip=true package`（不跑测试，也不做代码规范检查，这些由 `scripts/check-all.sh` 跑；和别的 Maven 命令排队，用同一把锁 `/tmp/sdp-mvn.lock`）。
 2. 把每个应用的 jar 按 `deploy/apps/backend/Dockerfile` 做成镜像 `sdp-test/<应用名>:local`：jar 拆成几层，依赖一层、应用自己的代码一层；用普通用户运行。
 3. 前端：`pnpm exec vite build`，登录入口（`VITE_LOGIN_URL`）设成 `/stub/identity/login`，产物放在 `deploy/.runtime/frontend/dist`，不动 `frontend/dist`；再跑一遍前端自己的产物检查（`frontend/scripts/check-dist.mjs`）。
 4. 把产物和站点配置按 `deploy/apps/frontend/Dockerfile` 做成镜像 `sdp-test/frontend:local`。
-5. 重建这七个容器（只动这七个），等它们的健康检查通过。后端应用的健康检查是它的就绪检查，数据库连得上才算就绪。
+5. 重建这七个容器（只动这七个），等它们的健康检查通过。后端应用的健康检查是它的就绪检查，数据库连得上才算就绪。有哪个应用启动失败（比如缺配置，它会反复重启），脚本马上停下来，打印它日志的最后 40 行，并把七个容器都停掉（不删，日志还能看），不会干等到超时。
 
 基础镜像写明了版本和摘要，在 `deploy/env.defaults` 里：后端是 `eclipse-temurin:17.0.21.1_2-jre-jammy`（Java 17 的运行环境），前端是 `nginx:1.28.3-alpine`。只在 x86-64 的 Linux 上验证过。
 
@@ -111,9 +117,10 @@ deploy/env.sh logs tidb   # 看某个容器的日志
 
 | 放在哪 | 放什么 |
 |---|---|
-| `deploy/apps.env` | 六个应用都一样、不是密码的：数据库的地址（用容器的服务名）、打开接口文档、时区。**身份端口的配置也加在这里**，文件里留了位置和说明 |
+| `deploy/apps.env` | 六个应用都一样、不是密码的：数据库的地址（用容器的服务名）、打开接口文档、时区。只有某几个应用要的不要写在这里（身份端口就是：写在这里，另外三个应用也会去认登录，然后因为没有签名密钥而启动失败） |
 | `deploy/apps.env.local` | 本机临时要改的，同名的变量盖掉上面的。不进版本库，没有这个文件也行 |
-| `deploy/docker-compose.apps.yml` 里每个服务的 `environment` | 这个应用自己的数据库账号的密码、字段加密的本地主密钥（只给能访问明细库的三个应用）、Java 的内存参数。值来自 `deploy/env.defaults` 和 `deploy/.env` |
+| `deploy/docker-compose.apps.yml` 里每个服务的 `environment` | 这个应用自己的数据库账号的密码、字段加密的本地主密钥（只给能访问明细库的三个应用）、身份端口用哪个实现和替身登录的签名密钥（只给有页面接口的三个应用）、Java 的内存参数。值来自 `deploy/env.defaults` 和 `deploy/.env` |
+| `deploy/env.defaults`（本机要改就写 `deploy/.env`） | 上面这些值本身：`APP_IDENTITY_PROVIDER`（`stub` 是本地替身；接上货袋子以后改成 `huodaizi`，接入之前配了应用会启动失败）、`SDP_PORTS_IDENTITY_STUB_SIGNINGKEY`、各账号的密码、`APP_JAVA_OPTS`、`MEM_APP` 等 |
 
 密码和密钥不写进镜像。每个应用只拿到它自己那个账号的密码。改了环境变量以后要 `deploy/env.sh up-apps` 重建容器才生效。
 
@@ -349,7 +356,9 @@ echo 'TIDB_PORT=14000' >> deploy/.env
 | `migrate.sh` 说另一个正在执行 | 确实有就等它结束；上一次异常退出留下的锁会在下次执行时自动清掉 |
 | 后端的集成测试提示“先运行 deploy/env.sh up” | 环境没起来，或者端口改过。测试从环境变量、`deploy/.env`、`deploy/env.defaults` 里取连接信息 |
 | `up`、`down`、`reset` 说“这套测试环境是从别的目录启动的” | 见“怎么用”最后一段。到它说的那个目录去执行 |
-| `up-apps` 等某个应用就绪时超时 | `deploy/env.sh logs 应用名` 看日志。常见的是数据库账号的授权和迁移不是最新（别的目录里改过），或者启动时内存不够 |
+| `up-apps` 说某个应用“没有起来”，并打印了它的日志 | 应用启动失败。日志里“Description”“Action”两段是应用自己的说明，照着改。常见的是缺配置（比如身份端口：`APP_IDENTITY_PROVIDER`、`SDP_PORTS_IDENTITY_STUB_SIGNINGKEY`）。这时七个容器都已经停掉，改好以后重新 `up-apps` |
+| `up-apps` 等应用就绪时超时 | `deploy/env.sh logs 应用名` 看日志。常见的是数据库账号的授权和迁移不是最新（别的目录里改过），就绪检查一直不过 |
+| `check` 的“登录”一组失败 | 身份端口没配成替身、签名密钥没给，或者 `deploy/seed-accounts.txt` 的格式变了（脚本取不是 `#` 开头的第二行的第一列当账号） |
 | `check` 报某个应用“异常重启”，日志里有 `OutOfMemoryError` | Java 的内存不够。调大 `APP_JAVA_OPTS` 和 `MEM_APP`，见“应用的环境变量” |
 | 浏览器里页面打开了，但请求都是“服务暂不可用” | 对应的后端应用没起来。`deploy/env.sh status` 看一下，再看它的日志 |
 | 构建镜像时提示“legacy builder is deprecated” | Docker 没有装 buildx 插件时的提示，不影响构建。脚本只在构建失败时才把这些输出打印出来 |

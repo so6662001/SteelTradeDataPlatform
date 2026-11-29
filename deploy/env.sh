@@ -251,7 +251,7 @@ build_backend() {
     # 这台机器上所有的 Maven 命令都排队，一次只跑一个（锁的位置和 scripts/check-all.sh 用的是同一个）
     local lock=${SDP_MVN_LOCK:-/tmp/sdp-mvn.lock} run=()
     if command -v flock >/dev/null 2>&1; then run=(flock "$lock"); fi
-    ( cd ../backend && MAVEN_OPTS=${MAVEN_OPTS:--Xmx768m} "${run[@]}" ./mvnw -B -q -DskipTests package ) \
+    ( cd ../backend && MAVEN_OPTS=${MAVEN_OPTS:--Xmx768m} "${run[@]}" ./mvnw -B -q -DskipTests -Dcheckstyle.skip=true package ) \
       || die "后端打包失败"
   fi
   step "后端：构建六个应用的镜像"
@@ -303,12 +303,46 @@ apps_up() {
   step "启动六个后端应用和前端"
   # --no-deps：只动这七个服务。--force-recreate：镜像刚重新构建过，容器要换成新的
   compose up -d --no-deps --force-recreate "${APPS_AND_WEB[@]}"
-  local svc
-  for svc in "${APPS_AND_WEB[@]}"; do
-    wait_for "$svc 就绪" 300 container_healthy "$svc" \
-      || die "$svc 没有起来。看日志：deploy/env.sh logs $svc"
-  done
+  wait_apps_healthy 300
   prune_old_images
+}
+
+# 等七个容器都通过健康检查。有哪个启动失败（退出了，或者在反复重启）就马上停下来说明，不等到超时：
+# 应用缺配置时会一直重启，干等只会白等五分钟
+wait_apps_healthy() {
+  local timeout=$1 start=$SECONDS svc id state restarts pending
+  printf '等待六个后端应用和前端就绪 '
+  while :; do
+    pending=()
+    for svc in "${APPS_AND_WEB[@]}"; do
+      container_healthy "$svc" && continue
+      id=$(compose ps -a -q "$svc" 2>/dev/null || true)
+      state=missing; restarts=0
+      if [ -n "$id" ]; then
+        read -r state restarts < <(docker inspect --format '{{.State.Status}} {{.RestartCount}}' "$id" 2>/dev/null || echo "missing 0")
+      fi
+      case "$state" in restarting|exited|dead|missing) restarts=$((restarts + 1)) ;; esac
+      if [ "$restarts" -gt 0 ]; then
+        printf ' 失败\n'
+        say "$svc 启动失败（容器状态 $state）。日志的最后 40 行："
+        compose logs --no-log-prefix --tail 40 "$svc" 2>&1 | sed 's/^/    /'
+        # 启动失败的应用会一直重启下去，而且往往不止一个（缺的是同一项配置）。七个都停掉；容器还在，日志还能看
+        compose stop "${APPS_AND_WEB[@]}" >/dev/null 2>&1 || true
+        die "$svc 没有起来。六个后端应用和前端的容器都已经停掉（没有删，日志还能看：deploy/env.sh logs $svc）。改好以后重新运行 deploy/env.sh up-apps"
+      fi
+      pending+=("$svc")
+    done
+    if [ "${#pending[@]}" -eq 0 ]; then
+      printf ' 好了（%s 秒）\n' "$((SECONDS - start))"
+      return 0
+    fi
+    if (( SECONDS - start >= timeout )); then
+      printf ' 超时（%s 秒）\n' "$timeout"
+      die "这些还没有就绪：${pending[*]}。看日志：deploy/env.sh logs <名字>"
+    fi
+    printf '.'
+    sleep 3
+  done
 }
 
 cmd_status() {
@@ -849,6 +883,52 @@ check_apps() {
     pass "前端：/api/ 下没有对应后端的前缀，回统一格式的“地址不存在”，不回页面"
   else
     fail "前端：/api/ 下没有对应后端的前缀，回统一格式的“地址不存在”（实际：${page:0:120}）"
+  fi
+  check_stub_login
+}
+
+# 登录（本地替身）：经前端容器，用种子账号清单里的第一个账号真的登录一次，再取会话。
+# 种子账号清单由身份任务提供；清单还没有、或者身份端口没配成替身时，这一组不检查
+check_stub_login() {
+  if [ ! -f seed-accounts.txt ]; then
+    say "跳过  登录：deploy/seed-accounts.txt 还没有（由身份任务 T-M0-05 提供），登录这一组不检查"
+    return 0
+  fi
+  if [ "${APP_IDENTITY_PROVIDER:-}" != stub ]; then
+    say "跳过  登录：身份端口配的不是本地替身（APP_IDENTITY_PROVIDER=${APP_IDENTITY_PROVIDER:-没有配}），登录这一组不检查"
+    return 0
+  fi
+  local login="http://frontend:8080${WEB_LOGIN_URL}" account headers cookie body
+  if [ "$(http_code "$login")" = 200 ]; then
+    pass "登录页（本地替身）经前端打得开（${WEB_LOGIN_URL}）"
+  else
+    fail "登录页（本地替身）经前端打得开（${WEB_LOGIN_URL}）"
+  fi
+  # 清单里不是注释的第一行是表头，第二行是第一个账号；列之间用“ | ”分开
+  account=$(grep -v '^#' seed-accounts.txt | grep -F ' | ' | sed -n '2p' | sed 's/ | .*//')
+  if [ -z "$account" ]; then
+    fail "deploy/seed-accounts.txt 里找得到账号"
+    return 0
+  fi
+  headers=$(http_get -o /dev/null -D - -X POST --data-urlencode "account=${account}" "$login" | tr -d '\r')
+  cookie=$(sed -n 's/^[Ss]et-[Cc]ookie: \([^;]*\).*/\1/p' <<<"$headers" | head -1)
+  if [ -n "$cookie" ]; then
+    pass "种子账号 ${account} 经前端登录成功，拿到登录 Cookie（${cookie%%=*}）"
+  else
+    fail "种子账号 ${account} 经前端登录成功，拿到登录 Cookie"
+    return 0
+  fi
+  body=$(http_get -H "Cookie: ${cookie}" http://frontend:8080/api/biz/session)
+  if grep -q '"code":0' <<<"$body" && grep -qF "\"account\":\"${account}\"" <<<"$body"; then
+    pass "带着登录 Cookie 经前端取会话（/api/biz/session），回的是 ${account} 的会话"
+  else
+    fail "带着登录 Cookie 经前端取会话（/api/biz/session）回的是 ${account} 的会话（实际：${body:0:120}）"
+  fi
+  body=$(http_get http://frontend:8080/api/biz/session)
+  if grep -q '"code":1101' <<<"$body"; then
+    pass "不带登录 Cookie 取会话，回“未登录”（1101）"
+  else
+    fail "不带登录 Cookie 取会话，回“未登录”（1101）（实际：${body:0:120}）"
   fi
 }
 
