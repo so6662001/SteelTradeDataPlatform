@@ -1,31 +1,36 @@
 # 单机测试环境
 
-一台机器、一条命令，把开发和测试要用的数据库、中间件都起起来。开发也用这一套。方案见 `docs/dev/architecture.md` 第 12 节。
+一台机器、一条命令，把开发和测试要用的数据库、中间件都起起来；再加一条命令，把六个后端应用和前端也打成容器起起来。开发也用这一套。方案见 `docs/dev/architecture.md` 第 12 节。
 
 整套环境里没有 MySQL。交易库是 TiDB，分析库是 StarRocks，XXL-Job 的调度库也放在 TiDB。
 
 ## 怎么用
 
 ```bash
-deploy/env.sh up       # 启动，并完成初始化。第一次要下载镜像，约 14 GB
-deploy/env.sh check    # 逐项检查，打印访问地址和账号
-deploy/env.sh down     # 停止，数据保留
-deploy/env.sh reset    # 清空数据，重新初始化
-deploy/env.sh status   # 看各容器的状态和内存占用
+deploy/env.sh up          # 启动数据库和中间件，并完成初始化。第一次要下载镜像，约 14 GB
+deploy/env.sh up-all      # up 做的事都做，再把六个后端应用和前端打成容器一起启动
+deploy/env.sh up-apps     # 只构建并启动六个后端应用和前端（数据库和中间件要已经在运行，不会动它们）
+deploy/env.sh down-apps   # 只停掉并删除六个后端应用和前端的容器
+deploy/env.sh check       # 逐项检查，打印访问地址、三个端的页面地址和种子账号
+deploy/env.sh down        # 全部停止，数据保留
+deploy/env.sh reset       # 清空数据，重新初始化
+deploy/env.sh status      # 看各容器的状态和内存占用
 deploy/env.sh logs tidb   # 看某个容器的日志
 ```
 
-`up` 做完会自动跑一遍 `check`。镜像下载好以后，`reset` 约 1 分 20 秒，`up` 约 45 秒，`check` 约 20 秒（实测，4 核机器）。第一次执行迁移时还要下载 Flyway 的镜像。
+`up` 和 `up-all` 做完会自动跑一遍 `check`。镜像下载好以后，`reset` 约 1 分 20 秒，`up` 约 45 秒，`check` 约 20 至 25 秒（应用也起着的时候约 35 秒），`up-apps` 约 40 秒到 1 分钟（代码已经编译过的情况下；从头编译要更久）。都是实测，4 核机器。第一次执行迁移时还要下载 Flyway 的镜像。
 
-`up-all`（再起六个后端应用和前端）还没有，由 T-M0-09 加进来。
+平时开发只要 `up`。要在浏览器里看三个端、或者要对着跑起来的应用做测试时，用 `up-all`，或者在 `up` 之后再 `up-apps`。应用和前端的说明见下面“六个后端应用和前端”。
+
+**同一台机器上有几份代码时（比如几个 git 工作区共用一套环境），`up`、`up-all`、`down`、`reset` 只能在最初启动这套环境的那个目录里执行。** 在别的目录里执行，脚本会拒绝并说明原因：配置文件是按绝对路径挂进容器的，换一个目录执行 `up`，Docker 会认为配置变了，把 TiDB 和消息队列的容器重建一遍，数据库账号和授权也会按那个目录里的脚本重建。`up-apps`、`down-apps`、`check`、`status`、`logs` 不受这个限制。原来的目录不用了、确实要换成从新目录管理时，加上 `SDP_ENV_TAKEOVER=1` 再执行。
 
 ### 机器要求
 
 | 项 | 要求 |
 |---|---|
-| 软件 | Docker，带 Compose 插件（2.24 或更新）。本机不用装数据库客户端 |
-| 内存 | 16 GB。数据库和中间件实际占用约 5 GB，各容器的内存上限加起来约 9.1 GB |
-| 磁盘 | 镜像约 14 GB，另加数据 |
+| 软件 | Docker，带 Compose 插件（2.24 或更新）。本机不用装数据库客户端。`up-all`、`up-apps` 还要 JDK 17 或更新、Node.js 22、pnpm：后端的 jar 和前端的产物在本机上构建，镜像里不编译 |
+| 内存 | 16 GB。数据库和中间件实际占用约 5 GB，各容器的内存上限加起来约 9.1 GB。六个后端应用和前端另外占约 1.1 GB，内存上限加起来约 2.4 GB |
+| 磁盘 | 镜像约 14 GB，另加数据。应用和前端的镜像另外约 0.9 GB（六个应用的镜像共用一个约 380 MB 的基础层，每个应用自己的部分约 60 MB） |
 | 处理器 | 实测用的是 4 核 |
 
 ## 里面有什么
@@ -51,6 +56,87 @@ deploy/env.sh logs tidb   # 看某个容器的日志
 - **TiKV 一启动就占 2 GB**。这个版本的 TiKV 启动时会把自带的调试信息全部读进内存，跟数据量和缓存设置无关。把缓存调小、关掉堆内存分析都试过，没有用。所以它的内存上限给到 3 GB，不能再小。
 - **对象存储的镜像**。MinIO 官方已经不再发布容器镜像。这里用的是按官方最后一版源码（2025-10-15）构建的社区镜像 `coollabsio/minio`，并按摘要固定。应用只通过 S3 协议访问对象存储，以后要换别的实现，改 `env.defaults` 里的一行就行。这件事记在 `docs/dev/progress/open-questions.md` 的 OQ-010。
 - **Redis 不会自动丢数据**。内存上限 160 MB，满了以后拒绝写入，不淘汰旧数据，因为里面有幂等键和防重放的记录。
+
+## 六个后端应用和前端
+
+`up-all` 和 `up-apps` 起的七个容器。它们和数据库、中间件在同一个容器网络里，定义放在单独的 `docker-compose.apps.yml`，`docker-compose.yml` 一个字没动。
+
+| 组成 | 容器 | 本机端口 | 内存上限 | 空载实测 |
+|---|---|---|---|---|
+| 开放接口网关 | `sdp-open-gateway` | 8101 | 384 MB | 172 MB |
+| 处理服务 | `sdp-processor` | 8102 | 384 MB | 199 MB |
+| 聚合服务 | `sdp-aggregator` | 8103 | 384 MB | 177 MB |
+| 上游查询服务 | `sdp-upstream-api` | 8104 | 384 MB | 170 MB |
+| 下游服务 | `sdp-downstream-api` | 8105 | 384 MB | 173 MB |
+| 业务后台服务 | `sdp-biz-api` | 8106 | 384 MB | 187 MB |
+| 前端（网页服务器 Nginx） | `frontend` | 8100 | 64 MB | 5 MB |
+
+“空载实测”是 2026-11-29 在一台 4 核、16 GB 内存的机器上，容器启动 3 分钟以后、只有健康检查在访问时量的。七个容器合计约 1.1 GB，内存上限合计 2368 MB。这时应用里还没有业务功能，功能加进来以后要重新量。
+
+端口同样只绑在 `127.0.0.1` 上。
+
+### 三个端从哪里进
+
+| 入口 | 地址 |
+|---|---|
+| 上游厂家端 | `http://127.0.0.1:8100/upstream` |
+| 下游钢贸端 | `http://127.0.0.1:8100/downstream` |
+| 平台运营后台 | `http://127.0.0.1:8100/admin` |
+| 登录（本地替身的登录页） | `http://127.0.0.1:8100/stub/identity/login` |
+| 各应用的接口文档 | `http://127.0.0.1:8101/v3/api-docs` 到 `8106` |
+
+`check` 会把这些地址打印出来；`deploy/seed-accounts.txt` 存在的话，也把里面的种子账号打印出来。
+
+**现在的状态**：身份和登录（T-M0-05）、前端接真实会话（T-M0-08）还没有合并进来。所以现在从上面三个入口进去，看到的都是“尚未登录或登录已失效”的页面；点“去登录”会跳到替身登录页的地址，后端回“请求的地址不存在”。这两个任务合并以后才能真的登录进去，到时候要做的事见 `deploy/apps.env` 里的说明。
+
+### 镜像是怎么来的
+
+镜像在本机构建，镜像里不编译。`up-all`、`up-apps` 依次做：
+
+1. 后端：`cd backend && ./mvnw -DskipTests package`（不跑测试，测试由 `scripts/check-all.sh` 跑；和别的 Maven 命令排队，用同一把锁 `/tmp/sdp-mvn.lock`）。
+2. 把每个应用的 jar 按 `deploy/apps/backend/Dockerfile` 做成镜像 `sdp-test/<应用名>:local`：jar 拆成几层，依赖一层、应用自己的代码一层；用普通用户运行。
+3. 前端：`pnpm exec vite build`，登录入口（`VITE_LOGIN_URL`）设成 `/stub/identity/login`，产物放在 `deploy/.runtime/frontend/dist`，不动 `frontend/dist`；再跑一遍前端自己的产物检查（`frontend/scripts/check-dist.mjs`）。
+4. 把产物和站点配置按 `deploy/apps/frontend/Dockerfile` 做成镜像 `sdp-test/frontend:local`。
+5. 重建这七个容器（只动这七个），等它们的健康检查通过。后端应用的健康检查是它的就绪检查，数据库连得上才算就绪。
+
+基础镜像写明了版本和摘要，在 `deploy/env.defaults` 里：后端是 `eclipse-temurin:17.0.21.1_2-jre-jammy`（Java 17 的运行环境），前端是 `nginx:1.28.3-alpine`。只在 x86-64 的 Linux 上验证过。
+
+代码没变、只想重启容器时，加 `APPS_SKIP_BUILD=1`，不重新打包和构建前端（镜像还是会用现有的 jar 和产物重新做一遍，很快）。
+
+启动之前脚本会看可用内存够不够七个容器的内存上限之和，不够就不启动。确认没有问题可以用 `APPS_SKIP_MEM_CHECK=1` 跳过。
+
+### 应用的环境变量
+
+| 放在哪 | 放什么 |
+|---|---|
+| `deploy/apps.env` | 六个应用都一样、不是密码的：数据库的地址（用容器的服务名）、打开接口文档、时区。**身份端口的配置也加在这里**，文件里留了位置和说明 |
+| `deploy/apps.env.local` | 本机临时要改的，同名的变量盖掉上面的。不进版本库，没有这个文件也行 |
+| `deploy/docker-compose.apps.yml` 里每个服务的 `environment` | 这个应用自己的数据库账号的密码、字段加密的本地主密钥（只给能访问明细库的三个应用）、Java 的内存参数。值来自 `deploy/env.defaults` 和 `deploy/.env` |
+
+密码和密钥不写进镜像。每个应用只拿到它自己那个账号的密码。改了环境变量以后要 `deploy/env.sh up-apps` 重建容器才生效。
+
+每个应用的 Java 内存参数是 `env.defaults` 里的 `APP_JAVA_OPTS`：堆最大 160 MB，元数据区最大 128 MB，用串行的垃圾回收器。内存不够时进程直接退出，由容器重启，`check` 会报“异常重启”。要调大，在 `deploy/.env` 里同时改 `APP_JAVA_OPTS` 和 `MEM_APP`。
+
+### 前端容器做了什么
+
+站点配置在 `deploy/apps/frontend/default.conf.template`。
+
+| 请求的地址 | 怎么处理 |
+|---|---|
+| `/api/biz/` 开头 | 原样转给 `sdp-biz-api`，不改写地址 |
+| `/api/upstream/` 开头 | 原样转给 `sdp-upstream-api` |
+| `/api/downstream/` 开头 | 原样转给 `sdp-downstream-api` |
+| `/stub/` 开头 | 原样转给 `sdp-biz-api`（替身专用的地址，例如替身登录页） |
+| `/api/` 下别的前缀 | 回 404 和统一格式的“请求的地址不存在”（2101），不回页面 |
+| `/assets/` 开头（文件名带哈希的脚本和样式） | 有就给，带一年的缓存和 `immutable`；没有就 404 |
+| 其余 | 有这个文件就给文件，没有就给 `index.html`，由前端的路由决定显示哪个页面。`Cache-Control: no-cache`：浏览器每次用之前都向服务器确认有没有变 |
+
+- 转给后端时主机名原样带过去，另带 `X-Real-IP`、`X-Forwarded-For`、`X-Forwarded-Proto`。
+- 后端连不上或者没有应答时，回 503 和统一格式的“服务暂不可用”（5002）。
+- 网页服务器自己给出的响应（页面和静态文件）带四个安全响应头：`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: strict-origin-when-cross-origin`，以及一条内容安全策略。转给后端的请求不加，响应头由后端负责。
+- **内容安全策略现在是最小的一版**：只限制不许被别的网站嵌入、不许改基准地址、不许插件、表单只能提交到本站。脚本、样式、图片、请求的来源还没有限制，因为页面还没做出来，限制了也验证不了。页面做出来以后再收紧，收紧时要在浏览器里把三个端都点一遍，看控制台有没有被策略拦下的东西。
+- 上传文件的大小上限是网页服务器的默认值 1 MB。有了上传资质文件之类的功能以后要按需要调大。
+- 日志里每一行记了请求转给了哪个后端（`upstream=地址:端口`），`deploy/env.sh logs frontend` 能看到。`check` 就是靠它核对转发有没有转对。
 
 ## 应用怎么连
 
@@ -226,7 +312,7 @@ deploy/starrocks-ddl.sh status   # 只检查：有没有没执行的、已执行
 
 ## 改配置
 
-默认值在 `deploy/env.defaults`，不要直接改。要改某一项，在 `deploy/.env` 里写同名的变量（这个文件不进版本库）。例如端口被占用：
+默认值在 `deploy/env.defaults`，不要直接改。要改某一项，在 `deploy/.env` 里写同名的变量（这个文件不进版本库）。六个后端应用的环境变量另见上面“应用的环境变量”。例如端口被占用：
 
 ```bash
 echo 'TIDB_PORT=14000' >> deploy/.env
@@ -239,10 +325,12 @@ echo 'TIDB_PORT=14000' >> deploy/.env
 
 | 脚本 | 做什么 | 用时 |
 |---|---|---|
-| `deploy/env.sh check` | 检查容器、内存上限、有没有异常重启、镜像版本、库、单副本；迁移是不是执行到了最新、月分区是不是提前建好了；用每个账号真的去读、写、改、删、建表，跟授权清单逐格对照，授权和授权脚本逐条对照（含表级）；分析库的建表脚本、有没有外部目录；检查中间件 | 约 20 秒 |
+| `deploy/env.sh check` | 检查容器、内存上限、有没有异常重启、镜像版本、库、单副本；迁移是不是执行到了最新、月分区是不是提前建好了；用每个账号真的去读、写、改、删、建表，跟授权清单逐格对照，授权和授权脚本逐条对照（含表级）；分析库的建表脚本、有没有外部目录；检查中间件。六个后端应用和前端起着的时候再检查它们：容器健康、没有异常重启、就绪检查、接口文档、页面地址回的是 `index.html`、缓存和安全响应头、按前缀转发有没有转对。它们没起的时候这一组显示“跳过”，不算失败 | 约 20 至 25 秒；应用起着时约 35 秒 |
 | `deploy/verify/selftest.sh` | 把 `reset`、`down`、`up` 真的跑一遍：迁移从空库执行到最新、数据保留、重复执行不重复迁移、故意多给权限（库级、表级、建表改表）后 `check` 能不能查出来；最后跑一遍 `migration.sh`。**会清空数据** | 约 6 分钟 |
 | `deploy/verify/migration.sh` | 验证迁移入口、月分区维护（提前建、预切分、过期处理、重复执行）、分析库建表脚本执行器。验证用的表都以 `it_` 开头，跑完删掉 | 约 1 分钟 |
 | `deploy/verify/oq007.sh` | 验证 Flyway 和 XXL-Job 在 TiDB 上能正常工作。升级这三者任何一个的版本以后重新跑 | 约 1 分钟 |
+
+`selftest.sh` 现在不包含 `up-all`、`up-apps`。
 
 `check` 里账号那一部分的读法：`biz=R audit=W detail=- pool=RWUD` 表示这个账号对业务库只能查，对审计库只能追加，对明细库没有任何权限，对数据池结果库能查、能写、能改、能删。
 
@@ -258,6 +346,11 @@ echo 'TIDB_PORT=14000' >> deploy/.env
 | 迁移执行到一半失败 | 建表改表不能回滚。手工清理已经执行的部分，改好脚本，`deploy/migrate.sh repair 库`，再执行 |
 | `migrate.sh` 说另一个正在执行 | 确实有就等它结束；上一次异常退出留下的锁会在下次执行时自动清掉 |
 | 后端的集成测试提示“先运行 deploy/env.sh up” | 环境没起来，或者端口改过。测试从环境变量、`deploy/.env`、`deploy/env.defaults` 里取连接信息 |
+| `up`、`down`、`reset` 说“这套测试环境是从别的目录启动的” | 见“怎么用”最后一段。到它说的那个目录去执行 |
+| `up-apps` 等某个应用就绪时超时 | `deploy/env.sh logs 应用名` 看日志。常见的是数据库账号的授权和迁移不是最新（别的目录里改过），或者启动时内存不够 |
+| `check` 报某个应用“异常重启”，日志里有 `OutOfMemoryError` | Java 的内存不够。调大 `APP_JAVA_OPTS` 和 `MEM_APP`，见“应用的环境变量” |
+| 浏览器里页面打开了，但请求都是“服务暂不可用” | 对应的后端应用没起来。`deploy/env.sh status` 看一下，再看它的日志 |
+| 构建镜像时提示“legacy builder is deprecated” | Docker 没有装 buildx 插件时的提示，不影响构建。脚本只在构建失败时才把这些输出打印出来 |
 
 ## 目录
 
@@ -266,7 +359,11 @@ deploy/
   env.sh               统一入口
   env.defaults         默认设置：版本、端口、内存上限、密码、按环境取值的量
   lib.sh               几个脚本共用的函数
-  docker-compose.yml   容器编排
+  docker-compose.yml   容器编排：数据库和中间件
+  docker-compose.apps.yml   容器编排：六个后端应用和前端
+  apps.env             六个后端应用共用的环境变量（不含密码）
+  apps/backend/        后端应用镜像的做法
+  apps/frontend/       前端镜像的做法、网页服务器的站点配置
   config/              各组件的配置文件
   migrate.sh           交易库的迁移和月分区维护
   migration/tidb/      交易库的迁移脚本，按库分目录；partitions.conf 是月分区的维护规则

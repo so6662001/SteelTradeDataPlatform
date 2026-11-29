@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # 单机测试环境的统一入口。开发也用这一套。说明见 deploy/README.md。
 #
-#   deploy/env.sh up      启动数据库和中间件，并完成初始化
-#   deploy/env.sh down    停止，数据保留
-#   deploy/env.sh reset   清空数据，重新初始化
-#   deploy/env.sh check   逐项检查，打印访问地址和账号
-#   deploy/env.sh status  看各容器的状态和内存占用
+#   deploy/env.sh up         启动数据库和中间件，并完成初始化
+#   deploy/env.sh up-all     up 做的事都做，再把六个后端应用和前端打成容器一起启动
+#   deploy/env.sh up-apps    只构建并启动六个后端应用和前端（数据库和中间件要已经在运行，不会动它们）
+#   deploy/env.sh down-apps  只停掉并删除六个后端应用和前端的容器
+#   deploy/env.sh down       全部停止，数据保留
+#   deploy/env.sh reset      清空数据，重新初始化（应用和前端的容器会一并删除，不会自动再起）
+#   deploy/env.sh check      逐项检查，打印访问地址和账号
+#   deploy/env.sh status     看各容器的状态和内存占用
 #   deploy/env.sh logs [容器名]   看日志，例如 deploy/env.sh logs tidb
 
 set -euo pipefail
@@ -15,6 +18,9 @@ cd "$DEPLOY_DIR"
 
 INFRA_SERVICES=(pd tikv tidb starrocks redis rocketmq-namesrv rocketmq-broker minio)
 ALL_SERVICES=("${INFRA_SERVICES[@]}" xxl-job)
+APP_SERVICES=(sdp-open-gateway sdp-processor sdp-aggregator sdp-upstream-api sdp-downstream-api sdp-biz-api)
+WEB_SERVICE=frontend
+APPS_AND_WEB=("${APP_SERVICES[@]}" "$WEB_SERVICE")
 TIDB_DATABASES=(sdp_biz sdp_audit sdp_detail sdp_pool)
 TIDB_APP_ACCOUNTS=(sdp_gateway sdp_processor sdp_aggregator sdp_upstream sdp_downstream sdp_biz)
 
@@ -43,6 +49,10 @@ wait_for() {
 # 在容器网络里发 HTTP 请求，返回状态码
 http_code() {
   compose exec -T starrocks curl -s -o /dev/null -m 5 -w '%{http_code}' "$1" 2>/dev/null || true
+}
+# 在容器网络里发 HTTP 请求，返回响应体；加 -i 连响应头一起返回
+http_get() {
+  compose exec -T starrocks curl -s -m 5 "$@" 2>/dev/null || true
 }
 
 # 对象存储镜像里自带的命令行客户端。用法：minio_client ls local/
@@ -105,8 +115,8 @@ init_starrocks() {
 
 xxl_job_up() { [[ "$(http_code http://xxl-job:8080/xxl-job-admin/)" =~ ^(200|302)$ ]]; }
 
-cmd_up() {
-  preflight
+# 启动数据库和中间件并完成初始化。up 和 up-all 共用
+infra_up() {
   step "启动数据库和中间件"
   compose up -d "${INFRA_SERVICES[@]}"
 
@@ -125,21 +135,180 @@ cmd_up() {
   compose up -d xxl-job
   wait_for "XXL-Job 就绪" 180 xxl_job_up \
     || die "XXL-Job 没有起来。看日志：deploy/env.sh logs xxl-job"
+}
 
+cmd_up() {
+  preflight
+  guard_same_checkout up
+  infra_up
   cmd_check
+}
+
+cmd_up_all() {
+  preflight
+  guard_same_checkout up-all
+  infra_up
+  apps_up
+  cmd_check
+}
+
+cmd_up_apps() {
+  preflight
+  { tidb_up && starrocks_up; } >/dev/null 2>&1 \
+    || die "数据库没有在运行。先运行 deploy/env.sh up，或者直接用 deploy/env.sh up-all"
+  apps_up
+  FAILED=0
+  check_apps
+  print_app_access
+  say
+  if [ "$FAILED" -eq 0 ]; then
+    say "应用和前端已经启动。整套环境的检查：deploy/env.sh check"
+  else
+    say "有 $FAILED 项没有通过"
+    return 1
+  fi
+}
+
+cmd_down_apps() {
+  preflight
+  step "停掉并删除六个后端应用和前端的容器（数据库和中间件不动）"
+  compose rm --stop --force "${APPS_AND_WEB[@]}"
 }
 
 cmd_down() {
   preflight
+  guard_same_checkout down
   step "停止（数据保留）"
   compose down
 }
 
 cmd_reset() {
   preflight
+  guard_same_checkout reset
+  local had_apps
+  had_apps=$(compose ps -a -q "${APPS_AND_WEB[@]}" 2>/dev/null || true)
   step "清空数据"
   compose down --volumes
+  if [ -n "$had_apps" ]; then
+    say "六个后端应用和前端的容器已经一并删除。环境重新起来以后，要它们的话再运行：deploy/env.sh up-apps"
+  fi
   cmd_up
+}
+
+# ---------------------------------------------------------------- 六个后端应用和前端
+# 镜像在本机构建：后端用宿主机上打好的 jar，前端用宿主机上构建好的产物，镜像里不编译（做法见 deploy/apps/）。
+# 启动、重建只针对这七个服务（--no-deps），不会碰数据库和中间件的容器。
+
+RUNTIME_DIR="$DEPLOY_DIR/.runtime"
+
+# 把 384m、1g 这样的写法换算成 MB
+to_mb() {
+  case $1 in
+    *[gG]) say "$(( ${1%[gG]} * 1024 ))" ;;
+    *[mM]) say "${1%[mM]}" ;;
+    *) die "看不懂的内存大小：$1（写成 384m 或 1g 这样）" ;;
+  esac
+}
+
+# 启动之前看一眼内存够不够。应用容器已经在运行时不看（重建它们不会多占内存）
+check_free_memory() {
+  [ "${APPS_SKIP_MEM_CHECK:-}" != 1 ] || return 0
+  [ -r /proc/meminfo ] || return 0
+  [ -z "$(compose ps -q "${APP_SERVICES[@]}" 2>/dev/null || true)" ] || return 0
+  local need avail
+  need=$(( $(to_mb "$MEM_APP") * ${#APP_SERVICES[@]} + $(to_mb "$MEM_WEB") ))
+  avail=$(awk '/^MemAvailable:/ { print int($2 / 1024) }' /proc/meminfo)
+  if [ "$avail" -lt "$need" ]; then
+    die "可用内存只有 ${avail} MB，六个应用和前端的内存上限加起来是 ${need} MB。先关掉别的程序再试。
+      确认没有问题也可以跳过这项检查：APPS_SKIP_MEM_CHECK=1 deploy/env.sh up-apps"
+  fi
+  say "可用内存 ${avail} MB，六个应用和前端的内存上限合计 ${need} MB"
+}
+
+# 构建一个镜像。用法：build_image 镜像名 Dockerfile 构建参数 构建目录。构建的输出只在失败时打印
+build_image() {
+  local image=$1 file=$2 arg=$3 ctx=$4 out
+  if ! out=$(docker build -f "$file" --build-arg "$arg" -t "$image" "$ctx" 2>&1); then
+    say "$out"
+    die "镜像 $image 构建失败"
+  fi
+  say "已构建 $image"
+}
+
+app_jar() {
+  local app=$1 jars
+  jars=$(find "../backend/$app/target" -maxdepth 1 -type f -name "$app-*.jar" 2>/dev/null)
+  [ "$(grep -c . <<<"$jars")" = 1 ] \
+    || die "backend/$app/target 下应该正好有一个 $app-*.jar。先打包：cd backend && ./mvnw -DskipTests package"
+  say "$jars"
+}
+
+build_backend() {
+  if [ "${APPS_SKIP_BUILD:-}" = 1 ]; then
+    step "后端：不重新打包，用现有的 jar（APPS_SKIP_BUILD=1）"
+  else
+    step "后端：打包（不跑测试，测试由 scripts/check-all.sh 跑）"
+    # 这台机器上所有的 Maven 命令都排队，一次只跑一个（锁的位置和 scripts/check-all.sh 用的是同一个）
+    local lock=${SDP_MVN_LOCK:-/tmp/sdp-mvn.lock} run=()
+    if command -v flock >/dev/null 2>&1; then run=(flock "$lock"); fi
+    ( cd ../backend && MAVEN_OPTS=${MAVEN_OPTS:--Xmx768m} "${run[@]}" ./mvnw -B -q -DskipTests package ) \
+      || die "后端打包失败"
+  fi
+  step "后端：构建六个应用的镜像"
+  local app ctx
+  for app in "${APP_SERVICES[@]}"; do
+    ctx="$RUNTIME_DIR/apps/$app"
+    rm -rf "$ctx" && mkdir -p "$ctx"
+    cp "$(app_jar "$app")" "$ctx/app.jar"
+    build_image "sdp-test/$app:$APP_IMAGE_TAG" apps/backend/Dockerfile "JRE_IMAGE=$APP_JRE_IMAGE" "$ctx"
+  done
+}
+
+build_frontend() {
+  local ctx="$RUNTIME_DIR/frontend"
+  if [ "${APPS_SKIP_BUILD:-}" = 1 ] && [ -f "$ctx/dist/index.html" ]; then
+    step "前端：不重新构建，用上一次的产物（APPS_SKIP_BUILD=1）"
+  else
+    step "前端：构建（登录入口 $WEB_LOGIN_URL）"
+    command -v pnpm >/dev/null 2>&1 || die "没有找到 pnpm。前端的构建要用它，见 frontend/README.md"
+    mkdir -p "$ctx"
+    # 产物直接生成到构建目录里，不动 frontend/dist（那是 pnpm check 用的）
+    (
+      cd ../frontend
+      [ -d node_modules ] || pnpm install --frozen-lockfile
+      VITE_LOGIN_URL="$WEB_LOGIN_URL" pnpm exec vite build --outDir "$ctx/dist" --emptyOutDir --logLevel warn
+      node scripts/check-dist.mjs "$ctx/dist"
+    ) || die "前端构建失败，或者产物没有通过检查"
+  fi
+  step "前端：构建镜像"
+  cp apps/frontend/default.conf.template apps/frontend/security-headers.conf "$ctx/"
+  build_image "sdp-test/frontend:$APP_IMAGE_TAG" apps/frontend/Dockerfile "NGINX_IMAGE=$WEB_NGINX_IMAGE" "$ctx"
+}
+
+# 重新构建以后，上一次构建的镜像就没有名字了，白占磁盘。只清理带我们自己标记、又没有名字的镜像
+prune_old_images() {
+  docker image prune -f --filter "label=sdp.test-env.build=true" >/dev/null 2>&1 || true
+}
+
+container_healthy() {
+  local id
+  id=$(compose ps -q "$1" 2>/dev/null)
+  [ -n "$id" ] && [ "$(docker inspect --format '{{.State.Health.Status}}' "$id" 2>/dev/null)" = healthy ]
+}
+
+apps_up() {
+  check_free_memory
+  build_backend
+  build_frontend
+  step "启动六个后端应用和前端"
+  # --no-deps：只动这七个服务。--force-recreate：镜像刚重新构建过，容器要换成新的
+  compose up -d --no-deps --force-recreate "${APPS_AND_WEB[@]}"
+  local svc
+  for svc in "${APPS_AND_WEB[@]}"; do
+    wait_for "$svc 就绪" 300 container_healthy "$svc" \
+      || die "$svc 没有起来。看日志：deploy/env.sh logs $svc"
+  done
+  prune_old_images
 }
 
 cmd_status() {
@@ -553,6 +722,161 @@ check_middleware() {
   if [ "$lock" = 1 ]; then pass "XXL-Job 的调度库在 TiDB 上（xxl_job 库）"; else fail "XXL-Job 的调度库在 TiDB 上（xxl_job 库）"; fi
 }
 
+# ---------------------------------------------------------------- 检查：六个后端应用和前端
+
+app_port() {
+  case $1 in
+    sdp-open-gateway)   say 8101 ;;
+    sdp-processor)      say 8102 ;;
+    sdp-aggregator)     say 8103 ;;
+    sdp-upstream-api)   say 8104 ;;
+    sdp-downstream-api) say 8105 ;;
+    sdp-biz-api)        say 8106 ;;
+    *) die "不认识的应用 $1" ;;
+  esac
+}
+app_host_port() {
+  case $1 in
+    sdp-open-gateway)   say "$APP_PORT_GATEWAY" ;;
+    sdp-processor)      say "$APP_PORT_PROCESSOR" ;;
+    sdp-aggregator)     say "$APP_PORT_AGGREGATOR" ;;
+    sdp-upstream-api)   say "$APP_PORT_UPSTREAM" ;;
+    sdp-downstream-api) say "$APP_PORT_DOWNSTREAM" ;;
+    sdp-biz-api)        say "$APP_PORT_BIZ" ;;
+    *) die "不认识的应用 $1" ;;
+  esac
+}
+
+apps_exist() { [ -n "$(compose ps -a -q "${APPS_AND_WEB[@]}" 2>/dev/null || true)" ]; }
+
+# 经前端容器请求一个后端上不存在的地址，核对两件事：请求转给了该转的那个应用（看前端容器日志里记的后端端口）；
+# 应答是接口的统一格式（有 code）。应答的 code 是多少不在这里判断：没有这个地址是 2101，以后加了登录也可能是别的。
+check_proxy() {
+  local prefix=$1 app=$2 tag path body code upstream id
+  tag="_env_check_${RANDOM}${RANDOM}"
+  path="${prefix}${tag}"
+  body=$(http_get "http://frontend:8080${path}")
+  code=$(sed -n 's/.*"code"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' <<<"$body" | head -1)
+  id=$(compose ps -q "$WEB_SERVICE")
+  upstream=$(docker logs --since 60s "$id" 2>&1 | grep -F "$tag" | sed -n 's/.* upstream=\([^ ]*\) .*/\1/p' | tail -1)
+  if [ -n "$code" ] && [ "${upstream##*:}" = "$(app_port "$app")" ]; then
+    pass "前端把 ${prefix} 开头的请求原样转给了 ${app}（后端 ${upstream}，应答是统一格式，code=${code}）"
+  else
+    fail "前端把 ${prefix} 开头的请求原样转给 ${app}（实际转给了 ${upstream:-没有转发}，应答：${body:0:120}）"
+  fi
+}
+
+check_apps() {
+  step "六个后端应用和前端"
+  if ! apps_exist; then
+    say "跳过  六个后端应用和前端的容器没有启动，这一组不检查。要启动：deploy/env.sh up-apps（或者 up-all）"
+    return 0
+  fi
+  local svc id state health mem restarts oom port
+  for svc in "${APPS_AND_WEB[@]}"; do
+    id=$(compose ps -a -q "$svc" 2>/dev/null || true)
+    if [ -z "$id" ]; then
+      fail "容器 $svc 在运行"
+      continue
+    fi
+    state=$(docker inspect --format '{{.State.Status}}' "$id")
+    health=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}没有健康检查{{end}}' "$id")
+    mem=$(docker inspect --format '{{.HostConfig.Memory}}' "$id")
+    restarts=$(docker inspect --format '{{.RestartCount}}' "$id")
+    oom=$(docker inspect --format '{{.State.OOMKilled}}' "$id")
+    if [ "$state" != running ] || [ "$health" != healthy ]; then
+      fail "容器 $svc 在运行并且健康（状态 $state，健康检查 $health。看日志：deploy/env.sh logs $svc）"
+    elif [ "$mem" -le 0 ]; then
+      fail "容器 $svc 没有设内存上限"
+    elif [ "$restarts" -gt 0 ] || [ "$oom" = true ]; then
+      fail "容器 $svc 启动以来异常重启了 $restarts 次（因内存不够被杀：$oom。看日志：deploy/env.sh logs $svc）"
+    else
+      pass "容器 $svc 在运行，健康，没有异常重启，内存上限 $((mem / 1024 / 1024)) MB"
+    fi
+  done
+
+  local host=${BIND_ADDR/0.0.0.0/127.0.0.1}
+  for svc in "${APP_SERVICES[@]}"; do
+    port=$(app_port "$svc")
+    if [ "$(http_code "http://$svc:$port/actuator/health/readiness")" = 200 ]; then
+      pass "应用 $svc 的就绪检查通过（它的数据库账号连得上该连的库）"
+    else
+      fail "应用 $svc 的就绪检查通过"
+    fi
+    if [ "$(http_code "http://$svc:$port/v3/api-docs")" = 200 ]; then
+      pass "应用 $svc 的接口文档已打开（/v3/api-docs）"
+    else
+      fail "应用 $svc 的接口文档已打开（/v3/api-docs）"
+    fi
+    expect "应用 $svc 的端口在本机监听（${host}:$(app_host_port "$svc")）" bash -c "exec 3<>/dev/tcp/${host}/$(app_host_port "$svc")"
+  done
+
+  # ---- 前端容器
+  expect "前端的端口在本机监听（${host}:${WEB_PORT}）" bash -c "exec 3<>/dev/tcp/${host}/${WEB_PORT}"
+  local index page headers asset path
+  index=$(http_get http://frontend:8080/index.html)
+  if grep -q '<div id="app"' <<<"$index"; then pass "前端的首页能打开"; else fail "前端的首页能打开"; fi
+  for path in /upstream /downstream /admin /upstream/dashboard /login; do
+    page=$(http_get "http://frontend:8080${path}")
+    if [ -n "$index" ] && [ "$page" = "$index" ]; then
+      pass "前端：页面地址 ${path} 回的是 index.html（由前端的路由决定显示什么）"
+    else
+      fail "前端：页面地址 ${path} 回的是 index.html"
+    fi
+  done
+  headers=$(http_get -o /dev/null -D - http://frontend:8080/upstream | tr -d '\r')
+  expect "前端：index.html 不长期缓存（Cache-Control: no-cache）" grep -qi '^cache-control: no-cache$' <<<"$headers"
+  expect "前端：带安全响应头（X-Content-Type-Options、X-Frame-Options、Referrer-Policy、Content-Security-Policy）" \
+    bash -c 'for h in "x-content-type-options: nosniff" "x-frame-options: DENY" "referrer-policy:" "content-security-policy:"; do grep -qi "^$h" <<<"$1" || exit 1; done' _ "$headers"
+  asset=$(grep -o '/assets/[^"]*\.js' <<<"$index" | head -1)
+  if [ -n "$asset" ]; then
+    headers=$(http_get -o /dev/null -D - "http://frontend:8080${asset}" | tr -d '\r')
+    expect "前端：文件名带哈希的静态文件长期缓存（${asset}，immutable）" grep -qi '^cache-control: .*max-age=31536000, immutable' <<<"$headers"
+  else
+    fail "前端：index.html 里找得到入口脚本"
+  fi
+  if [ "$(http_code http://frontend:8080/assets/_env_check_missing.js)" = 404 ]; then
+    pass "前端：不存在的静态文件回 404，不回页面"
+  else
+    fail "前端：不存在的静态文件回 404，不回页面"
+  fi
+  check_proxy /api/biz/        sdp-biz-api
+  check_proxy /api/upstream/   sdp-upstream-api
+  check_proxy /api/downstream/ sdp-downstream-api
+  check_proxy /stub/           sdp-biz-api
+  page=$(http_get http://frontend:8080/api/_env_check_unknown/x)
+  if grep -q '"code":2101' <<<"$page"; then
+    pass "前端：/api/ 下没有对应后端的前缀，回统一格式的“地址不存在”，不回页面"
+  else
+    fail "前端：/api/ 下没有对应后端的前缀，回统一格式的“地址不存在”（实际：${page:0:120}）"
+  fi
+}
+
+# 三个端的页面地址、后端应用的地址、种子账号
+print_app_access() {
+  local host=${BIND_ADDR/0.0.0.0/127.0.0.1} svc
+  step "三个端的页面和后端应用"
+  apps_exist || say "（六个后端应用和前端的容器现在没有启动，下面的地址要先运行 deploy/env.sh up-apps 才打得开）"
+  cat <<EOF
+上游厂家端         http://${host}:${WEB_PORT}/upstream
+下游钢贸端         http://${host}:${WEB_PORT}/downstream
+平台运营后台       http://${host}:${WEB_PORT}/admin
+登录（本地替身）   http://${host}:${WEB_PORT}${WEB_LOGIN_URL}
+
+后端应用（接口文档在 /v3/api-docs，健康检查在 /actuator/health）：
+EOF
+  for svc in "${APP_SERVICES[@]}"; do
+    printf '  %-18s http://%s:%s\n' "$svc" "$host" "$(app_host_port "$svc")"
+  done
+  say
+  if [ -f seed-accounts.txt ]; then
+    say "种子账号（deploy/seed-accounts.txt）："
+    cat seed-accounts.txt
+  else
+    say "种子账号：deploy/seed-accounts.txt 还没有。这个文件由身份任务（T-M0-05）提供，有了以后在这里打印。"
+  fi
+}
+
 print_access() {
   local host=${BIND_ADDR/0.0.0.0/127.0.0.1}
   step "访问地址"
@@ -572,8 +896,9 @@ XXL-Job            http://${host}:${XXL_JOB_PORT}/xxl-job-admin  账号 admin，
   sdp-upstream-api   TiDB：sdp_upstream        StarRocks：sdp_fact_reader
   sdp-downstream-api TiDB：sdp_downstream
   sdp-biz-api        TiDB：sdp_biz
-密码在 deploy/env.defaults（本机改过的在 deploy/.env）。三端的页面地址和种子账号，等应用接进来以后在这里打印。
+密码在 deploy/env.defaults（本机改过的在 deploy/.env）。
 EOF
+  print_app_access
 }
 
 cmd_check() {
@@ -583,6 +908,7 @@ cmd_check() {
   check_tidb
   check_starrocks
   check_middleware
+  check_apps
   step "内存占用"
   cmd_status | sed -n '/NAME/,$p'
   print_access
@@ -596,7 +922,7 @@ cmd_check() {
 }
 
 usage() {
-  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 main() {
@@ -606,13 +932,14 @@ main() {
       load_env
       "cmd_$cmd"
       ;;
+    up-all|up-apps|down-apps)
+      load_env
+      "cmd_${cmd//-/_}"
+      ;;
     logs)
       shift
       load_env
       cmd_logs "$@"
-      ;;
-    up-all)
-      die "up-all 还没有：六个后端应用和前端的容器由 T-M0-09 加进来。现在请用 up"
       ;;
     ""|-h|--help|help)
       usage
