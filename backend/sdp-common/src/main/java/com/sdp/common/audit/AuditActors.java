@@ -20,7 +20,12 @@ public final class AuditActors {
     /** 把登录的人变成审计里的操作主体。 */
     public static AuditActor of(CurrentUser user) {
         return new AuditActor(AuditActorType.USER, AuditSide.of(user.side()), user.userId(), user.enterpriseId(),
-                user.roles(), "");
+                user.roles(), accountName(user.account()));
+    }
+
+    /** 账号名收成审计里放得下的样子：没有的当空串，太长的截断（操作主体的名字最长 64 个字符，超了会被拒收）。 */
+    public static String accountName(String account) {
+        return AuditText.limit(account, AuditActor.MAX_NAME);
     }
 
     /**

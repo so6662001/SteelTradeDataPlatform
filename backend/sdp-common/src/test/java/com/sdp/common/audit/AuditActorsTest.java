@@ -36,6 +36,28 @@ class AuditActorsTest {
     }
 
     @Test
+    void 登录的人带上登录账号_没有给账号的是空串() {
+        RequestContext.setCurrentUser(new CurrentUser(501L, 9001L, PortalSide.UPSTREAM, Set.of("UP_ADMIN"),
+                "up_admin", "张三"));
+        assertThat(AuditActors.current().orElseThrow().name()).as("记的是登录账号，不是姓名").isEqualTo("up_admin");
+
+        RequestContext.setCurrentUser(new CurrentUser(501L, 9001L, PortalSide.UPSTREAM, Set.of("UP_ADMIN")));
+        assertThat(AuditActors.current().orElseThrow().name()).isEmpty();
+    }
+
+    @Test
+    void 登录账号太长_截断到名字的上限_不会因此建不出操作主体() {
+        String account = "  " + "u".repeat(100) + "@example.invalid  ";
+
+        AuditActor actor = AuditActors.of(new CurrentUser(501L, 9001L, PortalSide.UPSTREAM, Set.of(), account, null));
+
+        assertThat(actor.name()).hasSize(AuditActor.MAX_NAME).startsWith("uuu").endsWith("…");
+        assertThat(AuditActors.accountName(account)).isEqualTo(actor.name());
+        assertThat(AuditActors.accountName(null)).isEmpty();
+        assertThat(AuditActors.accountName(" dual_admin ")).isEqualTo("dual_admin");
+    }
+
+    @Test
     void 平台人员没有所属企业() {
         RequestContext.setCurrentUser(new CurrentUser(7L, null, PortalSide.PLATFORM, Set.of("SECURITY_AUDITOR")));
 

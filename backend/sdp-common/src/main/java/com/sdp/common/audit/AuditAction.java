@@ -9,9 +9,14 @@ public enum AuditAction {
 
     LOGIN(AuditCategory.LOGIN, "登录"),
     LOGOUT(AuditCategory.LOGIN, "退出登录"),
+    PORTAL_SWITCH(AuditCategory.LOGIN, "切换身份"),
+    CREDENTIAL_REJECTED(AuditCategory.LOGIN, "登录凭据验证不通过"),
+    CROSS_SITE_REJECTED(AuditCategory.LOGIN, "跨站请求被拒绝"),
+    ACCESS_DENIED(AuditCategory.LOGIN, "访问被拒绝"),
 
     ACCOUNT_CHANGE(AuditCategory.PERMISSION_CHANGE, "账号的新增、停用、启用"),
     ROLE_CHANGE(AuditCategory.PERMISSION_CHANGE, "角色、权限点、数据范围的变更"),
+    ROLE_CONFLICT(AuditCategory.PERMISSION_CHANGE, "互斥的角色同时出现，都不生效"),
     DETAIL_ACCESS_AUTHORIZATION(AuditCategory.PERMISSION_CHANGE, "明细访问的授权、拒绝、回收"),
 
     UPLOAD_RULE_CHANGE(AuditCategory.RULE_CHANGE, "上传条件规则变更"),

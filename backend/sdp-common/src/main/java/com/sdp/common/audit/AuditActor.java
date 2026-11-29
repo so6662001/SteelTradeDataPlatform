@@ -10,12 +10,12 @@ import java.util.Set;
  * @param userId       用户标识；系统任务和没有登录时为 null
  * @param enterpriseId 所属企业；平台人员、平台级的系统任务、没有登录时为 null
  * @param roles        当时的角色编码
- * @param name         账号名；系统任务是任务名。现在登录上下文里还没有账号名，登录的人这一项是空串
+ * @param name         账号名；系统任务是任务名
  */
 public record AuditActor(AuditActorType type, AuditSide side, Long userId, Long enterpriseId, Set<String> roles,
         String name) {
 
-    private static final int MAX_NAME = 64;
+    static final int MAX_NAME = 64;
 
     public AuditActor {
         if (type == null || side == null) {
