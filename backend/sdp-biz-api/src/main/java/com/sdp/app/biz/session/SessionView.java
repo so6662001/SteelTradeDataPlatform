@@ -1,10 +1,13 @@
 package com.sdp.app.biz.session;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import java.util.List;
 
 /**
- * 当前会话（契约的 Session）。可以没有的字段取不到时不返回。
+ * 当前会话（契约的 Session）。可以没有的字段取不到时不返回。契约里必有的字段标了 REQUIRED，
+ * 这样应用输出的接口文档才和契约对得上。
  *
  * @param userName     显示用的姓名
  * @param account      登录账号
@@ -18,7 +21,15 @@ import java.util.List;
  * @param unreadCount  未读消息数。消息中心是货袋子的功能，现在取不到，不返回
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record SessionView(String userName, String account, String orgName, String orgShortName, PortalCode portal,
-                          List<PortalCode> portals, List<String> roles, String roleName,
-                          UpstreamContextView upstream, Integer unreadCount) {
+public record SessionView(
+        @Schema(requiredMode = RequiredMode.REQUIRED) String userName,
+        @Schema(requiredMode = RequiredMode.REQUIRED) String account,
+        @Schema(requiredMode = RequiredMode.REQUIRED) String orgName,
+        String orgShortName,
+        @Schema(requiredMode = RequiredMode.REQUIRED) PortalCode portal,
+        @Schema(requiredMode = RequiredMode.REQUIRED) List<PortalCode> portals,
+        @Schema(requiredMode = RequiredMode.REQUIRED) List<String> roles,
+        String roleName,
+        UpstreamContextView upstream,
+        Integer unreadCount) {
 }

@@ -161,6 +161,35 @@ class SessionContractTest {
     }
 
     @Test
+    void 接口文档里的必填字段_枚举_类型和契约一样() {
+        JsonNode schemas = client.get("/v3/api-docs", null).body().at("/components/schemas");
+        Map<String, String> pairs = Map.of("SessionView", "Session", "UpstreamContextView", "UpstreamContext",
+                "SwitchPortalRequest", "SwitchPortalRequest");
+
+        pairs.forEach((implemented, inContract) -> {
+            JsonNode actual = schemas.get(implemented);
+            JsonNode expected = schema(inContract);
+            assertThat(actual).as("接口文档里的 %s", implemented).isNotNull();
+            assertThat(names(actual.get("properties"))).as("%s 的字段", implemented)
+                    .containsExactlyElementsOf(names(expected.get("properties")));
+            assertThat(texts(actual.get("required"))).as("%s 的必填字段", implemented)
+                    .containsExactlyInAnyOrderElementsOf(texts(expected.get("required")));
+        });
+        assertThat(texts(schemas.at("/SessionView/properties/portal/enum")))
+                .containsExactlyElementsOf(texts(schema("Portal").get("enum")));
+        assertThat(texts(schemas.at("/SessionView/properties/portals/items/enum")))
+                .containsExactlyElementsOf(texts(schema("Portal").get("enum")));
+        assertThat(texts(schemas.at("/SwitchPortalRequest/properties/portal/enum")))
+                .containsExactlyElementsOf(texts(schema("Portal").get("enum")));
+        assertThat(texts(schemas.at("/UpstreamContextView/properties/qualStatus/enum")))
+                .containsExactlyElementsOf(texts(schema("QualStatus").get("enum")));
+        assertThat(schemas.at("/SessionView/properties/unreadCount/format").asText())
+                .isEqualTo(schema("Session").at("/properties/unreadCount/format").asText());
+        assertThat(schemas.at("/SessionView/properties/roles/items/type").asText()).isEqualTo("string");
+        assertThat(schemas.at("/UpstreamContextView/properties/hasSteelQual/type").asText()).isEqualTo("boolean");
+    }
+
+    @Test
     void 实现的页面接口都在契约里() {
         JsonNode docs = client.get("/v3/api-docs", null).body();
         List<String> implemented = names(docs.get("paths")).stream().filter(path -> path.startsWith("/api/")).toList();
