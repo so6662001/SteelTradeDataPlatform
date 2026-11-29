@@ -1,0 +1,36 @@
+规模：20000 家企业（平时的规模）
+造数据：企业档案 20000 行，板块状态 19500 行，状态变更事件 19505 行，购买主体 500 行，归并关系 244 行；一条语句最多 500 行，单连接顺序写；共 2419 毫秒
+下游企业列表 按企业标识找：40 次，中位数 1.1 毫秒，P95 1.5 毫秒（上限 500）
+状态变更事件 一家企业待发出的：TableRangeScan(table:it_ent_perf_enterprise_status_event)；扫描 2 行（预算 10000）；返回 1 行；耗时中位数 2.2 毫秒，9 次里最慢 2.7 毫秒
+状态变更事件 有待发出事件的企业 100 家：IndexRangeScan(table:it_ent_perf_enterprise_status_event, index:idx_ese_dispatch(dispatch_state, enterprise_id, status_version))；扫描 5 行（预算 10000）；返回 5 行；耗时中位数 1.0 毫秒，9 次里最慢 1.9 毫秒
+状态变更事件 一家企业的变更历史：TableRangeScan(table:it_ent_perf_enterprise_status_event)；扫描 2 行（预算 10000）；返回 2 行；耗时中位数 1.0 毫秒，9 次里最慢 2.1 毫秒
+单家下游企业（详情用）：40 次，中位数 1.0 毫秒，P95 1.3 毫秒（上限 500）
+下游企业列表 不筛 第一页 20 家：40 次，中位数 3.0 毫秒，P95 3.7 毫秒（上限 500）
+下游企业列表 不筛 每页 100 家 翻到中间：40 次，中位数 3.6 毫秒，P95 4.6 毫秒（上限 500）
+下游企业列表 筛退出冷静期 第一页 20 家：40 次，中位数 3.1 毫秒，P95 3.6 毫秒（上限 500）
+下游企业列表 名称以“上海钢贸0001”开头：40 次，中位数 2.6 毫秒，P95 3.2 毫秒（上限 500）
+下游企业列表 名称以“上海”开头（1000 家）第一页 20 家：40 次，中位数 5.2 毫秒，P95 10.5 毫秒（上限 500）
+下游企业列表 名称以“上海”开头加筛入驻中 第一页 20 家：40 次，中位数 9.5 毫秒，P95 11.4 毫秒（上限 500）
+企业档案 按企业标识：Point_Get(table:it_ent_perf_enterprise)；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 0.6 毫秒，9 次里最慢 0.7 毫秒
+企业档案 按统一社会信用代码：Point_Get(table:it_ent_perf_enterprise, index:uk_enterprise_credit_code(credit_code))；扫描 2 行（预算 10000）；返回 1 行；耗时中位数 1.6 毫秒，9 次里最慢 2.4 毫秒
+企业档案 一次取 200 家：Batch_Point_Get(table:it_ent_perf_enterprise)；扫描 200 行（预算 10000）；返回 200 行；耗时中位数 4.1 毫秒，9 次里最慢 7.4 毫秒
+企业档案 按名称开头找 第一批 200 家（“上海”开头的有 1000 家）：IndexRangeScan(table:it_ent_perf_enterprise, index:idx_enterprise_name(name)) + TableRowIDScan(table:it_ent_perf_enterprise)；扫描 424 行（预算 10000）；返回 200 行；耗时中位数 3.9 毫秒，9 次里最慢 6.5 毫秒
+企业档案 按名称开头找 从中间接着取 200 家：IndexRangeScan(table:it_ent_perf_enterprise, index:idx_enterprise_name(name)) + TableRowIDScan(table:it_ent_perf_enterprise)；扫描 424 行（预算 10000）；返回 200 行；耗时中位数 3.4 毫秒，9 次里最慢 4.2 毫秒
+购买主体 按标识：Point_Get(table:it_ent_perf_buyer)；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 0.4 毫秒，9 次里最慢 1.0 毫秒
+购买主体 按本部企业：Point_Get(table:it_ent_perf_buyer, index:uk_buyer_principal(principal_enterprise_id))；扫描 2 行（预算 10000）；返回 1 行；耗时中位数 1.0 毫秒，9 次里最慢 2.5 毫秒
+购买主体 列表第一页 101 个：IndexRangeScan(table:it_ent_perf_buyer, index:idx_buyer_status(status, buyer_id)) + TableRowIDScan(table:it_ent_perf_buyer)；扫描 202 行（预算 10000）；返回 101 行；耗时中位数 1.9 毫秒，9 次里最慢 2.8 毫秒
+购买主体 列表翻到中间 101 个：IndexRangeScan(table:it_ent_perf_buyer, index:idx_buyer_status(status, buyer_id)) + TableRowIDScan(table:it_ent_perf_buyer)；扫描 202 行（预算 10000）；返回 101 行；耗时中位数 1.9 毫秒，9 次里最慢 2.9 毫秒
+购买主体 家数（有效的共 500 个，数的就是这么多行）：IndexRangeScan(table:it_ent_perf_buyer, index:idx_buyer_status(status, buyer_id))；扫描 500 行（预算 10000）；返回 1 行；耗时中位数 1.0 毫秒，9 次里最慢 1.5 毫秒
+归并关系 一家企业没结束的那一条：Point_Get(table:it_ent_perf_buyer_member, index:uk_bm_enterprise_open(enterprise_id, open_marker))；扫描 2 行（预算 10000）；返回 1 行；耗时中位数 0.9 毫秒，9 次里最慢 1.4 毫秒
+归并关系 一组企业（200 家）没结束的：Batch_Point_Get(table:it_ent_perf_buyer_member, index:uk_bm_enterprise_open(enterprise_id, open_marker))；扫描 390 行（预算 10000）；返回 195 行；耗时中位数 4.0 毫秒，9 次里最慢 4.5 毫秒
+归并关系 一个购买主体下已生效的（195 家）：IndexRangeScan(table:it_ent_perf_buyer_member, index:idx_bm_buyer(buyer_id, status)) + TableRowIDScan(table:it_ent_perf_buyer_member)；扫描 390 行（预算 10000）；返回 195 行；耗时中位数 2.5 毫秒，9 次里最慢 2.6 毫秒
+归并关系 一组购买主体（101 个）各有多少已生效的关联企业：IndexRangeScan(table:it_ent_perf_buyer_member, index:idx_bm_buyer(buyer_id, status))；扫描 205 行（预算 10000）；返回 11 行；耗时中位数 3.0 毫秒，9 次里最慢 4.0 毫秒
+下游企业列表 最坏情况：名称以“上海”开头加筛已暂停（没有符合的），候选 1000 个，一次最多看 2000 个：40 次，中位数 27.2 毫秒，P95 46.6 毫秒（上限 500）
+板块状态 按企业标识（开放接入网关每次受理上传读的就是这一条）：Point_Get(table:it_ent_perf_enterprise_downstream_status)；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 0.4 毫秒，9 次里最慢 0.6 毫秒
+板块状态 一次取 200 家：Batch_Point_Get(table:it_ent_perf_enterprise_downstream_status)；扫描 195 行（预算 10000）；返回 195 行；耗时中位数 2.4 毫秒，9 次里最慢 2.7 毫秒
+板块状态 列表第一页 101 家：TableRangeScan(table:it_ent_perf_enterprise_downstream_status)；扫描 101 行（预算 10000）；返回 101 行；耗时中位数 1.3 毫秒，9 次里最慢 1.4 毫秒
+板块状态 列表翻到中间 101 家：TableRangeScan(table:it_ent_perf_enterprise_downstream_status)；扫描 101 行（预算 10000）；返回 101 行；耗时中位数 1.1 毫秒，9 次里最慢 1.1 毫秒
+板块状态 按状态筛 已暂停 200 家：IndexRangeScan(table:it_ent_perf_enterprise_downstream_status, index:idx_eds_status(status, enterprise_id)) + TableRowIDScan(table:it_ent_perf_enterprise_downstream_status)；扫描 400 行（预算 10000）；返回 200 行；耗时中位数 2.1 毫秒，9 次里最慢 2.2 毫秒
+板块状态 找冷静期到了的企业 100 家（退出冷静期的共 200 家）：IndexRangeScan(table:it_ent_perf_enterprise_downstream_status, index:idx_eds_status(status, enterprise_id)) + TableRowIDScan(table:it_ent_perf_enterprise_downstream_status)；扫描 400 行（预算 10000）；返回 100 行；耗时中位数 2.3 毫秒，9 次里最慢 2.9 毫秒
+下游企业列表 筛平台运营邀请（百里挑一）第一页 50 家：一次看满 2000 个候选：40 次，中位数 37.9 毫秒，P95 48.9 毫秒（上限 500）
+下游企业列表 筛正常加平台运营邀请 第一页 20 家：40 次，中位数 40.3 毫秒，P95 52.3 毫秒（上限 500）

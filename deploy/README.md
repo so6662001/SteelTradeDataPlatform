@@ -201,12 +201,22 @@ deploy/env.sh logs tidb   # 看某个容器的日志
 
 1. 起数据库和中间件，等两套数据库就绪。
 2. TiDB：设管理员密码；建库（`init/tidb/01-databases.sql`）；建账号并授权（`02-accounts.sql`）；建 XXL-Job 的调度库表（`03-xxl-job.sql`）。
-3. 交易库的迁移和月分区维护（`migrate.sh`，用 `sdp_migrator` 账号），然后是表级授权（`init/tidb/90-table-grants.sql`）。
+3. 交易库的迁移和月分区维护（`migrate.sh`，用 `sdp_migrator` 账号），然后是表级授权（`init/tidb/90-table-grants.sql`）和种子数据（`seed/tidb/*.sql`，见“种子数据”）。
 4. StarRocks：设管理员密码；建库（`init/starrocks/01-database.sql`）；建账号并授权（`02-accounts.sql`）；按版本号顺序执行建表脚本（`starrocks-ddl.sh apply`）。
 5. 起 XXL-Job。
 6. 跑一遍 `check`。
 
 账号每次都是先删掉再重建，所以账号的权限就是授权脚本里写的那些，手工多给的权限会在下一次 `up` 时被收回。
+
+## 种子数据
+
+`deploy/seed/tidb/` 下的脚本是测试环境用的种子数据，`env.sh up`、`reset` 在迁移之后按文件名顺序执行（用管理员账号连 `sdp_biz`），可以重复执行。现在有一个：
+
+| 脚本 | 内容 |
+|---|---|
+| `10-enterprise.sql` | 种子账号（`seed-accounts.txt`）所在的企业：企业档案、下游企业的板块状态。企业标识是 92 开头的 7 位数，全部是虚构的 |
+
+不要种子数据时在 `.env` 里写 `SEED_TEST_DATA=0`。`env.sh check` 有一项核对种子企业的行数和脚本里的一致；关掉种子数据时这一项不查。种子数据只进测试环境，迁移脚本里不放测试数据。
 
 ## 数据库迁移的规矩
 
@@ -244,7 +254,9 @@ SDP_MIGRATE_PARALLEL=1 deploy/migrate.sh validate biz
 
 只给并行开发用。`deploy/env.sh` 不认这个开关；合并以后在主目录不带开关再执行一遍迁移和校验，并跑 `deploy/verify/selftest.sh`（从空库按版本号顺序重新执行全部脚本）。
 
-业务库（`sdp_biz`）版本号的分配记在 `migration/tidb/biz/VERSIONS.md`，新任务开工前先在那里登记一段。
+业务库（`sdp_biz`）版本号的分配记在 `migration/tidb/biz/VERSIONS.md`，新任务开工前先在那里登记一段。几条线合并以后再加脚本，用比已有的都大的号，不往前面各段的空号里插：已经迁移过的库不带开关是按版本号顺序执行的，插在前面的执行不到。
+
+写改表的脚本时注意：TiDB 不能在同一条 `ALTER TABLE` 里给刚加的列建索引（报“column does not exist”），加列和建索引分成两个脚本。脚本执行失败以后，先确认库里没有留下半截的改动，再运行 `deploy/migrate.sh repair <库>` 把失败记录清掉，改好脚本重新执行。
 
 ### 怎么写迁移脚本
 
