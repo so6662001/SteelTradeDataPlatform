@@ -182,8 +182,9 @@ for (const pair of PAIRS) {
     const projectPath = pagePath(pair.portal, pair.key)
     await project.goto(projectPath, { waitUntil: 'networkidle' })
     await expect(project.locator('.stp-shell')).toBeVisible()
-    /* 开发会话面板只在开发模式有，生产构建里没有，比对时隐藏 */
-    await project.addStyleTag({ content: '#stp-dev-session { display: none !important; }' })
+    /* 只在开发模式出现的面板，生产构建里没有，比对时隐藏：右下角的“开发会话”（#stp-dev-session），
+     * 以及 T-M0-08 加的左下角的“开发设置”（#stp-devtools，它正好压在侧栏上）。两个都挂在 body 下，标识都以 stp-dev 开头 */
+    await project.addStyleTag({ content: 'body > [id^="stp-dev"] { display: none !important; }' })
 
     /* ---- 原型：同样把价格闸口打开；原型的状态可以写在地址的 # 后面 */
     const proto = await context.newPage()
