@@ -1,0 +1,167 @@
+openapi: 3.1.0
+info:
+  title: sdp-biz-api
+  version: 0.1.0
+  description: |
+    业务后台服务（sdp-biz-api）的页面接口契约。先改这个文件，再改后端实现；前端的类型和请求方法由它生成。
+    约定见 contracts/README.md。
+tags:
+  - name: session
+    description: 会话：当前登录的人、所在的端、角色
+paths:
+  /api/biz/session:
+    get:
+      operationId: getSession
+      tags: [session]
+      summary: 取当前会话
+      description: |
+        返回当前登录的人在当前所在端的会话。会话只用来决定页面上显示什么（菜单、按钮、水印、拦截页），
+        不是权限的依据：权限和数据范围由服务端按登录态判断。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/session/switch-portal:
+    post:
+      operationId: switchPortal
+      tags: [session]
+      summary: 显式切换身份
+      description: |
+        同时有上游和下游身份的企业，切换须显式操作（AUTH-02）。切换以后，这个登录态后续的请求都按新的身份处理。
+        只能切到这个账号已有的身份，否则报 1102。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwitchPortalRequest'
+      responses:
+        '200':
+          description: 成功，返回切换后的会话
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '400':
+          description: 请求格式不对（2002 必填缺失、2003 格式错误、2004 不是合法的 JSON）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 这个账号没有要切换到的身份（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    Portal:
+      type: string
+      description: 端。upstream 上游厂家端，downstream 下游钢贸端，admin 平台运营后台
+      enum: [upstream, downstream, admin]
+    QualStatus:
+      type: string
+      description: |
+        厂家资格的状态（PRD 04 的 SM-01）。none 未申请，wait1 待初审，more 待补充，wait2 待复核，
+        rejected 已驳回，ok 已通过，paused 已暂停，expired 已到期，revoked 已撤销
+      enum: [none, wait1, more, wait2, rejected, ok, paused, expired, revoked]
+    UpstreamContext:
+      type: object
+      description: 上游身份才有的会话内容
+      required: [qualStatus, hasSteelQual, priceGateOpen]
+      properties:
+        qualStatus:
+          $ref: '#/components/schemas/QualStatus'
+        hasSteelQual:
+          type: boolean
+          description: 资格大类里有没有钢材。没有钢材的厂家没有量价视图（UP-114、UP-115）
+        priceGateOpen:
+          type: boolean
+          description: 上游价格功能闸口是否已开放。默认关闭（UP-70）
+    Session:
+      type: object
+      required: [userName, account, orgName, portal, portals, roles]
+      properties:
+        userName:
+          type: string
+          description: 显示用的姓名
+        account:
+          type: string
+          description: 登录账号，页面水印用
+        orgName:
+          type: string
+          description: 企业全称。平台运营人员没有所属企业，这里是所在部门的名称
+        orgShortName:
+          type: string
+          description: 企业简称，水印优先用它
+        portal:
+          $ref: '#/components/schemas/Portal'
+        portals:
+          type: array
+          description: 这个账号有哪几种身份
+          items:
+            $ref: '#/components/schemas/Portal'
+        roles:
+          type: array
+          description: 在当前端里的角色编码
+          items:
+            type: string
+        roleName:
+          type: string
+          description: 显示用的角色名称
+        upstream:
+          $ref: '#/components/schemas/UpstreamContext'
+        unreadCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: 未读消息数。消息中心是货袋子平台已有的功能，取不到时不返回
+    SwitchPortalRequest:
+      type: object
+      required: [portal]
+      properties:
+        portal:
+          $ref: '#/components/schemas/Portal'
+    SessionResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/Session'
+    ErrorResponse:
+      type: object
+      description: 出错时的统一响应。code 不为 0，data 为空
+      required: [code, message, requestId]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          type: 'null'
