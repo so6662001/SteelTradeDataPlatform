@@ -1,0 +1,113 @@
+package com.sdp.params.persistence.biz;
+
+import com.sdp.common.app.SdpApp;
+import com.sdp.common.app.SdpDatabase;
+import com.sdp.params.EffectiveStores;
+import com.sdp.testsupport.env.SdpTestEnv;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.Properties;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * 集成测试用的业务库辅助：照正式的迁移脚本建 it_params_ 开头的临时表（结构永远和正式的一样），
+ * 被测的代码用应用自己的账号连库。临时表由迁移账号建和删，不动正式的表。
+ */
+public final class ParamsItDb {
+
+    static final SdpTestEnv ENV = SdpTestEnv.get();
+
+    private static final String CHANGE_SCRIPT = "deploy/migration/tidb/biz/V30__param_change.sql";
+    private static final String EFFECTIVE_SCRIPT = "deploy/migration/tidb/biz/V31__param_effective.sql";
+    private static final String RULE_SCRIPT = "deploy/migration/tidb/biz/V32__param_rule_effective.sql";
+
+    private ParamsItDb() {
+    }
+
+    /** 一套临时表，名字以 it_params_ 加上 name 开头。 */
+    public record Tables(String change, String effective, String rule) {
+
+        public void drop() {
+            JdbcTemplate admin = admin();
+            for (String table : new String[] {change, effective, rule}) {
+                admin.execute("DROP TABLE IF EXISTS " + SdpTestEnv.requireItName(table));
+            }
+        }
+
+        public void truncate() {
+            JdbcTemplate admin = admin();
+            for (String table : new String[] {change, effective, rule}) {
+                admin.execute("TRUNCATE TABLE " + SdpTestEnv.requireItName(table));
+            }
+        }
+
+        public JdbcParamChangeStore changeStore(JdbcTemplate jdbc) {
+            return new JdbcParamChangeStore(jdbc, change);
+        }
+
+        public EffectiveStores effectiveStores(JdbcTemplate jdbc) {
+            return new EffectiveStores(new JdbcParamEffectiveStore(jdbc, effective),
+                    new JdbcParamEffectiveStore(jdbc, rule));
+        }
+    }
+
+    public static Tables create(String name) {
+        Tables tables = new Tables("it_params_" + name + "_change", "it_params_" + name + "_effective",
+                "it_params_" + name + "_rule");
+        createLike(CHANGE_SCRIPT, "param_change", tables.change());
+        createLike(EFFECTIVE_SCRIPT, "param_effective", tables.effective());
+        createLike(RULE_SCRIPT, "param_rule_effective", tables.rule());
+        return tables;
+    }
+
+    /** 迁移账号连业务库。只用来建表、删表、造数据、读回来核对。 */
+    public static JdbcTemplate admin() {
+        return as(ENV.tidbAdminAccount());
+    }
+
+    /** 某个应用的真实账号连业务库。 */
+    public static JdbcTemplate as(SdpApp app) {
+        return as(app.transactionalAccount());
+    }
+
+    public static JdbcTemplate as(String account) {
+        ENV.requireUp();
+        DriverManagerDataSource dataSource = new DriverManagerDataSource(ENV.tidbUrl(SdpDatabase.BIZ), account,
+                ENV.tidbPassword(account));
+        Properties properties = new Properties();
+        properties.setProperty("connectTimeout", "5000");
+        properties.setProperty("socketTimeout", "60000");
+        properties.setProperty("characterEncoding", "UTF-8");
+        properties.setProperty("connectionTimeZone", "Asia/Shanghai");
+        properties.setProperty("forceConnectionTimeZoneToSession", "true");
+        dataSource.setConnectionProperties(properties);
+        return new JdbcTemplate(dataSource);
+    }
+
+    public static TransactionTemplate transaction(JdbcTemplate jdbc) {
+        return new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
+    }
+
+    private static void createLike(String script, String table, String itTable) {
+        SdpTestEnv.requireItName(itTable);
+        String ddl;
+        try {
+            ddl = Files.readString(ENV.repoRoot().resolve(script), StandardCharsets.UTF_8)
+                    .replaceAll("(?m)^\\s*--.*$", "").trim().replaceAll(";$", "");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        String head = "CREATE TABLE " + table + " (";
+        if (!ddl.contains(head) || ddl.contains(";")) {
+            throw new IllegalStateException(script + " 应当只有一条 CREATE TABLE " + table + " 的语句");
+        }
+        JdbcTemplate admin = admin();
+        admin.execute("DROP TABLE IF EXISTS " + itTable);
+        admin.execute(ddl.replace(head, "CREATE TABLE " + itTable + " ("));
+    }
+}

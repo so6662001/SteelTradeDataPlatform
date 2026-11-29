@@ -32,6 +32,9 @@
         <module>sdp-upstream-api</module>
         <module>sdp-downstream-api</module>
         <module>sdp-biz-api</module>
+
+        <module>sdp-params</module>
+
     </modules>
 
     <properties>
@@ -105,6 +108,13 @@
                 <artifactId>archunit-junit5</artifactId>
                 <version>${archunit.version}</version>
             </dependency>
+
+            <dependency>
+                <groupId>com.sdp</groupId>
+                <artifactId>sdp-params</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
 

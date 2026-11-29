@@ -1,0 +1,413 @@
+package com.sdp.params;
+
+import com.sdp.common.params.ChangeDirection;
+import java.time.LocalDateTime;
+
+/**
+ * 一条变更，对应 param_change 表的一行。不可变；状态变了以后重新从库里读。
+ */
+public final class ParamChange {
+
+    private final long changeId;
+    private final String changeNo;
+    private final String paramType;
+    private final String objectKey;
+    private final String objectName;
+    private final String beforeValue;
+    private final String afterValue;
+    private final String beforeLabel;
+    private final String afterLabel;
+    private final ChangeDirection direction;
+    private final String reason;
+    private final EffectiveMode effectiveMode;
+    private final LocalDateTime effectiveAt;
+    private final int announceDays;
+    private final boolean reviewRequired;
+    private final ParamChangeStatus status;
+    private final Integer versionNo;
+    private final Actor submitter;
+    private final LocalDateTime submittedAt;
+    private final Actor reviewer;
+    private final LocalDateTime reviewedAt;
+    private final String reviewComment;
+    private final Actor withdrawnBy;
+    private final LocalDateTime withdrawnAt;
+    private final String withdrawReason;
+    private final LocalDateTime activatedAt;
+    private final LocalDateTime supersededAt;
+    private final Long supersededBy;
+
+    private ParamChange(Builder builder) {
+        this.changeId = builder.changeId;
+        this.changeNo = builder.changeNo;
+        this.paramType = builder.paramType;
+        this.objectKey = builder.objectKey;
+        this.objectName = builder.objectName;
+        this.beforeValue = builder.beforeValue;
+        this.afterValue = builder.afterValue;
+        this.beforeLabel = builder.beforeLabel;
+        this.afterLabel = builder.afterLabel;
+        this.direction = builder.direction;
+        this.reason = builder.reason;
+        this.effectiveMode = builder.effectiveMode;
+        this.effectiveAt = builder.effectiveAt;
+        this.announceDays = builder.announceDays;
+        this.reviewRequired = builder.reviewRequired;
+        this.status = builder.status;
+        this.versionNo = builder.versionNo;
+        this.submitter = builder.submitter;
+        this.submittedAt = builder.submittedAt;
+        this.reviewer = builder.reviewer;
+        this.reviewedAt = builder.reviewedAt;
+        this.reviewComment = builder.reviewComment;
+        this.withdrawnBy = builder.withdrawnBy;
+        this.withdrawnAt = builder.withdrawnAt;
+        this.withdrawReason = builder.withdrawReason;
+        this.activatedAt = builder.activatedAt;
+        this.supersededAt = builder.supersededAt;
+        this.supersededBy = builder.supersededBy;
+    }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public Builder toBuilder() {
+        Builder builder = new Builder();
+        builder.changeId = changeId;
+        builder.changeNo = changeNo;
+        builder.paramType = paramType;
+        builder.objectKey = objectKey;
+        builder.objectName = objectName;
+        builder.beforeValue = beforeValue;
+        builder.afterValue = afterValue;
+        builder.beforeLabel = beforeLabel;
+        builder.afterLabel = afterLabel;
+        builder.direction = direction;
+        builder.reason = reason;
+        builder.effectiveMode = effectiveMode;
+        builder.effectiveAt = effectiveAt;
+        builder.announceDays = announceDays;
+        builder.reviewRequired = reviewRequired;
+        builder.status = status;
+        builder.versionNo = versionNo;
+        builder.submitter = submitter;
+        builder.submittedAt = submittedAt;
+        builder.reviewer = reviewer;
+        builder.reviewedAt = reviewedAt;
+        builder.reviewComment = reviewComment;
+        builder.withdrawnBy = withdrawnBy;
+        builder.withdrawnAt = withdrawnAt;
+        builder.withdrawReason = withdrawReason;
+        builder.activatedAt = activatedAt;
+        builder.supersededAt = supersededAt;
+        builder.supersededBy = supersededBy;
+        return builder;
+    }
+
+    public long changeId() {
+        return changeId;
+    }
+
+    /** 申请编号，给人看的。 */
+    public String changeNo() {
+        return changeNo;
+    }
+
+    public String paramType() {
+        return paramType;
+    }
+
+    public String objectKey() {
+        return objectKey;
+    }
+
+    public String objectName() {
+        return objectName;
+    }
+
+    /** 提交时现行的内容；之前没有内容的为 null。 */
+    public String beforeValue() {
+        return beforeValue;
+    }
+
+    public String afterValue() {
+        return afterValue;
+    }
+
+    public String beforeLabel() {
+        return beforeLabel;
+    }
+
+    public String afterLabel() {
+        return afterLabel;
+    }
+
+    public ChangeDirection direction() {
+        return direction;
+    }
+
+    public String reason() {
+        return reason;
+    }
+
+    public EffectiveMode effectiveMode() {
+        return effectiveMode;
+    }
+
+    /** 生效时间；复核通过后即生效的在复核之前为 null。 */
+    public LocalDateTime effectiveAt() {
+        return effectiveAt;
+    }
+
+    public int announceDays() {
+        return announceDays;
+    }
+
+    public boolean reviewRequired() {
+        return reviewRequired;
+    }
+
+    public ParamChangeStatus status() {
+        return status;
+    }
+
+    /** 生效时得到的版本号；没有生效过的为 null。 */
+    public Integer versionNo() {
+        return versionNo;
+    }
+
+    public Actor submitter() {
+        return submitter;
+    }
+
+    public LocalDateTime submittedAt() {
+        return submittedAt;
+    }
+
+    public Actor reviewer() {
+        return reviewer;
+    }
+
+    public LocalDateTime reviewedAt() {
+        return reviewedAt;
+    }
+
+    public String reviewComment() {
+        return reviewComment;
+    }
+
+    public Actor withdrawnBy() {
+        return withdrawnBy;
+    }
+
+    public LocalDateTime withdrawnAt() {
+        return withdrawnAt;
+    }
+
+    public String withdrawReason() {
+        return withdrawReason;
+    }
+
+    public LocalDateTime activatedAt() {
+        return activatedAt;
+    }
+
+    public LocalDateTime supersededAt() {
+        return supersededAt;
+    }
+
+    public Long supersededBy() {
+        return supersededBy;
+    }
+
+    /** 在途键：变更类型:对象键。 */
+    public static String inFlightKey(String paramType, String objectKey) {
+        return paramType + ":" + objectKey;
+    }
+
+    /** 不带内容和原因：免得随手打日志把它们带出去。 */
+    @Override
+    public String toString() {
+        return "ParamChange[" + changeNo + ", " + paramType + ":" + objectKey + ", " + status + "]";
+    }
+
+    public static final class Builder {
+
+        private long changeId;
+        private String changeNo;
+        private String paramType;
+        private String objectKey;
+        private String objectName;
+        private String beforeValue;
+        private String afterValue;
+        private String beforeLabel;
+        private String afterLabel;
+        private ChangeDirection direction;
+        private String reason;
+        private EffectiveMode effectiveMode;
+        private LocalDateTime effectiveAt;
+        private int announceDays;
+        private boolean reviewRequired;
+        private ParamChangeStatus status;
+        private Integer versionNo;
+        private Actor submitter;
+        private LocalDateTime submittedAt;
+        private Actor reviewer;
+        private LocalDateTime reviewedAt;
+        private String reviewComment;
+        private Actor withdrawnBy;
+        private LocalDateTime withdrawnAt;
+        private String withdrawReason;
+        private LocalDateTime activatedAt;
+        private LocalDateTime supersededAt;
+        private Long supersededBy;
+
+        private Builder() {
+        }
+
+        public Builder changeId(long value) {
+            this.changeId = value;
+            return this;
+        }
+
+        public Builder changeNo(String value) {
+            this.changeNo = value;
+            return this;
+        }
+
+        public Builder paramType(String value) {
+            this.paramType = value;
+            return this;
+        }
+
+        public Builder objectKey(String value) {
+            this.objectKey = value;
+            return this;
+        }
+
+        public Builder objectName(String value) {
+            this.objectName = value;
+            return this;
+        }
+
+        public Builder beforeValue(String value) {
+            this.beforeValue = value;
+            return this;
+        }
+
+        public Builder afterValue(String value) {
+            this.afterValue = value;
+            return this;
+        }
+
+        public Builder beforeLabel(String value) {
+            this.beforeLabel = value;
+            return this;
+        }
+
+        public Builder afterLabel(String value) {
+            this.afterLabel = value;
+            return this;
+        }
+
+        public Builder direction(ChangeDirection value) {
+            this.direction = value;
+            return this;
+        }
+
+        public Builder reason(String value) {
+            this.reason = value;
+            return this;
+        }
+
+        public Builder effectiveMode(EffectiveMode value) {
+            this.effectiveMode = value;
+            return this;
+        }
+
+        public Builder effectiveAt(LocalDateTime value) {
+            this.effectiveAt = value;
+            return this;
+        }
+
+        public Builder announceDays(int value) {
+            this.announceDays = value;
+            return this;
+        }
+
+        public Builder reviewRequired(boolean value) {
+            this.reviewRequired = value;
+            return this;
+        }
+
+        public Builder status(ParamChangeStatus value) {
+            this.status = value;
+            return this;
+        }
+
+        public Builder versionNo(Integer value) {
+            this.versionNo = value;
+            return this;
+        }
+
+        public Builder submitter(Actor value) {
+            this.submitter = value;
+            return this;
+        }
+
+        public Builder submittedAt(LocalDateTime value) {
+            this.submittedAt = value;
+            return this;
+        }
+
+        public Builder reviewer(Actor value) {
+            this.reviewer = value;
+            return this;
+        }
+
+        public Builder reviewedAt(LocalDateTime value) {
+            this.reviewedAt = value;
+            return this;
+        }
+
+        public Builder reviewComment(String value) {
+            this.reviewComment = value;
+            return this;
+        }
+
+        public Builder withdrawnBy(Actor value) {
+            this.withdrawnBy = value;
+            return this;
+        }
+
+        public Builder withdrawnAt(LocalDateTime value) {
+            this.withdrawnAt = value;
+            return this;
+        }
+
+        public Builder withdrawReason(String value) {
+            this.withdrawReason = value;
+            return this;
+        }
+
+        public Builder activatedAt(LocalDateTime value) {
+            this.activatedAt = value;
+            return this;
+        }
+
+        public Builder supersededAt(LocalDateTime value) {
+            this.supersededAt = value;
+            return this;
+        }
+
+        public Builder supersededBy(Long value) {
+            this.supersededBy = value;
+            return this;
+        }
+
+        public ParamChange build() {
+            return new ParamChange(this);
+        }
+    }
+}

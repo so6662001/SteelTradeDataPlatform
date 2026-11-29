@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.sdp</groupId>
+        <artifactId>sdp-backend</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>sdp-params</artifactId>
+    <name>sdp-params</name>
+    <description>参数中心与双人复核的实现：读生效的参数、变更的提交复核生效、业务库里参数表的访问代码。业务代码用的接口在 sdp-common 的 com.sdp.common.params</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-test-support</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>
