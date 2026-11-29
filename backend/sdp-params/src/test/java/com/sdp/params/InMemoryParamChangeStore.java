@@ -1,0 +1,162 @@
+package com.sdp.params;
+
+import com.sdp.common.paging.KeysetCursor;
+import com.sdp.common.paging.KeysetPage;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
+
+/**
+ * 放在内存里的变更单，单元测试用。行为要和 JdbcParamChangeStore 一样：同一套 {@link ParamChangeStoreContract}
+ * 对着两个实现各跑一遍，保证这里没有比真的宽。
+ */
+public final class InMemoryParamChangeStore implements ParamChangeStore {
+
+    private final Map<Long, ParamChange> rows = new TreeMap<>();
+
+    @Override
+    public synchronized void insert(ParamChange change) {
+        for (ParamChange row : rows.values()) {
+            if (row.changeNo().equals(change.changeNo())) {
+                throw new ChangeNoConflictException(null);
+            }
+            if (row.status().inFlight() && row.paramType().equals(change.paramType())
+                    && row.objectKey().equals(change.objectKey())) {
+                throw new InFlightConflictException(null);
+            }
+        }
+        if (rows.containsKey(change.changeId())) {
+            throw new IllegalStateException("主键重复");
+        }
+        rows.put(change.changeId(), change);
+    }
+
+    @Override
+    public synchronized Optional<ParamChange> find(long changeId) {
+        return Optional.ofNullable(rows.get(changeId));
+    }
+
+    @Override
+    public synchronized Optional<ParamChange> findInFlight(String paramType, String objectKey) {
+        return rows.values().stream().filter(row -> row.status().inFlight() && row.paramType().equals(paramType)
+                && row.objectKey().equals(objectKey)).findFirst();
+    }
+
+    @Override
+    public synchronized List<ParamChange> findInFlightOfType(String paramType) {
+        return rows.values().stream().filter(row -> row.status().inFlight() && row.paramType().equals(paramType))
+                .sorted(Comparator.comparing(ParamChange::objectKey)).toList();
+    }
+
+    @Override
+    public synchronized int countByNoPrefix(String prefix) {
+        return (int) rows.values().stream().filter(row -> row.changeNo().startsWith(prefix)).count();
+    }
+
+    @Override
+    public synchronized boolean approve(long changeId, Actor reviewer, LocalDateTime at, String comment,
+            LocalDateTime effectiveAt) {
+        return update(changeId,
+                row -> row.status() == ParamChangeStatus.IN_REVIEW && row.submitter().id() != reviewer.id(),
+                row -> row.toBuilder().status(ParamChangeStatus.PENDING_EFFECTIVE).reviewer(reviewer).reviewedAt(at)
+                        .reviewComment(comment).effectiveAt(effectiveAt).build());
+    }
+
+    @Override
+    public synchronized boolean reject(long changeId, Actor reviewer, LocalDateTime at, String comment) {
+        return update(changeId,
+                row -> row.status() == ParamChangeStatus.IN_REVIEW && row.submitter().id() != reviewer.id(),
+                row -> row.toBuilder().status(ParamChangeStatus.REJECTED).reviewer(reviewer).reviewedAt(at)
+                        .reviewComment(comment).build());
+    }
+
+    @Override
+    public synchronized boolean withdraw(long changeId, Actor submitter, LocalDateTime at) {
+        return update(changeId,
+                row -> row.status() == ParamChangeStatus.IN_REVIEW && row.submitter().id() == submitter.id(),
+                row -> row.toBuilder().status(ParamChangeStatus.WITHDRAWN).withdrawnBy(submitter).withdrawnAt(at)
+                        .build());
+    }
+
+    @Override
+    public synchronized boolean cancel(long changeId, Actor by, LocalDateTime at, String reason) {
+        return update(changeId, row -> row.status() == ParamChangeStatus.PENDING_EFFECTIVE,
+                row -> row.toBuilder().status(ParamChangeStatus.WITHDRAWN).withdrawnBy(by).withdrawnAt(at)
+                        .withdrawReason(reason).build());
+    }
+
+    @Override
+    public synchronized boolean activate(long changeId, LocalDateTime now, int versionNo) {
+        return update(changeId,
+                row -> row.status() == ParamChangeStatus.PENDING_EFFECTIVE && row.effectiveAt() != null
+                        && !row.effectiveAt().isAfter(now),
+                row -> row.toBuilder().status(ParamChangeStatus.EFFECTIVE).activatedAt(now).versionNo(versionNo)
+                        .build());
+    }
+
+    @Override
+    public synchronized int supersede(String paramType, String objectKey, long byChangeId, LocalDateTime at) {
+        int changed = 0;
+        for (ParamChange row : new ArrayList<>(rows.values())) {
+            if (row.status() == ParamChangeStatus.EFFECTIVE && row.paramType().equals(paramType)
+                    && row.objectKey().equals(objectKey) && row.changeId() != byChangeId) {
+                rows.put(row.changeId(), row.toBuilder().status(ParamChangeStatus.SUPERSEDED).supersededAt(at)
+                        .supersededBy(byChangeId).build());
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    @Override
+    public synchronized List<ParamChange> findDue(LocalDateTime now, int limit) {
+        return rows.values().stream()
+                .filter(row -> row.status() == ParamChangeStatus.PENDING_EFFECTIVE && row.effectiveAt() != null
+                        && !row.effectiveAt().isAfter(now))
+                .sorted(Comparator.comparing(ParamChange::effectiveAt).thenComparing(ParamChange::changeId))
+                .limit(limit).toList();
+    }
+
+    @Override
+    public synchronized KeysetPage<ParamChange> list(Filter filter, String cursor, int pageSize) {
+        long before = cursor == null ? Long.MAX_VALUE : (Long) KeysetCursor.decode(cursor, Long.class).get(0);
+        List<ParamChange> matched = rows.values().stream()
+                .filter(row -> filter.paramTypes().contains(row.paramType()))
+                .filter(row -> filter.objectKey() == null || filter.objectKey().equals(row.objectKey()))
+                .filter(row -> filter.status() == null || filter.status() == row.status())
+                .filter(row -> filter.submitterId() == null || filter.submitterId() == row.submitter().id())
+                .filter(row -> filter.notSubmitterId() == null || filter.notSubmitterId() != row.submitter().id())
+                .filter(row -> row.changeId() < before)
+                .sorted(Comparator.comparing(ParamChange::changeId).reversed())
+                .limit(pageSize + 1L).toList();
+        if (matched.size() <= pageSize) {
+            return new KeysetPage<>(matched, null);
+        }
+        List<ParamChange> items = matched.subList(0, pageSize);
+        return new KeysetPage<>(items, KeysetCursor.encode(List.of(items.get(pageSize - 1).changeId())));
+    }
+
+    @Override
+    public synchronized List<ParamChange> versions(String paramType, String objectKey) {
+        return rows.values().stream()
+                .filter(row -> row.status() == ParamChangeStatus.EFFECTIVE
+                        || row.status() == ParamChangeStatus.SUPERSEDED)
+                .filter(row -> row.paramType().equals(paramType) && row.objectKey().equals(objectKey))
+                .sorted(Comparator.comparing(ParamChange::changeId).reversed()).toList();
+    }
+
+    private boolean update(long changeId, Predicate<ParamChange> condition, UnaryOperator<ParamChange> change) {
+        ParamChange row = rows.get(changeId);
+        if (row == null || !condition.test(row)) {
+            return false;
+        }
+        rows.put(changeId, change.apply(row));
+        return true;
+    }
+}

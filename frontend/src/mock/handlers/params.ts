@@ -1,0 +1,526 @@
+/* 参数中心与双人复核的 mock（T-M0-12）。
+ * 示例数据是原型的“防反推参数”页（docs/prototype/admin/privacy-params.html）用的那些：页面里的参数清单、待复核的变更、变更记录。
+ * 那一页的数据写在页面自己的脚本里，不在 mock.js、app.js 里；读原型文件只许经过 src/mock/prototype.ts（tests/devtools 里有检查），
+ * 它现在只读 mock.js 和 app.js，所以这几样是照页面的脚本原样转写在下面的（PROTO_ 开头的常量），一个字段都没有改。
+ * tests/mock/params.test.ts 每次都读原型的那一页逐项比对：原型改了，那个测试失败，回来照着改这里。
+ * 和原型不一样的地方：
+ * - 参数编码是后端登记的编码（PlatformParams），原型没有编码，按名称一一对应；
+ * - 原型的“最细规格粒度”是分品类的配置，PRD 08 第 7.1 节没有把它列成一个全局参数，后端没有登记，这里也不返回；
+ * - 原型变更记录里的“初始参数集上线”“价格类参数首次配置”是一次配置很多项，后端一条变更只改一个对象，这两条不返回；
+ * - 原型里的示例身份是运营主管，能提交也能复核；真实的权限以后端按权限矩阵判断的为准。 */
+import type {
+  ParamChange,
+  ParamChangeDetail,
+  ParamChangeDirection,
+  ParamChangeStatus,
+  ParamChangeType,
+  ParamGroup,
+  ParamInFlight,
+  ParamItem,
+  ParamObject,
+  ParamValueType,
+  ParamVersion,
+} from '@/api/sdp-biz-api'
+import type { OperationTypes } from '@/api/operations'
+import { proto } from '../prototype'
+import { mockError, type MockRegistry } from '../registry'
+import { readMockSession, writeMockSession } from '../session-state'
+
+const PARAM_TYPE = 'PLATFORM_PARAM'
+const PARAM_TYPE_NAME = '平台参数'
+
+interface ProtoParam {
+  id: string
+  g: 'vol' | 'price'
+  name: string
+  type: 'num' | 'select' | 'text'
+  v: number | string
+  def: number | string
+  unit?: string
+  min?: number
+  max?: number
+  loose?: 'up' | 'down'
+  opts?: string[]
+  last?: { t: string; by: string; rv: string } | null
+  /* 下面四个是原型页面自己展示用的，mock 不用，转写时照样留着 */
+  code?: string
+  desc?: string
+  step?: number
+  legal?: boolean
+}
+
+interface ProtoChange {
+  id: string
+  pid?: string
+  name: string
+  from: string
+  to: string
+  dir?: string
+  reason: string
+  rejectReason?: string
+  effMode: string
+  eff: string
+  notice: boolean
+  days: number
+  by: string
+  t: string
+  rv?: string
+  rvT?: string
+  status?: string
+  /* 原型页面自己用的，mock 不用 */
+  raw?: string
+}
+
+/** 原型的参数对应后端登记的哪个参数；选项和区间在后端的取值是什么（顺序和原型的选项一致） */
+const REGISTERED: Record<string, { code: string; group: ParamGroup; type: ParamValueType; choices?: string[]; list?: (label: string) => string }> = {
+  nMin: { code: 'disclosure.nMin', group: 'DISCLOSURE', type: 'INTEGER' },
+  k: { code: 'disclosure.k', group: 'DISCLOSURE', type: 'INTEGER' },
+  dom1: { code: 'disclosure.dominance1', group: 'DISCLOSURE', type: 'INTEGER' },
+  dom2: { code: 'disclosure.dominance2', group: 'DISCLOSURE', type: 'INTEGER' },
+  time: { code: 'disclosure.finestTime', group: 'DISCLOSURE', type: 'CHOICE', choices: ['DAY_T1', 'DAY_T3', 'WEEK', 'TEN_DAY', 'MONTH'] },
+  geo: { code: 'disclosure.finestRegion', group: 'DISCLOSURE', type: 'CHOICE', choices: ['CITY', 'PROVINCE'] },
+  roundTon: { code: 'disclosure.tonnageRounding', group: 'DISCLOSURE', type: 'CHOICE', choices: ['1', '10', '100'] },
+  bands: { code: 'disclosure.contributorBands', group: 'DISCLOSURE', type: 'INT_LIST', list: (label) => label.split('、').map((s) => parseInt(s, 10)).join(',') },
+  freq: { code: 'disclosure.poolChangeFrequency', group: 'DISCLOSURE', type: 'CHOICE', choices: ['MONTHLY', 'QUARTERLY'] },
+  replace: { code: 'trade.replaceRatioMax', group: 'TRADE', type: 'INTEGER' },
+  batch: { code: 'disclosure.minChangeBatch', group: 'DISCLOSURE', type: 'INTEGER' },
+  kPrice: { code: 'price.kPrice', group: 'PRICE', type: 'INTEGER' },
+  pDom1: { code: 'price.dominance1', group: 'PRICE', type: 'INTEGER' },
+  pDom2: { code: 'price.dominance2', group: 'PRICE', type: 'INTEGER' },
+  obN: { code: 'price.otherBrandMinBrands', group: 'PRICE', type: 'INTEGER' },
+  obDom: { code: 'price.otherBrandMaxShare', group: 'PRICE', type: 'INTEGER' },
+  pTime: { code: 'price.finestTime', group: 'PRICE', type: 'CHOICE', choices: ['DAY_T1', 'DAY_T3', 'WEEK', 'TEN_DAY'] },
+  roundPrice: { code: 'price.rounding', group: 'PRICE', type: 'CHOICE', choices: ['10', '50', '100'] },
+  cover: { code: 'price.coverageBands', group: 'PRICE', type: 'INT_LIST', list: (label) => Array.from(new Set(label.match(/\d+/g) ?? [])).join(',') },
+}
+
+const GROUP_NAME: Record<ParamGroup, string> = {
+  DISCLOSURE: '披露参数',
+  PRICE: '价格参数',
+  COMPLIANCE: '报送达标参数',
+  NO_INVENTORY: '无库存经营标记的参数',
+  INGEST: '接入与数据质量参数',
+  TRADE: '交易参数',
+  OTHER: '其他参数',
+}
+
+/** 原型变更记录里只写了名称的，对应哪个参数 */
+const HISTORY_PARAM: Record<string, string> = { '价格单元格最小有价企业数（k_价）': 'kPrice', 替换比例上限: 'replace', '优势度 2': 'dom2' }
+const STATUS_FROM_PROTO: Record<string, ParamChangeStatus> = { 已生效: 'EFFECTIVE', 已驳回: 'REJECTED', 已撤回: 'WITHDRAWN' }
+const DIRECTION_FROM_PROTO: Record<string, ParamChangeDirection> = { 放宽: 'LOOSEN', 收紧: 'TIGHTEN', 调整: 'ADJUST' }
+
+/** 原型页面脚本里的参数清单（PARAMS 里的每一个 P({...})），原样转写 */
+export const PROTO_PARAMS: ProtoParam[] = [
+  { id: 'nMin', g: 'vol', name: '最小数据池企业数', code: 'N_min', type: 'num', v: 20, def: 20, unit: ' 家', min: 5, max: 200, loose: 'down', desc: '上游数据池的有效企业数低于该值时，不提供任何聚合数据（PV-01）。也是首次购买的最小名额数。' },
+  { id: 'k', g: 'vol', name: '单元格最小贡献企业数', code: 'k', type: 'num', v: 5, def: 5, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '单元格贡献企业数低于 k 时屏蔽（PV-02）。销量与库存分别判定。' },
+  { id: 'dom1', g: 'vol', name: '优势度 1', code: '最大一家占比上限', type: 'num', v: 50, def: 50, unit: '%', min: 20, max: 90, step: 5, loose: 'up', desc: '单元格内最大一家企业的占比超过该值时屏蔽（PV-03）。库存按库存吨位计算。' },
+  { id: 'dom2', g: 'vol', name: '优势度 2', code: '前两家合计占比上限', type: 'num', v: 80, def: 80, unit: '%', min: 30, max: 95, step: 5, loose: 'up', desc: '单元格内前两家企业合计占比超过该值时屏蔽（PV-03）。' },
+  { id: 'time', g: 'vol', name: '最细时间粒度', code: '量指标', type: 'select', v: '日（T+1）', def: '日（T+1）', opts: ['日（T+1）', '日（T+3）', '周', '旬', '月'], desc: '上游可查询的最细时间。日粒度本身须满足披露条件，否则该日只并入更长周期展示（PV-24）。' },
+  { id: 'geo', g: 'vol', name: '最细地区粒度', code: '量指标', type: 'select', v: '地级市', def: '地级市', opts: ['地级市', '省'], desc: '上游可查询的最细地区层级。各品类可在此基础上单独调粗。' },
+  { id: 'spec', g: 'vol', name: '最细规格粒度', code: '量指标', type: 'select', v: '规格段', def: '规格段', opts: ['规格段', '材质', '品名'], desc: '上游可查询的最细规格层级。满足门槛时可到单规格；与品类标准化深度挂钩。' },
+  { id: 'roundTon', g: 'vol', name: '吨位取整', code: '数值修约', type: 'select', v: '取整到 1 吨', def: '取整到 1 吨', opts: ['取整到 1 吨', '取整到 10 吨', '取整到 100 吨'], desc: '展示与导出的吨位精度，降低用多次查询做精确差分的可行性（PV-25）。' },
+  { id: 'bands', g: 'vol', name: '企业数展示区间', code: '贡献企业数', type: 'text', v: '5–9、10–19、20–49、50+', def: '5–9、10–19、20–49、50+', desc: '单元格贡献企业数只以区间展示，不展示精确家数与企业名称。' },
+  { id: 'freq', g: 'vol', name: '池变更频率', code: '数据池调整', type: 'select', v: '每自然月 1 次，下一周期生效', def: '每自然月 1 次，下一周期生效', opts: ['每自然月 1 次，下一周期生效', '每季度 1 次，下一周期生效'], desc: '数据池调整按周期集中生效，周期内不可反复调整（PV-35）；成员按日期版本化，变更不重算历史。' },
+  { id: 'replace', g: 'vol', name: '替换比例上限', code: '每周期，占在用名额', type: 'num', v: 20, def: 20, unit: '%', min: 5, max: 50, step: 5, loose: 'up', desc: '防止用“轮换”方式低成本遍历全部企业。冻结名额的免费替换不占额度（D-16）。', last: { t: '2026-09-22 16:40', by: '林若彤', rv: '吴靖' } },
+  { id: 'batch', g: 'vol', name: '最小变更批量', code: '历史重算门槛', type: 'num', v: 10, def: 10, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '新旧成员差集企业数不低于该值且差集整体满足优势度门槛时，才允许按新成员重算历史（PV-33）。' },
+  { id: 'kPrice', g: 'price', name: '价格单元格最小有价企业数', code: 'k_价', type: 'num', v: 8, def: 8, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '只统计上传了价格且同意参与披露的企业，有价企业数低于 k_价时价格屏蔽（PV-50）。不得低于 k。', last: { t: '2026-10-13 17:05', by: '吴靖', rv: '林若彤' } },
+  { id: 'pDom1', g: 'price', name: '价格优势度 1', code: '按有价销量，最大一家', type: 'num', v: 50, def: 50, unit: '%', min: 20, max: 90, step: 5, loose: 'up', desc: '按有价销量计算，最大一家占比超过该值时价格屏蔽（PV-51）。可比量指标单独收紧。' },
+  { id: 'pDom2', g: 'price', name: '价格优势度 2', code: '按有价销量，前两家合计', type: 'num', v: 80, def: 80, unit: '%', min: 30, max: 95, step: 5, loose: 'up', desc: '按有价销量计算，前两家合计占比超过该值时价格屏蔽（PV-51）。' },
+  { id: 'obN', g: 'price', name: '“其他品牌”最少品牌数', code: '其他品牌构成', type: 'num', v: 3, def: 3, unit: ' 个', min: 2, max: 10, loose: 'down', desc: '“其他品牌”合并均价至少由该数量的品牌构成，否则屏蔽（PV-57），避免合并项实际就是某一家竞品。' },
+  { id: 'obDom', g: 'price', name: '“其他品牌”单一品牌占比上限', code: '其他品牌构成', type: 'num', v: 50, def: 50, unit: '%', min: 20, max: 80, step: 5, loose: 'up', desc: '“其他品牌”内任一品牌的有价销量占比超过该值时屏蔽（PV-57）。' },
+  { id: 'pTime', g: 'price', name: '价格最细时间粒度与延迟', code: '价格指标', type: 'select', v: '日，T+1', def: '日，T+1', opts: ['日，T+1', '日，T+3', '周', '旬'], legal: true, desc: '备选为 T+3 或只到周、旬，以法务意见为准。不得比量指标更细、更早（PV-56）。' },
+  { id: 'roundPrice', g: 'price', name: '均价取整', code: '价格修约', type: 'select', v: '取整到 10 元/吨', def: '取整到 10 元/吨', opts: ['取整到 10 元/吨', '取整到 50 元/吨', '取整到 100 元/吨'], desc: '加权均价的展示精度；涨跌幅保留一位小数（PV-55）。' },
+  { id: 'cover', g: 'price', name: '价格覆盖率区间', code: '有价销量 ÷ 全部销量', type: 'text', v: '低于 30%、30%–60%、高于 60%', def: '低于 30%、30%–60%、高于 60%', desc: '覆盖率只以区间展示；不披露有价样本的精确销量与金额合计（PV-52），防止差分出“未上传价格的企业”。' },
+]
+
+/** 原型页面脚本里待复核的变更（data 的 pending），原样转写 */
+export const PROTO_PENDING: ProtoChange[] = [
+  { id: 'CHG-20261123-01', pid: 'pTime', name: '价格最细时间粒度与延迟', from: '日，T+1', to: '日，T+3', raw: '日，T+3', dir: '收紧', reason: '法务初步意见：成交价格的发布延迟不宜少于 3 天，以降低即时价格信息交换的风险。', effMode: 'date', eff: '2026-12-01', notice: true, days: 7, by: '吴靖', t: '2026-11-23 16:42' },
+]
+
+/** 原型页面脚本里的变更记录（data 的 history），原样转写 */
+export const PROTO_HISTORY: ProtoChange[] = [
+  { id: 'CHG-20261013-01', name: '价格单元格最小有价企业数（k_价）', from: '6 家', to: '8 家', reason: '与待确认事项 N-03 的建议值对齐，在价格功能联调前收紧。', by: '吴靖', t: '2026-10-13 15:20', rv: '林若彤', rvT: '2026-10-13 17:05', effMode: 'date', eff: '2026-10-21', notice: true, days: 7, status: '已生效' },
+  { id: 'CHG-20260922-01', name: '替换比例上限', from: '25%', to: '20%', reason: '按 D-16 建议值执行，降低通过轮换遍历企业的可行性。', by: '林若彤', t: '2026-09-22 14:10', rv: '吴靖', rvT: '2026-09-22 16:40', effMode: 'date', eff: '2026-10-01', notice: true, days: 7, status: '已生效' },
+  { id: 'CHG-20260918-02', name: '优势度 2', from: '80%', to: '85%', reason: '部分上游反馈管材品类屏蔽率偏高，申请放宽。', rejectReason: '放宽优势度会降低对头部企业的保护；屏蔽率应通过扩大样本或调粗披露粒度解决。', by: '林若彤', t: '2026-09-18 10:26', rv: '吴靖', rvT: '2026-09-18 11:52', effMode: 'date', eff: '—', notice: true, days: 7, status: '已驳回' },
+  { id: 'CHG-20260520-01', name: '价格类参数首次配置', from: '', to: '新增 8 项价格类参数，按待确认事项 N-03 的建议值配置（其中 k_价初始为 6 家）', reason: '下游价格上传功能上线前配置；上游价格功能闸口保持关闭。', by: '吴靖', t: '2026-05-20 10:00', rv: '唐蕾', rvT: '2026-05-21 15:30', effMode: 'date', eff: '2026-06-01', notice: true, days: 7, status: '已生效' },
+  { id: 'CHG-20250620-01', name: '初始参数集上线', from: '', to: '12 项量指标参数按需求文档建议默认值配置（其中替换比例上限初始为 25%）', reason: '板块一期上线初始配置。', by: '吴靖', t: '2025-06-20 10:00', rv: '林若彤', rvT: '2025-06-20 16:10', effMode: 'date', eff: '2025-07-01', notice: false, days: 0, status: '已生效' },
+]
+
+/** 原型页面脚本里的当前操作人（data 的 me）和参数版本（data 的 ver） */
+export const PROTO_ME = '林若彤'
+export const PROTO_VERSION = 3
+
+const at = (text: string): string => (text.length === 10 ? `${text}T00:00:00+08:00` : `${text.replace(' ', 'T')}:00+08:00`)
+
+function valueOf(p: ProtoParam, shown: number | string): string {
+  const reg = REGISTERED[p.id]
+  if (reg.choices) return reg.choices[(p.opts ?? []).indexOf(String(shown))] ?? reg.choices[0]
+  if (reg.list) return reg.list(String(shown))
+  return String(shown)
+}
+
+const labelOf = (p: ProtoParam, shown: number | string): string => (p.type === 'num' ? `${shown}${p.unit ?? ''}` : String(shown))
+
+function directionOf(p: ProtoParam, c: ProtoChange): ParamChangeDirection {
+  if (c.dir) return DIRECTION_FROM_PROTO[c.dir] ?? 'ADJUST'
+  if (!p.loose) return 'ADJUST'
+  const up = parseFloat(c.to) > parseFloat(c.from)
+  return up === (p.loose === 'up') ? 'LOOSEN' : 'TIGHTEN'
+}
+
+interface MockState {
+  me: string
+  params: ProtoParam[]
+  changes: ParamChangeDetail[]
+  seq: number
+}
+
+let state: MockState | null = null
+
+function toChange(c: ProtoChange, params: ProtoParam[], me: string, index: number): ParamChangeDetail | null {
+  const p = params.find((x) => x.id === (c.pid ?? HISTORY_PARAM[c.name]))
+  if (!p || !REGISTERED[p.id]) return null
+  const status: ParamChangeStatus = c.status ? (STATUS_FROM_PROTO[c.status] ?? 'EFFECTIVE') : 'IN_REVIEW'
+  const change: ParamChange = {
+    changeId: String(7410000000000000000n + BigInt(index)),
+    changeNo: c.id,
+    paramType: PARAM_TYPE,
+    paramTypeName: PARAM_TYPE_NAME,
+    objectKey: REGISTERED[p.id].code,
+    objectName: p.name,
+    status,
+    direction: directionOf(p, c),
+    afterLabel: c.to,
+    reason: c.reason,
+    effectiveMode: c.effMode === 'date' ? 'AT_TIME' : 'ON_APPROVAL',
+    announceDays: c.notice ? c.days : 0,
+    reviewRequired: true,
+    submitterName: c.by,
+    submittedAt: at(c.t),
+    submittedByMe: c.by === me,
+    canApprove: false,
+    canWithdraw: false,
+    canCancel: false,
+  }
+  if (c.from) change.beforeLabel = c.from
+  if (/^\d{4}-/.test(c.eff)) change.effectiveAt = at(c.eff)
+  if (c.rv) change.reviewerName = c.rv
+  if (c.rvT) change.reviewedAt = at(c.rvT)
+  if (c.rejectReason) change.reviewComment = c.rejectReason
+  if (status === 'EFFECTIVE') {
+    change.activatedAt = change.effectiveAt
+    change.versionNo = 1
+  }
+  const detail: ParamChangeDetail = { change, afterValue: valueOf(p, c.pid ? c.to : parseFloat(c.to)) }
+  if (c.from) detail.beforeValue = valueOf(p, c.pid ? c.from : parseFloat(c.from))
+  return refresh(detail, me)
+}
+
+/** 按状态和是不是自己提交的，重算三个“能不能” */
+function refresh(detail: ParamChangeDetail, me: string): ParamChangeDetail {
+  const c = detail.change
+  c.submittedByMe = c.submitterName === me
+  c.canApprove = c.status === 'IN_REVIEW' && !c.submittedByMe
+  c.canWithdraw = c.status === 'IN_REVIEW' && c.submittedByMe
+  c.canCancel = c.status === 'PENDING_EFFECTIVE'
+  return detail
+}
+
+function load(): MockState {
+  if (state) return state
+  const params = PROTO_PARAMS.map((p) => ({ ...p }))
+  const me = PROTO_ME
+  const changes = [...PROTO_PENDING, ...PROTO_HISTORY].map((c, i) => toChange(c, params, me, i + 1)).filter((c): c is ParamChangeDetail => c !== null)
+  state = { me, params, changes, seq: changes.length }
+  return state
+}
+
+/** 回到原型的初始数据。给示例和测试用 */
+export function resetParamMocks(): void {
+  state = null
+}
+
+function requireAdmin(): MockState {
+  const s = readMockSession()
+  if (!s.loggedIn) throw mockError(1101, '未登录或登录已失效，请重新登录')
+  if (s.portal !== 'admin') throw mockError(1102, '没有权限执行这个操作')
+  const st = load()
+  st.me = proto<string>('STP.PORTALS.admin.user')
+  st.changes.forEach((c) => refresh(c, st.me))
+  return st
+}
+
+function inFlightOf(st: MockState, code: string): ParamInFlight | undefined {
+  const d = st.changes.find((x) => x.change.objectKey === code && (x.change.status === 'IN_REVIEW' || x.change.status === 'PENDING_EFFECTIVE'))
+  if (!d) return undefined
+  const f: ParamInFlight = { changeId: d.change.changeId, changeNo: d.change.changeNo, status: d.change.status, afterValue: d.afterValue, afterLabel: d.change.afterLabel, submittedByMe: d.change.submittedByMe }
+  if (d.change.effectiveAt) f.effectiveAt = d.change.effectiveAt
+  return f
+}
+
+function toItem(st: MockState, p: ProtoParam): ParamItem {
+  const reg = REGISTERED[p.id]
+  const effective = st.changes.filter((c) => c.change.objectKey === reg.code && c.change.status === 'EFFECTIVE')
+  const item: ParamItem = {
+    code: reg.code,
+    group: reg.group,
+    groupName: GROUP_NAME[reg.group],
+    name: p.name,
+    valueType: reg.type,
+    value: valueOf(p, p.v),
+    valueLabel: labelOf(p, p.v),
+    defaultValue: valueOf(p, p.def),
+    reviewRequired: true,
+    announceBeforeEffective: true,
+    effect: 'NEXT_PUBLISH_BATCH',
+    tentative: true,
+    usingDefault: effective.length === 0,
+    versionNo: effective.length,
+    canSubmit: true,
+  }
+  if (p.unit) item.unit = p.unit.trim()
+  if (p.min !== undefined) item.min = String(p.min)
+  if (p.max !== undefined) item.max = String(p.max)
+  if (reg.choices && p.opts) item.options = p.opts.map((label, i) => ({ value: reg.choices![i], label }))
+  if (effective.length > 0 && effective[0].change.activatedAt) item.effectiveFrom = effective[0].change.activatedAt
+  const flight = inFlightOf(st, reg.code)
+  if (flight) item.inFlight = flight
+  return item
+}
+
+const registeredParams = (st: MockState): ProtoParam[] => st.params.filter((p) => REGISTERED[p.id])
+
+function paramOf(st: MockState, paramType: string, objectKey: string): ProtoParam {
+  const p = paramType === PARAM_TYPE ? registeredParams(st).find((x) => REGISTERED[x.id].code === objectKey) : undefined
+  if (!p) throw mockError(3530, '没有这个变更类型或对象', 404)
+  return p
+}
+
+function changeOf(st: MockState, changeId: string): ParamChangeDetail {
+  const d = st.changes.find((x) => x.change.changeId === changeId)
+  if (!d) throw mockError(3101, '数据不存在')
+  return d
+}
+
+function requireStatus(d: ParamChangeDetail, status: ParamChangeStatus, action: string): void {
+  if (d.change.status !== status) throw mockError(3102, `这条变更现在不能${action}`)
+}
+
+const now = (): string => {
+  const d = new Date(Date.now() + 8 * 3600 * 1000)
+  return `${d.toISOString().slice(0, 19)}+08:00`
+}
+
+const FIRST_PENDING_ID = '7410000000000000001'
+const KNOWN_PARAM = { paramType: PARAM_TYPE, objectKey: 'price.kPrice' }
+const asAdmin = (): void => {
+  resetParamMocks()
+  writeMockSession({ loggedIn: true, portal: 'admin' })
+}
+/** 原型里那条待复核的变更是别人提交的。要演示撤回，先让它变成自己提交的 */
+const asSubmitter = (): void => {
+  asAdmin()
+  const st = load()
+  st.changes[0].change.submitterName = proto<string>('STP.PORTALS.admin.user')
+}
+const afterApproval = (): void => {
+  asAdmin()
+  load().changes[0].change.status = 'PENDING_EFFECTIVE'
+}
+
+export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
+  mocks.define('listParamChangeTypes', {
+    handler() {
+      requireAdmin()
+      const types: ParamChangeType[] = [{ paramType: PARAM_TYPE, name: PARAM_TYPE_NAME, kind: 'KEY_VALUE', canSubmit: true, canReview: true }]
+      return types
+    },
+    examples: [
+      { name: '运营后台的人', before: asAdmin },
+      { name: '没有登录', before: () => writeMockSession({ loggedIn: false }), error: 1101 },
+      { name: '不是运营后台的人', before: () => writeMockSession({ loggedIn: true, portal: 'upstream' }), error: 1102 },
+    ],
+  })
+
+  mocks.define('listParams', {
+    handler({ params }) {
+      const st = requireAdmin()
+      const items = registeredParams(st).map((p) => toItem(st, p)).filter((i) => !params.group || i.group === params.group)
+      return { revision: PROTO_VERSION, items }
+    },
+    examples: [
+      { name: '全部参数', before: asAdmin },
+      { name: '只看价格参数', params: { group: 'PRICE' }, before: asAdmin },
+      { name: '没有登录', before: () => writeMockSession({ loggedIn: false }), error: 1101 },
+    ],
+  })
+
+  mocks.define('getParamObject', {
+    handler({ params }) {
+      const st = requireAdmin()
+      const item = toItem(st, paramOf(st, params.paramType, params.objectKey))
+      const object: ParamObject = { paramType: PARAM_TYPE, objectKey: item.code, objectName: item.name, versionNo: item.versionNo, value: item.value, valueLabel: item.valueLabel }
+      if (item.effectiveFrom) object.effectiveFrom = item.effectiveFrom
+      if (item.inFlight) object.inFlight = item.inFlight
+      return object
+    },
+    examples: [
+      { name: '改过的参数', params: KNOWN_PARAM, before: asAdmin },
+      { name: '有待复核变更的参数', params: { paramType: PARAM_TYPE, objectKey: 'price.finestTime' }, before: asAdmin },
+      { name: '没有这个参数', params: { paramType: PARAM_TYPE, objectKey: 'no.such' }, before: asAdmin, error: 3530 },
+    ],
+  })
+
+  mocks.define('listParamVersions', {
+    handler({ params }) {
+      const st = requireAdmin()
+      const code = REGISTERED[paramOf(st, params.paramType, params.objectKey).id].code
+      return st.changes
+        .filter((d) => d.change.objectKey === code && (d.change.status === 'EFFECTIVE' || d.change.status === 'SUPERSEDED'))
+        .map((d): ParamVersion => ({ versionNo: d.change.versionNo ?? 1, value: d.afterValue, valueLabel: d.change.afterLabel, status: d.change.status, effectiveFrom: d.change.activatedAt ?? d.change.submittedAt, changeId: d.change.changeId, changeNo: d.change.changeNo }))
+    },
+    examples: [
+      { name: '生效过一次的参数', params: KNOWN_PARAM, before: asAdmin },
+      { name: '没有改过的参数', params: { paramType: PARAM_TYPE, objectKey: 'disclosure.k' }, before: asAdmin },
+    ],
+  })
+
+  mocks.define('listParamChanges', {
+    handler({ params }) {
+      const st = requireAdmin()
+      const items = st.changes
+        .map((d) => d.change)
+        .filter((c) => !params.paramType || c.paramType === params.paramType)
+        .filter((c) => !params.objectKey || c.objectKey === params.objectKey)
+        .filter((c) => !params.status || c.status === params.status)
+        .filter((c) => params.scope !== 'TO_REVIEW' || c.canApprove)
+        .filter((c) => params.scope !== 'MINE' || c.submittedByMe)
+      return { items }
+    },
+    examples: [
+      { name: '全部变更记录', before: asAdmin },
+      { name: '待我复核', params: { scope: 'TO_REVIEW' }, before: asAdmin },
+      { name: '我提交的、已驳回的', params: { scope: 'MINE', status: 'REJECTED' }, before: asAdmin },
+    ],
+  })
+
+  mocks.define('getParamChange', {
+    handler({ params }) {
+      return changeOf(requireAdmin(), params.changeId)
+    },
+    examples: [
+      { name: '待复核的变更', params: { changeId: FIRST_PENDING_ID }, before: asAdmin },
+      { name: '没有这条变更', params: { changeId: '1' }, before: asAdmin, error: 3101 },
+    ],
+  })
+
+  mocks.define('submitParamChange', {
+    handler({ body }) {
+      const st = requireAdmin()
+      const p = paramOf(st, body.paramType, body.objectKey)
+      if (!body.reason?.trim()) throw mockError(2002, '请填写变更原因')
+      if (inFlightOf(st, body.objectKey)) throw mockError(3531, '这个参数已有一条在途的变更，请先处理完再提交新的', 409)
+      if (body.value === valueOf(p, p.v)) throw mockError(3532, '新的取值和现行的取值相同', 409)
+      if (body.effectiveMode === 'AT_TIME' && !body.effectiveAt) throw mockError(2531, '请填写生效时间')
+      const reg = REGISTERED[p.id]
+      const shown = reg.choices ? (p.opts ?? [])[reg.choices.indexOf(body.value)] : body.value
+      if (shown === undefined) throw mockError(2530, '取值不在可选的范围内')
+      st.seq += 1
+      const change: ParamChange = {
+        changeId: String(7410000000000000000n + BigInt(st.seq)),
+        changeNo: `CHG-${now().slice(0, 10).replaceAll('-', '')}-${String(st.seq).padStart(2, '0')}`,
+        paramType: PARAM_TYPE,
+        paramTypeName: PARAM_TYPE_NAME,
+        objectKey: reg.code,
+        objectName: p.name,
+        status: 'IN_REVIEW',
+        direction: 'ADJUST',
+        beforeLabel: labelOf(p, p.v),
+        afterLabel: labelOf(p, shown),
+        reason: body.reason,
+        effectiveMode: body.effectiveMode,
+        announceDays: body.announceDays ?? 0,
+        reviewRequired: true,
+        submitterName: st.me,
+        submittedAt: now(),
+        submittedByMe: true,
+        canApprove: false,
+        canWithdraw: true,
+        canCancel: false,
+      }
+      if (body.effectiveAt) change.effectiveAt = body.effectiveAt
+      const detail: ParamChangeDetail = { change, beforeValue: valueOf(p, p.v), afterValue: body.value }
+      st.changes.unshift(detail)
+      return detail
+    },
+    examples: [
+      { name: '收紧 k', body: { ...KNOWN_PARAM, objectKey: 'disclosure.k', value: '6', reason: '按法务意见收紧', effectiveMode: 'AT_TIME', effectiveAt: '2026-12-15T00:00:00+08:00', announceDays: 7 }, before: asAdmin },
+      { name: '这个参数已有在途的变更', body: { paramType: PARAM_TYPE, objectKey: 'price.finestTime', value: 'WEEK', reason: '再收紧一档', effectiveMode: 'ON_APPROVAL' }, before: asAdmin, error: 3531 },
+      { name: '没有填原因', body: { ...KNOWN_PARAM, value: '9', reason: ' ', effectiveMode: 'ON_APPROVAL' }, before: asAdmin, error: 2002 },
+    ],
+  })
+
+  mocks.define('approveParamChange', {
+    handler({ params, body }) {
+      const st = requireAdmin()
+      const d = changeOf(st, params.changeId)
+      if (d.change.submittedByMe) throw mockError(1530, '提交人不能复核自己提交的变更', 403)
+      requireStatus(d, 'IN_REVIEW', '复核')
+      Object.assign(d.change, { status: 'PENDING_EFFECTIVE', reviewerName: st.me, reviewedAt: now() })
+      if (body?.comment) d.change.reviewComment = body.comment
+      if (!d.change.effectiveAt) d.change.effectiveAt = now()
+      return refresh(d, st.me)
+    },
+    examples: [
+      { name: '复核通过别人提交的变更', params: { changeId: FIRST_PENDING_ID }, body: {}, before: asAdmin },
+      { name: '复核自己提交的变更', params: { changeId: FIRST_PENDING_ID }, body: {}, before: asSubmitter, error: 1530 },
+    ],
+  })
+
+  mocks.define('rejectParamChange', {
+    handler({ params, body }) {
+      const st = requireAdmin()
+      const d = changeOf(st, params.changeId)
+      if (!body.comment?.trim()) throw mockError(2002, '请填写驳回的意见')
+      if (d.change.submittedByMe) throw mockError(1530, '提交人不能复核自己提交的变更', 403)
+      requireStatus(d, 'IN_REVIEW', '复核')
+      Object.assign(d.change, { status: 'REJECTED', reviewerName: st.me, reviewedAt: now(), reviewComment: body.comment })
+      return refresh(d, st.me)
+    },
+    examples: [
+      { name: '驳回', params: { changeId: FIRST_PENDING_ID }, body: { comment: '延迟 3 天的依据不充分，请补充法务的书面意见。' }, before: asAdmin },
+      { name: '没有填意见', params: { changeId: FIRST_PENDING_ID }, body: { comment: '' }, before: asAdmin, error: 2002 },
+    ],
+  })
+
+  mocks.define('withdrawParamChange', {
+    handler({ params }) {
+      const st = requireAdmin()
+      const d = changeOf(st, params.changeId)
+      if (!d.change.submittedByMe) throw mockError(1102, '只有提交人能撤回')
+      requireStatus(d, 'IN_REVIEW', '撤回')
+      Object.assign(d.change, { status: 'WITHDRAWN', withdrawnByName: st.me, withdrawnAt: now() })
+      return refresh(d, st.me)
+    },
+    examples: [
+      { name: '提交人撤回', params: { changeId: FIRST_PENDING_ID }, before: asSubmitter },
+      { name: '不是提交人', params: { changeId: FIRST_PENDING_ID }, before: asAdmin, error: 1102 },
+    ],
+  })
+
+  mocks.define('cancelParamChange', {
+    handler({ params, body }) {
+      const st = requireAdmin()
+      const d = changeOf(st, params.changeId)
+      if (!body.reason?.trim()) throw mockError(2002, '请填写撤销的原因')
+      requireStatus(d, 'PENDING_EFFECTIVE', '撤销')
+      Object.assign(d.change, { status: 'WITHDRAWN', withdrawnByName: st.me, withdrawnAt: now(), withdrawReason: body.reason })
+      return refresh(d, st.me)
+    },
+    examples: [
+      { name: '生效前撤销', params: { changeId: FIRST_PENDING_ID }, body: { reason: '法务意见有调整，先撤销。' }, before: afterApproval },
+      { name: '还在待复核的不能撤销', params: { changeId: FIRST_PENDING_ID }, body: { reason: '先撤销' }, before: asAdmin, error: 3102 },
+    ],
+  })
+}

@@ -4,6 +4,7 @@ import { OPERATIONS, type OperationTypes } from '@/api/operations'
 import { createMockRegistry } from '../registry'
 import { masterRegionMocks } from './master-region'
 import { notifyMocks } from './notify'
+import { paramsMocks } from './params'
 import { sessionMocks } from './session'
 
 export const mocks = createMockRegistry<OperationTypes>(OPERATIONS)
@@ -11,3 +12,4 @@ export const mocks = createMockRegistry<OperationTypes>(OPERATIONS)
 sessionMocks(mocks)
 masterRegionMocks(mocks)
 notifyMocks(mocks)
+paramsMocks(mocks)

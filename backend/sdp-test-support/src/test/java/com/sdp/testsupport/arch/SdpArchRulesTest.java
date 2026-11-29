@@ -66,6 +66,12 @@ class SdpArchRulesTest {
         EXPECTED.put("通知组件的实现只能由应用引用，其他模块发布通知用 common 里的发布接口",
                 List.of("EngineUsesNotify", "PortUsesNotify"));
 
+
+        EXPECTED.put("模块依赖方向：params 只能依赖 common",
+                List.of("ParamsUsesPorts", "ParamsUsesApp", "ParamsUsesTestSupport"));
+        EXPECTED.put("参数中心的实现只能由应用引用，其他模块读参数、登记变更类型用 common 里的接口",
+                List.of("EngineUsesParams", "MasterdataUsesParams"));
+
     }
 
     @TestFactory

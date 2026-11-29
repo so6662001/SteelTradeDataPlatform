@@ -28,3 +28,12 @@ GRANT SELECT ON sdp_biz.identity_active_portal TO 'sdp_downstream'@'%';
 GRANT INSERT ON sdp_biz.notify_outbox TO 'sdp_upstream'@'%';
 GRANT INSERT ON sdp_biz.notify_outbox TO 'sdp_downstream'@'%';
 GRANT INSERT ON sdp_biz.notify_outbox TO 'sdp_processor'@'%';
+
+-- 平台参数此刻生效的取值（T-M0-12 参数中心）：网关和数据处理要读接入参数，上游查询服务要读披露和价格参数，
+-- 下游业务服务要读报送达标、无库存经营标记这些参数，只给查询。表里是平台自己定的参数，不是任何一家企业的数据。
+-- 参数的变更单（param_change）和规则型变更的内容（param_rule_effective）不授给这四个账号：
+-- 变更的提交、复核、生效只在业务后台做（sdp_biz 账号对业务库已有库级读写权限）；聚合服务的账号对业务库整库只读，不用再授。
+GRANT SELECT ON sdp_biz.param_effective TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.param_effective TO 'sdp_processor'@'%';
+GRANT SELECT ON sdp_biz.param_effective TO 'sdp_upstream'@'%';
+GRANT SELECT ON sdp_biz.param_effective TO 'sdp_downstream'@'%';

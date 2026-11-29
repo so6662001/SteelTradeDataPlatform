@@ -98,6 +98,10 @@ public final class SdpArchRules {
         rules.add(notifyDependsOnlyOnCommonAndPorts());
         rules.add(notifyImplementationOnlyUsedByApps());
 
+
+        rules.add(paramsDependsOnlyOnCommon());
+        rules.add(paramsImplementationOnlyUsedByApps());
+
         return rules;
     }
 
@@ -268,6 +272,38 @@ public final class SdpArchRules {
         return noClasses().that().resideInAPackage(root + ".app." + app.packageSegment() + "..")
                 .should().dependOnClassesThat().resideInAPackage(root + database.packagePattern())
                 .as(app.artifactId() + " 自己的代码不能引用访问 " + database.segment() + " 库的代码")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * 参数中心（params）是参数和双人复核的实现：变更单、生效任务、带缓存的读取。六个应用都要带上它读参数，
+     * 所以它只用公共模块：别的库模块、应用、测试支持模块都不许引用，带上它不会带进任何别的东西。
+     */
+    private ArchRule paramsDependsOnlyOnCommon() {
+        com.tngtech.archunit.base.DescribedPredicate<JavaClass> otherModule =
+                new com.tngtech.archunit.base.DescribedPredicate<>("根包下 common、params 以外的类") {
+                    @Override
+                    public boolean test(JavaClass target) {
+                        String name = target.getPackageName() + ".";
+                        return name.startsWith(root + ".") && !name.startsWith(root + ".common.")
+                                && !name.startsWith(root + ".params.");
+                    }
+                };
+        return noClasses().that().resideInAPackage(pkg("params"))
+                .should().dependOnClassesThat(otherModule)
+                .as("模块依赖方向：params 只能依赖 common")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * 别的模块读参数、登记可复核的变更类型，只认 common 里的接口（com.sdp.common.params）。
+     * 参数中心的实现由应用带上、由自动配置按应用登记（变更单只有业务后台读写）；别的库模块直接引用它，
+     * 就能绕过“哪个应用能碰哪张参数表”，也能绕过提交、复核的流程直接写变更单和生效表。
+     */
+    private ArchRule paramsImplementationOnlyUsedByApps() {
+        return noClasses().that().resideOutsideOfPackages(pkg("params"), root + ".app..")
+                .should().dependOnClassesThat().resideInAPackage(pkg("params"))
+                .as("参数中心的实现只能由应用引用，其他模块读参数、登记变更类型用 common 里的接口")
                 .allowEmptyShould(true);
     }
 
