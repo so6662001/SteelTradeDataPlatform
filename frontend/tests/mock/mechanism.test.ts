@@ -277,6 +277,7 @@ describe('模拟出错', () => {
   it.each([
     [1101, 'unauthenticated', 401],
     [1102, 'forbidden', 403],
+    [1301, 'crossSite', 403],
     [5001, 'server', 500],
     [5002, 'server', 503],
   ] as const)('模拟 %i：请求层归到 %s，HTTP 状态 %i', async (code, kind, status) => {
@@ -303,7 +304,7 @@ describe('模拟出错', () => {
   })
 
   it('出错编码对应的 HTTP 状态和后端一致', () => {
-    expect([1101, 1102, 2002, 2101, 3101, 3102, 4001, 5001, 5002, 5999, 3001].map(statusOf)).toEqual([401, 403, 400, 404, 404, 409, 429, 500, 503, 500, 400])
+    expect([1101, 1102, 1301, 2002, 2101, 3101, 3102, 4001, 5001, 5002, 5999, 3001].map(statusOf)).toEqual([401, 403, 403, 400, 404, 404, 409, 429, 500, 503, 500, 400])
     expect(mockError(3102, '状态已经变了')).toBeInstanceOf(MockError)
     expect(mockError(3102, '状态已经变了')).toMatchObject({ code: 3102, status: 409, message: '状态已经变了' })
     expect(mockError(3001, '自定的状态', 422).status).toBe(422)

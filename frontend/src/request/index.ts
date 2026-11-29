@@ -1,6 +1,6 @@
 /* 请求层：按后端的统一响应结构 { code, message, requestId, data } 处理（backend/README.md“接口的统一约定”）。
  * - code 为 0 是成功，返回 data；其余都是失败，抛出 ApiError。
- * - 1101 未登录、1102 没有权限、网络错误、超时、5xx 各归一类，交给统一的错误处理（error-handler.ts）。
+ * - 1101 未登录、1102 没有权限、1301 请求来源不是本站、网络错误、超时、5xx 各归一类，交给统一的错误处理（error-handler.ts）。
  * - 切换页面时，上一个页面没完成的请求会被取消（cancelPageRequests）。
  * - 这里不加任何身份参数：企业标识、角色由后端从登录态取，前端不传。
  * 页面一般不直接用这里的 http，而是用 src/api/ 下由契约生成的请求方法（它们底层调这里的 request）。
@@ -10,11 +10,13 @@
 export const CODE_OK = 0
 export const CODE_UNAUTHENTICATED = 1101
 export const CODE_FORBIDDEN = 1102
+export const CODE_CROSS_SITE = 1301
 
 export type ApiErrorKind =
   | 'biz' /* 业务失败：code 不为 0 的其他情况 */
   | 'unauthenticated' /* 1101 未登录或登录已失效 */
   | 'forbidden' /* 1102 没有权限 */
+  | 'crossSite' /* 1301 请求来源不是本站：改数据的请求被服务端当成别的站点发来的，拒绝了。HTTP 状态也是 403，但不是没有权限 */
   | 'server' /* 5xxx 或 HTTP 5xx：平台内部错误、服务暂不可用 */
   | 'network' /* 请求没有发出去或没有收到响应 */
   | 'timeout' /* 超时 */
@@ -56,6 +58,7 @@ export const ERROR_TEXT = {
   server: '服务暂时不可用，请稍后重试',
   unauthenticated: '未登录或登录已失效，请重新登录',
   forbidden: '没有权限执行这个操作',
+  crossSite: '请求来源不是本站，已拒绝',
   format: '服务返回的内容无法识别，请稍后重试',
 } as const
 
@@ -180,6 +183,7 @@ function isEnvelope(x: unknown): x is Envelope {
 function kindOf(code: number, status: number): ApiErrorKind {
   if (code === CODE_UNAUTHENTICATED) return 'unauthenticated'
   if (code === CODE_FORBIDDEN) return 'forbidden'
+  if (code === CODE_CROSS_SITE) return 'crossSite'
   if ((code >= 5000 && code < 6000) || status >= 500) return 'server'
   return 'biz'
 }
@@ -243,7 +247,7 @@ async function send<T>(path: string, options: RequestOptions, method: Method): P
     if (isEnvelope(body)) {
       if (body.code === CODE_OK) return body.data as T
       const kind = kindOf(body.code, res.status)
-      const fallback = kind === 'unauthenticated' ? ERROR_TEXT.unauthenticated : kind === 'forbidden' ? ERROR_TEXT.forbidden : ERROR_TEXT.server
+      const fallback = kind === 'unauthenticated' || kind === 'forbidden' || kind === 'crossSite' ? ERROR_TEXT[kind] : ERROR_TEXT.server
       throw new ApiError(kind, body.message || fallback, { code: body.code, status: res.status, requestId: body.requestId || headerId })
     }
 

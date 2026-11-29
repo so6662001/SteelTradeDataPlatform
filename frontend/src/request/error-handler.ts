@@ -1,7 +1,8 @@
 /* 全局错误处理。
  *   接口失败（code 不为 0）  → 提示后端给的提示语，带请求追踪号
  *   1101 未登录             → 清掉本地会话，提示，转到未登录页并记下当前地址
- *   1102 没有权限           → 查询类请求转到无权限页；提交类请求只提示，页面留在原处
+ *   1102 没有权限           → 查询类请求转到无权限页；提交类请求只提示，页面留在原处。两种情况都重新取一次会话
+ *   1301 请求来源不是本站    → 只提示，页面留在原处，会话不动（它不是“没有权限”，不转无权限页）
  *   网络错误、超时、5xx      → 统一的提示语，有追踪号就带上
  *   被取消的请求             → 不提示
  *   页面脚本出错、路由加载失败 → 统一提示，细节只进控制台
@@ -15,6 +16,8 @@ import { displayMessage, isApiError, setApiErrorHandler, type ApiError, type Api
 
 export const PAGE_ERROR_TEXT = '页面出错了，请刷新后重试'
 export const ROUTE_ERROR_TEXT = '页面加载失败，请检查网络后刷新重试'
+/* 1301 的提示后面加的一句：告诉用户能做什么。正常使用碰不到 1301，碰到多半是页面不是从平台的正式地址打开的，或者部署时转发改了地址 */
+export const CROSS_SITE_HINT = '请从平台的正式地址重新打开页面后再操作'
 
 export type Notify = (text: string, type: 'error' | 'warning') => void
 
@@ -36,6 +39,11 @@ export function createApiErrorHandler(router: Router, pinia?: Pinia, notify: Not
         }
         return
       case 'forbidden':
+        /* 本地的会话可能已经过时：在另一个标签页切换了身份以后，原来那一端的接口都返回 1102。
+         * 重新取一次，身份、菜单和“回到首页”去哪才跟服务端一致。取不到就算了，不为这个再提示一次 */
+        void useSessionStore(pinia)
+          .load()
+          .catch(() => undefined)
         if (ctx.onForbidden === 'page') {
           if (current.name !== 'forbidden') {
             void router.replace({ name: 'forbidden', query: { from: current.fullPath, ...(err.requestId ? { rid: err.requestId } : {}) } })
@@ -44,6 +52,13 @@ export function createApiErrorHandler(router: Router, pinia?: Pinia, notify: Not
           notify(displayMessage(err), 'error')
         }
         return
+      case 'crossSite': {
+        /* 身份和权限都没问题，是这次请求的来源不被服务端认可：重新登录、换身份都没有用，所以不清会话、不转页，
+         * 也不管调用方指定的 onForbidden（哪怕写了 page） */
+        const text = err.message.replace(/[。.]$/, '')
+        notify(`${text}。${CROSS_SITE_HINT}${err.requestId ? `（请求追踪号：${err.requestId}）` : ''}`, 'error')
+        return
+      }
       default:
         notify(displayMessage(err), 'error')
     }

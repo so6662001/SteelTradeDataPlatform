@@ -10,6 +10,7 @@ export const MOCK_SETTINGS_KEY = 'stp-mock'
 export const FAULTS = [
   { code: 1101, label: '1101 登录已失效' },
   { code: 1102, label: '1102 没有权限' },
+  { code: 1301, label: '1301 请求来源不是本站' },
   { code: 5001, label: '5001 系统内部错误' },
   { code: 5002, label: '5002 服务暂不可用' },
 ] as const
@@ -19,6 +20,7 @@ export type FaultCode = (typeof FAULTS)[number]['code']
 export const FAULT_MESSAGES: Record<FaultCode, string> = {
   1101: '未登录或登录已失效（mock 模拟）',
   1102: '没有权限执行这个操作（mock 模拟）',
+  1301: '请求来源不是本站，已拒绝（mock 模拟）',
   5001: '系统内部错误（mock 模拟）',
   5002: '服务暂不可用（mock 模拟）',
 }

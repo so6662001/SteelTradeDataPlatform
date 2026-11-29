@@ -60,7 +60,7 @@ export class MockError extends Error {
 }
 
 /** 出错编码对应的 HTTP 状态，和后端一致（backend/README.md“接口的统一约定”） */
-const STATUS: Record<number, number> = { 1101: 401, 1102: 403, 2101: 404, 3101: 404, 3102: 409, 4001: 429, 5001: 500, 5002: 503 }
+const STATUS: Record<number, number> = { 1101: 401, 1102: 403, 1301: 403, 2101: 404, 3101: 404, 3102: 409, 4001: 429, 5001: 500, 5002: 503 }
 
 export function statusOf(code: number): number {
   if (STATUS[code]) return STATUS[code]

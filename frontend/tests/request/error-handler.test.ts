@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, defineComponent, h } from 'vue'
 import { ApiError, http, setApiErrorHandler } from '@/request'
-import { PAGE_ERROR_TEXT, ROUTE_ERROR_TEXT, createApiErrorHandler, installErrorHandling } from '@/request/error-handler'
+import { CROSS_SITE_HINT, PAGE_ERROR_TEXT, ROUTE_ERROR_TEXT, createApiErrorHandler, installErrorHandling } from '@/request/error-handler'
 import { makeApp, resetApp, sessionOf, type TestApp } from '../helpers/app'
 
 const RID = 'req-00ff00ff00ff00ff'
@@ -65,6 +65,57 @@ describe('接口错误的统一处理', () => {
     await flushPromises()
     expect(route().name).toBe('upstream-query')
     expect(notes).toEqual([[`没有权限执行导出（请求追踪号：${RID}）`, 'error']])
+  })
+
+  it('1102 以后重新取一次会话：在别的标签页切换过身份的话，这里的身份跟着变，“回到首页”去的是新身份的首页', async () => {
+    const loads = app.source.loads
+    /* 服务端那边已经换成了下游身份 */
+    app.source.current = sessionOf('downstream')
+    fetchMock.mockResolvedValue(jsonResponse({ code: 1102, message: '没有权限', requestId: RID }, 403))
+    await expect(http.get('/board')).rejects.toMatchObject({ kind: 'forbidden' })
+    await vi.waitFor(() => expect(route().name).toBe('forbidden'))
+    await vi.waitFor(() => expect(app.session.portal).toBe('downstream'))
+    expect(app.source.loads).toBe(loads + 1)
+    await app.router.push('/')
+    expect(route().name).toBe('downstream-home')
+  })
+
+  it('1102 以后重新取会话失败（后端不可用）：不再多提示一次，原来的会话留着', async () => {
+    app.source.load = () => Promise.reject(new ApiError('server', '服务暂时不可用'))
+    fetchMock.mockResolvedValue(jsonResponse({ code: 1102, message: '没有权限执行导出', requestId: RID }, 403))
+    await expect(http.post('/export', {})).rejects.toMatchObject({ kind: 'forbidden' })
+    await flushPromises()
+    expect(notes).toEqual([[`没有权限执行导出（请求追踪号：${RID}）`, 'error']])
+    expect(app.session.portal).toBe('upstream')
+    expect(app.session.loggedIn).toBe(true)
+  })
+
+  it('1301 请求来源不是本站：只提示，不转无权限页，不清会话；哪怕调用方指定了转页也一样', async () => {
+    const reply = (): Response => jsonResponse({ code: 1301, message: '请求来源不是本站，已拒绝', requestId: RID }, 403)
+    const text = `请求来源不是本站，已拒绝。${CROSS_SITE_HINT}（请求追踪号：${RID}）`
+    fetchMock.mockImplementation(async () => reply())
+    await expect(http.post('/session/switch-portal', { portal: 'downstream' })).rejects.toMatchObject({ kind: 'crossSite', code: 1301, status: 403, handled: true })
+    await expect(http.post('/export', {}, { onForbidden: 'page' })).rejects.toMatchObject({ kind: 'crossSite' })
+    await flushPromises()
+    expect(route().name).toBe('upstream-query')
+    expect(route().fullPath).toBe('/upstream/query?cat=管材')
+    expect(app.session.loggedIn).toBe(true)
+    expect(notes).toEqual([[text, 'error'], [text, 'error']])
+  })
+
+  it('1301 没带提示语和追踪号时，用前端自己的一句', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ code: 1301 }, 403))
+    await expect(http.post('/export', {})).rejects.toMatchObject({ kind: 'crossSite', message: '请求来源不是本站，已拒绝' })
+    expect(notes).toEqual([[`请求来源不是本站，已拒绝。${CROSS_SITE_HINT}`, 'error']])
+    expect(route().name).toBe('upstream-query')
+  })
+
+  it('HTTP 403 但错误码是别的：按业务失败提示，不当成没有权限', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ code: 1399, message: '别的拒绝原因', requestId: RID }, 403))
+    await expect(http.get('/board')).rejects.toMatchObject({ kind: 'biz', code: 1399 })
+    await flushPromises()
+    expect(route().name).toBe('upstream-query')
+    expect(notes).toEqual([[`别的拒绝原因（请求追踪号：${RID}）`, 'error']])
   })
 
   it('网络错误、超时、5xx：统一的提示语', async () => {
