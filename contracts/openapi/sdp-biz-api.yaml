@@ -64,7 +64,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: 这个账号没有要切换到的身份（1102）
+          description: 这个账号没有要切换到的身份（1102）；请求来自别的站点，已拒绝（1301）
           content:
             application/json:
               schema:
