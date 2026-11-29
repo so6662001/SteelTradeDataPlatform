@@ -16,10 +16,10 @@ public enum NotifyErrorCode implements ErrorCode {
     CHANNEL_NOT_CONFIGURABLE(3502, 409, "这个通知事件的这个通道不能这样配置"),
 
     /** 模板里用了这个事件没有登记的变量，或者花括号没有成对。 */
-    TEMPLATE_UNKNOWN_VARIABLE(3503, 400, "模板里用了这个通知事件没有的变量"),
+    TEMPLATE_UNKNOWN_VARIABLE(3503, 422, "模板里用了这个通知事件没有的变量"),
 
     /** 模板的文字不合规：空的、太长、带控制字符，或者写了数量、金额。 */
-    TEMPLATE_CONTENT_REJECTED(3504, 400, "模板内容不符合要求：不能为空或过长，不能带数量、价格、金额"),
+    TEMPLATE_CONTENT_REJECTED(3504, 422, "模板内容不符合要求：不能为空或过长，不能带数量、价格、金额"),
 
     /** 保存时带的版本号和库里的对不上：别人先改了。 */
     TEMPLATE_VERSION_CONFLICT(3505, 409, "模板已经被别人修改，请刷新后再改"),
