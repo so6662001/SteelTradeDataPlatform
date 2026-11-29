@@ -59,7 +59,8 @@ describe('DimTable 的显示规则', () => {
       }
     }
     expect(checked).toBeGreaterThan(30)
-  })
+    /* 六个品名、各个层级、各种规模，每种渲染两遍：平时 2 到 3 秒，机器忙的时候接近默认的 5 秒上限，所以写明上限 */
+  }, 60_000)
 
   it('样本不足的格子显示“—”，不显示 0，也不显示空白', () => {
     const c: Case = { name: 'H 型钢', total: 640, n: 9, level: 'x' }

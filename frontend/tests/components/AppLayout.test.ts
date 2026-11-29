@@ -173,7 +173,7 @@ describe('AppLayout 与原型整体对照', () => {
     await compare({ portal: 'upstream', active: 'dashboard', title: '聚合看板', gate: 'open', mfr: 'ns', watermark: true })
     await compare({ portal: 'upstream', active: 'dashboard', title: '聚合看板', gate: 'open', mfr: 'both', watermark: true })
     await compare({ portal: 'upstream', active: 'dashboard', title: '聚合看板', gate: 'closed', mfr: 'ns' })
-  })
+  }, 60_000)
 
   it('上游：没有取得厂家资格时（未申请、审核中、已驳回），需要资格的页面换成拦截卡片，菜单带锁', async () => {
     for (const qual of ['none', 'wait', 'rejected'] as const) {
