@@ -8,11 +8,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.sdp.common.app.SdpApp;
+import com.sdp.common.audit.AuditAction;
+import com.sdp.common.audit.AuditActorType;
+import com.sdp.common.audit.AuditLogger;
+import com.sdp.common.audit.AuditOutcome;
+import com.sdp.common.audit.AuditSide;
 import com.sdp.common.auth.ActivePortalStore;
 import com.sdp.common.auth.LoginAuthenticator;
+import com.sdp.common.auth.event.AuditingSecurityEventListener;
+import com.sdp.common.auth.event.SecurityEventListener;
 import com.sdp.common.auth.persistence.biz.JdbcActivePortalStore;
 import com.sdp.common.auth.web.AccessConfigurationException;
 import com.sdp.common.auth.web.AccessDeclarationValidator;
+import com.sdp.testsupport.audit.InMemoryAuditLogger;
+import com.sdp.testsupport.audit.InMemoryAuditLogger.Row;
 import com.sdp.testsupport.env.SdpIntegrationTest;
 import com.sdp.testsupport.env.SdpTestEnv;
 import com.sdp.testsupport.env.SdpTestEnvInitializer;
@@ -46,7 +55,8 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 /**
  * 三个有页面接口的应用各继承一次：用应用真正的启动类和 application.yml 起起来（身份端口是本地替身），
  * 检查登录和权限在这个应用里确实接上了，而且是默认拒绝的。这是守卫测试，不要删、不要跳过。
- * 子类要放在应用的根包下。
+ * 子类要放在应用的根包下，并且写上 {@code @Import(InMemoryAuditConfig.class)}：
+ * 这组测试反复登录、反复被拒绝，审计放在内存里，不往正式的审计表里写。
  *
  * <p>要先运行 deploy/env.sh up。
  */
@@ -67,6 +77,9 @@ public abstract class AbstractPageAppAccessTest {
 
     @Autowired
     private AccessDeclarationValidator validator;
+
+    @Autowired
+    private AuditLogger auditLogger;
 
     private final SdpApp app;
     private final Class<?> applicationClass;
@@ -152,6 +165,66 @@ public abstract class AbstractPageAppAccessTest {
     void 登录态的来源接上了_现在在哪一端读的是业务库里的表() {
         assertThat(context.getBeansOfType(LoginAuthenticator.class)).hasSize(1);
         assertThat(context.getBean(ActivePortalStore.class)).isInstanceOf(JdbcActivePortalStore.class);
+    }
+
+    /** 这组测试里的审计是放在内存里的；子类没有写 {@code @Import(InMemoryAuditConfig.class)} 时在这里失败。 */
+    private InMemoryAuditLogger audit() {
+        assertThat(auditLogger).as("这组测试反复登录、反复被拒绝，不要连真的审计库：子类要 @Import(InMemoryAuditConfig.class)")
+                .isInstanceOf(InMemoryAuditLogger.class);
+        return (InMemoryAuditLogger) auditLogger;
+    }
+
+    @Test
+    void 留痕接上了审计_写审计的监听者排在写日志的前面() {
+        audit();
+        List<SecurityEventListener> listeners = context.getBeanProvider(SecurityEventListener.class).orderedStream()
+                .toList();
+        assertThat(listeners).hasSizeGreaterThanOrEqualTo(2);
+        assertThat(listeners.get(0)).isInstanceOf(AuditingSecurityEventListener.class);
+    }
+
+    @Test
+    void 登录和伪造的登录凭据都进了审计_审计里没有登录凭据本身() throws Exception {
+        InMemoryAuditLogger audit = audit();
+        String forged = "v1.b3Bfc3VwZXI.AAAA";
+        Cookie cookie = login("dn_readonly");
+        mvc.perform(get("/stub/identity/whoami").cookie(new Cookie(LOGIN_COOKIE, forged)))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value(1101));
+
+        // 登录不限频，每次一行；这个应用里别的测试也登录过，看最后一行
+        List<Row> logins = audit.of(AuditAction.LOGIN).stream()
+                .filter(row -> row.outcome() == AuditOutcome.SUCCESS).toList();
+        assertThat(logins).isNotEmpty();
+        Row login = logins.get(logins.size() - 1);
+        assertThat(login.actor().type()).isEqualTo(AuditActorType.USER);
+        assertThat(login.actor().name()).isEqualTo("dn_readonly");
+        assertThat(login.actor().side()).isEqualTo(AuditSide.DOWNSTREAM);
+        assertThat(login.actor().userId()).isNotNull();
+        assertThat(login.actor().enterpriseId()).isNotNull();
+        assertThat(login.actor().roles()).containsExactly("DN_READONLY");
+        assertThat(login.event().objectId()).isEqualTo("dn_readonly");
+
+        // 凭据验不过的限频：同一种原因一分钟里只记一行，可能是前面别的测试触发的那一行
+        List<Row> rejected = audit.of(AuditAction.CREDENTIAL_REJECTED);
+        assertThat(rejected).isNotEmpty().allSatisfy(row -> {
+            assertThat(row.outcome()).isEqualTo(AuditOutcome.FAILURE);
+            assertThat(row.errorCode()).isEqualTo(1101);
+            assertThat(row.actor().type()).isEqualTo(AuditActorType.ANONYMOUS);
+            assertThat(row.actor().side()).as("不知道是谁的事，按应用所在的一端记").isEqualTo(expectedAppSide());
+            assertThat(row.actor().name()).isEmpty();
+        });
+
+        assertThat(audit.text()).doesNotContain(cookie.getValue()).doesNotContain(forged)
+                .doesNotContain(LOGIN_COOKIE);
+    }
+
+    private AuditSide expectedAppSide() {
+        return switch (app) {
+            case UPSTREAM_API -> AuditSide.UPSTREAM;
+            case DOWNSTREAM_API -> AuditSide.DOWNSTREAM;
+            case BIZ_API -> AuditSide.PLATFORM;
+            default -> throw new IllegalStateException(app + " 没有页面接口");
+        };
     }
 
     @Test

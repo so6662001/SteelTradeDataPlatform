@@ -8,6 +8,7 @@ import com.sdp.app.biz.session.StubLoginClient.Reply;
 import com.sdp.common.auth.ActivePortalStore;
 import com.sdp.common.auth.persistence.biz.JdbcActivePortalStore;
 import com.sdp.ports.identity.stub.StubLoginCookie;
+import com.sdp.testsupport.audit.InMemoryAuditConfig;
 import com.sdp.testsupport.env.SdpIntegrationTest;
 import com.sdp.testsupport.env.SdpTestEnvInitializer;
 import java.net.URI;
@@ -29,6 +30,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
 
 /**
@@ -40,6 +42,7 @@ import org.springframework.test.context.ContextConfiguration;
 @SpringBootTest(classes = BizApiApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ContextConfiguration(initializers = SdpTestEnvInitializer.class)
 @SdpIntegrationTest
+@Import(InMemoryAuditConfig.class)
 class SessionApiTest {
 
     private static final String SESSION = "/api/biz/session";

@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sdp.app.biz.BizApiApplication;
 import com.sdp.app.biz.session.StubLoginClient.Reply;
+import com.sdp.testsupport.audit.InMemoryAuditConfig;
 import com.sdp.testsupport.env.SdpIntegrationTest;
 import com.sdp.testsupport.env.SdpTestEnv;
 import com.sdp.testsupport.env.SdpTestEnvInitializer;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
 import org.yaml.snakeyaml.Yaml;
 
@@ -34,6 +36,7 @@ import org.yaml.snakeyaml.Yaml;
         properties = "springdoc.api-docs.enabled=true")
 @ContextConfiguration(initializers = SdpTestEnvInitializer.class)
 @SdpIntegrationTest
+@Import(InMemoryAuditConfig.class)
 class SessionContractTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

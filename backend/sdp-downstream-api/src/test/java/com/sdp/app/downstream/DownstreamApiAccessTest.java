@@ -13,6 +13,7 @@ import com.sdp.common.auth.ActivePortalStore;
 import com.sdp.common.auth.persistence.biz.JdbcActivePortalStore;
 import com.sdp.common.context.PortalSide;
 import com.sdp.testprobe.downstream.DownstreamProbeController;
+import com.sdp.testsupport.audit.InMemoryAuditConfig;
 import com.sdp.testsupport.env.SdpTestEnv;
 import com.sdp.testsupport.web.AbstractPageAppAccessTest;
 import jakarta.servlet.http.Cookie;
@@ -33,7 +34,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * 下游业务服务里的登录、权限、数据范围。业务接口还没有，用几个只给测试用的接口（{@link DownstreamProbeController}）走真的流程。
  * 重点是反向测试：换企业、换角色、换端、改参数、伪造凭据，确认拿不到。
  */
-@Import(DownstreamProbeController.class)
+@Import({DownstreamProbeController.class, InMemoryAuditConfig.class})
 class DownstreamApiAccessTest extends AbstractPageAppAccessTest {
 
     private static final String WHOAMI = "/api/downstream/it-probe/whoami";

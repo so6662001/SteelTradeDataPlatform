@@ -55,7 +55,8 @@ import org.springframework.web.bind.annotation.RestController;
  * 端到端：把业务后台服务真的起起来（真实的启动类、真实的配置、它自己的账号），
  * 通过一个只在这个测试里存在的接口调用带审计注解的方法，再到审计库的正式表里看留下了什么。
  *
- * <p>这是唯一往正式表 audit_log、query_audit 里写数据的测试（审计表只能追加，写了就删不掉）。
+ * <p>往正式表 audit_log、query_audit 里写数据的测试只有这一个和登录留痕的三个（SessionAuditEndToEndIT、
+ * UpstreamApiLoginAuditIT、DownstreamApiLoginAuditIT，它们各写几行 audit_log）；审计表只能追加，写了就删不掉。
  * 每跑一次留下 6 行操作审计、1 行查询审计，都能认出来：enterprise_id 是 {@value #TEST_ENTERPRISE}（不是真的企业），
  * 对象类型或视图编码是 {@value #MARK}，操作内容以“集成测试”开头。
  *
