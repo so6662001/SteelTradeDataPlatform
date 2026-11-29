@@ -5,6 +5,7 @@ import com.sdp.common.auth.AccessLevel;
 import com.sdp.common.auth.AuthTestSupport.InMemoryActivePortalStore;
 import com.sdp.common.auth.Feature;
 import com.sdp.common.auth.LoginAuthenticator;
+import com.sdp.common.auth.RecordingAuditLogger;
 import com.sdp.common.auth.RequireAnyPermission;
 import com.sdp.common.auth.RequireLogin;
 import com.sdp.common.auth.RequirePermission;
@@ -44,6 +45,15 @@ final class StartupFixtures {
         @Bean
         InMemoryActivePortalStore activePortalStore() {
             return new InMemoryActivePortalStore();
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class WithAudit {
+
+        @Bean
+        RecordingAuditLogger auditLogger() {
+            return new RecordingAuditLogger();
         }
     }
 

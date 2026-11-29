@@ -3,11 +3,15 @@ package com.sdp.common.auth.startup;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.sdp.common.auth.LoginSessions;
+import com.sdp.common.auth.event.AuditingSecurityEventListener;
+import com.sdp.common.auth.event.LoggingSecurityEventListener;
+import com.sdp.common.auth.event.SecurityEventListener;
 import com.sdp.common.auth.startup.StartupFixtures.Bare;
 import com.sdp.common.auth.startup.StartupFixtures.DeclaredController;
 import com.sdp.common.auth.startup.StartupFixtures.DoubleDeclaredController;
 import com.sdp.common.auth.startup.StartupFixtures.EmptyAnyController;
 import com.sdp.common.auth.startup.StartupFixtures.UndeclaredController;
+import com.sdp.common.auth.startup.StartupFixtures.WithAudit;
 import com.sdp.common.auth.startup.StartupFixtures.WithAuthenticator;
 import com.sdp.common.auth.startup.StartupFixtures.WithStore;
 import com.sdp.common.auth.startup.StartupFixtures.WrongPrefixController;
@@ -41,7 +45,8 @@ class AccessStartupTest {
     }
 
     private static ConfigurableApplicationContext startBiz(Class<?>... controllers) {
-        List<Class<?>> sources = new ArrayList<>(List.of(Bare.class, WithAuthenticator.class, WithStore.class));
+        List<Class<?>> sources = new ArrayList<>(List.of(Bare.class, WithAuthenticator.class, WithStore.class,
+                WithAudit.class));
         sources.addAll(List.of(controllers));
         return start("sdp-biz-api", WebApplicationType.SERVLET, sources.toArray(Class<?>[]::new));
     }
@@ -94,6 +99,29 @@ class AccessStartupTest {
                 .hasMessageContaining("没有配置登录态从哪里来");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"sdp-biz-api", "sdp-upstream-api", "sdp-downstream-api"})
+    void 有页面接口的应用没有审计组件_启动失败_不会退回只写日志(String appName) {
+        assertThat(failure(() -> start(appName, WebApplicationType.SERVLET, Bare.class, WithAuthenticator.class,
+                WithStore.class).close()))
+                .hasMessageContaining(appName)
+                .hasMessageContaining("没有审计组件")
+                .hasMessageContaining("没法写进审计库");
+        assertThat(failure(() -> start(appName, WebApplicationType.NONE, Bare.class, WithAuthenticator.class,
+                WithStore.class).close())).hasMessageContaining("没有审计组件");
+    }
+
+    @Test
+    void 留痕的监听者有两个_写审计库的排在写日志的前面() {
+        try (ConfigurableApplicationContext context = startBiz(DeclaredController.class)) {
+            List<SecurityEventListener> listeners = context.getBeanProvider(SecurityEventListener.class)
+                    .orderedStream().toList();
+            assertThat(listeners).hasSize(2);
+            assertThat(listeners.get(0)).isInstanceOf(AuditingSecurityEventListener.class);
+            assertThat(listeners.get(1)).isInstanceOf(LoggingSecurityEventListener.class);
+        }
+    }
+
     @Test
     void 有页面接口的应用没有业务库_启动失败() {
         assertThat(failure(() -> start("sdp-biz-api", WebApplicationType.SERVLET, Bare.class,
@@ -104,6 +132,7 @@ class AccessStartupTest {
     @ValueSource(strings = {"sdp-open-gateway", "sdp-processor", "sdp-aggregator"})
     void 没有页面接口的应用不接登录_不要求登录态的来源(String appName) {
         try (ConfigurableApplicationContext context = start(appName, WebApplicationType.SERVLET, Bare.class)) {
+            assertThat(context.getBeansOfType(AuditingSecurityEventListener.class)).isEmpty();
             assertThat(context.getBeansOfType(AccessInterceptor.class)).isEmpty();
             assertThat(context.getBeansOfType(AccessDeclarationValidator.class)).isEmpty();
             assertThat(context.getBeansOfType(LoginSessions.class)).isEmpty();

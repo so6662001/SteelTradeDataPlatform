@@ -4,6 +4,8 @@ import com.sdp.common.api.ApiResponse;
 import com.sdp.common.auth.AccessLevel;
 import com.sdp.common.auth.Feature;
 import com.sdp.common.auth.LoginAccount;
+import com.sdp.common.auth.LoginSession;
+import com.sdp.common.auth.LoginSessions;
 import com.sdp.common.auth.RequireLogin;
 import com.sdp.common.auth.RequirePermission;
 import com.sdp.common.auth.event.SecurityEventPublisher;
@@ -22,6 +24,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeSet;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -48,6 +52,13 @@ import org.springframework.web.util.UriUtils;
  * </ul>
  *
  * <p>redirect 只接受站内地址（以一个 / 开头），别的一律当作 /，免得登录页被用来把人带到别的网站。
+ *
+ * <p>登录、退出都要留痕（写进审计库）。留痕写不进去时：
+ * <ul>
+ *   <li>登录：不发登录凭据，返回 5401。没有留痕的登录等于没有登录。</li>
+ *   <li>退出：登录凭据照样清掉，但是返回 503 并说明这次退出没有留痕。退出只会让权限变少，
+ *       不能因为留痕失败就不让人退出；也不能装作一切正常。</li>
+ * </ul>
  */
 @RestController
 public class StubLoginController {
@@ -55,15 +66,20 @@ public class StubLoginController {
     static final String LOGIN_PATH = "/stub/identity/login";
 
     private static final MediaType HTML = new MediaType("text", "html", StandardCharsets.UTF_8);
+    private static final Logger log = LoggerFactory.getLogger(StubLoginController.class);
+    private static final Map<String, String> VIA_STUB = Map.of("via", "stub");
 
     private final StubIdentityPort identityPort;
     private final boolean cookieSecure;
     private final Optional<SecurityEventPublisher> events;
+    private final Optional<LoginSessions> loginSessions;
 
-    public StubLoginController(StubIdentityPort identityPort, boolean cookieSecure, SecurityEventPublisher events) {
+    public StubLoginController(StubIdentityPort identityPort, boolean cookieSecure, SecurityEventPublisher events,
+            LoginSessions loginSessions) {
         this.identityPort = identityPort;
         this.cookieSecure = cookieSecure;
         this.events = Optional.ofNullable(events);
+        this.loginSessions = Optional.ofNullable(loginSessions);
     }
 
     @GetMapping(LOGIN_PATH)
@@ -84,9 +100,8 @@ public class StubLoginController {
                     Map.of("reason", "替身里没有这个种子账号")));
             return html(HttpStatus.BAD_REQUEST, page(target, null, "没有这个种子账号"));
         }
-        LoginAccount loginAccount = seed.get().toLoginAccount();
-        events.ifPresent(publisher -> publisher.publish(SecurityEventType.LOGIN_SUCCEEDED, loginAccount,
-                Map.of("via", "stub")));
+        // 先留痕，再发登录凭据：留痕失败会抛出来，下面的 Cookie 就不发了
+        publish(SecurityEventType.LOGIN_SUCCEEDED, seed.get().toLoginAccount());
         ResponseCookie cookie = cookie(identityPort.issueCookieValue(seed.get().account()),
                 Duration.ofSeconds(identityPort.cookieTtlSeconds()));
         return redirect(target, cookie);
@@ -96,14 +111,34 @@ public class StubLoginController {
     public ResponseEntity<String> logout(@RequestParam(name = "redirect", required = false) String redirect,
             HttpServletRequest request) {
         AuthenticationResult current = identityPort.authenticate(IdentityLoginAuthenticator.credentialsOf(request));
-        if (current.authenticated()) {
-            events.ifPresent(publisher -> publisher.publish(SecurityEventType.LOGOUT, current.account(),
-                    Map.of("via", "stub")));
-        }
         String target = safeRedirect(redirect);
+        ResponseCookie cleared = cookie("", Duration.ZERO);
+        if (current.authenticated()) {
+            try {
+                publish(SecurityEventType.LOGOUT, current.account());
+            } catch (RuntimeException e) {
+                log.error("退出登录没有留痕，登录凭据照样清掉：{}", e.getClass().getSimpleName());
+                return htmlResponse(HttpStatus.SERVICE_UNAVAILABLE)
+                        .header(HttpHeaders.SET_COOKIE, cleared.toString())
+                        .body(page(target, null, "已经退出登录，但是这次退出没有留痕（操作留痕暂时不可用）"));
+            }
+        }
         String back = "/".equals(target) ? LOGIN_PATH
                 : LOGIN_PATH + "?redirect=" + UriUtils.encodeQueryParam(target, StandardCharsets.UTF_8);
-        return redirect(back, cookie("", Duration.ZERO));
+        return redirect(back, cleared);
+    }
+
+    /** 账号在本板块有身份的，事件里带上它现在在哪一端、哪些角色生效；没有任何身份的只带账号。 */
+    private void publish(SecurityEventType type, LoginAccount account) {
+        if (events.isEmpty()) {
+            return;
+        }
+        Optional<LoginSession> session = loginSessions.flatMap(sessions -> sessions.resolve(account));
+        if (session.isPresent()) {
+            events.get().publish(type, session.get(), VIA_STUB);
+        } else {
+            events.get().publish(type, account, VIA_STUB);
+        }
     }
 
     @RequireLogin
@@ -180,14 +215,17 @@ public class StubLoginController {
     }
 
     private static ResponseEntity<String> html(HttpStatus status, String body) {
+        return htmlResponse(status).body(body);
+    }
+
+    private static ResponseEntity.BodyBuilder htmlResponse(HttpStatus status) {
         return ResponseEntity.status(status)
                 .contentType(HTML)
                 .cacheControl(CacheControl.noStore())
                 .header("X-Content-Type-Options", "nosniff")
                 .header("X-Frame-Options", "DENY")
                 .header("Content-Security-Policy",
-                        "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
-                .body(body);
+                        "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'");
     }
 
     private static String page(String redirect, LoginAccount current, String error) {

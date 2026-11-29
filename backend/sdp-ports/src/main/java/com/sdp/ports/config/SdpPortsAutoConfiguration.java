@@ -3,6 +3,7 @@ package com.sdp.ports.config;
 import com.sdp.ports.banktransfer.NotProvidedBankTransferReconciliationPort;
 import com.sdp.ports.banktransfer.stub.StubBankTransferReconciliationPort;
 import com.sdp.common.app.ConditionalOnPageApp;
+import com.sdp.common.auth.LoginSessions;
 import com.sdp.common.auth.event.SecurityEventPublisher;
 import com.sdp.ports.certification.stub.StubEnterpriseCertificationPort;
 import com.sdp.ports.identity.IdentityLoginAuthenticator;
@@ -155,9 +156,10 @@ public class SdpPortsAutoConfiguration {
     @ConditionalOnPageApp
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     StubLoginController sdpStubLoginController(StubIdentityPort identityPort, SdpPortsProperties properties,
-                                               ObjectProvider<SecurityEventPublisher> events) {
+                                               ObjectProvider<SecurityEventPublisher> events,
+                                               ObjectProvider<LoginSessions> loginSessions) {
         return new StubLoginController(identityPort, properties.getIdentity().getStub().isCookieSecure(),
-                events.getIfAvailable());
+                events.getIfAvailable(), loginSessions.getIfAvailable());
     }
 
     /** 配置了身份端口（不论哪种实现）就登记：页面接口的登录检查通过它调端口。 */

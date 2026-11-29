@@ -10,22 +10,32 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.sdp.common.audit.AuditAction;
+import com.sdp.common.audit.AuditActorType;
+import com.sdp.common.audit.AuditOutcome;
+import com.sdp.common.audit.AuditSide;
 import com.sdp.common.auth.event.SecurityEvent;
 import com.sdp.common.auth.event.SecurityEventType;
 import com.sdp.common.context.PortalSide;
+import com.sdp.ports.identity.stub.MemoryAuditLogger.Row;
 import com.sdp.ports.identity.stub.StubLoginTestApp.MemoryStore;
+import com.sdp.ports.identity.stub.StubLoginTestApp.MutableTestClock;
 import com.sdp.ports.identity.stub.StubLoginTestApp.Recorder;
 import com.sdp.ports.identity.stub.StubSeedAccounts.SeedAccount;
 import jakarta.servlet.http.Cookie;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -40,6 +50,7 @@ import org.springframework.test.web.servlet.MvcResult;
         "sdp.ports.identity.provider=stub",
         "sdp.ports.identity.stub.signing-key=b25seS1mb3ItdGVzdHMtMDEyMzQ1Njc4OWFiY2RlZiE="})
 @AutoConfigureMockMvc
+@ExtendWith(OutputCaptureExtension.class)
 class StubLoginControllerTest {
 
     @Autowired
@@ -54,10 +65,19 @@ class StubLoginControllerTest {
     @Autowired
     private Recorder events;
 
+    @Autowired
+    private MemoryAuditLogger audit;
+
+    @Autowired
+    private MutableTestClock clock;
+
     @BeforeEach
     void reset() {
         store.clear();
         events.clear();
+        audit.clear();
+        // 被拒绝类的事件一分钟里同样的只记一行审计；每个测试开始前拨过去，互不影响
+        clock.advance(Duration.ofMinutes(11));
     }
 
     private Cookie loginAs(String account) {
@@ -245,8 +265,178 @@ class StubLoginControllerTest {
 
     @Test
     void Cookie要不要带Secure由配置决定() {
-        ResponseEntity<String> secure = new StubLoginController(identityPort, true, null).login("dn_admin", "/");
+        ResponseEntity<String> secure = new StubLoginController(identityPort, true, null, null)
+                .login("dn_admin", "/");
         assertThat(secure.getHeaders().getFirst(HttpHeaders.SET_COOKIE)).contains("Secure").contains("HttpOnly");
+    }
+
+    // ---------------------------------------------------------------- 审计
+
+    @Test
+    void 登录和退出各留一行审计_操作人的账号_端_角色都对_审计里没有登录凭据() throws Exception {
+        MvcResult result = mvc.perform(post("/stub/identity/login")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED).param("account", "up_finance"))
+                .andExpect(status().isSeeOther()).andReturn();
+        String setCookie = result.getResponse().getHeader(HttpHeaders.SET_COOKIE);
+        String value = setCookie.substring(setCookie.indexOf('=') + 1, setCookie.indexOf(';'));
+        mvc.perform(post("/stub/identity/logout").cookie(new Cookie(StubLoginCookie.NAME, value)))
+                .andExpect(status().isSeeOther());
+
+        assertThat(audit.rows()).hasSize(2);
+        Row login = audit.rows().get(0);
+        assertThat(login.event().action()).isEqualTo(AuditAction.LOGIN);
+        assertThat(login.outcome()).isEqualTo(AuditOutcome.SUCCESS);
+        Row logout = audit.rows().get(1);
+        assertThat(logout.event().action()).isEqualTo(AuditAction.LOGOUT);
+        assertThat(logout.outcome()).isEqualTo(AuditOutcome.SUCCESS);
+        for (Row row : audit.rows()) {
+            assertThat(row.actor().type()).isEqualTo(AuditActorType.USER);
+            assertThat(row.actor().name()).isEqualTo("up_finance");
+            assertThat(row.actor().side()).isEqualTo(AuditSide.UPSTREAM);
+            assertThat(row.actor().roles()).containsExactly("UP_FINANCE");
+            assertThat(row.actor().userId()).isEqualTo(9100004L);
+            assertThat(row.actor().enterpriseId()).isEqualTo(9200001L);
+            assertThat(row.event().objectType()).isEqualTo("ACCOUNT");
+            assertThat(row.event().objectId()).isEqualTo("up_finance");
+            assertThat(row.event().reason()).isEqualTo("本地替身的登录页");
+        }
+        assertThat(audit.text()).doesNotContain(value).doesNotContain(value.substring(value.lastIndexOf('.') + 1))
+                .doesNotContain(StubLoginCookie.NAME);
+    }
+
+    @Test
+    void 双身份的账号登录_审计里记的是它现在所在的那一端() throws Exception {
+        mvc.perform(post("/stub/identity/login").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .param("account", "dual_admin")).andExpect(status().isSeeOther());
+        store.save(9200021L, 9100021L, PortalSide.UPSTREAM);
+        mvc.perform(post("/stub/identity/login").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .param("account", "dual_admin")).andExpect(status().isSeeOther());
+
+        assertThat(audit.rows()).extracting(row -> row.actor().side())
+                .containsExactly(AuditSide.DOWNSTREAM, AuditSide.UPSTREAM);
+        assertThat(audit.rows().get(0).actor().roles()).containsExactly("DN_ADMIN");
+        assertThat(audit.rows().get(1).actor().roles()).containsExactly("UP_ADMIN");
+    }
+
+    @Test
+    void 没有任何身份的账号登录_审计里主体记成没有登录_带账号名和所属企业() throws Exception {
+        mvc.perform(post("/stub/identity/login").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .param("account", "no_identity")).andExpect(status().isSeeOther());
+
+        assertThat(audit.rows()).hasSize(1);
+        Row row = audit.rows().get(0);
+        assertThat(row.event().action()).isEqualTo(AuditAction.LOGIN);
+        assertThat(row.outcome()).isEqualTo(AuditOutcome.SUCCESS);
+        assertThat(row.actor().type()).isEqualTo(AuditActorType.ANONYMOUS);
+        assertThat(row.actor().side()).as("业务后台里不知道在哪一端的，记平台运营后台").isEqualTo(AuditSide.PLATFORM);
+        assertThat(row.actor().name()).isEqualTo("no_identity");
+        assertThat(row.actor().userId()).isNull();
+        assertThat(row.event().targetEnterpriseId()).isNotNull();
+    }
+
+    @Test
+    void 不是种子账号的登录_审计里一行失败_不记对方填的账号_反复试也只有一行() throws Exception {
+        for (String typed : List.of("root", "admin'--", "someone@example.invalid")) {
+            mvc.perform(post("/stub/identity/login").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .param("account", typed)).andExpect(status().isBadRequest());
+        }
+
+        assertThat(events.ofType(SecurityEventType.LOGIN_REJECTED)).hasSize(3);
+        assertThat(audit.rows()).hasSize(1);
+        Row row = audit.rows().get(0);
+        assertThat(row.event().action()).isEqualTo(AuditAction.LOGIN);
+        assertThat(row.outcome()).isEqualTo(AuditOutcome.FAILURE);
+        assertThat(row.errorCode()).isEqualTo(1101);
+        assertThat(row.actor().type()).isEqualTo(AuditActorType.ANONYMOUS);
+        assertThat(row.actor().name()).isEmpty();
+        assertThat(audit.text()).doesNotContain("root").doesNotContain("admin'--").doesNotContain("someone@");
+    }
+
+    @Test
+    void 伪造的登录凭据_审计里按原因各一行_凭据本身不进审计也不进日志(CapturedOutput output) throws Exception {
+        String valid = identityPort.issueCookieValue("dn_readonly");
+        String tampered = valid.substring(0, valid.length() - 2) + (valid.endsWith("AA") ? "BB" : "AA");
+        String tamperedSignature = tampered.substring(tampered.lastIndexOf('.') + 1);
+        List<String> forgedValues = List.of("i-am-admin-7f3a", "v1.ZG5fYWRtaW4.QUJDREVGR0g", tampered);
+        for (int i = 0; i < 3; i++) {
+            for (String forged : forgedValues) {
+                mvc.perform(get("/stub/identity/whoami").cookie(new Cookie(StubLoginCookie.NAME, forged)))
+                        .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value(1101));
+            }
+        }
+
+        assertThat(events.ofType(SecurityEventType.CREDENTIAL_REJECTED)).hasSize(9);
+        List<Row> rows = audit.of(AuditAction.CREDENTIAL_REJECTED);
+        assertThat(audit.rows()).hasSameSizeAs(rows);
+        assertThat(rows).isNotEmpty().hasSizeLessThanOrEqualTo(forgedValues.size());
+        assertThat(rows).extracting(row -> row.event().reason()).doesNotHaveDuplicates()
+                .allSatisfy(reason -> assertThat(reason).matches("[A-Z][A-Z0-9_]*"));
+        assertThat(rows).allSatisfy(row -> {
+            assertThat(row.outcome()).isEqualTo(AuditOutcome.FAILURE);
+            assertThat(row.errorCode()).isEqualTo(1101);
+            assertThat(row.actor().type()).isEqualTo(AuditActorType.ANONYMOUS);
+            assertThat(row.actor().side()).isEqualTo(AuditSide.PLATFORM);
+        });
+        for (String secret : List.of("i-am-admin-7f3a", "QUJDREVGR0g", tamperedSignature, tampered)) {
+            assertThat(audit.text()).doesNotContain(secret);
+            assertThat(output.getAll()).doesNotContain(secret);
+        }
+    }
+
+    // ---------------------------------------------------------------- 留痕写不进去
+
+    @Test
+    void 留痕写不进去_登录不了_报5401_不发Cookie() throws Exception {
+        audit.failWrites(true);
+
+        mvc.perform(post("/stub/identity/login").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("account", "dn_admin").param("redirect", "/downstream/workbench"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value(5401))
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
+                .andExpect(header().doesNotExist(HttpHeaders.LOCATION));
+
+        assertThat(audit.rows()).isEmpty();
+        assertThat(events.ofType(SecurityEventType.LOGIN_SUCCEEDED)).as("写日志的监听者排在后面，也没有收到").isEmpty();
+    }
+
+    @Test
+    void 留痕写不进去_退出时Cookie照样清掉_返回503的页面说明没有留痕(CapturedOutput output) throws Exception {
+        Cookie cookie = loginAs("up_admin");
+        audit.failWrites(true);
+
+        MvcResult result = mvc.perform(post("/stub/identity/logout").cookie(cookie))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
+                .andExpect(header().string("X-Frame-Options", "DENY"))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, containsString("no-store")))
+                .andExpect(content().string(containsString("已经退出登录")))
+                .andExpect(content().string(containsString("没有留痕")))
+                .andReturn();
+
+        assertThat(result.getResponse().getHeader(HttpHeaders.SET_COOKIE))
+                .startsWith(StubLoginCookie.NAME + "=;").contains("Max-Age=0").contains("HttpOnly");
+        assertThat(audit.rows()).isEmpty();
+        assertThat(output.getAll()).contains("退出登录没有留痕").doesNotContain(cookie.getValue());
+    }
+
+    @Test
+    void 留痕写不进去_该拒绝的照样拒绝_错误码不变() throws Exception {
+        audit.failWrites(true);
+
+        mvc.perform(post("/stub/identity/login").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("account", "root"))
+                .andExpect(status().isBadRequest()).andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+        mvc.perform(get("/stub/identity/whoami").cookie(new Cookie(StubLoginCookie.NAME, "forged")))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value(1101));
+        expectForbidden("/stub/identity/probe/admin", "dn_readonly");
+        expectForbidden("/stub/identity/whoami", "no_identity");
+        mvc.perform(post("/stub/identity/logout").cookie(loginAs("op_super"))
+                        .header("Host", "sdp.example.com").header("Origin", "https://evil.example"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(1301));
+
+        assertThat(audit.rows()).isEmpty();
+        assertThat(audit.attempts()).as("每一件都试着写过").isEqualTo(5);
     }
 
     // ---------------------------------------------------------------- 登录以后服务端看到的是谁

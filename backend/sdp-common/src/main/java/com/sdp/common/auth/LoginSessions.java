@@ -7,10 +7,12 @@ import com.sdp.common.error.BizException;
 import com.sdp.common.error.CommonErrorCode;
 import java.time.Clock;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -71,10 +73,16 @@ public class LoginSessions {
         if (target == current.side()) {
             return current;
         }
-        events.publish(SecurityEventType.PORTAL_SWITCHED, current,
-                Map.of("from", current.side().name(), "to", target.name()));
-        activePortalStore.save(account.enterpriseId(), account.userId(), target);
-        return sessionOf(account, target);
+        LoginSession switched = sessionOf(account, target);
+        Map<String, String> detail = new LinkedHashMap<>();
+        detail.put("from", current.side().name());
+        detail.put("to", target.name());
+        detail.put("toRoles", switched.roles().stream().map(Role::code).sorted().collect(Collectors.joining(",")));
+        // 先留痕再动手：监听者里“开始”写不进去，下面这段不会执行
+        return events.around(SecurityEventType.PORTAL_SWITCHED, current, detail, () -> {
+            activePortalStore.save(account.enterpriseId(), account.userId(), target);
+            return switched;
+        });
     }
 
     private Optional<PortalSide> currentSide(LoginAccount account) {

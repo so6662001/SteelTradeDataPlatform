@@ -421,6 +421,7 @@ sdp:
 
 - **种子账号**写死在 `StubSeedAccounts`：十五个角色各有一个只带这一个角色的账号；一家同时有上游和下游身份的企业（`dual_admin` 两种身份都有，`dual_dn_data` 只有下游身份）；上游企业覆盖资格已通过（有钢材、没有钢材各一家）、未申请、审核中、已驳回；平台运营人员六种角色各一个；另有 `op_conflict`（同时带运营和安全审计员，用来看互斥的效果）和 `no_identity`（没有开通任何身份）。企业名、人名都以“虚构”开头。给人看的清单在 `deploy/seed-accounts.txt`，有测试保证它和代码一致；改种子账号时用 `StubSeedAccounts.renderTable()` 的输出更新它。
 - **登录页** `GET /stub/identity/login?redirect=站内地址`：列出种子账号，点一个就登录并跳回 `redirect`。`redirect` 只接受站内地址（以一个 `/` 开头，不含反斜杠、空白和控制字符，没有协议和主机），别的一律当作 `/`。登录是 `POST /stub/identity/login`（表单字段 `account`、`redirect`），退出是 `POST /stub/identity/logout`。
+- **登录、退出都写审计**（记成什么见 [`../README.md`](../README.md)“身份、角色与数据范围”的“需要留痕的事”）。留痕写不进去时：登录不发 Cookie，返回 5401（503）；退出照样让浏览器删掉 Cookie，返回 503 的页面写明这次退出没有留痕。本机起应用时审计库没起来，就登录不了。
 - **自检接口**：`GET /stub/identity/whoami` 返回服务端从登录态里看到的用户、企业、当前所在的端、生效的角色；`GET /stub/identity/probe/upstream`、`/downstream`、`/admin` 只有当前在那一端的人能访问，用来确认切换身份以后旧的一端被拒绝。
 - 这些地址只在“身份端口配成 `stub`，并且是有页面接口的应用”时才存在，不进接口契约，也不进接口文档。
 - **登录态**是一个 Cookie，名字 `SDP_STUB_LOGIN`，属性 `HttpOnly; SameSite=Lax; Path=/`，页面脚本读不到。值是 `v1.内容.签名`：内容只有账号、签发时刻、过期时刻和一个随机串，签名是用配置的密钥算的 HMAC-SHA256。企业和角色不在 Cookie 里，每次请求都从种子数据查，所以改 Cookie 换不了企业、加不了角色；内容或签名改过一个字、换了密钥、过了有效期，一律不认。

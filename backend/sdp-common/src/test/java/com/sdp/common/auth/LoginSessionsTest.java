@@ -3,9 +3,11 @@ package com.sdp.common.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.sdp.common.audit.AuditErrorCode;
 import com.sdp.common.auth.AuthTestSupport.InMemoryActivePortalStore;
 import com.sdp.common.auth.AuthTestSupport.RecordingListener;
 import com.sdp.common.auth.event.SecurityEvent;
+import com.sdp.common.auth.event.SecurityEventListener;
 import com.sdp.common.auth.event.SecurityEventPublisher;
 import com.sdp.common.auth.event.SecurityEventType;
 import com.sdp.common.context.CurrentUser;
@@ -15,10 +17,12 @@ import com.sdp.common.error.CommonErrorCode;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
 class LoginSessionsTest {
@@ -91,6 +95,55 @@ class LoginSessionsTest {
         assertThat(switched.get(0).detail()).containsEntry("from", "DOWNSTREAM").containsEntry("to", "UPSTREAM");
         assertThat(switched.get(0).userId()).isEqualTo(1L);
         assertThat(switched.get(0).enterpriseId()).isEqualTo(100L);
+    }
+
+    @Test
+    void 切换的事件带着切换以后生效的角色_写库在监听者包着的动作里做() {
+        LoginAccount account = AuthTestSupport.dual(1L, 100L, Set.of("UP_FINANCE", "UP_ADMIN"), Set.of("DN_ADMIN"));
+        List<String> order = new ArrayList<>();
+        LoginSessions wrapped = sessionsWith(new SecurityEventListener() {
+            @Override
+            public void onEvent(SecurityEvent event) {
+                throw new AssertionError("切换身份应当走 around");
+            }
+
+            @Override
+            public <T> T around(SecurityEvent event, Supplier<T> work) {
+                assertThat(event.type()).isEqualTo(SecurityEventType.PORTAL_SWITCHED);
+                assertThat(event.side()).as("当事人是切换之前的样子").isEqualTo(PortalSide.DOWNSTREAM);
+                assertThat(event.roles()).containsExactly("DN_ADMIN");
+                assertThat(event.detail()).containsEntry("from", "DOWNSTREAM").containsEntry("to", "UPSTREAM")
+                        .containsEntry("toRoles", "UP_ADMIN,UP_FINANCE");
+                order.add("动手之前存储里有 " + store.size() + " 条");
+                T result = work.get();
+                order.add("动手之后存储里有 " + store.size() + " 条");
+                return result;
+            }
+        });
+
+        LoginSession after = wrapped.switchPortal(wrapped.resolve(account).orElseThrow(), PortalSide.UPSTREAM);
+
+        assertThat(after.side()).isEqualTo(PortalSide.UPSTREAM);
+        assertThat(order).containsExactly("动手之前存储里有 0 条", "动手之后存储里有 1 条");
+    }
+
+    @Test
+    void 监听者不让切_留痕写不进去_没有切过去_异常原样抛出() {
+        LoginAccount account = AuthTestSupport.dual(1L, 100L, Set.of("UP_ADMIN"), Set.of("DN_ADMIN"));
+        BizException refused = new BizException(AuditErrorCode.AUDIT_WRITE_FAILED);
+        LoginSessions refusing = sessionsWith(new SecurityEventListener() {
+            @Override
+            public void onEvent(SecurityEvent event) {
+                throw refused;
+            }
+        }, listener);
+
+        assertThatThrownBy(() -> refusing.switchPortal(refusing.resolve(account).orElseThrow(), PortalSide.UPSTREAM))
+                .isSameAs(refused);
+
+        assertThat(store.size()).isZero();
+        assertThat(refusing.resolve(account).orElseThrow().side()).isEqualTo(PortalSide.DOWNSTREAM);
+        assertThat(listener.events()).as("排在后面的监听者没有收到").isEmpty();
     }
 
     @Test
@@ -232,6 +285,10 @@ class LoginSessionsTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new LoginSession(account, PortalSide.DOWNSTREAM, Set.of(Role.UP_ADMIN), Set.of()))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private LoginSessions sessionsWith(SecurityEventListener... listeners) {
+        return new LoginSessions(store, new SecurityEventPublisher(List.of(listeners), clock), clock);
     }
 
     private static void assertForbidden(Runnable action) {

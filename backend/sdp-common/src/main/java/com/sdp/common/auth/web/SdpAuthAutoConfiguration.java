@@ -2,9 +2,12 @@ package com.sdp.common.auth.web;
 
 import com.sdp.common.app.ConditionalOnPageApp;
 import com.sdp.common.app.SdpApp;
+import com.sdp.common.audit.AuditLogger;
+import com.sdp.common.audit.AuditSide;
 import com.sdp.common.auth.ActivePortalStore;
 import com.sdp.common.auth.LoginAuthenticator;
 import com.sdp.common.auth.LoginSessions;
+import com.sdp.common.auth.event.AuditingSecurityEventListener;
 import com.sdp.common.auth.event.LoggingSecurityEventListener;
 import com.sdp.common.auth.event.SecurityEventListener;
 import com.sdp.common.auth.event.SecurityEventPublisher;
@@ -30,8 +33,12 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 /**
  * 有页面接口的应用引入 sdp-common 就自动生效：解析登录态、填请求上下文、检查权限、默认拒绝。
  *
- * <p>应用自己要做的只有一件事：让容器里有一个 {@link LoginAuthenticator}（配置身份端口 sdp.ports.identity.provider 就有）。
- * 没有的话应用起不来，不会退回“谁都不用登录”。
+ * <p>应用自己要做的有两件事，缺一件应用就起不来：
+ * <ul>
+ *   <li>让容器里有一个 {@link LoginAuthenticator}（配置身份端口 sdp.ports.identity.provider 就有）。不会退回“谁都不用登录”。</li>
+ *   <li>让容器里有一个 {@link AuditLogger}（引用 sdp-audit 并配置审计库就有）。登录、切换身份、被拒绝的访问都要写进审计库，
+ *       不会退回“只写日志”。</li>
+ * </ul>
  *
  * <p>可调的配置项：sdp.auth.trusted-origins（反向代理改写了 Host 时，把页面的来源写在这里，见 {@link CrossSiteRequestGuard}）。
  */
@@ -42,6 +49,27 @@ public class SdpAuthAutoConfiguration {
     @Bean
     public LoggingSecurityEventListener sdpLoggingSecurityEventListener() {
         return new LoggingSecurityEventListener();
+    }
+
+    /** 把需要留痕的事写进审计库。{@link AuditLogger} 用到的时候才取：它在 sdp-audit 的自动配置里，登记得比这里晚。 */
+    @Bean
+    public AuditingSecurityEventListener sdpAuditingSecurityEventListener(ObjectProvider<AuditLogger> auditLogger,
+            ObjectProvider<Clock> clock, Environment environment) {
+        SdpApp app = SdpApp.fromArtifactId(environment.getProperty("spring.application.name"));
+        return new AuditingSecurityEventListener(auditLogger::getObject, sideOf(app),
+                clock.getIfUnique(Clock::systemUTC));
+    }
+
+    /**
+     * 不知道当事人在哪一端的事（没有登录、凭据无效）记在哪一端：上游查询服务记上游厂家端，下游业务服务记下游钢贸端；
+     * 业务后台三个端共用，分不出请求是哪个端的页面发的，记平台运营后台（审计行里另有“由哪个应用写入”一列）。
+     */
+    static AuditSide sideOf(SdpApp app) {
+        return switch (app) {
+            case UPSTREAM_API -> AuditSide.UPSTREAM;
+            case DOWNSTREAM_API -> AuditSide.DOWNSTREAM;
+            default -> AuditSide.PLATFORM;
+        };
     }
 
     @Bean
@@ -76,6 +104,20 @@ public class SdpAuthAutoConfiguration {
                                 + " 有页面接口，但是没有配置登录态从哪里来，所有页面接口都没法判断是谁在用",
                         "配置身份端口 sdp.ports.identity.provider（环境变量 SDP_PORTS_IDENTITY_PROVIDER）："
                                 + "stub 是本地替身，huodaizi 是真实的货袋子登录。这一项没有默认值。");
+            }
+        };
+    }
+
+    /** 有页面接口的应用必须能写审计库：身份和权限上的事不能只留在应用日志里。 */
+    @Bean
+    public SmartInitializingSingleton sdpSecurityAuditCheck(ObjectProvider<AuditLogger> auditLogger,
+            Environment environment) {
+        return () -> {
+            if (auditLogger.getIfAvailable() == null) {
+                throw new AccessConfigurationException(
+                        "应用 " + environment.getProperty("spring.application.name")
+                                + " 有页面接口，但是没有审计组件（AuditLogger），登录、切换身份、被拒绝的访问没法写进审计库",
+                        "引用 sdp-audit 模块，并配置审计库的数据源（sdp.datasource.audit.*）。");
             }
         };
     }

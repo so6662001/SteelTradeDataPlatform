@@ -10,6 +10,8 @@ import com.sdp.common.auth.FeatureAction;
 import com.sdp.common.auth.LoginAccount;
 import com.sdp.common.auth.LoginAuthenticator;
 import com.sdp.common.auth.LoginSession;
+import com.sdp.common.auth.LoginSessions;
+import com.sdp.common.auth.RecordingAuditLogger;
 import com.sdp.common.auth.RequireAnyPermission;
 import com.sdp.common.auth.RequireLogin;
 import com.sdp.common.auth.RequirePermission;
@@ -61,6 +63,11 @@ public class AuthTestApp {
     }
 
     @Bean
+    RecordingAuditLogger testAuditLogger() {
+        return new RecordingAuditLogger();
+    }
+
+    @Bean
     InMemoryActivePortalStore testActivePortalStore() {
         return new InMemoryActivePortalStore();
     }
@@ -85,6 +92,12 @@ public class AuthTestApp {
 
     @RestController
     static class PageApiController {
+
+        private final LoginSessions loginSessions;
+
+        PageApiController(LoginSessions loginSessions) {
+            this.loginSessions = loginSessions;
+        }
 
         @RequireLogin
         @GetMapping("/api/biz/t/whoami")
@@ -152,6 +165,13 @@ public class AuthTestApp {
         @GetMapping("/api/biz/t/any-of")
         ApiResponse<String> anyOf() {
             return ApiResponse.ok("ok");
+        }
+
+        /** 显式切换身份，和业务后台的切换接口是同一个调用。 */
+        @RequireLogin
+        @PostMapping("/api/biz/t/switch/{side}")
+        ApiResponse<String> switchPortal(@PathVariable("side") PortalSide side, LoginSession session) {
+            return ApiResponse.ok(loginSessions.switchPortal(session, side).side().name());
         }
 
         /** 入口只要登录，业务代码里再要求在上游厂家端。 */

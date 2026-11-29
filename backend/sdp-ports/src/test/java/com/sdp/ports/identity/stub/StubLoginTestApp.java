@@ -5,18 +5,24 @@ import com.sdp.common.auth.event.SecurityEvent;
 import com.sdp.common.auth.event.SecurityEventListener;
 import com.sdp.common.auth.event.SecurityEventType;
 import com.sdp.common.context.PortalSide;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 
 /**
  * 只给测试用的“业务后台”：应用名是 sdp-biz-api、身份端口配成本地替身，所以登录检查和替身的登录页都会生效。
- * 没有数据库，“现在在哪一端”放在内存里。
+ * 没有数据库，“现在在哪一端”和审计都放在内存里。
  *
  * <p>不扫描包：登录页的控制器只应该由端口的自动配置登记，扫描到它反而测不出“配成替身才有”。
  */
@@ -61,6 +67,36 @@ public class StubLoginTestApp {
         }
     }
 
+    /** 可以往前拨的时钟：从现在开始。 */
+    static final class MutableTestClock extends Clock {
+
+        private final AtomicLong millis = new AtomicLong(System.currentTimeMillis());
+
+        void advance(Duration duration) {
+            millis.addAndGet(duration.toMillis());
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return Instant.ofEpochMilli(millis.get());
+        }
+    }
+
+    @Bean
+    MutableTestClock testClock() {
+        return new MutableTestClock();
+    }
+
     @Bean
     MemoryStore memoryStore() {
         return new MemoryStore();
@@ -69,5 +105,10 @@ public class StubLoginTestApp {
     @Bean
     Recorder recorder() {
         return new Recorder();
+    }
+
+    @Bean
+    MemoryAuditLogger memoryAuditLogger() {
+        return new MemoryAuditLogger();
     }
 }

@@ -114,11 +114,16 @@ public class AccessInterceptor implements HandlerInterceptor {
             Object session = request.getAttribute(SESSION_ATTRIBUTE);
             if (session instanceof LoginSession loginSession
                     && response.getStatus() == HttpServletResponse.SC_FORBIDDEN
-                    && request.getAttribute(DENIAL_RECORDED_ATTRIBUTE) == null) {
-                // 过了入口的检查，在业务代码里被拒绝的（换了一端、数据范围不对）
+                    && request.getAttribute(DENIAL_RECORDED_ATTRIBUTE) == null
+                    && !events.denialPublishedInCurrentRequest()) {
+                // 过了入口的检查，在业务代码里被拒绝的（换了一端、数据范围不对）。
+                // 业务代码自己已经发过拒绝事件的（切换到没有的身份）不再补，免得同一次拒绝留两条
                 events.publish(SecurityEventType.ACCESS_DENIED, loginSession,
                         detail(request, pathOf(request), "业务代码里拒绝"));
             }
+        } catch (RuntimeException e) {
+            // 响应已经发出去了（403），这里出什么错都改变不了结果，也不该让它再冒出去
+            log.error("请求结束时补记“访问被拒绝”失败：{}", e.getClass().getSimpleName());
         } finally {
             RequestContext.setCurrentUser(null);
         }
@@ -150,6 +155,11 @@ public class AccessInterceptor implements HandlerInterceptor {
         Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
         // 记地址的模式而不是实际的地址：地址里可能带着别的企业的标识
         detail.put("path", pattern instanceof String matched ? matched : truncate(path));
+        if (pattern instanceof String matched
+                && request.getAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE) instanceof HandlerMethod) {
+            // 只有匹配到接口时才有这一项（落到静态资源的 /** 不算）。审计只认它：没匹配到的地址是对方随便填的，不往审计里放
+            detail.put("pattern", matched);
+        }
         detail.put("reason", reason);
         return detail;
     }

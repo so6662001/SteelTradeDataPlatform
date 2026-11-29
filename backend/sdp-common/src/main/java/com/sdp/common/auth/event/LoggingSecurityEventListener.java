@@ -4,7 +4,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 把事件写进应用日志。审计组件接入之前，这是唯一的留痕；接入之后仍然保留，方便排查。
+ * 把事件写进应用日志（日志名 sdp.security），方便排查。正式的留痕在审计库里，由 {@link AuditingSecurityEventListener} 写。
+ * 写进审计库的被拒绝类事件是限频的，这里不限：每一次都有一行日志。
  */
 public class LoggingSecurityEventListener implements SecurityEventListener {
 
