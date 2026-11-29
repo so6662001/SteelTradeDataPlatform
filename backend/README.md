@@ -110,7 +110,7 @@ long enterpriseId = RequestContext.requireEnterpriseId();   // 没登录报 1101
 CurrentUser user = RequestContext.requireSide(PortalSide.UPSTREAM);  // 不是这一端的人报 1102
 ```
 
-现在只有这个容器和取用方法，还没有人往里填登录的人，所以所有需要登录的接口都会报 1101。谁来填由 T-M0-05（身份、角色与数据范围）做。
+登录的人由三个有页面接口的应用在每个请求开始时填进去、请求结束时清掉，页面接口还必须声明权限，见下面“身份、角色与数据范围”一节。开放网关、数据处理、聚合三个应用不接登录，在它们里面 `RequestContext` 里没有登录的人。
 
 ### 接口文档
 
@@ -119,6 +119,175 @@ CurrentUser user = RequestContext.requireSide(PortalSide.UPSTREAM);  // 不是�
 ### 共用的默认配置
 
 在 `sdp-common/src/main/resources/sdp-defaults.properties`，优先级最低，应用的 `application.yml`、环境变量、启动参数都能覆盖。里面定了：管理端点只开健康检查，错误响应不带异常信息，接口文档默认关闭，日志每行带追踪号。
+
+## 身份、角色与数据范围
+
+对应 PRD 01 第 3 节（三种身份、板块角色、功能权限矩阵）、AUTH-01、AUTH-02、SEC-01。代码在 sdp-common 的 `com.sdp.common.auth`；登录态从哪里来由 sdp-ports 的账号与登录端口提供（[`sdp-ports/README.md`](sdp-ports/README.md) 第 5.9 节）。
+
+### 一个请求进来以后发生什么
+
+只有 sdp-upstream-api、sdp-downstream-api、sdp-biz-api 三个应用接了登录（`SdpApp.servesPages()`）。每个请求由 `AccessInterceptor` 处理：
+
+1. 通过账号与登录端口验证请求带的登录凭据，得到 `LoginAccount`：用户、所属企业、有哪几种身份（上游、下游、平台）、每种身份下的角色。
+2. 定下这次请求**在哪一端**（`LoginSessions`）：只有一种身份的就是那一端；同时有上游和下游身份的，看业务库的 `identity_active_portal` 表里记的是哪一端，没切换过的先进下游钢贸端。
+3. 定下**生效的角色**：只取当前这一端的角色；不认识的角色编码丢掉；同一个账号同时带了安全审计员和运营，两个都不生效（见下面“互斥”）。
+4. 把结果填进 `RequestContext`，再按控制器方法上的声明检查权限。请求结束时清掉。
+
+出错时的响应：
+
+| 情形 | HTTP | 错误码 |
+|---|---|---|
+| 没有登录，或者登录凭据是伪造的、被改过、过期了 | 401 | 1101 |
+| 已经登录，但不是这一端的人，或者角色没有声明的权限点 | 403 | 1102 |
+| 账号没有开通上下游数据板块的任何身份 | 403 | 1102 |
+| 想切换到自己没有的身份 | 403 | 1102 |
+| 改数据的请求不是本站页面发起的 | 403 | 1301 |
+
+### 怎么声明权限
+
+`/api/` 下的每个页面接口都必须在控制器方法（或控制器类）上写一种声明，**没写的启动就失败**，启动日志里指出是哪个接口；地址不以本应用的前缀（`/api/upstream/`、`/api/downstream/`、`/api/biz/`）开头的也启动失败。每个应用有一个 `XxxAccessTest` 守卫测试把这件事放进构建里。
+
+```java
+@RequirePermission(feature = Feature.UP_DASHBOARD, level = AccessLevel.READ)     // 能看聚合看板的角色
+@GetMapping("/api/upstream/dashboard/summary")
+public ApiResponse<SummaryView> summary() { … }
+
+@RequirePermission(feature = Feature.UP_MEMBERS, level = AccessLevel.OPERATE)    // 能管成员的角色
+@PostMapping("/api/upstream/members")
+public ApiResponse<Void> addMember(@Valid @RequestBody AddMemberRequest request) { … }
+
+@RequirePermission(feature = Feature.OP_PRICE_CONTROL, level = AccessLevel.OPERATE, action = FeatureAction.REVIEW)
+@PostMapping("/api/biz/admin/price-gate/reviews")                                // 矩阵里写“●（复核）”的格子
+public ApiResponse<Void> review(…) { … }
+
+@RequireAnyPermission({                                                          // 几个权限点满足其一
+        @RequirePermission(feature = Feature.DN_DAILY_SUMMARY, level = AccessLevel.READ),
+        @RequirePermission(feature = Feature.DN_DATA_CHECK, level = AccessLevel.READ)})
+
+@RequireLogin                                                                    // 只要登录，不看角色
+```
+
+- **权限点**是“功能 × 可操作或只读”。`Feature` 的每一项对应 PRD 01 第 3.4 节矩阵的一行（`title()` 就是那一行的原文），`AccessLevel.READ` 是只读、`OPERATE` 是可操作；可操作包含只读。
+- 15 个角色各有哪些权限点写在 `RolePermissions` 这一张表里。`RolePermissionsMatrixTest` 读 PRD 的三张表逐格核对，PRD 改了矩阵、代码没跟着改，构建失败。**不要在别处另写“哪个角色能做什么”的判断。**
+- 矩阵里带括号的格子（“●（申请）”“●（隔离）”“●（复核）”“●（配置）”“●（审计）”“●（打款复核）”）只允许括号里那一个动作，声明时用 `action` 指明；没指明动作的 `OPERATE` 对这些格子不放行。带星号的格子（受配额、不含业务数值、默认）权限点照给，附带的限制（`Grant.note()`）由对应的业务功能去落实。“○（经授权）”（下游数据管理员看价格与金额列）按角色默认不给，成员级的授权由做 AUTH-07 的任务加。
+- 声明了具体权限点的接口自然只有那一端的人能进（权限点分属三端）。`@RequireLogin` 的接口三端的人都能进，要限定在某一端时在方法里调 `RequestContext.requireSide(...)`。
+- 同一个接口只能写一种声明；`@RequireAnyPermission` 里至少要有一个权限点。写错了启动失败。
+- 现在没有“不用登录就能访问”的页面接口，也没有对应的声明。以后确实需要时再加，并且要过评审。
+- `/api/` 以外的地址（健康检查、接口文档）不归这里管；`/stub/` 下只有替身的登录页。
+
+方法里还要细分时（比如同一个接口，有的字段只给某些角色）：
+
+```java
+if (Permissions.has(Feature.DN_PRICE_COLUMNS, AccessLevel.READ)) { … }           // 问一下，不抛错
+Permissions.require(Feature.UP_EXPORT, AccessLevel.OPERATE);                     // 没有就抛 1102
+```
+
+### 怎么取当前的人，数据范围怎么保证
+
+```java
+long enterpriseId = RequestContext.requireEnterpriseId();            // 当前企业。查数据、写数据都用它限定范围
+CurrentUser user = RequestContext.requireSide(PortalSide.UPSTREAM);  // 当前的人，并确认在上游厂家端
+```
+
+`CurrentUser` 里有用户标识、登录账号、姓名、企业标识（平台运营人员没有）、当前所在的端、生效的角色编码。需要企业名称、这个账号有哪几种身份时，控制器方法加一个 `LoginSession` 参数就能拿到（会话接口就是这样做的）。
+
+**企业标识、用户标识、角色、所在的端一律只从登录态来。**请求参数、请求体、请求头里带这些东西不起作用——不是因为有什么过滤，而是因为没有任何代码去读它们：
+
+- 请求的数据结构里不要放 `enterpriseId`、`userId`、`roles` 这类字段；前端也不会传（契约约定）。
+- 要操作“别的企业”的数据的接口（只有平台运营后台有），那个企业标识是业务参数，叫它实际的名字（例如 `targetEnterpriseId`），并且接口声明的必须是平台的权限点。
+- 每个接口的测试要有反向用例：换一个企业、换一个角色、换一端、改参数，确认拿不到。可以照 `UpstreamApiAccessTest`、`DownstreamApiAccessTest`、`SessionApiTest` 的写法。
+
+### 双身份和显式切换
+
+- 一个账号同一时间只在一个端里。同时有上游和下游身份的企业，必须调 `POST /api/biz/session/switch-portal` 显式切换（契约 `contracts/openapi/sdp-biz-api.yaml`）；在请求里说“我现在在上游”没有用。
+- 切换的结果记在业务库的 `identity_active_portal` 表（迁移脚本 `biz/V10`），按账号记，不按登录凭据记：切换以后这个账号所有的登录凭据、在三个应用里的下一次请求都按新的身份处理，旧身份的接口返回 1102；重新登录也不会回到原来的端。
+- 只能切到自己有的身份，否则 1102；切到当前所在的端原样返回。
+- 这张表只有业务后台能写（sdp_biz 账号），上游查询服务、下游业务服务的账号只有查询权限。只有双身份的账号才会查这张表，按主键点查。
+- 平台运营人员没有企业身份，不参与切换。“平台角色默认不能打开下游企业的明细”是访问工单的事，由后面的任务做。
+
+### 安全审计员与运营互斥
+
+PRD 要求安全审计员与运营角色互斥。角色是在货袋子那边分配的，本板块拦不住分配，所以在生效的时候处理：**同一个账号同时带了 `OP_AUDITOR` 和 `OP_OPERATOR`，两个都不生效**，账号上别的角色照常生效，并记一条 `ROLE_CONFLICT` 留痕事件（同一个账号十分钟内只记一次）。这是保守的做法〔开发设计〕：不替业务方决定“以哪个为准”，让这个账号用不了这两个角色的功能，直到有人去改正角色分配。种子账号 `op_conflict` 可以看到效果。
+
+### 跨站请求的防护
+
+登录态放在浏览器自动携带的 Cookie 里，所以要防别的网站替用户发请求。一共三层：
+
+1. 登录 Cookie 带 `HttpOnly` 和 `SameSite=Lax`：页面脚本读不到；别的网站发起的 POST 请求，浏览器不带这个 Cookie。
+2. 服务端检查（`CrossSiteRequestGuard`）：`/api/` 和 `/stub/` 下 GET、HEAD、OPTIONS 以外的请求，看浏览器自己加的、页面脚本改不了的请求头。有 `Sec-Fetch-Site` 时只放行 `same-origin` 和 `none`；没有它但有 `Origin` 时，`Origin` 的主机和端口要和 `Host` 一样。不满足的返回 1301。两个头都没有的放行（脚本、测试工具，它们不会自动带上用户的 Cookie）。
+3. 写接口的规矩：**改数据的接口一律不用 GET**；请求体用 JSON（页面表单发不出 `application/json`）。
+
+所以前端的非 GET 请求必须是同源的（经同一个域名和端口的反向代理转到三个应用）。反向代理如果改写了 `Host`，把页面的来源配到 `sdp.auth.trusted-origins`（例如 `https://sdp.example.com`，多个用逗号分隔），默认是空。
+
+### 需要留痕的事
+
+SEC-04 要求登录、权限变更留痕。身份和权限这一块需要留痕的事都从一个地方发出来：`SecurityEventPublisher`，事件是 `SecurityEvent`（类型、时刻、请求追踪号、用户、账号、企业、所在的端、生效的角色、补充说明；不带姓名、企业名称、登录凭据）。
+
+| 事件 | 什么时候发 |
+|---|---|
+| `LOGIN_SUCCEEDED`、`LOGIN_REJECTED`、`LOGOUT` | 替身登录页的登录、登录失败、退出。真的登录发生在货袋子那边 |
+| `CREDENTIAL_REJECTED` | 请求带了登录凭据但验不过（伪造、被改、过期） |
+| `PORTAL_SWITCHED` | 显式切换身份成功。先发事件、后写库：留痕失败就不切换 |
+| `PORTAL_SWITCH_DENIED` | 想切换到自己没有的身份 |
+| `ACCESS_DENIED` | 已经登录，但不是这一端的人或角色没有权限点（包括业务代码里用 `Permissions.require`、`requireSide` 拒绝的） |
+| `CROSS_SITE_REJECTED` | 改数据的请求来自别的站点 |
+| `ROLE_CONFLICT` | 账号同时带了安全审计员和运营 |
+
+现在只有一个监听者 `LoggingSecurityEventListener`，把事件写进名叫 `sdp.security` 的日志。**审计组件接进来的办法**：实现 `SecurityEventListener` 并登记成 Bean，不用改这里的任何代码；监听者抛出的异常会让当前的操作失败（切换身份就是靠这一点保证“留痕失败就不切换”）。角色的分配和回收发生在货袋子的权限体系里，本板块看不到，所以没有“角色变更”事件；以后如果改成板块内自建角色，要补上。
+
+### 本地替身怎么登录
+
+开发和测试环境把身份端口配成本地替身：
+
+```bash
+export SDP_PORTS_IDENTITY_PROVIDER=stub
+export SDP_PORTS_IDENTITY_STUB_SIGNINGKEY="$(openssl rand -base64 32)"   # 三个应用用同一个值
+```
+
+- 浏览器打开 `/stub/identity/login?redirect=/要回到的站内地址`，页面列出种子账号，点一个就以它的身份登录并跳回去。退出是 `POST /stub/identity/logout`。
+- 命令行：
+
+  ```bash
+  curl -i -X POST -d 'account=dual_admin' http://localhost:8106/stub/identity/login      # 响应头里有 Set-Cookie
+  curl -H 'Cookie: SDP_STUB_LOGIN=…' http://localhost:8106/api/biz/session
+  curl -H 'Cookie: SDP_STUB_LOGIN=…' http://localhost:8106/stub/identity/whoami          # 服务端看到的是谁
+  ```
+
+- **种子账号清单**在 [`deploy/seed-accounts.txt`](../deploy/seed-accounts.txt)：15 个角色各一个账号，一家同时有上游和下游身份的企业，上游企业的各种资格状态，平台运营人员。企业和人都是虚构的。数据写死在 `sdp-ports` 的 `StubSeedAccounts`，有测试保证清单和代码一致。
+- 应用级的测试（继承 `sdp-test-support` 基类、或用 `SdpTestEnvInitializer` 的）已经配好替身和一个随机的签名密钥，不用另外配置。
+- 替身没有密码，**不能用在生产环境**。`/stub/` 下的地址只在配成替身时才存在，不进契约、不进接口文档。
+
+会话接口里上游的三项（资格状态、有没有钢材大类、价格闸口是否开放）是本板块自己的业务数据，对应的表要到后面才建。现在由 `ProvisionalUpstreamContextProvider` **临时**从替身的种子数据里取（取不到时给最保守的：未申请、没有钢材、闸口关闭）；资格状态和钢材大类由做厂家资格的任务（T-M1-08）换成读真的表，价格闸口由做价格闸口的任务（T-M4-08、T-M4-16）换。换的时候实现 `UpstreamContextProvider`，删掉临时的那个类。这三项只决定页面显示什么，不是权限和披露的依据。
+
+### 配置项和环境变量
+
+| 配置项 | 环境变量 | 默认值 | 说明 |
+|---|---|---|---|
+| `sdp.ports.identity.provider` | `SDP_PORTS_IDENTITY_PROVIDER` | **无** | `stub` 或 `huodaizi`。三个有页面接口的应用必须给，不给启动失败；`huodaizi` 的实现还没有接入，现在配了也启动失败，不会退回替身 |
+| `sdp.ports.identity.stub.signing-key` | `SDP_PORTS_IDENTITY_STUB_SIGNINGKEY` | **无** | 替身登录 Cookie 的签名密钥，Base64，解码后至少 32 字节。配成替身时必须给 |
+| `sdp.ports.identity.stub.session-ttl` | `SDP_PORTS_IDENTITY_STUB_SESSIONTTL` | `12h` | 替身登录 Cookie 的有效期 |
+| `sdp.ports.identity.stub.cookie-secure` | `SDP_PORTS_IDENTITY_STUB_COOKIESECURE` | `false` | 替身登录 Cookie 要不要带 `Secure`（走 HTTPS 的环境改成 `true`） |
+| `sdp.auth.trusted-origins` | `SDP_AUTH_TRUSTEDORIGINS` | 空 | 反向代理改写了 `Host` 时，页面的来源 |
+
+应用的 `application.yml` 里没有这些项的默认值，也不要加“默认用替身”的兜底（守卫测试会拦）。
+
+### 错误码（x3xx 子段）
+
+身份与权限自己的错误码放在 x3xx 子段〔开发设计〕，在 sdp-common 的 `AuthErrorCode` 里。有测试检查编号在 x3xx 子段、不和 x0xx、x1xx、x2xx 已经占用的编号撞车，并且和下面这张表一致。
+
+| 编号 | HTTP | 提示 |
+|---|---|---|
+| 1301 | 403 | 请求来源不是本站，已拒绝 |
+
+没登录、没有权限沿用公共的 1101、1102。
+
+### 以后接真实的货袋子登录要做什么
+
+1. 在 `sdp-ports` 里写 `IdentityPort` 的货袋子适配实现并登记（步骤见 [`sdp-ports/README.md`](sdp-ports/README.md) 第 8 节），部署配置改成 `SDP_PORTS_IDENTITY_PROVIDER=huodaizi`。**业务代码、权限声明、权限矩阵都不用改。**
+2. 登录页、退出换成货袋子的；前端把没登录的人带去货袋子的登录页。
+3. 确认货袋子的登录 Cookie 带 `HttpOnly` 和 `SameSite`，页面和三个应用同源；做不到同源时重新评估上面“跨站请求的防护”。
+4. 板块角色如果货袋子的角色权限体系承载不了，按 PRD 的兜底在板块内自建角色：角色从本板块的表来，并补上“角色变更”的留痕。
+5. 上游身份、下游身份由谁认定，等业务方和货袋子确认；确认以后 `LoginAccount` 里“有哪几种身份”的来源随之调整。
 
 ## 访问数据库的代码放哪
 

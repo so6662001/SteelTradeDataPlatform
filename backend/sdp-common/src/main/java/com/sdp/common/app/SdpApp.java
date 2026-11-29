@@ -69,6 +69,26 @@ public enum SdpApp {
         return EnumSet.complementOf(EnumSet.copyOf(allowedDatabases));
     }
 
+    /**
+     * 这个应用的页面接口的地址前缀；没有页面接口的应用返回 null。
+     *
+     * <p>有页面接口的三个应用在每个请求开始时解析登录态、检查权限（见 com.sdp.common.auth）。
+     * 网关用应用密钥验签，数据处理和聚合没有对外的接口，都不接登录。
+     */
+    public String pageApiPrefix() {
+        return switch (this) {
+            case UPSTREAM_API -> "/api/upstream/";
+            case DOWNSTREAM_API -> "/api/downstream/";
+            case BIZ_API -> "/api/biz/";
+            default -> null;
+        };
+    }
+
+    /** 有没有页面接口。 */
+    public boolean servesPages() {
+        return pageApiPrefix() != null;
+    }
+
     /** 按应用名找，找不到返回 null。 */
     public static SdpApp fromArtifactId(String artifactId) {
         for (SdpApp app : values()) {
