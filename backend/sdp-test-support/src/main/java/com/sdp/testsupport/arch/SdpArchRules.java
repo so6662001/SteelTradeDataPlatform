@@ -93,6 +93,10 @@ public final class SdpArchRules {
         rules.add(factAccessCodeOnlyUsedByEngine());
         rules.add(auditAccessCodeLivesInAudit());
         rules.add(portStubsOnlyUsedInsidePorts());
+
+        rules.add(enterpriseDependsOnlyOnCommonAndPorts());
+        rules.add(otherLibrariesDoNotDependOnEnterprise());
+
         return rules;
     }
 
@@ -253,5 +257,28 @@ public final class SdpArchRules {
 
     private String[] libraryPackages() {
         return Arrays.stream(LIBRARY_MODULES).map(this::pkg).toArray(String[]::new);
+    }
+
+    /**
+     * enterprise 是企业与购买主体的模块（T-M1-07）：企业档案、下游板块状态、集团归并。
+     * 它要留痕用 common 里的审计接口，要企业认证用 ports 里的端口接口，别的都不依赖。
+     */
+    private ArchRule enterpriseDependsOnlyOnCommonAndPorts() {
+        return noClasses().that().resideInAPackage(pkg("enterprise"))
+                .should().dependOnClassesThat().resideInAnyPackage(pkg("masterdata"), pkg("disclosure"),
+                        pkg("engine"), pkg("detail"), pkg("audit"), root + ".app..", root + ".testsupport..")
+                .as("模块依赖方向：enterprise 只能依赖 common、ports，不依赖应用和测试支持模块")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * 企业资料里有企业名称和统一社会信用代码，只有业务后台这样的应用引用 enterprise 模块。
+     * 别的库模块（尤其是也给上游查询用的聚合引擎）不能依赖它；它们要知道板块状态，订阅状态变更事件或者由应用传进来。
+     */
+    private ArchRule otherLibrariesDoNotDependOnEnterprise() {
+        return noClasses().that().resideInAnyPackage(libraryPackages())
+                .should().dependOnClassesThat().resideInAPackage(pkg("enterprise"))
+                .as("模块依赖方向：其他库模块不依赖 enterprise（只有应用引用它）")
+                .allowEmptyShould(true);
     }
 }

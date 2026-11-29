@@ -60,6 +60,11 @@ class SdpArchRulesTest {
         EXPECTED.put("sdp-biz-api 自己的代码不能引用访问 pool 库的代码", List.of("BizUsesPool"));
         EXPECTED.put("sdp-biz-api 的类路径上不能有访问 fact 库的代码", List.of("FactStore"));
         EXPECTED.put("sdp-biz-api 自己的代码不能引用访问 fact 库的代码", List.of("BizUsesFact"));
+
+        EXPECTED.put("模块依赖方向：enterprise 只能依赖 common、ports，不依赖应用和测试支持模块",
+                List.of("EnterpriseUsesAudit", "EnterpriseUsesApp"));
+        EXPECTED.put("模块依赖方向：其他库模块不依赖 enterprise（只有应用引用它）", List.of("EngineUsesEnterprise"));
+
     }
 
     @TestFactory
