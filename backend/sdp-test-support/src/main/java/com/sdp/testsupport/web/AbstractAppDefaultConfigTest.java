@@ -11,8 +11,8 @@ import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.test.context.ContextConfiguration;
 
 /**
- * 每个应用继承一次：除了数据库的地址和密码（密码没有默认值，必须给），不加任何额外配置把应用起起来，
- * 检查默认配置是安全的。
+ * 每个应用继承一次：除了没有默认值、必须给的几项（数据库的地址和密码；有页面接口的应用还有身份端口用哪种实现），
+ * 不加任何额外配置把应用起起来，检查默认配置是安全的。
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ContextConfiguration(initializers = SdpTestEnvInitializer.class)

@@ -8,6 +8,8 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -38,6 +40,9 @@ public final class SdpTestEnv {
 
     private static final String HINT = "先运行 deploy/env.sh up 把测试环境起起来，再跑测试"
             + "（集成测试连的是这套环境里真的 TiDB 和 StarRocks，不会自己另起）";
+
+    /** 身份端口本地替身的登录 Cookie 签名密钥：每次运行测试随机生成一个，不写在任何文件里。 */
+    private static final String STUB_LOGIN_SIGNING_KEY = randomKey();
 
     private static final SdpTestEnv INSTANCE = new SdpTestEnv();
 
@@ -130,7 +135,7 @@ public final class SdpTestEnv {
 
     /**
      * 某个应用连测试环境要设置的环境变量，名字和各应用 application.yml 里引用的一样。
-     * 每个应用拿到的是它自己账号的密码。
+     * 每个应用拿到的是它自己账号的密码。有页面接口的三个应用另外带上身份端口的配置（本地替身）。
      */
     public Map<String, String> appEnvironment(SdpApp app) {
         requireUp();
@@ -143,6 +148,11 @@ public final class SdpTestEnv {
             environment.put("SDP_STARROCKS_LOAD_URL", starrocksLoadUrl());
         }
         environment.put("SDP_CRYPTO_LOCAL_MASTER_KEY", localMasterKey());
+        if (app.servesPages()) {
+            // 有页面接口的应用必须配置登录态从哪里来，没有默认值；测试里明确用本地替身
+            environment.put("sdp.ports.identity.provider", "stub");
+            environment.put("sdp.ports.identity.stub.signing-key", STUB_LOGIN_SIGNING_KEY);
+        }
         return environment;
     }
 
@@ -257,5 +267,11 @@ public final class SdpTestEnv {
             throw new IllegalStateException("找不到仓库根目录（要有 deploy/env.defaults）。测试要在仓库里运行");
         }
         return dir;
+    }
+
+    private static String randomKey() {
+        byte[] key = new byte[32];
+        new SecureRandom().nextBytes(key);
+        return Base64.getEncoder().encodeToString(key);
     }
 }
