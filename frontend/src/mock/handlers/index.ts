@@ -3,7 +3,10 @@
 import { OPERATIONS, type OperationTypes } from '@/api/operations'
 import { createMockRegistry } from '../registry'
 import { sessionMocks } from './session'
+import { paramsMocks } from './params'
 
 export const mocks = createMockRegistry<OperationTypes>(OPERATIONS)
 
 sessionMocks(mocks)
+
+paramsMocks(mocks)

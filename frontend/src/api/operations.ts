@@ -24,4 +24,15 @@ export interface OperationMeta {
 export const OPERATIONS: { readonly [K in OperationId]: OperationMeta } = {
   getSession: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/session', status: 200, tags: ['session'], summary: '取当前会话' },
   switchPortal: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/session/switch-portal', status: 200, tags: ['session'], summary: '显式切换身份' },
+  listParamChangeTypes: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/param-change-types', status: 200, tags: ['params'], summary: '可复核的变更类型' },
+  listParams: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/params', status: 200, tags: ['params'], summary: '平台参数和此刻生效的取值' },
+  getParamObject: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/param-objects/current', status: 200, tags: ['params'], summary: '一个对象此刻生效的内容' },
+  listParamVersions: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/param-objects/versions', status: 200, tags: ['params'], summary: '一个对象的历史版本' },
+  listParamChanges: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/param-changes', status: 200, tags: ['params'], summary: '变更记录' },
+  submitParamChange: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/param-changes', status: 200, tags: ['params'], summary: '提交变更' },
+  getParamChange: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/param-changes/{changeId}', status: 200, tags: ['params'], summary: '一条变更的详情' },
+  approveParamChange: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/param-changes/{changeId}/approve', status: 200, tags: ['params'], summary: '复核通过' },
+  rejectParamChange: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/param-changes/{changeId}/reject', status: 200, tags: ['params'], summary: '复核驳回' },
+  withdrawParamChange: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/param-changes/{changeId}/withdraw', status: 200, tags: ['params'], summary: '提交人撤回' },
+  cancelParamChange: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/param-changes/{changeId}/cancel', status: 200, tags: ['params'], summary: '生效前撤销' },
 }
