@@ -1,0 +1,9 @@
+/* 全部 mock 的登记处。新做一个页面的 mock：在这个目录下加一个文件（按页面或按业务分），
+ * 写一个“把 mock 登记进去”的函数，再在这里调用它。做法见 frontend/README.md“接口契约、生成和 mock”。 */
+import { OPERATIONS, type OperationTypes } from '@/api/operations'
+import { createMockRegistry } from '../registry'
+import { sessionMocks } from './session'
+
+export const mocks = createMockRegistry<OperationTypes>(OPERATIONS)
+
+sessionMocks(mocks)

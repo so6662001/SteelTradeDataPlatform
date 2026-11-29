@@ -46,7 +46,7 @@ export interface SessionInfo {
   unreadCount?: number
 }
 
-/** 会话来源：会话从哪里来。开发时用本地实现，接入登录后换成调用后端的实现 */
+/** 会话来源：会话从哪里来。正式的是调后端会话接口的 api-source.ts；开发时可以换成本地的开发会话（dev/） */
 export interface SessionSource {
   /** 取当前会话。没有登录时返回 null */
   load(): Promise<SessionInfo | null>

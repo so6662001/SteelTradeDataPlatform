@@ -3,7 +3,9 @@
  * - 1101 未登录、1102 没有权限、网络错误、超时、5xx 各归一类，交给统一的错误处理（error-handler.ts）。
  * - 切换页面时，上一个页面没完成的请求会被取消（cancelPageRequests）。
  * - 这里不加任何身份参数：企业标识、角色由后端从登录态取，前端不传。
- * 接口类型生成和 mock 不在这里，由接口契约任务（T-M0-08）提供。 */
+ * 页面一般不直接用这里的 http，而是用 src/api/ 下由契约生成的请求方法（它们底层调这里的 request）。
+ * mock 不在这里：这里只留一个“请求拦截器”的接口（setRequestInterceptor），开发时的 mock 层装在它上面，
+ * 生产构建里没有人装它，请求一律发给后端。 */
 
 export const CODE_OK = 0
 export const CODE_UNAUTHENTICATED = 1101
@@ -82,6 +84,38 @@ export interface RequestOptions {
   silent?: boolean
   /** 1102 没有权限时：page 转到无权限页，message 只提示。默认查询类请求（GET）转页，其余只提示 */
   onForbidden?: 'page' | 'message'
+  /** 契约里的操作标识。由生成的请求方法填写，不用手写 */
+  operationId?: string
+  /** 地址里路径参数的值。由生成的请求方法填写，不用手写 */
+  pathParams?: Record<string, string>
+}
+
+/** 调用生成的请求方法时可以带的选项：超时、取消、出错怎么处理。地址、方法、参数、请求体由生成的方法自己填 */
+export type ApiCallOptions = Omit<RequestOptions, 'method' | 'query' | 'body' | 'operationId' | 'pathParams'>
+
+/** 交给拦截器的一次请求 */
+export interface InterceptedRequest {
+  method: Method
+  /** 调用方给的地址（不带 VITE_API_BASE、不带查询串） */
+  path: string
+  /** 实际要发的完整地址 */
+  url: string
+  query?: RequestOptions['query']
+  body?: unknown
+  operationId?: string
+  pathParams?: Record<string, string>
+  /** 超时、切换页面、调用方取消时会触发；拦截器要在它触发时让返回的 Promise 失败 */
+  signal: AbortSignal
+}
+
+/** 请求拦截器：返回一个响应就不再发给后端；返回 undefined 表示不管这个请求，照常发给后端 */
+export type RequestInterceptor = (req: InterceptedRequest) => Promise<Response> | undefined
+
+let interceptor: RequestInterceptor | null = null
+
+/** 装上或撤掉请求拦截器。只有开发时的 mock 层（src/mock/）用它 */
+export function setRequestInterceptor(next: RequestInterceptor | null): void {
+  interceptor = next
 }
 
 export interface ApiErrorContext {
@@ -178,7 +212,18 @@ async function send<T>(path: string, options: RequestOptions, method: Method): P
     if (reason()) throw new ApiError('canceled', '请求已取消')
     let res: Response
     try {
-      res = await fetch(buildUrl(path, options.query), init)
+      const url = buildUrl(path, options.query)
+      const intercepted = interceptor?.({
+        method,
+        path,
+        url,
+        query: options.query,
+        body: options.body,
+        operationId: options.operationId,
+        pathParams: options.pathParams,
+        signal: controller.signal,
+      })
+      res = intercepted ? await intercepted : await fetch(url, init)
     } catch {
       if (reason() === 'timeout') throw new ApiError('timeout', ERROR_TEXT.timeout)
       if (reason() === 'canceled') throw new ApiError('canceled', '请求已取消')

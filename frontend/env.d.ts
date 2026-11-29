@@ -11,6 +11,10 @@ interface ImportMetaEnv {
   readonly VITE_HDZ_MSG_URL?: string
   readonly VITE_HDZ_MEMBER_URL?: string
   readonly VITE_HDZ_PROFILE_URL?: string
+  /** 只在开发模式下有用：mock 的开关。off（默认）、all，或逗号分隔的页面路由名，加 session 表示会话接口也走 mock */
+  readonly VITE_MOCK?: string
+  /** 只在开发模式下有用：会话来源。dev 本地开发会话（默认），api 后端会话 */
+  readonly VITE_SESSION_SOURCE?: string
 }
 
 interface ImportMeta {
