@@ -168,4 +168,14 @@ describe('兜底：页面脚本出错、没人处理的异步错误、路由加�
     await app.router.push('/broken').catch(() => {})
     expect(notes).toEqual([[ROUTE_ERROR_TEXT, 'error']])
   })
+
+  it('进页面之前接口失败（例如取会话时后端不可用）：提示接口的错误，带追踪号', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    uninstall.push(installErrorHandling(createApp({ render: () => null }), app.router, app.pinia, notify))
+    app.router.beforeEach((to) => {
+      if (to.path === '/upstream/query') throw new ApiError('server', '系统内部错误', { code: 5001, requestId: 'req-00000000000000ab' })
+    })
+    await app.router.push('/upstream/query').catch(() => {})
+    expect(notes).toEqual([['系统内部错误（请求追踪号：req-00000000000000ab）', 'error']])
+  })
 })

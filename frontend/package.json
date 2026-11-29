@@ -15,8 +15,11 @@
     "typecheck": "vue-tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.node.json",
     "lint": "eslint .",
     "test": "vitest run",
+    "gen:api": "node scripts/gen-api.mjs",
+    "check:contracts": "node scripts/check-contracts.mjs",
+    "check:api": "node scripts/gen-api.mjs --check",
     "check:dist": "node scripts/check-dist.mjs",
-    "check": "pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run build && pnpm run check:dist"
+    "check": "pnpm run check:contracts && pnpm run check:api && pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run build && pnpm run check:dist"
   },
   "dependencies": {
     "@element-plus/icons-vue": "2.3.2",
@@ -39,6 +42,7 @@
     "vite": "8.4.0",
     "vitest": "5.1.2",
     "vue-eslint-parser": "10.4.2",
-    "vue-tsc": "3.3.14"
+    "vue-tsc": "3.3.14",
+    "yaml": "2.9.1"
   }
 }

@@ -1,0 +1,353 @@
+openapi: 3.1.0
+info:
+  title: sdp-fixture-api
+  version: 0.1.0
+  description: |
+    夹具契约，不是产品接口，没有应用实现它。它模仿一个普通页面会用到的几种接口：
+    带查询参数的分页列表、带路径参数的详情、带请求体的提交、没有返回内容的操作、带屏蔽值和区间的聚合结果。
+    前端用它证明“生成、请求方法、mock”这一套对一般的页面接口成立（frontend/tests/fixtures/）；
+    后端用它证明契约一致性的比对器读得懂 springdoc 真实输出的接口文档（backend/sdp-test-support 的测试）。
+    写法和 contracts/openapi/ 下的正式契约完全一样，约定见 contracts/README.md。
+tags:
+  - name: fixture
+    description: 夹具接口
+paths:
+  /api/fixture/orders:
+    get:
+      operationId: fixtureListOrders
+      tags: [fixture]
+      summary: 订单列表（带查询参数的分页列表）
+      parameters:
+        - name: status
+          in: query
+          description: 只看某个状态的订单，不传是全部
+          schema:
+            $ref: '#/components/schemas/FixtureOrderStatus'
+        - name: keyword
+          in: query
+          description: 按品名搜索
+          schema:
+            type: string
+            maxLength: 50
+        - name: dateFrom
+          in: query
+          required: true
+          description: 下单日期的起点（含）
+          schema:
+            type: string
+            format: date
+        - name: dateTo
+          in: query
+          required: true
+          description: 下单日期的终点（含）
+          schema:
+            type: string
+            format: date
+        - name: page
+          in: query
+          required: true
+          description: 第几页，从 1 开始
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+        - name: pageSize
+          in: query
+          description: 每页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FixtureOrderPageResponse'
+        '400':
+          description: 参数不对（2002、2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FixtureErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FixtureErrorResponse'
+    post:
+      operationId: fixtureSubmitOrder
+      tags: [fixture]
+      summary: 提交订单（带请求体的提交类操作）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FixtureOrderSubmit'
+      responses:
+        '200':
+          description: 成功，返回新建的订单
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FixtureOrderResponse'
+        '400':
+          description: 请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FixtureErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FixtureErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FixtureErrorResponse'
+  /api/fixture/orders/{orderId}:
+    get:
+      operationId: fixtureGetOrder
+      tags: [fixture]
+      summary: 订单详情（带路径参数）
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FixtureOrderResponse'
+        '404':
+          description: 订单不存在（3101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FixtureErrorResponse'
+  /api/fixture/orders/{orderId}/cancel:
+    post:
+      operationId: fixtureCancelOrder
+      tags: [fixture]
+      summary: 取消订单（没有请求体，也没有返回内容）
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FixtureEmptyResponse'
+        '409':
+          description: 订单当前的状态不能取消（3102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FixtureErrorResponse'
+  /api/fixture/stats:
+    get:
+      operationId: fixtureStats
+      tags: [fixture]
+      summary: 聚合结果（带屏蔽值和区间）
+      parameters:
+        - name: category
+          in: query
+          required: true
+          description: 大类
+          schema:
+            type: string
+        - name: regions
+          in: query
+          description: 只看这几个省，可以传多个
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FixtureStatsResponse'
+components:
+  schemas:
+    FixtureOrderStatus:
+      type: string
+      description: 订单状态。pending 待支付，paid 已支付，canceled 已取消
+      enum: [pending, paid, canceled]
+    FixtureOrderLine:
+      type: object
+      required: [productName, quantity]
+      properties:
+        productName:
+          type: string
+          description: 品名
+        quantity:
+          type: number
+          description: 数量
+          minimum: 0
+    FixtureOrder:
+      type: object
+      required: [orderId, status, lines, amount, createdAt]
+      properties:
+        orderId:
+          type: string
+          description: 订单标识
+        status:
+          $ref: '#/components/schemas/FixtureOrderStatus'
+        lines:
+          type: array
+          description: 订单里的各行
+          items:
+            $ref: '#/components/schemas/FixtureOrderLine'
+        amount:
+          type: [number, 'null']
+          description: 金额。还没有算出来时是 null
+        createdAt:
+          type: string
+          format: date-time
+          description: 下单时间
+        remark:
+          type: string
+          description: 备注，没有填就不返回
+          maxLength: 200
+    FixtureOrderPage:
+      type: object
+      required: [total, items]
+      properties:
+        total:
+          type: integer
+          format: int32
+          description: 符合条件的总条数
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FixtureOrder'
+    FixtureOrderSubmit:
+      type: object
+      required: [lines]
+      properties:
+        lines:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/FixtureOrderLine'
+        remark:
+          type: string
+          maxLength: 200
+    FixtureStatRow:
+      type: object
+      required: [name, quantity, contribBand]
+      properties:
+        name:
+          type: string
+          description: 这一行的名称
+        quantity:
+          type: [number, 'null']
+          description: 数量。被屏蔽时是 null，不是 0
+        contribBand:
+          type: [string, 'null']
+          description: 贡献企业数的区间文案，只给区间，不给精确值。被屏蔽时是 null
+    FixtureStats:
+      type: object
+      required: [dataDate, rows, units]
+      properties:
+        dataDate:
+          type: string
+          format: date
+          description: 数据日期
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/FixtureStatRow'
+        units:
+          type: object
+          description: 各品名的数量单位
+          additionalProperties:
+            type: string
+    FixtureOrderPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/FixtureOrderPage'
+    FixtureOrderResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/FixtureOrder'
+    FixtureStatsResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/FixtureStats'
+    FixtureEmptyResponse:
+      type: object
+      description: 成功，但没有要返回的内容
+      required: [code, message, requestId]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          type: 'null'
+    FixtureErrorResponse:
+      type: object
+      description: 出错时的统一响应。code 不为 0，data 为空
+      required: [code, message, requestId]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          type: 'null'

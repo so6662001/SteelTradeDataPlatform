@@ -4,7 +4,8 @@
  *   1102 没有权限           → 查询类请求转到无权限页；提交类请求只提示，页面留在原处
  *   网络错误、超时、5xx      → 统一的提示语，有追踪号就带上
  *   被取消的请求             → 不提示
- *   页面脚本出错、路由加载失败 → 统一提示，细节只进控制台 */
+ *   页面脚本出错、路由加载失败 → 统一提示，细节只进控制台
+ *   进页面之前取会话失败      → 提示接口的错误（后端不可用、网络不通） */
 import { ElMessage } from 'element-plus'
 import type { Pinia } from 'pinia'
 import type { App } from 'vue'
@@ -79,8 +80,10 @@ export function installErrorHandling(app: App, router: Router, pinia?: Pinia, no
   window.addEventListener('unhandledrejection', onRejection)
 
   const offRouterError = router.onError((err) => {
+    if (alreadyHandled(err)) return
     console.error('[路由错误]', err)
-    notify(ROUTE_ERROR_TEXT, 'error')
+    /* 进页面之前取会话失败（后端不可用、网络不通）也会走到这里：这时提示接口的错误，而不是“页面加载失败” */
+    notify(isApiError(err) ? displayMessage(err) : ROUTE_ERROR_TEXT, 'error')
   })
 
   return () => {

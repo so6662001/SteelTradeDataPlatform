@@ -26,5 +26,11 @@
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit-junit5</artifactId>
         </dependency>
+        <!-- 契约一致性比对器的自证测试要起一个夹具应用、取 springdoc 真实输出的接口文档 -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>

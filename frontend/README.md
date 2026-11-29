@@ -4,7 +4,7 @@
 
 技术栈：Vue 3、TypeScript、Vite、Pinia、Vue Router、Element Plus、ECharts。页面对照 `docs/prototype/` 的 HTML 做，页面规格见 `docs/prd/07-page-specs.md`。
 
-现在有的是工程骨架和公共组件（T-M0-07）：三端的路由和菜单、原型的样式、11 个公共组件、会话、路由守卫、请求层和统一的错误处理。39 个业务页面都有路由，页面内容还是统一的占位视图，由后面的页面任务逐个实现。登录、接口契约和 mock 还没有接入（T-M0-05、T-M0-08）。
+现在有的是工程骨架和公共组件（T-M0-07），以及接口契约这一套（T-M0-08）：三端的路由和菜单、原型的样式、11 个公共组件、会话、路由守卫、请求层和统一的错误处理；由契约生成的接口类型和请求方法、契约检查、开发时用的 mock、开发服务器的接口转发。39 个业务页面都有路由，页面内容还是统一的占位视图，由后面的页面任务逐个实现。会话来自后端的会话接口（`contracts/openapi/sdp-biz-api.yaml`）。
 
 ## 需要的软件
 
@@ -20,14 +20,17 @@
 | 要做什么 | 命令 | 说明 |
 |---|---|---|
 | 安装依赖 | `pnpm install --frozen-lockfile` | 版本以 `pnpm-lock.yaml` 为准 |
-| 开发启动 | `pnpm dev` | 地址 `http://127.0.0.1:5173/`，只绑本机；端口被占用时直接报错，不换端口 |
-| 跑完全部检查 | `pnpm check` | 依次做类型检查、ESLint、测试、生产构建、产物检查，约 50 秒；任何一步失败就停 |
+| 开发启动 | `pnpm dev` | 地址 `http://127.0.0.1:5173/`，只绑本机；端口被占用时直接报错，不换端口。`/api/…`、`/stub/…` 的请求转给本机的后端，见“开发服务器的接口转发” |
+| 跑完全部检查 | `pnpm check` | 依次做契约检查、生成代码比对、类型检查、ESLint、测试、生产构建、产物检查，约 80 秒；任何一步失败就停 |
+| 由契约生成接口代码 | `pnpm gen:api` | 读 `contracts/openapi/*.yaml`，写 `src/api/`。改了契约以后运行，结果一起提交 |
+| 契约检查 | `pnpm check:contracts` | 检查契约符合 `contracts/README.md` 的约定，见“契约检查” |
+| 生成代码比对 | `pnpm check:api` | 重新生成一遍，和已经提交的 `src/api/` 比对，不一样就失败 |
 | 类型检查 | `pnpm typecheck` | vue-tsc，包括测试代码和配置文件 |
 | 代码检查 | `pnpm lint` | ESLint |
 | 测试 | `pnpm test` | Vitest，最多 2 个工作进程。跑单个文件：`pnpm exec vitest run tests/router/guards.test.ts` |
 | 生产构建 | `pnpm build` | 产物在 `dist/` |
-| 产物检查 | `pnpm check:dist` | 先构建再运行。检查产物里没有开发会话、没有原型演示用的文字、首屏脚本压缩后不超过 500 KB、页面按需加载，并打印产物大小 |
-| 预览生产构建 | `pnpm preview` | 地址 `http://127.0.0.1:4173/` |
+| 产物检查 | `pnpm check:dist` | 先构建再运行。检查产物里没有开发会话、没有原型演示用的文字、没有 mock 和原型的示例数据、会话来自后端接口、首屏脚本压缩后不超过 500 KB、页面按需加载，并打印产物大小 |
+| 预览生产构建 | `pnpm preview` | 地址 `http://127.0.0.1:4173/`，接口转发和 `pnpm dev` 一样 |
 
 环境变量见 `.env.example`，复制成 `.env.local` 后修改（`.env.local` 不提交）：
 
@@ -35,8 +38,13 @@
 |---|---|---|
 | `VITE_API_BASE` | 后端接口的地址前缀 | `/api` |
 | `VITE_API_TIMEOUT` | 请求超时的毫秒数 | 30000 |
-| `VITE_LOGIN_URL` | 货袋子平台的登录入口 | 未登录页上点“去登录”只提示“登录入口尚未接入” |
+| `VITE_LOGIN_URL` | 货袋子平台的登录入口。本机联调时填 `/stub/identity/login`（后端的替身登录页） | 未登录页上点“去登录”只提示“登录入口尚未接入” |
 | `VITE_HDZ_MSG_URL`、`VITE_HDZ_MEMBER_URL`、`VITE_HDZ_PROFILE_URL` | 货袋子平台的消息中心、成员与角色、企业认证信息的入口 | 点击只提示“入口尚未接入” |
+| `VITE_SESSION_SOURCE` | 只在开发模式下有用。会话从哪里来：`dev` 本地开发会话，`api` 后端会话 | `dev` |
+| `VITE_MOCK` | 只在开发模式下有用。mock 的开关：`off`、`all`，或逗号分隔的页面路由名（加 `session` 表示会话接口也走 mock） | `off` |
+| `DEV_PROXY_BIZ`、`DEV_PROXY_UPSTREAM`、`DEV_PROXY_DOWNSTREAM` | 开发服务器把接口请求转给哪里 | `http://127.0.0.1:8106`、`:8104`、`:8105` |
+
+只在开发模式下有用的几项，生产构建不看：生产构建的会话一律来自后端接口，不带 mock。
 
 ## 目录结构
 
@@ -45,9 +53,15 @@ frontend/
 ├── index.html                 入口 HTML
 ├── vite.config.ts             Vite 和 Vitest 的配置
 ├── eslint.config.js           ESLint 的配置
-├── scripts/check-dist.mjs     生产构建产物的检查
+├── scripts/
+│   ├── gen-api.mjs            由契约生成接口代码（pnpm gen:api、pnpm check:api）
+│   ├── check-contracts.mjs    契约检查（pnpm check:contracts）
+│   ├── contract/              上面两个脚本和测试共用的部分：读契约、检查规则、生成、按契约校验一个值
+│   ├── dev-proxy.mjs          开发服务器的接口转发规则
+│   └── check-dist.mjs         生产构建产物的检查
 ├── src/
-│   ├── main.ts                启动：装会话、状态、路由、错误处理
+│   ├── main.ts                启动：装会话来源、状态、路由、错误处理；开发模式下再装开发设置
+│   ├── api/                   由契约生成的类型和请求方法，不要手改
 │   ├── App.vue                Element Plus 的中文语言包 + 路由出口
 │   ├── styles/app.css         原型的样式，从 docs/prototype/assets/css/app.css 原样复制，不要改
 │   ├── config/
@@ -63,8 +77,14 @@ frontend/
 │   ├── session/
 │   │   ├── types.ts           会话的内容，以及“会话来源”接口
 │   │   ├── source.ts          当前用哪个会话来源
+│   │   ├── api-source.ts      调后端会话接口的会话来源，生产构建用的就是它
 │   │   ├── store.ts           会话的 Pinia store
 │   │   └── dev/               仅开发用的本地会话和切换面板，生产构建不带
+│   ├── mock/                  仅开发用的 mock 层，生产构建不带
+│   │   ├── handlers/          每个接口的 mock，按页面或业务分文件
+│   │   ├── prototype.ts       从原型取示例数据
+│   │   └── …                  登记表、开关、设置、装在请求层上的那一层
+│   ├── devtools/              仅开发用的“开发设置”面板，生产构建不带
 │   ├── request/
 │   │   ├── index.ts           请求层：统一响应结构、超时、取消、错误归类
 │   │   └── error-handler.ts   统一的错误处理
@@ -76,7 +96,8 @@ frontend/
 │       ├── PagePlaceholder.vue  统一的占位视图
 │       ├── upstream/、downstream/、admin/   每个页面一个文件，文件名与原型的文件名一致
 │       └── system/            未登录页、无权限页、页面不存在、资格拦截页
-└── tests/                     测试，目录与 src/ 对应；prototype/ 下是对照原型的守卫检查
+└── tests/                     测试，目录与 src/ 对应；prototype/ 下是对照原型的守卫检查；
+                               fixtures/api/ 是由夹具契约（contracts/fixtures/）生成的代码，只给测试用
 ```
 
 ## 三端的路由和菜单
@@ -232,20 +253,29 @@ interface SessionSource {
 
 现在有两个实现：
 
-- **默认的**（`src/session/source.ts` 的 `pendingSessionSource`）：登录还没有接入，一律当作没有登录。生产构建用的就是它，所以现在的生产构建打开只有“未登录”页。
-- **仅开发用的本地会话**（`src/session/dev/`）：不连后端，身份存在浏览器的 localStorage 里。`pnpm dev` 时页面右下角有一个“开发会话”的小面板，可以切换登录状态、所在的端、角色，上游还可以切换厂家资格状态、价格闸口、资格大类里有没有钢材。
+- **后端会话**（`src/session/api-source.ts`）：调后端的会话接口。应用启动时 `src/main.ts` 一律先装上它，生产构建只有它。
+  - 取会话：`GET /api/biz/session`。接口返回 1101 就是没有登录；别的失败（后端不可用、网络不通）不当作没有登录，而是提示出错。
+  - 切换身份：`POST /api/biz/session/switch-portal`。
+  - 去登录：跳到 `VITE_LOGIN_URL`，后面带上 `redirect=登录后要回到的站内地址`。
+  - 登录态由同源的 Cookie 携带。前端不保存、不传任何令牌，也不传企业标识、用户标识、角色。
+- **仅开发用的本地会话**（`src/session/dev/`）：不连后端，身份存在浏览器的 localStorage 里。页面右下角有一个“开发会话”的小面板，可以切换登录状态、所在的端、角色，上游还可以切换厂家资格状态、价格闸口、资格大类里有没有钢材。
 
-开发会话不会进生产构建：`src/main.ts` 只在 `import.meta.env.DEV` 为真时才动态加载 `src/session/dev/`，生产构建时这个分支连同整个目录被去掉；即使被误用，`createDevSessionSource()` 在非开发模式下直接报错。`pnpm check:dist` 每次检查产物里没有它；`tests/session/dev-session.test.ts` 检查除了 `main.ts` 没有别的地方引用它。**不要在 `src/session/dev/` 之外引用这个目录里的东西。**
+### 开发时用哪一种
 
-### 以后怎么换成真的
+`pnpm dev` 时可以选，默认是本地开发会话（不起后端也能看页面，和以前一样）：
 
-登录和身份由 T-M0-05 提供，接口契约由 T-M0-08 提供。接入时：
+| 怎么选 | 效果 |
+|---|---|
+| 不设，或 `VITE_SESSION_SOURCE=dev` | 本地开发会话。右下角有“开发会话”面板 |
+| `VITE_SESSION_SOURCE=api` | 后端会话，和生产构建走的是同一条路。要起后端（见“开发服务器的接口转发”），或者把会话接口交给 mock：`VITE_MOCK=all`，或 `VITE_MOCK=session` |
 
-1. 新建 `src/session/api-source.ts`，实现 `SessionSource`：`load()` 调后端“当前会话”的接口（用 `http.get(..., { cancelOnLeave: false, silent: true })`，返回 1101 时返回 `null`）；`switchPortal()` 调切换身份的接口；`login()` 跳到货袋子平台的登录入口。
-2. 把 `src/session/source.ts` 里的 `defaultSource` 换成它。
-3. `src/config/roles.ts` 的角色编码现在是前端暂定的（`UP_ADMIN`、`DN_DATA`、`OP_SUPER` 等），按后端定下的编码改这一个文件。
-4. `SessionInfo` 的字段与后端的返回对不上时，在 `api-source.ts` 里转换，不要改 `SessionInfo` 去迁就接口。
-5. 开发会话可以留着（不连后端也能看页面），也可以删掉 `src/session/dev/` 和 `main.ts` 里的那个分支。
+也可以不改环境变量，在页面左下角的“开发设置”面板里选“会话来源”，选了以后存在浏览器里，以面板为准；点“恢复默认”回到环境变量的设置。
+
+开发会话、开发设置、mock 都不会进生产构建：`src/main.ts` 只在 `import.meta.env.DEV` 为真时才动态加载 `src/devtools/` 和 `src/session/dev/`，生产构建时这个分支连同这几个目录被去掉；即使被误用，它们在非开发模式下直接报错。`pnpm check:dist` 每次检查产物里没有它们；`tests/session/dev-session.test.ts`、`tests/devtools/devtools.test.ts` 检查除了 `main.ts` 没有别的地方引用它们。**不要在 `src/session/dev/`、`src/devtools/`、`src/mock/` 之外引用这三个目录里的东西。**
+
+### 角色编码
+
+`src/config/roles.ts` 里的 15 个角色编码（`UP_ADMIN`、`DN_DATA`、`OP_SUPER` 等）是正式的，前后端共用：会话接口返回的 `roles` 就是它们。`SessionInfo` 的字段与会话接口的返回对不上时，在 `api-source.ts` 里转换，不要改 `SessionInfo` 去迁就接口。
 
 ### 路由守卫
 
@@ -273,18 +303,23 @@ interface SessionSource {
 
 `src/request/index.ts`。后端的统一响应结构是 `{ code, message, requestId, data }`，`code` 为 0 是成功。
 
-```ts
-import { http, isApiError } from '@/request'
+页面发请求用 `src/api/` 下由契约生成的请求方法（见“接口契约、生成和 mock”），它们底层调这里的 `request`：成功返回解开以后的 `data`，失败走下面的统一处理。
 
-const list = await http.get<Row[]>('/upstream/pool', { query: { page: 1 } })   // 成功返回 data
-await http.post('/upstream/orders', { items })
+```ts
+import { getSession, switchPortal } from '@/api/sdp-biz-api'
+import { isApiError } from '@/request'
+
+const session = await getSession()                     // 成功返回 data
+await switchPortal({ portal: 'downstream' })
 
 try {
-  await http.post('/x', body, { silent: true })    // silent：不做统一提示，自己处理
+  await switchPortal({ portal: 'admin' }, { silent: true })   // 最后一个参数是选项。silent：不做统一提示，自己处理
 } catch (e) {
   if (isApiError(e) && e.kind === 'biz') { /* e.code、e.message、e.requestId */ }
 }
 ```
+
+选项有：`timeout`、`signal`、`cancelOnLeave`、`silent`、`onForbidden`、`headers`。方法、地址、参数、请求体由生成的方法填，选项改不了它们。`http.get`、`http.post` 这些手写地址的方法还在，但页面接口不要用它们：契约里没有的接口，后端的一致性测试和 mock 都管不到。
 
 失败时抛出 `ApiError`，并且已经按下面的规则统一处理过，页面一般不用再写 `catch`：
 
@@ -304,14 +339,212 @@ try {
 - **切换页面时取消未完成的请求**：路由切到另一个页面时，上一个页面还没返回的请求自动取消。跨页面的请求（例如取会话）加 `cancelOnLeave: false`。
 - 请求追踪号取响应体里的 `requestId`，没有就取响应头 `X-Request-Id`。
 - 页面脚本出错、没人处理的异步错误、页面文件加载失败，统一提示一句（`src/request/error-handler.ts`），细节只进浏览器控制台。
-- 请求层只发 JSON。接口的类型定义和 mock 不在这里，由 T-M0-08 提供；开发服务器现在没有配接口代理。
+- 请求层只发 JSON，不加任何身份参数。
+- 请求层留了一个“拦截器”的接口（`setRequestInterceptor`），只有开发时的 mock 层装在上面；生产构建里没有人装它，请求一律发给后端。
+
+## 接口契约、生成和 mock
+
+### 契约在哪，谁说了算
+
+页面接口的契约在仓库根目录的 `contracts/openapi/`，一个后端应用一个 YAML 文件（OpenAPI 3.1），约定见 `contracts/README.md`。**契约是唯一的源头**：先改契约，再改两边的实现。
+
+- 前端：类型和请求方法由契约生成（`pnpm gen:api`），不手写。
+- 后端：每个应用有一个契约一致性测试，启动应用、取它的接口文档和契约比对（`backend/README.md`“契约一致性测试”）。
+- mock：每个 mock 的返回由测试按契约核对。
+
+### 生成
+
+```bash
+pnpm gen:api
+```
+
+读 `contracts/openapi/*.yaml`，在 `src/api/` 下生成：
+
+| 文件 | 内容 |
+|---|---|
+| `<应用名>.ts`，例如 `sdp-biz-api.ts` | 契约里 `components.schemas` 的类型；每个操作一个请求方法，方法名就是 `operationId`；每个操作的参数类型（`<OperationId>Params`） |
+| `operations.ts` | 全部操作的清单（应用、方法、地址、标签），mock 层和测试用 |
+
+生成的规则：
+
+- 请求方法的参数依次是：参数对象（路径参数和查询参数合在一起，没有参数就没有这一项）、请求体（没有就没有这一项）、选项。
+- 返回的是解开统一响应以后的 `data`；统一响应结构本身（`XxxResponse`）不生成类型。
+- 契约里必有的字段（`required`）是必填，其余是可选（`?`）；可以是 `null` 的写成 `| null`；`enum` 写成字面量的联合。
+- 标识（名字以 `Id` 结尾）是 `string`，日期和时间也是 `string`。
+- 契约里的 `description`、`summary` 带进注释。
+
+生成的文件提交进仓库，文件头写着“由契约生成，不要手改”。`pnpm check` 里的 `check:api` 每次重新生成一遍和已提交的比对：改了契约忘了生成、或者手改了生成的文件，都会失败。
+
+生成器是自己写的（`scripts/contract/generate.mjs`，只依赖读 YAML 的 `yaml` 库），只认下面“契约检查”放行的写法。
+
+### 契约检查
+
+```bash
+pnpm check:contracts
+```
+
+规则在 `scripts/contract/lint.mjs`，每条规则在 `tests/contract/lint.test.ts` 里都有故意写错的例子。
+
+| 规则 | 查什么 |
+|---|---|
+| 每个操作有唯一的 `operationId` | 都有；同一个文件里、各个文件之间都不重复；能当方法名（小写字母开头，只有字母和数字） |
+| 地址以应用的前缀开头 | `sdp-biz-api` 的地址以 `/api/biz/` 开头，`sdp-upstream-api` 是 `/api/upstream/`，`sdp-downstream-api` 是 `/api/downstream/` |
+| 替身专用的地址不进契约 | 地址里不出现 `/stub/` |
+| 响应是统一结构 | 每个响应（成功和失败）都是 JSON，正好 `code`、`message`、`requestId`、`data` 四个字段；成功的响应有且只有一个；出错的响应 `data` 是 `null` |
+| 标识一律是字符串 | 名字以 `Id` 结尾的字段和参数类型是 `string`，以 `Ids` 结尾的是字符串数组。请求和响应都查 |
+| 请求里不带企业标识、用户标识、角色 | 见下面 |
+| 请求里不带令牌 | 参数、请求体字段、请求头的名字不能是 `token`、`accessToken`、`Authorization`、`Cookie`、`sessionId` 这一类 |
+| 引用找得到 | `$ref` 只引用本文件的 `#/components/schemas/…`，并且存在 |
+| 路径参数与地址对得上 | 地址里的 `{…}` 都声明了，声明的都在地址里，都是必填 |
+| 文件名就是应用名、OpenAPI 的版本、YAML 的写法 | 文件名是已登记的应用，`info.title` 和它一致；`openapi` 是 3.1.x；不用锚点和别名；`yes`、`no`、`2026-11-29`、`12:30`、`0777` 这类不加引号时不同解析器读出来不一样的值要加引号（前端的工具和后端的测试用的是两种 YAML 解析器，要读出一样的内容） |
+| 工具不支持的写法 | 见下面 |
+
+**身份字段怎么判断。** 查的是请求：查询参数、请求体里的字段（包括引用进来的、嵌在数组和对象里的）、请求头。路径参数不查——路径里的标识指的是被操作的对象，比如运营人员审核某一家企业。响应不查。
+
+名字先拆成单词（`userId`、`user_id`、`X-User-Id` 拆出来都是 user、id），以下面某一组单词结尾就算，所以 `currentUserId`、`ownerEnterpriseId` 也会被拦下：
+
+- 企业标识：`enterpriseId`、`enterpriseIds`、`enterpriseCode`、`enterpriseNo`、`entId`、`entIds`、`orgId`、`orgIds`、`orgCode`、`organizationId`、`companyId`、`corpId`、`tenantId`
+- 用户标识：`userId`、`userIds`、`userCode`、`userAccount`、`uid`、`accountId`、`operatorId`、`loginName`、`loginId`，以及整个名字就是 `account`
+- 角色：`role`、`roles`、`roleCode`、`roleCodes`、`roleId`、`roleIds`、`roleName`、`roleNames`
+
+清单是保守的，宁可多拦。`portal`（要切到哪个端）不在清单里：切换身份的接口要用它，而且能不能切由服务端按登录态判断。
+
+确实指的是被操作的对象、而不是“我是谁”的（比如企业管理员把某个成员移出企业，请求体里要有那个成员的 `userId`），在那个参数或字段上加一行说明就放行：
+
+```yaml
+userId:
+  type: string
+  x-sdp-target: 被移出企业的那名成员，不是当前登录的人
+```
+
+每次检查都会把这些放行的地方连同说明列出来，评审契约时看一眼。
+
+**工具不支持的写法。** 生成器、mock 的校验、后端的一致性比对三处都只认一个范围内的写法，超出的直接报出来，而不是悄悄生成出不对的东西：
+
+- 类型：`string`、`number`、`integer`、`boolean`、`object`、`array`，可以是 `null` 写成 `type: [string, 'null']`；`enum` 只支持字符串和数值；对象用 `properties` 加 `required`，或者 `additionalProperties`（键值表）；`oneOf`、`anyOf` 只支持“某个类型或 null”。不支持 `allOf`、几种类型的联合、`additionalProperties: true`。
+- 参数只支持查询参数和路径参数，写在各个操作里；路径参数是 `string`；查询参数是字符串、数值、布尔或它们的数组。不支持请求头参数、Cookie 参数。
+- 请求体和响应只支持 `application/json`；请求体要写 `required: true`；响应要写具体的状态码。**文件上传、文件下载这类接口现在生成不了**，做到的时候先扩展工具。
+
+### mock
+
+开发时可以让请求不发后端，由 mock 按契约返回示例数据。mock 装在请求层的拦截器上，返回的是和后端一样的东西（HTTP 状态加统一结构的响应体），所以后面解开 `data`、出错归类、统一提示走的是同一条路。
+
+**开关。** 环境变量 `VITE_MOCK`（写在 `.env.local` 里，或者 `VITE_MOCK=all pnpm dev`）：
+
+| 写法 | 效果 |
+|---|---|
+| `off`，或不设 | 不用 mock，请求都发给后端 |
+| `all` | 全部走 mock，包括会话接口 |
+| `upstream-dashboard,downstream-home` | 只对这几个页面开：这些页面发出的请求走 mock，别的页面照常发给后端。页面名是路由名 `<端>-<页面标识>` |
+| `upstream-dashboard,session` | 同上，并且会话接口也走 mock |
+
+- “页面发出的请求”按发请求时所在的页面算。
+- 会话接口（契约里带 `session` 标签的操作）每个页面都要用，不属于哪个页面，只看清单里有没有 `session`。
+- 会话接口走不走 mock，只在会话来源是后端会话（`VITE_SESSION_SOURCE=api`）时有意义；用本地开发会话时根本不调会话接口。
+- 也可以在页面左下角的“开发设置”面板里开关：整体开、整体关、只对某些页面开（可以直接把当前页面加进去或拿掉）。面板里改过以后存在浏览器里，以面板为准。
+- 开关里写了工程里没有的页面名，浏览器控制台会提醒。
+
+常用的几种组合：
+
+```bash
+pnpm dev                                              # 本地开发会话，不用 mock（默认）
+VITE_MOCK=upstream-dashboard pnpm dev                 # 本地开发会话；只有上游看板的接口走 mock
+VITE_SESSION_SOURCE=api VITE_MOCK=all pnpm dev        # 后端会话加全部 mock：不起后端，用原型的示例身份走完整的流程
+VITE_SESSION_SOURCE=api pnpm dev                      # 后端会话，不用 mock：全部请求转给本机的后端
+```
+
+**开了 mock 以后：**
+
+- 请求不发后端。接口在契约里但还没有登记 mock，或者请求的地址契约里根本没有，都会明确报错（提示里写着是哪个接口），不会悄悄发给后端。
+- 会话的 mock 用的是原型的三个示例身份：示例厂家（上游厂家端）、示例钢贸企业（下游钢贸端）、运营人员（平台运营后台）。在“开发设置”面板里切换 mock 的登录状态和身份。
+- 模拟出错：“开发设置”面板里选 1101（登录已失效）、1102（没有权限）、5001（系统内部错误）、5002（服务暂不可用），可以让全部页面接口出错，也可以只让某一个接口出错；还可以设延迟，看加载中的样子。
+- 浏览器控制台里每个 mock 的请求有一行 `[mock] 操作名 → 状态`。
+
+**示例数据取自原型。** `src/mock/prototype.ts` 把原型的 `docs/prototype/assets/js/mock.js` 和 `app.js` 原样读进来执行，拿到原型页面用的同一份数据，不另外抄一份；原型只读不改。取数用 `proto()`：
+
+```ts
+import { proto } from '../prototype'
+
+proto<number>('M.KPI.sales')                                    // 原型 mock.js 里的 window.M
+proto<string>('M.DATA_DATE')
+proto<(name: string) => string>('M.unitOf')('螺纹钢')            // 原型的取数函数也能直接用
+proto<(n: number) => string | null>('STP.band')(12)             // 原型 app.js 里的 window.STP
+```
+
+路径写错了直接报错。
+
+**生产构建不带 mock。** mock 的代码、“开发设置”面板、原型的示例数据都不进生产构建，`pnpm check:dist` 每次检查。不提供“带 mock 的演示包”：要演示就起开发服务器。生产构建时设了 `VITE_MOCK` 不起作用，构建时会提醒一句。
+
+**每个 mock 的返回符合契约。** `tests/mock/conformance.test.ts` 拿每个 mock 登记的示例请求去调它，按契约核对返回的字段、类型、必填与否、能不能是 `null`、枚举，多返回一个字段也算错。契约改了而 mock 没跟上，这个测试就失败。契约里的每个操作都要有 mock；暂时没有的写进那个测试文件的 `PENDING` 并说明原因。
+
+### 开发服务器的接口转发
+
+`pnpm dev` 和 `pnpm preview` 时，页面发到开发服务器的接口请求按地址前缀转给本机的后端，地址原样转过去，不改写：
+
+| 前缀 | 转给 | 默认地址 | 用哪个环境变量改 |
+|---|---|---|---|
+| `/api/biz/` | `sdp-biz-api` | `http://127.0.0.1:8106` | `DEV_PROXY_BIZ` |
+| `/api/upstream/` | `sdp-upstream-api` | `http://127.0.0.1:8104` | `DEV_PROXY_UPSTREAM` |
+| `/api/downstream/` | `sdp-downstream-api` | `http://127.0.0.1:8105` | `DEV_PROXY_DOWNSTREAM` |
+| `/stub/` | `sdp-biz-api`（替身登录页等，不进契约） | 同 `/api/biz/` | `DEV_PROXY_BIZ` |
+
+这样浏览器看到的始终是同一个来源，登录态的 Cookie 才带得上。环境变量写成 `http://主机:端口`，不带路径。规则在 `scripts/dev-proxy.mjs`。
+
+### 做新页面时：加契约、生成、加 mock
+
+以“上游看板要一个取指标的接口”为例。
+
+1. **写契约。** 在 `contracts/openapi/<应用名>.yaml` 的 `paths` 下加这个操作：地址带应用的前缀，起一个 `operationId`（例如 `getUpstreamDashboardKpi`），参数、请求体、响应都写全；响应是统一结构，`data` 的类型放在 `components.schemas` 里。照着文件里已有的操作写，约定见 `contracts/README.md`。
+2. **检查并生成。**
+
+   ```bash
+   pnpm check:contracts    # 契约写得合不合约定
+   pnpm gen:api            # 生成 src/api/ 下的类型和请求方法
+   ```
+
+3. **加 mock。** 在 `src/mock/handlers/` 下加一个文件（按页面或业务分），写一个“把 mock 登记进去”的函数，再在 `src/mock/handlers/index.ts` 里调用它：
+
+   ```ts
+   // src/mock/handlers/upstream-dashboard.ts
+   import type { OperationTypes } from '@/api/operations'
+   import { proto } from '../prototype'
+   import { mockError, type MockRegistry } from '../registry'
+
+   export function upstreamDashboardMocks(mocks: MockRegistry<OperationTypes>): void {
+     mocks.define('getUpstreamDashboardKpi', {
+       // params 是路径参数和查询参数，body 是请求体；类型都来自契约。返回值就是契约里的 data
+       handler({ params }) {
+         if (params.category === '不存在的大类') throw mockError(2002, '没有这个大类')   // 要返回出错就抛 mockError
+         return { dataDate: proto<string>('M.DATA_DATE'), sales: proto<number>('M.KPI.sales') }
+       },
+       // 示例请求：一致性测试拿它们去调 handler，核对返回符合契约。至少一个；预期出错的写上 error
+       examples: [
+         { name: '建筑钢材', params: { category: '建筑钢材' } },
+         { name: '没有这个大类', params: { category: '不存在的大类' }, error: 2002 },
+       ],
+     })
+   }
+   ```
+
+   示例数据用 `proto()` 从原型取。被屏蔽的值给 `null`，贡献企业数、覆盖率只给区间文案（原型的 `STP.band`、`STP.coverBand` 可以直接用）。带查询参数的列表、提交类操作、路径参数的写法，可以参考 `tests/mock/fixture-mocks.ts`。
+4. **页面里用。**
+
+   ```ts
+   import { getUpstreamDashboardKpi } from '@/api/sdp-upstream-api'
+   const kpi = await getUpstreamDashboardKpi({ category: '建筑钢材' })
+   ```
+
+   开发时把这个页面的 mock 打开：`VITE_MOCK=upstream-dashboard pnpm dev`，或者在“开发设置”面板里点“当前页面 打开”。
+5. **`pnpm check`。** 契约检查、生成代码比对、mock 的一致性测试都在里面。后端实现这个接口以后，后端的契约一致性测试保证它和契约一致，这时把 mock 关掉联调。
+
+以后契约改了：改 YAML → `pnpm gen:api` → 按类型检查和一致性测试报的错改 mock 和页面。
 
 ## 怎么新加页面
 
 做一个原型里已有的页面（39 个都已经有路由和占位）：
 
 1. 打开 `src/views/<端>/<页面标识>.vue`，把 `<PagePlaceholder />` 换成页面内容，外面包一层 `<AppLayout>`。路由、菜单、标题、水印都不用动。
-2. 页面用到的数据通过 `http` 取；被屏蔽的值按上面“屏蔽单元格的规矩”展示。
+2. 页面用到的数据用 `src/api/` 下生成的请求方法取（接口还没有的话，先按“做新页面时：加契约、生成、加 mock”把契约和 mock 加上）；被屏蔽的值按上面“屏蔽单元格的规矩”展示。
 3. 给页面写测试，放在 `tests/views/` 下。`tests/views/views.test.ts` 里“占位视图”那一组只检查还在用 `<PagePlaceholder />` 的页面，页面做好以后自动不再检查它，不用改。
 4. 文件开头的注释里保留页面编号和原型文件的路径（测试会检查）。
 5. `pnpm check`。
