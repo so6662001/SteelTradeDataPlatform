@@ -1,6 +1,7 @@
 package com.sdp.notify.template;
 
 import com.sdp.common.audit.AuditAction;
+import com.sdp.common.audit.AuditActors;
 import com.sdp.common.audit.AuditEvent;
 import com.sdp.common.audit.AuditLogger;
 import com.sdp.common.audit.AuditValues;
@@ -35,7 +36,7 @@ import org.springframework.dao.DuplicateKeyException;
  *
  * <p><b>内容：</b>模板里只能用这个事件登记了的变量，不能写数量、价格、金额（{@link NotifyContentRules}）。
  *
- * <p><b>审计：</b>保存和恢复默认都先留痕再动手，记修改前后的内容。
+ * <p><b>审计：</b>保存和恢复默认都先留痕再动手，记修改前后的内容；操作人就是通过了上面权限检查的那个登录会话。
  */
 public final class NotifyTemplateService {
 
@@ -93,6 +94,7 @@ public final class NotifyTemplateService {
         long userId = session.account().userId();
 
         audit.get().run(AuditEvent.of(AuditAction.NOTIFY_TEMPLATE_CHANGE)
+                .actor(AuditActors.of(session.toCurrentUser()))
                 .object(AUDIT_OBJECT_TYPE, NotifyTemplates.key(event.code(), channel.name()))
                 .summary("修改通知模板：" + event.prdName() + "（" + channel.label() + "）")
                 .before(auditValues(before.enabled(), before.title(), before.body(), before.channelTemplateCode(),
@@ -135,6 +137,7 @@ public final class NotifyTemplateService {
         ChannelSetting defaults = NotifyTemplates.defaults(event, channel);
 
         audit.get().run(AuditEvent.of(AuditAction.NOTIFY_TEMPLATE_CHANGE)
+                .actor(AuditActors.of(session.toCurrentUser()))
                 .object(AUDIT_OBJECT_TYPE, NotifyTemplates.key(event.code(), channel.name()))
                 .summary("通知模板恢复默认：" + event.prdName() + "（" + channel.label() + "）")
                 .before(auditValues(before.enabled(), before.title(), before.body(), before.channelTemplateCode(),

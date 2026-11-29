@@ -146,6 +146,10 @@ public final class JdbcNotifyInboxStore {
         return listSql;
     }
 
+    String listUnreadSql() {
+        return listUnreadSql;
+    }
+
     String listAfterSql() {
         return listAfterSql;
     }

@@ -20,3 +20,11 @@ GRANT SELECT, INSERT, UPDATE ON sdp_biz.sys_worker_lease TO 'sdp_downstream'@'%'
 -- 写入只发生在业务后台的切换身份接口，sdp_biz 账号对业务库已有库级读写权限，不用再授。
 GRANT SELECT ON sdp_biz.identity_active_portal TO 'sdp_upstream'@'%';
 GRANT SELECT ON sdp_biz.identity_active_portal TO 'sdp_downstream'@'%';
+
+-- 通知组件的发件箱（T-M0-11）：上游查询服务、下游业务服务、数据处理服务要在自己的业务事务里发布通知事件，
+-- 发布就是往发件箱里插一行，所以只给插入；不给查询、更新、删除，也不给通知组件的其他表任何权限。
+-- 发件箱的读和删、其余六张 notify_ 表的读写只发生在业务后台（投递和发送在那里跑），sdp_biz 账号已有库级读写权限。
+-- 开放接入网关、每日聚合服务不授：这两个应用现在不发布通知，要发布时再定（见 backend/README.md 的“通知组件”一节）。
+GRANT INSERT ON sdp_biz.notify_outbox TO 'sdp_upstream'@'%';
+GRANT INSERT ON sdp_biz.notify_outbox TO 'sdp_downstream'@'%';
+GRANT INSERT ON sdp_biz.notify_outbox TO 'sdp_processor'@'%';
