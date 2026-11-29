@@ -3,6 +3,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App.vue'
 import { PAGES } from '@/config/pages'
+import { ApiError } from '@/request'
 import type { SessionInfo } from '@/session/types'
 import { makeApp, resetApp, sessionOf, type TestApp } from '../helpers/app'
 
@@ -121,6 +122,41 @@ describe('无权限页', () => {
   })
 })
 
+describe('无权限页：已经登录，但账号没有开通本板块的任何身份', () => {
+  async function openDenied(): Promise<VueWrapper> {
+    app = await makeApp(null)
+    app.source.load = () => Promise.reject(new ApiError('forbidden', '这个账号还没有开通上下游数据板块的身份', { code: 1102, status: 403, requestId: 'req-00000000000000ef' }))
+    await app.router.push('/upstream/dashboard')
+    wrapper = mount(App, { attachTo: document.body, global: { plugins: [app.pinia, app.router], stubs: { transition: false, 'transition-group': false } } })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('显示后端给的原因和请求追踪号，去向是“换一个账号登录”，没有“回到首页”', async () => {
+    const w = await openDenied()
+    expect(app.router.currentRoute.value.name).toBe('forbidden')
+    expect(w.find('.el-result__title').text()).toBe('没有权限')
+    expect(w.find('.el-result__subtitle').text()).toBe('这个账号还没有开通上下游数据板块的身份。需要使用的话，请联系企业管理员或平台运营开通；也可以换一个账号登录。')
+    expect(w.find('.stp-request-id').text()).toBe('请求追踪号：req-00000000000000ef')
+    expect(w.findAll('button').map((b) => b.text())).toEqual(['换一个账号登录'])
+    /* 外壳、菜单都不显示 */
+    expect(w.find('.stp-shell').exists()).toBe(false)
+  })
+
+  it('点“换一个账号登录”交给会话来源去登录，登录后回到入口', async () => {
+    const w = await openDenied()
+    await w.find('button').trigger('click')
+    expect(app.source.logins).toEqual(['/'])
+  })
+
+  it('登录入口还没接入时，点了只提示', async () => {
+    const w = await openDenied()
+    app.source.login = () => false
+    await w.find('button').trigger('click')
+    await vi.waitFor(() => expect(document.body.querySelector('.el-message')?.textContent).toBe('登录由货袋子平台统一提供，登录入口尚未接入。'))
+  })
+})
+
 describe('页面不存在', () => {
   it('地址不对应任何页面时显示“页面不存在”', async () => {
     const w = await open(sessionOf('upstream'), '/upstream/no-such-page')
@@ -147,7 +183,6 @@ describe('资格拦截页', () => {
     await flushPromises()
     expect(w.find('.stp-placeholder h3').text()).toBe('厂家资格认证')
   })
-})
 
   it('要去的页面没有登记水印时（协议户邀请与接入），拦截页也没有水印', async () => {
     const w = await open(sessionOf('upstream', { upstream: { qualStatus: 'rejected', hasSteelQual: true, priceGateOpen: false } }), '/upstream/dealer-invite')
@@ -167,3 +202,4 @@ describe('资格拦截页', () => {
       resetApp()
     }
   })
+})

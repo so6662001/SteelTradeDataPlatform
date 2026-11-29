@@ -28,6 +28,9 @@ export function createAccessGuard(pinia?: Pinia): NavigationGuard {
     const info = await session.ensureLoaded()
     const meta = to.meta
 
+    /* 已经登录，但账号没有开通本板块的任何身份：哪个页面都进不了，统一到无权限页，那里说明原因并给出“换一个账号登录” */
+    if (!info && session.denied && to.name !== 'forbidden') return { name: 'forbidden' }
+
     if (to.name === 'login-required') {
       if (!info) return true
       return safeRedirect(to.query.redirect) ?? homeRoute(info)

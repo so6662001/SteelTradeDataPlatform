@@ -1,6 +1,7 @@
 /* 会话：Pinia 里的会话状态、会话来源的接口、默认的“尚未接入登录”的来源。 */
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/request'
 import { getSessionSource, pendingSessionSource, resetSessionSource, setSessionSource } from '@/session/source'
 import { useSessionStore } from '@/session/store'
 import { goExternal, safeRedirect } from '@/utils/navigate'
@@ -60,6 +61,39 @@ describe('会话状态', () => {
     expect(s.priceViewOn).toBe(false)
     expect(s.watermarkText).toBe('')
     expect(s.hasAnyRole(['UP_ADMIN'])).toBe(false)
+  })
+
+  it('已经登录但账号没有开通本板块的身份（会话接口返回 1102）：不算出错，记下原因，会话是空的，不再反复去取', async () => {
+    const src = fakeSource(null)
+    const base = src.load
+    src.load = async () => {
+      await base()
+      throw new ApiError('forbidden', '这个账号还没有开通上下游数据板块的身份', { code: 1102, status: 403, requestId: 'req-00000000000000cd' })
+    }
+    setSessionSource(src)
+    const s = useSessionStore()
+    expect(await s.ensureLoaded()).toBeNull()
+    expect(await s.ensureLoaded()).toBeNull()
+    expect(src.loads).toBe(1)
+    expect(s.loaded).toBe(true)
+    expect(s.loggedIn).toBe(false)
+    expect(s.denied).toEqual({ message: '这个账号还没有开通上下游数据板块的身份', requestId: 'req-00000000000000cd' })
+    /* 之后换了账号、取到了会话，这个状态就没有了 */
+    src.load = base
+    src.current = sessionOf('downstream')
+    await s.load()
+    expect(s.denied).toBeNull()
+    expect(s.loggedIn).toBe(true)
+  })
+
+  it('取会话时别的失败（后端不可用、网络不通）照样抛出，不当成“没有身份”', async () => {
+    const src = fakeSource(sessionOf('upstream'))
+    src.load = () => Promise.reject(new ApiError('server', '系统内部错误', { code: 5001, status: 500 }))
+    setSessionSource(src)
+    const s = useSessionStore()
+    await expect(s.ensureLoaded()).rejects.toMatchObject({ kind: 'server' })
+    expect(s.loaded).toBe(false)
+    expect(s.denied).toBeNull()
   })
 
   it('从会话来源取会话；ensureLoaded 只取一次', async () => {

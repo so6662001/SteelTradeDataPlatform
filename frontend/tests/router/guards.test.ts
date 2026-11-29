@@ -4,6 +4,7 @@ import { PORTALS, menuItems } from '@/config/menus'
 import { PAGES } from '@/config/pages'
 import { PORTAL_KEYS, PORTAL_ROLES, type Portal } from '@/config/roles'
 import { homeRoute, lockKind, menuVisible } from '@/router/access'
+import { ApiError } from '@/request'
 import { pageTitle } from '@/router/guards'
 import type { QualStatus, SessionInfo } from '@/session/types'
 import { makeApp, resetApp, sessionOf } from '../helpers/app'
@@ -50,6 +51,42 @@ describe('没有登录', () => {
     await app.router.push('/downstream/home')
     await app.router.push('/admin/audit')
     expect(app.source.loads).toBe(1)
+  })
+})
+
+describe('已经登录，但账号没有开通本板块的任何身份（会话接口返回 1102）', () => {
+  async function deniedApp() {
+    const app = await makeApp(null)
+    app.source.load = async () => {
+      app.source.loads++
+      throw new ApiError('forbidden', '这个账号还没有开通上下游数据板块的身份', { code: 1102, status: 403, requestId: 'req-00000000000000ef' })
+    }
+    return app
+  }
+
+  it('哪个页面都进不了，统一到无权限页；不是空白页，也不是未登录页', async () => {
+    for (const path of ['/', '/upstream', '/upstream/dashboard', '/downstream/home', '/admin/audit', '/upstream/locked/dashboard', '/login?redirect=/upstream/dashboard']) {
+      const app = await deniedApp()
+      await app.router.push(path)
+      expect(app.router.currentRoute.value.name, path).toBe('forbidden')
+      expect(app.session.denied?.requestId).toBe('req-00000000000000ef')
+      resetApp()
+    }
+  })
+
+  it('会话只取一次：在无权限页上再去别的页面，不会反复请求会话接口', async () => {
+    const app = await deniedApp()
+    await app.router.push('/upstream/dashboard')
+    await app.router.push('/downstream/home')
+    await app.router.push('/')
+    expect(app.router.currentRoute.value.name).toBe('forbidden')
+    expect(app.source.loads).toBe(1)
+  })
+
+  it('不存在的地址也到无权限页', async () => {
+    const app = await deniedApp()
+    await app.router.push('/no/such/page')
+    expect(app.router.currentRoute.value.name).toBe('forbidden')
   })
 })
 

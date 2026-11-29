@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { roleNames, type Portal } from '@/config/roles'
+import { isApiError } from '@/request'
 import { dateStr } from '@/utils/format'
 import { getSessionSource } from './source'
 import type { QualStatus, SessionInfo } from './types'
@@ -9,6 +10,9 @@ export const useSessionStore = defineStore('session', () => {
   const info = shallowRef<SessionInfo | null>(null)
   /** 是否已经向会话来源取过一次 */
   const loaded = ref(false)
+  /** 已经登录，但这个账号没有开通本板块的任何身份（会话接口返回 1102）。记下后端的说法和请求追踪号，无权限页上显示。
+   * 这是一种确定的状态，不是出错：守卫把所有页面都转到无权限页，不再反复去取会话 */
+  const denied = shallowRef<{ message: string; requestId?: string } | null>(null)
 
   const loggedIn = computed(() => info.value !== null)
   const portal = computed<Portal | null>(() => info.value?.portal ?? null)
@@ -43,7 +47,14 @@ export const useSessionStore = defineStore('session', () => {
   }
 
   async function load(): Promise<SessionInfo | null> {
-    info.value = await getSessionSource().load()
+    try {
+      info.value = await getSessionSource().load()
+      denied.value = null
+    } catch (e) {
+      if (!isApiError(e) || e.kind !== 'forbidden') throw e
+      info.value = null
+      denied.value = { message: e.message, requestId: e.requestId }
+    }
     loaded.value = true
     return info.value
   }
@@ -55,6 +66,7 @@ export const useSessionStore = defineStore('session', () => {
 
   async function switchPortal(target: Portal): Promise<SessionInfo | null> {
     info.value = await getSessionSource().switchPortal(target)
+    denied.value = null
     loaded.value = true
     return info.value
   }
@@ -62,17 +74,20 @@ export const useSessionStore = defineStore('session', () => {
   /** 登录失效（接口返回 1101）时清掉本地的会话 */
   function clear(): void {
     info.value = null
+    denied.value = null
     loaded.value = true
   }
 
   function set(next: SessionInfo | null): void {
     info.value = next
+    denied.value = null
     loaded.value = true
   }
 
   return {
     info,
     loaded,
+    denied,
     loggedIn,
     portal,
     portals,
