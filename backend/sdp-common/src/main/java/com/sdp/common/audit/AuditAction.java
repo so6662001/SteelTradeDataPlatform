@@ -18,6 +18,8 @@ public enum AuditAction {
     ROLE_CHANGE(AuditCategory.PERMISSION_CHANGE, "角色、权限点、数据范围的变更"),
     ROLE_CONFLICT(AuditCategory.PERMISSION_CHANGE, "互斥的角色同时出现，都不生效"),
     DETAIL_ACCESS_AUTHORIZATION(AuditCategory.PERMISSION_CHANGE, "明细访问的授权、拒绝、回收"),
+    ENTERPRISE_PROFILE_CHANGE(AuditCategory.PERMISSION_CHANGE, "企业板块档案的建立，身份类型、企业类型的变更"),
+    ENTERPRISE_STATUS_CHANGE(AuditCategory.PERMISSION_CHANGE, "下游企业板块状态变更"),
 
     UPLOAD_RULE_CHANGE(AuditCategory.RULE_CHANGE, "上传条件规则变更"),
     UPLOAD_SETTING_CHANGE(AuditCategory.RULE_CHANGE, "上传设置变更"),
@@ -44,6 +46,7 @@ public enum AuditAction {
     ROSTER_EXPORT(AuditCategory.ROSTER_TRANSFER, "导出协议户名单"),
 
     VISIBLE_SCOPE_CHANGE(AuditCategory.VISIBLE_SCOPE_CHANGE, "可见范围变更"),
+    BUYER_GROUPING_CHANGE(AuditCategory.VISIBLE_SCOPE_CHANGE, "集团归并关系的登记、复核、解除"),
 
     PRICE_GATE_OPERATION(AuditCategory.PRICE_GATE, "价格闸口的申请、复核、开启、关闭"),
 

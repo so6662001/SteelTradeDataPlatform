@@ -51,6 +51,12 @@
             <artifactId>sdp-test-support</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-enterprise</artifactId>
+        </dependency>
+
     </dependencies>
 
     <build>
