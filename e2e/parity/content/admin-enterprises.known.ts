@@ -37,7 +37,11 @@ const SCOPE_FIX = `
   }
   const adopt = (dest) => {
     const names = scopeAttrs(dest)
-    dest.querySelectorAll('*').forEach((el) => names.forEach((n) => el.setAttribute(n, '')))
+    dest.querySelectorAll('*').forEach((el) => {
+      /* 图标里面的图形是图标组件自己画的，不带页面的作用域标记 */
+      if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') return
+      names.forEach((n) => el.setAttribute(n, ''))
+    })
   }
 `
 
@@ -408,6 +412,22 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     ref: 'contracts 里 EnterpriseOpsQuota.defaultRatePerMinute；AGENTS.md“原型里的数字是示例数据，不要写死在代码里”',
     async apply(proto, project) {
       await copyFromProto(proto, project, pick(`return Array.from(dialog.querySelectorAll('.el-form-item__content > span.muted')).map((el, i) => [String(i), el])`))
+    },
+  },
+  {
+    id: 'quota-current',
+    scopes: ['dialog-quota'],
+    title: '限流配额弹窗打开时“每分钟调用上限”输入框里的数：原型总是 600，工程是这家企业现在的配额（示例企业是 1,200）',
+    reason: '原型的弹窗用的是写死的初始值（600、1000），不管打开的是哪家企业；它自己这家示例企业在详情里写的配额是 1200 次/分钟。工程打开时填的是接口给的这家企业现在的配额，改的是现在的值。输入框里的数量不出来（不是页面上的文字），这一条是按像素比出来的，抹平的办法是把工程的数填到原型的输入框里。',
+    ref: 'contracts 里 EnterpriseOpsQuota.ratePerMinute、batchMaxRows；docs/prototype/admin/enterprises.html 里 quota: { qps: 600, batch: 1000 } 和示例企业的 qps: 1200',
+    async apply(proto, project) {
+      const read = (p: Page): Promise<string[]> => p.locator('.el-overlay:visible .el-dialog').last().locator('.el-input-number input').evaluateAll((list) => list.map((i) => (i as HTMLInputElement).value))
+      const values = await read(project)
+      await proto
+        .locator('.el-overlay:visible .el-dialog')
+        .last()
+        .locator('.el-input-number input')
+        .evaluateAll((list, vs) => list.forEach((i, n) => ((i as HTMLInputElement).value = vs[n] ?? (i as HTMLInputElement).value)), values)
     },
   },
   {

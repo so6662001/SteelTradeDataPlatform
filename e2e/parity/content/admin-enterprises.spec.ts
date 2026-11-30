@@ -150,7 +150,23 @@ const measureOf = (page: Page, scope: Scope): Promise<ReturnType<typeof measureE
 async function pixels(part: PartResult, context: BrowserContext, regions: [string, string, Locator, Locator][]): Promise<void> {
   const helper = await context.newPage()
   for (const [region, file, a, b] of regions) {
-    const r = await comparePixels(helper, await a.screenshot({ animations: 'disabled' }), await b.screenshot({ animations: 'disabled' }))
+    /* 两边先滚回最上面：抹平的时候原型的表少了几行，页面还停在原来滚到的地方，
+     * 截出来会被吸顶的页头压住一截，文字落在半个像素上的地方也会和工程差一个像素 */
+    for (const l of [a, b]) {
+      await l.evaluate((el) => {
+        for (let p: Element | null = el; p; p = p.parentElement) p.scrollTop = 0
+        window.scrollTo(0, 0)
+      })
+      await settle(l.page())
+    }
+    const shotA = await a.screenshot({ animations: 'disabled' })
+    const shotB = await b.screenshot({ animations: 'disabled' })
+    const r = await comparePixels(helper, shotA, shotB)
+    if (process.env.PARITY_DEBUG) {
+      mkdirSync(join(OUT, 'debug'), { recursive: true })
+      writeFileSync(join(OUT, `debug/${file}.prototype.png`), shotA)
+      writeFileSync(join(OUT, `debug/${file}.project.png`), shotB)
+    }
     const path = `pixel-diff/${file}.png`
     rmSync(join(OUT, path), { force: true })
     if (r.diff) {
