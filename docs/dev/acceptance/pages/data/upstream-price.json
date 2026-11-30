@@ -22,14 +22,14 @@
   {
    "key": "外壳",
    "prop": "高",
-   "proto": "1749.34",
+   "proto": "1846.53",
    "project": "900",
    "step": "page-content"
   },
   {
    "key": "主区",
    "prop": "高",
-   "proto": "1749.34",
+   "proto": "1846.53",
    "project": "900",
    "step": "page-content"
   },
@@ -169,14 +169,14 @@
   {
    "key": "内容区",
    "prop": "高",
-   "proto": "1649.34",
+   "proto": "1746.53",
    "project": "800",
    "step": "page-content"
   },
   {
    "key": "内容区/水印",
    "prop": "高",
-   "proto": "1649.34",
+   "proto": "1746.53",
    "project": "800",
    "step": "page-content"
   },
@@ -239,7 +239,7 @@
   {
    "key": "页脚",
    "prop": "位置 y",
-   "proto": "1705.34",
+   "proto": "1802.53",
    "project": "856",
    "step": "page-content"
   }
