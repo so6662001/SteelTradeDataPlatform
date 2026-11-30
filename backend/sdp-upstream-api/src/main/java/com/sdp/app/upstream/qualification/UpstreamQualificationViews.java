@@ -274,7 +274,8 @@ final class UpstreamQualificationViews {
 
         static QualificationRecordView of(ReviewRecord record) {
             return new QualificationRecordView(Long.toString(record.recordId()), record.step(), record.renewal(),
-                    record.result(), record.fromStatus(), record.toStatus(), record.actor(), record.reasonCode(),
+                    record.result(), record.fromStatus() == null ? QualificationStatus.NONE : record.fromStatus(),
+                    record.toStatus(), record.actor(), record.reasonCode(),
                     record.basis(), time(record.createdAt()));
         }
     }
