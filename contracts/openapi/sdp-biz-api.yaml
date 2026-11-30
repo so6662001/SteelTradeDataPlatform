@@ -2948,6 +2948,903 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  # ---- T-M1-08 厂家资格认证（运营后台 PG-O03 厂家资格审核）。权限点：厂家资格审核；查看要“可查看”，改动要“可操作” ----
+  /api/biz/admin/qualification-applications:
+    get:
+      operationId: listAdminQualificationApplications
+      summary: 平台运营后台 · 厂家资格申请列表
+      description: |
+        厂家资格申请（首次申请和到期复核）的列表，新提交的在前，可以按状态、种类、钢材非钢材筛。每行带系统提示。
+        要“厂家资格审核”的权限（运营、超级管理员）。
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: 只看这个状态的
+          schema:
+            $ref: '#/components/schemas/QualificationApplicationStatus'
+        - name: type
+          in: query
+          required: false
+          description: 只看这一种
+          schema:
+            $ref: '#/components/schemas/QualificationApplicationType'
+        - name: steel
+          in: query
+          required: false
+          description: true 只看申报了钢材大类的，false 只看申报了非钢材大类的
+          schema:
+            type: boolean
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor；不给是第一页
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，1 到 100，不给是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationApplicationPageResponse'
+        '400':
+          description: 参数不对（2002、2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/qualification-applications/{applicationId}:
+    get:
+      operationId: getAdminQualificationApplication
+      summary: 平台运营后台 · 厂家资格申请详情
+      description: |
+        一份申请的详情：申报的内容、证明材料、材料清单、系统提示、品牌冲突、企业认证状态、审核与变更记录。
+        要“厂家资格审核”的权限（运营、超级管理员）。
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          description: 申请标识
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationApplicationDetailResponse'
+        '400':
+          description: 参数不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这份申请（3752）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/qualification-applications/{applicationId}/materials/{materialId}/link:
+    get:
+      operationId: getAdminQualificationMaterialLink
+      summary: 平台运营后台 · 看一份证明材料
+      description: |
+        拿一份证明材料的临时下载地址，过期作废。每次查看都留痕。
+        要“厂家资格审核”的权限（运营、超级管理员）。
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          description: 申请标识
+          schema:
+            type: string
+        - name: materialId
+          in: path
+          required: true
+          description: 材料标识
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationMaterialLinkResponse'
+        '400':
+          description: 参数不对（2003）；这份申请没有用到这份材料（3758）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这份申请（3752）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 对象存储没有接入（5002）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/qualification-applications/{applicationId}/first-review:
+    post:
+      operationId: firstReviewAdminQualificationApplication
+      summary: 平台运营后台 · 初审厂家资格申请
+      description: |
+        初审（SM-01）：通过（转复核）、驳回、要求补充。通过时四项审核内容、材料逐项核对、逐个大类的结论、
+        每个品牌关联不关联、有效期至都要给全，并且至少一个大类登记；品牌已登记在别的厂家名下的不能关联。
+        要“厂家资格审核”的操作权限。
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          description: 申请标识
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QualificationFirstReviewRequest'
+      responses:
+        '200':
+          description: 成功，返回审核以后的申请
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationApplicationDetailResponse'
+        '400':
+          description: 参数不对（2002、2003）；没有写依据（3761）；有效期至不晚于今天（3765）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这份申请（3752）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: |
+            现在的状态不能初审（3753）；刚被别的操作改过（3754）；通过的条件没有满足（3762）；
+            品牌已经关联到别的厂家（3764）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/qualification-applications/{applicationId}/second-review:
+    post:
+      operationId: secondReviewAdminQualificationApplication
+      summary: 平台运营后台 · 复核厂家资格申请
+      description: |
+        复核（SM-01）：通过、驳回、退回初审。复核人不能是初审人。通过以后资格生效：登记资格大类和品牌，
+        企业没有上游身份的给它建上游档案和购买主体，并通知企业。
+        要“厂家资格审核”的操作权限。
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          description: 申请标识
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QualificationSecondReviewRequest'
+      responses:
+        '200':
+          description: 成功，返回复核以后的申请
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationApplicationDetailResponse'
+        '400':
+          description: 参数不对（2002、2003）；没有写依据（3761）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这份申请（3752）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: |
+            现在的状态不能复核（3753）；刚被别的操作改过（3754）；复核人和初审人是同一个人（3763）；
+            品牌已经关联到别的厂家（3764）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/qualifications:
+    get:
+      operationId: listAdminQualifications
+      summary: 平台运营后台 · 到期复核与资格状态
+      description: |
+        厂家资格的列表，按 scope 看快到期的、取得过资格的全部、已暂停、已到期、已撤销的。每行带复核信号。
+        要“厂家资格审核”的权限（运营、超级管理员）。
+      parameters:
+        - name: scope
+          in: query
+          required: true
+          description: 看哪一部分
+          schema:
+            $ref: '#/components/schemas/QualificationListScope'
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor；不给是第一页
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，1 到 100，不给是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationPageResponse'
+        '400':
+          description: 参数不对（2002、2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/qualifications/{qualificationId}:
+    get:
+      operationId: getAdminQualification
+      summary: 平台运营后台 · 一份厂家资格
+      description: |
+        一份资格的详情：状态、有效期、登记的资格大类和品牌、最近一份申请、审核与变更记录。
+        要“厂家资格审核”的权限（运营、超级管理员）。
+      parameters:
+        - name: qualificationId
+          in: path
+          required: true
+          description: 资格标识
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationDetailResponse'
+        '400':
+          description: 参数不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这份资格（3751）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/qualifications/{qualificationId}/renewal:
+    post:
+      operationId: startAdminQualificationRenewal
+      summary: 平台运营后台 · 发起到期复核
+      description: |
+        给一份已通过的资格发起到期复核（SM-01）：建一份到期复核的申请，内容照现在登记的大类、品牌和上一份通过的申请的材料，
+        直接进待初审。已经有没结论的到期复核时不能再发起。
+        要“厂家资格审核”的操作权限。
+      parameters:
+        - name: qualificationId
+          in: path
+          required: true
+          description: 资格标识
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功，返回新建的到期复核
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationApplicationDetailResponse'
+        '400':
+          description: 参数不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这份资格（3751）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的状态不能发起到期复核（3753）；刚被别的操作改过（3754）；已经有一份到期复核在审（3766）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/qualifications/{qualificationId}/suspend:
+    post:
+      operationId: suspendAdminQualification
+      summary: 平台运营后台 · 暂停厂家资格
+      description: |
+        把已通过的资格暂停（SM-01），要选原因、写依据，并通知企业。
+        要“厂家资格审核”的操作权限。
+      parameters:
+        - name: qualificationId
+          in: path
+          required: true
+          description: 资格标识
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QualificationSuspendRequest'
+      responses:
+        '200':
+          description: 成功，返回暂停以后的资格
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationDetailResponse'
+        '400':
+          description: 参数不对（2002、2003）；没有写依据（3761）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这份资格（3751）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的状态不能暂停（3753）；刚被别的操作改过（3754）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/qualifications/{qualificationId}/resume:
+    post:
+      operationId: resumeAdminQualification
+      summary: 平台运营后台 · 恢复厂家资格
+      description: |
+        把已暂停的资格恢复成已通过（SM-01），要写依据。已经过了有效期的不能恢复。
+        要“厂家资格审核”的操作权限。
+      parameters:
+        - name: qualificationId
+          in: path
+          required: true
+          description: 资格标识
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QualificationResumeRequest'
+      responses:
+        '200':
+          description: 成功，返回恢复以后的资格
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationDetailResponse'
+        '400':
+          description: 参数不对（2002、2003）；没有写依据（3761）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这份资格（3751）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的状态不能恢复（3753）；刚被别的操作改过（3754）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/qualifications/{qualificationId}/revoke-proposal:
+    post:
+      operationId: proposeAdminQualificationRevoke
+      summary: 平台运营后台 · 提出撤销厂家资格
+      description: |
+        对已通过、已暂停的资格提出撤销，要选原因、写依据。提出以后状态不变，等另一位运营确认。
+        要“厂家资格审核”的操作权限。
+      parameters:
+        - name: qualificationId
+          in: path
+          required: true
+          description: 资格标识
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QualificationSuspendRequest'
+      responses:
+        '200':
+          description: 成功，返回提出以后的资格
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationDetailResponse'
+        '400':
+          description: 参数不对（2002、2003）；没有写依据（3761）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这份资格（3751）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的状态不能撤销，或者已经有人提出了撤销（3753）；刚被别的操作改过（3754）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/qualifications/{qualificationId}/revoke-decision:
+    post:
+      operationId: decideAdminQualificationRevoke
+      summary: 平台运营后台 · 确认或者不同意撤销厂家资格
+      description: |
+        对别人提出的撤销做决定：确认以后资格是“已撤销”（SM-01）并通知企业；不同意就取消这次提出，状态不变。
+        做决定的人不能是提出的人。
+        要“厂家资格审核”的操作权限。
+      parameters:
+        - name: qualificationId
+          in: path
+          required: true
+          description: 资格标识
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QualificationRevokeDecisionRequest'
+      responses:
+        '200':
+          description: 成功，返回决定以后的资格
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationDetailResponse'
+        '400':
+          description: 参数不对（2002、2003）；不同意时没有写依据（3761）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这份资格（3751）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: |
+            没有待确认的撤销，或者现在的状态不能撤销（3753）；刚被别的操作改过（3754）；
+            确认的人和提出的人是同一个人（3763）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/qualification-records:
+    get:
+      operationId: listAdminQualificationRecords
+      summary: 平台运营后台 · 厂家资格的审核记录
+      description: |
+        全部厂家资格的审核与变更记录，新的在前。
+        要“厂家资格审核”的权限（运营、超级管理员）。
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor；不给是第一页
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，1 到 100，不给是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationRecordPageResponse'
+        '400':
+          description: 参数不对（2002、2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/qualification-overview:
+    get:
+      operationId: getAdminQualificationOverview
+      summary: 平台运营后台 · 厂家资格审核的指标卡
+      description: |
+        待初审、待复核、快到期、到期复核中的数量，已通过的资格按钢材非钢材的分布，最近一段时间的通过、驳回和平均在审时长。
+        要“厂家资格审核”的权限（运营、超级管理员）。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationOverviewResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/qualification-stats:
+    get:
+      operationId: getAdminQualificationStats
+      summary: 平台运营后台 · 按资格品类的统计
+      description: |
+        按资格品类看申请量、通过、驳回、在审、平均在审时长、现在资格有效的厂家数，另有钢材、非钢材两行小计。
+        要“厂家资格审核”的权限（运营、超级管理员）。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationStatsResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/qualification-material-items:
+    get:
+      operationId: listAdminQualificationMaterialItems
+      summary: 平台运营后台 · 资格材料清单
+      description: |
+        按资格品类配置的证明材料清单的全部项，停用的也在。
+        要“厂家资格审核”的权限（运营、超级管理员）。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationMaterialItemListResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createAdminQualificationMaterialItem
+      summary: 平台运营后台 · 新增一项资格材料
+      description: |
+        给材料清单加一项。对以后提交的申请生效。
+        要“厂家资格审核”的操作权限。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QualificationMaterialItemRequest'
+      responses:
+        '200':
+          description: 成功，返回新增的项
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationMaterialItemResponse'
+        '400':
+          description: 参数不对（2002、2003）；清单项的内容不合要求（3768）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/qualification-material-items/{itemId}:
+    post:
+      operationId: updateAdminQualificationMaterialItem
+      summary: 平台运营后台 · 修改一项资格材料
+      description: |
+        修改材料清单的一项（含启用、停用）。要带上读到的行版本，别人改过了就拒绝。对以后提交的申请生效。
+        要“厂家资格审核”的操作权限。
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          description: 清单项标识
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QualificationMaterialItemRequest'
+      responses:
+        '200':
+          description: 成功，返回修改以后的项
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationMaterialItemResponse'
+        '400':
+          description: |
+            参数不对（2002、2003）；清单项的内容不合要求，或者改完以后钢材各大类、非钢材各大类
+            一项启用的都没有了（3768）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这一项（3101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 这一项刚被别人改过（3769）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     Portal:
@@ -5895,3 +6792,1027 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/AdmissionOnboarding'
+
+    # ---- T-M1-08 厂家资格认证 ----
+    QualificationStatus:
+      type: string
+      description: |
+        厂家资格的状态（PRD 04 的 SM-01）。NONE 未申请，PENDING_FIRST 待初审，SUPPLEMENT 待补充，PENDING_SECOND 待复核，
+        REJECTED 已驳回，APPROVED 已通过，SUSPENDED 已暂停，EXPIRED 已到期，REVOKED 已撤销
+      enum: [NONE, PENDING_FIRST, SUPPLEMENT, PENDING_SECOND, REJECTED, APPROVED, SUSPENDED, EXPIRED, REVOKED]
+    QualificationApplicationStatus:
+      type: string
+      description: |
+        一份申请（首次申请或到期复核）的状态。PENDING_FIRST 待初审，SUPPLEMENT 待补充，PENDING_SECOND 待复核，
+        APPROVED 已通过，REJECTED 已驳回
+      enum: [PENDING_FIRST, SUPPLEMENT, PENDING_SECOND, APPROVED, REJECTED]
+    QualificationApplicationType:
+      type: string
+      description: 申请的种类。FIRST 首次申请（含驳回、撤销后重新申请），RENEWAL 到期复核
+      enum: [FIRST, RENEWAL]
+    QualificationCategoryDecision:
+      type: string
+      description: 一个申报的大类的审核结论。REGISTER 登记，NOT_REGISTER 不登记
+      enum: [REGISTER, NOT_REGISTER]
+    QualificationMaterialVerdict:
+      type: string
+      description: 一份证明材料核对的结论。MATCHED 相符，UNMATCHED 不符
+      enum: [MATCHED, UNMATCHED]
+    QualificationBrandProofType:
+      type: string
+      description: |
+        品牌归属证明的种类。TRADEMARK_CERTIFICATE 商标注册证，TRADEMARK_LICENSE 商标授权文件，
+        QUALITY_CERTIFICATE 质量证明书或合格证样本
+      enum: [TRADEMARK_CERTIFICATE, TRADEMARK_LICENSE, QUALITY_CERTIFICATE]
+    QualificationMaterialScope:
+      type: string
+      description: |
+        材料清单的一项适用于哪些大类。ALL 全部品类（一份申请交一份），STEEL_EACH 钢材各大类（每个申报的钢材大类各交一份），
+        NON_STEEL_EACH 非钢材各大类
+      enum: [ALL, STEEL_EACH, NON_STEEL_EACH]
+    QualificationMaterialRequirement:
+      type: string
+      description: 材料清单的一项要不要交。REQUIRED 必传，ANY_OF_GROUP 同组任选其一
+      enum: [REQUIRED, ANY_OF_GROUP]
+    QualificationRecordStep:
+      type: string
+      description: |
+        审核与变更记录是哪一步。SUBMIT 提交，FIRST_REVIEW 初审，SECOND_REVIEW 复核，RENEWAL_START 发起到期复核，SUSPEND 暂停，
+        RESUME 恢复，EXPIRE 到期，REVOKE_PROPOSE 提出撤销，REVOKE_DECLINE 不同意撤销，REVOKE 撤销
+      enum: [SUBMIT, FIRST_REVIEW, SECOND_REVIEW, RENEWAL_START, SUSPEND, RESUME, EXPIRE, REVOKE_PROPOSE, REVOKE_DECLINE, REVOKE]
+    QualificationReviewResult:
+      type: string
+      description: 审核的结论。PASS 通过，REJECT 驳回，SUPPLEMENT 要求补充，RETURN 退回初审（只有复核能用）
+      enum: [PASS, REJECT, SUPPLEMENT, RETURN]
+    QualificationActor:
+      type: string
+      description: 这一步是谁做的。ENTERPRISE_ADMIN 企业管理员，OPERATOR 运营，SCHEDULER 调度任务
+      enum: [ENTERPRISE_ADMIN, OPERATOR, SCHEDULER]
+    QualificationSuspendReason:
+      type: string
+      description: |
+        暂停、撤销的原因。MATERIAL_EXPIRED 材料过期，PRODUCTION_STOPPED 已停产，FALSE_DECLARATION 申报不实，
+        SCOPE_CHANGED 经营范围变更不再生产，OTHER 其他
+      enum: [MATERIAL_EXPIRED, PRODUCTION_STOPPED, FALSE_DECLARATION, SCOPE_CHANGED, OTHER]
+    QualificationReviewCheck:
+      type: string
+      description: |
+        初审的四项审核内容。CAPACITY 是否有自己的生产能力，IN_SCOPE 资格品类是否在受理范围内，BRAND_OWNED 品牌是否归其所有，
+        AFFILIATES_CHECKED 集团关联企业是否已核对
+      enum: [CAPACITY, IN_SCOPE, BRAND_OWNED, AFFILIATES_CHECKED]
+    QualificationListScope:
+      type: string
+      description: |
+        “到期复核与资格状态”看哪一部分。EXPIRING 已通过、快到期的（最早到期的在前），GRANTED 取得过资格的全部，SUSPENDED 已暂停的，
+        EXPIRED 已到期的，REVOKED 已撤销的
+      enum: [EXPIRING, GRANTED, SUSPENDED, EXPIRED, REVOKED]
+    QualificationCertificationStatus:
+      type: string
+      description: 企业在货袋子的认证状态。NOT_SUBMITTED 未提交，IN_REVIEW 审核中，CERTIFIED 已认证，INVALIDATED 已失效
+      enum: [NOT_SUBMITTED, IN_REVIEW, CERTIFIED, INVALIDATED]
+    QualificationProduct:
+      type: object
+      description: 一个品名
+      required: [productId, name, enabled]
+      properties:
+        productId:
+          type: string
+          description: 品名标识
+        name:
+          type: string
+          description: 品名；品类树里已经没有时就是标识本身
+        enabled:
+          type: boolean
+          description: 现在是不是启用
+    QualificationCategoryOption:
+      type: object
+      description: 可以申报的一个资格大类和它下面可以选的自产品名
+      required: [categoryCode, name, steel, accepted, products]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码
+        name:
+          type: string
+          description: 大类名称
+        steel:
+          type: boolean
+          description: 是不是钢材
+        accepted:
+          type: boolean
+          description: 现在在不在受理范围内
+        products:
+          type: array
+          description: 这个大类下的品名
+          items:
+            $ref: '#/components/schemas/QualificationProduct'
+    QualificationMaterialItem:
+      type: object
+      description: 材料清单的一项（按资格品类配置的证明材料）
+      required: [itemId, scope, name, checkPoint, requirement, enabled, sortNo, rowVersion]
+      properties:
+        itemId:
+          type: string
+          description: 清单项标识
+        scope:
+          $ref: '#/components/schemas/QualificationMaterialScope'
+        name:
+          type: string
+          description: 材料名称
+        checkPoint:
+          type: string
+          description: 审核要点；没有写是空串
+        requirement:
+          $ref: '#/components/schemas/QualificationMaterialRequirement'
+        groupName:
+          type: string
+          description: '“同组任选其一”的组名；同一个适用范围里组名相同的项交一份就行'
+        enabled:
+          type: boolean
+          description: 是不是启用
+        sortNo:
+          type: integer
+          format: int32
+          description: 排列的先后
+        rowVersion:
+          type: integer
+          format: int32
+          description: 行版本；修改时带回来，别人改过了就拒绝
+    QualificationMaterialItemResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/QualificationMaterialItem'
+    QualificationRegisteredCategory:
+      type: object
+      description: 登记着的一个资格大类
+      required: [categoryCode, name, steel, products, validFrom, validTo]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码
+        name:
+          type: string
+          description: 大类名称；品类树里已经没有这个编码时就是编码本身
+        steel:
+          type: boolean
+          description: 是不是钢材
+        products:
+          type: array
+          description: 核实的自产品名
+          items:
+            $ref: '#/components/schemas/QualificationProduct'
+        validFrom:
+          type: string
+          format: date
+          description: 从哪天起有效
+        validTo:
+          type: string
+          format: date
+          description: 有效期至
+    QualificationDeclaredCategory:
+      type: object
+      description: 申请里申报的一个资格大类和审核的结论
+      required: [categoryCode, name, steel, accepted, declaredProducts, verifiedProducts]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码
+        name:
+          type: string
+          description: 大类名称；品类树里已经没有这个编码时就是编码本身
+        steel:
+          type: boolean
+          description: 是不是钢材
+        accepted:
+          type: boolean
+          description: 现在在不在受理范围内
+        declaredProducts:
+          type: array
+          description: 申报的自产品名
+          items:
+            $ref: '#/components/schemas/QualificationProduct'
+        decision:
+          $ref: '#/components/schemas/QualificationCategoryDecision'
+        verifiedProducts:
+          type: array
+          description: 初审核实的自产品名；还没有初审时是空的
+          items:
+            $ref: '#/components/schemas/QualificationProduct'
+    QualificationBrand:
+      type: object
+      description: 申报的一个自有品牌
+      required: [brandId, name, categoryCodes, proofType, aliases, registered]
+      properties:
+        brandId:
+          type: string
+          description: 品牌行标识
+        name:
+          type: string
+          description: 品牌名称
+        categoryCodes:
+          type: array
+          description: 适用的资格大类的编码
+          items:
+            type: string
+        proofType:
+          $ref: '#/components/schemas/QualificationBrandProofType'
+        aliases:
+          type: array
+          description: 品牌的别名、简称
+          items:
+            type: string
+        linkDecision:
+          type: boolean
+          description: 初审的结论：关联（true）还是不关联（false）；还没有初审时没有
+        registered:
+          type: boolean
+          description: 现在是不是登记在这家厂家名下
+        clashWith:
+          type: string
+          description: 这个品牌名已经登记在别的厂家名下时，那家厂家的名称
+    QualificationApplicationMaterial:
+      type: object
+      description: 申请里的一份证明材料
+      required: [materialId, fileName, contentType, sizeBytes, uploadedAt, itemId]
+      properties:
+        materialId:
+          type: string
+          description: 材料标识
+        fileName:
+          type: string
+          description: 文件名
+        contentType:
+          type: string
+          description: 文件类型
+        sizeBytes:
+          type: integer
+          format: int64
+          description: 大小，字节
+        uploadedAt:
+          type: string
+          format: date-time
+          description: 上传的时间
+        itemId:
+          type: string
+          description: 对应材料清单的哪一项
+        categoryCode:
+          type: string
+          description: 分大类的清单项对应哪个申报的大类
+        verdict:
+          $ref: '#/components/schemas/QualificationMaterialVerdict'
+    QualificationCheckResult:
+      type: object
+      description: 一项审核内容的结论
+      required: [check, satisfied]
+      properties:
+        check:
+          $ref: '#/components/schemas/QualificationReviewCheck'
+        satisfied:
+          type: boolean
+          description: 满足不满足
+    QualificationApplication:
+      type: object
+      description: 一份资格申请（首次申请或到期复核）连同最近一次提交申报的内容
+      required: [applicationId, applicationNo, qualificationId, enterpriseId, enterpriseName, type, status,
+        hasSteel, hasNonSteel, submitSeq, submittedByName, firstSubmittedAt, submittedAt, categories, brands,
+        materials, affiliates, checks, registeredAffiliates]
+      properties:
+        applicationId:
+          type: string
+          description: 申请标识
+        applicationNo:
+          type: string
+          description: 申请编号
+        qualificationId:
+          type: string
+          description: 所属资格的标识
+        enterpriseId:
+          type: string
+          description: 企业标识
+        enterpriseName:
+          type: string
+          description: 企业名称
+        type:
+          $ref: '#/components/schemas/QualificationApplicationType'
+        status:
+          $ref: '#/components/schemas/QualificationApplicationStatus'
+        hasSteel:
+          type: boolean
+          description: 申报的大类里有没有钢材
+        hasNonSteel:
+          type: boolean
+          description: 申报的大类里有没有非钢材
+        submitSeq:
+          type: integer
+          format: int32
+          description: 这是第几次提交（补充以后重新提交加一）
+        submittedByName:
+          type: string
+          description: 最近一次提交的人
+        firstSubmittedAt:
+          type: string
+          format: date-time
+          description: 第一次提交的时间
+        submittedAt:
+          type: string
+          format: date-time
+          description: 最近一次提交的时间
+        categories:
+          type: array
+          description: 最近一次提交申报的资格大类
+          items:
+            $ref: '#/components/schemas/QualificationDeclaredCategory'
+        brands:
+          type: array
+          description: 最近一次提交申报的自有品牌
+          items:
+            $ref: '#/components/schemas/QualificationBrand'
+        materials:
+          type: array
+          description: 最近一次提交的证明材料；列表里不带，是空的
+          items:
+            $ref: '#/components/schemas/QualificationApplicationMaterial'
+        affiliates:
+          type: array
+          description: 申报的集团关联企业名称
+          items:
+            type: string
+        reviewNote:
+          type: string
+          description: 最近一次审核写的依据（驳回的理由、要补充的内容）
+        grantedValidTo:
+          type: string
+          format: date
+          description: 初审拟定、复核通过时生效的有效期至
+        decidedAt:
+          type: string
+          format: date-time
+          description: 有了结论（通过、驳回）的时间
+        firstReviewerName:
+          type: string
+          description: 初审人
+        firstReviewedAt:
+          type: string
+          format: date-time
+          description: 初审的时间
+        secondReviewerName:
+          type: string
+          description: 复核人
+        secondReviewedAt:
+          type: string
+          format: date-time
+          description: 复核的时间
+        checks:
+          type: array
+          description: 初审时四项审核内容的结论；还没有初审时是空的
+          items:
+            $ref: '#/components/schemas/QualificationCheckResult'
+        registeredAffiliates:
+          type: array
+          description: 初审核对后登记的集团关联企业名称
+          items:
+            type: string
+    QualificationRecord:
+      type: object
+      description: 一条审核与变更记录
+      required: [recordId, qualificationId, enterpriseId, enterpriseName, step, renewal, fromStatus, toStatus,
+        actor, createdAt]
+      properties:
+        recordId:
+          type: string
+          description: 记录标识
+        qualificationId:
+          type: string
+          description: 资格标识
+        applicationId:
+          type: string
+          description: 相关的申请
+        enterpriseId:
+          type: string
+          description: 企业标识
+        enterpriseName:
+          type: string
+          description: 企业名称
+        step:
+          $ref: '#/components/schemas/QualificationRecordStep'
+        renewal:
+          type: boolean
+          description: 是不是到期复核里的一步
+        result:
+          $ref: '#/components/schemas/QualificationReviewResult'
+        fromStatus:
+          $ref: '#/components/schemas/QualificationStatus'
+        toStatus:
+          $ref: '#/components/schemas/QualificationStatus'
+        actor:
+          $ref: '#/components/schemas/QualificationActor'
+        operatorName:
+          type: string
+          description: 操作人；调度任务做的没有
+        reasonCode:
+          $ref: '#/components/schemas/QualificationSuspendReason'
+        basis:
+          type: string
+          description: 依据、理由
+        createdAt:
+          type: string
+          format: date-time
+          description: 时间
+    QualificationRevokeProposal:
+      type: object
+      description: 已经提出、还没有人确认的撤销
+      required: [proposedByName, proposedAt, reason, basis]
+      properties:
+        proposedByName:
+          type: string
+          description: 提出的人
+        proposedAt:
+          type: string
+          format: date-time
+          description: 提出的时间
+        reason:
+          $ref: '#/components/schemas/QualificationSuspendReason'
+        basis:
+          type: string
+          description: 依据
+    Qualification:
+      type: object
+      description: 一份厂家资格
+      required: [qualificationId, enterpriseId, enterpriseName, status, hasSteel, hasNonSteel, affiliates,
+        statusChangedAt, categories]
+      properties:
+        qualificationId:
+          type: string
+          description: 资格标识
+        enterpriseId:
+          type: string
+          description: 企业标识
+        enterpriseName:
+          type: string
+          description: 企业名称
+        status:
+          $ref: '#/components/schemas/QualificationStatus'
+        hasSteel:
+          type: boolean
+          description: 登记的资格大类里有没有钢材
+        hasNonSteel:
+          type: boolean
+          description: 登记的资格大类里有没有非钢材
+        validFrom:
+          type: string
+          format: date
+          description: 资格从哪天起有效
+        validTo:
+          type: string
+          format: date
+          description: 有效期至
+        remainingDays:
+          type: integer
+          format: int64
+          description: 离有效期至还有几天，过了是负数
+        reasonCode:
+          $ref: '#/components/schemas/QualificationSuspendReason'
+        statusNote:
+          type: string
+          description: 现在这个状态的说明
+        affiliates:
+          type: array
+          description: 登记的集团关联企业名称
+          items:
+            type: string
+        statusChangedAt:
+          type: string
+          format: date-time
+          description: 状态最近一次变化的时间
+        revokeProposal:
+          $ref: '#/components/schemas/QualificationRevokeProposal'
+        categories:
+          type: array
+          description: 现在登记着的资格大类
+          items:
+            $ref: '#/components/schemas/QualificationRegisteredCategory'
+    QualificationApplicationListItem:
+      type: object
+      description: 申请列表里的一行
+      required: [application, hints]
+      properties:
+        application:
+          $ref: '#/components/schemas/QualificationApplication'
+        hints:
+          type: array
+          description: 系统提示，一条一句话
+          items:
+            type: string
+    QualificationApplicationPage:
+      type: object
+      description: 申请列表的一页
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QualificationApplicationListItem'
+        nextCursor:
+          type: string
+          description: 取下一页用；没有下一页时没有
+    QualificationApplicationPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/QualificationApplicationPage'
+    QualificationApplicationDetail:
+      type: object
+      description: 一份申请的详情（审核弹窗）
+      required: [application, qualification, items, options, hints, records]
+      properties:
+        application:
+          $ref: '#/components/schemas/QualificationApplication'
+        qualification:
+          $ref: '#/components/schemas/Qualification'
+        items:
+          type: array
+          description: 材料清单的全部项（停用的也在）
+          items:
+            $ref: '#/components/schemas/QualificationMaterialItem'
+        options:
+          type: array
+          description: 申报的、登记的大类和各自全部的品名，核实自产品名时用
+          items:
+            $ref: '#/components/schemas/QualificationCategoryOption'
+        hints:
+          type: array
+          description: 系统提示，一条一句话
+          items:
+            type: string
+        certificationStatus:
+          $ref: '#/components/schemas/QualificationCertificationStatus'
+        records:
+          type: array
+          description: 这份资格的审核与变更记录，新的在前
+          items:
+            $ref: '#/components/schemas/QualificationRecord'
+    QualificationApplicationDetailResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/QualificationApplicationDetail'
+    QualificationListItem:
+      type: object
+      description: '“到期复核与资格状态”里的一行'
+      required: [qualification, signals]
+      properties:
+        qualification:
+          $ref: '#/components/schemas/Qualification'
+        openRenewalId:
+          type: string
+          description: 还没有结论的到期复核的申请标识
+        openRenewalStatus:
+          $ref: '#/components/schemas/QualificationApplicationStatus'
+        signals:
+          type: array
+          description: 复核信号，一条一句话
+          items:
+            type: string
+    QualificationPage:
+      type: object
+      description: 资格列表的一页
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QualificationListItem'
+        nextCursor:
+          type: string
+          description: 取下一页用；没有下一页时没有
+    QualificationPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/QualificationPage'
+    QualificationDetail:
+      type: object
+      description: 一份资格的详情
+      required: [qualification, brands, records]
+      properties:
+        qualification:
+          $ref: '#/components/schemas/Qualification'
+        brands:
+          type: array
+          description: 现在登记的品牌
+          items:
+            $ref: '#/components/schemas/QualificationBrand'
+        application:
+          $ref: '#/components/schemas/QualificationApplication'
+        records:
+          type: array
+          description: 审核与变更记录，新的在前
+          items:
+            $ref: '#/components/schemas/QualificationRecord'
+    QualificationDetailResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/QualificationDetail'
+    QualificationRecordPage:
+      type: object
+      description: 审核与变更记录的一页
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QualificationRecord'
+        nextCursor:
+          type: string
+          description: 取下一页用；没有下一页时没有
+    QualificationRecordPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/QualificationRecordPage'
+    QualificationMaterialLink:
+      type: object
+      description: 看一份证明材料用的临时地址
+      required: [url, expireAt]
+      properties:
+        url:
+          type: string
+          description: 下载地址，带访问凭据，过期作废
+        expireAt:
+          type: string
+          format: date-time
+          description: 什么时候过期
+    QualificationMaterialLinkResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/QualificationMaterialLink'
+    QualificationOverview:
+      type: object
+      description: 页面顶上的指标卡
+      required: [pendingFirst, pendingSecond, expiringSoon, expiringWindowDays, renewalInProgress,
+        grantedSteelOnly, grantedNonSteelOnly, grantedBoth, recentDays, recentPassed, recentRejected,
+        recentTruncated]
+      properties:
+        pendingFirst:
+          type: integer
+          format: int64
+          description: 待初审的申请数
+        oldestPendingFirst:
+          type: string
+          format: date-time
+          description: 待初审里最早的一份是什么时候提交的
+        pendingSecond:
+          type: integer
+          format: int64
+          description: 待复核的申请数
+        expiringSoon:
+          type: integer
+          format: int64
+          description: 已通过、有效期至在提醒期以内的资格数
+        expiringWindowDays:
+          type: integer
+          format: int32
+          description: 提醒期是到期前几天
+        renewalInProgress:
+          type: integer
+          format: int64
+          description: 还没有结论的到期复核数
+        grantedSteelOnly:
+          type: integer
+          format: int64
+          description: 已通过的资格里只有钢材大类的
+        grantedNonSteelOnly:
+          type: integer
+          format: int64
+          description: 只有非钢材大类的
+        grantedBoth:
+          type: integer
+          format: int64
+          description: 两类都有的
+        recentDays:
+          type: integer
+          format: int32
+          description: 通过率、平均在审时长看最近多少天提交的申请
+        recentPassed:
+          type: integer
+          format: int64
+          description: 这些天里通过的份数
+        recentRejected:
+          type: integer
+          format: int64
+          description: 这些天里驳回的份数
+        averageReviewHours:
+          type: number
+          format: double
+          description: 这些天里有了结论的申请平均在审多少小时
+        recentTruncated:
+          type: boolean
+          description: 申请太多、只按最近的一部分算的
+    QualificationOverviewResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/QualificationOverview'
+    QualificationCategoryStat:
+      type: object
+      description: 一个资格品类（或者一行小计）的统计
+      required: [name, steel, applied, passed, rejected, inReview, qualifiedMills]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码；小计没有
+        name:
+          type: string
+          description: 大类名称；小计是“钢材小计”“非钢材小计”
+        steel:
+          type: boolean
+          description: 是不是钢材
+        applied:
+          type: integer
+          format: int64
+          description: 申请量
+        passed:
+          type: integer
+          format: int64
+          description: 通过
+        rejected:
+          type: integer
+          format: int64
+          description: 驳回
+        inReview:
+          type: integer
+          format: int64
+          description: 在审（待初审、待补充、待复核）
+        averageReviewHours:
+          type: number
+          format: double
+          description: 有了结论的申请平均在审多少小时
+        qualifiedMills:
+          type: integer
+          format: int64
+          description: 现在资格有效、登记了这个大类的厂家数
+    QualificationStats:
+      type: object
+      description: 按资格品类的统计。一份申请申报多个品类的，在每个品类各计一次；小计按申请份数去重
+      required: [days, categories, steelTotal, nonSteelTotal, truncated]
+      properties:
+        days:
+          type: integer
+          format: int32
+          description: 看最近多少天提交的申请
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/QualificationCategoryStat'
+        steelTotal:
+          $ref: '#/components/schemas/QualificationCategoryStat'
+        nonSteelTotal:
+          $ref: '#/components/schemas/QualificationCategoryStat'
+        truncated:
+          type: boolean
+          description: 申请或资格太多、只按一部分算的
+    QualificationStatsResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/QualificationStats'
+    QualificationMaterialItemList:
+      type: object
+      description: 材料清单的全部项
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QualificationMaterialItem'
+    QualificationMaterialItemListResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/QualificationMaterialItemList'
+    QualificationMaterialItemRequest:
+      type: object
+      description: 新增或修改材料清单的一项
+      required: [scope, name, requirement]
+      properties:
+        scope:
+          $ref: '#/components/schemas/QualificationMaterialScope'
+        name:
+          type: string
+          description: 材料名称
+        checkPoint:
+          type: string
+          description: 审核要点
+        requirement:
+          $ref: '#/components/schemas/QualificationMaterialRequirement'
+        groupName:
+          type: string
+          description: '“同组任选其一”的组名'
+        enabled:
+          type: boolean
+          description: 是不是启用；不给是启用
+        sortNo:
+          type: integer
+          format: int32
+          description: 排列的先后；不给排在最后
+        rowVersion:
+          type: integer
+          format: int32
+          description: 修改时必须带上读到的行版本；新增不用
+    QualificationMaterialCheck:
+      type: object
+      description: 一份材料核对的结论
+      required: [materialId, verdict]
+      properties:
+        materialId:
+          type: string
+          description: 材料标识
+        verdict:
+          $ref: '#/components/schemas/QualificationMaterialVerdict'
+    QualificationCategoryConclusion:
+      type: object
+      description: 一个申报的大类的结论
+      required: [categoryCode, decision]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码
+        decision:
+          $ref: '#/components/schemas/QualificationCategoryDecision'
+        productIds:
+          type: array
+          description: 核实的自产品名的标识；结论是登记时要给
+          items:
+            type: string
+    QualificationBrandLink:
+      type: object
+      description: 一个申报的品牌关联不关联
+      required: [brandId, link]
+      properties:
+        brandId:
+          type: string
+          description: 品牌行标识
+        link:
+          type: boolean
+          description: 关联（true）还是不关联（false）
+    QualificationFirstReviewRequest:
+      type: object
+      description: 初审。结论是通过（转复核）时各项都要给全；驳回、要求补充时只有依据必填
+      required: [result]
+      properties:
+        result:
+          $ref: '#/components/schemas/QualificationReviewResult'
+        basis:
+          type: string
+          description: 依据。驳回写理由，要求补充写要补什么
+        checks:
+          type: array
+          description: 四项审核内容各自满足不满足
+          items:
+            $ref: '#/components/schemas/QualificationCheckResult'
+        materials:
+          type: array
+          description: 证明材料逐项核对的结论
+          items:
+            $ref: '#/components/schemas/QualificationMaterialCheck'
+        categories:
+          type: array
+          description: 逐个申报的大类的结论
+          items:
+            $ref: '#/components/schemas/QualificationCategoryConclusion'
+        brands:
+          type: array
+          description: 每个申报的品牌关联不关联
+          items:
+            $ref: '#/components/schemas/QualificationBrandLink'
+        affiliates:
+          type: array
+          description: 核对后登记的集团关联企业名称
+          items:
+            type: string
+        validTo:
+          type: string
+          format: date
+          description: 有效期至；结论是通过时要给
+    QualificationSecondReviewRequest:
+      type: object
+      description: 复核。复核人不能是初审人
+      required: [result]
+      properties:
+        result:
+          $ref: '#/components/schemas/QualificationReviewResult'
+        basis:
+          type: string
+          description: 依据。驳回、退回初审时必填
+    QualificationSuspendRequest:
+      type: object
+      description: 暂停、提出撤销
+      required: [reason, basis]
+      properties:
+        reason:
+          $ref: '#/components/schemas/QualificationSuspendReason'
+        basis:
+          type: string
+          description: 依据
+    QualificationResumeRequest:
+      type: object
+      description: 恢复
+      required: [basis]
+      properties:
+        basis:
+          type: string
+          description: 依据
+    QualificationRevokeDecisionRequest:
+      type: object
+      description: 确认或者不同意撤销。做决定的人不能是提出的人
+      required: [confirm]
+      properties:
+        confirm:
+          type: boolean
+          description: 确认撤销（true）还是不同意（false）
+        basis:
+          type: string
+          description: 依据；不同意时必填
