@@ -2601,7 +2601,7 @@ CategoryDisclosureGranularity configured = snapshot.configured("PIPE"); // 配�
 - `effective` 是大类的配置和全平台 `disclosure.finestRegion`、`disclosure.finestTime` 取较粗的那个；全平台的收紧了而大类的还没跟着改时，按全平台的。查询引擎用这个。
 - 规格层级和标准化深度的关系只在提交和复核时查。生效以后大类的标准化深度降了、或者具体某个品名的深度比大类的浅，引擎要自己按品名的深度再限一次，这里不知道品名。
 - 缓存的做法和 `CachedParamReader` 一样：存活时间取 `sdp.params.cache-ttl`（最长 60 秒），多实例各自到期重读；读不到或者读到不认识的取值就报错（5820），不用起步值顶替，也不用过期的缓存。`fresh()` 不走缓存。
-- “某个时刻生效的是哪一版”在 `DisclosureGranularityHistory.at`（只在业务后台）。它按版本的生效时刻找；查询引擎出结果时按查询时刻的现行配置（`snapshot()`）还是按数据所属时间的版本，PRD 没有写明，现在只提供前一种的入口，见任务汇报的待确认问题。
+- “某个时刻生效的是哪一版”在 `DisclosureGranularityHistory.at`（只在业务后台）。它按版本的生效时刻找，给运营看历史用。查询引擎出结果时用查询时刻的现行配置（`snapshot()`）：PRD 05 的数据模型写的是查询审计“按当时的参数版本判定”、披露结果缓存的键含参数版本、参数变更时缓存失效〔开发设计：按这几句理解成按查询时刻，不按数据所属的日期；已登记待确认问题〕。要记进查询审计和缓存键的“参数版本”用 `snapshot.revision()`（各大类版本号之和）加上平台参数快照的 `ParamSnapshot.revision()`，前者不含全平台参数的版本。
 
 装在哪个应用里跟着数据库账号的权限走：读取入口装在业务后台和聚合服务；变更类型、历史版本、生效时的写入只在业务后台。以后别的应用（上游查询服务、数据处理）要读：先在 `deploy/init/tidb/90-table-grants.sql` 给它的账号加 `disclosure_granularity` 的只读授权，再把它加进 `SdpDisclosureParamsStoreAutoConfiguration` 的条件（现在借用的是参数中心的 `OnRuleReadingApp`，到时要换成自己的条件），同时它还要读得到 `param_effective`（读全平台的最细粒度）。
 
