@@ -1,6 +1,8 @@
 package com.sdp.enterprise.listing;
 
 import com.sdp.enterprise.admission.DeclaredCategory;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -17,7 +19,8 @@ public record ProfileSubmission(String cityCode, List<DeclaredCategory> categori
         SteelScaleBand steelScaleBand, NonSteelBand nonSteelBand, ListingCoverage coverage) {
 
     public ProfileSubmission {
-        categories = categories == null ? List.of() : List.copyOf(categories);
-        brandCodes = brandCodes == null ? List.of() : List.copyOf(brandCodes);
+        // 不用 List.copyOf：里面有空的项时由 ListingRules 报 3777、3781，不在这里抛空指针
+        categories = categories == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(categories));
+        brandCodes = brandCodes == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(brandCodes));
     }
 }

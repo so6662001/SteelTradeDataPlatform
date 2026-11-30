@@ -16,7 +16,7 @@ public interface PoolCycleCalendar {
     /** now 之后最近的一个周期起始时刻。 */
     LocalDateTime nextCycleStart(LocalDateTime now);
 
-    /** 按“池变更频率”算。读不到参数时按每自然月一次。 */
+    /** 按“池变更频率”算。应用里没有参数中心（给的是 null）时按每自然月一次；参数读不出来时异常原样抛出，不猜。 */
     static PoolCycleCalendar byFrequency(Supplier<ParamReader> params) {
         return now -> {
             ParamReader reader = params.get();
