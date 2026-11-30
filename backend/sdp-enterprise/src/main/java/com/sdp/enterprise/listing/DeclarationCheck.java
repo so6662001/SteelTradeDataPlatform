@@ -9,12 +9,12 @@ import java.util.List;
  * @param enterpriseId     企业标识
  * @param status           跟进状态
  * @param version          版本号，从 1 起，每改一次加 1
- * @param months           最近一次核对时已经连续几个月不符
+ * @param months           最近一次核对看的是连续几个月
  * @param sharePercent     最近一次核对用的占比阈值（百分比）
  * @param declaredCodes    核对时企业申报的经营大类
  * @param noDataCodes      申报了但这几个月一直没有数据的大类
  * @param undeclaredCodes  没有申报但这几个月每个月的占比都达到阈值的大类
- * @param distribution     这几个月上传数据的大类分布，占比高的在前；占比是这几个月里最低那个月的
+ * @param distribution     这几个月上传数据的大类分布，占比高的在前；占比是这几个月各月占比的平均
  * @param remindCount      提醒过几次
  * @param lastRemindedAt   最近一次提醒的时间
  * @param lastRemindChannels 最近一次提醒的方式

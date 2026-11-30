@@ -55,7 +55,10 @@ public enum ListingErrorCode implements ErrorCode {
     DECLARATION_CHECK_CONFLICT(3785, 409, "申报核对的结果刚刚被别的操作改过，请刷新后再试"),
 
     /** 记录企业的说明时说明必填。 */
-    DECLARATION_CHECK_NOTE_REQUIRED(3786, 400, "请填写说明");
+    DECLARATION_CHECK_NOTE_REQUIRED(3786, 400, "请填写说明"),
+
+    /** 已经更正或者已经说明的，不再提醒、不再记录说明；下一次核对又对不上时会重新进入待跟进。 */
+    DECLARATION_CHECK_CLOSED(3787, 409, "这家企业的申报核对已经结束跟进");
 
     private final int code;
     private final int httpStatus;
