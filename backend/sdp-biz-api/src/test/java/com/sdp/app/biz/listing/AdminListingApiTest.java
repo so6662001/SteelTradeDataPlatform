@@ -464,6 +464,27 @@ class AdminListingApiTest {
                 String.class, PENDING)).isEqualTo("FOLLOW_UP");
     }
 
+    // ---------------------------------------------------------------- 画像里的代理品牌
+
+    @Test
+    void 运营看画像_代理品牌带品牌字典里的名称() {
+        String name = jdbc.queryForObject("SELECT name FROM md_brand WHERE brand_id = 730001", String.class);
+        RequestContext.setCurrentUser(new CurrentUser(NOTHING * 10 + 1, NOTHING, PortalSide.DOWNSTREAM,
+                Set.of(Role.DN_ADMIN.code()), "dn-admin-" + NOTHING, "接口测试的企业管理员"));
+        try {
+            listingService.apply(ListingMode.REAL_NAME, null, new ProfileSubmission("320500",
+                    List.of(new DeclaredCategory("CONSTRUCTION_STEEL", true)), List.of("730001"),
+                    SteelScaleBand.FROM_5_TO_20, null, ListingCoverage.FULL), true, true);
+        } finally {
+            RequestContext.clear();
+        }
+
+        JsonNode detail = client.get("op_operator", LISTINGS + "/" + NOTHING).ok().data();
+
+        assertThat(detail.get("pendingProfile").get("brands").toString())
+                .isEqualTo("[{\"brandCode\":\"730001\",\"name\":\"" + name + "\"}]");
+    }
+
     // ---------------------------------------------------------------- 后来才有效的购买主体
 
     @Test

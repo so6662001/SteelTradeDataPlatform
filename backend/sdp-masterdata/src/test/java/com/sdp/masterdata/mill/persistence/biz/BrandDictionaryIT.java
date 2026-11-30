@@ -6,7 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.sdp.common.paging.KeysetPage;
 import com.sdp.masterdata.material.MaterialStatus;
 import com.sdp.masterdata.material.persistence.biz.MaterialItDb;
+import com.sdp.masterdata.mill.Brand;
 import com.sdp.masterdata.mill.BrandMatch;
+import com.sdp.masterdata.mill.BrandNameQueries;
 import com.sdp.masterdata.mill.BrandView;
 import com.sdp.masterdata.mill.MillChange.LinkBrand;
 import com.sdp.masterdata.mill.MillChange.UnlinkBrand;
@@ -291,5 +293,47 @@ class BrandDictionaryIT {
         assertThat(db.brands.ownBrandIds(null, STEEL)).isEmpty();
         assertThat(db.brands.ownBrandIds(List.of(ENT_A), null)).isEmpty();
         assertThat(db.brands.ownBrandIds(Arrays.asList(null, ENT_A), STEEL)).containsExactly(DONGYUE);
+    }
+
+    // ---------------------------------------------------------------- 只读品牌一张表的入口
+
+    @Test
+    void 只要品牌名称的入口_只读品牌这一张表_按标识取一批_一页一页读_停用的和无品牌也在里面() {
+        // 生产厂家、适用的大类、别名三张表的名字指到不存在的表上：用到了哪一张都会报错
+        BrandNameQueries names = new BrandNameQueries(new JdbcMillStore(db.biz, new JdbcMillStore.Names(
+                "it_cls_no_such_mill", db.itName("md_brand"), "it_cls_no_such_scope", "it_cls_no_such_alias")));
+        db.millChanges.apply(new UpdateBrand(JINJIANG, MaterialStatus.DISABLED, null),
+                MaterialItDb.context("MC-IT-DIC"));
+
+        Map<Long, Brand> found = names.find(List.of(JINJIANG, DONGYUE, NO_BRAND, 1L, DONGYUE));
+        assertThat(found.keySet()).as("不存在的不在结果里").containsExactly(NO_BRAND, DONGYUE, JINJIANG);
+        assertThat(found.get(DONGYUE).name()).isEqualTo("东岳");
+        assertThat(found.get(DONGYUE).enabled()).isTrue();
+        assertThat(found.get(DONGYUE).standardValue()).isFalse();
+        assertThat(found.get(JINJIANG).enabled()).as("停用的也返回，由用的地方决定要不要").isFalse();
+        assertThat(found.get(NO_BRAND).standardValue()).isTrue();
+        assertThat(found.get(NO_BRAND).name()).isEqualTo(Brand.NO_BRAND_NAME);
+        assertThat(names.find(List.of())).isEmpty();
+
+        List<Long> expected = db.admin.queryForList("SELECT brand_id FROM " + db.itName("md_brand")
+                + " ORDER BY brand_id", Long.class);
+        List<Long> paged = new ArrayList<>();
+        String cursor = null;
+        do {
+            KeysetPage<Brand> page = names.page(cursor, 4);
+            assertThat(page.items().size()).isLessThanOrEqualTo(4);
+            page.items().forEach(brand -> paged.add(brand.brandId()));
+            cursor = page.nextCursor();
+        } while (cursor != null);
+        assertThat(paged).containsExactlyElementsOf(expected).contains(NO_BRAND, JINJIANG);
+
+        List<Long> tooMany = new ArrayList<>();
+        for (long id = 1; id <= BrandNameQueries.MAX_BATCH + 1; id++) {
+            tooMany.add(id);
+        }
+        assertThatThrownBy(() -> names.find(tooMany)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> names.page(null, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> names.page(null, BrandNameQueries.MAX_BATCH + 1))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

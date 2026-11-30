@@ -140,12 +140,14 @@ class EnterpriseGrantsIT {
 
         // 第二、三条是上架（T-M1-11）加的：申请上架时看企业是不是在退出；列出、核对可以指定的厂家。
         // 最后两条是厂家资格的可见范围按集团取并集（T-M1-08 交付项 3）加的：上游查询服务要查登录企业在哪个购买主体里、有哪些成员。
+        // 再后面一条是指定厂家时的大类重合提示（T-M1-11 交付项 2）加的：下游业务服务要查一个购买主体有哪些已生效的成员。
         // 都只读；企业档案、状态事件谁都没有给
         assertThat(grants).containsExactly(
                 "GRANT SELECT ON sdp_biz.enterprise_downstream_status TO 'sdp_gateway'@'%';",
                 "GRANT SELECT ON sdp_biz.enterprise_downstream_status TO 'sdp_downstream'@'%';",
                 "GRANT SELECT ON sdp_biz.buyer TO 'sdp_downstream'@'%';",
                 "GRANT SELECT ON sdp_biz.buyer TO 'sdp_upstream'@'%';",
-                "GRANT SELECT ON sdp_biz.buyer_member TO 'sdp_upstream'@'%';");
+                "GRANT SELECT ON sdp_biz.buyer_member TO 'sdp_upstream'@'%';",
+                "GRANT SELECT ON sdp_biz.buyer_member TO 'sdp_downstream'@'%';");
     }
 }

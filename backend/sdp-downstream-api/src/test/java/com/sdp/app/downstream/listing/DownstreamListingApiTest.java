@@ -18,6 +18,7 @@ import com.sdp.testsupport.env.SdpTestEnv;
 import com.sdp.testsupport.env.SdpTestEnvInitializer;
 import com.sdp.testsupport.notify.InMemoryNotificationPublisher;
 import com.sdp.testsupport.notify.InMemoryNotifyConfig;
+import com.sdp.testsupport.seed.SeedScripts;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,6 +72,17 @@ class DownstreamListingApiTest {
             "listing_anonymous_code", "listing_profile_version", "listing_category_declaration",
             "listing_change_log", "listing_declaration_check");
 
+    /** 品牌字典里照原型抄的一个启用的品牌（V127 的初始数据）和标准值“无品牌”。 */
+    private static final String BRAND = "730001";
+    private static final String NO_BRAND = "730000";
+    /** 测试自己写进品牌字典的一个停用的品牌，标识在 S 线专用的一段里；测试里写、测试里删。 */
+    private static final long DISABLED_BRAND = 9_600_401L;
+    /**
+     * 大类重合提示的测试给种子的购买主体 9300002 临时挂的一家关联企业、它的资格和归并关系，
+     * 标识在 S 线专用的一段里（9600421 起）；测试里写、测试里删。
+     */
+    private static final long GROUP_MEMBER = 9_600_421L;
+
     @LocalServerPort
     private int port;
 
@@ -105,6 +117,10 @@ class DownstreamListingApiTest {
         }
         admin.update("DELETE FROM downstream_admission_category WHERE application_id = ?", APPLICATION_ID);
         admin.update("DELETE FROM downstream_admission WHERE enterprise_id = ?", GENG);
+        admin.update("DELETE FROM md_brand WHERE brand_id = ?", DISABLED_BRAND);
+        admin.update("DELETE FROM buyer_member WHERE enterprise_id = ?", GROUP_MEMBER);
+        admin.update("DELETE FROM qualification_category WHERE enterprise_id = ?", GROUP_MEMBER);
+        admin.update("DELETE FROM mill_qualification WHERE enterprise_id = ?", GROUP_MEMBER);
     }
 
     // ---------------------------------------------------------------- 辅助
@@ -370,5 +386,105 @@ class DownstreamListingApiTest {
             reply.denied(403, 1102);
         }
         assertNothingWritten();
+    }
+
+    // ---------------------------------------------------------------- 代理品牌、大类重合提示
+
+    @Test
+    void 代理品牌_可选项来自品牌字典_只有启用的_没有无品牌_选了的带名称返回_不存在停用无品牌都不能选() {
+        admin.update("INSERT INTO md_brand (brand_id, mill_id, name, standard_value, status, row_version, created_by, "
+                + "created_at, updated_by, updated_at) VALUES (?, NULL, '接口测试停用的品牌', 0, 'DISABLED', 1, 0, "
+                + "NOW(3), 0, NOW(3))", DISABLED_BRAND);
+        List<String> enabled = admin.queryForList("SELECT CAST(brand_id AS CHAR) FROM md_brand "
+                + "WHERE status = 'ENABLED' AND standard_value = 0 ORDER BY brand_id", String.class);
+
+        JsonNode brands = client.get("dn_admin", OPTIONS).ok().data().get("brands");
+
+        assertThat(texts(brands, "brandCode")).as("就是品牌字典里启用的品牌，按品牌标识").containsExactlyElementsOf(enabled)
+                .contains(BRAND).doesNotContain(NO_BRAND, Long.toString(DISABLED_BRAND));
+        assertThat(fieldNames(brands.get(0))).containsExactly("brandCode", "name");
+        for (JsonNode brand : brands) {
+            assertThat(brand.get("name").asText()).isEqualTo(admin.queryForObject(
+                    "SELECT name FROM md_brand WHERE brand_id = ?", String.class, brand.get("brandCode").asLong()));
+        }
+
+        admitted();
+        for (String wrong : List.of(NO_BRAND, Long.toString(DISABLED_BRAND), "999999999", "BR_01", "0730001")) {
+            Map<String, Object> body = applyBody("REAL_NAME", null);
+            Map<String, Object> profile = profile("320500");
+            profile.put("brandCodes", List.of(BRAND, wrong));
+            body.put("profile", profile);
+            client.post("dn_admin", APPLY, body).denied(400, 3781);
+        }
+        assertNothingWritten();
+
+        Map<String, Object> body = applyBody("REAL_NAME", null);
+        Map<String, Object> profile = profile("320500");
+        profile.put("brandCodes", List.of(BRAND));
+        body.put("profile", profile);
+        JsonNode mine = client.post("dn_admin", APPLY, body).ok().data();
+        String name = admin.queryForObject("SELECT name FROM md_brand WHERE brand_id = ?", String.class,
+                Long.parseLong(BRAND));
+        assertThat(mine.get("pendingProfile").get("brands").toString())
+                .isEqualTo("[{\"brandCode\":\"" + BRAND + "\",\"name\":\"" + name + "\"}]");
+        assertThat(client.get("dn_admin", LISTING).ok().data().get("pendingProfile").get("brands").toString())
+                .as("再看一次还是带名称").contains(name);
+    }
+
+    @Test
+    void 可以指定的厂家_申报了经营大类以后带大类重合提示_集团取并集_不带出厂家的资格() {
+        SeedScripts.ensure(SeedScripts.MILL_QUALIFICATION, sql -> admin.update(sql));
+        admitted();
+        JsonNode before = client.get("dn_admin", TARGET_OPTIONS + "?pageSize=100").ok().data().get("items");
+        assertThat(before).isNotEmpty().allSatisfy(item -> assertThat(fieldNames(item))
+                .as("还没有画像，说不上重合不重合").containsExactly("buyerId", "name"));
+
+        // 申报的经营大类是建筑钢材
+        client.post("dn_admin", APPLY, applyBody("REAL_NAME", null)).ok();
+
+        Map<String, Boolean> overlap = overlaps();
+        assertThat(overlap).as("每个可以指定的厂家都有提示").hasSameSizeAs(before);
+        assertThat(overlap).containsEntry("9300001", true)   // 种子：已通过，建筑钢材、热轧板卷
+                .containsEntry("9300002", false)              // 种子：已通过，只有配套辅材
+                .containsEntry("9300003", false)              // 种子：没有申请过资格
+                .containsEntry("9300004", false)              // 种子：待初审
+                .containsEntry("9300005", false)              // 种子：已驳回
+                .containsEntry("9300021", false);             // 种子：已通过，只有管材
+
+        // 9300002 的集团里多了一家有建筑钢材资格的关联企业：并集里有了，重合
+        admin.update("INSERT INTO mill_qualification (qualification_id, enterprise_id, enterprise_name, status, "
+                + "status_version, has_steel, has_non_steel, valid_from, valid_to, current_application_id, "
+                + "status_changed_at, created_at, updated_at) VALUES (?, ?, '接口测试集团成员', 'APPROVED', 1, 1, 0, "
+                + "'2026-01-01', '2099-12-31', ?, NOW(3), NOW(3), NOW(3))", GROUP_MEMBER + 1, GROUP_MEMBER,
+                GROUP_MEMBER + 2);
+        admin.update("INSERT INTO qualification_category (qualification_id, category_code, enterprise_id, steel, "
+                + "product_ids, status, valid_from, valid_to, source_application_id, created_at, updated_at) "
+                + "VALUES (?, 'CONSTRUCTION_STEEL', ?, 1, '700101', 'ACTIVE', '2026-01-01', '2099-12-31', ?, NOW(3), "
+                + "NOW(3))", GROUP_MEMBER + 1, GROUP_MEMBER, GROUP_MEMBER + 2);
+        admin.update("INSERT INTO buyer_member (member_id, buyer_id, enterprise_id, member_role, basis, note, status, "
+                + "open_marker, registered_by, registered_at, updated_at) VALUES (?, 9300002, ?, 'AFFILIATED_MILL', "
+                + "'EQUITY', 'T-M1-11 接口测试', 'PENDING_REVIEW', 1, 9100031, NOW(3), NOW(3))", GROUP_MEMBER + 3,
+                GROUP_MEMBER);
+        assertThat(overlaps()).as("归并还在待复核，不算成员").containsEntry("9300002", false);
+        admin.update("UPDATE buyer_member SET status = 'ACTIVE', reviewed_by = 9100036, reviewed_at = NOW(3) "
+                + "WHERE member_id = ?", GROUP_MEMBER + 3);
+        assertThat(overlaps()).containsEntry("9300002", true).containsEntry("9300001", true)
+                .containsEntry("9300021", false);
+        admin.update("UPDATE mill_qualification SET status = 'SUSPENDED' WHERE enterprise_id = ?", GROUP_MEMBER);
+        assertThat(overlaps()).as("关联企业的资格暂停了，不算").containsEntry("9300002", false);
+
+        JsonNode items = client.get("dn_admin", TARGET_OPTIONS + "?pageSize=100").ok().data().get("items");
+        assertThat(items).allSatisfy(item -> assertThat(fieldNames(item))
+                .as("只有“有没有重合”，没有厂家的资格大类、状态、成员").containsExactly("buyerId", "name",
+                        "categoryOverlap"));
+        assertThat(client.get("dn_data", TARGET_OPTIONS + "?pageSize=100").ok().data().get("items").toString())
+                .as("数据管理员看到的一样").isEqualTo(items.toString());
+    }
+
+    private Map<String, Boolean> overlaps() {
+        Map<String, Boolean> overlap = new LinkedHashMap<>();
+        client.get("dn_admin", TARGET_OPTIONS + "?pageSize=100").ok().data().get("items").forEach(
+                item -> overlap.put(item.get("buyerId").asText(), item.get("categoryOverlap").asBoolean()));
+        return overlap;
     }
 }

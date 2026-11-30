@@ -5,6 +5,7 @@ import com.sdp.common.datasource.SdpDataSources;
 import com.sdp.masterdata.material.DefaultMaterialDictionary;
 import com.sdp.masterdata.material.MaterialDictionary;
 import com.sdp.masterdata.mill.BrandDictionary;
+import com.sdp.masterdata.mill.BrandNameQueries;
 import com.sdp.masterdata.mill.DefaultBrandDictionary;
 import com.sdp.masterdata.mill.InMemoryQualifiedCategoryLookup;
 import com.sdp.masterdata.mill.QualifiedCategoryLookup;
@@ -61,5 +62,12 @@ public class SdpMaterialAutoConfiguration {
     @ConditionalOnMissingBean(BrandDictionary.class)
     public DefaultBrandDictionary sdpBrandDictionary(JdbcMillStore millStore, QualifiedCategoryLookup qualifications) {
         return new DefaultBrandDictionary(millStore, qualifications);
+    }
+
+    /** 只读品牌一张表的入口：只要品牌名称的应用用它，账号只要对 md_brand 有只读权限。 */
+    @Bean
+    @ConditionalOnMissingBean
+    public BrandNameQueries sdpBrandNameQueries(JdbcMillStore millStore) {
+        return new BrandNameQueries(millStore);
     }
 }

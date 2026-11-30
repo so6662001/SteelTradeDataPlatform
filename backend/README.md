@@ -2255,6 +2255,7 @@ public record CategoryAcceptance(String categoryCode, String name, boolean exist
 | 一个品牌在一个大类里是不是本厂品牌 | `BrandDictionary.isOwnBrand(enterpriseIds, brandId, categoryCode)`（只有一家企业时有个少一层集合的写法） |
 | 一个购买主体在一个大类里的全部本厂品牌 | `BrandDictionary.ownBrandIds(enterpriseIds, categoryCode)`：按企业走索引取它们名下的品牌再筛，没有的返回空集合 |
 | 取一个品牌，或者翻页看全部 | `BrandDictionary.find(brandId)`、`page(categoryCode, cursor, pageSize)` |
+| 只要品牌叫什么、启用没有 | `BrandNameQueries.find(brandIds)`、`page(cursor, pageSize)`：只读 `md_brand` 一张表，给数据库账号只对这一张表有只读权限的应用用（下游业务服务的画像） |
 
 和相邻任务怎么接：
 
@@ -2341,7 +2342,7 @@ T-M1-11。下游企业选上架方式（实名、匿名带编号、只对指定�
 | `listing_declaration_check` | V146 | 申报核对：一家对不上的企业一行，核对的结果和跟进的情况 |
 | `listing_scale_band` | V147 | 规模档（非钢材）现行分界值的副本，只有一行。业务后台在分界值生效时抄写，下游业务服务读 |
 
-表级授权（`deploy/init/tidb/90-table-grants.sql` 末尾 T-M1-11 一段）：`sdp_downstream` 对 `listing`、`listing_target`、`listing_profile_version`、`listing_category_declaration` 能查、插、改，对 `listing_change_log` 能查、插，对 `listing_scale_band` 只能查；另外对已有的 `enterprise_downstream_status`、`buyer`、`md_region` 只能查（申请上架要看企业是不是在退出、列出可以指定的厂家、列出省市）。都没有删除。匿名编号表、申报核对表不给下游业务服务：实名和编号的对应只在业务后台。
+表级授权（`deploy/init/tidb/90-table-grants.sql` 末尾 T-M1-11 一段）：`sdp_downstream` 对 `listing`、`listing_target`、`listing_profile_version`、`listing_category_declaration` 能查、插、改，对 `listing_change_log` 能查、插，对 `listing_scale_band` 只能查；另外对已有的 `enterprise_downstream_status`、`buyer`、`md_region` 只能查（申请上架要看企业是不是在退出、列出可以指定的厂家、列出省市）；对 `md_brand`、`buyer_member`、`mill_qualification`、`qualification_category` 只能查（“T-M1-11 交付项 2”一段：代理品牌的名称；大类重合提示要知道一个购买主体有哪些成员企业、它们的资格是不是已通过、登记了哪些大类）。品牌字典别的三张表、资格的申请、材料、审核记录，下游业务服务读不了（`DownstreamListingGrantsIT`）。都没有删除。匿名编号表、申报核对表不给下游业务服务：实名和编号的对应只在业务后台。
 
 ### 上架状态机（SM-05）
 
@@ -2367,9 +2368,13 @@ T-M1-11。下游企业选上架方式（实名、匿名带编号、只对指定�
 |---|---|---|
 | `AcceptedCategoryLookup`（准入那边的） | 大类存不存在、受不受理 | 两个应用都接了品类树 |
 | `ListingRegionLookup` | 省、市 | 两个应用各一个 `RegionDirectoryListingLookup`，接行政区划字典；配置项 `sdp.enterprise.listing.region-source=prototype` 时退回模块自带的固定清单（只给测试和演示用） |
-| `ListingBrandLookup` | 品牌 | 没有实现，可选项是空的（品牌字典还没有） |
-| `PriceUploadLookup` | 企业提供不提供价格数据 | 没有实现，画像里不显示这一项（上传设置还没有做） |
-| `TargetOverlapLookup` | 厂家的资格大类和企业的经营大类有没有重合 | 没有实现，不提示（资格在 M3） |
+| `ListingBrandLookup` | 品牌 | 两个应用各一个 `BrandNameListingLookup`，接品牌字典（`BrandNameQueries`，只读 `md_brand` 一张表）；配置项 `sdp.enterprise.listing.brand-source=none` 时不接，可选项是空的 |
+| `PriceUploadLookup` | 企业提供不提供价格数据 | 没有实现，画像里不显示这一项（上传设置还没有做，等 T-M2-03） |
+| `TargetOverlapLookup` | 厂家的资格大类和企业的经营大类有没有重合 | `sdp-downstream-api` 里的 `QualificationTargetOverlapLookup`，接厂家资格（`QualificationScopeQueries.categoryCodesOfBuyers`）；配置项 `sdp.enterprise.listing.overlap-source=none` 时不接，不提示。业务后台没有“可以指定的厂家”这个接口，不接 |
+
+代理品牌：品牌的编码就是品牌字典里品牌标识的十进制写法（例如 `730001`）。可选项是字典里启用的品牌，按品牌标识排，最多列 5000 个（超了记一条告警）；标准值“无品牌”不是可以代理的品牌，不在可选项里，提交时选它和选一个不存在的编码一样报 3781；停用的品牌新提交时不能选，已经选了它的画像照样显示名称。
+
+大类重合提示：`listListingTargetOptions` 的每一行带 `categoryOverlap`——这个购买主体现在有效的资格大类（集团取各成员的并集，和上游看得到的范围是同一个口径）和本企业等待审核的画像（没有等待审核的就是现行的）里申报的经营大类有没有相同的。企业还没有画像时不带这个字段。只回答有没有，不把厂家的资格大类、资格状态、集团成员交给下游；购买主体现在没有有效资格的答没有。一页 N 个购买主体要查 2N 次成员（走主键和索引的点查）加两条整批的查询。
 
 ### 匿名编号
 
@@ -2405,8 +2410,8 @@ T-M1-11。下游企业选上架方式（实名、匿名带编号、只对指定�
 
 - 单元测试：状态机对照 PRD（`ListingStateMachineTest`）、内容规则、申报核对的判断、匿名编号、数据池周期、规模档、错误码、通知。
 - 集成测试连真的 TiDB，用和正式表结构相同的临时表（`it_lst_` 开头，照迁移脚本建，跑完删掉）：`ListingServiceIT`、`ListingReviewIT`、`DeclarationCheckServiceIT`。`ListingBuyerActivationIT`（临时表 `it_cls_act_` 开头）用真的企业档案服务和购买主体服务走“取得上游身份”“解除归并”，看后来才有效的购买主体那里已上架的企业补上了编号、已有的编号不变、回滚不补、订阅方出错不影响改动。
-- `sdp-downstream-api` 的 `DownstreamListingApiTest` 走真的 HTTP、用应用自己的数据库账号。替身登录的账号固定在种子企业 9200011 上，所以它往正式表里写的是这家企业的准入申请（标识 9525000011）和上架各表的行，每个测试开头和全部结束时删干净。
-- `sdp-biz-api` 的 `AdminListingApiTest` 走真的 HTTP，往正式表里写三家企业（9525901 至 9525903，名称以“接口测试上架”开头），跑完删掉。“后来才有效的购买主体”那一条让厂家 9600311 取得上游身份（档案、购买主体、别人在它那里的编号跑完删掉），看应用里回调真的接上了。
+- `sdp-downstream-api` 的 `DownstreamListingApiTest` 走真的 HTTP、用应用自己的数据库账号。替身登录的账号固定在种子企业 9200011 上，所以它往正式表里写的是这家企业的准入申请（标识 9525000011）和上架各表的行，每个测试开头和全部结束时删干净。代理品牌那一条往品牌字典里写一个停用的品牌（9600401），大类重合提示那一条读种子企业的资格（先照种子脚本补缺的行），并给种子的购买主体 9300002 临时挂一家有资格的关联企业（9600421 起的四个标识），都是测试里写、测试里删。`DownstreamListingGrantsIT` 核对下游业务服务的账号在品牌、归并关系、厂家资格这几组表上只有四条只读授权。
+- `sdp-biz-api` 的 `AdminListingApiTest` 走真的 HTTP，往正式表里写三家企业（9525901 至 9525903，名称以“接口测试上架”开头），跑完删掉。运营看画像时代理品牌带品牌字典里的名称也在这里看。“后来才有效的购买主体”那一条让厂家 9600311 取得上游身份（档案、购买主体、别人在它那里的编号跑完删掉），看应用里回调真的接上了。
 - **性能自检** `ListingQueryPlanIT`：在临时表上造 2000 家企业约 1.6 万行，看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/listing-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-11/listing-perf-report.txt`。
 
 ## 厂家资格认证
@@ -2457,6 +2462,8 @@ T-M1-08。厂家申请资格、交证明材料、运营初审和另一人复核�
 | `ownCategoriesOf(enterpriseId)` | 这家企业自己有效的资格大类 |
 | `categoriesOfEnterprise(enterpriseId)`、`categoryCodesOfEnterprise(enterpriseId)` | 这家企业的可见大类：所在购买主体各成员有效资格大类的并集 |
 | `categoriesOfBuyer(buyerId)` | 一个购买主体各成员的并集 |
+| `categoryCodesOfBuyers(buyerIds)` | 一批购买主体各自的并集，只给大类编码；成员逐个查，资格和大类整批查。没有这个购买主体的不在结果里 |
+| `enterprisesQualifiedFor(categoryCode)`、`enterprisesQualifiedFor(categoryCode, cursor, batch)` | 按大类反查：现在在这个大类上有有效资格的企业（只看企业自己的资格，不按集团展开）。带游标的一次看 `batch` 份已通过的资格（1 到 200，新的在前），一批里可能一家都没有，`nextCursor` 为空才是看完了；不带游标的翻到底。走 `mill_qualification` 的“状态、标识”索引和资格大类表的主键，没有另加索引——已通过的资格到了几万份、又要频繁反查时再给资格大类表加“大类、企业”的索引 |
 
 有效是指资格已通过并且今天在大类的有效期内。这些方法不查权限：企业标识取登录态，不接受前端传入。谁是成员问 `QualificationGroupLookup`：默认按购买主体和已生效的集团归并查（`BuyerGroupLookup`，待复核、已解除的归并不算），`sdp-upstream-api`、`sdp-biz-api` 用的都是这个默认实现——上游查询服务的数据库账号为此对 `buyer`、`buyer_member` 两张表有只读权限。读出来的成员只用来定“算哪几家的资格大类”，不出现在接口的返回里。资格前置（`qualified`）不取并集：企业自己没有有效资格，集团里别的成员有也进不来。
 
