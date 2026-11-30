@@ -1,0 +1,43 @@
+/* 原型 docs/prototype/admin/master-category.html 页面自带的样式，原样搬过来（规格归一、待映射队列、归一回补批次用的几段等 T-M1-14 做的时候再搬）。
+ * 页面和它的卡片、弹窗各是一个组件，都用 <style scoped src> 引这一份；带 :deep 的是要管到 Element Plus 组件里面的。 */
+.lv-row .level-tag { margin: 0 3px 0 0; padding: 0 5px; }
+.md-wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; align-items: start; }
+.md-tree { border: 1px solid var(--stp-border); border-radius: 6px; padding: 8px 6px; max-height: 560px; overflow: auto; }
+.np-list { margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--stp-border); border-radius: 6px; }
+.np-item { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; font-size: 13px; }
+.md-tree :deep(.el-tree-node__content) { height: 30px; }
+.md-tree .node { display: flex; align-items: center; justify-content: space-between; flex: 1; min-width: 0; font-size: 13px; padding-right: 6px; }
+.md-tree .node .other { color: var(--stp-sub); }
+.scope-col h4 { margin: 0 0 8px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.scope-col ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.9; color: #4a5568; }
+.alias-tags :deep(.el-tag) { margin: 0 4px 4px 0; }
+.impact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.impact div { border: 1px solid var(--stp-border); border-radius: 6px; padding: 10px 12px; }
+.impact span { font-size: 12px; color: var(--stp-sub); }
+.impact b { display: block; font-size: 18px; margin-top: 4px; }
+.ed-table td { padding: 5px 8px; vertical-align: middle; }
+.ed-table tr.bad td { background: #fff3f3; }
+.ed-table tr.add td { background: #f4fbf4; }
+.lock-val { display: inline-flex; align-items: center; gap: 4px; color: #7a8494; font-size: 13px; }
+.path-radio { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; }
+.path-radio :deep(.el-radio) { height: auto; align-items: flex-start; margin-right: 0; white-space: normal; padding: 6px 10px; border: 1px solid #e3e8ef; border-radius: 6px; }
+.path-radio :deep(.el-radio.is-checked) { border-color: #2f6bff; background: #f5f8ff; }
+.path-radio :deep(.el-radio__label) { white-space: normal; line-height: 1.5; }
+.seg-line { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 1px solid #e3e8ef; border-radius: 5px; margin-bottom: 5px; font-size: 13px; }
+.seg-line.chg { border-color: #f0c36d; background: #fffaf0; }
+.seg-line .no { display: inline-block; min-width: 18px; color: #8a94a3; }
+.chk-line { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.9; color: #c0392b; }
+.chk-line.ok { color: #2e7d32; }
+.conv-item { display: inline-flex; align-items: center; gap: 4px; margin: 2px 10px 2px 0; }
+.conv-item .x { cursor: pointer; color: #a0a8b5; }
+.cc-grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+.cc-grid .sec-title { font-weight: 600; font-size: 14px; margin: 14px 0 8px; }
+.cc-grid .sec-title small { font-weight: 400; color: #8a94a3; margin-left: 8px; font-size: 12px; }
+
+/* 以下是原型没有的 */
+/* 现在没有数据的表：空状态里是一段说明，按正常的行距排，不要 Element Plus 给单行文字用的 60px 行高 */
+.note-table :deep(.el-table__empty-text) { width: auto; max-width: 80%; line-height: 1.7; padding: 12px 0; }
+/* 列表下面“加载更多”那一行 */
+.more-row { display: flex; justify-content: center; margin-top: 12px; }
+/* 弹窗底部“等接口”的那句说明 */
+.wait-note { color: #b26a00; margin-right: 12px; }
