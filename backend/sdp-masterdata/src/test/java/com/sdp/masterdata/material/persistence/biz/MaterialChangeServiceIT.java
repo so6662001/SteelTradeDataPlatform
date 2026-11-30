@@ -335,7 +335,8 @@ class MaterialChangeServiceIT {
         assertThat(after.rowVersion()).isEqualTo(1);
         assertThat(logs().get(0).action()).isEqualTo(Action.UPDATE);
         assertThat(logs().get(0).content()).contains("钢种从“空”改成“可锻铸铁”");
-        assertThat(db.lastAudit().before().asMap()).doesNotContainKey("钢种");
+        // 审计组件把没有值的一项记成“（空）”
+        assertThat(db.lastAudit().before().asMap()).containsEntry("钢种", "（空）");
         assertThat(db.lastAudit().after().asMap()).containsEntry("钢种", "可锻铸铁");
         assertThat(db.events(MaterialEvent.GradeChanged.class))
                 .containsExactly(new MaterialEvent.GradeChanged(KTH330, "KTH330-08", Action.UPDATE));

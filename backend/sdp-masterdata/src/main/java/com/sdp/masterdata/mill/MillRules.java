@@ -124,7 +124,7 @@ public final class MillRules {
      */
     public static boolean ownBrand(Brand brand, Set<String> brandCategories, Set<Long> enterpriseIds,
             Set<String> qualifiedCategories, String categoryCode) {
-        return brand.enabled() && !brand.standardValue() && brand.linked()
+        return categoryCode != null && brand.enabled() && !brand.standardValue() && brand.linked()
                 && enterpriseIds.contains(brand.ownerEnterpriseId()) && brandCategories.contains(categoryCode)
                 && qualifiedCategories.contains(categoryCode);
     }
