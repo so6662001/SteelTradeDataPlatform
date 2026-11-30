@@ -44,7 +44,9 @@ refuse() { printf '错误：%s\n' "$*" >&2; exit 2; }
 
 # 打好的可执行 jar（spring-boot 重新打包以后的那个；*.jar.original 不是）
 jar_path() {
-  find "$BACKEND_DIR/$MODULE/target" -maxdepth 1 -type f -name "$MODULE-*.jar" 2>/dev/null | sort | head -n 1
+  # 还没有打过包时 target 目录不存在，find 会报错：这不算失败，就是“没有 jar”
+  [ -d "$BACKEND_DIR/$MODULE/target" ] || return 0
+  find "$BACKEND_DIR/$MODULE/target" -maxdepth 1 -type f -name "$MODULE-*.jar" | sort | head -n 1
 }
 
 jar_is_stale() {
