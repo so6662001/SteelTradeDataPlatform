@@ -65,8 +65,9 @@ import org.springframework.test.context.ContextConfiguration;
  *   <li>二十八种每一种都经页面接口做一次影响评估（试做）：四个模块真的 SQL 在正式表上执行，做完回滚；
  *       前后把二十六张主数据表和字典版本号的表逐行比，一行都不能变。</li>
  *   <li>真的生效只落在测试自己建的对象上：自己建的品名、它上面的标准取值和别名、自己建的牌号、自己建的生产厂家和品牌，
- *       名称都以“集成测试T线”（牌号以 ITT05-）开头。会动到别人依赖的正式行的那几种（大类的增改、受理范围、品名改归、
- *       全平台共用的对照表和合并组、把品牌挂到种子企业名下）只试做。</li>
+ *       名称都以“集成测试T线”（牌号以 ITT05-）开头，一共十九种。剩下九种只试做：大类的新增、修改、受理范围（九个大类
+ *       各条线都在读），公称通径对照表和合并组的四种（全平台共用，不分品名），品牌关联和解除关联（要有有效厂家资格的企业，
+ *       只有种子企业有，不往它们名下挂品牌）。</li>
  * </ul>
  * 每个用例前后把自己写的行都删掉、字典版本号退回原来的，并且逐行比过确实和开始时一样。生效日期填的是后天：
  * 别处在跑的业务后台（它们的定时任务按真的时间走）不会来动这几张单。
@@ -460,20 +461,24 @@ class MasterChangeModuleOpsApiTest {
         JsonNode draft = ok(client.post(CHANGES, master, draftJson(title, ops)));
         String changeId = draft.get("changeId").asText();
         String changeNo = draft.get("changeNo").asText();
-        assertThat(draft.get("permissionChange").asBoolean()).as("这里真的生效的都不是大类变更").isFalse();
+        boolean permissionChange = draft.get("permissionChange").asBoolean();
         Map<DictType, DictVersion> versionsBefore = versions();
 
-        ok(client.post(path(changeId, "assess"), master, "{}"));
-        LocalDate effectiveDate = LocalDate.now(ZONE).plusDays(2);
+        // 大类变更要留出公示期、要勾“已核对影响”；别的填后天
+        JsonNode impact = ok(client.post(path(changeId, "assess"), master, "{}")).get("impact");
+        assertThat(impact.has("permission")).isEqualTo(permissionChange);
+        int days = permissionChange ? impact.get("permission").get("noticeDays").asInt() + 1 : 2;
+        LocalDate effectiveDate = LocalDate.now(ZONE).plusDays(days);
         ok(client.post(path(changeId, "submit"), master,
-                "{\"reason\":\"IT_T_M1_05 集成测试，跑完就删\",\"effectiveDate\":\"" + effectiveDate + "\"}"));
+                "{\"reason\":\"IT_T_M1_05 集成测试，跑完就删\",\"effectiveDate\":\"" + effectiveDate + "\""
+                        + (permissionChange ? ",\"impactAcked\":true" : "") + "}"));
         JsonNode approved = ok(client.post(path(changeId, "approve"), superAdmin, "{\"comment\":\"同意\"}"));
         assertThat(approved.get("status").asText()).isEqualTo("pending_effective");
         assertThat(activator.activate(Long.parseLong(changeId))).as("没到生效日期不生效").isFalse();
         assertThat(versions()).isEqualTo(versionsBefore);
         audit.clear();
 
-        clock.shift.set(Duration.ofDays(2));
+        clock.shift.set(Duration.ofDays(days));
         boolean activated;
         try {
             activated = activator.activate(Long.parseLong(changeId));
@@ -528,7 +533,7 @@ class MasterChangeModuleOpsApiTest {
     }
 
     @Test
-    void 品类树_在正式表上真的生效_新增品名_改品名_保存合法组合_给它发布分段() {
+    void 品类树_在正式表上真的生效_新增品名_改品名_保存合法组合_给它发布分段_品名改归别的大类() {
         Map<String, List<String>> initial = snapshot();
         String name = PREFIX + "精轧螺纹钢";
 
@@ -563,6 +568,14 @@ class MasterChangeModuleOpsApiTest {
         assertThat(logRows("md_category_change_log", updated)).isEqualTo(2);
         assertThat(logRows("md_dim_change_log", updated)).isEqualTo(1);
 
+        // 品名改归别的大类是大类变更：留出公示期、勾了已核对才提交得了，到期照样生效
+        String moved = activate("品名改归别的大类", List.of(op(ChangeOpKind.PRODUCT_MOVE, body("productId", productId,
+                "targetCategoryCode", "HOT_ROLLED_COIL"))), ChangeOpKind.PRODUCT_MOVE);
+        assertThat(number("SELECT category_id FROM md_product WHERE product_id = ?", productId)).isEqualTo(7002);
+        assertThat(number("SELECT COUNT(*) FROM master_change WHERE change_no = ? AND permission_change = 1 "
+                + "AND notice_days > 0", moved)).as("按权限变更管理").isEqualTo(1);
+        assertThat(logRows("md_category_change_log", moved)).isEqualTo(1);
+
         cleanUp();
         assertThat(changed(initial, snapshot())).as("清理以后和开始时不一样的表").isEmpty();
     }
@@ -576,15 +589,20 @@ class MasterChangeModuleOpsApiTest {
     }
 
     @Test
-    void 统计维度_在正式表上真的生效_新增标准取值_理论重量_登记别名_去掉别名_停用取值() {
+    void 统计维度_在正式表上真的生效_新增标准取值_理论重量_登记别名_去掉别名_停用取值_去掉候选取值() {
         Map<String, List<String>> initial = snapshot();
         String bar = PREFIX + "盘螺";
         String beam = PREFIX + "工字钢";
-        activate("准备两个测试用的品名", List.of(createProduct("CONSTRUCTION_STEEL", bar, REBAR),
-                createProduct("SECTION_STEEL", beam, I_BEAM)), ChangeOpKind.PRODUCT_CREATE,
-                ChangeOpKind.PRODUCT_CREATE);
+        String plate = PREFIX + "卷板";
+        activate("准备三个测试用的品名", List.of(createProduct("CONSTRUCTION_STEEL", bar, REBAR),
+                createProduct("SECTION_STEEL", beam, I_BEAM), createProduct("HOT_ROLLED_COIL", plate, HOT_COIL)),
+                ChangeOpKind.PRODUCT_CREATE, ChangeOpKind.PRODUCT_CREATE, ChangeOpKind.PRODUCT_CREATE);
         long barId = productId(bar);
         long beamId = productId(beam);
+        // 候选取值是上传时自动登记的，变更单里没有这种操作：用统计维度的改动入口直接在自己的品名上登记一个
+        long candidateId = fixture(new DimensionChange.RegisterCandidate(productId(plate), THICKNESS, CANDIDATE));
+        assertThat(number("SELECT COUNT(*) FROM md_dim_std_value WHERE value_id = ? AND status = 'CANDIDATE'",
+                candidateId)).isEqualTo(1);
         Map<String, List<String>> prepared = snapshot();
 
         // 规格清单新增规格在归一回补范围内（PRD 08 第 1.7 节），理论重量不在
@@ -610,15 +628,18 @@ class MasterChangeModuleOpsApiTest {
         assertThat(logRows("md_dim_change_log", aliased)).isEqualTo(1);
         assertThat(backfillItems(aliased)).as("规格清单上登记别名在归一回补范围内").isEqualTo(1);
 
-        String removed = activate("去掉别名、停用取值", List.of(
+        String removed = activate("去掉别名、停用取值、去掉候选取值", List.of(
                 op(ChangeOpKind.ALIAS_REMOVE, body("aliasId", aliasId)),
-                op(ChangeOpKind.STD_VALUE_STATUS, body("valueId", valueId, "enabled", false))),
-                ChangeOpKind.ALIAS_REMOVE, ChangeOpKind.STD_VALUE_STATUS);
+                op(ChangeOpKind.STD_VALUE_STATUS, body("valueId", valueId, "enabled", false)),
+                op(ChangeOpKind.CANDIDATE_DROP, body("valueId", candidateId))),
+                ChangeOpKind.ALIAS_REMOVE, ChangeOpKind.STD_VALUE_STATUS, ChangeOpKind.CANDIDATE_DROP);
         assertThat(number("SELECT COUNT(*) FROM md_dim_std_alias WHERE value_id = ?", valueId)).isZero();
         assertThat(number("SELECT COUNT(*) FROM md_dim_std_value WHERE value_id = ? AND status = 'DISABLED'", valueId))
                 .isEqualTo(1);
-        assertThat(logRows("md_dim_change_log", removed)).isEqualTo(2);
-        assertThat(backfillItems(removed)).as("去掉别名、停用取值不进归一回补批次").isZero();
+        assertThat(number("SELECT COUNT(*) FROM md_dim_std_value WHERE value_id = ?", candidateId))
+                .as("候选取值从表里去掉了").isZero();
+        assertThat(logRows("md_dim_change_log", removed)).isEqualTo(3);
+        assertThat(backfillItems(removed)).as("这三种都不进归一回补批次").isZero();
 
         cleanUp();
         assertThat(changed(initial, snapshot())).as("清理以后和开始时不一样的表").isEmpty();
