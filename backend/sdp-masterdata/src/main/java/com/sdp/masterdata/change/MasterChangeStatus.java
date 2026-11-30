@@ -21,7 +21,7 @@ public enum MasterChangeStatus {
         return label;
     }
 
-    /** 内容还能改的状态：草稿，以及要先退回草稿才能改的驳回、撤回。 */
+    /** 内容能改的状态只有草稿：已驳回、已撤回的要先退回草稿。 */
     public boolean editable() {
         return this == DRAFT;
     }
