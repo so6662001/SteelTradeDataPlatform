@@ -10,9 +10,12 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -28,6 +31,25 @@ final class QualificationSupport {
     private static final DateTimeFormatter NO_DATE = DateTimeFormatter.BASIC_ISO_DATE;
 
     private QualificationSupport() {
+    }
+
+    /** 请求里来的清单：没有给当空的，里面空的项丢掉（空的项不代表任何申报，后面的规则按“没有填”来报）。 */
+    static <T> List<T> clean(List<T> items) {
+        return items == null ? List.of() : items.stream().filter(Objects::nonNull).toList();
+    }
+
+    /** 请求里来的对照表：没有给当空的，没有值的项丢掉。 */
+    static <K, V> Map<K, V> clean(Map<K, V> items) {
+        if (items == null) {
+            return Map.of();
+        }
+        Map<K, V> kept = new LinkedHashMap<>();
+        items.forEach((key, value) -> {
+            if (key != null && value != null) {
+                kept.put(key, value);
+            }
+        });
+        return Collections.unmodifiableMap(kept);
     }
 
     /** 业务上的“今天”，东八区。 */

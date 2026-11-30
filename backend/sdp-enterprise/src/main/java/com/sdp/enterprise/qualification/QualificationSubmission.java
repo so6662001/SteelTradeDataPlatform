@@ -15,17 +15,17 @@ public record QualificationSubmission(List<DeclaredCategory> categories, List<De
         List<DeclaredMaterial> materials, List<String> affiliates, boolean committed) {
 
     public QualificationSubmission {
-        categories = categories == null ? List.of() : List.copyOf(categories);
-        brands = brands == null ? List.of() : List.copyOf(brands);
-        materials = materials == null ? List.of() : List.copyOf(materials);
-        affiliates = affiliates == null ? List.of() : List.copyOf(affiliates);
+        categories = QualificationSupport.clean(categories);
+        brands = QualificationSupport.clean(brands);
+        materials = QualificationSupport.clean(materials);
+        affiliates = QualificationSupport.clean(affiliates);
     }
 
     /** 申报的一个资格大类。 */
     public record DeclaredCategory(String categoryCode, List<Long> productIds) {
 
         public DeclaredCategory {
-            productIds = productIds == null ? List.of() : List.copyOf(productIds);
+            productIds = QualificationSupport.clean(productIds);
         }
     }
 
@@ -34,8 +34,8 @@ public record QualificationSubmission(List<DeclaredCategory> categories, List<De
             List<String> aliases) {
 
         public DeclaredBrand {
-            categoryCodes = categoryCodes == null ? List.of() : List.copyOf(categoryCodes);
-            aliases = aliases == null ? List.of() : List.copyOf(aliases);
+            categoryCodes = QualificationSupport.clean(categoryCodes);
+            aliases = QualificationSupport.clean(aliases);
         }
     }
 

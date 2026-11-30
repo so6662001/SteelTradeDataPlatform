@@ -21,11 +21,11 @@ public record FirstReviewCommand(ReviewResult result, String basis, Map<ReviewCh
         List<String> affiliates, LocalDate validTo) {
 
     public FirstReviewCommand {
-        checks = checks == null ? Map.of() : Map.copyOf(checks);
-        materials = materials == null ? List.of() : List.copyOf(materials);
-        categories = categories == null ? List.of() : List.copyOf(categories);
-        brands = brands == null ? List.of() : List.copyOf(brands);
-        affiliates = affiliates == null ? List.of() : List.copyOf(affiliates);
+        checks = QualificationSupport.clean(checks);
+        materials = QualificationSupport.clean(materials);
+        categories = QualificationSupport.clean(categories);
+        brands = QualificationSupport.clean(brands);
+        affiliates = QualificationSupport.clean(affiliates);
     }
 
     /** 一份材料核对的结论。 */
@@ -36,7 +36,7 @@ public record FirstReviewCommand(ReviewResult result, String basis, Map<ReviewCh
     public record CategoryConclusion(String categoryCode, CategoryDecision decision, List<Long> productIds) {
 
         public CategoryConclusion {
-            productIds = productIds == null ? List.of() : List.copyOf(productIds);
+            productIds = QualificationSupport.clean(productIds);
         }
     }
 
