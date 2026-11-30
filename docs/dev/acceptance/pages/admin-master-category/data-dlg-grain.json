@@ -1,0 +1,103 @@
+{
+ "scope": "dlg-grain",
+ "title": "弹窗：配置披露粒度",
+ "how": "点全品类总览里“冷轧及涂镀”一行的“披露粒度”。",
+ "screenshots": [
+  {
+   "block": "弹窗：配置披露粒度",
+   "proto": "screenshots/20-dialog-grain.prototype.png",
+   "project": "screenshots/20-dialog-grain.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 54,
+  "project": 55
+ },
+ "compared": 1929,
+ "diffs": [
+  {
+   "key": "弹窗",
+   "prop": "高",
+   "proto": "478.66",
+   "project": "550.84",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/内容",
+   "prop": "高",
+   "proto": "358.66",
+   "project": "430.84",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/选项[地级市]/选中",
+   "prop": "文字",
+   "proto": "true",
+   "project": "false",
+   "step": "grain-current-no-api"
+  },
+  {
+   "key": "弹窗/选项[日]/选中",
+   "prop": "文字",
+   "proto": "true",
+   "project": "false",
+   "step": "grain-current-no-api"
+  },
+  {
+   "key": "弹窗/选项[材质]/选中",
+   "prop": "文字",
+   "proto": "true",
+   "project": "false",
+   "step": "grain-current-no-api"
+  },
+  {
+   "key": "弹窗/全部文字",
+   "prop": "文字",
+   "proto": "最细地区 地级市 省 最细时间 日 旬 月 最细规格层级 品名 材质 规格段 单规格 受标准化深度约束：冷轧及涂镀当前为 L3，高于该深度的层级不可选。单规格仅在满足披露门槛时展示。 变更原因 样本稀疏的品类默认更粗（如地区到省、时间到旬），以降低屏蔽率。披露粒度属于关键配置：提交后须由另一人复核方可生效，变更留痕，并在生效前向上游公告。价格指标的粒度不得比量指标更细。",
+   "project": "最细地区 地级市 省 最细时间 日 旬 月 最细规格层级 品名 材质 规格段 单规格 受标准化深度约束：冷轧及涂镀当前为 L3，高于该深度的层级不可选。单规格仅在满足披露门槛时展示。 变更原因 样本稀疏的品类默认更粗（如地区到省、时间到旬），以降低屏蔽率。披露粒度属于关键配置：提交后须由另一人复核方可生效，变更留痕，并在生效前向上游公告。价格指标的粒度不得比量指标更细。 披露粒度的现值和修改还没有接口，等“披露参数与分品类披露粒度”（T-M4-03）。现在的披露粒度这里看不到，三项先空着。",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏",
+   "prop": "位置 y",
+   "proto": "414.66",
+   "project": "486.84",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏/按钮[取消]",
+   "prop": "位置 y",
+   "proto": "430.66",
+   "project": "502.84",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏/按钮[提交复核]",
+   "prop": "位置 y",
+   "proto": "430.66",
+   "project": "502.84",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/说明[披露粒度的现值和修改还没…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：配置披露粒度",
+   "protoSize": "580×479",
+   "projectSize": "580×479",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 277820,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

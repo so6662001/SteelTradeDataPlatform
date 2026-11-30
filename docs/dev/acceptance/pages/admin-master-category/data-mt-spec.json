@@ -1,0 +1,273 @@
+{
+ "scope": "mt-spec",
+ "title": "主数据维护：“规格属性模板与规格段方案”页签",
+ "how": "两边都点“规格属性模板与规格段方案”页签（选中的品名是螺纹钢）。",
+ "screenshots": [
+  {
+   "block": "主数据维护：“规格属性模板与规格段方案”页签",
+   "proto": "screenshots/12-maintain-spec.prototype.png",
+   "project": "screenshots/12-maintain-spec.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 74,
+  "project": 64
+ },
+ "compared": 2981,
+ "diffs": [
+  {
+   "key": "主数据维护",
+   "prop": "高",
+   "proto": "480",
+   "project": "510",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "主数据维护/两栏",
+   "prop": "高",
+   "proto": "410",
+   "project": "440",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "主数据维护/表1",
+   "prop": "高",
+   "proto": "87",
+   "project": "97.19",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行数",
+   "prop": "文字",
+   "proto": "2",
+   "project": "0",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[直径]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[直径]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[直径]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[直径]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[直径]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[直径]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[长度]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[长度]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[长度]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[长度]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[长度]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[长度]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/按钮[编辑属性模板]",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/按钮[编辑属性模板]",
+   "prop": "borderTopColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/按钮[编辑属性模板]",
+   "prop": "borderRightColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/按钮[编辑属性模板]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/按钮[编辑属性模板]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/按钮[编辑属性模板]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/按钮[编辑属性模板]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/按钮[编辑属性模板]/图标",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/按钮[编辑属性模板]/图标",
+   "prop": "borderTopColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/按钮[编辑属性模板]/图标",
+   "prop": "borderRightColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/按钮[编辑属性模板]/图标",
+   "prop": "borderBottomColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/按钮[编辑属性模板]/图标",
+   "prop": "borderLeftColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/按钮[编辑属性模板]/图标",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/属性[方案版本]/取值",
+   "prop": "文字",
+   "proto": "V1.3（已启用）",
+   "project": "V1（2026-11-01 生效）",
+   "step": "spec-scheme-values"
+  },
+  {
+   "key": "主数据维护/属性[评审状态]/取值",
+   "prop": "文字",
+   "proto": "已通过品类业务人员评审",
+   "project": "—",
+   "step": "spec-scheme-values"
+  },
+  {
+   "key": "主数据维护/全部文字",
+   "prop": "文字",
+   "proto": "主数据维护当前：建筑钢材 › 螺纹钢（建筑钢材当前深度 L4） 新增品名 建筑钢材 L4 螺纹钢 盘螺 高线 其他品名 长尾归口 热轧板卷 L4 中厚板 L4 冷轧及涂镀 L3 管材 L4 型钢 L4 优特钢 L3 不锈钢 L2 材质（牌号）与别名库 规格属性模板与规格段方案 兼容性规则 计量单位与理论重量换算 分品类质量规则集 规格属性模板（螺纹钢）：接口优先采用结构化规格属性，否则从规格文本解析 编辑属性模板 属性 单位 取值范围 必填 文本解析示例 直径 mm 6–50（枚举） 是 Φ20×9m → 直径 20 长度 m 6–12 是 Φ20×9m → 长度 9 规格段方案：聚合披露的默认规格粒度 Φ12–14 Φ16–25 Φ28–40 方案版本 V1.3（已启用） 评审状态 已通过品类业务人员评审 下钻开放 已对上游开放规格段下钻 编辑分段点 与“分段字典”页签是同一个编辑器",
+   "project": "主数据维护当前：建筑钢材 › 螺纹钢（建筑钢材当前深度 L4） 新增品名 建筑钢材 L4 螺纹钢 盘螺 高线 其他品名 长尾归口 热轧板卷 L4 中厚板 L4 冷轧及涂镀 L3 管材 L4 型钢 L4 优特钢 L3 不锈钢 L2 配套辅材 L4 材质（牌号）与别名库 规格属性模板与规格段方案 兼容性规则 计量单位与理论重量换算 分品类质量规则集 规格属性模板（螺纹钢）：接口优先采用结构化规格属性，否则从规格文本解析 编辑属性模板 属性 单位 取值范围 必填 文本解析示例 规格属性模板（属性、单位、取值范围、文本解析）还没有接口，也还没有任务认领，见 T-M1-13 的汇报。 规格段方案：聚合披露的默认规格粒度 Φ12–14 Φ16–25 Φ28–40 方案版本 V1（2026-11-01 生效） 评审状态 — 下钻开放 已对上游开放规格段下钻 编辑分段点 与“分段字典”页签是同一个编辑器",
+   "step": "spec-scheme-values"
+  },
+  {
+   "key": "主数据维护/树",
+   "prop": "高",
+   "proto": "378",
+   "project": "408",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "主数据维护/树/节点数",
+   "prop": "文字",
+   "proto": "12",
+   "project": "13",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "主数据维护/表1/空表说明",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "spec-attrs-no-api"
+  },
+  {
+   "key": "主数据维护/树/节点[配套辅材]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "non-steel-category"
+  }
+ ],
+ "late": [],
+ "pixels": []
+}

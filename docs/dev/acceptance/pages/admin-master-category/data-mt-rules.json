@@ -1,0 +1,301 @@
+{
+ "scope": "mt-rules",
+ "title": "主数据维护：“分品类质量规则集”页签",
+ "how": "两边都点“分品类质量规则集”页签。",
+ "screenshots": [
+  {
+   "block": "主数据维护：“分品类质量规则集”页签",
+   "proto": "screenshots/15-maintain-rules.prototype.png",
+   "project": "screenshots/15-maintain-rules.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 73,
+  "project": 45
+ },
+ "compared": 2001,
+ "diffs": [
+  {
+   "key": "主数据维护",
+   "prop": "高",
+   "proto": "480",
+   "project": "510",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "主数据维护/两栏",
+   "prop": "高",
+   "proto": "410",
+   "project": "440",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "主数据维护/表1",
+   "prop": "高",
+   "proto": "223.52",
+   "project": "89",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行数",
+   "prop": "文字",
+   "proto": "6",
+   "project": "0",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[单行吨位上限]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[单行吨位上限]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[单行吨位上限]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[单行吨位上限]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[单行吨位上限]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[规格属性取值范围]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[规格属性取值范围]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[规格属性取值范围]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[规格属性取值范围]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[规格属性取值范围]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[品名与材质兼容性]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[品名与材质兼容性]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[品名与材质兼容性]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[品名与材质兼容性]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[品名与材质兼容性]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[计量单位与重量齐全]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[计量单位与重量齐全]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[计量单位与重量齐全]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[计量单位与重量齐全]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[计量单位与重量齐全]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[销量相对自身近 30 日均值…]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[销量相对自身近 30 日均值…]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[销量相对自身近 30 日均值…]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[销量相对自身近 30 日均值…]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[销量相对自身近 30 日均值…]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[自动映射生效的置信度]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[自动映射生效的置信度]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[自动映射生效的置信度]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[自动映射生效的置信度]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/表1/行[自动映射生效的置信度]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/说明[未单独配置的品名继承大类…]",
+   "prop": "位置 y",
+   "proto": "335.52",
+   "project": "201",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/全部文字",
+   "prop": "文字",
+   "proto": "主数据维护当前：建筑钢材 › 螺纹钢（建筑钢材当前深度 L4） 新增品名 建筑钢材 L4 螺纹钢 盘螺 高线 其他品名 长尾归口 热轧板卷 L4 中厚板 L4 冷轧及涂镀 L3 管材 L4 型钢 L4 优特钢 L3 不锈钢 L2 材质（牌号）与别名库 规格属性模板与规格段方案 兼容性规则 计量单位与理论重量换算 分品类质量规则集 规则 建筑钢材默认值 螺纹钢取值 不通过的处理 单行吨位上限 500 吨 600 吨 单独设置 该行标记失败 规格属性取值范围 按各品名规格模板 继承大类 进入待映射队列 品名与材质兼容性 按兼容性规则 继承大类 该行标记失败 计量单位与重量齐全 重量必填 继承大类 该行标记失败 销量相对自身近 30 日均值的突变 超过 5 倍 继承大类 标记可疑并隔离 自动映射生效的置信度 不低于 95% 继承大类 低于阈值进入待映射队列 未单独配置的品名继承大类规则。阈值、启停与严重级别在 数据质量监控 › 校验规则配置 中维护；价格合理区间在 价格数据管控 中维护。",
+   "project": "主数据维护当前：建筑钢材 › 螺纹钢（建筑钢材当前深度 L4） 新增品名 建筑钢材 L4 螺纹钢 盘螺 高线 其他品名 长尾归口 热轧板卷 L4 中厚板 L4 冷轧及涂镀 L3 管材 L4 型钢 L4 优特钢 L3 不锈钢 L2 配套辅材 L4 材质（牌号）与别名库 规格属性模板与规格段方案 兼容性规则 计量单位与理论重量换算 分品类质量规则集 规则 建筑钢材默认值 螺纹钢取值 不通过的处理 分品类质量规则集还没有接口，等“数据校验与隔离”（T-M2-10）。 未单独配置的品名继承大类规则。阈值、启停与严重级别在 数据质量监控 › 校验规则配置 中维护；价格合理区间在 价格数据管控 中维护。",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/树",
+   "prop": "高",
+   "proto": "378",
+   "project": "408",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "主数据维护/树/节点数",
+   "prop": "文字",
+   "proto": "12",
+   "project": "13",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "主数据维护/表1/空表说明",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "quality-rules-no-api"
+  },
+  {
+   "key": "主数据维护/树/节点[配套辅材]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "non-steel-category"
+  }
+ ],
+ "late": [],
+ "pixels": []
+}

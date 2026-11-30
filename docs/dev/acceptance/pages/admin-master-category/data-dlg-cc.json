@@ -1,0 +1,32 @@
+{
+ "scope": "dlg-cc",
+ "title": "弹窗：大类变更（品名调到另一个大类）",
+ "how": "点大类变更卡片的“品名调到另一个大类”，表单还没有填。",
+ "screenshots": [
+  {
+   "block": "弹窗：大类变更（品名调到另一个大类）",
+   "proto": "screenshots/23-dialog-category-change.prototype.png",
+   "project": "screenshots/23-dialog-category-change.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 44,
+  "project": 44
+ },
+ "compared": 1971,
+ "diffs": [],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：大类变更（品名调到另一个大类）",
+   "protoSize": "900×524",
+   "projectSize": "900×524",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 471600,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}
