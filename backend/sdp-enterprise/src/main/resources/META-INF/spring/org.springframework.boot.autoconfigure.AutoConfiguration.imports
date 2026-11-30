@@ -9,3 +9,5 @@ com.sdp.enterprise.admission.SdpAdmissionAutoConfiguration
 
 com.sdp.enterprise.listing.persistence.biz.SdpListingStoreAutoConfiguration
 com.sdp.enterprise.listing.SdpListingAutoConfiguration
+com.sdp.enterprise.qualification.persistence.biz.SdpQualificationStoreAutoConfiguration
+com.sdp.enterprise.qualification.SdpQualificationAutoConfiguration

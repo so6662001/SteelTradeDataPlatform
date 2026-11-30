@@ -23,3 +23,9 @@ sdp:
   notify:
     dispatcher:
       enabled: true
+
+  # 厂家资格认证（T-M1-08）：到期检查（发即将到期的提醒、把过了有效期的资格改成已到期）只在这个应用里跑，
+  # 启动一小时以后跑第一遍，以后一小时一遍。别的应用不配，就不跑。
+  enterprise:
+    qualification:
+      expiry-check-interval: 1h

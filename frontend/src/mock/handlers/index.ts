@@ -39,3 +39,8 @@ masterMaterialMocks(mocks)
 import { listingMocks } from './listing'
 
 listingMocks(mocks)
+
+/* T-M1-08 厂家资格认证（运营后台的厂家资格审核、上游厂家端的厂家资格认证） */
+import { qualificationMocks } from './qualification'
+
+qualificationMocks(mocks)

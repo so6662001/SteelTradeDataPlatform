@@ -1,8 +1,8 @@
-/* 上架、画像与经营大类（T-M1-11）的 mock：下游钢贸端的“名称可见性设置”（PG-D08，8 个操作），
+/* 上架、画像与经营大类（T-M1-11）的 mock：下游经销端的“名称可见性设置”（PG-D08，8 个操作），
  * 运营后台的上架审核、下架、匿名编号对应关系（PG-O04、PG-O02，6 个操作）和申报核对（PG-O05，3 个操作）。
  *
  * 示例数据：
- *   - “本企业”是原型的示例钢贸企业 STP.ENTS.steel：已经实名上架，画像照原型页面 downstream/visibility.html 的 PROFILE；
+ *   - “本企业”是原型的示例经销企业 STP.ENTS.steel：已经实名上架，画像照原型页面 downstream/visibility.html 的 PROFILE；
  *   - 省、市的名单取 M.provinces，大类取 M.categories 和 STP.NS_CAT，规模档取 M.SCALE、M.SCALE_NS，可以指定的厂家取 M.MILLS；
  *   - 运营后台列表里的企业取 M.enterprises（和别的页面是同一个函数，种子不同）；
  *   - 变更记录、厂家的资格大类、申报核对的四家企业只写在原型的页面文件里（downstream/visibility.html、admin/ns-downstream.html），
@@ -268,7 +268,7 @@ const asDownstream = (): void => {
 const loggedOut = (): void => {
   writeMockSession({ loggedIn: false })
 }
-/** 示例钢贸企业还没有上架时的样子 */
+/** 示例经销企业还没有上架时的样子 */
 const asNotListed = (): void => {
   asDownstream()
   const mine = data().mine
@@ -367,7 +367,7 @@ function adminDetailOf(l: MockListing): ListingAdminDetail {
   })
 }
 
-/** 运营后台按企业标识找上架情况：示例钢贸企业和列表里的八家 */
+/** 运营后台按企业标识找上架情况：示例经销企业和列表里的八家 */
 function findListing(enterpriseId: string): MockListing {
   if (!/^[1-9]\d{0,18}$/.test(enterpriseId)) throw mockError(2003, '请求参数格式不正确：enterpriseId')
   const hit = [data().mine, ...data().listings].find((l) => l.enterpriseId === enterpriseId)
@@ -449,7 +449,7 @@ const SAMPLE_PROFILE: ListingProfileInput = {
 }
 
 export function listingMocks(mocks: MockRegistry<OperationTypes>): void {
-  // ---------------------------------------------------------------- 下游钢贸端
+  // ---------------------------------------------------------------- 下游经销端
 
   mocks.define('getDownstreamListing', {
     handler() {
@@ -457,7 +457,7 @@ export function listingMocks(mocks: MockRegistry<OperationTypes>): void {
       return mineOf(data().mine)
     },
     examples: [
-      { name: '已经实名上架的示例钢贸企业', before: asDownstream },
+      { name: '已经实名上架的示例经销企业', before: asDownstream },
       { name: '还没有上架', before: asNotListed },
       { name: '没有登录', before: loggedOut, error: 1101 },
       { name: '运营后台的人拿不到', before: asAdmin, error: 1102 },
@@ -593,7 +593,7 @@ export function listingMocks(mocks: MockRegistry<OperationTypes>): void {
       return pageOf(shown, params.cursor, params.pageSize)
     },
     examples: [
-      { name: '示例钢贸企业的七条变更记录', before: asDownstream },
+      { name: '示例经销企业的七条变更记录', before: asDownstream },
       { name: '每页 3 条', params: { pageSize: 3 }, before: asDownstream },
       { name: '游标不对', params: { cursor: 'x' }, before: asDownstream, error: 2003 },
     ],
@@ -612,7 +612,7 @@ export function listingMocks(mocks: MockRegistry<OperationTypes>): void {
       { name: '待审核', params: { status: 'PENDING' }, before: asAdmin },
       { name: '已上架，每页 2 家', params: { status: 'LISTED', pageSize: 2 }, before: asAdmin },
       { name: '没有登录', before: loggedOut, error: 1101 },
-      { name: '下游钢贸端的人拿不到', before: asDownstream, error: 1102 },
+      { name: '下游经销端的人拿不到', before: asDownstream, error: 1102 },
     ],
   })
 
@@ -681,7 +681,7 @@ export function listingMocks(mocks: MockRegistry<OperationTypes>): void {
       return pageOf(l?.changes ?? [], params.cursor, params.pageSize)
     },
     examples: [
-      { name: '示例钢贸企业的变更记录', params: { enterpriseId: '100000' }, before: asAdmin },
+      { name: '示例经销企业的变更记录', params: { enterpriseId: '100000' }, before: asAdmin },
       { name: '已上架的一家，申请和审核各一条', params: { enterpriseId: '100004' }, before: asAdmin },
       { name: '没有记录的企业是空的', params: { enterpriseId: '199999' }, before: asAdmin },
     ],

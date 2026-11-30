@@ -27,3 +27,9 @@ sdp:
       url: jdbc:mysql://${SDP_STARROCKS_ADDRESS:127.0.0.1:9030}/sdp_fact
       username: sdp_fact_reader
       password: ${SDP_STARROCKS_PASSWORD:}
+
+  # 厂家资格认证（T-M1-08）用到 sdp-enterprise 模块里厂家自己的那部分（资格申请、资格前置）。
+  # 板块状态变更事件的补发只在业务后台做：这个应用的账号读不了事件表，这里关掉（0 是不补发）。
+  enterprise:
+    status-event:
+      redispatch-interval: 0

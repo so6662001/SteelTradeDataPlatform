@@ -23,6 +23,9 @@ public enum AuditAction {
     ADMISSION_SUBMIT(AuditCategory.PERMISSION_CHANGE, "下游准入申请的提交"),
     ADMISSION_REVIEW(AuditCategory.PERMISSION_CHANGE, "下游准入申请的审核"),
     AGREEMENT_CONFIRM(AuditCategory.PERMISSION_CHANGE, "协议的在线确认"),
+    QUALIFICATION_SUBMIT(AuditCategory.PERMISSION_CHANGE, "厂家资格申请的提交"),
+    QUALIFICATION_REVIEW(AuditCategory.PERMISSION_CHANGE, "厂家资格申请的初审、复核"),
+    QUALIFICATION_STATUS_CHANGE(AuditCategory.PERMISSION_CHANGE, "厂家资格的暂停、恢复、到期、撤销，发起到期复核"),
 
     LISTING_CHANGE(AuditCategory.PERMISSION_CHANGE, "上架申请、上架方式、企业画像与经营大类申报的变更"),
     LISTING_REVIEW(AuditCategory.PERMISSION_CHANGE, "上架审核与运营下架"),
@@ -48,6 +51,7 @@ public enum AuditAction {
     MASTER_DATA_CHANGE(AuditCategory.PARAM_CHANGE, "主数据变更"),
     NOTIFY_TEMPLATE_CHANGE(AuditCategory.PARAM_CHANGE, "通知模板和通知通道的变更"),
     INGEST_QUOTA_CHANGE(AuditCategory.PARAM_CHANGE, "下游企业限流配额的调整"),
+    QUALIFICATION_CHECKLIST_CHANGE(AuditCategory.PARAM_CHANGE, "厂家资格证明材料清单的变更"),
 
     REFERRAL_ESTABLISH(AuditCategory.REFERRAL_RELATION, "建立带动关系"),
     REFERRAL_TERMINATE(AuditCategory.REFERRAL_RELATION, "解除带动关系"),

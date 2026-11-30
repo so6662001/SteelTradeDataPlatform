@@ -1,0 +1,41 @@
+规模：1500 家厂家，各一份资格、一份申请
+造数据：资格 1500 行，申请 1500 行，申报的大类 3000 行，申报的品牌 1500 行，材料 1500 行，申请用到的材料 1500 行，登记的资格大类 2250 行，审核记录 4500 行；一条语句最多 500 行，单连接顺序写；共 619 毫秒
+资格 按状态和钢材非钢材数份数（指标卡；读索引一遍，行数是厂家的总数）：IndexRangeScan(table:it_qual_perf_mill_qualification, index:idx_mq_status_id(status, qualification_id)) + TableRowIDScan(table:it_qual_perf_mill_qualification)；扫描 3000 行（预算 10000）；返回 10 行；耗时中位数 4.5 毫秒，9 次里最慢 5.6 毫秒
+资格 已暂停的 第一页 51 份（已暂停的共 75 份）：IndexRangeScan(table:it_qual_perf_mill_qualification, index:idx_mq_status_id(status, qualification_id)) + TableRowIDScan(table:it_qual_perf_mill_qualification)；扫描 102 行（预算 10000）；返回 51 行；耗时中位数 6.8 毫秒，9 次里最慢 9.5 毫秒
+资格 已通过的 从中间接着取 201 份（统计有效厂家数时一批一批读）：IndexRangeScan(table:it_qual_perf_mill_qualification, index:idx_mq_status_id(status, qualification_id)) + TableRowIDScan(table:it_qual_perf_mill_qualification)；扫描 402 行（预算 10000）；返回 201 行；耗时中位数 6.0 毫秒，9 次里最慢 6.9 毫秒
+资格 取得过资格的 第一页 51 份：TableRangeScan(table:it_qual_perf_mill_qualification)；扫描 96 行（预算 10000）；返回 51 行；耗时中位数 3.6 毫秒，9 次里最慢 5.4 毫秒
+资格 按资格标识：Point_Get(table:it_qual_perf_mill_qualification)；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 1.6 毫秒，9 次里最慢 2.3 毫秒
+资格 按企业（厂家看自己的资格、提交、资格前置读的都是这一条）：Point_Get(table:it_qual_perf_mill_qualification, index:uk_mq_enterprise(enterprise_id))；扫描 2 行（预算 10000）；返回 1 行；耗时中位数 1.9 毫秒，9 次里最慢 2.9 毫秒
+资格 一个购买主体的 50 家成员企业（取并集时读）：Batch_Point_Get(table:it_qual_perf_mill_qualification, index:uk_mq_enterprise(enterprise_id))；扫描 100 行（预算 10000）；返回 50 行；耗时中位数 3.5 毫秒，9 次里最慢 6.4 毫秒
+运营看待初审的申请 一页 20 份（申请、申报的大类、品牌、品牌冲突）：40 次，中位数 13.0 毫秒，P95 28.6 毫秒（上限 500）
+运营看快到期的资格 一页 20 份（资格、登记的大类、在审的到期复核）：40 次，中位数 6.9 毫秒，P95 8.8 毫秒（上限 500）
+资格前置：这家企业有没有有效资格：40 次，中位数 1.6 毫秒，P95 2.3 毫秒（上限 500）
+这家企业的可见大类：40 次，中位数 2.8 毫秒，P95 4.3 毫秒（上限 500）
+资格 快到期的 第一页 51 份（60 天以内到期的约 150 份）：IndexRangeScan(table:it_qual_perf_mill_qualification, index:idx_mq_status_valid(status, valid_to, qualification_id)) + TableRowIDScan(table:it_qual_perf_mill_qualification)；扫描 102 行（预算 10000）；返回 51 行；耗时中位数 3.1 毫秒，9 次里最慢 5.1 毫秒
+资格 快到期的 从中间接着取 51 份：IndexRangeScan(table:it_qual_perf_mill_qualification, index:idx_mq_status_valid(status, valid_to, qualification_id)) + TableRowIDScan(table:it_qual_perf_mill_qualification)；扫描 135 行（预算 10000）；返回 51 行；耗时中位数 3.1 毫秒，9 次里最慢 4.7 毫秒
+资格 到期任务找过了有效期的 一批 200 份（现在没有）：IndexRangeScan(table:it_qual_perf_mill_qualification, index:idx_mq_status_valid(status, valid_to, qualification_id)) + TableRowIDScan(table:it_qual_perf_mill_qualification)；扫描 0 行（预算 10000）；返回 0 行；耗时中位数 1.7 毫秒，9 次里最慢 2.1 毫秒
+资格 到期任务找 30 天以内到期、还没有提醒过这一档的 一批 200 份：IndexRangeScan(table:it_qual_perf_mill_qualification, index:idx_mq_status_valid(status, valid_to, qualification_id)) + TableRowIDScan(table:it_qual_perf_mill_qualification)；扫描 178 行（预算 10000）；返回 89 行；耗时中位数 3.2 毫秒，9 次里最慢 3.7 毫秒
+资格 数 60 天以内到期的（指标卡）：IndexRangeScan(table:it_qual_perf_mill_qualification, index:idx_mq_status_valid(status, valid_to, qualification_id))；扫描 170 行（预算 10000）；返回 1 行；耗时中位数 1.1 毫秒，9 次里最慢 1.6 毫秒
+材料清单 全部（八条）：TableRangeScan(table:it_qual_perf_qualification_material_item)；扫描 8 行（预算 10000）；返回 8 行；耗时中位数 1.1 毫秒，9 次里最慢 2.4 毫秒
+材料清单 一项：Point_Get(table:it_qual_perf_qualification_material_item)；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 0.3 毫秒，9 次里最慢 1.1 毫秒
+审核记录 一份资格的 最近 100 条：IndexRangeScan(table:it_qual_perf_qualification_review, index:idx_qr_qualification(qualification_id, record_id)) + TableRowIDScan(table:it_qual_perf_qualification_review)；扫描 6 行（预算 10000）；返回 3 行；耗时中位数 2.0 毫秒，9 次里最慢 2.8 毫秒
+审核记录 全部记录 第一页 21 条：TableRangeScan(table:it_qual_perf_qualification_review)；扫描 21 行（预算 10000）；返回 21 行；耗时中位数 2.5 毫秒，9 次里最慢 3.2 毫秒
+申请 不分状态 第一页 21 份：TableRangeScan(table:it_qual_perf_qualification_application)；扫描 21 行（预算 10000）；返回 21 行；耗时中位数 2.2 毫秒，9 次里最慢 2.8 毫秒
+申请 数还没有结论的（指标卡；读三个在审状态的索引，共 300 份）：IndexRangeScan(table:it_qual_perf_qualification_application, index:idx_qa_status_submitted(status, submitted_at, application_id)) + TableRowIDScan(table:it_qual_perf_qualification_application)；扫描 600 行（预算 10000）；返回 3 行；耗时中位数 3.2 毫秒，9 次里最慢 3.4 毫秒
+申请 最近 90 天提交、已通过的 最多 2000 份（统计）：IndexRangeScan(table:it_qual_perf_qualification_application, index:idx_qa_status_submitted(status, submitted_at, application_id)) + TableRowIDScan(table:it_qual_perf_qualification_application)；扫描 2250 行（预算 10000）；返回 1125 行；耗时中位数 11.0 毫秒，9 次里最慢 15.2 毫秒
+登记的资格大类 一份资格的：TableRangeScan(table:it_qual_perf_qualification_category)；扫描 2 行（预算 10000）；返回 2 行；耗时中位数 1.1 毫秒，9 次里最慢 5.2 毫秒
+登记的资格大类 一批 50 份资格的：TableRangeScan(table:it_qual_perf_qualification_category)；扫描 74 行（预算 10000）；返回 74 行；耗时中位数 2.3 毫秒，9 次里最慢 2.6 毫秒
+申报的大类 一份申请一次提交的：TableRangeScan(table:it_qual_perf_qualification_application_category)；扫描 2 行（预算 10000）；返回 2 行；耗时中位数 0.8 毫秒，9 次里最慢 1.4 毫秒
+申报的大类 一页 20 份申请各自最近一次提交的：TableRangeScan(table:it_qual_perf_qualification_application_category)；扫描 40 行（预算 10000）；返回 40 行；耗时中位数 2.4 毫秒，9 次里最慢 3.5 毫秒
+申报的品牌 一份申请一次提交的：IndexRangeScan(table:it_qual_perf_qualification_application_brand, index:idx_qab_application(application_id, submit_seq)) + TableRowIDScan(table:it_qual_perf_qualification_application_brand)；扫描 2 行（预算 10000）；返回 1 行；耗时中位数 1.9 毫秒，9 次里最慢 2.2 毫秒
+申报的品牌 一页 20 份申请的：IndexRangeScan(table:it_qual_perf_qualification_application_brand, index:idx_qab_application(application_id, submit_seq)) + TableRowIDScan(table:it_qual_perf_qualification_application_brand)；扫描 40 行（预算 10000）；返回 20 行；耗时中位数 2.8 毫秒，9 次里最慢 3.1 毫秒
+登记的品牌 一家厂家的：IndexRangeScan(table:it_qual_perf_qualification_application_brand, index:idx_qab_enterprise(enterprise_id, registered)) + TableRowIDScan(table:it_qual_perf_qualification_application_brand)；扫描 2 行（预算 10000）；返回 1 行；耗时中位数 2.0 毫秒，9 次里最慢 2.7 毫秒
+品牌冲突 5 个品牌名有没有登记在别家名下：IndexRangeScan(table:it_qual_perf_qualification_application_brand, index:idx_qab_name(name_key, registered)) + TableRowIDScan(table:it_qual_perf_qualification_application_brand)；扫描 4 行（预算 10000）；返回 2 行；耗时中位数 2.1 毫秒，9 次里最慢 2.5 毫秒
+品牌冲突 一页申请的品牌名一起查：IndexRangeScan(table:it_qual_perf_qualification_application_brand, index:idx_qab_name(name_key, registered)) + TableRowIDScan(table:it_qual_perf_qualification_application_brand)；扫描 2 行（预算 10000）；返回 1 行；耗时中位数 1.9 毫秒，9 次里最慢 2.3 毫秒
+材料 按标识取 5 份：Batch_Point_Get(table:it_qual_perf_qualification_material)；扫描 5 行（预算 10000）；返回 5 行；耗时中位数 0.8 毫秒，9 次里最慢 1.4 毫秒
+申请用到的材料 一份申请一次提交的：TableRangeScan(table:it_qual_perf_qualification_application_material)；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 0.9 毫秒，9 次里最慢 1.4 毫秒
+申请 按申请标识：Point_Get(table:it_qual_perf_qualification_application)；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 1.0 毫秒，9 次里最慢 1.1 毫秒
+申请 一批 50 份（资格列表里带上在审的到期复核）：Batch_Point_Get(table:it_qual_perf_qualification_application)；扫描 50 行（预算 10000）；返回 50 行；耗时中位数 1.8 毫秒，9 次里最慢 2.0 毫秒
+申请 待初审 第一页 21 份（待初审的共 150 份）：IndexRangeScan(table:it_qual_perf_qualification_application, index:idx_qa_status_submitted(status, submitted_at, application_id)) + TableRowIDScan(table:it_qual_perf_qualification_application)；扫描 42 行（预算 10000）；返回 21 行；耗时中位数 2.4 毫秒，9 次里最慢 3.0 毫秒
+申请 待初审 从中间接着取 21 份：IndexRangeScan(table:it_qual_perf_qualification_application, index:idx_qa_status_submitted(status, submitted_at, application_id)) + TableRowIDScan(table:it_qual_perf_qualification_application)；扫描 42 行（预算 10000）；返回 21 行；耗时中位数 2.6 毫秒，9 次里最慢 2.7 毫秒
+申请 待初审 只看到期复核、申报了非钢材、名称含“钢厂0007” 第一页 21 份：IndexRangeScan(table:it_qual_perf_qualification_application, index:idx_qa_status_submitted(status, submitted_at, application_id)) + TableRowIDScan(table:it_qual_perf_qualification_application)；扫描 300 行（预算 10000）；返回 0 行；耗时中位数 4.9 毫秒，9 次里最慢 7.5 毫秒
