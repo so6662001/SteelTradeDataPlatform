@@ -233,18 +233,27 @@ public final class JdbcAdmissionStore {
     }
 
     String statusFirstPageSql() {
-        return "SELECT " + COLUMNS + " FROM " + admission + " WHERE status = ?"
+        return "SELECT " + statusIndexHint() + COLUMNS + " FROM " + admission + " WHERE status = ?"
                 + " ORDER BY submitted_at DESC, application_id DESC LIMIT ?";
     }
 
     String statusNextPageSql() {
-        return "SELECT " + COLUMNS + " FROM " + admission + " WHERE status = ?"
+        return "SELECT " + statusIndexHint() + COLUMNS + " FROM " + admission + " WHERE status = ?"
                 + " AND (submitted_at, application_id) < (?, ?)"
                 + " ORDER BY submitted_at DESC, application_id DESC LIMIT ?";
     }
 
+    /**
+     * 指定走（状态，提交时间，申请标识）索引：索引的顺序就是要的顺序，读到 limit 行就停。
+     * 不指定时，某个状态的申请占的比例一高，优化器会改成扫全表再排序。
+     */
+    private String statusIndexHint() {
+        return "/*+ USE_INDEX(" + admission + ", idx_da_status_submitted) */ ";
+    }
+
+    /** 写上大于 0：只有“小于”一个条件、给的又是最大值时，优化器把它当成全表扫描。 */
     String allPageSql() {
-        return "SELECT " + COLUMNS + " FROM " + admission + " WHERE application_id < ?"
+        return "SELECT " + COLUMNS + " FROM " + admission + " WHERE application_id > 0 AND application_id < ?"
                 + " ORDER BY application_id DESC LIMIT ?";
     }
 
