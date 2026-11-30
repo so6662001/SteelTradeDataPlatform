@@ -1435,6 +1435,551 @@ export interface AdmissionOnboarding {
 }
 
 /**
+ * 厂家资格的状态（PRD 04 的 SM-01）。NONE 未申请，PENDING_FIRST 待初审，SUPPLEMENT 待补充，PENDING_SECOND 待复核，
+ * REJECTED 已驳回，APPROVED 已通过，SUSPENDED 已暂停，EXPIRED 已到期，REVOKED 已撤销
+ */
+export type QualificationStatus = 'NONE' | 'PENDING_FIRST' | 'SUPPLEMENT' | 'PENDING_SECOND' | 'REJECTED' | 'APPROVED' | 'SUSPENDED' | 'EXPIRED' | 'REVOKED'
+
+/**
+ * 一份申请（首次申请或到期复核）的状态。PENDING_FIRST 待初审，SUPPLEMENT 待补充，PENDING_SECOND 待复核，
+ * APPROVED 已通过，REJECTED 已驳回
+ */
+export type QualificationApplicationStatus = 'PENDING_FIRST' | 'SUPPLEMENT' | 'PENDING_SECOND' | 'APPROVED' | 'REJECTED'
+
+/** 申请的种类。FIRST 首次申请（含驳回、撤销后重新申请），RENEWAL 到期复核 */
+export type QualificationApplicationType = 'FIRST' | 'RENEWAL'
+
+/** 一个申报的大类的审核结论。REGISTER 登记，NOT_REGISTER 不登记 */
+export type QualificationCategoryDecision = 'REGISTER' | 'NOT_REGISTER'
+
+/** 一份证明材料核对的结论。MATCHED 相符，UNMATCHED 不符 */
+export type QualificationMaterialVerdict = 'MATCHED' | 'UNMATCHED'
+
+/**
+ * 品牌归属证明的种类。TRADEMARK_CERTIFICATE 商标注册证，TRADEMARK_LICENSE 商标授权文件，
+ * QUALITY_CERTIFICATE 质量证明书或合格证样本
+ */
+export type QualificationBrandProofType = 'TRADEMARK_CERTIFICATE' | 'TRADEMARK_LICENSE' | 'QUALITY_CERTIFICATE'
+
+/**
+ * 材料清单的一项适用于哪些大类。ALL 全部品类（一份申请交一份），STEEL_EACH 钢材各大类（每个申报的钢材大类各交一份），
+ * NON_STEEL_EACH 非钢材各大类
+ */
+export type QualificationMaterialScope = 'ALL' | 'STEEL_EACH' | 'NON_STEEL_EACH'
+
+/** 材料清单的一项要不要交。REQUIRED 必传，ANY_OF_GROUP 同组任选其一 */
+export type QualificationMaterialRequirement = 'REQUIRED' | 'ANY_OF_GROUP'
+
+/**
+ * 审核与变更记录是哪一步。SUBMIT 提交，FIRST_REVIEW 初审，SECOND_REVIEW 复核，RENEWAL_START 发起到期复核，SUSPEND 暂停，
+ * RESUME 恢复，EXPIRE 到期，REVOKE_PROPOSE 提出撤销，REVOKE_DECLINE 不同意撤销，REVOKE 撤销
+ */
+export type QualificationRecordStep = 'SUBMIT' | 'FIRST_REVIEW' | 'SECOND_REVIEW' | 'RENEWAL_START' | 'SUSPEND' | 'RESUME' | 'EXPIRE' | 'REVOKE_PROPOSE' | 'REVOKE_DECLINE' | 'REVOKE'
+
+/** 审核的结论。PASS 通过，REJECT 驳回，SUPPLEMENT 要求补充，RETURN 退回初审（只有复核能用） */
+export type QualificationReviewResult = 'PASS' | 'REJECT' | 'SUPPLEMENT' | 'RETURN'
+
+/** 这一步是谁做的。ENTERPRISE_ADMIN 企业管理员，OPERATOR 运营，SCHEDULER 调度任务 */
+export type QualificationActor = 'ENTERPRISE_ADMIN' | 'OPERATOR' | 'SCHEDULER'
+
+/**
+ * 暂停、撤销的原因。MATERIAL_EXPIRED 材料过期，PRODUCTION_STOPPED 已停产，FALSE_DECLARATION 申报不实，
+ * SCOPE_CHANGED 经营范围变更不再生产，OTHER 其他
+ */
+export type QualificationSuspendReason = 'MATERIAL_EXPIRED' | 'PRODUCTION_STOPPED' | 'FALSE_DECLARATION' | 'SCOPE_CHANGED' | 'OTHER'
+
+/**
+ * 初审的四项审核内容。CAPACITY 是否有自己的生产能力，IN_SCOPE 资格品类是否在受理范围内，BRAND_OWNED 品牌是否归其所有，
+ * AFFILIATES_CHECKED 集团关联企业是否已核对
+ */
+export type QualificationReviewCheck = 'CAPACITY' | 'IN_SCOPE' | 'BRAND_OWNED' | 'AFFILIATES_CHECKED'
+
+/**
+ * “到期复核与资格状态”看哪一部分。EXPIRING 已通过、快到期的（最早到期的在前），GRANTED 取得过资格的全部，SUSPENDED 已暂停的，
+ * EXPIRED 已到期的，REVOKED 已撤销的
+ */
+export type QualificationListScope = 'EXPIRING' | 'GRANTED' | 'SUSPENDED' | 'EXPIRED' | 'REVOKED'
+
+/** 企业在货袋子的认证状态。NOT_SUBMITTED 未提交，IN_REVIEW 审核中，CERTIFIED 已认证，INVALIDATED 已失效 */
+export type QualificationCertificationStatus = 'NOT_SUBMITTED' | 'IN_REVIEW' | 'CERTIFIED' | 'INVALIDATED'
+
+/** 一个品名 */
+export interface QualificationProduct {
+  /** 品名标识 */
+  productId: string
+  /** 品名；品类树里已经没有时就是标识本身 */
+  name: string
+  /** 现在是不是启用 */
+  enabled: boolean
+}
+
+/** 可以申报的一个资格大类和它下面可以选的自产品名 */
+export interface QualificationCategoryOption {
+  /** 大类编码 */
+  categoryCode: string
+  /** 大类名称 */
+  name: string
+  /** 是不是钢材 */
+  steel: boolean
+  /** 现在在不在受理范围内 */
+  accepted: boolean
+  /** 这个大类下的品名 */
+  products: QualificationProduct[]
+}
+
+/** 材料清单的一项（按资格品类配置的证明材料） */
+export interface QualificationMaterialItem {
+  /** 清单项标识 */
+  itemId: string
+  scope: QualificationMaterialScope
+  /** 材料名称 */
+  name: string
+  /** 审核要点；没有写是空串 */
+  checkPoint: string
+  requirement: QualificationMaterialRequirement
+  /** “同组任选其一”的组名；同一个适用范围里组名相同的项交一份就行 */
+  groupName?: string
+  /** 是不是启用 */
+  enabled: boolean
+  /** 排列的先后 */
+  sortNo: number
+  /** 行版本；修改时带回来，别人改过了就拒绝 */
+  rowVersion: number
+}
+
+/** 登记着的一个资格大类 */
+export interface QualificationRegisteredCategory {
+  /** 大类编码 */
+  categoryCode: string
+  /** 大类名称；品类树里已经没有这个编码时就是编码本身 */
+  name: string
+  /** 是不是钢材 */
+  steel: boolean
+  /** 核实的自产品名 */
+  products: QualificationProduct[]
+  /** 从哪天起有效 */
+  validFrom: string
+  /** 有效期至 */
+  validTo: string
+}
+
+/** 申请里申报的一个资格大类和审核的结论 */
+export interface QualificationDeclaredCategory {
+  /** 大类编码 */
+  categoryCode: string
+  /** 大类名称；品类树里已经没有这个编码时就是编码本身 */
+  name: string
+  /** 是不是钢材 */
+  steel: boolean
+  /** 现在在不在受理范围内 */
+  accepted: boolean
+  /** 申报的自产品名 */
+  declaredProducts: QualificationProduct[]
+  decision?: QualificationCategoryDecision
+  /** 初审核实的自产品名；还没有初审时是空的 */
+  verifiedProducts: QualificationProduct[]
+}
+
+/** 申报的一个自有品牌 */
+export interface QualificationBrand {
+  /** 品牌行标识 */
+  brandId: string
+  /** 品牌名称 */
+  name: string
+  /** 适用的资格大类的编码 */
+  categoryCodes: string[]
+  proofType: QualificationBrandProofType
+  /** 品牌的别名、简称 */
+  aliases: string[]
+  /** 初审的结论：关联（true）还是不关联（false）；还没有初审时没有 */
+  linkDecision?: boolean
+  /** 现在是不是登记在这家厂家名下 */
+  registered: boolean
+  /** 这个品牌名已经登记在别的厂家名下时，那家厂家的名称 */
+  clashWith?: string
+}
+
+/** 申请里的一份证明材料 */
+export interface QualificationApplicationMaterial {
+  /** 材料标识 */
+  materialId: string
+  /** 文件名 */
+  fileName: string
+  /** 文件类型 */
+  contentType: string
+  /** 大小，字节 */
+  sizeBytes: number
+  /** 上传的时间 */
+  uploadedAt: string
+  /** 对应材料清单的哪一项 */
+  itemId: string
+  /** 分大类的清单项对应哪个申报的大类 */
+  categoryCode?: string
+  verdict?: QualificationMaterialVerdict
+}
+
+/** 一项审核内容的结论 */
+export interface QualificationCheckResult {
+  check: QualificationReviewCheck
+  /** 满足不满足 */
+  satisfied: boolean
+}
+
+/** 一份资格申请（首次申请或到期复核）连同最近一次提交申报的内容 */
+export interface QualificationApplication {
+  /** 申请标识 */
+  applicationId: string
+  /** 申请编号 */
+  applicationNo: string
+  /** 所属资格的标识 */
+  qualificationId: string
+  /** 企业标识 */
+  enterpriseId: string
+  /** 企业名称 */
+  enterpriseName: string
+  type: QualificationApplicationType
+  status: QualificationApplicationStatus
+  /** 申报的大类里有没有钢材 */
+  hasSteel: boolean
+  /** 申报的大类里有没有非钢材 */
+  hasNonSteel: boolean
+  /** 这是第几次提交（补充以后重新提交加一） */
+  submitSeq: number
+  /** 最近一次提交的人 */
+  submittedByName: string
+  /** 第一次提交的时间 */
+  firstSubmittedAt: string
+  /** 最近一次提交的时间 */
+  submittedAt: string
+  /** 最近一次提交申报的资格大类 */
+  categories: QualificationDeclaredCategory[]
+  /** 最近一次提交申报的自有品牌 */
+  brands: QualificationBrand[]
+  /** 最近一次提交的证明材料；列表里不带，是空的 */
+  materials: QualificationApplicationMaterial[]
+  /** 申报的集团关联企业名称 */
+  affiliates: string[]
+  /** 最近一次审核写的依据（驳回的理由、要补充的内容） */
+  reviewNote?: string
+  /** 初审拟定、复核通过时生效的有效期至 */
+  grantedValidTo?: string
+  /** 有了结论（通过、驳回）的时间 */
+  decidedAt?: string
+  /** 初审人 */
+  firstReviewerName?: string
+  /** 初审的时间 */
+  firstReviewedAt?: string
+  /** 复核人 */
+  secondReviewerName?: string
+  /** 复核的时间 */
+  secondReviewedAt?: string
+  /** 初审时四项审核内容的结论；还没有初审时是空的 */
+  checks: QualificationCheckResult[]
+  /** 初审核对后登记的集团关联企业名称 */
+  registeredAffiliates: string[]
+}
+
+/** 一条审核与变更记录 */
+export interface QualificationRecord {
+  /** 记录标识 */
+  recordId: string
+  /** 资格标识 */
+  qualificationId: string
+  /** 相关的申请 */
+  applicationId?: string
+  /** 企业标识 */
+  enterpriseId: string
+  /** 企业名称 */
+  enterpriseName: string
+  step: QualificationRecordStep
+  /** 是不是到期复核里的一步 */
+  renewal: boolean
+  result?: QualificationReviewResult
+  fromStatus: QualificationStatus
+  toStatus: QualificationStatus
+  actor: QualificationActor
+  /** 操作人；调度任务做的没有 */
+  operatorName?: string
+  reasonCode?: QualificationSuspendReason
+  /** 依据、理由 */
+  basis?: string
+  /** 时间 */
+  createdAt: string
+}
+
+/** 已经提出、还没有人确认的撤销 */
+export interface QualificationRevokeProposal {
+  /** 提出的人 */
+  proposedByName: string
+  /** 提出的时间 */
+  proposedAt: string
+  reason: QualificationSuspendReason
+  /** 依据 */
+  basis: string
+}
+
+/** 一份厂家资格 */
+export interface Qualification {
+  /** 资格标识 */
+  qualificationId: string
+  /** 企业标识 */
+  enterpriseId: string
+  /** 企业名称 */
+  enterpriseName: string
+  status: QualificationStatus
+  /** 登记的资格大类里有没有钢材 */
+  hasSteel: boolean
+  /** 登记的资格大类里有没有非钢材 */
+  hasNonSteel: boolean
+  /** 资格从哪天起有效 */
+  validFrom?: string
+  /** 有效期至 */
+  validTo?: string
+  /** 离有效期至还有几天，过了是负数 */
+  remainingDays?: number
+  reasonCode?: QualificationSuspendReason
+  /** 现在这个状态的说明 */
+  statusNote?: string
+  /** 登记的集团关联企业名称 */
+  affiliates: string[]
+  /** 状态最近一次变化的时间 */
+  statusChangedAt: string
+  revokeProposal?: QualificationRevokeProposal
+  /** 现在登记着的资格大类 */
+  categories: QualificationRegisteredCategory[]
+}
+
+/** 申请列表里的一行 */
+export interface QualificationApplicationListItem {
+  application: QualificationApplication
+  /** 系统提示，一条一句话 */
+  hints: string[]
+}
+
+/** 申请列表的一页 */
+export interface QualificationApplicationPage {
+  items: QualificationApplicationListItem[]
+  /** 取下一页用；没有下一页时没有 */
+  nextCursor?: string
+}
+
+/** 一份申请的详情（审核弹窗） */
+export interface QualificationApplicationDetail {
+  application: QualificationApplication
+  qualification: Qualification
+  /** 材料清单的全部项（停用的也在） */
+  items: QualificationMaterialItem[]
+  /** 申报的、登记的大类和各自全部的品名，核实自产品名时用 */
+  options: QualificationCategoryOption[]
+  /** 系统提示，一条一句话 */
+  hints: string[]
+  certificationStatus?: QualificationCertificationStatus
+  /** 这份资格的审核与变更记录，新的在前 */
+  records: QualificationRecord[]
+}
+
+/** “到期复核与资格状态”里的一行 */
+export interface QualificationListItem {
+  qualification: Qualification
+  /** 还没有结论的到期复核的申请标识 */
+  openRenewalId?: string
+  openRenewalStatus?: QualificationApplicationStatus
+  /** 复核信号，一条一句话 */
+  signals: string[]
+}
+
+/** 资格列表的一页 */
+export interface QualificationPage {
+  items: QualificationListItem[]
+  /** 取下一页用；没有下一页时没有 */
+  nextCursor?: string
+}
+
+/** 一份资格的详情 */
+export interface QualificationDetail {
+  qualification: Qualification
+  /** 现在登记的品牌 */
+  brands: QualificationBrand[]
+  application?: QualificationApplication
+  /** 审核与变更记录，新的在前 */
+  records: QualificationRecord[]
+}
+
+/** 审核与变更记录的一页 */
+export interface QualificationRecordPage {
+  items: QualificationRecord[]
+  /** 取下一页用；没有下一页时没有 */
+  nextCursor?: string
+}
+
+/** 看一份证明材料用的临时地址 */
+export interface QualificationMaterialLink {
+  /** 下载地址，带访问凭据，过期作废 */
+  url: string
+  /** 什么时候过期 */
+  expireAt: string
+}
+
+/** 页面顶上的指标卡 */
+export interface QualificationOverview {
+  /** 待初审的申请数 */
+  pendingFirst: number
+  /** 待初审里最早的一份是什么时候提交的 */
+  oldestPendingFirst?: string
+  /** 待复核的申请数 */
+  pendingSecond: number
+  /** 已通过、有效期至在提醒期以内的资格数 */
+  expiringSoon: number
+  /** 提醒期是到期前几天 */
+  expiringWindowDays: number
+  /** 还没有结论的到期复核数 */
+  renewalInProgress: number
+  /** 已通过的资格里只有钢材大类的 */
+  grantedSteelOnly: number
+  /** 只有非钢材大类的 */
+  grantedNonSteelOnly: number
+  /** 两类都有的 */
+  grantedBoth: number
+  /** 通过率、平均在审时长看最近多少天提交的申请 */
+  recentDays: number
+  /** 这些天里通过的份数 */
+  recentPassed: number
+  /** 这些天里驳回的份数 */
+  recentRejected: number
+  /** 这些天里有了结论的申请平均在审多少小时 */
+  averageReviewHours?: number
+  /** 申请太多、只按最近的一部分算的 */
+  recentTruncated: boolean
+}
+
+/** 一个资格品类（或者一行小计）的统计 */
+export interface QualificationCategoryStat {
+  /** 大类编码；小计没有 */
+  categoryCode?: string
+  /** 大类名称；小计是“钢材小计”“非钢材小计” */
+  name: string
+  /** 是不是钢材 */
+  steel: boolean
+  /** 申请量 */
+  applied: number
+  /** 通过 */
+  passed: number
+  /** 驳回 */
+  rejected: number
+  /** 在审（待初审、待补充、待复核） */
+  inReview: number
+  /** 有了结论的申请平均在审多少小时 */
+  averageReviewHours?: number
+  /** 现在资格有效、登记了这个大类的厂家数 */
+  qualifiedMills: number
+}
+
+/** 按资格品类的统计。一份申请申报多个品类的，在每个品类各计一次；小计按申请份数去重 */
+export interface QualificationStats {
+  /** 看最近多少天提交的申请 */
+  days: number
+  categories: QualificationCategoryStat[]
+  steelTotal: QualificationCategoryStat
+  nonSteelTotal: QualificationCategoryStat
+  /** 申请或资格太多、只按一部分算的 */
+  truncated: boolean
+}
+
+/** 材料清单的全部项 */
+export interface QualificationMaterialItemList {
+  items: QualificationMaterialItem[]
+}
+
+/** 新增或修改材料清单的一项 */
+export interface QualificationMaterialItemRequest {
+  scope: QualificationMaterialScope
+  /** 材料名称 */
+  name: string
+  /** 审核要点 */
+  checkPoint?: string
+  requirement: QualificationMaterialRequirement
+  /** “同组任选其一”的组名 */
+  groupName?: string
+  /** 是不是启用；不给是启用 */
+  enabled?: boolean
+  /** 排列的先后；不给排在最后 */
+  sortNo?: number
+  /** 修改时必须带上读到的行版本；新增不用 */
+  rowVersion?: number
+}
+
+/** 一份材料核对的结论 */
+export interface QualificationMaterialCheck {
+  /** 材料标识 */
+  materialId: string
+  verdict: QualificationMaterialVerdict
+}
+
+/** 一个申报的大类的结论 */
+export interface QualificationCategoryConclusion {
+  /** 大类编码 */
+  categoryCode: string
+  decision: QualificationCategoryDecision
+  /** 核实的自产品名的标识；结论是登记时要给 */
+  productIds?: string[]
+}
+
+/** 一个申报的品牌关联不关联 */
+export interface QualificationBrandLink {
+  /** 品牌行标识 */
+  brandId: string
+  /** 关联（true）还是不关联（false） */
+  link: boolean
+}
+
+/** 初审。结论是通过（转复核）时各项都要给全；驳回、要求补充时只有依据必填 */
+export interface QualificationFirstReviewRequest {
+  result: QualificationReviewResult
+  /** 依据，三种结论都要写，空的报 3761。驳回写理由，要求补充写要补什么 */
+  basis?: string
+  /** 四项审核内容各自满足不满足 */
+  checks?: QualificationCheckResult[]
+  /** 证明材料逐项核对的结论 */
+  materials?: QualificationMaterialCheck[]
+  /** 逐个申报的大类的结论 */
+  categories?: QualificationCategoryConclusion[]
+  /** 每个申报的品牌关联不关联 */
+  brands?: QualificationBrandLink[]
+  /** 核对后登记的集团关联企业名称 */
+  affiliates?: string[]
+  /** 有效期至；结论是通过时要给 */
+  validTo?: string
+}
+
+/** 复核。复核人不能是初审人 */
+export interface QualificationSecondReviewRequest {
+  result: QualificationReviewResult
+  /** 依据，三种结论都要写，空的报 3761 */
+  basis?: string
+}
+
+/** 暂停、提出撤销 */
+export interface QualificationSuspendRequest {
+  reason: QualificationSuspendReason
+  /** 依据 */
+  basis: string
+}
+
+/** 恢复 */
+export interface QualificationResumeRequest {
+  /** 依据 */
+  basis: string
+}
+
+/** 确认或者不同意撤销。做决定的人不能是提出的人 */
+export interface QualificationRevokeDecisionRequest {
+  /** 确认撤销（true）还是不同意（false） */
+  confirm: boolean
+  /** 依据；不同意时必填 */
+  basis?: string
+}
+
+/**
  * 取当前会话。GET /api/biz/session
  *
  * 返回当前登录的人在当前所在端的会话。会话只用来决定页面上显示什么（菜单、按钮、水印、拦截页），
@@ -2398,6 +2943,292 @@ export function getAdminEnterpriseOnboarding(params: GetAdminEnterpriseOnboardin
   return request<AdmissionOnboarding>(`/biz/admin/enterprises/${encodeURIComponent(String(params.enterpriseId))}/onboarding`, { ...options, method: 'GET', operationId: 'getAdminEnterpriseOnboarding', pathParams: { enterpriseId: String(params.enterpriseId) } })
 }
 
+/** listAdminQualificationApplications 的参数 */
+export interface ListAdminQualificationApplicationsParams {
+  /** 只看这个状态的 */
+  status?: QualificationApplicationStatus
+  /** 只看这一种 */
+  type?: QualificationApplicationType
+  /** true 只看申报了钢材大类的，false 只看申报了非钢材大类的 */
+  steel?: boolean
+  /** 企业名称里含这几个字 */
+  keyword?: string
+  /** 上一页返回的 nextCursor；不给是第一页 */
+  cursor?: string
+  /** 一页多少条，1 到 100，不给是 20 */
+  pageSize?: number
+}
+
+/**
+ * 平台运营后台 · 厂家资格申请列表。GET /api/biz/admin/qualification-applications
+ *
+ * 厂家资格申请（首次申请和到期复核）的列表，新提交的在前，可以按状态、种类、钢材非钢材筛。每行带系统提示。
+ * 要“厂家资格审核”的权限（运营、超级管理员）。
+ */
+export function listAdminQualificationApplications(params: ListAdminQualificationApplicationsParams = {}, options?: ApiCallOptions): Promise<QualificationApplicationPage> {
+  return request<QualificationApplicationPage>('/biz/admin/qualification-applications', { ...options, method: 'GET', operationId: 'listAdminQualificationApplications', query: { status: params.status, type: params.type, steel: params.steel, keyword: params.keyword, cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** getAdminQualificationApplication 的参数 */
+export interface GetAdminQualificationApplicationParams {
+  /** 申请标识 */
+  applicationId: string
+}
+
+/**
+ * 平台运营后台 · 厂家资格申请详情。GET /api/biz/admin/qualification-applications/{applicationId}
+ *
+ * 一份申请的详情：申报的内容、证明材料、材料清单、系统提示、品牌冲突、企业认证状态、审核与变更记录。
+ * 要“厂家资格审核”的权限（运营、超级管理员）。
+ */
+export function getAdminQualificationApplication(params: GetAdminQualificationApplicationParams, options?: ApiCallOptions): Promise<QualificationApplicationDetail> {
+  return request<QualificationApplicationDetail>(`/biz/admin/qualification-applications/${encodeURIComponent(String(params.applicationId))}`, { ...options, method: 'GET', operationId: 'getAdminQualificationApplication', pathParams: { applicationId: String(params.applicationId) } })
+}
+
+/** getAdminQualificationMaterialLink 的参数 */
+export interface GetAdminQualificationMaterialLinkParams {
+  /** 申请标识 */
+  applicationId: string
+  /** 材料标识 */
+  materialId: string
+}
+
+/**
+ * 平台运营后台 · 看一份证明材料。GET /api/biz/admin/qualification-applications/{applicationId}/materials/{materialId}/link
+ *
+ * 拿一份证明材料的临时下载地址，过期作废。每次查看都留痕。
+ * 要“厂家资格审核”的权限（运营、超级管理员）。
+ */
+export function getAdminQualificationMaterialLink(params: GetAdminQualificationMaterialLinkParams, options?: ApiCallOptions): Promise<QualificationMaterialLink> {
+  return request<QualificationMaterialLink>(`/biz/admin/qualification-applications/${encodeURIComponent(String(params.applicationId))}/materials/${encodeURIComponent(String(params.materialId))}/link`, { ...options, method: 'GET', operationId: 'getAdminQualificationMaterialLink', pathParams: { applicationId: String(params.applicationId), materialId: String(params.materialId) } })
+}
+
+/** firstReviewAdminQualificationApplication 的参数 */
+export interface FirstReviewAdminQualificationApplicationParams {
+  /** 申请标识 */
+  applicationId: string
+}
+
+/**
+ * 平台运营后台 · 初审厂家资格申请。POST /api/biz/admin/qualification-applications/{applicationId}/first-review
+ *
+ * 初审（SM-01）：通过（转复核）、驳回、要求补充。通过时四项审核内容、材料逐项核对、逐个大类的结论、
+ * 每个品牌关联不关联、有效期至都要给全，并且至少一个大类登记；品牌已登记在别的厂家名下的不能关联。
+ * 要“厂家资格审核”的操作权限。
+ */
+export function firstReviewAdminQualificationApplication(params: FirstReviewAdminQualificationApplicationParams, body: QualificationFirstReviewRequest, options?: ApiCallOptions): Promise<QualificationApplicationDetail> {
+  return request<QualificationApplicationDetail>(`/biz/admin/qualification-applications/${encodeURIComponent(String(params.applicationId))}/first-review`, { ...options, method: 'POST', operationId: 'firstReviewAdminQualificationApplication', pathParams: { applicationId: String(params.applicationId) }, body })
+}
+
+/** secondReviewAdminQualificationApplication 的参数 */
+export interface SecondReviewAdminQualificationApplicationParams {
+  /** 申请标识 */
+  applicationId: string
+}
+
+/**
+ * 平台运营后台 · 复核厂家资格申请。POST /api/biz/admin/qualification-applications/{applicationId}/second-review
+ *
+ * 复核（SM-01）：通过、驳回、退回初审。复核人不能是初审人。通过以后资格生效：登记资格大类和品牌，
+ * 企业没有上游身份的给它建上游档案和购买主体，并通知企业。
+ * 要“厂家资格审核”的操作权限。
+ */
+export function secondReviewAdminQualificationApplication(params: SecondReviewAdminQualificationApplicationParams, body: QualificationSecondReviewRequest, options?: ApiCallOptions): Promise<QualificationApplicationDetail> {
+  return request<QualificationApplicationDetail>(`/biz/admin/qualification-applications/${encodeURIComponent(String(params.applicationId))}/second-review`, { ...options, method: 'POST', operationId: 'secondReviewAdminQualificationApplication', pathParams: { applicationId: String(params.applicationId) }, body })
+}
+
+/** listAdminQualifications 的参数 */
+export interface ListAdminQualificationsParams {
+  /** 看哪一部分 */
+  scope: QualificationListScope
+  /** 上一页返回的 nextCursor；不给是第一页 */
+  cursor?: string
+  /** 一页多少条，1 到 100，不给是 20 */
+  pageSize?: number
+}
+
+/**
+ * 平台运营后台 · 到期复核与资格状态。GET /api/biz/admin/qualifications
+ *
+ * 厂家资格的列表，按 scope 看快到期的、取得过资格的全部、已暂停、已到期、已撤销的。每行带复核信号。
+ * 要“厂家资格审核”的权限（运营、超级管理员）。
+ */
+export function listAdminQualifications(params: ListAdminQualificationsParams, options?: ApiCallOptions): Promise<QualificationPage> {
+  return request<QualificationPage>('/biz/admin/qualifications', { ...options, method: 'GET', operationId: 'listAdminQualifications', query: { scope: params.scope, cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** getAdminQualification 的参数 */
+export interface GetAdminQualificationParams {
+  /** 资格标识 */
+  qualificationId: string
+}
+
+/**
+ * 平台运营后台 · 一份厂家资格。GET /api/biz/admin/qualifications/{qualificationId}
+ *
+ * 一份资格的详情：状态、有效期、登记的资格大类和品牌、最近一份申请、审核与变更记录。
+ * 要“厂家资格审核”的权限（运营、超级管理员）。
+ */
+export function getAdminQualification(params: GetAdminQualificationParams, options?: ApiCallOptions): Promise<QualificationDetail> {
+  return request<QualificationDetail>(`/biz/admin/qualifications/${encodeURIComponent(String(params.qualificationId))}`, { ...options, method: 'GET', operationId: 'getAdminQualification', pathParams: { qualificationId: String(params.qualificationId) } })
+}
+
+/** startAdminQualificationRenewal 的参数 */
+export interface StartAdminQualificationRenewalParams {
+  /** 资格标识 */
+  qualificationId: string
+}
+
+/**
+ * 平台运营后台 · 发起到期复核。POST /api/biz/admin/qualifications/{qualificationId}/renewal
+ *
+ * 给一份已通过的资格发起到期复核（SM-01）：建一份到期复核的申请，内容照现在登记的大类、品牌和上一份通过的申请的材料，
+ * 直接进待初审。已经有没结论的到期复核时不能再发起。
+ * 要“厂家资格审核”的操作权限。
+ */
+export function startAdminQualificationRenewal(params: StartAdminQualificationRenewalParams, options?: ApiCallOptions): Promise<QualificationApplicationDetail> {
+  return request<QualificationApplicationDetail>(`/biz/admin/qualifications/${encodeURIComponent(String(params.qualificationId))}/renewal`, { ...options, method: 'POST', operationId: 'startAdminQualificationRenewal', pathParams: { qualificationId: String(params.qualificationId) } })
+}
+
+/** suspendAdminQualification 的参数 */
+export interface SuspendAdminQualificationParams {
+  /** 资格标识 */
+  qualificationId: string
+}
+
+/**
+ * 平台运营后台 · 暂停厂家资格。POST /api/biz/admin/qualifications/{qualificationId}/suspend
+ *
+ * 把已通过的资格暂停（SM-01），要选原因、写依据，并通知企业。
+ * 要“厂家资格审核”的操作权限。
+ */
+export function suspendAdminQualification(params: SuspendAdminQualificationParams, body: QualificationSuspendRequest, options?: ApiCallOptions): Promise<QualificationDetail> {
+  return request<QualificationDetail>(`/biz/admin/qualifications/${encodeURIComponent(String(params.qualificationId))}/suspend`, { ...options, method: 'POST', operationId: 'suspendAdminQualification', pathParams: { qualificationId: String(params.qualificationId) }, body })
+}
+
+/** resumeAdminQualification 的参数 */
+export interface ResumeAdminQualificationParams {
+  /** 资格标识 */
+  qualificationId: string
+}
+
+/**
+ * 平台运营后台 · 恢复厂家资格。POST /api/biz/admin/qualifications/{qualificationId}/resume
+ *
+ * 把已暂停的资格恢复成已通过（SM-01），要写依据。已经过了有效期的不能恢复。
+ * 要“厂家资格审核”的操作权限。
+ */
+export function resumeAdminQualification(params: ResumeAdminQualificationParams, body: QualificationResumeRequest, options?: ApiCallOptions): Promise<QualificationDetail> {
+  return request<QualificationDetail>(`/biz/admin/qualifications/${encodeURIComponent(String(params.qualificationId))}/resume`, { ...options, method: 'POST', operationId: 'resumeAdminQualification', pathParams: { qualificationId: String(params.qualificationId) }, body })
+}
+
+/** proposeAdminQualificationRevoke 的参数 */
+export interface ProposeAdminQualificationRevokeParams {
+  /** 资格标识 */
+  qualificationId: string
+}
+
+/**
+ * 平台运营后台 · 提出撤销厂家资格。POST /api/biz/admin/qualifications/{qualificationId}/revoke-proposal
+ *
+ * 对已通过、已暂停的资格提出撤销，要选原因、写依据。提出以后状态不变，等另一位运营确认。
+ * 要“厂家资格审核”的操作权限。
+ */
+export function proposeAdminQualificationRevoke(params: ProposeAdminQualificationRevokeParams, body: QualificationSuspendRequest, options?: ApiCallOptions): Promise<QualificationDetail> {
+  return request<QualificationDetail>(`/biz/admin/qualifications/${encodeURIComponent(String(params.qualificationId))}/revoke-proposal`, { ...options, method: 'POST', operationId: 'proposeAdminQualificationRevoke', pathParams: { qualificationId: String(params.qualificationId) }, body })
+}
+
+/** decideAdminQualificationRevoke 的参数 */
+export interface DecideAdminQualificationRevokeParams {
+  /** 资格标识 */
+  qualificationId: string
+}
+
+/**
+ * 平台运营后台 · 确认或者不同意撤销厂家资格。POST /api/biz/admin/qualifications/{qualificationId}/revoke-decision
+ *
+ * 对别人提出的撤销做决定：确认以后资格是“已撤销”（SM-01）并通知企业；不同意就取消这次提出，状态不变。
+ * 做决定的人不能是提出的人。
+ * 要“厂家资格审核”的操作权限。
+ */
+export function decideAdminQualificationRevoke(params: DecideAdminQualificationRevokeParams, body: QualificationRevokeDecisionRequest, options?: ApiCallOptions): Promise<QualificationDetail> {
+  return request<QualificationDetail>(`/biz/admin/qualifications/${encodeURIComponent(String(params.qualificationId))}/revoke-decision`, { ...options, method: 'POST', operationId: 'decideAdminQualificationRevoke', pathParams: { qualificationId: String(params.qualificationId) }, body })
+}
+
+/** listAdminQualificationRecords 的参数 */
+export interface ListAdminQualificationRecordsParams {
+  /** 上一页返回的 nextCursor；不给是第一页 */
+  cursor?: string
+  /** 一页多少条，1 到 100，不给是 20 */
+  pageSize?: number
+}
+
+/**
+ * 平台运营后台 · 厂家资格的审核记录。GET /api/biz/admin/qualification-records
+ *
+ * 全部厂家资格的审核与变更记录，新的在前。
+ * 要“厂家资格审核”的权限（运营、超级管理员）。
+ */
+export function listAdminQualificationRecords(params: ListAdminQualificationRecordsParams = {}, options?: ApiCallOptions): Promise<QualificationRecordPage> {
+  return request<QualificationRecordPage>('/biz/admin/qualification-records', { ...options, method: 'GET', operationId: 'listAdminQualificationRecords', query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/**
+ * 平台运营后台 · 厂家资格审核的指标卡。GET /api/biz/admin/qualification-overview
+ *
+ * 待初审、待复核、快到期、到期复核中的数量，已通过的资格按钢材非钢材的分布，最近一段时间的通过、驳回和平均在审时长。
+ * 要“厂家资格审核”的权限（运营、超级管理员）。
+ */
+export function getAdminQualificationOverview(options?: ApiCallOptions): Promise<QualificationOverview> {
+  return request<QualificationOverview>('/biz/admin/qualification-overview', { ...options, method: 'GET', operationId: 'getAdminQualificationOverview' })
+}
+
+/**
+ * 平台运营后台 · 按资格品类的统计。GET /api/biz/admin/qualification-stats
+ *
+ * 按资格品类看申请量、通过、驳回、在审、平均在审时长、现在资格有效的厂家数，另有钢材、非钢材两行小计。
+ * 要“厂家资格审核”的权限（运营、超级管理员）。
+ */
+export function getAdminQualificationStats(options?: ApiCallOptions): Promise<QualificationStats> {
+  return request<QualificationStats>('/biz/admin/qualification-stats', { ...options, method: 'GET', operationId: 'getAdminQualificationStats' })
+}
+
+/**
+ * 平台运营后台 · 资格材料清单。GET /api/biz/admin/qualification-material-items
+ *
+ * 按资格品类配置的证明材料清单的全部项，停用的也在。
+ * 要“厂家资格审核”的权限（运营、超级管理员）。
+ */
+export function listAdminQualificationMaterialItems(options?: ApiCallOptions): Promise<QualificationMaterialItemList> {
+  return request<QualificationMaterialItemList>('/biz/admin/qualification-material-items', { ...options, method: 'GET', operationId: 'listAdminQualificationMaterialItems' })
+}
+
+/**
+ * 平台运营后台 · 新增一项资格材料。POST /api/biz/admin/qualification-material-items
+ *
+ * 给材料清单加一项。对以后提交的申请生效。
+ * 要“厂家资格审核”的操作权限。
+ */
+export function createAdminQualificationMaterialItem(body: QualificationMaterialItemRequest, options?: ApiCallOptions): Promise<QualificationMaterialItem> {
+  return request<QualificationMaterialItem>('/biz/admin/qualification-material-items', { ...options, method: 'POST', operationId: 'createAdminQualificationMaterialItem', body })
+}
+
+/** updateAdminQualificationMaterialItem 的参数 */
+export interface UpdateAdminQualificationMaterialItemParams {
+  /** 清单项标识 */
+  itemId: string
+}
+
+/**
+ * 平台运营后台 · 修改一项资格材料。POST /api/biz/admin/qualification-material-items/{itemId}
+ *
+ * 修改材料清单的一项（含启用、停用）。要带上读到的行版本，别人改过了就拒绝。对以后提交的申请生效。
+ * 要“厂家资格审核”的操作权限。
+ */
+export function updateAdminQualificationMaterialItem(params: UpdateAdminQualificationMaterialItemParams, body: QualificationMaterialItemRequest, options?: ApiCallOptions): Promise<QualificationMaterialItem> {
+  return request<QualificationMaterialItem>(`/biz/admin/qualification-material-items/${encodeURIComponent(String(params.itemId))}`, { ...options, method: 'POST', operationId: 'updateAdminQualificationMaterialItem', pathParams: { itemId: String(params.itemId) }, body })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   getSession: { params: undefined; body: undefined; data: Session }
@@ -2461,4 +3292,22 @@ export interface Operations {
   notifyAdminAdmissionScopeOpened: { params: NotifyAdminAdmissionScopeOpenedParams; body: undefined; data: AdmissionScopeNotice }
   notifyAdminAdmissionScopeOpenedByCategories: { params: undefined; body: AdmissionScopeNoticeRequest; data: AdmissionScopeNotice }
   getAdminEnterpriseOnboarding: { params: GetAdminEnterpriseOnboardingParams; body: undefined; data: AdmissionOnboarding }
+  listAdminQualificationApplications: { params: ListAdminQualificationApplicationsParams; body: undefined; data: QualificationApplicationPage }
+  getAdminQualificationApplication: { params: GetAdminQualificationApplicationParams; body: undefined; data: QualificationApplicationDetail }
+  getAdminQualificationMaterialLink: { params: GetAdminQualificationMaterialLinkParams; body: undefined; data: QualificationMaterialLink }
+  firstReviewAdminQualificationApplication: { params: FirstReviewAdminQualificationApplicationParams; body: QualificationFirstReviewRequest; data: QualificationApplicationDetail }
+  secondReviewAdminQualificationApplication: { params: SecondReviewAdminQualificationApplicationParams; body: QualificationSecondReviewRequest; data: QualificationApplicationDetail }
+  listAdminQualifications: { params: ListAdminQualificationsParams; body: undefined; data: QualificationPage }
+  getAdminQualification: { params: GetAdminQualificationParams; body: undefined; data: QualificationDetail }
+  startAdminQualificationRenewal: { params: StartAdminQualificationRenewalParams; body: undefined; data: QualificationApplicationDetail }
+  suspendAdminQualification: { params: SuspendAdminQualificationParams; body: QualificationSuspendRequest; data: QualificationDetail }
+  resumeAdminQualification: { params: ResumeAdminQualificationParams; body: QualificationResumeRequest; data: QualificationDetail }
+  proposeAdminQualificationRevoke: { params: ProposeAdminQualificationRevokeParams; body: QualificationSuspendRequest; data: QualificationDetail }
+  decideAdminQualificationRevoke: { params: DecideAdminQualificationRevokeParams; body: QualificationRevokeDecisionRequest; data: QualificationDetail }
+  listAdminQualificationRecords: { params: ListAdminQualificationRecordsParams; body: undefined; data: QualificationRecordPage }
+  getAdminQualificationOverview: { params: undefined; body: undefined; data: QualificationOverview }
+  getAdminQualificationStats: { params: undefined; body: undefined; data: QualificationStats }
+  listAdminQualificationMaterialItems: { params: undefined; body: undefined; data: QualificationMaterialItemList }
+  createAdminQualificationMaterialItem: { params: undefined; body: QualificationMaterialItemRequest; data: QualificationMaterialItem }
+  updateAdminQualificationMaterialItem: { params: UpdateAdminQualificationMaterialItemParams; body: QualificationMaterialItemRequest; data: QualificationMaterialItem }
 }

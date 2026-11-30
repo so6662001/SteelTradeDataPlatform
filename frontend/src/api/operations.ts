@@ -1,12 +1,13 @@
 /* 由契约生成，不要手改。
- * 来源：正式契约（contracts/openapi/sdp-biz-api.yaml、contracts/openapi/sdp-downstream-api.yaml）
+ * 来源：正式契约（contracts/openapi/sdp-biz-api.yaml、contracts/openapi/sdp-downstream-api.yaml、contracts/openapi/sdp-upstream-api.yaml）
  * 要改接口：先改契约，再在 frontend/ 下运行 pnpm gen:api。
  * 这里是全部操作的清单，mock 层和测试用；页面发请求用各应用文件里的请求方法。 */
 import type { Operations as SdpBizApi } from './sdp-biz-api'
 import type { Operations as SdpDownstreamApi } from './sdp-downstream-api'
+import type { Operations as SdpUpstreamApi } from './sdp-upstream-api'
 
 /** 每个操作的参数、请求体、成功时返回的 data，键是 operationId */
-export type OperationTypes = SdpBizApi & SdpDownstreamApi
+export type OperationTypes = SdpBizApi & SdpDownstreamApi & SdpUpstreamApi
 
 export type OperationId = keyof OperationTypes
 
@@ -84,10 +85,32 @@ export const OPERATIONS: { readonly [K in OperationId]: OperationMeta } = {
   notifyAdminAdmissionScopeOpened: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/admissions/{applicationId}/scope-notice', status: 200, tags: [], summary: '平台运营后台 · 通知一家登记意向的企业可以接入' },
   notifyAdminAdmissionScopeOpenedByCategories: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/admission-scope-notices', status: 200, tags: [], summary: '平台运营后台 · 受理范围扩大后批量通知' },
   getAdminEnterpriseOnboarding: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/enterprises/{enterpriseId}/onboarding', status: 200, tags: [], summary: '平台运营后台 · 一家下游企业的入驻进度和协议签署记录' },
+  listAdminQualificationApplications: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/qualification-applications', status: 200, tags: [], summary: '平台运营后台 · 厂家资格申请列表' },
+  getAdminQualificationApplication: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/qualification-applications/{applicationId}', status: 200, tags: [], summary: '平台运营后台 · 厂家资格申请详情' },
+  getAdminQualificationMaterialLink: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/qualification-applications/{applicationId}/materials/{materialId}/link', status: 200, tags: [], summary: '平台运营后台 · 看一份证明材料' },
+  firstReviewAdminQualificationApplication: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/qualification-applications/{applicationId}/first-review', status: 200, tags: [], summary: '平台运营后台 · 初审厂家资格申请' },
+  secondReviewAdminQualificationApplication: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/qualification-applications/{applicationId}/second-review', status: 200, tags: [], summary: '平台运营后台 · 复核厂家资格申请' },
+  listAdminQualifications: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/qualifications', status: 200, tags: [], summary: '平台运营后台 · 到期复核与资格状态' },
+  getAdminQualification: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/qualifications/{qualificationId}', status: 200, tags: [], summary: '平台运营后台 · 一份厂家资格' },
+  startAdminQualificationRenewal: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/qualifications/{qualificationId}/renewal', status: 200, tags: [], summary: '平台运营后台 · 发起到期复核' },
+  suspendAdminQualification: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/qualifications/{qualificationId}/suspend', status: 200, tags: [], summary: '平台运营后台 · 暂停厂家资格' },
+  resumeAdminQualification: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/qualifications/{qualificationId}/resume', status: 200, tags: [], summary: '平台运营后台 · 恢复厂家资格' },
+  proposeAdminQualificationRevoke: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/qualifications/{qualificationId}/revoke-proposal', status: 200, tags: [], summary: '平台运营后台 · 提出撤销厂家资格' },
+  decideAdminQualificationRevoke: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/qualifications/{qualificationId}/revoke-decision', status: 200, tags: [], summary: '平台运营后台 · 确认或者不同意撤销厂家资格' },
+  listAdminQualificationRecords: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/qualification-records', status: 200, tags: [], summary: '平台运营后台 · 厂家资格的审核记录' },
+  getAdminQualificationOverview: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/qualification-overview', status: 200, tags: [], summary: '平台运营后台 · 厂家资格审核的指标卡' },
+  getAdminQualificationStats: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/qualification-stats', status: 200, tags: [], summary: '平台运营后台 · 按资格品类的统计' },
+  listAdminQualificationMaterialItems: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/qualification-material-items', status: 200, tags: [], summary: '平台运营后台 · 资格材料清单' },
+  createAdminQualificationMaterialItem: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/qualification-material-items', status: 200, tags: [], summary: '平台运营后台 · 新增一项资格材料' },
+  updateAdminQualificationMaterialItem: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/qualification-material-items/{itemId}', status: 200, tags: [], summary: '平台运营后台 · 修改一项资格材料' },
   listDownstreamAdmissionCategoryOptions: { app: 'sdp-downstream-api', method: 'GET', path: '/api/downstream/admission/category-options', status: 200, tags: [], summary: '下游经销端 · 准入申请可以申报的经营大类' },
   getDownstreamAdmission: { app: 'sdp-downstream-api', method: 'GET', path: '/api/downstream/admission', status: 200, tags: [], summary: '下游经销端 · 本企业的准入申请' },
   submitDownstreamAdmission: { app: 'sdp-downstream-api', method: 'POST', path: '/api/downstream/admission/submit', status: 200, tags: [], summary: '下游经销端 · 提交准入申请' },
   getDownstreamAgreement: { app: 'sdp-downstream-api', method: 'GET', path: '/api/downstream/agreements/current', status: 200, tags: [], summary: '下游经销端 · 现行的协议和本企业的确认情况' },
   confirmDownstreamAgreement: { app: 'sdp-downstream-api', method: 'POST', path: '/api/downstream/agreements/confirm', status: 200, tags: [], summary: '下游经销端 · 在线确认协议' },
   getDownstreamOnboarding: { app: 'sdp-downstream-api', method: 'GET', path: '/api/downstream/onboarding', status: 200, tags: [], summary: '下游经销端 · 本企业的入驻进度' },
+  getUpstreamQualification: { app: 'sdp-upstream-api', method: 'GET', path: '/api/upstream/qualification', status: 200, tags: [], summary: '上游厂家端 · 本企业的厂家资格' },
+  getUpstreamQualificationOptions: { app: 'sdp-upstream-api', method: 'GET', path: '/api/upstream/qualification/options', status: 200, tags: [], summary: '上游厂家端 · 申报厂家资格时的可选项' },
+  uploadUpstreamQualificationMaterial: { app: 'sdp-upstream-api', method: 'POST', path: '/api/upstream/qualification/materials', status: 200, tags: [], summary: '上游厂家端 · 上传一份证明材料' },
+  submitUpstreamQualification: { app: 'sdp-upstream-api', method: 'POST', path: '/api/upstream/qualification/submit', status: 200, tags: [], summary: '上游厂家端 · 提交厂家资格申请' },
 }
