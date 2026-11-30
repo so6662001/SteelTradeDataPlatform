@@ -14,23 +14,23 @@
  "screenshots": null,
  "elements": {
   "proto": 91,
-  "project": 87
+  "project": 88
  },
  "styleProps": 56,
- "compared": 5258,
+ "compared": 5319,
  "diffs": [
   {
    "key": "外壳",
    "prop": "高",
    "proto": "2194.86",
-   "project": "900",
+   "project": "1936.86",
    "step": "page-content"
   },
   {
    "key": "主区",
    "prop": "高",
    "proto": "2194.86",
-   "project": "900",
+   "project": "1936.86",
    "step": "page-content"
   },
   {
@@ -170,28 +170,21 @@
    "key": "内容区",
    "prop": "高",
    "proto": "2094.86",
-   "project": "800",
-   "step": "page-content"
-  },
-  {
-   "key": "标题区",
-   "prop": "高",
-   "proto": "71.59",
-   "project": "24",
+   "project": "1836.86",
    "step": "page-content"
   },
   {
    "key": "标题区/标题",
    "prop": "宽",
    "proto": "888",
-   "project": "100",
+   "project": "900",
    "step": "page-content"
   },
   {
    "key": "标题区/说明",
-   "prop": "存在",
-   "proto": "有",
-   "project": "没有",
+   "prop": "宽",
+   "proto": "888",
+   "project": "900",
    "step": "page-content"
   },
   {
@@ -226,7 +219,7 @@
    "key": "页脚",
    "prop": "位置 y",
    "proto": "2150.86",
-   "project": "856",
+   "project": "1892.86",
    "step": "page-content"
   }
  ],
