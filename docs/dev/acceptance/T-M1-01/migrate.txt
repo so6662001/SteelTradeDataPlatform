@@ -1,0 +1,15 @@
+注意：并行开发模式（SDP_MIGRATE_PARALLEL=1）。本地没有的已执行版本不算错，允许补执行较小的版本
+
+== 执行交易库的迁移（账号 sdp_migrator，Flyway 11.7.2-alpine）
+sdp_biz：Migrating schema `sdp_biz` to version "70 - md category" [out of order]
+sdp_biz：Migrating schema `sdp_biz` to version "71 - md dimension template" [out of order]
+sdp_biz：Migrating schema `sdp_biz` to version "72 - md dimension template dim" [out of order]
+sdp_biz：Migrating schema `sdp_biz` to version "73 - md product" [out of order]
+sdp_biz：Migrating schema `sdp_biz` to version "74 - md product config" [out of order]
+sdp_biz：Migrating schema `sdp_biz` to version "75 - md product unit conv" [out of order]
+sdp_biz：Migrating schema `sdp_biz` to version "76 - md product compat" [out of order]
+sdp_biz：Migrating schema `sdp_biz` to version "77 - md category change log" [out of order]
+sdp_biz：Migrating schema `sdp_biz` to version "78 - md category seed" [out of order]
+sdp_biz：Successfully applied 9 migrations to schema `sdp_biz`, now at version v78 (execution time 00:00.270s)
+注意：并行开发模式（SDP_MIGRATE_PARALLEL=1）。本地没有的已执行版本不算错，允许补执行较小的版本
+sdp_biz：校验通过，已执行的脚本没有被改动

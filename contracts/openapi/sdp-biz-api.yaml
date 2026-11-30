@@ -1824,6 +1824,148 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /api/biz/admin/categories:
+    get:
+      operationId: listCategories
+      summary: 品类树：全部大类和品名
+      description: |
+        运营后台“全品类主数据工作台”用（PG-O07）。一次返回整棵品类树：全部大类，每个大类带它的品名，
+        大类和品名都按排序号排好。每个大类里有一个“其他品名”归口（longTail 为 true），排在最后。
+        停用的大类、品名和不在受理范围内的大类也在里面，由 status、accepted 区分。
+        品类树只读：新增品名、改归属和计量、提升深度、维护受理范围这些改动都要走主数据变更流程
+        （提交、另一人复核、到生效日期生效），这里没有直接改的接口。
+        映射率、待映射积压、“其他品名”占比要等映射做出来以后才有，现在是 null。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryTreeResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/category-products/{productId}:
+    get:
+      operationId: getCategoryProduct
+      summary: 一个品名的归属、计量和兼容性规则
+      description: |
+        一个品名的详情：所属大类、统计维度模板和它的维度、计量类型、标准数量单位、可换算的上传单位、
+        标准化深度、型材的第二维度、品名与材质的兼容性规则。
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryProductDetailResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这个品名（3622）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/category-templates:
+    get:
+      operationId: listCategoryTemplates
+      summary: 统计维度模板
+      description: |
+        五个统计维度模板，每个模板有哪些维度、顺序、是不是必填、下游上传时用哪个字段。
+        每个品名归属其中一个模板。维度的取值表、分段、披露路径不在这里。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryTemplateListResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/category-change-logs:
+    get:
+      operationId: listCategoryChangeLogs
+      summary: 品类树的变更日志
+      description: |
+        已经生效的品类树变更，从新到旧：大类和品名的新增、修改、启用、停用，品名移到别的大类，
+        受理范围的调整，兼容性规则的保存。还在复核、还没到生效日期的变更不在这里。
+      parameters:
+        - name: cursor
+          in: query
+          description: 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          description: 每页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryChangeLogPageResponse'
+        '400':
+          description: 参数不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     Portal:
@@ -3686,3 +3828,356 @@ components:
         data:
           $ref: '#/components/schemas/BuyerDetail'
 
+
+    # ---- T-M1-01 品类树、品名与计量 ----
+    CategoryMeasureType:
+      type: string
+      description: 计量类型。tonnage 按吨位，quantity 按数量。由主数据决定，不由上传方选择；吨位和数量分列，不互相换算
+      enum: [tonnage, quantity]
+    CategoryStatus:
+      type: string
+      description: 大类或品名的状态。enabled 启用，disabled 停用
+      enum: [enabled, disabled]
+    CategoryDim2Type:
+      type: string
+      description: 型材的第二维度用哪一种。kg 公斤段，neg_tolerance 负差段。一个品名只用一种
+      enum: [kg, neg_tolerance]
+    CategoryKgBasis:
+      type: string
+      description: 公斤数的口径。per_meter 每米重量，per_piece 单支重量
+      enum: [per_meter, per_piece]
+    CategoryDimValueKind:
+      type: string
+      description: 维度的取值是哪一类。discrete 离散，continuous 连续
+      enum: [discrete, continuous]
+    CategoryCompatVerdict:
+      type: string
+      description: 兼容性规则的判定。legal 合法组合，illegal 不合法组合
+      enum: [legal, illegal]
+    CategoryCompatHandling:
+      type: string
+      description: |
+        不符合时怎么处理。none 不处理（合法组合），fail_row 该行校验失败、进入失败明细，
+        to_mapping_queue 规格解析结果置空、进入待映射队列
+      enum: [none, fail_row, to_mapping_queue]
+    CategoryProduct:
+      type: object
+      description: 一个标准品名
+      required: [productId, name, longTail, templateCode, templateName, measureType, quantityUnit, depth, dim2Type, kgBasis, status]
+      properties:
+        productId:
+          type: string
+        name:
+          type: string
+          description: 标准品名；归口项固定叫“其他品名”
+        longTail:
+          type: boolean
+          description: 是不是这个大类的“其他品名”归口。归口项只参与大类级的聚合，不开放下钻
+        templateCode:
+          type: string
+          description: 归属的统计维度模板的编码
+        templateName:
+          type: string
+        measureType:
+          $ref: '#/components/schemas/CategoryMeasureType'
+        quantityUnit:
+          type: [string, 'null']
+          description: 标准数量单位；按吨位计量的品名和归口项没有，是 null
+        depth:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5
+          description: 标准化深度：1 大类，2 品名，3 材质，4 规格段，5 单规格。归口项固定是 1
+        dim2Type:
+          oneOf:
+            - $ref: '#/components/schemas/CategoryDim2Type'
+            - type: 'null'
+          description: 型材的第二维度；不是型材模板的品名，或者还没有配置时是 null（没有配置的只披露到规格）
+        kgBasis:
+          oneOf:
+            - $ref: '#/components/schemas/CategoryKgBasis'
+            - type: 'null'
+          description: 第二维度是公斤段时的公斤数口径；别的情况是 null
+        status:
+          $ref: '#/components/schemas/CategoryStatus'
+    Category:
+      type: object
+      description: 一个大类和它的品名
+      required: [categoryId, categoryCode, name, steel, measureType, accepted, status, depth, targetDepth, templateCodes, products, mappingRate, mappingBacklog, otherShare]
+      properties:
+        categoryId:
+          type: string
+        categoryCode:
+          type: string
+          description: 大类的编码，大写字母、数字、下划线，建好以后不变
+        name:
+          type: string
+        steel:
+          type: boolean
+          description: 是不是钢材。非钢材按产品门类各自是一个大类
+        measureType:
+          $ref: '#/components/schemas/CategoryMeasureType'
+        accepted:
+          type: boolean
+          description: 在不在平台的受理范围内
+        status:
+          $ref: '#/components/schemas/CategoryStatus'
+        depth:
+          type: [integer, 'null']
+          format: int32
+          description: 当前标准化深度：启用的品名（不算归口项）里最低的那个；没有这样的品名时是 null
+        targetDepth:
+          type: integer
+          format: int32
+          minimum: 2
+          maximum: 5
+          description: 目标深度
+        templateCodes:
+          type: array
+          description: 这个大类的品名（不算归口项）用到的统计维度模板的编码
+          items:
+            type: string
+        products:
+          type: array
+          description: 品名，按排序号；归口项在最后
+          items:
+            $ref: '#/components/schemas/CategoryProduct'
+        mappingRate:
+          type: [number, 'null']
+          description: 映射率，百分数（0 到 100）。要等映射做出来以后才有，现在是 null
+        mappingBacklog:
+          type: [integer, 'null']
+          format: int32
+          description: 待映射积压。要等映射做出来以后才有，现在是 null
+        otherShare:
+          type: [number, 'null']
+          description: “其他品名”占比，百分数（0 到 100）。要等映射做出来以后才有，现在是 null
+    CategoryTree:
+      type: object
+      required: [categories]
+      properties:
+        categories:
+          type: array
+          description: 全部大类，按排序号
+          items:
+            $ref: '#/components/schemas/Category'
+    CategoryTemplateDim:
+      type: object
+      description: 模板里的一个统计维度
+      required: [seq, dimCode, name, valueKind, unit, apiField, required, note]
+      properties:
+        seq:
+          type: integer
+          format: int32
+          description: 在模板里排第几，从 1 起
+        dimCode:
+          type: string
+          description: 维度的编码，在一个模板里不重复
+        name:
+          type: string
+        valueKind:
+          $ref: '#/components/schemas/CategoryDimValueKind'
+        unit:
+          type: [string, 'null']
+          description: 单位；没有单位的是 null
+        apiField:
+          type: string
+          description: 下游上传时用的字段名
+        required:
+          type: boolean
+          description: 是不是必备维度
+        note:
+          type: [string, 'null']
+          description: 说明；没有时是 null
+    CategoryTemplate:
+      type: object
+      description: 一个统计维度模板
+      required: [templateCode, name, measureTypes, dims]
+      properties:
+        templateCode:
+          type: string
+        name:
+          type: string
+        measureTypes:
+          type: array
+          description: 这个模板能用于哪些计量类型
+          items:
+            $ref: '#/components/schemas/CategoryMeasureType'
+        dims:
+          type: array
+          description: 模板的维度，按顺序
+          items:
+            $ref: '#/components/schemas/CategoryTemplateDim'
+    CategoryTemplateList:
+      type: object
+      required: [templates]
+      properties:
+        templates:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryTemplate'
+    CategoryUnitConversion:
+      type: object
+      description: 一个可以换算的上传单位
+      required: [uploadUnit, factor]
+      properties:
+        uploadUnit:
+          type: string
+          description: 上传时的单位写法
+        factor:
+          type: number
+          description: 1 个上传单位等于多少个标准数量单位
+    CategoryCompatRule:
+      type: object
+      description: 一条品名与材质的兼容性规则
+      required: [ruleId, materialCode, specRange, verdict, handling]
+      properties:
+        ruleId:
+          type: string
+        materialCode:
+          type: string
+          description: 材质的标准牌号
+        specRange:
+          type: [string, 'null']
+          description: 规格取值范围的说明；不限规格时是 null
+        verdict:
+          $ref: '#/components/schemas/CategoryCompatVerdict'
+        handling:
+          $ref: '#/components/schemas/CategoryCompatHandling'
+    CategoryProductDetail:
+      type: object
+      description: 一个品名的详情
+      required: [product, categoryId, categoryCode, categoryName, steel, accepted, template, unitConversions, compatRules]
+      properties:
+        product:
+          $ref: '#/components/schemas/CategoryProduct'
+        categoryId:
+          type: string
+        categoryCode:
+          type: string
+        categoryName:
+          type: string
+        steel:
+          type: boolean
+        accepted:
+          type: boolean
+          description: 所属的大类在不在受理范围内
+        template:
+          $ref: '#/components/schemas/CategoryTemplate'
+        unitConversions:
+          type: array
+          description: 可换算的上传单位；按吨位计量的品名是空的。上传单位和标准单位不同、又不在这里的，拒收
+          items:
+            $ref: '#/components/schemas/CategoryUnitConversion'
+        compatRules:
+          type: array
+          description: 品名与材质的兼容性规则，按牌号排序
+          items:
+            $ref: '#/components/schemas/CategoryCompatRule'
+    CategoryChangeObject:
+      type: string
+      description: 变更的是什么。category 大类，product 品名
+      enum: [category, product]
+    CategoryChangeAction:
+      type: string
+      description: |
+        做了什么。create 新增，update 修改，enable 启用，disable 停用，move 品名移到别的大类，
+        accept 纳入受理范围，unaccept 移出受理范围，compat 保存兼容性规则
+      enum: [create, update, enable, disable, move, accept, unaccept, compat]
+    CategoryChangeLog:
+      type: object
+      description: 变更日志的一条
+      required: [logId, occurredAt, operatorName, objectType, objectId, objectName, action, content, impact, changeRef]
+      properties:
+        logId:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+          description: 生效的时间
+        operatorName:
+          type: string
+          description: 提交这次变更的人的姓名
+        objectType:
+          $ref: '#/components/schemas/CategoryChangeObject'
+        objectId:
+          type: string
+          description: 大类标识或品名标识
+        objectName:
+          type: string
+        action:
+          $ref: '#/components/schemas/CategoryChangeAction'
+        content:
+          type: string
+          description: 变更内容
+        impact:
+          type: [string, 'null']
+          description: 影响评估；没有时是 null
+        changeRef:
+          type: [string, 'null']
+          description: 变更单号；没有时是 null
+    CategoryChangeLogPage:
+      type: object
+      description: 变更日志的一页，从新到旧
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryChangeLog'
+        nextCursor:
+          type: [string, 'null']
+          description: 取下一页用的游标；没有下一页时是 null
+    CategoryTreeResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/CategoryTree'
+    CategoryProductDetailResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/CategoryProductDetail'
+    CategoryTemplateListResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/CategoryTemplateList'
+    CategoryChangeLogPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/CategoryChangeLogPage'

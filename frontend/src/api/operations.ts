@@ -61,4 +61,8 @@ export const OPERATIONS: { readonly [K in OperationId]: OperationMeta } = {
   getAdminEnterprise: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/enterprises/{enterpriseId}', status: 200, tags: [], summary: '平台运营后台 · 下游企业详情' },
   listAdminBuyers: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/buyers', status: 200, tags: [], summary: '平台运营后台 · 购买主体列表' },
   getAdminBuyer: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/buyers/{buyerId}', status: 200, tags: [], summary: '平台运营后台 · 购买主体详情' },
+  listCategories: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/categories', status: 200, tags: [], summary: '品类树：全部大类和品名' },
+  getCategoryProduct: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/category-products/{productId}', status: 200, tags: [], summary: '一个品名的归属、计量和兼容性规则' },
+  listCategoryTemplates: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/category-templates', status: 200, tags: [], summary: '统计维度模板' },
+  listCategoryChangeLogs: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/category-change-logs', status: 200, tags: [], summary: '品类树的变更日志' },
 }

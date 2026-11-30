@@ -890,6 +890,188 @@ export interface BuyerDetail {
   members: BuyerMember[]
 }
 
+/** 计量类型。tonnage 按吨位，quantity 按数量。由主数据决定，不由上传方选择；吨位和数量分列，不互相换算 */
+export type CategoryMeasureType = 'tonnage' | 'quantity'
+
+/** 大类或品名的状态。enabled 启用，disabled 停用 */
+export type CategoryStatus = 'enabled' | 'disabled'
+
+/** 型材的第二维度用哪一种。kg 公斤段，neg_tolerance 负差段。一个品名只用一种 */
+export type CategoryDim2Type = 'kg' | 'neg_tolerance'
+
+/** 公斤数的口径。per_meter 每米重量，per_piece 单支重量 */
+export type CategoryKgBasis = 'per_meter' | 'per_piece'
+
+/** 维度的取值是哪一类。discrete 离散，continuous 连续 */
+export type CategoryDimValueKind = 'discrete' | 'continuous'
+
+/** 兼容性规则的判定。legal 合法组合，illegal 不合法组合 */
+export type CategoryCompatVerdict = 'legal' | 'illegal'
+
+/**
+ * 不符合时怎么处理。none 不处理（合法组合），fail_row 该行校验失败、进入失败明细，
+ * to_mapping_queue 规格解析结果置空、进入待映射队列
+ */
+export type CategoryCompatHandling = 'none' | 'fail_row' | 'to_mapping_queue'
+
+/** 一个标准品名 */
+export interface CategoryProduct {
+  productId: string
+  /** 标准品名；归口项固定叫“其他品名” */
+  name: string
+  /** 是不是这个大类的“其他品名”归口。归口项只参与大类级的聚合，不开放下钻 */
+  longTail: boolean
+  /** 归属的统计维度模板的编码 */
+  templateCode: string
+  templateName: string
+  measureType: CategoryMeasureType
+  /** 标准数量单位；按吨位计量的品名和归口项没有，是 null */
+  quantityUnit: string | null
+  /** 标准化深度：1 大类，2 品名，3 材质，4 规格段，5 单规格。归口项固定是 1 */
+  depth: number
+  /** 型材的第二维度；不是型材模板的品名，或者还没有配置时是 null（没有配置的只披露到规格） */
+  dim2Type: CategoryDim2Type | null
+  /** 第二维度是公斤段时的公斤数口径；别的情况是 null */
+  kgBasis: CategoryKgBasis | null
+  status: CategoryStatus
+}
+
+/** 一个大类和它的品名 */
+export interface Category {
+  categoryId: string
+  /** 大类的编码，大写字母、数字、下划线，建好以后不变 */
+  categoryCode: string
+  name: string
+  /** 是不是钢材。非钢材按产品门类各自是一个大类 */
+  steel: boolean
+  measureType: CategoryMeasureType
+  /** 在不在平台的受理范围内 */
+  accepted: boolean
+  status: CategoryStatus
+  /** 当前标准化深度：启用的品名（不算归口项）里最低的那个；没有这样的品名时是 null */
+  depth: number | null
+  /** 目标深度 */
+  targetDepth: number
+  /** 这个大类的品名（不算归口项）用到的统计维度模板的编码 */
+  templateCodes: string[]
+  /** 品名，按排序号；归口项在最后 */
+  products: CategoryProduct[]
+  /** 映射率，百分数（0 到 100）。要等映射做出来以后才有，现在是 null */
+  mappingRate: number | null
+  /** 待映射积压。要等映射做出来以后才有，现在是 null */
+  mappingBacklog: number | null
+  /** “其他品名”占比，百分数（0 到 100）。要等映射做出来以后才有，现在是 null */
+  otherShare: number | null
+}
+
+export interface CategoryTree {
+  /** 全部大类，按排序号 */
+  categories: Category[]
+}
+
+/** 模板里的一个统计维度 */
+export interface CategoryTemplateDim {
+  /** 在模板里排第几，从 1 起 */
+  seq: number
+  /** 维度的编码，在一个模板里不重复 */
+  dimCode: string
+  name: string
+  valueKind: CategoryDimValueKind
+  /** 单位；没有单位的是 null */
+  unit: string | null
+  /** 下游上传时用的字段名 */
+  apiField: string
+  /** 是不是必备维度 */
+  required: boolean
+  /** 说明；没有时是 null */
+  note: string | null
+}
+
+/** 一个统计维度模板 */
+export interface CategoryTemplate {
+  templateCode: string
+  name: string
+  /** 这个模板能用于哪些计量类型 */
+  measureTypes: CategoryMeasureType[]
+  /** 模板的维度，按顺序 */
+  dims: CategoryTemplateDim[]
+}
+
+export interface CategoryTemplateList {
+  templates: CategoryTemplate[]
+}
+
+/** 一个可以换算的上传单位 */
+export interface CategoryUnitConversion {
+  /** 上传时的单位写法 */
+  uploadUnit: string
+  /** 1 个上传单位等于多少个标准数量单位 */
+  factor: number
+}
+
+/** 一条品名与材质的兼容性规则 */
+export interface CategoryCompatRule {
+  ruleId: string
+  /** 材质的标准牌号 */
+  materialCode: string
+  /** 规格取值范围的说明；不限规格时是 null */
+  specRange: string | null
+  verdict: CategoryCompatVerdict
+  handling: CategoryCompatHandling
+}
+
+/** 一个品名的详情 */
+export interface CategoryProductDetail {
+  product: CategoryProduct
+  categoryId: string
+  categoryCode: string
+  categoryName: string
+  steel: boolean
+  /** 所属的大类在不在受理范围内 */
+  accepted: boolean
+  template: CategoryTemplate
+  /** 可换算的上传单位；按吨位计量的品名是空的。上传单位和标准单位不同、又不在这里的，拒收 */
+  unitConversions: CategoryUnitConversion[]
+  /** 品名与材质的兼容性规则，按牌号排序 */
+  compatRules: CategoryCompatRule[]
+}
+
+/** 变更的是什么。category 大类，product 品名 */
+export type CategoryChangeObject = 'category' | 'product'
+
+/**
+ * 做了什么。create 新增，update 修改，enable 启用，disable 停用，move 品名移到别的大类，
+ * accept 纳入受理范围，unaccept 移出受理范围，compat 保存兼容性规则
+ */
+export type CategoryChangeAction = 'create' | 'update' | 'enable' | 'disable' | 'move' | 'accept' | 'unaccept' | 'compat'
+
+/** 变更日志的一条 */
+export interface CategoryChangeLog {
+  logId: string
+  /** 生效的时间 */
+  occurredAt: string
+  /** 提交这次变更的人的姓名 */
+  operatorName: string
+  objectType: CategoryChangeObject
+  /** 大类标识或品名标识 */
+  objectId: string
+  objectName: string
+  action: CategoryChangeAction
+  /** 变更内容 */
+  content: string
+  /** 影响评估；没有时是 null */
+  impact: string | null
+  /** 变更单号；没有时是 null */
+  changeRef: string | null
+}
+
+/** 变更日志的一页，从新到旧 */
+export interface CategoryChangeLogPage {
+  items: CategoryChangeLog[]
+  /** 取下一页用的游标；没有下一页时是 null */
+  nextCursor: string | null
+}
+
 /**
  * 取当前会话。GET /api/biz/session
  *
@@ -1494,6 +1676,63 @@ export function getAdminBuyer(params: GetAdminBuyerParams, options?: ApiCallOpti
   return request<BuyerDetail>(`/biz/admin/buyers/${encodeURIComponent(String(params.buyerId))}`, { ...options, method: 'GET', operationId: 'getAdminBuyer', pathParams: { buyerId: String(params.buyerId) } })
 }
 
+/**
+ * 品类树：全部大类和品名。GET /api/biz/admin/categories
+ *
+ * 运营后台“全品类主数据工作台”用（PG-O07）。一次返回整棵品类树：全部大类，每个大类带它的品名，
+ * 大类和品名都按排序号排好。每个大类里有一个“其他品名”归口（longTail 为 true），排在最后。
+ * 停用的大类、品名和不在受理范围内的大类也在里面，由 status、accepted 区分。
+ * 品类树只读：新增品名、改归属和计量、提升深度、维护受理范围这些改动都要走主数据变更流程
+ * （提交、另一人复核、到生效日期生效），这里没有直接改的接口。
+ * 映射率、待映射积压、“其他品名”占比要等映射做出来以后才有，现在是 null。
+ */
+export function listCategories(options?: ApiCallOptions): Promise<CategoryTree> {
+  return request<CategoryTree>('/biz/admin/categories', { ...options, method: 'GET', operationId: 'listCategories' })
+}
+
+/** getCategoryProduct 的参数 */
+export interface GetCategoryProductParams {
+  productId: string
+}
+
+/**
+ * 一个品名的归属、计量和兼容性规则。GET /api/biz/admin/category-products/{productId}
+ *
+ * 一个品名的详情：所属大类、统计维度模板和它的维度、计量类型、标准数量单位、可换算的上传单位、
+ * 标准化深度、型材的第二维度、品名与材质的兼容性规则。
+ */
+export function getCategoryProduct(params: GetCategoryProductParams, options?: ApiCallOptions): Promise<CategoryProductDetail> {
+  return request<CategoryProductDetail>(`/biz/admin/category-products/${encodeURIComponent(String(params.productId))}`, { ...options, method: 'GET', operationId: 'getCategoryProduct', pathParams: { productId: String(params.productId) } })
+}
+
+/**
+ * 统计维度模板。GET /api/biz/admin/category-templates
+ *
+ * 五个统计维度模板，每个模板有哪些维度、顺序、是不是必填、下游上传时用哪个字段。
+ * 每个品名归属其中一个模板。维度的取值表、分段、披露路径不在这里。
+ */
+export function listCategoryTemplates(options?: ApiCallOptions): Promise<CategoryTemplateList> {
+  return request<CategoryTemplateList>('/biz/admin/category-templates', { ...options, method: 'GET', operationId: 'listCategoryTemplates' })
+}
+
+/** listCategoryChangeLogs 的参数 */
+export interface ListCategoryChangeLogsParams {
+  /** 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页 */
+  cursor?: string
+  /** 每页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 品类树的变更日志。GET /api/biz/admin/category-change-logs
+ *
+ * 已经生效的品类树变更，从新到旧：大类和品名的新增、修改、启用、停用，品名移到别的大类，
+ * 受理范围的调整，兼容性规则的保存。还在复核、还没到生效日期的变更不在这里。
+ */
+export function listCategoryChangeLogs(params: ListCategoryChangeLogsParams = {}, options?: ApiCallOptions): Promise<CategoryChangeLogPage> {
+  return request<CategoryChangeLogPage>('/biz/admin/category-change-logs', { ...options, method: 'GET', operationId: 'listCategoryChangeLogs', query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   getSession: { params: undefined; body: undefined; data: Session }
@@ -1535,4 +1774,8 @@ export interface Operations {
   getAdminEnterprise: { params: GetAdminEnterpriseParams; body: undefined; data: EnterpriseDetail }
   listAdminBuyers: { params: ListAdminBuyersParams; body: undefined; data: BuyerListPage }
   getAdminBuyer: { params: GetAdminBuyerParams; body: undefined; data: BuyerDetail }
+  listCategories: { params: undefined; body: undefined; data: CategoryTree }
+  getCategoryProduct: { params: GetCategoryProductParams; body: undefined; data: CategoryProductDetail }
+  listCategoryTemplates: { params: undefined; body: undefined; data: CategoryTemplateList }
+  listCategoryChangeLogs: { params: ListCategoryChangeLogsParams; body: undefined; data: CategoryChangeLogPage }
 }
