@@ -2273,6 +2273,16 @@ export interface QualificationDeclaredCategory {
   verifiedProducts: QualificationProduct[]
 }
 
+/**
+ * 登记在厂家名下的品牌，在品牌字典（生产厂家与品牌）那边的情况。复核通过时平台把它关联到字典里的同名品牌，
+ * 关联不上的在这里说明原因；只有现在登记着的品牌才有。
+ * LINKED 字典里的同名品牌已经登记在这家企业名下；UNLINKED 字典里有可以关联的同名品牌，还没有关联；
+ * NOT_FOUND 字典里没有同名的启用的品牌；NO_CATEGORY_OVERLAP 同名品牌适用的大类和企业现在有效的资格大类没有重合；
+ * OWNED_BY_OTHER 同名品牌已经登记在别的企业名下；AMBIGUOUS 有不止一个符合条件的同名品牌，定不了是哪一个。
+ * 除了 LINKED，要关联的都走主数据变更流程。
+ */
+export type QualificationBrandDictionaryLink = 'LINKED' | 'UNLINKED' | 'NOT_FOUND' | 'NO_CATEGORY_OVERLAP' | 'OWNED_BY_OTHER' | 'AMBIGUOUS'
+
 /** 申报的一个自有品牌 */
 export interface QualificationBrand {
   /** 品牌行标识 */
@@ -2290,6 +2300,7 @@ export interface QualificationBrand {
   registered: boolean
   /** 这个品牌名已经登记在别的厂家名下时，那家厂家的名称 */
   clashWith?: string
+  dictionaryLink?: QualificationBrandDictionaryLink
 }
 
 /** 申请里的一份证明材料 */

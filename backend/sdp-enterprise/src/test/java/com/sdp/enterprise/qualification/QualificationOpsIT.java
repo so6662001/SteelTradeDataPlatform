@@ -22,6 +22,7 @@ import com.sdp.enterprise.EnterpriseSource;
 import com.sdp.enterprise.buyer.AffiliationBasis;
 import com.sdp.enterprise.buyer.BuyerMember;
 import com.sdp.enterprise.buyer.MemberRole;
+import com.sdp.enterprise.qualification.QualificationOpsViews.ApplicationDetail;
 import com.sdp.enterprise.qualification.QualificationScopeQueries.QualifiedEnterprises;
 import com.sdp.enterprise.qualification.QualificationOpsViews.ApplicationListItem;
 import com.sdp.enterprise.qualification.QualificationOpsViews.CategoryStat;
@@ -381,6 +382,56 @@ class QualificationOpsIT {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> fx.scope.enterprisesQualifiedFor(STEEL, null, 201))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    // ---------------------------------------------------------------- 领域事件
+
+    @Test
+    void 复核通过发领域事件_带登记的大类和品牌_退回驳回不发_订阅方出错复核照样生效() {
+        List<QualificationApproved> events = new ArrayList<>();
+        fx.reviews.setApprovedPublisher(events::add);
+        try {
+            long mill = fx.newCertified();
+            long applicationId = fx.submit(mill, STEEL, PIPE).application().application().applicationId();
+            fx.firstPass(applicationId);
+            assertThat(events).as("初审通过不发").isEmpty();
+            fx.secondReview(applicationId, SECOND_REVIEWER, ReviewResult.RETURN, "退回再看");
+            assertThat(events).as("复核退回不发").isEmpty();
+            fx.firstPass(applicationId);
+            ApplicationDetail passed = fx.secondPass(applicationId);
+
+            assertThat(events).hasSize(1);
+            QualificationApproved event = events.get(0);
+            assertThat(event.enterpriseId()).isEqualTo(mill);
+            assertThat(event.applicationId()).isEqualTo(applicationId);
+            assertThat(event.applicationNo()).isEqualTo(passed.view().application().applicationNo());
+            assertThat(event.qualificationId()).isEqualTo(passed.qualification().qualificationId());
+            assertThat(event.renewal()).isFalse();
+            assertThat(event.categoryCodes()).containsExactlyInAnyOrder(STEEL, PIPE);
+            assertThat(event.brands()).hasSize(passed.view().brands().size()).isNotEmpty();
+            assertThat(event.brands().get(0).brandName()).isEqualTo(passed.view().brands().get(0).brandName());
+            assertThat(event.brands().get(0).categoryCodes()).containsExactlyInAnyOrder(STEEL, PIPE);
+            assertThat(event.brands().get(0).proofType()).isEqualTo(BrandProofType.TRADEMARK_CERTIFICATE);
+
+            long rejected = fx.newCertified();
+            long rejectedApplication = fx.submit(rejected, NS).application().application().applicationId();
+            fx.firstPass(rejectedApplication);
+            fx.secondReview(rejectedApplication, SECOND_REVIEWER, ReviewResult.REJECT, "不同意");
+            assertThat(events).as("复核驳回不发").hasSize(1);
+
+            // 订阅方出错：复核已经生效，接口照常返回
+            fx.reviews.setApprovedPublisher(event2 -> {
+                throw new IllegalStateException("订阅方坏了");
+            });
+            long other = fx.newCertified();
+            long otherApplication = fx.submit(other, NS).application().application().applicationId();
+            fx.firstPass(otherApplication);
+            ApplicationDetail done = fx.secondPass(otherApplication);
+            assertThat(done.qualification().status()).isEqualTo(QualificationStatus.APPROVED);
+            assertThat(fx.scope.qualified(other)).isTrue();
+        } finally {
+            fx.reviews.setApprovedPublisher(event -> { });
+        }
     }
 
     // ---------------------------------------------------------------- 统计

@@ -2473,6 +2473,17 @@ T-M1-08。厂家申请资格、交证明材料、运营初审和另一人复核�
 
 `sdp-biz-api` 的会话接口给上游的人带 `qualStatus`、`hasSteelQual`，默认读资格表（`QualificationUpstreamContextProvider`，`sdp.biz.session.qualification-source=qualification`）：状态是 `QualificationScopeQueries.statusOf`，“有没有钢材资格”只看现在有效的资格大类。配成 `provisional` 时还是原来的临时替身（身份替身按种子企业给的固定值），只留给测试用（`SessionQualificationSourceTest`）。价格闸口不归资格管，两种配法下都还是问临时替身。
 
+### 复核通过时把品牌关联到品牌字典
+
+资格这边登记的自有品牌（`qualification_application_brand` 的“已登记”）和品牌字典（`md_brand` 的归属企业）是两份数据；披露时判断“本厂品牌”看的是品牌字典。复核通过时把两边对上（PRD 04 SM-01“另一人复核通过”的动作“品牌关联到购买主体”，OQ-130〔开发设计，暂定口径〕）：
+
+- 企业模块：`QualificationReviewService.secondReview` 结论是通过（首次申请、到期复核都算）时，在那次复核的事务提交以后发领域事件 `QualificationApproved`（企业、申请编号、登记的大类、登记的品牌），经 Spring 的事件发布；在复核人的请求线程里同步发。订阅方出错只记日志，复核已经生效，不重发。
+- `sdp-biz-api`：`QualificationBrandLinker` 订阅这个事件，逐个品牌到品牌字典里找同名的品牌，只做**第一次**关联——字典里的同名品牌现在没有登记在任何企业名下时，调 `MillChangeService.apply(LinkBrand)` 直接生效，不另开主数据变更单。归属依据写“厂家资格申请 某某 复核通过，归属证明：商标注册证”，关联单号是申请编号，提交人是复核的人；主数据那边照常写变更日志、留 `MASTER_DATA_CHANGE` 审计、发 `BrandOwnerChanged` 事件。
+- 不关联的几种情况（只记日志，要关联的另走主数据变更流程）：字典里没有同名的启用的品牌（同名指品牌**名称**归一以后相同，只是别名相同不算）；同名品牌适用的大类和企业现在有效的资格大类没有重合（OQ-131）；同名品牌已经登记在别的企业名下；有不止一个符合条件的同名品牌。关联没做成（主数据的规则没过、并发改动）也只记日志。
+- 运营看得到：资格详情、申请详情里现在登记着的品牌带 `dictionaryLink`（契约 `QualificationBrandDictionaryLink`）：`LINKED` 已关联、`UNLINKED` 字典里有可以关联的同名品牌但还没有关联、`NOT_FOUND`、`NO_CATEGORY_OVERLAP`、`OWNED_BY_OTHER`、`AMBIGUOUS`。这一项是看的时候现查品牌字典算出来的（每个大类一条整批的查询），不落库，所以品牌字典后来变了它跟着变；字典查不了时不带这一项。
+- 资格被暂停、撤销、到期，或者到期复核以后品牌不再登记：**不**自动解除字典里的关联（主数据那边判断本厂品牌时还要看企业现在有效的资格大类，失去资格以后这些品牌自然不再算本厂品牌）；要解除走主数据变更流程。
+- 种子企业的资格是种子脚本直接写表的，不经过复核，所以它们申报的品牌没有走这一步；种子里品牌字典的关联由 `30-mill-brand.sql` 自己写。
+
 ### 种子企业的资格
 
 替身登录的种子企业各家的资格在种子脚本 `deploy/seed/tidb/40-mill-qualification.sql` 里，和登录替身（`StubSeedAccounts`、`deploy/seed-accounts.txt`）给的一一对应，所以会话换成读表以后登录进去看到的状态没有变：
@@ -2522,6 +2533,7 @@ T-M1-08。厂家申请资格、交证明材料、运营初审和另一人复核�
 | `sdp.enterprise.qualification.material-link-ttl` | `10m` | 运营看材料的限时地址有效多久 |
 | `sdp.enterprise.qualification.category-source` | `masterdata` | 两个应用里：大类和品名接品类树，还是用内存清单（`prototype`） |
 | `sdp.biz.session.qualification-source` | `qualification` | `sdp-biz-api` 里：会话的资格状态读资格表（`qualification`）还是用临时替身（`provisional`，只给测试用） |
+| `sdp.biz.qualification.brand-link` | `dictionary` | `sdp-biz-api` 里：复核通过时把登记的品牌关联到品牌字典、详情里带品牌在字典那边的情况（`dictionary`）；`none` 时不登记 `QualificationBrandLinker`，两样都没有 |
 
 这些都不是参数中心的参数：PRD 08 第 7 节没有列资格这一块的参数。
 
@@ -2558,6 +2570,7 @@ P 线的 3750 至 3769，都在 `QualificationErrorCode`。
 - 集成测试（类名以 `IT` 结尾）连真的 TiDB，用和正式表结构相同的临时表（`it_qual_` 开头，照迁移脚本建，跑完删掉）：`QualificationLifecycleIT`（申请到通过的全过程）、`QualificationStatusIT`（暂停、恢复、撤销、到期、到期复核）、`QualificationOpsIT`（运营的列表、材料清单、可见范围、统计）。
 - `sdp-upstream-api` 的 `UpstreamQualificationApiTest` 把应用起起来走真的 HTTP，用这个应用自己的数据库账号。集团并集的两条给种子的购买主体（9300001、9300004）临时挂关联企业（企业、资格、归并关系的标识在 9600201 至 9600299 里），看“已生效的关联企业有效的资格大类算进可见范围，待复核和已解除的归并、暂停的资格、过期的大类不算，资格前置不取并集”，跑完删掉。替身登录的账号固定在种子企业上。种子企业各家的资格是种子脚本给的，这个测试只读、不改、不删（有用例核对种子行前后一模一样）；要写的地方都用 `up3_admin` 所在的 9200003——种子里这家没有申请过，每个测试开头和全部结束时把它在资格九张表里的行删干净。
 - `sdp-biz-api` 的 `AdminQualificationApiTest` 同样走真的 HTTP，写的是企业 9520201 至 9520204（名称以“接口测试资格”开头）在资格九张表、企业档案、购买主体里的行，跑完删掉；材料清单里测试加的项（名称以“T-M1-08 接口测试”开头）也删掉。会话那一条给 9200003 临时写一份资格（标识 9600101），测试里写、测试里删。
+- 品牌关联到品牌字典：`QualificationOpsIT` 看领域事件（通过才发、带什么、订阅方出错复核照样生效）；`QualificationBrandLinkerTest`（替身）看六种情况各自怎么判、只关联没有归属的同名品牌、出错不往外抛；`AdminQualificationApiTest` 里有一条走真的 HTTP 和真的品牌字典：往 `md_mill`、`md_brand` 等四张表里写一个生产厂家、四个品牌（标识 9600501 至 9600599），四家企业复核通过以后一个关联上、三个各因一种原因没关联，跑完连同变更日志一起删掉。
 - 测试用的企业标识在 9520000 至 9524999 里（上面说的种子企业除外）；种子脚本和它的测试用临时表 `it_cls_seed_` 开头。
 - **性能自检** `QualificationQueryPlanIT`：在临时表上造 1500 家厂家的资格和申请，看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/qualification-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-08/perf-report.txt`。
 

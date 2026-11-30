@@ -23,6 +23,7 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -108,11 +109,14 @@ public class SdpQualificationAutoConfiguration {
             EnterpriseProfileService profiles, ObjectProvider<EnterpriseCertificationPort> certification,
             ObjectProvider<ObjectStoragePort> storage, QualificationProperties properties, IdGenerator idGenerator,
             AuditLogger auditLogger,
-            @Qualifier(SdpDataSources.BIZ_TX_TEMPLATE) TransactionTemplate bizTransactionTemplate) {
-        return new QualificationReviewService(qualifications, applications, items, categories, reader, notifier,
-                profiles, () -> Optional.ofNullable(certification.getIfAvailable()),
+            @Qualifier(SdpDataSources.BIZ_TX_TEMPLATE) TransactionTemplate bizTransactionTemplate,
+            ApplicationEventPublisher events) {
+        QualificationReviewService reviews = new QualificationReviewService(qualifications, applications, items,
+                categories, reader, notifier, profiles, () -> Optional.ofNullable(certification.getIfAvailable()),
                 () -> Optional.ofNullable(storage.getIfAvailable()), properties, idGenerator, auditLogger,
                 bizTransactionTemplate, CLOCK);
+        reviews.setApprovedPublisher(events::publishEvent);
+        return reviews;
     }
 
     @Bean
