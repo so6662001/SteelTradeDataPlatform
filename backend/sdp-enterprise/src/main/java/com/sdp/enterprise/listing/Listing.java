@@ -46,4 +46,33 @@ public record Listing(long enterpriseId, ListingStatus status, long version, Loc
     public boolean listed() {
         return status == ListingStatus.LISTED;
     }
+
+    /** 换了状态、方式和画像版本以后的样子，版本号加 1；别的不变。now 只在状态真的变了时才记成“进入这个状态的时间”。 */
+    Listing moved(ListingStatus nextStatus, ListingMode nextMode, ListingMode nextRequestedMode,
+            int nextProfileVersion, Integer nextPendingProfileVersion, int nextLatestProfileVersion,
+            LocalDateTime now) {
+        return new Listing(enterpriseId, nextStatus, version + 1,
+                nextStatus == status && statusChangedAt != null ? statusChangedAt : now, nextMode, nextRequestedMode,
+                nextProfileVersion, nextPendingProfileVersion, nextLatestProfileVersion, appliedBy, appliedAt,
+                reviewConclusion, reviewNote, reviewedBy, reviewedAt, listedAt, delistReason, delistNote,
+                delistedAt);
+    }
+
+    Listing applied(long userId, LocalDateTime at) {
+        return new Listing(enterpriseId, status, version, statusChangedAt, mode, requestedMode, profileVersion,
+                pendingProfileVersion, latestProfileVersion, userId, at, reviewConclusion, reviewNote, reviewedBy,
+                reviewedAt, listedAt, delistReason, delistNote, delistedAt);
+    }
+
+    Listing reviewed(ReviewConclusion conclusion, String note, long userId, LocalDateTime at) {
+        return new Listing(enterpriseId, status, version, statusChangedAt, mode, requestedMode, profileVersion,
+                pendingProfileVersion, latestProfileVersion, appliedBy, appliedAt, conclusion, note, userId, at,
+                conclusion == ReviewConclusion.APPROVE ? at : listedAt, delistReason, delistNote, delistedAt);
+    }
+
+    Listing delisted(DelistReason reason, String note, LocalDateTime at) {
+        return new Listing(enterpriseId, status, version, statusChangedAt, mode, requestedMode, profileVersion,
+                pendingProfileVersion, latestProfileVersion, appliedBy, appliedAt, reviewConclusion, reviewNote,
+                reviewedBy, reviewedAt, listedAt, reason, note, at);
+    }
 }
