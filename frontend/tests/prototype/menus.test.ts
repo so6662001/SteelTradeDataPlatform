@@ -73,7 +73,7 @@ describe('菜单与原型一致', () => {
 
   it('几个不许改的名字原样保留', () => {
     expect(PORTALS.upstream.name).toBe('上游厂家端')
-    expect(PORTALS.downstream.name).toBe('下游钢贸端')
+    expect(PORTALS.downstream.name).toBe('下游经销端')
     expect(PORTALS.admin.name).toBe('平台运营后台')
     expect(findMenuItem('upstream', 'demo')?.title).toBe('模拟数据演示看板')
     const titles = PORTAL_KEYS.flatMap((p) => menuItems(p).map((m) => m.title))

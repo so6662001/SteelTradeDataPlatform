@@ -32,7 +32,7 @@ const wrongPages = computed(() => sw.pages.filter((p) => !props.pageNames.includ
 const sessionMocked = computed(() => source.value === 'api' && mockApplies(sw, undefined, [SESSION_TAG]))
 const operationIds = mocks.ids()
 
-const PORTAL_LABEL: Record<Portal, string> = { upstream: '示例厂家', downstream: '示例钢贸企业', admin: '运营人员' }
+const PORTAL_LABEL: Record<Portal, string> = { upstream: '示例厂家', downstream: '示例经销企业', admin: '运营人员' }
 
 /* 会话有关的改动：原来的地址多半进不去了，回到入口由路由守卫重新安排 */
 const restart = (): void => goExternal(import.meta.env.BASE_URL)

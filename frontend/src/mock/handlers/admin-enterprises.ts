@@ -1,12 +1,12 @@
 /* 平台运营后台“企业管理”页（PG-O02）基础部分的 mock：下游企业列表和详情、购买主体列表和详情。
  *
  * 示例数据和原型的企业管理页（docs/prototype/admin/enterprises.html）用的是同一份：那一页的下游企业是
- * 示例钢贸企业加 M.enterprises(59, 20261124)，上游购买主体是示例厂家和 M.MILLS 里的厂家。这些都在原型的公共脚本里，
+ * 示例经销企业加 M.enterprises(59, 20261124)，上游购买主体是示例厂家和 M.MILLS 里的厂家。这些都在原型的公共脚本里，
  * 这里经 ../prototype 取（mock 读原型只走那一个文件），不读页面文件，也不另抄一份。
  * 页面自己的脚本里另有两类东西取不到，这里的处理是：
  *   - 算出来的（板块状态、入驻日期、入驻来源、关联集团）：页面是拿公共脚本里的 M.hash、M.rngOf 按固定的式子算的，
  *     这里用同样的函数、同样的式子再算一遍，得到的和页面上显示的一样；式子在 enterpriseOf 里，逐处写明；
- *   - 写死在页面脚本里的（示例钢贸企业的入驻日期、厂家的公司全称、除示例厂家以外各集团的关联企业）：
+ *   - 写死在页面脚本里的（示例经销企业的入驻日期、厂家的公司全称、除示例厂家以外各集团的关联企业）：
  *     不抄，改用公共脚本里已有的值，和页面有出入的地方逐处写明。
  * 原型里没有的字段（状态版本号、状态变化时间、认证时间、归并关系的标识和登记时间等）按已有的值推出来，也逐处写明。 */
 import type {
@@ -154,8 +154,8 @@ function loadPage(): PageData {
     })
   })
 
-  /* 下游企业：示例钢贸企业排第一，后面是 M.enterprises 的 59 家，和页面一样。
-   * 示例钢贸企业的编号比 59 家里的第一家小 1（页面上是 E100000）；它是厂家带动来的（M.REF.hy 里有带动它的厂家），状态正常；
+  /* 下游企业：示例经销企业排第一，后面是 M.enterprises 的 59 家，和页面一样。
+   * 示例经销企业的编号比 59 家里的第一家小 1（页面上是 E100000）；它是厂家带动来的（M.REF.hy 里有带动它的厂家），状态正常；
    * 页面上它的入驻日期 2025-09-19 只写在页面脚本里，这里用公共脚本里它确认带动关系的日期 */
   const raw = proto<(n: number, seed: number) => ProtoRawEnterprise[]>('M.enterprises')(LIST_SIZE, LIST_SEED)
   const example: MockEnterprise = {
@@ -328,11 +328,11 @@ export function adminEnterpriseMocks(mocks: MockRegistry<OperationTypes>): void 
       return detailOf(found)
     },
     examples: [
-      { name: '示例钢贸企业', params: { enterpriseId: 'E100000' }, before: asAdmin },
+      { name: '示例经销企业', params: { enterpriseId: 'E100000' }, before: asAdmin },
       { name: '列表里的第二家', params: { enterpriseId: 'E100001' }, before: asAdmin },
       { name: '归并在集团下的关联企业', params: { enterpriseId: 'E100003' }, before: asAdmin },
       { name: '没有这家企业', params: { enterpriseId: 'E999999' }, before: asAdmin, error: 3660 },
-      { name: '下游钢贸端的人拿不到', params: { enterpriseId: 'E100000' }, before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }), error: 1102 },
+      { name: '下游经销端的人拿不到', params: { enterpriseId: 'E100000' }, before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }), error: 1102 },
     ],
   })
 

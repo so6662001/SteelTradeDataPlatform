@@ -198,7 +198,7 @@ describe('后端会话来源配合 mock', () => {
     expect(handled).toEqual([])
   })
 
-  it('切换身份：换成示例钢贸企业、运营人员', async () => {
+  it('切换身份：换成示例经销企业、运营人员', async () => {
     const { session } = await start('/')
     expect(await session.switchPortal('downstream')).toMatchObject({ portal: 'downstream', userName: '陈海峰', orgName: '苏州恒运钢铁贸易有限公司', roles: ['DN_ADMIN'] })
     expect(await session.switchPortal('admin')).toMatchObject({ portal: 'admin', userName: '林若彤', roles: ['OP_OPERATOR'], roleName: '运营主管' })

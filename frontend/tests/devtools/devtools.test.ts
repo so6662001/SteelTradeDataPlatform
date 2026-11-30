@@ -190,7 +190,7 @@ describe('开发设置面板', () => {
     expect(none.select('sessionPortal').exists()).toBe(false)
     none.w.unmount()
     const { w, select } = await panel('/upstream/dashboard', { mock: 'all', source: 'api' })
-    expect(select('sessionPortal').findAll('option').map((o) => o.text())).toEqual(['示例厂家（上游厂家端）', '示例钢贸企业（下游钢贸端）', '运营人员（平台运营后台）'])
+    expect(select('sessionPortal').findAll('option').map((o) => o.text())).toEqual(['示例厂家（上游厂家端）', '示例经销企业（下游经销端）', '运营人员（平台运营后台）'])
     await select('sessionPortal').setValue('admin')
     await select('sessionLoggedIn').setValue('0')
     expect(JSON.parse(window.localStorage.getItem(MOCK_SESSION_KEY)!)).toEqual({ loggedIn: false, portal: 'admin' })

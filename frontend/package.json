@@ -2,7 +2,7 @@
   "name": "sdp-frontend",
   "version": "0.1.0",
   "private": true,
-  "description": "钢贸上下游数据平台前端：上游厂家端、下游钢贸端、平台运营后台（一个工程，三组路由）",
+  "description": "钢贸上下游数据平台前端：上游厂家端、下游经销端、平台运营后台（一个工程，三组路由）",
   "type": "module",
   "packageManager": "pnpm@10.33.4",
   "engines": {

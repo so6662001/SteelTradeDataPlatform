@@ -328,7 +328,7 @@ describe('AppLayout 页头', () => {
     ;(dd.vm as unknown as { handleOpen: () => void }).handleOpen()
     await vi.waitFor(() => expect(menuItems('身份').length).toBe(2))
     const items = menuItems('身份')
-    expect(items.map((x) => x.textContent?.trim())).toEqual(['上游厂家端（当前）', '下游钢贸端'])
+    expect(items.map((x) => x.textContent?.trim())).toEqual(['上游厂家端（当前）', '下游经销端'])
     expect(items[0].classList.contains('is-disabled')).toBe(true)
     expect(items[1].classList.contains('is-disabled')).toBe(false)
   })

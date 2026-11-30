@@ -1,8 +1,8 @@
-/* 下游准入与入驻（T-M1-10）的 mock：运营后台的准入审核和意向登记（PG-O02、PG-O05），下游钢贸端的准入申请、协议确认、入驻进度（PG-D01）。
+/* 下游准入与入驻（T-M1-10）的 mock：运营后台的准入审核和意向登记（PG-O02、PG-O05），下游经销端的准入申请、协议确认、入驻进度（PG-D01）。
  *
  * 示例数据：
  *   - 申请企业的名称取原型公共脚本里的 M.enterprises（和企业管理页的 mock 是同一批函数，种子不同，不和已入驻的那 59 家重名的保证不了，只是示例）；
- *     下游钢贸端“本企业”是原型的示例钢贸企业 STP.ENTS.steel，它已经入驻，所以申请是已通过；
+ *     下游经销端“本企业”是原型的示例经销企业 STP.ENTS.steel，它已经入驻，所以申请是已通过；
  *   - 钢材大类的名称取 M.categories，非钢材大类取 STP.NS_CAT；不在受理范围内的五个示例大类（水泥、五金工具、电线电缆、砂石、焊材）
  *     只写在原型的页面文件 admin/ns-downstream.html 里，公共脚本里没有，这里照抄名称；
  *   - 大类编码原型没有，用的是后端内存清单（InMemoryAcceptedCategoryLookup）里的编码；
@@ -57,7 +57,7 @@ interface MockApplication {
 interface MockState {
   categories: MockCategory[]
   applications: MockApplication[]
-  /** 下游钢贸端“本企业”的申请 */
+  /** 下游经销端“本企业”的申请 */
   mine: MockApplication
 }
 
@@ -323,7 +323,7 @@ export function admissionMocks(mocks: MockRegistry<OperationTypes>): void {
       { name: '意向登记', params: { status: 'INTENT' }, before: asAdmin },
       { name: '游标不对', params: { cursor: 'x' }, before: asAdmin, error: 2003 },
       { name: '没有登录', before: () => writeMockSession({ loggedIn: false }), error: 1101 },
-      { name: '下游钢贸端的人拿不到', before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }), error: 1102 },
+      { name: '下游经销端的人拿不到', before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }), error: 1102 },
     ],
   })
 
@@ -466,14 +466,14 @@ export function admissionMocks(mocks: MockRegistry<OperationTypes>): void {
       return progress
     },
     examples: [
-      { name: '已入驻的示例钢贸企业', params: { enterpriseId: 'E100000' }, before: asAdmin },
+      { name: '已入驻的示例经销企业', params: { enterpriseId: 'E100000' }, before: asAdmin },
       { name: '还在待审核的企业', params: { enterpriseId: 'E20001' }, before: asAdmin },
       { name: '没有提交过申请的企业', params: { enterpriseId: 'E999999' }, before: asAdmin },
-      { name: '下游钢贸端的人拿不到', params: { enterpriseId: 'E100000' }, before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }), error: 1102 },
+      { name: '下游经销端的人拿不到', params: { enterpriseId: 'E100000' }, before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }), error: 1102 },
     ],
   })
 
-  // ---------------------------------------------------------------- 下游钢贸端
+  // ---------------------------------------------------------------- 下游经销端
 
   mocks.define('listDownstreamAdmissionCategoryOptions', {
     handler() {
@@ -492,7 +492,7 @@ export function admissionMocks(mocks: MockRegistry<OperationTypes>): void {
       return mineOf(data().mine)
     },
     examples: [
-      { name: '已通过的示例钢贸企业', before: asDownstream },
+      { name: '已通过的示例经销企业', before: asDownstream },
       { name: '没有登录', before: () => writeMockSession({ loggedIn: false }), error: 1101 },
     ],
   })
@@ -589,7 +589,7 @@ export function admissionMocks(mocks: MockRegistry<OperationTypes>): void {
       }
     },
     examples: [
-      { name: '示例钢贸企业：做到物料与仓库映射', before: asDownstream },
+      { name: '示例经销企业：做到物料与仓库映射', before: asDownstream },
       { name: '上游厂家端的人拿不到', before: () => writeMockSession({ loggedIn: true, portal: 'upstream' }), error: 1102 },
     ],
   })

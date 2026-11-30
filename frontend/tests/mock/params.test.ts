@@ -12,9 +12,12 @@ import { readProto } from '../helpers/prototype'
 
 const page = readProto('admin/privacy-params.html')
 
+/* “最小回补批量”的现行值页面取的是 mock.js 里的 M.BACKFILL.minBatch */
+const PROTO_M = { BACKFILL: { minBatch: Number(/\bminBatch: (\d+)/.exec(readProto('assets/js/mock.js'))?.[1]) } }
+
 /* 原型页面的脚本是普通的对象字面量，只能这样取值；内容来自仓库里的文件，不是外来输入 */
 function evaluate<T>(literal: string): T {
-  return new Function(`return (${literal})`)() as T
+  return new Function('M', `return (${literal})`)(PROTO_M) as T
 }
 
 function section(pattern: RegExp): string {
@@ -37,7 +40,8 @@ beforeEach(() => {
 describe('参数中心的 mock 用的是原型页面的示例数据', () => {
   it('参数清单和原型页面脚本里的一字不差', () => {
     const rows = Array.from(page.matchAll(/^\s*P\((\{.*\})\),?\s*$/gm), (m) => evaluate<unknown>(m[1]))
-    expect(rows).toHaveLength(20)
+    expect(PROTO_M.BACKFILL.minBatch).toBe(10)
+    expect(rows).toHaveLength(23)
     expect(PROTO_PARAMS).toEqual(rows)
   })
 
@@ -48,16 +52,16 @@ describe('参数中心的 mock 用的是原型页面的示例数据', () => {
     expect(PROTO_VERSION).toBe(Number(section(/\bver: (\d+)/)))
   })
 
-  it('参数列表：原型的 20 项里后端登记了的 19 项，取值是原型页面上的现行值', async () => {
+  it('参数列表：原型的 23 项里后端登记了的 21 项，取值是原型页面上的现行值', async () => {
     const list = await data<ParamList>('listParams')
     expect(list.revision).toBe(PROTO_VERSION)
-    expect(list.items).toHaveLength(19)
-    expect(list.items.map((i) => i.name)).toEqual(PROTO_PARAMS.filter((p) => p.id !== 'spec').map((p) => p.name))
+    expect(list.items).toHaveLength(21)
+    expect(list.items.map((i) => i.name)).toEqual(PROTO_PARAMS.filter((p) => p.id !== 'spec' && p.id !== 'whole').map((p) => p.name))
     expect(list.items.find((i) => i.code === 'disclosure.k')).toMatchObject({ value: '5', valueLabel: '5 家', min: '3', max: '50', usingDefault: true, versionNo: 0 })
     expect(list.items.find((i) => i.code === 'price.finestTime')).toMatchObject({ value: 'DAY_T1', valueLabel: '日，T+1', inFlight: { changeNo: 'CHG-20261123-01', status: 'IN_REVIEW', afterValue: 'DAY_T3' } })
   })
 
-  it('变更记录：原型里一条变更改一个参数的四条；一次配置很多项的两条不返回', async () => {
+  it('变更记录：原型里一条变更改一个参数的四条；一次配置很多项的三条不返回', async () => {
     const { items } = await data<ParamChangePage>('listParamChanges')
     expect(items.map((c) => [c.changeNo, c.objectKey, c.status])).toEqual([
       ['CHG-20261123-01', 'price.finestTime', 'IN_REVIEW'],

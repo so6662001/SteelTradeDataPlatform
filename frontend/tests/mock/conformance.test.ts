@@ -45,7 +45,7 @@ describe('正式契约的 mock', () => {
 })
 
 describe('会话的 mock 用的是原型的示例身份', () => {
-  it('示例厂家、示例钢贸企业、运营人员', () => {
+  it('示例厂家、示例经销企业、运营人员', () => {
     expect(mockSessionOf('upstream')).toEqual({
       userName: '周立明',
       account: 'zhoulm',

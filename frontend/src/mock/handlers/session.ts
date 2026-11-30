@@ -1,5 +1,5 @@
 /* 会话接口的 mock（getSession、switchPortal）。
- * 用的是原型里的三个示例身份：上游厂家端的示例厂家、下游钢贸端的示例钢贸企业、平台运营后台的运营人员。
+ * 用的是原型里的三个示例身份：上游厂家端的示例厂家、下游经销端的示例经销企业、平台运营后台的运营人员。
  * 企业名称、姓名、角色名称、资格状态、价格闸口都直接取原型的数据，不在这里另写一份。
  * 和原型一样，这个示例账号三个端都能进（真实的账号一般只有一种或两种身份）。 */
 import type { Portal, QualStatus, Session } from '@/api/sdp-biz-api'
@@ -80,7 +80,7 @@ export function sessionMocks(mocks: MockRegistry<OperationTypes>): void {
     },
     examples: [
       { name: '示例厂家（上游厂家端）', before: () => writeMockSession({ loggedIn: true, portal: 'upstream' }) },
-      { name: '示例钢贸企业（下游钢贸端）', before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }) },
+      { name: '示例经销企业（下游经销端）', before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }) },
       { name: '运营人员（平台运营后台）', before: () => writeMockSession({ loggedIn: true, portal: 'admin' }) },
       { name: '没有登录', before: () => writeMockSession({ loggedIn: false }), error: 1101 },
     ],
@@ -94,7 +94,7 @@ export function sessionMocks(mocks: MockRegistry<OperationTypes>): void {
       return mockSessionOf(writeMockSession({ portal: body.portal }).portal)
     },
     examples: [
-      { name: '切到下游钢贸端', body: { portal: 'downstream' }, before: () => writeMockSession({ loggedIn: true, portal: 'upstream' }) },
+      { name: '切到下游经销端', body: { portal: 'downstream' }, before: () => writeMockSession({ loggedIn: true, portal: 'upstream' }) },
       { name: '切到平台运营后台', body: { portal: 'admin' }, before: () => writeMockSession({ loggedIn: true, portal: 'upstream' }) },
       { name: '切回上游厂家端', body: { portal: 'upstream' }, before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }) },
       { name: '没有登录时切换', body: { portal: 'downstream' }, before: () => writeMockSession({ loggedIn: false }), error: 1101 },

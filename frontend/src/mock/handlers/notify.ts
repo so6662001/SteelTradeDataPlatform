@@ -241,7 +241,7 @@ export function notifyMocks(mocks: MockRegistry<OperationTypes>): void {
       { name: '想关掉站内信', params: { eventCode: 'UP_QUALIFICATION_REVIEW_RESULT', channel: 'INBOX' }, body: { enabled: false, title: '审核结果', body: '结果：{result}', expectedVersion: 0 }, before: () => { resetNotifyMocks(); asAdmin() }, error: 3502 },
       { name: '版本号不是最新的', params: { eventCode: 'UP_QUALIFICATION_REVIEW_RESULT', channel: 'INBOX' }, body: { enabled: true, title: '审核结果', body: '结果：{result}', expectedVersion: 3 }, before: () => { resetNotifyMocks(); asAdmin() }, error: 3505 },
       { name: '没有这个事件', params: { eventCode: 'NO_SUCH_EVENT', channel: 'INBOX' }, body: { enabled: true, title: '标题', body: '正文', expectedVersion: 0 }, before: asAdmin, error: 3501 },
-      { name: '下游钢贸端的人改不了', params: { eventCode: 'UP_QUALIFICATION_REVIEW_RESULT', channel: 'INBOX' }, body: { enabled: true, title: '标题', body: '正文', expectedVersion: 0 }, before: () => void writeMockSession({ loggedIn: true, portal: 'downstream' }), error: 1102 },
+      { name: '下游经销端的人改不了', params: { eventCode: 'UP_QUALIFICATION_REVIEW_RESULT', channel: 'INBOX' }, body: { enabled: true, title: '标题', body: '正文', expectedVersion: 0 }, before: () => void writeMockSession({ loggedIn: true, portal: 'downstream' }), error: 1102 },
     ],
   })
 

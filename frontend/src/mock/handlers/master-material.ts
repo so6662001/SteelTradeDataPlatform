@@ -1,4 +1,4 @@
-/* 运营后台“全品类主数据工作台”里材质（牌号）与别名库、钢厂与品牌这两部分的 mock（4 个只读的操作）。
+/* 运营后台“全品类主数据工作台”里材质（牌号）与别名库、生产厂家与品牌这两部分的 mock（4 个只读的操作）。
  *
  * 示例数据是原型页面 docs/prototype/admin/master-category.html 用的那些：
  * - 各品名的材质取自原型的 mock.js（M.categories、M.nonSteel），用 proto() 取，不抄。
@@ -75,7 +75,7 @@ interface ProtoBrand {
   ver: string
 }
 
-/** 页面脚本里的 brands（钢厂与品牌，MD-31）。企业名称都是虚构的 */
+/** 页面脚本里的 brands（生产厂家与品牌，MD-31）。企业名称都是虚构的 */
 const PROTO_BRANDS: ProtoBrand[] = [
   { id: 'b1', mill: '东岳钢铁', brand: '东岳', alias: ['东岳钢铁', 'DY', '东岳牌'], cats: ['建筑钢材', '热轧板卷', '中厚板'], entity: '东岳钢铁集团有限公司', ver: 'MB-2026.11' },
   { id: 'b2', mill: '金江钢铁', brand: '金江', alias: ['金江钢铁', 'JJ'], cats: ['建筑钢材', '热轧板卷'], entity: '金江钢铁股份有限公司', ver: 'MB-2026.11' },

@@ -13,7 +13,7 @@ export const ROLE = {
   UP_READONLY: 'UP_READONLY',
   UP_FINANCE: 'UP_FINANCE',
   UP_CHANNEL: 'UP_CHANNEL',
-  /* 下游钢贸端 */
+  /* 下游经销端 */
   DN_ADMIN: 'DN_ADMIN',
   DN_DATA: 'DN_DATA',
   DN_INTEGRATOR: 'DN_INTEGRATOR',

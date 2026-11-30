@@ -326,7 +326,7 @@ const asAdmin = (): void => {
   writeMockSession({ loggedIn: true, portal: 'admin' })
 }
 
-/* 示例钢贸企业：状态正常，没有归并在集团下。名称和统一社会信用代码（按详情里掩码露出来的几位）写在这里，
+/* 示例经销企业：状态正常，没有归并在集团下。名称和统一社会信用代码（按详情里掩码露出来的几位）写在这里，
  * 示例请求要的是写死的值；它们和示例数据对不对得上，由一致性测试每次核对（对不上示例请求就不成功） */
 const EXAMPLE = 'E100000'
 const EXAMPLE_NAME = '苏州恒运钢铁贸易有限公司'
@@ -359,7 +359,7 @@ function seedExiting(id: string, ended: boolean): void {
   e.status = 'EXITING'
 }
 
-/** 临时造一条待复核的关联关系（示例钢贸企业登记到示例厂家的购买主体下），标识是 SEEDED_MEMBER。by：谁登记的 */
+/** 临时造一条待复核的关联关系（示例经销企业登记到示例厂家的购买主体下），标识是 SEEDED_MEMBER。by：谁登记的 */
 function seedPending(by: string): void {
   const buyer = buyerOf(EXAMPLE_BUYER)
   if (!buyer) throw new Error(`示例数据里没有购买主体 ${EXAMPLE_BUYER}`)
@@ -372,7 +372,7 @@ export const enterpriseOpsMockSeeds = {
   pausedByEnterprise: seedPausedByEnterprise,
   /** 一家企业在退出冷静期；ended：冷静期满了没有 */
   exiting: seedExiting,
-  /** 示例钢贸企业登记到示例厂家的购买主体下、待复核；bySelf：是不是现在登录的这个人登记的 */
+  /** 示例经销企业登记到示例厂家的购买主体下、待复核；bySelf：是不是现在登录的这个人登记的 */
   pendingAffiliation: (bySelf: boolean): void => seedPending(bySelf ? SELF : OTHER),
 }
 
@@ -387,7 +387,7 @@ export function enterpriseOpsMocks(mocks: MockRegistry<OperationTypes>): void {
       return panel
     },
     examples: [
-      { name: '示例钢贸企业：正常，可以暂停', params: { enterpriseId: EXAMPLE }, before: asAdmin },
+      { name: '示例经销企业：正常，可以暂停', params: { enterpriseId: EXAMPLE }, before: asAdmin },
       { name: '归并在集团下的关联企业', params: { enterpriseId: GROUPED }, before: asAdmin },
       {
         name: '企业自己暂停的：运营没有能做的操作',
@@ -408,7 +408,7 @@ export function enterpriseOpsMocks(mocks: MockRegistry<OperationTypes>): void {
       },
       { name: '没有这家企业', params: { enterpriseId: 'E999999' }, before: asAdmin, error: 3660 },
       { name: '没有登录', params: { enterpriseId: EXAMPLE }, before: () => writeMockSession({ loggedIn: false }), error: 1101 },
-      { name: '下游钢贸端的人拿不到', params: { enterpriseId: EXAMPLE }, before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }), error: 1102 },
+      { name: '下游经销端的人拿不到', params: { enterpriseId: EXAMPLE }, before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }), error: 1102 },
     ],
   })
 
@@ -425,7 +425,7 @@ export function enterpriseOpsMocks(mocks: MockRegistry<OperationTypes>): void {
       return from + size < all.length ? { items, nextCursor: String(from + size) } : { items }
     },
     examples: [
-      { name: '示例钢贸企业的记录', params: { enterpriseId: EXAMPLE }, before: asAdmin },
+      { name: '示例经销企业的记录', params: { enterpriseId: EXAMPLE }, before: asAdmin },
       { name: '每页 1 条，第二页', params: { enterpriseId: EXAMPLE, cursor: '1', pageSize: 1 }, before: asAdmin },
       {
         name: '运营暂停以后，最新的一条是运营操作的、带依据',
@@ -450,7 +450,7 @@ export function enterpriseOpsMocks(mocks: MockRegistry<OperationTypes>): void {
       return transit(e, 'PAUSE', 'PAUSED', reason)
     },
     examples: [
-      { name: '暂停示例钢贸企业', params: { enterpriseId: EXAMPLE }, body: { reason: '连续断传，按约定暂停' }, before: asAdmin },
+      { name: '暂停示例经销企业', params: { enterpriseId: EXAMPLE }, body: { reason: '连续断传，按约定暂停' }, before: asAdmin },
       { name: '没写依据', params: { enterpriseId: EXAMPLE }, body: { reason: '  ' }, before: asAdmin, error: 3665 },
       {
         name: '已经暂停的不能再暂停',
@@ -463,7 +463,7 @@ export function enterpriseOpsMocks(mocks: MockRegistry<OperationTypes>): void {
         error: 3662,
       },
       { name: '没有这家企业', params: { enterpriseId: 'E999999' }, body: { reason: '依据' }, before: asAdmin, error: 3660 },
-      { name: '下游钢贸端的人不能操作', params: { enterpriseId: EXAMPLE }, body: { reason: '依据' }, before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }), error: 1102 },
+      { name: '下游经销端的人不能操作', params: { enterpriseId: EXAMPLE }, body: { reason: '依据' }, before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }), error: 1102 },
     ],
   })
 
@@ -565,7 +565,7 @@ export function enterpriseOpsMocks(mocks: MockRegistry<OperationTypes>): void {
       { name: '和现在的一样', params: { enterpriseId: EXAMPLE }, body: { ratePerMinute: 1200, batchMaxRows: 1000, reason: '没有变化' }, before: asAdmin, error: 3684 },
       { name: '没写调整原因', params: { enterpriseId: EXAMPLE }, body: { ratePerMinute: 2400, batchMaxRows: 1000, reason: '' }, before: asAdmin, error: 3665 },
       { name: '没有这家企业', params: { enterpriseId: 'E999999' }, body: { ratePerMinute: 2400, batchMaxRows: 1000, reason: '调高' }, before: asAdmin, error: 3660 },
-      { name: '下游钢贸端的人不能操作', params: { enterpriseId: EXAMPLE }, body: { ratePerMinute: 2400, batchMaxRows: 1000, reason: '调高' }, before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }), error: 1102 },
+      { name: '下游经销端的人不能操作', params: { enterpriseId: EXAMPLE }, body: { ratePerMinute: 2400, batchMaxRows: 1000, reason: '调高' }, before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }), error: 1102 },
     ],
   })
 
@@ -580,7 +580,7 @@ export function enterpriseOpsMocks(mocks: MockRegistry<OperationTypes>): void {
       return register(e, buyer, 'AFFILIATED_TRADER', body.basis, body.note, SELF)
     },
     examples: [
-      { name: '把示例钢贸企业登记到示例厂家的集团下', params: { enterpriseId: EXAMPLE }, body: { groupEnterpriseName: EXAMPLE_BUYER_NAME, basis: 'SAME_CONTROLLER', note: '同一实际控制人' }, before: asAdmin },
+      { name: '把示例经销企业登记到示例厂家的集团下', params: { enterpriseId: EXAMPLE }, body: { groupEnterpriseName: EXAMPLE_BUYER_NAME, basis: 'SAME_CONTROLLER', note: '同一实际控制人' }, before: asAdmin },
       { name: '已经归并在集团下的不能再登记', params: { enterpriseId: GROUPED }, body: { groupEnterpriseName: EXAMPLE_BUYER_NAME, basis: 'EQUITY' }, before: asAdmin, error: 3673 },
       { name: '找不到这个名称的企业', params: { enterpriseId: EXAMPLE }, body: { groupEnterpriseName: '不存在的集团有限公司', basis: 'EQUITY' }, before: asAdmin, error: 3686 },
       { name: '没有这家企业', params: { enterpriseId: 'E999999' }, body: { groupEnterpriseName: '不存在的集团有限公司', basis: 'EQUITY' }, before: asAdmin, error: 3660 },
@@ -642,7 +642,7 @@ export function enterpriseOpsMocks(mocks: MockRegistry<OperationTypes>): void {
       },
       { name: '已经生效的不能再复核', params: { memberId: GROUPED_MEMBER }, before: asAdmin, error: 3676 },
       { name: '没有这条关联关系', params: { memberId: 'M999' }, before: asAdmin, error: 3672 },
-      { name: '下游钢贸端的人不能操作', params: { memberId: GROUPED_MEMBER }, before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }), error: 1102 },
+      { name: '下游经销端的人不能操作', params: { memberId: GROUPED_MEMBER }, before: () => writeMockSession({ loggedIn: true, portal: 'downstream' }), error: 1102 },
     ],
   })
 

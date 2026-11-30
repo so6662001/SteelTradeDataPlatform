@@ -108,7 +108,7 @@ export const PORTALS: Record<Portal, PortalDef> = {
     ],
   },
   downstream: {
-    name: '下游钢贸端',
+    name: '下游经销端',
     color: '#18a058',
     home: 'home',
     menu: [

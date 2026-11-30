@@ -38,7 +38,7 @@ export const PAGES: readonly PageDef[] = [
   { portal: 'upstream', key: 'qualification', pageId: 'PG-U10', title: '厂家资格认证', roles: UP_ALL },
   { portal: 'upstream', key: 'demo', pageId: 'PG-U11', title: '模拟数据演示看板', roles: UP_ALL },
 
-  /* 下游钢贸端（13 页） */
+  /* 下游经销端（13 页） */
   { portal: 'downstream', key: 'home', pageId: 'PG-D01', title: '工作台', roles: DN_ALL },
   { portal: 'downstream', key: 'api-access', pageId: 'PG-D02', title: 'ERP 接口接入', roles: [R.DN_ADMIN, R.DN_DATA, R.DN_INTEGRATOR] },
   { portal: 'downstream', key: 'api-docs', pageId: 'PG-D03', title: '接口文档中心', roles: DN_ALL },
