@@ -1,0 +1,47 @@
+# T-M1-02 性能自检：DimensionPlanIT 一次的完整输出（2026-11-30 09:27，共用的开发环境，单机 TiDB）
+==== 统计维度、分段与取值表：执行计划和耗时 ====
+  [数据量] 标准取值 12256 行，别名 3000 行，分段版本 1220 行，段 7256 行，段的成员 6047 行，理论重量 4513 行，对照表 661 行，合并组成员 906 行，变更日志 3000 行
+  [走索引] 理论重量：一个品名的（30 个）                   扫描    60 行（预算 60）  IndexRangeScan(index:uk_md_dim_theory_weight_model(product_id, match_key)) + TableRowIDScan()
+  [走索引] 理论重量：按型号取一个                        扫描     2 行（预算 2）  Point_Get(index:uk_md_dim_theory_weight_model(product_id, match_key))
+  [走索引] 变更日志：第一页                           扫描    51 行（预算 51）  TableRangeScan()
+  [走索引] 变更日志：接着取                           扫描    51 行（预算 51）  TableRangeScan()
+  [走索引] 变更日志：按标识取一条                        扫描     1 行（预算 1）  Point_Get()
+  [走索引] 变更日志：要回补的，从头取 100 条                扫描   200 行（预算 200）  IndexRangeScan(index:idx_md_dim_change_log_history(history_handling, log_id)) + TableRowIDScan()
+  [走索引] 变更日志：要回补的，接着取 100 条                扫描   200 行（预算 200）  IndexRangeScan(index:idx_md_dim_change_log_history(history_handling, log_id)) + TableRowIDScan()
+  [走索引] 维度定义：一个品名的两个维度                     扫描     3 行（预算 4）  Batch_Point_Get(clustered index:PRIMARY(dim_id, product_id))
+  [走索引] 披露路径：一个模板的                         扫描     3 行（预算 4）  TableRangeScan()
+  [读整表] 维度定义：全部                            扫描    13 行（表 13 行）  TableRangeScan()
+  [读整表] 披露路径：全部                            扫描    17 行（表 17 行）  TableRangeScan()
+  [走索引] 别名：一个品名的（20 个）                     扫描    40 行（预算 40）  IndexRangeScan(index:uk_md_dim_std_alias_key(product_id, dim_id, match_key, enterprise_id)) + TableRowIDScan()
+  [走索引] 别名：按标识取一个                          扫描     1 行（预算 1）  Point_Get()
+  [走索引] 别名：一种写法的（全部企业的和一家的）                扫描     4 行（预算 4）  IndexRangeScan(index:uk_md_dim_std_alias_key(product_id, dim_id, match_key, enterprise_id)) + TableRowIDScan()
+  [走索引] 别名：一个标准取值有几个                       扫描     2 行（预算 2）  IndexRangeScan(index:idx_md_dim_std_alias_value(value_id))
+  [走索引] 分段：一个品名现行的                         扫描    16 行（预算 16）  IndexRangeScan(index:uk_md_dim_band_scheme_version(product_id, dim_id, version_no)) + TableRowIDScan()
+  [走索引] 分段：一个维度最新的一版                       扫描     2 行（预算 2）  IndexRangeScan(index:uk_md_dim_band_scheme_version(product_id, dim_id, version_no)) + TableRowIDScan()
+  [走索引] 分段：两版的段（12 个）                      扫描    24 行（预算 24）  IndexRangeScan(index:uk_md_dim_band_seq(scheme_id, seq)) + TableRowIDScan()
+  [走索引] 分段：两版的成员（10 个）                     扫描    10 行（预算 10）  TableRangeScan()
+  [走索引] 对照表：按标识取一行                         扫描     1 行（预算 1）  Point_Get()
+  [读整表] 对照表：整张                             扫描   661 行（表 661 行）  TableRangeScan()
+  [走索引] 合并组：一族的全部成员（906 行）                 扫描   906 行（预算 906）  TableRangeScan()
+  [走索引] 合并组：没有成员的一族                        扫描     0 行（预算 1）  TableRangeScan()
+  [走索引] 标准取值：一个品名的（80 个）                   扫描   160 行（预算 160）  IndexRangeScan(index:uk_md_dim_std_value_key(product_id, dim_id, match_key)) + TableRowIDScan()
+  [走索引] 标准取值：按标识取一个                        扫描     1 行（预算 1）  Point_Get()
+  [走索引] 标准取值：按写法取一个                        扫描     2 行（预算 2）  Point_Get(index:uk_md_dim_std_value_key(product_id, dim_id, match_key))
+  [走索引] 标准取值：按写法取一批（3 个）                   扫描     4 行（预算 6）  Batch_Point_Get(index:uk_md_dim_std_value_key(product_id, dim_id, match_key))
+  [走索引] 标准取值：真的品名的（方矩管）                    扫描    44 行（预算 120）  IndexRangeScan(index:uk_md_dim_std_value_key(product_id, dim_id, match_key)) + TableRowIDScan()
+  [耗时]   一个品名的维度（方矩管）                       p50=13.3 ms  p95=22.2 ms（100 次，上限 500 ms）
+  [耗时]   一个品名的维度（焊管）                        p50=11.1 ms  p95=14.0 ms（100 次，上限 500 ms）
+  [耗时]   一个品名的维度（H 型钢）                      p50=12.8 ms  p95=13.6 ms（100 次，上限 500 ms）
+  [耗时]   已经取出来的品名上归一一行（不读库）                 p50=0.1 ms  p95=0.8 ms（2000 次，上限 5 ms）
+  [耗时]   取品名再归一一行（每次都读库）                    p50=12.7 ms  p95=19.0 ms（100 次，上限 500 ms）
+  [耗时]   页面：五个模板的维度和披露路径                    p50=3.8 ms  p95=4.2 ms（100 次，上限 500 ms）
+  [耗时]   页面：规格归一的规则                         p50=6.2 ms  p95=7.3 ms（100 次，上限 500 ms）
+  [耗时]   页面：试一试                             p50=10.6 ms  p95=11.3 ms（100 次，上限 500 ms）
+  [耗时]   页面：变更日志一页（20 条）                    p50=1.7 ms  p95=2.6 ms（200 次，上限 200 ms）
+  [耗时]   要回补的变更日志（一次 500 条）                 p50=4.0 ms  p95=4.8 ms（100 次，上限 300 ms）
+  [耗时]   校验：新增标准规格（不写库）                     p50=8.6 ms  p95=11.6 ms（30 次，上限 1000 ms）
+  [耗时]   生效：新增标准规格                          p50=12.9 ms  p95=14.7 ms（30 次，上限 1500 ms）
+  [耗时]   生效：登记候选取值                          p50=11.2 ms  p95=15.8 ms（30 次，上限 1500 ms）
+  [耗时]   生效：登记别名                            p50=11.5 ms  p95=13.8 ms（30 次，上限 1500 ms）
+  [耗时]   生效：保存理论重量                          p50=8.5 ms  p95=17.5 ms（30 次，上限 1500 ms）
+  [耗时]   生效：调整合并组（一族 303 个组）                p50=15.6 ms  p95=16.8 ms（20 次，上限 1500 ms）

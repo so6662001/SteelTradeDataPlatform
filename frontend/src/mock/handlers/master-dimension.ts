@@ -348,8 +348,8 @@ function trialValue(seq: number, dim: DimensionProductDim, label: string): Dimen
 }
 
 function trial(productId: string, spec: string): DimensionTrial {
-  if (!productId || typeof spec !== 'string') throw mockError(2002, '品名和规格写法都要给')
-  if (!spec.trim() || spec.length > MAX_SPEC_LENGTH) throw mockError(2003, '规格写法不能是空白，不超过一百个字')
+  if (!productId || typeof spec !== 'string' || !spec.trim()) throw mockError(2002, '品名和规格写法都要给')
+  if (spec.length > MAX_SPEC_LENGTH) throw mockError(2003, '规格写法不超过一百个字')
   const product = productOf(productId)
   const text = spec.trim().replace(/[×xX＊]/g, '*').replace(/φ|Ф|ф/g, 'Φ')
   const base = { productId, text, specCode: null, mergeGroup: null, stdOuterDiameter: null, extra: null }
@@ -446,7 +446,8 @@ export function masterDimensionMocks(mocks: MockRegistry<OperationTypes>): void 
       { name: '螺纹钢 Φ16：清单里有', params: { productId: '700101', spec: 'Φ16' } },
       { name: '螺纹钢 Φ50：清单里没有，按原写法保留', params: { productId: '700101', spec: 'Φ50' } },
       { name: '品名不存在', params: { productId: '404', spec: '100*50' }, error: 3622 },
-      { name: '规格写法是空的', params: { productId: '700504', spec: ' ' }, error: 2003 },
+      { name: '规格写法是空白', params: { productId: '700504', spec: ' ' }, error: 2002 },
+      { name: '规格写法太长', params: { productId: '700504', spec: '1'.repeat(101) }, error: 2003 },
     ],
   })
 
