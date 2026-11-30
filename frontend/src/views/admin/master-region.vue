@@ -336,7 +336,9 @@ onMounted(() => {
               <template #default="{ row }"><ElButton link type="primary" @click="openWh(row as Warehouse)">编辑</ElButton><ElButton link type="primary" @click="openMerge(row as Warehouse)">合并</ElButton></template>
             </ElTableColumn>
             <template #empty>
-              <div v-if="!whLoading" class="empty-block">{{ whEmptyText }}<template v-if="whFailed"><br><ElButton class="mt8" size="small" @click="loadWarehouses()">重试</ElButton></template><template v-else-if="onlySel"><br><ElButton class="mt8" size="small" @click="onlySel = false">查看全部</ElButton></template></div>
+              <!-- 还在取的时候留空：不写的话表格会自己写上“暂无数据” -->
+              <div v-if="whLoading" class="empty-block">&nbsp;</div>
+              <div v-else class="empty-block">{{ whEmptyText }}<template v-if="whFailed"><br><ElButton class="mt8" size="small" @click="loadWarehouses()">重试</ElButton></template><template v-else-if="onlySel"><br><ElButton class="mt8" size="small" @click="onlySel = false">查看全部</ElButton></template></div>
             </template>
           </ElTable>
           <div v-if="whNext || whTruncated" class="tbl-foot"><span><template v-if="whTruncated">对得上的仓库太多，只在前一部分里查找；请把关键字写得更具体，或者勾上“只看所选地区”。</template></span><ElButton v-if="whNext" link type="primary" :loading="whLoading" @click="loadWarehouses(true)">加载更多</ElButton></div>
@@ -375,7 +377,7 @@ onMounted(() => {
           <ElTableColumn label="状态" min-width="150" />
           <template #empty><div class="empty-block">上游的自定义销售大区还没有上线。上线以后，各厂家建的大区会列在这里。</div></template>
         </ElTable>
-        <div class="tip-box blue small mt12">各厂家的大区划分不同，自定义销售大区（省、市的分组）由上游自行创建和维护，平台不代为修改。大区视为新的层级成员，<b>按分组整体做披露判定</b>：大区内贡献企业数仍受 <template v-if="k">k = {{ k }} </template><template v-else>最小贡献企业数</template>门槛与优势度约束；同一上游的两个大区若只相差少量成员，差集须同样满足门槛，否则后创建的大区不可用。</div>
+        <div class="tip-box blue small mt12">各厂家的大区划分不同，自定义销售大区（省、市的分组）由上游自行创建和维护，平台不代为修改。大区视为新的层级成员，<b>按分组整体做披露判定</b>：大区内贡献企业数仍受 {{ k ? 'k = ' + k + ' ' : '最小贡献企业数' }}门槛与优势度约束；同一上游的两个大区若只相差少量成员，差集须同样满足门槛，否则后创建的大区不可用。</div>
       </div>
       <!-- 地区口径 -->
       <div class="card">
@@ -399,7 +401,10 @@ onMounted(() => {
         <ElTableColumn label="对象" width="200"><template #default="{ row }">{{ logObjectText(row as RegionChangeLog) }}</template></ElTableColumn>
         <ElTableColumn prop="content" label="变更内容" min-width="320" />
         <ElTableColumn label="影响评估" min-width="220"><template #default="{ row }">{{ row.impact ?? '无' }}</template></ElTableColumn>
-        <template #empty><div v-if="!logsLoading" class="empty-block">{{ logsFailed ? '变更日志没有取到' : '还没有变更记录' }}<template v-if="logsFailed"><br><ElButton class="mt8" size="small" @click="loadLogs()">重试</ElButton></template></div></template>
+        <template #empty>
+          <div v-if="logsLoading" class="empty-block">&nbsp;</div>
+          <div v-else class="empty-block">{{ logsFailed ? '变更日志没有取到' : '还没有变更记录' }}<template v-if="logsFailed"><br><ElButton class="mt8" size="small" @click="loadLogs()">重试</ElButton></template></div>
+        </template>
       </ElTable>
       <div v-if="logsNext" class="tbl-foot"><span></span><ElButton link type="primary" :loading="logsLoading" @click="loadLogs(true)">加载更多</ElButton></div>
     </div>

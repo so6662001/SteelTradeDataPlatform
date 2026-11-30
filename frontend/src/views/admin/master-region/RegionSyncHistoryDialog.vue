@@ -41,7 +41,9 @@ async function loadBatches(more = false): Promise<void> {
 }
 
 async function loadChanges(syncId: string, more = false): Promise<void> {
-  const state = (changes[syncId] ??= { items: [], nextCursor: null, loading: false, failed: false })
+  /* 要从 changes 里取回来再改：直接改刚放进去的那个对象，画面不会跟着变 */
+  changes[syncId] ??= { items: [], nextCursor: null, loading: false, failed: false }
+  const state = changes[syncId]
   if (state.loading) return
   state.loading = true
   state.failed = false
@@ -87,7 +89,7 @@ const parents = (c: RegionSyncChange): string => {
 </script>
 
 <template>
-  <ElDialog v-model="open" title="区划变更记录" width="920px" destroy-on-close>
+  <ElDialog v-model="open" title="区划变更记录" width="960px" destroy-on-close>
     <div class="op-desc">历次行政区划调整（撤并、更名）。代码只停用不删除，历史代码保留它并入了哪个代码。</div>
     <ElTable v-loading="loading" :data="batches" size="small" border row-key="syncId" max-height="480" @expand-change="onExpand">
       <ElTableColumn type="expand">
@@ -113,17 +115,20 @@ const parents = (c: RegionSyncChange): string => {
         </template>
       </ElTableColumn>
       <ElTableColumn label="生效时间" width="140"><template #default="{ row }">{{ timeText(row.appliedAt) }}</template></ElTableColumn>
-      <ElTableColumn prop="version" label="版本" width="80" />
-      <ElTableColumn label="来历" min-width="220">
+      <ElTableColumn prop="version" label="版本" width="70" />
+      <ElTableColumn label="来历" min-width="200">
         <template #default="{ row }"><ElTag size="small" :type="row.origin === 'seed' ? 'warning' : 'success'" effect="plain">{{ SYNC_ORIGIN_NAMES[row.origin as RegionSyncBatch['origin']] }}</ElTag><div class="small muted" style="margin-top:2px">{{ row.sourceNote }}</div></template>
       </ElTableColumn>
-      <ElTableColumn prop="addedCount" label="新增" width="64" align="right" />
-      <ElTableColumn prop="renamedCount" label="更名" width="64" align="right" />
-      <ElTableColumn prop="movedCount" label="调整上级" width="80" align="right" />
-      <ElTableColumn prop="disabledCount" label="停用" width="64" align="right" />
-      <ElTableColumn prop="reenabledCount" label="重新启用" width="80" align="right" />
-      <ElTableColumn prop="operatorName" label="操作人" width="90" />
-      <template #empty><div class="empty-block">{{ failed ? '区划变更记录没有取到' : '还没有同步过行政区划' }}<template v-if="failed"><br><ElButton class="mt8" size="small" @click="loadBatches()">重试</ElButton></template></div></template>
+      <ElTableColumn prop="addedCount" label="新增" width="60" align="right" />
+      <ElTableColumn prop="renamedCount" label="更名" width="60" align="right" />
+      <ElTableColumn prop="movedCount" label="调整上级" width="76" align="right" />
+      <ElTableColumn prop="disabledCount" label="停用" width="60" align="right" />
+      <ElTableColumn prop="reenabledCount" label="重新启用" width="76" align="right" />
+      <ElTableColumn prop="operatorName" label="操作人" width="80" />
+      <template #empty>
+        <div v-if="loading" class="empty-block">&nbsp;</div>
+        <div v-else class="empty-block">{{ failed ? '区划变更记录没有取到' : '还没有同步过行政区划' }}<template v-if="failed"><br><ElButton class="mt8" size="small" @click="loadBatches()">重试</ElButton></template></div>
+      </template>
     </ElTable>
     <div v-if="nextCursor" class="tbl-foot"><span></span><ElButton link type="primary" :loading="loading" @click="loadBatches(true)">加载更多</ElButton></div>
     <template #footer><ElButton @click="open = false">关闭</ElButton></template>
