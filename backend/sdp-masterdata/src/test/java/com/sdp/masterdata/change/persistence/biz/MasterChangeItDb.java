@@ -28,6 +28,7 @@ import com.sdp.masterdata.change.InMemoryMasterChangeAudience;
 import com.sdp.masterdata.change.MasterChangeActivator;
 import com.sdp.masterdata.change.MasterChangeNotifier;
 import com.sdp.masterdata.change.MasterChangeService;
+import com.sdp.masterdata.change.ModuleChangeOpExecutor;
 import com.sdp.masterdata.change.NormBackfillService;
 import com.sdp.masterdata.change.OpContext;
 import com.sdp.masterdata.change.OpResult;
@@ -63,8 +64,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 集成测试用的一套主数据变更流程：照正式的迁移脚本（V160 至 V165）建 it_mdc_ 开头的临时表，灌进 V163 的初始版本号。
  * 被测的组件用业务后台服务的真实账号（sdp_biz）连库，五张表全部指到临时表上，不动正式的表。临时表由迁移账号建和删。
  *
- * <p>四个模块的改动入口换成替身 {@link FakeExecutor}：流程自己的规则在这里测，真的改动入口在业务后台的应用级测试里走。
- * 品类树直接读正式的表（T-M1-01 的，只读不写）。参数、受众、通知、审计都是放在内存里的；时间用可以拨的钟。
+ * <p>四个模块的改动入口有两种用法。默认换成替身 {@link FakeExecutor}：流程自己的规则在这里测，品类树直接读正式的表
+ * （T-M1-01 的，只读不写）。要看每一种操作真的落到四个模块上时，用带 {@code realModules} 的构造方法：四个模块的表也照迁移脚本
+ * 建成临时表（{@link ModuleTablesItDb}），执行器是正式的 {@link ModuleChangeOpExecutor}，品类树读的也是临时表。
+ * 参数、受众、通知、审计都是放在内存里的；时间用可以拨的钟。
  */
 final class MasterChangeItDb implements AutoCloseable {
 
@@ -114,6 +117,10 @@ final class MasterChangeItDb implements AutoCloseable {
     final InMemoryNotificationPublisher notifications = new InMemoryNotificationPublisher();
     final InMemoryMasterChangeAudience audience = new InMemoryMasterChangeAudience();
     final FakeExecutor executor = new FakeExecutor();
+    /** 四个模块的临时表；用替身执行器时为 null。 */
+    final ModuleTablesItDb modules;
+    /** 四个模块在变更生效以后发出来的领域事件（用正式的执行器时才有）。 */
+    final List<Object> events = new CopyOnWriteArrayList<>();
     final IdGenerator ids;
 
     final ChangeJson json = new ChangeJson();
@@ -131,6 +138,14 @@ final class MasterChangeItDb implements AutoCloseable {
      * @param tag 这一组临时表的名字里用的一段，每个测试类用自己的，互不相干
      */
     MasterChangeItDb(String tag) {
+        this(tag, false);
+    }
+
+    /**
+     * @param tag         这一组临时表的名字里用的一段，每个测试类用自己的，互不相干
+     * @param realModules 是不是连四个模块的表也建成临时表、用正式的执行器
+     */
+    MasterChangeItDb(String tag, boolean realModules) {
         ENV.requireUp();
         for (String table : TABLES) {
             itNames.put(table, SdpTestEnv.requireItName("it_mdc_" + tag + "_" + table));
@@ -161,13 +176,16 @@ final class MasterChangeItDb implements AutoCloseable {
         store = new JdbcMasterChangeStore(biz, itName("master_change"));
         dictStore = new JdbcDictVersionStore(biz, itName("md_dict_version"), itName("md_dict_version_log"));
         backfillStore = new JdbcNormBackfillStore(biz, itName("norm_backfill_batch"), itName("norm_backfill_item"));
-        categories = new DefaultCategoryDirectory(new JdbcCategoryStore(biz));
+        modules = realModules ? new ModuleTablesItDb(tag, admin, biz, bizTransaction, ids) : null;
+        categories = realModules ? modules.categories : new DefaultCategoryDirectory(new JdbcCategoryStore(biz));
+        ChangeOpExecutor opExecutor = realModules ? new ModuleChangeOpExecutor(modules.factory(), audit, events::add,
+                modules.categories, modules.dimensionLogs, json) : executor;
         dictVersions = new DictVersionService(dictStore);
         backfill = new NormBackfillService(backfillStore, () -> params, ids, clock);
         notifier = new MasterChangeNotifier(store, json, () -> notifications, audience, categories, clock);
-        service = new MasterChangeService(store, json, executor, categories, audience, () -> params, backfill,
+        service = new MasterChangeService(store, json, opExecutor, categories, audience, () -> params, backfill,
                 notifier, bizTransaction, ids, audit, clock);
-        activator = new MasterChangeActivator(store, json, executor, backfill, dictVersions, notifier,
+        activator = new MasterChangeActivator(store, json, opExecutor, backfill, dictVersions, notifier,
                 bizTransaction, audit, clock);
     }
 
@@ -258,6 +276,9 @@ final class MasterChangeItDb implements AutoCloseable {
             assertThat(statement).as("初始数据脚本里只应该有插入语句").startsWith("INSERT INTO md_dict_version");
             admin.execute(renamed(statement));
         }
+        if (modules != null) {
+            modules.create();
+        }
     }
 
     /** 一个脚本里的各条语句，去掉了注释。 */
@@ -284,9 +305,12 @@ final class MasterChangeItDb implements AutoCloseable {
         for (String table : itNames.values()) {
             admin.execute("DROP TABLE IF EXISTS " + table);
         }
+        if (modules != null) {
+            modules.drop();
+        }
     }
 
-    /** 清空五张表的数据，版本号回到初始的。 */
+    /** 清空五张表的数据，版本号回到初始的；四个模块的临时表恢复成初始数据。 */
     void reset() {
         for (String table : List.of("master_change", "norm_backfill_batch", "norm_backfill_item",
                 "md_dict_version_log", "md_dict_version")) {
@@ -301,6 +325,10 @@ final class MasterChangeItDb implements AutoCloseable {
         executor.calls.clear();
         executor.rejectInTrial = null;
         executor.rejectLive = null;
+        events.clear();
+        if (modules != null) {
+            modules.restore();
+        }
     }
 
     String itName(String table) {
