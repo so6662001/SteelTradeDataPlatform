@@ -199,6 +199,14 @@ e2e/live/enterprises.live.sh clean    # 删干净；e2e/live/enterprises.live.sh
 
 两个页面的联调用例互不相干，可以只跑一个（命令末尾带文件名里的词）；不带就是两个都跑，这时也要先 seed。
 
+`live/master-category.live.spec.ts`（全品类主数据工作台里 T-M1-13 做的部分）。这个页面现在只用只读接口，用例不往业务库写任何东西，
+不用先准备数据，跑完也没有要删的；审计库里每次登录各一条。期望值是用同一个登录态直接问后端得到的，只在开头核对一次库里的初始数据
+（9 个大类 38 个品名、23 个牌号、7 个生产厂家 9 个品牌），别的任务改了这些初始数据以后要跟着改这几个数：
+
+```bash
+cd e2e && E2E_LIVE=http://127.0.0.1:19081 pnpm exec playwright test --project=live master-category
+```
+
 ## 以后要改的地方
 
 - **登录**：现在靠开发会话。身份桩的登录页接进来以后，`support/fixtures.ts` 里的 `signInAs` 要改成走登录页，用例本身不用动。
