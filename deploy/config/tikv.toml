@@ -1,5 +1,5 @@
 # 单机测试环境。TiKV 的默认值是按专用的大内存服务器定的，这里按小内存写死。
-# 这一组配合 env.defaults 里的 MEM_TIKV=3g。跑 M 档性能门禁时另写一份调大的配置，
+# 这一组配合 env.defaults 里的 MEM_TIKV=4g（2026-11-30 以前是 3g；下面的 memory-usage-limit 没有跟着调，多出来的是给它冲高留的余量）。跑 M 档性能门禁时另写一份调大的配置，
 # 在 deploy/.env 里用 TIKV_CONFIG 指过去。
 
 # TiKV 自己控制的内存总量。要比容器的内存上限小，留出余量。

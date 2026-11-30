@@ -31,7 +31,7 @@ deploy/env.sh logs tidb   # 看某个容器的日志
 | 项 | 要求 |
 |---|---|
 | 软件 | Docker，带 Compose 插件（2.24 或更新）。本机不用装数据库客户端。`up-all`、`up-apps` 还要 JDK 17 或更新、Node.js 22、pnpm：后端的 jar 和前端的产物在本机上构建，镜像里不编译。`up`、`reset` 灌造数数据也要 JDK 17 或更新，没有时跳过这一步（见“造数数据”） |
-| 内存 | 16 GB。数据库和中间件实际占用约 5 GB，各容器的内存上限加起来约 9.1 GB。六个后端应用和前端另外占约 1.1 GB，内存上限加起来约 2.4 GB |
+| 内存 | 16 GB。数据库和中间件实际占用约 5 GB，各容器的内存上限加起来约 10.4 GB。六个后端应用和前端另外占约 1.1 GB，内存上限加起来约 2.4 GB |
 | 磁盘 | 镜像约 14 GB，另加数据。应用和前端的镜像另外约 0.9 GB（六个应用的镜像共用一个约 380 MB 的基础层，每个应用自己的部分约 60 MB） |
 | 处理器 | 实测用的是 4 核 |
 
@@ -39,8 +39,8 @@ deploy/env.sh logs tidb   # 看某个容器的日志
 
 | 组成 | 容器 | 镜像 | 本机端口 | 内存上限 | 空载实测 |
 |---|---|---|---|---|---|
-| 交易库 TiDB：调度 | `pd` | `pingcap/pd:v8.5.8` | 不对外 | 256 MB | 68 MB |
-| 交易库 TiDB：存储 | `tikv` | `pingcap/tikv:v8.5.8` | 不对外 | 3 GB | 2.0 GB |
+| 交易库 TiDB：调度 | `pd` | `pingcap/pd:v8.5.8` | 不对外 | 512 MB | 68 MB（2026-11-30 业务库到 100 多张表以后约 250 MB） |
+| 交易库 TiDB：存储 | `tikv` | `pingcap/tikv:v8.5.8` | 不对外 | 4 GB | 2.0 GB（跑测试时到 2.9 GB 以上） |
 | 交易库 TiDB：计算 | `tidb` | `pingcap/tidb:v8.5.8` | 4000 | 1 GB | 200 至 460 MB |
 | 分析库 StarRocks | `starrocks` | `starrocks/allin1-ubuntu:3.3.22` | 9030、8030、8035 | 3 GB | 1.5 GB |
 | 缓存 | `redis` | `redis:7.4.9-alpine` | 6379 | 256 MB | 3 MB |
@@ -50,6 +50,8 @@ deploy/env.sh logs tidb   # 看某个容器的日志
 | 任务调度 | `xxl-job` | `xuxueli/xxl-job-admin:3.5.0` | 8088 | 384 MB | 187 MB |
 
 “空载实测”是 2026-11-28 在一台 4 核、16 GB 内存的机器上，环境刚初始化完、没有业务数据时量的。合计约 5 GB。
+
+2026-11-30 调过两个上限：`pd` 从 256 MB 调到 512 MB，`tikv` 从 3 GB 调到 4 GB。原因：五份代码同时在这套环境上跑测试的一个小时里，`tikv` 三次、`pd` 四次、`tidb` 一次被内存上限杀掉重启（内核日志里是 Memory cgroup out of memory），正在跑的测试会连接中断或者被取消。`pd` 重启以后空着就占 253 MB，原来的上限已经不够；`tikv` 自己的 `memory-usage-limit` 是 2600 MB，实际会冲到 3.1 GB。在跑着的环境上可以不重启直接调：`docker update --memory 4g --memory-swap 4g sdp-test-tikv-1`。
 
 两套数据库都是单机单副本。端口只绑在 `127.0.0.1` 上，别的机器连不进来。
 
@@ -236,7 +238,7 @@ deploy/datagen.sh clean        # 清掉造数工具造的数据
 
 造数工具在宿主机上运行，要 JDK 17 或更新；第一次执行会打包（约 15 秒）。宿主机没有 JDK 时 `up`、`reset` 提示一句然后跳过这一步，环境照样起来，装好以后运行 `deploy/datagen.sh seed` 补灌。不要造数数据时在 `.env` 里写 `SEED_DATAGEN=0`。
 
-M、L 两档不许灌进共用的测试环境（TiKV 的内存上限只有 3 GB），脚本会拦住。
+M、L 两档不许灌进共用的测试环境（TiKV 的内存上限只有 4 GB），脚本会拦住。
 
 ## 数据库迁移的规矩
 

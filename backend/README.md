@@ -1567,7 +1567,7 @@ cd deploy && bash -c '. ./lib.sh; load_env; tidb_root sdp_biz < seed/tidb/10-ent
   flock /tmp/sdp-mvn.lock ./mvnw test -pl sdp-enterprise -am -Dtest='EnterpriseQueryPlanIT' -Dsurefire.failIfNoSpecifiedTests=false -Dsdp.perf.enterprises=200000
   ```
 
-  `sdp.perf.enterprises` 只认 2 万到 20 万之间、4000 的整倍数。共用测试环境的 TiKV 内存上限是 3 GB，跑 20 万家之前先看 `free -m`（可用内存 3 GB 以上）和 TiKV 容器的占用（2.3 GB 以下），不满足就不要跑。
+  `sdp.perf.enterprises` 只认 2 万到 20 万之间、4000 的整倍数。共用测试环境的 TiKV 内存上限是 4 GB，跑 20 万家之前先看 `free -m`（可用内存 3 GB 以上）和 TiKV 容器的占用（2.3 GB 以下），不满足就不要跑。
 
 ## 品类树、品名与计量
 
@@ -2951,7 +2951,7 @@ deploy/datagen.sh seed              # 环境初始化完以后调用：灌 S 档
 
 ### M、L 两档
 
-共用测试环境的 TiKV 内存上限只有 3 GB，空闲时就占到 2.5 GB 上下。**M、L 两档在共用环境上只许 `plan`**。`load M`、`load L` 不加 `--not-shared-env` 会被拦住（脚本拦一道，程序自己再拦一道），加了表示“我确认连的不是共用环境”。
+共用测试环境的 TiKV 内存上限只有 4 GB，空闲时就占到 2.5 GB 上下。**M、L 两档在共用环境上只许 `plan`**。`load M`、`load L` 不加 `--not-shared-env` 会被拦住（脚本拦一道，程序自己再拦一道），加了表示“我确认连的不是共用环境”。
 
 ### 已知的限制
 
