@@ -119,10 +119,10 @@ const canWithdraw = (m: BuyerMember): boolean => registeredBySelf.value[m.member
           <ElButton v-if="canOperate" size="small" @click="addMember"><ElIcon><Plus /></ElIcon>新增关联企业</ElButton>
         </div>
         <ElTable :data="detail.members" size="small" border>
-          <ElTableColumn prop="name" label="企业" min-width="200" />
+          <ElTableColumn prop="name" label="企业" min-width="240" />
           <ElTableColumn label="角色" width="150"><template #default="{ row }">{{ MEMBER_ROLE_TEXT[member(row).role] }}</template></ElTableColumn>
           <ElTableColumn label="板块身份" min-width="130"><template #default="{ row }">{{ memberSideText(member(row)) }}</template></ElTableColumn>
-          <ElTableColumn label="状态" width="170">
+          <ElTableColumn label="状态" width="150">
             <template #default="{ row }">
               <template v-if="row.status === 'PENDING_REVIEW'">
                 <ElTag size="small" type="warning" effect="plain">待复核</ElTag>
