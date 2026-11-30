@@ -44,3 +44,8 @@ listingMocks(mocks)
 import { qualificationMocks } from './qualification'
 
 qualificationMocks(mocks)
+
+/* T-M1-05 主数据变更流程、归一回补批次 */
+import { masterChangeMocks } from './master-change'
+
+masterChangeMocks(mocks)

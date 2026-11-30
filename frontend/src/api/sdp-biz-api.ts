@@ -2673,6 +2673,450 @@ export interface QualificationRevokeDecisionRequest {
 }
 
 /**
+ * 变更单的状态（SM-25）：draft 草稿，assessing 影响评估，in_review 待复核，pending_effective 待生效，
+ * effective 已生效，rejected 已驳回，withdrawn 已撤回
+ */
+export type MasterChangeStatus = 'draft' | 'assessing' | 'in_review' | 'pending_effective' | 'effective' | 'rejected' | 'withdrawn'
+
+/**
+ * 变更的对象类型（取第一个操作的）：category 大类，product 品名，compat 品名与材质的合法组合，
+ * spec_value 标准规格清单与标准取值表，dn_map 公称口径与外径对照表，merge_group 规格合并组，band 分段字典，
+ * theory_weight 理论重量表，material 材质牌号，mill 生产厂家，brand 品牌
+ */
+export type MasterChangeObject = 'category' | 'product' | 'compat' | 'spec_value' | 'dn_map' | 'merge_group' | 'band' | 'theory_weight' | 'material' | 'mill' | 'brand'
+
+/** 操作的种类，28 种。每种用 MasterChangeOpBody 里的哪几个字段见 backend/README.md“主数据变更流程” */
+export type MasterChangeOpKind = 'category_create' | 'category_update' | 'category_acceptance' | 'product_create' | 'product_update' | 'product_move' | 'compat_save' | 'std_value_add' | 'candidate_drop' | 'std_value_status' | 'alias_add' | 'alias_remove' | 'dn_entry_add' | 'dn_entry_remove' | 'merge_group_save' | 'merge_group_dissolve' | 'band_publish' | 'theory_weight_save' | 'grade_create' | 'grade_update' | 'grade_aliases' | 'mill_create' | 'mill_update' | 'brand_create' | 'brand_matching' | 'brand_update' | 'brand_link' | 'brand_unlink'
+
+/**
+ * 历史数据怎么办：none 不涉及；no_recalc 不重算；never_recalc 不能重算（负差段和公斤段互换）；
+ * recalc_on_request 默认不重算、可以申请按新方案重算；layer_open 标准化深度调整，按原规则整层开放；
+ * backfill_batch 规格归一类变更，进入归一回补批次，到回补生效日集中回补
+ */
+export type MasterChangeHistoryTreatment = 'none' | 'no_recalc' | 'never_recalc' | 'recalc_on_request' | 'layer_open' | 'backfill_batch'
+
+/** 调整受理范围里的一行 */
+export interface MasterChangeOpAcceptance {
+  categoryCode: string
+  /** 这个大类受理不受理 */
+  accepted: boolean
+}
+
+/** 一条单位换算 */
+export interface MasterChangeOpConversion {
+  /** 上传时用的单位 */
+  uploadUnit: string
+  /** 1 个上传单位等于多少个标准数量单位 */
+  factor: number
+}
+
+/** 修改品名时的数量单位和换算 */
+export interface MasterChangeOpQuantity {
+  unit?: string
+  conversions?: MasterChangeOpConversion[]
+}
+
+/** 修改品名时的第二维度 */
+export interface MasterChangeOpDim2 {
+  /** 第二维度的类型，取值同品类树接口（小写） */
+  type?: string
+  /** 公斤段的理论单重按什么算，取值同品类树接口（小写） */
+  basis?: string
+}
+
+/** 品名与材质的一条合法组合规则 */
+export interface MasterChangeOpCompatRule {
+  materialCode: string
+  /** 结论，取值同品类树接口（小写） */
+  verdict: string
+  specRange?: string
+  /** 不合规时怎么处理，取值同品类树接口（小写） */
+  handling?: string
+}
+
+/** 分段字典新版本里的一段 */
+export interface MasterChangeOpBand {
+  name: string
+  /** 这一段的下界（按数值分段时）；第一段不填 */
+  lower?: number
+  members?: string[]
+}
+
+/**
+ * 操作的内容。28 种操作的字段并在一起，每种操作只用其中几个（见 backend/README.md“主数据变更流程”的表），
+ * 没有用到的不传，输出时也不带；给了这种操作不认的字段按内容不对拒绝（2801）。
+ * 标识一律是文字（数字的十进制写法）。status、measureType、kind、family 这些枚举的取值同对应的主数据接口（小写）。
+ * 新增品名、品名改归可以不给大类的标识而给编码（categoryCode、targetCategoryCode），用来引用同一张单里新增的大类。
+ * 分段字典新版本的生效日期就是变更单的生效日期，这里不单独给。
+ */
+export interface MasterChangeOpBody {
+  categoryId?: string
+  categoryCode?: string
+  code?: string
+  name?: string
+  steel?: boolean
+  measureType?: string
+  accepted?: boolean
+  targetDepth?: number
+  sortNo?: number
+  status?: string
+  acceptance?: MasterChangeOpAcceptance[]
+  productId?: string
+  referenceProductId?: string
+  templateCode?: string
+  quantityUnit?: string
+  conversions?: MasterChangeOpConversion[]
+  quantity?: MasterChangeOpQuantity
+  dim2?: MasterChangeOpDim2
+  depth?: number
+  targetCategoryId?: string
+  targetCategoryCode?: string
+  rules?: MasterChangeOpCompatRule[]
+  dimId?: string
+  value?: string
+  displayName?: string
+  pendingText?: string
+  enterpriseCount?: number
+  valueId?: string
+  enabled?: boolean
+  aliasText?: string
+  enterpriseId?: string
+  fromPending?: boolean
+  aliasId?: string
+  dnCode?: string
+  kind?: string
+  text?: string
+  mapId?: string
+  family?: string
+  groupId?: string
+  members?: string[]
+  bands?: MasterChangeOpBand[]
+  modelCode?: string
+  kgPerMeter?: number
+  standard?: string
+  gradeId?: string
+  steelFamily?: string
+  gbGrade?: string
+  astmGrade?: string
+  jisGrade?: string
+  enGrade?: string
+  aliases?: string[]
+  millId?: string
+  groupName?: string
+  brandId?: string
+  categoryCodes?: string[]
+  linkNote?: string
+  ownerEnterpriseId?: string
+  ownerBasis?: string
+}
+
+/** 变更单里的一个操作 */
+export interface MasterChangeOp {
+  kind: MasterChangeOpKind
+  body: MasterChangeOpBody
+}
+
+export interface MasterChangeDraftRequest {
+  /** 所属大类的编码；不属于某一个大类的不填 */
+  categoryCode?: string
+  /** 变更的对象，给人看的写法，例如“焊管 · 壁厚分段” */
+  target: string
+  /** 变更内容的摘要；不填时用各个操作的名称拼出来 */
+  content?: string
+  /** 要做的操作，按顺序做 */
+  ops: MasterChangeOp[]
+}
+
+export interface MasterChangeUpdateRequest {
+  /** 详情里拿到的修订号 */
+  revision: number
+  categoryCode?: string
+  target: string
+  content?: string
+  ops: MasterChangeOp[]
+}
+
+export interface MasterChangeSubmitRequest {
+  /** 变更原因 */
+  reason: string
+  /** 生效日期，不早于今天；大类变更还要留出公示期 */
+  effectiveDate: string
+  /** 是否申请按新方案重算历史数据；只有历史处理是 recalc_on_request 的变更能勾。不传按不申请 */
+  recalcRequested?: boolean
+  /** 是否已核对权限影响评估；大类变更必须是 true。不传按没有确认 */
+  impactAcked?: boolean
+}
+
+export interface MasterChangeApproveRequest {
+  /** 复核意见，可以不填 */
+  comment?: string
+}
+
+export interface MasterChangeRejectRequest {
+  /** 驳回意见 */
+  comment: string
+}
+
+/** 变更记录里的一行 */
+export interface MasterChangeSummary {
+  changeId: string
+  /** 变更单号，例如 MDC-20261124-002 */
+  changeNo: string
+  objectType: MasterChangeObject
+  /** 所属大类的编码；不属于某一个大类的为 null */
+  categoryCode: string | null
+  /** 所属大类的名称；这个编码的大类还没有时（同一张单里新增的）就是编码 */
+  categoryName: string | null
+  /** 变更的对象 */
+  target: string
+  /** 变更内容的摘要 */
+  content: string
+  status: MasterChangeStatus
+  /** 是不是大类变更（按权限变更管理） */
+  permissionChange: boolean
+  /** 起草人（也是提交人） */
+  submitterName: string
+  /** 是不是现在登录的人起草的 */
+  mine: boolean
+  createdAt: string
+  /** 最近一次提交的时间 */
+  submittedAt: string | null
+  /** 生效日期；提交以前为 null */
+  effectiveDate: string | null
+  /** 复核人 */
+  reviewerName: string | null
+  /** 实际生效的时刻 */
+  activatedAt: string | null
+}
+
+export interface MasterChangePage {
+  items: MasterChangeSummary[]
+  /** 还有下一页时给出，取下一页时原样传回 */
+  nextCursor: string | null
+}
+
+export interface MasterChangeDetail {
+  changeId: string
+  changeNo: string
+  objectType: MasterChangeObject
+  categoryCode: string | null
+  categoryName: string | null
+  target: string
+  content: string
+  status: MasterChangeStatus
+  /** 是不是大类变更（按权限变更管理） */
+  permissionChange: boolean
+  /** 内容的修订号，修改草稿时原样传回 */
+  revision: number
+  ops: MasterChangeOp[]
+  /** 影响评估；没有做过影响评估时不带这个字段。提交以后不再变 */
+  impact?: MasterChangeImpact
+  /** 最近一次生成影响评估的时间 */
+  assessedAt: string | null
+  /** 变更原因 */
+  reason: string | null
+  effectiveDate: string | null
+  /** 是否申请了按新方案重算历史数据 */
+  recalcRequested: boolean
+  /** 提交人是否确认已核对权限影响评估 */
+  impactAcked: boolean
+  /** 提交时的公示期天数；不是大类变更的为 null */
+  noticeDays: number | null
+  submitterName: string
+  /** 是不是现在登录的人起草的 */
+  mine: boolean
+  createdAt: string
+  submittedAt: string | null
+  reviewerName: string | null
+  reviewedAt: string | null
+  /** 复核意见；驳回时必有 */
+  reviewComment: string | null
+  withdrawnAt: string | null
+  /** 实际生效的时刻 */
+  activatedAt: string | null
+  /** 到了生效日期没能生效的原因；系统会过一会儿再试 */
+  applyError: string | null
+}
+
+export interface MasterChangeDiscarded {
+  changeId: string
+}
+
+/** 影响评估的一行 */
+export interface MasterChangeImpactRow {
+  /** 评估项 */
+  item: string
+  /** 变更前 */
+  before: string
+  /** 变更后 */
+  after: string
+  /** 说明 */
+  note: string
+}
+
+/** 历史数据怎么办 */
+export interface MasterChangeImpactHistory {
+  treatment: MasterChangeHistoryTreatment
+  /** treatment 的中文 */
+  label: string
+  /** 具体的说明 */
+  detail: string
+}
+
+/** 大类变更受影响的一类对象 */
+export interface MasterChangeImpactObject {
+  /** 对象，例如“资格大类涉及的厂家” */
+  object: string
+  count: number
+  /** 单位，例如“家” */
+  unit: string
+  /** 会怎么变 */
+  change: string
+}
+
+/** 大类变更后一家厂家的范围变化 */
+export interface MasterChangeImpactMill {
+  enterpriseId: string
+  name: string
+  /** 它在涉及的大类里登记的自产品名 */
+  ownProducts: string[]
+  /** 现在的资格大类（编码） */
+  before: string[]
+  /** 生效后的资格大类（编码） */
+  after: string[]
+  note: string
+  /** 会不会失去范围 */
+  loss: boolean
+}
+
+/** 大类变更的权限影响评估 */
+export interface MasterChangeImpactPermission {
+  objects: MasterChangeImpactObject[]
+  /** 按自产品名迁移后各厂家的范围变化 */
+  mills: MasterChangeImpactMill[]
+  /** 一句话的小结 */
+  summary: string
+  /** 会失去范围的情况；不是空的就不能提交 */
+  losses: string[]
+  /** 涉及的大类编码 */
+  categoryCodes: string[]
+  /** 公示期天数 */
+  noticeDays: number
+  /** 按评估当天算，最早可以填的生效日期 */
+  earliestEffectiveDate: string
+}
+
+/** 复核通过后会生成的一条待回补项 */
+export interface MasterChangeImpactBackfill {
+  /** 第几个操作，从 0 起 */
+  opIndex: number
+  /** 变更种类，同统计维度变更日志（小写） */
+  changeType: string
+  /** 品名标识；不属于一个品名的（公称口径与外径对照表）为 null */
+  productId: string | null
+  productName: string
+  /** 规格写法或清单变更 */
+  changeText: string
+  /** 去向的规格 */
+  targetSpec: string | null
+}
+
+/** 一张变更单的影响评估 */
+export interface MasterChangeImpact {
+  rows: MasterChangeImpactRow[]
+  history: MasterChangeImpactHistory
+  /** 对下游的影响（字典接口） */
+  downstream: string
+  /** 版本怎么变 */
+  version: string
+  /** 要提醒提交人和复核人的事 */
+  warnings: string[]
+  /** 大类变更的权限影响评估；不是大类变更的不带这个字段 */
+  permission?: MasterChangeImpactPermission
+  /** 复核通过后会生成的待回补项；没有时是空的 */
+  backfill: MasterChangeImpactBackfill[]
+}
+
+/** 归一回补批次的状态：pending 待执行，running 执行中，published 已发布，check_failed 发布前检查没过、整批未发布 */
+export type NormBackfillBatchStatus = 'pending' | 'running' | 'published' | 'check_failed'
+
+/** 回补生效周期：monthly 每自然月一次，quarterly 每自然季度一次 */
+export type NormBackfillFrequency = 'monthly' | 'quarterly'
+
+export interface NormBackfillBatch {
+  batchId: string
+  /** 回补生效日 */
+  effectiveDate: string
+  status: NormBackfillBatchStatus
+  startedAt: string | null
+  finishedAt: string | null
+  /** 执行结果的说明 */
+  note: string | null
+}
+
+export interface NormBackfillBatchPage {
+  items: NormBackfillBatch[]
+  nextCursor: string | null
+}
+
+export interface NormBackfillOverview {
+  /** 下一个回补生效日 */
+  nextEffectiveDate: string
+  frequency: NormBackfillFrequency
+  /** 最小回补批量（家） */
+  minBackfillBatch: number
+  /** 单元格最小贡献企业数（家） */
+  k: number
+  /** 下一个回补生效日的批次；还没有待回补项时不带这个字段 */
+  batch?: NormBackfillBatch
+  /** 这个批次现在有多少待回补项 */
+  itemCount: number
+}
+
+/** 一条待回补项，和它的回补结果 */
+export interface NormBackfillItem {
+  itemId: string
+  batchId: string
+  /** 来自哪张主数据变更 */
+  changeId: string
+  changeNo: string
+  /** 变更种类，同统计维度变更日志（小写） */
+  changeType: string
+  /** 品名标识；不属于一个品名的为 null */
+  productId: string | null
+  productName: string
+  /** 规格写法或清单变更 */
+  changeText: string
+  /** 去向的规格 */
+  targetSpec: string | null
+  /** 处理人 */
+  handlerName: string
+  /** 复核人 */
+  reviewerName: string
+  /** 复核时间 */
+  reviewedAt: string
+  /** 这项变更的生效日期 */
+  changeEffectiveDate: string
+  /** 这项变更是不是已经生效 */
+  changeActivated: boolean
+  /** 上一批没有达到条件、留到这一批的，是上一批的标识 */
+  carriedFromBatchId: string | null
+  /** 涉及企业数，只用于运营排查；批次执行以前为 null */
+  enterpriseCount: number | null
+  /** 影响行数；批次执行以前为 null */
+  rowCount: number | null
+  /** 已回补的范围；批次执行以前为 null */
+  doneNote: string | null
+  /** 未回补的范围和原因；批次执行以前为 null */
+  missNote: string | null
+}
+
+export interface NormBackfillItemPage {
+  items: NormBackfillItem[]
+  nextCursor: string | null
+}
+
+/**
  * 取当前会话。GET /api/biz/session
  *
  * 返回当前登录的人在当前所在端的会话。会话只用来决定页面上显示什么（菜单、按钮、水印、拦截页），
@@ -4240,6 +4684,231 @@ export function updateAdminQualificationMaterialItem(params: UpdateAdminQualific
   return request<QualificationMaterialItem>(`/biz/admin/qualification-material-items/${encodeURIComponent(String(params.itemId))}`, { ...options, method: 'POST', operationId: 'updateAdminQualificationMaterialItem', pathParams: { itemId: String(params.itemId) }, body })
 }
 
+/** listMasterChanges 的参数 */
+export interface ListMasterChangesParams {
+  /** 只看这个状态的；不传是全部 */
+  status?: MasterChangeStatus
+  /** 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页 */
+  cursor?: string
+  /** 每页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 主数据变更记录。GET /api/biz/admin/master-changes
+ *
+ * 运营后台“全品类主数据工作台”的变更记录，从新到旧。一行是一张变更单：一组对主数据的操作，一起评估、一起复核、
+ * 到生效日期一起生效。状态照 PRD 04 的 SM-25：草稿、影响评估、待复核、待生效、已生效、已驳回、已撤回。
+ * 列表里不带操作清单和影响评估，要看取详情。
+ */
+export function listMasterChanges(params: ListMasterChangesParams = {}, options?: ApiCallOptions): Promise<MasterChangePage> {
+  return request<MasterChangePage>('/biz/admin/master-changes', { ...options, method: 'GET', operationId: 'listMasterChanges', query: { status: params.status, cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/**
+ * 新建主数据变更（草稿）。POST /api/biz/admin/master-changes
+ *
+ * 建一张草稿。ops 是这张单要做的操作，按顺序做；每种操作用 MasterChangeOpBody 里的哪几个字段见 backend/README.md
+ * “主数据变更流程”。这一步只检查内容本身（字段齐不齐、类型对不对），不查库；合不合主数据的规则在影响评估时才知道。
+ * 草稿不是主数据的变更，不留痕。谁建的谁是起草人，只有起草人能改、能提交。
+ */
+export function createMasterChange(body: MasterChangeDraftRequest, options?: ApiCallOptions): Promise<MasterChangeDetail> {
+  return request<MasterChangeDetail>('/biz/admin/master-changes', { ...options, method: 'POST', operationId: 'createMasterChange', body })
+}
+
+/** getMasterChange 的参数 */
+export interface GetMasterChangeParams {
+  changeId: string
+}
+
+/**
+ * 主数据变更详情。GET /api/biz/admin/master-changes/{changeId}
+ *
+ * 一张变更单的全部内容：操作清单、影响评估（做过影响评估以后才有，提交以后不再变）、原因、生效日期、复核结论。
+ * 大类变更（新增大类、品名改归别的大类、启用或停用大类）按权限变更管理，影响评估里带受影响的厂家名单。
+ */
+export function getMasterChange(params: GetMasterChangeParams, options?: ApiCallOptions): Promise<MasterChangeDetail> {
+  return request<MasterChangeDetail>(`/biz/admin/master-changes/${encodeURIComponent(String(params.changeId))}`, { ...options, method: 'GET', operationId: 'getMasterChange', pathParams: { changeId: String(params.changeId) } })
+}
+
+/** updateMasterChange 的参数 */
+export interface UpdateMasterChangeParams {
+  changeId: string
+}
+
+/**
+ * 修改草稿。POST /api/biz/admin/master-changes/{changeId}
+ *
+ * 只有草稿能改，只有起草人能改。revision 传详情里拿到的修订号，对不上说明草稿在别处被改过（3803）。改一次修订号加一。
+ */
+export function updateMasterChange(params: UpdateMasterChangeParams, body: MasterChangeUpdateRequest, options?: ApiCallOptions): Promise<MasterChangeDetail> {
+  return request<MasterChangeDetail>(`/biz/admin/master-changes/${encodeURIComponent(String(params.changeId))}`, { ...options, method: 'POST', operationId: 'updateMasterChange', pathParams: { changeId: String(params.changeId) }, body })
+}
+
+/** discardMasterChange 的参数 */
+export interface DiscardMasterChangeParams {
+  changeId: string
+}
+
+/**
+ * 放弃草稿。POST /api/biz/admin/master-changes/{changeId}/discard
+ *
+ * 只有草稿能放弃，只有起草人能放弃。放弃就是删掉，不留痕。
+ */
+export function discardMasterChange(params: DiscardMasterChangeParams, options?: ApiCallOptions): Promise<MasterChangeDiscarded> {
+  return request<MasterChangeDiscarded>(`/biz/admin/master-changes/${encodeURIComponent(String(params.changeId))}/discard`, { ...options, method: 'POST', operationId: 'discardMasterChange', pathParams: { changeId: String(params.changeId) } })
+}
+
+/** assessMasterChange 的参数 */
+export interface AssessMasterChangeParams {
+  changeId: string
+}
+
+/**
+ * 查看影响评估。POST /api/biz/admin/master-changes/{changeId}/assess
+ *
+ * 把草稿里的操作按现在的主数据试做一遍（做完全部回滚，主数据不变），得出影响评估：逐项的变更前后、历史数据怎么办、
+ * 对下游字典的影响、版本怎么变；大类变更还有权限影响评估（受影响的厂家和下游、迁移后各厂家的范围、有没有厂家会失去范围）。
+ * 状态从草稿变成影响评估。有操作不合主数据的规则时报那条规则自己的错误码，说明里写明是第几个操作，状态不变。
+ */
+export function assessMasterChange(params: AssessMasterChangeParams, options?: ApiCallOptions): Promise<MasterChangeDetail> {
+  return request<MasterChangeDetail>(`/biz/admin/master-changes/${encodeURIComponent(String(params.changeId))}/assess`, { ...options, method: 'POST', operationId: 'assessMasterChange', pathParams: { changeId: String(params.changeId) } })
+}
+
+/** reviseMasterChange 的参数 */
+export interface ReviseMasterChangeParams {
+  changeId: string
+}
+
+/**
+ * 从影响评估返回修改。POST /api/biz/admin/master-changes/{changeId}/revise
+ *
+ * 状态从影响评估回到草稿，修订号加一，之前的影响评估作废。
+ */
+export function reviseMasterChange(params: ReviseMasterChangeParams, options?: ApiCallOptions): Promise<MasterChangeDetail> {
+  return request<MasterChangeDetail>(`/biz/admin/master-changes/${encodeURIComponent(String(params.changeId))}/revise`, { ...options, method: 'POST', operationId: 'reviseMasterChange', pathParams: { changeId: String(params.changeId) } })
+}
+
+/** submitMasterChange 的参数 */
+export interface SubmitMasterChangeParams {
+  changeId: string
+}
+
+/**
+ * 提交复核。POST /api/biz/admin/master-changes/{changeId}/submit
+ *
+ * 填变更原因和生效日期，提交给另一个人复核。提交时重新评估一遍，存下来的影响评估是提交这一刻的，之后不再变。
+ * 大类变更：要勾“已核对权限影响评估”（3808）；有厂家会失去范围的拦住（3806）；生效日期离今天不能少于公示期（3807，
+ * 天数是参数 other.categoryChangeNoticeDays）。申请重算只有历史处理是“可以申请重算”的变更能勾（3809）。
+ */
+export function submitMasterChange(params: SubmitMasterChangeParams, body: MasterChangeSubmitRequest, options?: ApiCallOptions): Promise<MasterChangeDetail> {
+  return request<MasterChangeDetail>(`/biz/admin/master-changes/${encodeURIComponent(String(params.changeId))}/submit`, { ...options, method: 'POST', operationId: 'submitMasterChange', pathParams: { changeId: String(params.changeId) }, body })
+}
+
+/** approveMasterChange 的参数 */
+export interface ApproveMasterChangeParams {
+  changeId: string
+}
+
+/**
+ * 复核通过。POST /api/biz/admin/master-changes/{changeId}/approve
+ *
+ * 复核人不能是提交人（3805）。通过时再评估一遍：主数据在提交以后变了、操作做不成了的，通不过；大类变更再看一次失去范围和公示期。
+ * 通过以后状态是待生效，到生效日期由系统让它生效，主数据在那时才变。规格归一类的操作（新增规格、登记别名、对照表新增写法）
+ * 在这时生成待回补项，挂到下一个回补生效日的归一回补批次；历史数据不立即回补。
+ */
+export function approveMasterChange(params: ApproveMasterChangeParams, body: MasterChangeApproveRequest, options?: ApiCallOptions): Promise<MasterChangeDetail> {
+  return request<MasterChangeDetail>(`/biz/admin/master-changes/${encodeURIComponent(String(params.changeId))}/approve`, { ...options, method: 'POST', operationId: 'approveMasterChange', pathParams: { changeId: String(params.changeId) }, body })
+}
+
+/** rejectMasterChange 的参数 */
+export interface RejectMasterChangeParams {
+  changeId: string
+}
+
+/**
+ * 复核驳回。POST /api/biz/admin/master-changes/{changeId}/reject
+ *
+ * 复核人不能是提交人（3805）。驳回要写意见。驳回以后起草人可以退回草稿修改再提交。
+ */
+export function rejectMasterChange(params: RejectMasterChangeParams, body: MasterChangeRejectRequest, options?: ApiCallOptions): Promise<MasterChangeDetail> {
+  return request<MasterChangeDetail>(`/biz/admin/master-changes/${encodeURIComponent(String(params.changeId))}/reject`, { ...options, method: 'POST', operationId: 'rejectMasterChange', pathParams: { changeId: String(params.changeId) }, body })
+}
+
+/** withdrawMasterChange 的参数 */
+export interface WithdrawMasterChangeParams {
+  changeId: string
+}
+
+/**
+ * 撤回。POST /api/biz/admin/master-changes/{changeId}/withdraw
+ *
+ * 待复核的变更，提交人可以撤回。复核通过以后不能撤回。
+ */
+export function withdrawMasterChange(params: WithdrawMasterChangeParams, options?: ApiCallOptions): Promise<MasterChangeDetail> {
+  return request<MasterChangeDetail>(`/biz/admin/master-changes/${encodeURIComponent(String(params.changeId))}/withdraw`, { ...options, method: 'POST', operationId: 'withdrawMasterChange', pathParams: { changeId: String(params.changeId) } })
+}
+
+/** reopenMasterChange 的参数 */
+export interface ReopenMasterChangeParams {
+  changeId: string
+}
+
+/**
+ * 已驳回、已撤回的退回草稿。POST /api/biz/admin/master-changes/{changeId}/reopen
+ *
+ * 已驳回、已撤回的变更由起草人退回草稿，修订号加一，可以修改以后重新评估、提交。
+ */
+export function reopenMasterChange(params: ReopenMasterChangeParams, options?: ApiCallOptions): Promise<MasterChangeDetail> {
+  return request<MasterChangeDetail>(`/biz/admin/master-changes/${encodeURIComponent(String(params.changeId))}/reopen`, { ...options, method: 'POST', operationId: 'reopenMasterChange', pathParams: { changeId: String(params.changeId) } })
+}
+
+/**
+ * 归一回补概况。GET /api/biz/admin/norm-backfill
+ *
+ * 下一个回补生效日、回补生效周期和最小回补批量（参数 disclosure.backfillFrequency、disclosure.minBackfillBatch）、
+ * 下一个回补生效日的批次和它现在有多少待回补项。规格归一引起的历史回补只在回补生效日由系统集中执行，
+ * 没有手工提前回补、单项强制回补的入口。
+ */
+export function getNormBackfillOverview(options?: ApiCallOptions): Promise<NormBackfillOverview> {
+  return request<NormBackfillOverview>('/biz/admin/norm-backfill', { ...options, method: 'GET', operationId: 'getNormBackfillOverview' })
+}
+
+/** listNormBackfillBatches 的参数 */
+export interface ListNormBackfillBatchesParams {
+  /** 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页 */
+  cursor?: string
+  /** 每页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 历次归一回补批次。GET /api/biz/admin/norm-backfill/batches
+ *
+ * 按回补生效日从新到旧。
+ */
+export function listNormBackfillBatches(params: ListNormBackfillBatchesParams = {}, options?: ApiCallOptions): Promise<NormBackfillBatchPage> {
+  return request<NormBackfillBatchPage>('/biz/admin/norm-backfill/batches', { ...options, method: 'GET', operationId: 'listNormBackfillBatches', query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** listNormBackfillItems 的参数 */
+export interface ListNormBackfillItemsParams {
+  batchId: string
+  /** 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页 */
+  cursor?: string
+  /** 每页多少条，不传是 50 */
+  pageSize?: number
+}
+
+/**
+ * 一个批次的待回补项和结果。GET /api/biz/admin/norm-backfill/batches/{batchId}/items
+ *
+ * 按生成的先后。涉及企业数、影响行数、已回补和未回补的范围要等批次执行以后才有，之前是 null。
+ */
+export function listNormBackfillItems(params: ListNormBackfillItemsParams, options?: ApiCallOptions): Promise<NormBackfillItemPage> {
+  return request<NormBackfillItemPage>(`/biz/admin/norm-backfill/batches/${encodeURIComponent(String(params.batchId))}/items`, { ...options, method: 'GET', operationId: 'listNormBackfillItems', pathParams: { batchId: String(params.batchId) }, query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   getSession: { params: undefined; body: undefined; data: Session }
@@ -4339,4 +5008,19 @@ export interface Operations {
   listAdminQualificationMaterialItems: { params: undefined; body: undefined; data: QualificationMaterialItemList }
   createAdminQualificationMaterialItem: { params: undefined; body: QualificationMaterialItemRequest; data: QualificationMaterialItem }
   updateAdminQualificationMaterialItem: { params: UpdateAdminQualificationMaterialItemParams; body: QualificationMaterialItemRequest; data: QualificationMaterialItem }
+  listMasterChanges: { params: ListMasterChangesParams; body: undefined; data: MasterChangePage }
+  createMasterChange: { params: undefined; body: MasterChangeDraftRequest; data: MasterChangeDetail }
+  getMasterChange: { params: GetMasterChangeParams; body: undefined; data: MasterChangeDetail }
+  updateMasterChange: { params: UpdateMasterChangeParams; body: MasterChangeUpdateRequest; data: MasterChangeDetail }
+  discardMasterChange: { params: DiscardMasterChangeParams; body: undefined; data: MasterChangeDiscarded }
+  assessMasterChange: { params: AssessMasterChangeParams; body: undefined; data: MasterChangeDetail }
+  reviseMasterChange: { params: ReviseMasterChangeParams; body: undefined; data: MasterChangeDetail }
+  submitMasterChange: { params: SubmitMasterChangeParams; body: MasterChangeSubmitRequest; data: MasterChangeDetail }
+  approveMasterChange: { params: ApproveMasterChangeParams; body: MasterChangeApproveRequest; data: MasterChangeDetail }
+  rejectMasterChange: { params: RejectMasterChangeParams; body: MasterChangeRejectRequest; data: MasterChangeDetail }
+  withdrawMasterChange: { params: WithdrawMasterChangeParams; body: undefined; data: MasterChangeDetail }
+  reopenMasterChange: { params: ReopenMasterChangeParams; body: undefined; data: MasterChangeDetail }
+  getNormBackfillOverview: { params: undefined; body: undefined; data: NormBackfillOverview }
+  listNormBackfillBatches: { params: ListNormBackfillBatchesParams; body: undefined; data: NormBackfillBatchPage }
+  listNormBackfillItems: { params: ListNormBackfillItemsParams; body: undefined; data: NormBackfillItemPage }
 }
