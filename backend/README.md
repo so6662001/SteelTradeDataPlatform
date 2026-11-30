@@ -1958,6 +1958,91 @@ public record CategoryAcceptance(String categoryCode, String name, boolean exist
 - 测试往正式表里写的测试企业标识都在 9550000 至 9559999 里。
 - **性能自检** `AdmissionQueryPlanIT`：在临时表上造 3000 份申请（连大类、确认、步骤共约 1.7 万行，一条语句最多写 500 行），看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/admission-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-10/`。按状态的列表指定了索引 `idx_da_status_submitted`；不筛状态的列表条件里写了 `application_id > 0`——只有“小于最大值”一个条件时优化器会把它当成全表扫描。
 
+## 上架、画像与经营大类
+
+T-M1-11。下游企业选上架方式（实名、匿名带编号、只对指定厂家可见、不上架）、填写并确认企业画像、申报经营大类；运营审核上架、下架；平台按上传数据核对申报。代码在 `sdp-enterprise` 的 `com.sdp.enterprise.listing`（访问库的在它下面的 `persistence.biz`），自动配置是 `SdpListingStoreAutoConfiguration` 和 `SdpListingAutoConfiguration`。
+
+企业自己的一半（`ListingService`）在每个配置了业务库的应用里都有，接口在 `sdp-downstream-api`；运营的一半（`ListingReviewService`、`AnonymousCodeService`、`DeclarationCheckService`、退出时自动下架的 `ListingExitListener`、规模档副本的同步）只在 `sdp-biz-api` 里登记。别的模块要读上架情况、画像、某个时刻生效的经营大类，注入 `ListingQueries`，不要直接查表。
+
+### 表
+
+都在 `sdp_biz`，迁移 V140 至 V147。
+
+| 表 | 迁移 | 存什么 |
+|---|---|---|
+| `listing` | V140 | 一家企业一行：上架状态、现行的上架方式、申请的方式、现行和等待审核的画像版本号、审核和下架的情况。没有行就是“未上架” |
+| `listing_target` | V141 | “只对指定厂家可见”的名单，主键（企业、购买主体）。名单整份替换时旧的标成不在名单里，不删行 |
+| `listing_anonymous_code` | V142 | 匿名编号：一家企业在一个购买主体那里一个序号（一个字母加四位数字），同一个购买主体下面不重复。声明了 `-- sdp:big-table`（企业数 × 购买主体数），主键以企业标识开头 |
+| `listing_profile_version` | V143 | 画像的每一版：所在地、品牌、两种规模档、上传覆盖范围、状态（等待审核、现行、已被取代、审核没过） |
+| `listing_category_declaration` | V144 | 经营大类申报，带生效和失效时间。去掉的大类不删，失效时间写成下一个数据池调整周期的开始 |
+| `listing_change_log` | V145 | 上架方式和画像的变更记录，只插入 |
+| `listing_declaration_check` | V146 | 申报核对：一家对不上的企业一行，核对的结果和跟进的情况 |
+| `listing_scale_band` | V147 | 规模档（非钢材）现行分界值的副本，只有一行。业务后台在分界值生效时抄写，下游业务服务读 |
+
+表级授权（`deploy/init/tidb/90-table-grants.sql` 末尾 T-M1-11 一段）：`sdp_downstream` 对 `listing`、`listing_target`、`listing_profile_version`、`listing_category_declaration` 能查、插、改，对 `listing_change_log` 能查、插，对 `listing_scale_band` 只能查；另外对已有的 `enterprise_downstream_status`、`buyer`、`md_region` 只能查（申请上架要看企业是不是在退出、列出可以指定的厂家、列出省市）。都没有删除。匿名编号表、申报核对表不给下游业务服务：实名和编号的对应只在业务后台。
+
+### 上架状态机（SM-05）
+
+`ListingStateMachine`、`ListingTransition`。四个状态：未上架、待审核、已上架、已下架。
+
+| 转换 | 从 → 到 | 谁 | 条件和副作用 |
+|---|---|---|---|
+| 申请上架 `APPLY` / 重新申请 `REAPPLY` | 未上架、已下架 → 待审核 | 企业管理员 | 准入已通过、企业没有在退出（3773、3783）；画像和名单一起提交；通知运营“有待审核事项” |
+| 通过 `APPROVE` | 待审核 → 已上架 | 运营 | 画像生效、大类申报生效、给每个有效的购买主体生成匿名编号；通知企业 |
+| 不通过 `REJECT` | 待审核 → 未上架 | 运营 | 要写原因（3782）；通知企业 |
+| 变更 `CHANGE` | 已上架 → 已上架 | 企业管理员 | 换上架方式、改名单、改画像，立即生效，不用再审 |
+| 下架 `DELIST` | 已上架 → 已下架 | 企业（改为不上架）、运营（要写原因）、系统（企业退出板块） | 记下是哪一种；以后可以重新申请 |
+
+状态不允许是 3771，被别的操作抢先改了是 3772（带状态和版本号的条件更新）。每一次转换都留审计（`LISTING_CHANGE`、`LISTING_REVIEW`）并写变更记录。
+
+### 画像和经营大类的规则
+
+`ListingRules`。所在地要选到启用的地级；经营大类要是启用并在受理范围内的，正好标一个主营；申报了钢材要选钢材规模档（年销量五档），申报了非钢材要选非钢材规模档（年销售额，分界值是参数中心的规则型变更“规模档（非钢材）”，默认四档）；代理品牌可以不填。去掉一个大类，它到下一个数据池调整周期开始时才失效（`PoolCycleCalendar`，现在按参数“池变更频率”自己算，数据池做出来以后换成它的日历）。
+
+别的模块的东西经小接口进来，应用里没有登记实现时用模块自带的默认：
+
+| 接口 | 问什么 | 现在的实现 |
+|---|---|---|
+| `AcceptedCategoryLookup`（准入那边的） | 大类存不存在、受不受理 | 两个应用都接了品类树 |
+| `ListingRegionLookup` | 省、市 | 两个应用各一个 `RegionDirectoryListingLookup`，接行政区划字典；配置项 `sdp.enterprise.listing.region-source=prototype` 时退回模块自带的固定清单（只给测试和演示用） |
+| `ListingBrandLookup` | 品牌 | 没有实现，可选项是空的（品牌字典还没有） |
+| `PriceUploadLookup` | 企业提供不提供价格数据 | 没有实现，画像里不显示这一项（上传设置还没有做） |
+| `TargetOverlapLookup` | 厂家的资格大类和企业的经营大类有没有重合 | 没有实现，不提示（资格在 M3） |
+
+### 匿名编号
+
+完整的编号是“大区·主营大类简称·序号”，例如“华东·建材·K4821”。存的只有序号；大区由所在省份算（`ListingAreas`，主数据里没有大区这一层），大类简称由看的那一方按自己的资格范围定。企业自己只看得到打码以后的样子（`华东·建材·*****`）；实名和序号的对应只有运营能看（`listAdminListingAnonymousCodes`，每看一次留一条 `DATA_QUERY` 审计）。上游的页面要显示编号时调 `AnonymousCodeService.codeOf(企业, 购买主体)`。
+
+审核通过时给当时每个有效的购买主体各生成一个。以后新出现的购买主体要调 `AnonymousCodeService.backfillForBuyer(购买主体)` 给已上架的企业补上——**现在还没有地方调它**（购买主体那边没有“生效了”的事件），接上以前，新的购买主体看已上架的企业时 `codeOf` 是空的。
+
+### 申报核对
+
+`DeclarationCheckRules`、`DeclarationCheckService`。连续若干个月（参数 `OTHER_DECLARATION_CHECK_MONTHS`）上传了没有申报的大类而且占比达到阈值（`OTHER_DECLARATION_CHECK_SHARE_PERCENT`），或者申报了的大类连续没有数据，这家企业进核对清单。运营可以提醒（站内信、短信经通知组件发“经营大类申报与上传数据不符”，电话回访只记一笔）、记录企业的说明；平台不代企业改申报。
+
+核对的入口是 `DeclarationCheckService.check(企业, 各月的大类分布)`，各月的分布要由算上传数据的那一方给——**现在还没有地方调它**（明细数据的加工在 M2），所以正式环境里清单是空的。
+
+### 页面接口
+
+| 应用 | 接口 | 权限 |
+|---|---|---|
+| `sdp-downstream-api` | `/api/downstream/listing` 下面 8 个：看本企业的上架情况、可选项、省市、可以指定的厂家、申请上架、换上架方式、改画像、变更记录 | “上架方式、企业画像、经营大类”：企业管理员能改，数据管理员只能看 |
+| `sdp-biz-api` | `/api/biz/admin/listings` 下面 6 个：列表、详情、审核、下架、变更记录、匿名编号对应关系 | “企业管理、名录管理”：运营专员、超级管理员 |
+| `sdp-biz-api` | `/api/biz/admin/declaration-checks` 下面 3 个：清单、提醒、记录说明 | “非钢材下游管理”：看要查看权限，提醒、记录说明要操作权限 |
+
+企业一律取登录态，请求里没有企业标识。
+
+### 错误码
+
+`ListingErrorCode`，3770 至 3787：3770 没有上架记录、3771 状态不允许、3772 被别的操作抢先、3773 准入没通过、3774 上架方式不对、3775 名单不对、3776 没有勾选确认、3777 大类不对、3778 主营不对、3779 规模档不对、3780 所在地不对、3781 品牌不对、3782 没有写原因、3783 企业在退出、3784 没有核对结果、3785 核对结果被抢先改了、3786 没有写说明、3787 已经结束跟进。
+
+### 测试
+
+- 单元测试：状态机对照 PRD（`ListingStateMachineTest`）、内容规则、申报核对的判断、匿名编号、数据池周期、规模档、错误码、通知。
+- 集成测试连真的 TiDB，用和正式表结构相同的临时表（`it_lst_` 开头，照迁移脚本建，跑完删掉）：`ListingServiceIT`、`ListingReviewIT`、`DeclarationCheckServiceIT`。
+- `sdp-downstream-api` 的 `DownstreamListingApiTest` 走真的 HTTP、用应用自己的数据库账号。替身登录的账号固定在种子企业 9200011 上，所以它往正式表里写的是这家企业的准入申请（标识 9525000011）和上架各表的行，每个测试开头和全部结束时删干净。
+- `sdp-biz-api` 的 `AdminListingApiTest` 走真的 HTTP，往正式表里写三家企业（9525901 至 9525903，名称以“接口测试上架”开头），跑完删掉。
+- **性能自检** `ListingQueryPlanIT`：在临时表上造 2000 家企业约 1.6 万行，看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/listing-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-11/listing-perf-report.txt`。
+
 ## 测试数据生成器
 
 `backend/sdp-datagen`（包 `com.sdp.datagen`）是给测试环境和压测造数据的命令行程序（T-M0-13）。它不是六个应用之一，不随应用部署：只依赖 `sdp-common`、`sdp-ports`、`sdp-masterdata`、`sdp-enterprise`，任何模块、任何应用都不许引用它（架构规则和 `DatagenArchitectureTest` 把着）。
