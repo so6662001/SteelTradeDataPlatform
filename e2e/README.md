@@ -146,6 +146,16 @@ pnpm exec playwright install --with-deps chromium && export E2E_BROWSER=chromium
 现在工程的页面内容是占位视图，所以“页面内容”整个算已知的差异。某个页面做完以后，它和原型的对照由那个页面自己的任务负责
 （`docs/dev/playbook.md` 里页面任务的完成标准），外壳的比对不用改。
 
+做出来的页面这样登记（第一个是“地区与仓库”，照它的样子做）：
+
+- `support/mock-pages.ts`：把页面的路由名加进去。跑测试时开发服务器只对登记的页面开前端的 mock（`VITE_MOCK`），
+  外壳用例走到这个页面才不会去连没有起的后端。要接真实接口时自己设 `VITE_MOCK` 盖掉它。
+- `tests/<页面>.spec.ts`：页面的端到端用例（接口走 mock）。
+- `parity/content/<端>-<页面>.spec.ts`、`.measure.ts`、`.known.ts`：页面内容和原型的并排比对，办法和外壳的一样
+  （逐区块截图、逐元素量、已知差异一条一条抹平、剩下的必须和登记的一模一样、最后按像素比）。
+  `playwright test --project=parity-content` 跑它，`pnpm check` 也会跑。结果在 `out/parity/<端>-<页面>/`；
+  留作证据的那一份：`PARITY_OUT=../docs/dev/acceptance/pages pnpm exec playwright test --project=parity-content`。
+
 ## 以后要改的地方
 
 - **登录**：现在靠开发会话。身份桩的登录页接进来以后，`support/fixtures.ts` 里的 `signInAs` 要改成走登录页，用例本身不用动。

@@ -1,7 +1,8 @@
-/* Playwright 的配置。两组用例：
- *   shell   tests/   三端外壳的端到端用例（pnpm test）
- *   parity  parity/  三端外壳与原型的并排比对（pnpm parity）
- * 两组都会自己起前端的开发服务器，用完关掉；并排比对另起一个只读的静态服务来打开原型。 */
+/* Playwright 的配置。三组用例：
+ *   shell           tests/           三端外壳和各个页面的端到端用例（pnpm test）
+ *   parity          parity/          三端外壳与原型的并排比对（pnpm parity）
+ *   parity-content  parity/content/  做出来的页面，内容与原型的并排比对
+ * 三组都会自己起前端的开发服务器，用完关掉；并排比对另起一个只读的静态服务来打开原型。 */
 import { defineConfig } from '@playwright/test'
 import { FRONTEND_DIR, FRONTEND_PORT, FRONTEND_URL, PROTOTYPE_DIR, PROTOTYPE_PORT, PROTOTYPE_URL, browserLaunch } from './support/env'
 import { MOCK_PAGES } from './support/mock-pages'
@@ -37,6 +38,8 @@ export default defineConfig({
     /* 并排比对分两步：先逐页量（parity-pages），量完再汇总成差异清单（parity）。跑 parity 会自动先跑 parity-pages */
     { name: 'parity-pages', testDir: 'parity', testMatch: 'pages.spec.ts' },
     { name: 'parity', testDir: 'parity', testMatch: 'report.spec.ts', dependencies: ['parity-pages'] },
+    /* 做出来的页面，内容和原型的并排比对：一个页面一个文件，放在 parity/content/ 下 */
+    { name: 'parity-content', testDir: 'parity/content' },
   ],
   webServer: [
     {
