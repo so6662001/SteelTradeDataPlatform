@@ -5,6 +5,7 @@ import { ElConfigProvider, ElDialog, ElDrawer, ElDropdown, ElInputNumber, ElMess
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
+import { getAdminAdmission } from '@/api/sdp-biz-api'
 import { closeOp, op } from '@/components/op-dialog'
 import type { RoleCode } from '@/config/roles'
 import { mocks } from '@/mock/handlers'
@@ -208,10 +209,8 @@ async function typeReason(value: string, root: ParentNode = opDialog()): Promise
 
 /** 下游企业列表里第几行的“更多”菜单选了哪一项（jsdom 里下拉菜单弹不出来，直接发它的选择事件；菜单里有哪几项由端到端用例看） */
 async function rowCommand(index: number, command: string): Promise<void> {
-  wrapper!
-    .findAllComponents(ElDropdown)
-    .filter((d) => pane('dn').contains(d.element))
-    [index].vm.$emit('command', command)
+  const menus = wrapper!.findAllComponents(ElDropdown).filter((d) => pane('dn').contains(d.element))
+  menus[index].vm.$emit('command', command)
   await settle()
 }
 
@@ -491,7 +490,7 @@ describe('企业管理：下游企业详情', () => {
     expect(text(section('关联企业维护')[1])).toBe('未登记关联企业。厂家关联的贸易公司在名录中标注“关联企业”；厂家的关联方企业不计入该厂家带动奖励的有效带动户（示例参数，待业务方确定）。')
 
     const status = section('状态管理')
-    expect(all('button', status[1]).map((b) => [text(b), b.disabled])).toEqual([
+    expect(all<HTMLButtonElement>('button', status[1]).map((b) => [text(b), b.disabled])).toEqual([
       ['暂停板块服务', false],
       ['恢复为正常', true],
       ['办理退出', true],
@@ -559,7 +558,7 @@ describe('企业管理：下游企业详情', () => {
     expect(last('pauseEnterpriseOpsSector').body).toEqual({ reason: '经营异常，暂停核查' })
     expect(text(drawer().querySelector('.el-drawer__body .row .el-tag'))).toBe('板块状态：暂停')
     const status = section('状态管理')
-    expect(all('button', status[1]).map((b) => [text(b), b.disabled])).toEqual([
+    expect(all<HTMLButtonElement>('button', status[1]).map((b) => [text(b), b.disabled])).toEqual([
       ['暂停板块服务', true],
       ['恢复为正常', false],
       ['办理退出', true],
@@ -622,7 +621,7 @@ describe('企业管理：下游企业详情', () => {
     await open()
     await openDrawer(HY)
     const status = section('状态管理')
-    expect(all('button', status[1]).every((b) => b.disabled)).toBe(true)
+    expect(all<HTMLButtonElement>('button', status[1]).every((b) => b.disabled)).toBe(true)
     expect(text(status[2])).toContain('暂停板块服务：运营暂停板块服务还没有启用（运营在什么情形下可以暂停一家企业还没有定）')
   })
 
@@ -631,7 +630,7 @@ describe('企业管理：下游企业详情', () => {
     await open()
     await openDrawer(HY)
     const status = section('状态管理')
-    expect(all('button', status[1]).every((b) => b.disabled)).toBe(true)
+    expect(all<HTMLButtonElement>('button', status[1]).every((b) => b.disabled)).toBe(true)
     expect(text(status[2])).toContain('恢复为正常：这家企业是企业管理员自己暂停的，只能由企业自己恢复')
     expect(text(status[2])).toContain('最近一次状态变化：2026-11-23 00:00，企业管理员：暂停')
   })
@@ -659,7 +658,7 @@ describe('企业管理：下游企业详情', () => {
     expect(messages()).toEqual(['状态已变更为“退出”，已留痕'])
     expect(text(drawer().querySelector('.el-drawer__body .row .el-tag'))).toBe('板块状态：退出')
     const status = section('状态管理')
-    expect(all('button', status[1]).every((b) => b.disabled)).toBe(true)
+    expect(all<HTMLButtonElement>('button', status[1]).every((b) => b.disabled)).toBe(true)
     expect(text(status[2])).toContain('办理退出：企业已经退出')
     expect(all('td', enterpriseRow(HY)).map((td) => text(td))[3]).toBe('退出')
   })
@@ -877,7 +876,7 @@ describe('企业管理：下游企业详情取不到的时候', () => {
     expect(text(section('接入应用与密钥状态')[2])).toBe('限流配额没有取到，请稍后重试。')
     expect(button('登记关联关系', drawer()).disabled).toBe(true)
     expect(text(section('关联企业维护')[1])).toBe('关联关系没有取到，请稍后重试。')
-    expect(all('button', section('状态管理')[1]).every((b) => b.disabled)).toBe(true)
+    expect(all<HTMLButtonElement>('button', section('状态管理')[1]).every((b) => b.disabled)).toBe(true)
     expect(text(section('状态管理')[2])).toBe('现在的状态和能做的操作没有取到，请稍后重试。')
   })
 
@@ -1109,5 +1108,300 @@ describe('企业管理：上游企业', () => {
     fault = null
     await click(button('重新加载', dlg))
     expect(rows(dialog('东岳钢铁集团有限公司'))).toHaveLength(3)
+  })
+})
+
+describe('企业管理：待审核', () => {
+  it('审核类型的切换、列表、表下说明照原型；只有准入审核有接口，别的三种个数写“—”', async () => {
+    await open()
+    expect(last('listAdminAdmissions').query).toEqual({ status: 'PENDING', pageSize: 100 })
+    const audit = await toTab('audit')
+    expect(all('.el-radio-button', audit).map((b) => text(b))).toEqual(['全部（4）', '准入审核（4）', '身份类型认定（—）', '画像审核（—）', '上架审核（—）'])
+    expect(headers(audit)).toEqual(['审核类型', '企业', '身份', '申请内容', '入驻来源', '提交时间', '等待时长', '操作'])
+    expect(rows(audit)).toEqual([
+      ['准入审核', '潍坊兴盛金属材料有限公司', '下游', '申请开通数据板块；主营建筑钢材；另申报配套辅材', '自主注册', '2026-11-24 09:30', '4 小时', '审核'],
+      ['准入审核', '南京鼎力实业有限公司', '下游', '申请开通数据板块；主营配套辅材；另申报五金工具', '自主注册', '2026-11-23 09:30', '28 小时', '审核'],
+      ['准入审核', '南京广源金属材料有限公司', '下游', '申请开通数据板块；主营水泥；另申报砂石', '自主注册', '2026-11-22 09:30', '52 小时', '审核'],
+      ['准入审核', '成都裕丰实业有限公司', '下游', '申请开通数据板块；主营中厚板；加工企业', '自主注册', '2026-11-21 09:30', '76 小时', '审核'],
+    ])
+    /* 等了超过 24 小时的标红 */
+    expect(all<HTMLElement>('.el-table__row td:nth-child(7) span', audit).map((s) => s.style.color)).toEqual(['', 'rgb(229, 72, 77)', 'rgb(229, 72, 77)', 'rgb(229, 72, 77)'])
+    expect(text(audit.querySelector('.tbl-foot'))).toBe(
+      '审核时限：准入与身份认定 1 个工作日，画像与上架 2 个工作日。审核结论与意见全部留痕，并通知企业；厂家带动、一级代理带动来源的企业，准入结果不单独通知邀请它的厂家或代理：对方确认带动关系前，厂家看到的邀请状态一律是“已发送”。',
+    )
+  })
+
+  it.each([
+    ['身份类型认定', '身份类型认定的审核还没有接口（还没有任务认领，见 T-M1-19 的汇报）。认定为生产厂家的，购买资格在“厂家资格审核”里办。'],
+    ['画像审核', '画像审核还没有接口，等“上架、画像与经营大类”（T-M1-11）。'],
+    ['上架审核', '上架审核和匿名编号还没有接口，等“上架、画像与经营大类”（T-M1-11）。'],
+  ])('选“%s”：表是空的，说明等什么', async (kind, note) => {
+    await open()
+    const audit = await toTab('audit')
+    await click(all('.el-radio-button__original-radio', audit)[['准入审核', '身份类型认定', '画像审核', '上架审核'].indexOf(kind) + 1])
+    expect(rows(audit)).toHaveLength(0)
+    expect(emptyText(audit)).toBe(note)
+    /* 选回准入审核：四份都在 */
+    await click(all('.el-radio-button__original-radio', audit)[1])
+    expect(rows(audit)).toHaveLength(4)
+  })
+
+  it('准入审核弹窗：申请信息、核对项、审核意见照原型；核对项全勾上才能通过；通过以后各处的个数少一份', async () => {
+    await open()
+    const audit = await toTab('audit')
+    const reloads = count('listAdminEnterprises')
+    await click(button('审核', all('.el-table__row', audit)[0]))
+    const dlg = dialog('准入审核 · 潍坊兴盛金属材料有限公司')
+    expect(last('getAdminAdmission').path).toEqual({ applicationId: '7400000000000000001' })
+    expect(descriptionsOf(dlg)).toEqual({
+      企业: '潍坊兴盛金属材料有限公司',
+      板块身份: '下游',
+      提交时间: '2026-11-24 09:30',
+      货袋子企业认证: '已认证',
+      申请内容: '申请开通数据板块；主营建筑钢材；另申报配套辅材',
+    })
+    expect(text(dlg.querySelector('.sec-title'))).toBe('准入核对项')
+    expect(all('.el-checkbox', dlg).map((c) => text(c))).toEqual(['企业主体认证有效，经营范围含钢材销售', '已签署《数据授权协议》《板块服务协议》', '企业管理员已实名并完成二次验证绑定', '不在平台风险名单内'])
+    expect(all('.el-form-item__label', dlg).map((l) => text(l))).toEqual(['审核意见'])
+    expect(dlg.querySelector('textarea')!.placeholder).toBe('通过可不填；驳回须填写原因，将通知企业')
+    expect(all<HTMLButtonElement>('.el-dialog__footer button', dlg).map((b) => [text(b), b.disabled])).toEqual([
+      ['取消', false],
+      ['驳回', true],
+      ['审核通过', true],
+    ])
+
+    const boxes = all('.el-checkbox__original', dlg)
+    for (const box of boxes.slice(0, 3)) await click(box)
+    expect(button('审核通过', dlg).disabled).toBe(true)
+    await click(boxes[3])
+    expect(button('审核通过', dlg).disabled).toBe(false)
+    await click(button('审核通过', dlg))
+    /* 核对项是给审核人自己核对用的，不传给后端；意见没写就不带 */
+    expect(last('reviewAdminAdmission')).toMatchObject({ path: { applicationId: '7400000000000000001' }, body: { conclusion: 'APPROVE' } })
+    expect(messages()).toEqual(['准入审核已通过：潍坊兴盛金属材料有限公司'])
+    expect(openTitles()).toEqual([])
+
+    expect(rows(audit)).toHaveLength(3)
+    expect(all('.el-radio-button', audit).slice(0, 2).map((b) => text(b))).toEqual(['全部（3）', '准入审核（3）'])
+    expect(text(button('待审核（3）'))).toBe('待审核（3）')
+    expect(statCards()[4]).toEqual({ label: '待审核', value: '3项', foot: '准入 3身份 —画像 —上架 —' })
+    expect(text(document.querySelector('#tab-audit'))).toBe('待审核 3')
+    /* 通过的企业进了板块：下游企业的列表重新取一次 */
+    expect(count('listAdminEnterprises')).toBe(reloads + 1)
+  })
+
+  it('通过时写了意见就带上', async () => {
+    await open()
+    const audit = await toTab('audit')
+    await click(button('审核', all('.el-table__row', audit)[0]))
+    const dlg = dialog('准入审核 · 潍坊兴盛金属材料有限公司')
+    for (const box of all('.el-checkbox__original', dlg)) await click(box)
+    await type(dlg.querySelector('textarea')!, ' 材料齐全 ')
+    await click(button('审核通过', dlg))
+    expect(last('reviewAdminAdmission').body).toEqual({ conclusion: 'APPROVE', note: '材料齐全' })
+  })
+
+  it('驳回：必须写意见；对后端是“退回补充”，意见就是说明', async () => {
+    await open()
+    const audit = await toTab('audit')
+    await click(button('审核', all('.el-table__row', audit)[1]))
+    const dlg = dialog('准入审核 · 南京鼎力实业有限公司')
+    /* 只经营非钢材的：第一条核对项不写“钢材销售” */
+    expect(text(all('.el-checkbox', dlg)[0])).toBe('企业主体认证有效，经营范围含所申报大类的销售')
+    expect(button('驳回', dlg).disabled).toBe(true)
+    await type(dlg.querySelector('textarea')!, '   ')
+    expect(button('驳回', dlg).disabled).toBe(true)
+    await type(dlg.querySelector('textarea')!, '请说明五金工具的具体品类')
+    await click(button('驳回', dlg))
+    expect(last('reviewAdminAdmission')).toMatchObject({
+      path: { applicationId: '7400000000000000002' },
+      body: { conclusion: 'RETURN', supplementItems: ['OTHER'], note: '请说明五金工具的具体品类' },
+    })
+    expect(messages()).toEqual(['已驳回并通知企业：南京鼎力实业有限公司'])
+    expect(rows(audit).map((r) => r[1])).not.toContain('南京鼎力实业有限公司')
+  })
+
+  it('意见太长：提醒，不发请求', async () => {
+    await open()
+    const audit = await toTab('audit')
+    await click(button('审核', all('.el-table__row', audit)[0]))
+    const dlg = dialog('准入审核 · 潍坊兴盛金属材料有限公司')
+    await type(dlg.querySelector('textarea')!, '长'.repeat(501))
+    await click(button('驳回', dlg))
+    expect(messages()).toEqual(['审核意见最长 500 个字符'])
+    expect(count('reviewAdminAdmission')).toBe(0)
+  })
+
+  it('申报的大类都不在受理范围内、协议也没确认：不能通过，写明原因，登记意向到另一页办', async () => {
+    await open()
+    const audit = await toTab('audit')
+    await click(button('审核', all('.el-table__row', audit)[2]))
+    const dlg = dialog('准入审核 · 南京广源金属材料有限公司')
+    const tip = dlg.querySelector('.tip-box.orange')!
+    expect(text(tip)).toBe('现在不能通过：申报的经营大类都不在受理范围内；没有确认现行的《数据授权协议》。这份申请只能登记意向（暂不接入）或驳回。登记意向在非钢材下游准入与申报核对 › 里办。')
+    expect(tip.querySelector('a')!.getAttribute('href')).toBe('/admin/ns-downstream')
+    for (const box of all('.el-checkbox__original', dlg)) await click(box)
+    expect(button('审核通过', dlg).disabled).toBe(true)
+  })
+
+  it('加工企业：不能通过，只能暂缓或驳回', async () => {
+    await open()
+    const audit = await toTab('audit')
+    await click(button('审核', all('.el-table__row', audit)[3]))
+    const dlg = dialog('准入审核 · 成都裕丰实业有限公司')
+    expect(text(dlg.querySelector('.tip-box.orange'))).toBe(
+      '现在不能通过：这类企业（加工企业、终端用户）本版没有纳入接入范围。这份申请只能暂缓（等业务方确定是否纳入）或驳回。暂缓在非钢材下游准入与申报核对 › 里办。',
+    )
+    expect(button('审核通过', dlg).disabled).toBe(true)
+  })
+
+  it('厂家带动来的申请：多一条“入驻来源已记录”的核对项和一段提示；重新提交的写明是第几次', async () => {
+    await open()
+    /* 示例数据里的申请都是自主注册的：拿 mock 的详情改成厂家带动、第 2 次提交 */
+    const base = await getAdminAdmission({ applicationId: '7400000000000000001' })
+    override = (req) => (req.operationId === 'getAdminAdmission' ? { ...base, source: 'MILL_REFERRAL', submitCount: 2 } : undefined)
+
+    const audit = await toTab('audit')
+    await click(button('审核', all('.el-table__row', audit)[0]))
+    const dlg = dialog('准入审核 · 潍坊兴盛金属材料有限公司')
+    expect(descriptionsOf(dlg)['提交时间']).toBe('2026-11-24 09:30（第 2 次提交）')
+    expect(all('.el-checkbox', dlg).map((c) => text(c)).at(-1)).toBe('入驻来源已记录：厂家带动。带动关系不在准入时认定，由该企业的企业管理员自行确认')
+    expect(text(dlg.querySelector('.tip-box'))).toBe(
+      '准入审核标准不因来源不同而放宽。平台运营不能代企业确认带动关系；企业管理员确认之前，邀请它的厂家看到的状态一律是“已发送”，不会得知它是否已入驻、是否通过准入。确认并接入后，考核期内 2 个周期达标才计为有效带动户。',
+    )
+    /* 五条都勾上才能通过 */
+    const boxes = all('.el-checkbox__original', dlg)
+    expect(boxes).toHaveLength(5)
+    for (const box of boxes.slice(0, 4)) await click(box)
+    expect(button('审核通过', dlg).disabled).toBe(true)
+    await click(boxes[4])
+    expect(button('审核通过', dlg).disabled).toBe(false)
+  })
+
+  it('别人已经审过了（不在待审核）：说明，不能再下结论', async () => {
+    await open()
+    const audit = await toTab('audit')
+    const base = await getAdminAdmission({ applicationId: '7400000000000000001' })
+    override = (req) => (req.operationId === 'getAdminAdmission' ? { ...base, status: 'APPROVED', allowedConclusions: [], approveBlockers: [] } : undefined)
+    await click(button('审核', all('.el-table__row', audit)[0]))
+    const dlg = dialog('准入审核 · 潍坊兴盛金属材料有限公司')
+    expect(text(dlg.querySelector('.tip-box.orange'))).toBe('这份申请已经不在待审核，不能再下结论。请关闭后刷新列表。')
+    expect(all<HTMLInputElement>('.el-checkbox__original', dlg).every((c) => c.disabled)).toBe(true)
+    expect(dlg.querySelector('textarea')!.disabled).toBe(true)
+    expect(button('驳回', dlg).disabled).toBe(true)
+    expect(button('审核通过', dlg).disabled).toBe(true)
+  })
+
+  it('审核失败：弹窗留着，错误交给统一处理；申请的详情取不到：说明并给“重新加载”', async () => {
+    await open()
+    const audit = await toTab('audit')
+    await click(button('审核', all('.el-table__row', audit)[0]))
+    const dlg = dialog('准入审核 · 潍坊兴盛金属材料有限公司')
+    await type(dlg.querySelector('textarea')!, '材料不全')
+    fault = { code: 5001, operationId: 'reviewAdminAdmission' }
+    await click(button('驳回', dlg))
+    expect(errors.map((e) => e.code)).toEqual([5001])
+    expect(openTitles()).toEqual(['准入审核 · 潍坊兴盛金属材料有限公司'])
+    expect(rows(audit)).toHaveLength(4)
+    await click(button('取消', dlg))
+
+    fault = { code: 5002, operationId: 'getAdminAdmission' }
+    await click(button('审核', all('.el-table__row', audit)[1]))
+    const second = dialog('准入审核 · 南京鼎力实业有限公司')
+    expect(text(second.querySelector('.admission-body'))).toBe('申请的详情没有取到，请稍后重试。重新加载')
+    fault = null
+    await click(button('重新加载', second))
+    expect(descriptionsOf(dialog('准入审核 · 南京鼎力实业有限公司'))['企业']).toBe('南京鼎力实业有限公司')
+  })
+
+  it('没有待审核的：按钮和指标卡是 0，页签上没有角标，表里说明', async () => {
+    override = (req) => (req.operationId === 'listAdminAdmissions' ? { items: [] } : undefined)
+    await open()
+    expect(all('.stp-page-head .actions button').map((b) => text(b))).toEqual(['导出企业清单', '待审核（0）'])
+    expect(statCards()[4]).toEqual({ label: '待审核', value: '0项', foot: '准入 0身份 —画像 —上架 —' })
+    expect(document.querySelector('#tab-audit .el-badge__content')).toBeNull()
+    const audit = await toTab('audit')
+    expect(emptyText(audit)).toBe('当前没有待审核事项')
+  })
+
+  it('待审核的取不到：个数写“—”，表里说明并给“重新加载”', async () => {
+    fault = { code: 5002, operationId: 'listAdminAdmissions' }
+    await open()
+    expect(all('.stp-page-head .actions button').map((b) => text(b))).toEqual(['导出企业清单', '待审核（—）'])
+    expect(statCards()[4]).toEqual({ label: '待审核', value: '—项', foot: '准入 —身份 —画像 —上架 —' })
+    const audit = await toTab('audit')
+    expect(emptyText(audit)).toBe('待审核的申请没有取到，请稍后重试。重新加载')
+    fault = null
+    await click(button('重新加载', audit))
+    expect(rows(audit)).toHaveLength(4)
+    expect(statCards()[4].value).toBe('4项')
+  })
+
+  it('待审核的很多：一次取 100 份、最多取 5 次，没取完时个数带“+”，指标卡不写不准的数', async () => {
+    const one = (i: number): Record<string, unknown> => ({
+      applicationId: String(7500000000000000000n + BigInt(i)),
+      enterpriseId: `E4${i}`,
+      enterpriseName: `测试申请企业 ${i}`,
+      status: 'PENDING',
+      businessForm: 'TRADER',
+      nonSteelOnly: false,
+      categories: [{ categoryCode: 'CONSTRUCTION_STEEL', name: '建筑钢材', steel: true, accepted: true, main: true }],
+      source: 'SELF_REGISTERED',
+      submittedAt: '2026-11-24T09:30:00+08:00',
+      submitCount: 1,
+    })
+    override = (req) => {
+      if (req.operationId !== 'listAdminAdmissions') return undefined
+      const from = Number((req.query as Record<string, unknown> | undefined)?.cursor ?? 0)
+      return { items: Array.from({ length: 100 }, (_, i) => one(from + i)), nextCursor: String(from + 100) }
+    }
+    await open()
+    expect(calls.filter((c) => c.id === 'listAdminAdmissions').map((c) => c.query.cursor)).toEqual([undefined, '100', '200', '300', '400'])
+    expect(text(button('待审核（500+）'))).toBe('待审核（500+）')
+    expect(statCards()[4]).toEqual({ label: '待审核', value: '—项', foot: '准入 500+身份 —画像 —上架 —' })
+    const audit = await toTab('audit')
+    expect(all('.el-radio-button', audit).slice(0, 2).map((b) => text(b))).toEqual(['全部（500+）', '准入审核（500+）'])
+    expect(text(audit.querySelector('.tbl-foot'))).toContain('待审核的申请很多，这里只列出最早取到的 500 份，处理完再刷新。')
+  })
+})
+
+describe('企业管理：加载中、出错', () => {
+  it('加载中：数据没回来以前列表显示加载中，不显示“没有符合条件的企业”', async () => {
+    delay = 150
+    await open(['OP_OPERATOR'], '/admin/enterprises', false)
+    await settle(3)
+    const dn = pane('dn')
+    expect(dn.querySelector('.el-loading-mask')).not.toBeNull()
+    expect(emptyText(dn)).toBe('')
+    /* 待审核的个数还不知道：写“—”，不写 0 */
+    expect(all('.stp-page-head .actions button').map((b) => text(b))).toEqual(['导出企业清单', '待审核（—）'])
+    expect(statCards()[4]).toEqual({ label: '待审核', value: '—项', foot: '准入 —身份 —画像 —上架 —' })
+    await sleep(500)
+    await settle()
+    expect(dn.querySelector('.el-loading-mask')).toBeNull()
+    expect(rows(dn)).toHaveLength(10)
+    expect(statCards()[4].value).toBe('4项')
+  })
+
+  it('下游企业列表取不到：说明并给“重新加载”，重新加载以后恢复', async () => {
+    fault = { code: 5002, operationId: 'listAdminEnterprises' }
+    await open()
+    const dn = pane('dn')
+    expect(emptyText(dn)).toBe('企业列表没有取到，请稍后重试。重新加载')
+    expect(errors.map((e) => e.code)).toEqual([5002])
+    fault = null
+    await click(button('重新加载', dn))
+    expect(rows(dn)).toHaveLength(10)
+  })
+
+  it('“加载更多”失败：已经列出的留着，还可以再点', async () => {
+    await open()
+    const dn = pane('dn')
+    fault = { code: 5002, operationId: 'listAdminEnterprises' }
+    await click(button('加载更多', dn))
+    expect(rows(dn)).toHaveLength(10)
+    fault = null
+    await click(button('加载更多', dn))
+    expect(rows(dn)).toHaveLength(20)
   })
 })

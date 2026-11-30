@@ -14,6 +14,8 @@ const props = defineProps<{
   complete: boolean
   loading: boolean
   failed: boolean
+  /** 个数现在不知道（没取到，或者第一次还没回来）：写“—” */
+  unknown: boolean
   canOperate: boolean
 }>()
 
@@ -24,7 +26,7 @@ const kind = ref<AuditKind | ''>('')
 /** 表格插槽里的行没有类型，这里认回来 */
 const item = (row: unknown): AdmissionListItem => row as AdmissionListItem
 
-const countText = computed(() => (props.failed ? NO_DATA : `${props.items.length}${props.complete ? '' : '+'}`))
+const countText = computed(() => (props.unknown ? NO_DATA : `${props.items.length}${props.complete ? '' : '+'}`))
 const countOf = (k: AuditKind): string => (k === '准入审核' ? countText.value : NO_DATA)
 
 const rows = computed(() => (kind.value === '' || kind.value === '准入审核' ? props.items : []))

@@ -46,6 +46,8 @@ const admissions = ref<AdmissionListItem[]>([])
 const admissionsComplete = ref(true)
 const admissionsLoading = ref(false)
 const admissionsFailed = ref(false)
+/** 取到过一次没有；第一次还没回来以前个数写“—”，不写 0 */
+const admissionsLoaded = ref(false)
 let admissionSeq = 0
 
 async function loadAdmissions(): Promise<void> {
@@ -65,19 +67,22 @@ async function loadAdmissions(): Promise<void> {
     } while (cursor && pages < ADMISSION_MAX_PAGES)
     admissions.value = all
     admissionsComplete.value = !cursor
+    admissionsLoaded.value = true
   } catch {
     if (mine !== admissionSeq) return
     admissions.value = []
     admissionsComplete.value = true
     admissionsFailed.value = true
+    admissionsLoaded.value = false
   } finally {
     if (mine === admissionSeq) admissionsLoading.value = false
   }
 }
 
-const auditCountText = computed(() => (admissionsFailed.value ? NO_DATA : `${admissions.value.length}${admissionsComplete.value ? '' : '+'}`))
+const admissionsUnknown = computed(() => admissionsFailed.value || !admissionsLoaded.value)
+const auditCountText = computed(() => (admissionsUnknown.value ? NO_DATA : `${admissions.value.length}${admissionsComplete.value ? '' : '+'}`))
 /** 指标卡上的数：取全了才写数，没取全或没取到写“—” */
-const auditCardValue = computed<number | ''>(() => (admissionsFailed.value || !admissionsComplete.value ? '' : admissions.value.length))
+const auditCardValue = computed<number | ''>(() => (admissionsUnknown.value || !admissionsComplete.value ? '' : admissions.value.length))
 
 onMounted(() => void loadAdmissions())
 
@@ -163,7 +168,7 @@ function onReviewed(): void {
 
         <ElTabPane name="audit">
           <template #label>待审核 <ElBadge :value="auditCountText" type="danger" :hidden="!admissions.length" style="vertical-align:1px" /></template>
-          <AuditTab :items="admissions" :complete="admissionsComplete" :loading="admissionsLoading" :failed="admissionsFailed" :can-operate="canOperate" @review="openAdmission" @reload="loadAdmissions" />
+          <AuditTab :items="admissions" :complete="admissionsComplete" :loading="admissionsLoading" :failed="admissionsFailed" :unknown="admissionsUnknown" :can-operate="canOperate" @review="openAdmission" @reload="loadAdmissions" />
         </ElTabPane>
 
         <ElTabPane name="ns" label="无库存经营">
