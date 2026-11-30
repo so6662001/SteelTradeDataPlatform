@@ -29,7 +29,7 @@ class RolePermissionsMatrixTest {
 
     static {
         HEADINGS.put(PortalSide.UPSTREAM, "**上游厂家端**");
-        HEADINGS.put(PortalSide.DOWNSTREAM, "**下游钢贸端**");
+        HEADINGS.put(PortalSide.DOWNSTREAM, "**下游经销端**");
         HEADINGS.put(PortalSide.PLATFORM, "**平台运营后台**");
     }
 

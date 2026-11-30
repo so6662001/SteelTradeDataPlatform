@@ -1,7 +1,7 @@
 /* 通知组件的 mock：平台运营后台配置通知模板和通道（listNotifyEvents、saveNotifyTemplate、resetNotifyTemplate），
  * 三个端的人看自己的站内信（listNotifyInbox、getNotifyInboxUnreadCount、markNotifyInboxRead、markAllNotifyInboxRead）。
  * 原型里没有通知模板页，也没有站内信的列表页（消息中心在原型里是货袋子平台的功能），所以这里的事件和消息
- * 是照 PRD 08 第 8 节写的几条示例：事件只放了六项（后端是全部五十五项），企业名称用原型的示例厂家。
+ * 是照 PRD 08 第 8 节写的几条示例：事件只放了六项（后端是全部五十八项），企业名称用原型的示例厂家。
  * 原型只有平台运营后台的工作台上有一张“通知”卡片（admin/workbench.html），示例写在页面里，不在原型的公共数据里；
  * 那几条的文字带单号和计数，通知组件按模板发出来的不是这个样子，所以这里的文字用的是后端默认模板填好变量以后的结果，
  * 没有照抄卡片。卡片上的“来源”一栏接口现在没有。规则和后端一样的地方：

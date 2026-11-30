@@ -73,6 +73,13 @@ public final class PlatformParams {
             .defaultValue("MONTHLY").loosenWhen(LOWER).prd("池变更频率", "每自然月 1 次，下一周期起生效").tentative("D-16").build();
     public static final ParamDefinition DISCLOSURE_MIN_CHANGE_BATCH = ParamDefinition.integer("disclosure.minChangeBatch", DISCLOSURE, "最小变更批量")
             .defaultValue(10).unit("家").range(5, 50, PROTOTYPE).loosenWhen(LOWER).prd("最小变更批量", "10").tentative("D-09").build();
+    /** 规格归一引起的历史回补多久集中生效一次（需求文档 V0.13 的 PV-134）。起步值是需求文档的推断，待确认 N-89。 */
+    public static final ParamDefinition DISCLOSURE_BACKFILL_FREQUENCY = ParamDefinition.choice("disclosure.backfillFrequency", DISCLOSURE, "回补生效周期")
+            .option("MONTHLY", "每自然月 1 次，生效日为每月 1 日").option("QUARTERLY", "每季度 1 次，生效日为季度首月 1 日")
+            .defaultValue("MONTHLY").loosenWhen(LOWER).prd("回补生效周期", "每自然月 1 次，生效日为每月 1 日").tentative("N-89").build();
+    /** 一个历史格子回补所需的涉及企业数（PV-134）。不得小于 k，见下面的约束。取值范围暂照最小变更批量〔自行决定〕。 */
+    public static final ParamDefinition DISCLOSURE_MIN_BACKFILL_BATCH = ParamDefinition.integer("disclosure.minBackfillBatch", DISCLOSURE, "最小回补批量")
+            .defaultValue(10).unit("家").range(5, 50, DEV).loosenWhen(LOWER).prd("最小回补批量", "10，不得小于 k").tentative("N-89").build();
 
     // ---------------------------------------------------------------- 7.2 价格参数〔待确认 D-15、N-03〕
 
@@ -195,6 +202,7 @@ public final class PlatformParams {
             DISCLOSURE_N_MIN, DISCLOSURE_K, DISCLOSURE_DOMINANCE_1, DISCLOSURE_DOMINANCE_2, DISCLOSURE_FINEST_TIME,
             DISCLOSURE_FINEST_REGION, DISCLOSURE_TONNAGE_ROUNDING, DISCLOSURE_CONTRIBUTOR_BANDS,
             DISCLOSURE_POOL_CHANGE_FREQUENCY, DISCLOSURE_MIN_CHANGE_BATCH,
+            DISCLOSURE_BACKFILL_FREQUENCY, DISCLOSURE_MIN_BACKFILL_BATCH,
             PRICE_K, PRICE_DOMINANCE_1, PRICE_DOMINANCE_2, PRICE_OTHER_BRAND_MIN_BRANDS, PRICE_OTHER_BRAND_MAX_SHARE,
             PRICE_FINEST_TIME, PRICE_ROUNDING, PRICE_COVERAGE_BANDS, PRICE_REVIEW_CYCLE_MONTHS,
             COMPLIANCE_CYCLE, COMPLIANCE_REPORTING_DAYS, COMPLIANCE_CUTOFF_TIME, COMPLIANCE_TIMELINESS_THRESHOLD,
@@ -231,6 +239,7 @@ public final class PlatformParams {
     private static final List<ParamConstraint> CONSTRAINTS = List.of(
             new ParamConstraint(DISCLOSURE_K, DISCLOSURE_N_MIN, "k 不能大于最小数据池企业数 N_min"),
             new ParamConstraint(DISCLOSURE_K, PRICE_K, "价格的最小有价企业数 k_价不能低于 k"),
+            new ParamConstraint(DISCLOSURE_K, DISCLOSURE_MIN_BACKFILL_BATCH, "最小回补批量不能小于 k"),
             new ParamConstraint(DISCLOSURE_DOMINANCE_1, DISCLOSURE_DOMINANCE_2, "优势度 1 不能大于优势度 2"),
             new ParamConstraint(PRICE_DOMINANCE_1, PRICE_DOMINANCE_2, "价格优势度 1 不能大于价格优势度 2"));
 
@@ -249,6 +258,7 @@ public final class PlatformParams {
             new Unregistered("7.1", "数量修约", "按品名配置，是品名上的属性，不是一个全局的值；PRD 没有给值（N-50）", "T-M4-03"),
             new Unregistered("7.1", "上卷保留成员数", "PRD 没有给值（N-50）", "T-M4-03"),
             new Unregistered("7.1", "分品类的最细地区、时间、规格层级", "按品类单独配置的整份内容，按规则型变更登记", "T-M4-03"),
+            new Unregistered("7.1", "品名以下查询的整周期", "按大类配置，和“分品类的最细地区、时间、规格层级”是同一份内容里的一项，按规则型变更登记（N-89）", "T-M4-03"),
             new Unregistered("7.2", "分品名的合理价格区间", "按品名维护的整份内容；原型里是调整即时生效，不走这里的复核", "T-M4-08"),
             new Unregistered("7.5", "密钥轮换的并行期", "PRD 只写了“可配置”，没有给值", "T-M2-01"),
             new Unregistered("7.6", "基础单价、阶梯单价、周期折扣", "商品与价格是整份规则，按规则型变更登记；数值由业务方定（D-15）", "T-M3-01"),

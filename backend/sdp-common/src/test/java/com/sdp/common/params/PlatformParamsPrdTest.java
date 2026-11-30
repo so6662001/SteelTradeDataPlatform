@@ -99,10 +99,10 @@ class PlatformParamsPrdTest {
                         .isTrue();
             }
         }
-        // PRD 这一节现在一共 65 行：52 行登记成了 56 个参数（有的行拆成两个），13 行没登记
-        assertThat(total).isEqualTo(65);
-        assertThat(PlatformParams.all()).hasSize(56);
-        assertThat(PlatformParams.unregistered()).hasSize(13);
+        // PRD 这一节现在一共 68 行：54 行登记成了 58 个参数（有的行拆成两个），14 行没登记
+        assertThat(total).isEqualTo(68);
+        assertThat(PlatformParams.all()).hasSize(58);
+        assertThat(PlatformParams.unregistered()).hasSize(14);
     }
 
     @Test
@@ -268,7 +268,7 @@ class PlatformParamsPrdTest {
 
     @Test
     void 参数之间的约束_默认值自己先满足() {
-        assertThat(PlatformParams.constraints()).hasSize(4);
+        assertThat(PlatformParams.constraints()).hasSize(5);
         for (ParamConstraint constraint : PlatformParams.constraints()) {
             assertThat(constraint.holds(constraint.lower(), constraint.lower().defaultValue(),
                     constraint.upper().defaultValue())).as(constraint.message()).isTrue();

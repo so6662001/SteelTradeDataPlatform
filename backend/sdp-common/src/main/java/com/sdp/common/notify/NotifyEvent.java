@@ -15,7 +15,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * 全部通知事件，照 PRD 08 第 8 节：8.1 给上游厂家 17 个，8.2 给下游企业 26 个，8.3 给平台人员 12 个，
+ * 全部通知事件，照 PRD 08 第 8 节：8.1 给上游厂家 18 个，8.2 给下游企业 27 个，8.3 给平台人员 13 个，
  * 表里一行就是这里一项。枚举名就是事件编码，会写进数据库，定了以后不要改名、不要删。
  *
  * <p>每一项登记的内容：
@@ -103,6 +103,11 @@ public enum NotifyEvent {
             .roles(Role.UP_ADMIN, Role.UP_ANALYST)
             .variables(date("effectiveDate", "生效日期"))
             .template("披露粒度或分段将调整", "平台的披露粒度或分段将在 {effectiveDate} 调整，调整后看板和查询的展示会随之变化。")),
+
+    UP_NORM_BACKFILL_EFFECTIVE(upstream("历史数据回补已生效", "回补生效日的批次发布后", "企业管理员、数据分析员", "UP-127〔PRD 细化〕")
+            .roles(Role.UP_ADMIN, Role.UP_ANALYST).page("PG-U02")
+            .variables(date("effectiveDate", "回补生效日"))
+            .template("历史数据回补已生效", "部分规格的历史数据已在 {effectiveDate} 按新的归一规则回补，趋势图上有“历史数据回补”的标注，已导出的文件不变。回补生效日可在“多维查询”页面的说明里查看。")),
 
     UP_COMPLIANCE_RESULT_PUBLISHED(upstream("达标结果已发布", "发布日", "企业管理员、渠道管理员", "PV-67")
             .roles(Role.UP_ADMIN, Role.UP_CHANNEL).page("PG-U08")
@@ -230,6 +235,11 @@ public enum NotifyEvent {
             .variables(date("effectiveDate", "开放日期"))
             .template("平台的披露粒度将开放到更细", "平台的披露粒度将在 {effectiveDate} 开放到更细。请到“数据使用透明账本”页面查看说明。")),
 
+    DN_NORM_BACKFILL_RESULT(downstream("归一回补的结果", "回补生效日的批次发布后", "数据管理员", "MD-42、DN-132")
+            .roles(Role.DN_DATA).page("PG-D07")
+            .variables(date("effectiveDate", "回补生效日"))
+            .template("规格归一回补的结果", "{effectiveDate} 的规格归一回补已执行。贵司哪些数据已进入历史统计、哪些未达回补条件，请到“已上传数据自查”页面查看。")),
+
     DN_UPSTREAM_PRICE_FEATURE_NOTICE(downstream("上游价格功能将开启", "开启前", "已申报提供价格数据的企业", "OP-16")
             .roles(Role.DN_ADMIN).page("PG-D05")
             .variables(date("effectiveDate", "开启日期"))
@@ -294,6 +304,11 @@ public enum NotifyEvent {
             .roles(Role.OP_MASTER).page("PG-O07")
             .variables(word("item", "哪种待办", "待映射积压", "候选取值", "主数据变更待复核"))
             .template("主数据有新的待办：{item}", "主数据有新的待办：{item}。请到“全品类主数据工作台”页面处理。")),
+
+    OP_NORM_BACKFILL_BATCH(platform("归一回补批次执行完成、回补后的发布前检查未通过", "主数据管理员、安全审计员")
+            .roles(Role.OP_MASTER, Role.OP_AUDITOR).page("PG-O07").level(NotifyLevel.WARN)
+            .variables(word("item", "哪种情况", "归一回补批次执行完成", "回补后的发布前检查未通过，整批未发布"))
+            .template("{item}", "规格归一回补有新的情况：{item}。请到“全品类主数据工作台”页面查看。")),
 
     OP_FINANCE_TASK_PENDING(platform("对公转账待核销、退款待审核、开票申请", "财务")
             .roles(Role.OP_FINANCE).page("PG-O13")
