@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.sdp</groupId>
+        <artifactId>sdp-backend</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>sdp-access</artifactId>
+    <name>sdp-access</name>
+    <description>接入应用、密钥与沙箱：应用状态机、密钥的生成和轮换、IP 白名单、调用日志，以及给开放接入网关的只读入口</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-ports</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-test-support</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

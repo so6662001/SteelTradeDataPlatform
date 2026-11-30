@@ -167,6 +167,13 @@ public final class PlatformParams {
     public static final ParamDefinition INGEST_OUTER_DIAMETER_TOLERANCE_MM = ParamDefinition.decimal("ingest.outerDiameterToleranceMm", INGEST, "外径匹配容差", 2)
             .defaultValue("0.5").unit("mm").range("0", "10", DEV).prd("外径匹配容差", "0.5 mm").tentative(null).build();
 
+    /**
+     * 密钥轮换的并行期（T-M2-01 登记）。PRD 只写了“可配置”，没有给值：默认 7 天、范围 1 至 14 天取自原型
+     * downstream/api-access.html 的轮换弹窗（可选 1、3、7、14 天，默认 7 天）。企业轮换时不选天数就用这个值。
+     */
+    public static final ParamDefinition INGEST_KEY_ROTATION_PARALLEL_DAYS = ParamDefinition.integer("ingest.keyRotationParallelDays", INGEST, "密钥轮换的并行期")
+            .defaultValue(7).unit("天").range(1, 14, PROTOTYPE).prd("密钥轮换的并行期", "可配置").build();
+
     // ---------------------------------------------------------------- 7.6 交易参数
 
     public static final ParamDefinition TRADE_MIN_PURCHASE_QTY = ParamDefinition.integer("trade.minPurchaseQty", TRADE, "最小购买量")
@@ -214,6 +221,7 @@ public final class PlatformParams {
             INGEST_TIMESTAMP_TOLERANCE_MINUTES, INGEST_BATCH_MAX_ROWS, INGEST_BATCH_MAX_MEGABYTES,
             INGEST_RATE_LIMIT_PER_SECOND, INGEST_BACKFILL_WINDOW_DAYS, INGEST_DISCONNECT_DAYS,
             INGEST_GRANULARITY_SWITCH_PER_MONTH, INGEST_RULE_TRIAL_LOOKBACK_DAYS, INGEST_OUTER_DIAMETER_TOLERANCE_MM,
+            INGEST_KEY_ROTATION_PARALLEL_DAYS,
             TRADE_MIN_PURCHASE_QTY, TRADE_HISTORY_DEPTH_MONTHS, TRADE_REPLACE_RATIO_MAX, TRADE_RENEWAL_REMINDER_DAYS,
             TRADE_EXPORT_RETENTION_DAYS,
             OTHER_EXIT_COOLING_OFF_DAYS, OTHER_CATEGORY_CHANGE_NOTICE_DAYS, OTHER_DECLARATION_CHECK_MONTHS,
@@ -260,7 +268,6 @@ public final class PlatformParams {
             new Unregistered("7.1", "分品类的最细地区、时间、规格层级", "按大类单独配置的整份内容，已按规则型变更 DISCLOSURE_GRANULARITY 登记，不是这张表里的标量参数", "T-M4-03"),
             new Unregistered("7.1", "品名以下查询的整周期", "按大类配置，和“分品类的最细地区、时间、规格层级”是同一份内容里的一项，已按规则型变更 DISCLOSURE_GRANULARITY 登记（N-89）", "T-M4-03"),
             new Unregistered("7.2", "分品名的合理价格区间", "按品名维护的整份内容；原型里是调整即时生效，不走这里的复核", "T-M4-08"),
-            new Unregistered("7.5", "密钥轮换的并行期", "PRD 只写了“可配置”，没有给值", "T-M2-01"),
             new Unregistered("7.6", "基础单价、阶梯单价、周期折扣", "商品与价格是整份规则，按规则型变更登记；数值由业务方定（D-15）", "T-M3-01"),
             new Unregistered("7.6", "加购截单时点", "PRD 没有给值（N-27）", "T-M3-09"),
             new Unregistered("7.6", "待支付订单的自动取消时限", "PRD 没有给值", "T-M3-03"),

@@ -149,3 +149,15 @@ GRANT SELECT ON sdp_biz.md_brand TO 'sdp_downstream'@'%';
 GRANT SELECT ON sdp_biz.buyer_member TO 'sdp_downstream'@'%';
 GRANT SELECT ON sdp_biz.mill_qualification TO 'sdp_downstream'@'%';
 GRANT SELECT ON sdp_biz.qualification_category TO 'sdp_downstream'@'%';
+
+-- 接入应用、密钥与沙箱（T-M2-01）：下游企业在下游经销端自己创建应用、轮换密钥、维护 IP 白名单、停用启用、看调用日志，
+-- 这些读写发生在下游业务服务。三张表都只按登录企业自己的企业标识读写（代码里企业标识只取登录态），各表只给用得到的操作，都不给删除：
+--   应用：查询、插入（创建）、更新（改状态、改白名单，都是带版本号条件的更新）；
+--   密钥：查询、插入（创建应用和轮换时各插入一把）、更新（轮换时把旧密钥标成并行期里的；从轮换中停用时让旧密钥失效并清掉密文）。
+--     表里存的是主密钥加密后的密文，没有明文；
+--   调用日志：只查询（企业看自己近 30 天的日志）。日志由谁写、写入的授权给谁，由 T-M2-02（开放接入网关）定。
+-- 平台运营的查看与停用启用、并行期到时让旧密钥失效只发生在业务后台，sdp_biz 账号对业务库已有库级读写权限，不用再授。
+-- 开放接入网关要读应用和密钥来验签，这一批没有给 sdp_gateway 加授权，留给 T-M2-02（见 backend/README.md“接入应用、密钥与沙箱”）。
+GRANT SELECT, INSERT, UPDATE ON sdp_biz.access_app TO 'sdp_downstream'@'%';
+GRANT SELECT, INSERT, UPDATE ON sdp_biz.access_app_secret TO 'sdp_downstream'@'%';
+GRANT SELECT ON sdp_biz.access_call_log TO 'sdp_downstream'@'%';

@@ -460,6 +460,146 @@ export interface ListingProfileRequest {
   confirmed: boolean
 }
 
+/** 环境。PROD 正式环境，SANDBOX 沙箱环境。两个环境的应用和密钥互不通用 */
+export type AccessEnv = 'PROD' | 'SANDBOX'
+
+/** 应用的状态（PRD 04 的 SM-06）。ENABLED 启用，ROTATING 轮换中（新旧密钥在并行期内都有效），DISABLED 已停用（密钥失效，接口拒绝） */
+export type AccessAppStatus = 'ENABLED' | 'ROTATING' | 'DISABLED'
+
+/** 谁停用的。ENTERPRISE 企业自己，OPERATOR 平台运营。谁停用的由谁重新启用 */
+export type AccessDisabledBy = 'ENTERPRISE' | 'OPERATOR'
+
+/** 一个应用，和它现行的那把密钥能给人看的部分。没有完整的密钥 */
+export interface AccessApp {
+  /** 应用的标识，操作应用的接口用它 */
+  appId: string
+  env: AccessEnv
+  /** 应用名称 */
+  name: string
+  /** 来源系统编码，例如 SRC-HQ */
+  sourceSystem: string
+  /** 来源系统的名称，例如“总部 ERP” */
+  sourceSystemName: string
+  /** 应用标识（AppKey），ERP 调用接口时放在 X-App-Key 里 */
+  appKey: string
+  status: AccessAppStatus
+  /** 已停用时有 */
+  disabledBy?: AccessDisabledBy
+  /** 密钥的开头，正式环境是 sk_live_，沙箱环境是 sk_test_。页面上显示成“开头 + 圆点 + 末四位” */
+  secretPrefix: string
+  /** 现行密钥的末四位 */
+  secretTail: string
+  /** 现行密钥有效期的最后一天 */
+  secretExpiresOn: string
+  /** 轮换中时有：新旧密钥并行到这一天结束，之后旧密钥失效 */
+  parallelUntil?: string
+  /** IP 白名单开没开 */
+  whitelistEnabled: boolean
+  /** IP 白名单的条目（规范写法）；没开的时候也可以留着 */
+  whitelist: string[]
+  /** 近 30 天里最近一次调用的时间；没有调用过不返回 */
+  lastCalledAt?: string
+  createdAt: string
+}
+
+/** 本企业的限流配额。配额按企业定，不按应用定；超限返回 429 并带 Retry-After */
+export interface AccessQuota {
+  /** 每分钟调用上限 */
+  ratePerMinute: number
+  /** 单批最多多少行 */
+  batchMaxRows: number
+}
+
+/** 一个环境里的应用，和页面上要用的几个数 */
+export interface AccessAppList {
+  env: AccessEnv
+  /** 这个环境的密钥的开头 */
+  secretPrefix: string
+  quota: AccessQuota
+  /** 轮换时并行期默认几天（平台参数“密钥轮换的并行期”） */
+  defaultParallelDays: number
+  /** 并行期最少几天 */
+  minParallelDays: number
+  /** 并行期最多几天 */
+  maxParallelDays: number
+  /** 一个环境里最多能有多少个应用 */
+  maxApps: number
+  /** 一个应用的白名单最多多少条 */
+  maxWhitelistEntries: number
+  /** 调用日志能看近多少天的 */
+  logRetentionDays: number
+  /** 按来源系统编码排 */
+  items: AccessApp[]
+}
+
+/** 创建应用 */
+export interface AccessAppCreateRequest {
+  env: AccessEnv
+  /** 应用名称，最长 20 个字 */
+  name: string
+  /** 来源系统编码：大写字母开头，由大写字母、数字、短横线组成，最长 32 位，例如 SRC-HQ */
+  sourceSystem: string
+  /** 来源系统的名称，最长 30 个字 */
+  sourceSystemName: string
+  /** 密钥有效期，1 年或 2 年 */
+  validityYears: number
+}
+
+/** 轮换密钥 */
+export interface AccessAppRotateRequest {
+  /** 新旧密钥并行几天；不传用平台的默认天数。能选的范围见 listDownstreamAccessApps */
+  parallelDays?: number
+}
+
+/** 保存 IP 白名单：整份替换 */
+export interface AccessWhitelistRequest {
+  /** 开不开白名单 */
+  enabled: boolean
+  /** 单个 IPv4、IPv6 地址或网段（CIDR，主机位是零），最多 20 条 */
+  entries: string[]
+}
+
+/** 创建或者轮换的结果 */
+export interface AccessAppIssued {
+  app: AccessApp
+  /** 密钥的完整内容。只在这一次返回，页面上提醒使用人立即复制保存；平台不保存明文 */
+  secret: string
+}
+
+/** 一条调用日志。只有调用的技术信息，没有业务数值 */
+export interface AccessCallLog {
+  callId: string
+  /** 调用时间 */
+  calledAt: string
+  /** 来源系统编码 */
+  sourceSystem: string
+  /** 接口，例如 POST /sales/batch */
+  api: string
+  /** 批次号；这次调用没有批次时不返回 */
+  batchNo?: string
+  /** 带了多少条；这次调用不带数据时不返回 */
+  rowCount?: number
+  httpStatus: number
+  /** 返回的错误码，成功是 0 */
+  resultCode: number
+  /** 处理结果的说明，例如“已受理”“签名错误” */
+  resultMessage: string
+  success: boolean
+  /** 提示码，例如 PRICE_DROPPED（价格字段没有接收） */
+  hintCodes: string[]
+  /** 耗时，毫秒 */
+  durationMs: number
+  /** 请求追踪号 */
+  requestId: string
+}
+
+export interface AccessCallLogPage {
+  /** 新的在前 */
+  items: AccessCallLog[]
+  /** 还有下一页时有值 */
+  nextCursor?: string
+}
+
 /**
  * 下游经销端 · 准入申请可以申报的经营大类。GET /api/downstream/admission/category-options
  *
@@ -638,6 +778,123 @@ export function listDownstreamListingChanges(params: ListDownstreamListingChange
   return request<ListingChangePage>('/downstream/listing/changes', { ...options, method: 'GET', operationId: 'listDownstreamListingChanges', query: { cursor: params.cursor, pageSize: params.pageSize } })
 }
 
+/** listDownstreamAccessApps 的参数 */
+export interface ListDownstreamAccessAppsParams {
+  /** 哪个环境 */
+  env: AccessEnv
+}
+
+/**
+ * 下游经销端 · 一个环境里的应用。GET /api/downstream/access/apps
+ *
+ * 本企业在正式环境或沙箱环境里的应用（DN-10、DN-12），按来源系统编码排。两个环境的应用、密钥互不通用，所以按环境分开看。
+ * 一并返回页面上要用的几个数：限流配额、轮换时并行期默认几天和能选的范围、白名单和应用数量的上限。
+ * 密钥只有开头和末四位，没有完整的密钥。要“ERP 接口接入”的查看权限（企业管理员、数据管理员、接口对接员）。
+ */
+export function listDownstreamAccessApps(params: ListDownstreamAccessAppsParams, options?: ApiCallOptions): Promise<AccessAppList> {
+  return request<AccessAppList>('/downstream/access/apps', { ...options, method: 'GET', operationId: 'listDownstreamAccessApps', query: { env: params.env } })
+}
+
+/**
+ * 下游经销端 · 创建应用并生成密钥。POST /api/downstream/access/apps
+ *
+ * 创建一个应用，同时生成它的第一把密钥（DN-10）。一个应用对应一个来源系统，同一个环境里一个来源系统只能有一个应用。
+ * 返回里的 secret 是密钥的完整内容，只在这一次返回，以后任何接口都拿不到；遗失只能轮换。
+ * 准入通过以后才能创建，正式环境和沙箱环境都一样。要“ERP 接口接入”的操作权限（企业管理员、接口对接员）。
+ */
+export function createDownstreamAccessApp(body: AccessAppCreateRequest, options?: ApiCallOptions): Promise<AccessAppIssued> {
+  return request<AccessAppIssued>('/downstream/access/apps', { ...options, method: 'POST', operationId: 'createDownstreamAccessApp', body })
+}
+
+/** rotateDownstreamAccessSecret 的参数 */
+export interface RotateDownstreamAccessSecretParams {
+  /** 应用的标识（不是应用标识 appKey） */
+  appId: string
+}
+
+/**
+ * 下游经销端 · 轮换密钥。POST /api/downstream/access/apps/{appId}/rotate
+ *
+ * 立即生成一把新密钥，旧密钥在并行期里继续有效，并行期结束自动失效（DN-10，SM-06 的“发起轮换”）。
+ * 并行期按天算，到 parallelUntil 那一天结束为止；不传 parallelDays 用平台的默认天数。新密钥的有效期是一年。
+ * 返回里的 secret 是新密钥的完整内容，只在这一次返回。只有“启用”的应用能轮换；轮换中的要等并行期结束。
+ */
+export function rotateDownstreamAccessSecret(params: RotateDownstreamAccessSecretParams, body: AccessAppRotateRequest, options?: ApiCallOptions): Promise<AccessAppIssued> {
+  return request<AccessAppIssued>(`/downstream/access/apps/${encodeURIComponent(String(params.appId))}/rotate`, { ...options, method: 'POST', operationId: 'rotateDownstreamAccessSecret', pathParams: { appId: String(params.appId) }, body })
+}
+
+/** updateDownstreamAccessWhitelist 的参数 */
+export interface UpdateDownstreamAccessWhitelistParams {
+  /** 应用的标识 */
+  appId: string
+}
+
+/**
+ * 下游经销端 · 保存 IP 白名单。PUT /api/downstream/access/apps/{appId}/whitelist
+ *
+ * 开启或关闭 IP 白名单，并整份替换白名单的条目（DN-11）。条目可以是单个 IPv4、IPv6 地址，也可以是网段（CIDR），最多 20 条；
+ * 网段要写网络地址（主机位是零，例如 10.8.0.0/16），写成 10.8.3.7/16 这样的不收。返回的是规范写法（去掉前后的空白和重复的）。
+ * 开启时至少要有一条；关闭时条目可以留着。保存后立即生效，已停用的应用也能改。
+ */
+export function updateDownstreamAccessWhitelist(params: UpdateDownstreamAccessWhitelistParams, body: AccessWhitelistRequest, options?: ApiCallOptions): Promise<AccessApp> {
+  return request<AccessApp>(`/downstream/access/apps/${encodeURIComponent(String(params.appId))}/whitelist`, { ...options, method: 'PUT', operationId: 'updateDownstreamAccessWhitelist', pathParams: { appId: String(params.appId) }, body })
+}
+
+/** disableDownstreamAccessApp 的参数 */
+export interface DisableDownstreamAccessAppParams {
+  /** 应用的标识 */
+  appId: string
+}
+
+/**
+ * 下游经销端 · 停用应用。POST /api/downstream/access/apps/{appId}/disable
+ *
+ * 停用以后这个应用的密钥立即失效，这个来源系统的上传会被拒绝；已经上传的数据不受影响，可以再启用（SM-06 的“停用”）。
+ * 在并行期里停用的，旧密钥当场作废，重新启用以后只有新密钥能用。
+ */
+export function disableDownstreamAccessApp(params: DisableDownstreamAccessAppParams, options?: ApiCallOptions): Promise<AccessApp> {
+  return request<AccessApp>(`/downstream/access/apps/${encodeURIComponent(String(params.appId))}/disable`, { ...options, method: 'POST', operationId: 'disableDownstreamAccessApp', pathParams: { appId: String(params.appId) } })
+}
+
+/** enableDownstreamAccessApp 的参数 */
+export interface EnableDownstreamAccessAppParams {
+  /** 应用的标识 */
+  appId: string
+}
+
+/**
+ * 下游经销端 · 重新启用应用。POST /api/downstream/access/apps/{appId}/enable
+ *
+ * 把企业自己停用的应用重新启用，原来的密钥接着用（SM-06 的“重新启用”）。平台停用的应用企业自己启用不了，要联系平台。
+ */
+export function enableDownstreamAccessApp(params: EnableDownstreamAccessAppParams, options?: ApiCallOptions): Promise<AccessApp> {
+  return request<AccessApp>(`/downstream/access/apps/${encodeURIComponent(String(params.appId))}/enable`, { ...options, method: 'POST', operationId: 'enableDownstreamAccessApp', pathParams: { appId: String(params.appId) } })
+}
+
+/** listDownstreamAccessCallLogs 的参数 */
+export interface ListDownstreamAccessCallLogsParams {
+  /** 哪个环境 */
+  env: AccessEnv
+  /** 只看这个来源系统的；不传是全部 */
+  sourceSystem?: string
+  /** 只看成功的（true）或失败的（false）；不传是全部 */
+  success?: boolean
+  /** 上一页返回的 nextCursor，原样传回；第一页不传 */
+  cursor?: string
+  /** 一页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 下游经销端 · 接口调用日志。GET /api/downstream/access/call-logs
+ *
+ * 本企业在一个环境里近 30 天的接口调用日志（DN-14），新的在前。只有调用的时间、接口、批次号、条数、处理结果这些，
+ * 没有吨位、金额等业务数值。只要 nextCursor 有值就还有下一页。要“ERP 接口接入”的查看权限。
+ */
+export function listDownstreamAccessCallLogs(params: ListDownstreamAccessCallLogsParams, options?: ApiCallOptions): Promise<AccessCallLogPage> {
+  return request<AccessCallLogPage>('/downstream/access/call-logs', { ...options, method: 'GET', operationId: 'listDownstreamAccessCallLogs', query: { env: params.env, sourceSystem: params.sourceSystem, success: params.success, cursor: params.cursor, pageSize: params.pageSize } })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   listDownstreamAdmissionCategoryOptions: { params: undefined; body: undefined; data: AdmissionCategoryOptionList }
@@ -654,4 +911,11 @@ export interface Operations {
   changeDownstreamListingMode: { params: undefined; body: ListingModeRequest; data: ListingMine }
   confirmDownstreamListingProfile: { params: undefined; body: ListingProfileRequest; data: ListingMine }
   listDownstreamListingChanges: { params: ListDownstreamListingChangesParams; body: undefined; data: ListingChangePage }
+  listDownstreamAccessApps: { params: ListDownstreamAccessAppsParams; body: undefined; data: AccessAppList }
+  createDownstreamAccessApp: { params: undefined; body: AccessAppCreateRequest; data: AccessAppIssued }
+  rotateDownstreamAccessSecret: { params: RotateDownstreamAccessSecretParams; body: AccessAppRotateRequest; data: AccessAppIssued }
+  updateDownstreamAccessWhitelist: { params: UpdateDownstreamAccessWhitelistParams; body: AccessWhitelistRequest; data: AccessApp }
+  disableDownstreamAccessApp: { params: DisableDownstreamAccessAppParams; body: undefined; data: AccessApp }
+  enableDownstreamAccessApp: { params: EnableDownstreamAccessAppParams; body: undefined; data: AccessApp }
+  listDownstreamAccessCallLogs: { params: ListDownstreamAccessCallLogsParams; body: undefined; data: AccessCallLogPage }
 }

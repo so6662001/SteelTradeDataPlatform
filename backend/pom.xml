@@ -38,6 +38,8 @@
 
         <module>sdp-datagen</module>
 
+        <module>sdp-access</module>
+
     </modules>
 
     <properties>
@@ -129,6 +131,12 @@
             <dependency>
                 <groupId>com.sdp</groupId>
                 <artifactId>sdp-enterprise</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.sdp</groupId>
+                <artifactId>sdp-access</artifactId>
                 <version>${project.version}</version>
             </dependency>
 

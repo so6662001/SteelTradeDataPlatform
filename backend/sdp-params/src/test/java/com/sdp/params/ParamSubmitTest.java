@@ -151,9 +151,9 @@ class ParamSubmitTest {
                 }
             }
         }
-        // 57 个能改出不同值的参数（达标周期只有一个选项），每个 6 个角色
-        assertThat(allowed + denied).isEqualTo(57 * 6);
-        assertThat(allowed).isEqualTo(57 * 2);
+        // 58 个能改出不同值的参数（达标周期只有一个选项），每个 6 个角色
+        assertThat(allowed + denied).isEqualTo(58 * 6);
+        assertThat(allowed).isEqualTo(58 * 2);
     }
 
     @Test

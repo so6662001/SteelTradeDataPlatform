@@ -563,6 +563,367 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  # ---- T-M2-01 应用、密钥与沙箱（下游经销端 PG-D02“ERP 接口接入”的应用管理和接口调用日志）。企业只看、只动自己的：企业和人都取自登录态 ----
+  /api/downstream/access/apps:
+    get:
+      operationId: listDownstreamAccessApps
+      summary: 下游经销端 · 一个环境里的应用
+      description: |
+        本企业在正式环境或沙箱环境里的应用（DN-10、DN-12），按来源系统编码排。两个环境的应用、密钥互不通用，所以按环境分开看。
+        一并返回页面上要用的几个数：限流配额、轮换时并行期默认几天和能选的范围、白名单和应用数量的上限。
+        密钥只有开头和末四位，没有完整的密钥。要“ERP 接口接入”的查看权限（企业管理员、数据管理员、接口对接员）。
+      parameters:
+        - name: env
+          in: query
+          required: true
+          description: 哪个环境
+          schema:
+            $ref: '#/components/schemas/AccessEnv'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessAppListResponse'
+        '400':
+          description: 参数格式不对（2002、2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createDownstreamAccessApp
+      summary: 下游经销端 · 创建应用并生成密钥
+      description: |
+        创建一个应用，同时生成它的第一把密钥（DN-10）。一个应用对应一个来源系统，同一个环境里一个来源系统只能有一个应用。
+        返回里的 secret 是密钥的完整内容，只在这一次返回，以后任何接口都拿不到；遗失只能轮换。
+        准入通过以后才能创建，正式环境和沙箱环境都一样。要“ERP 接口接入”的操作权限（企业管理员、接口对接员）。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessAppCreateRequest'
+      responses:
+        '200':
+          description: 成功，返回应用和只出现这一次的密钥
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessAppIssuedResponse'
+        '400':
+          description: |
+            应用名称不对（3844）；来源系统不对（3845）；有效期不是一年或两年（3848）；请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 准入还没有通过（3843）；这个来源系统在这个环境里已经有应用（3846）；应用数量到了上限（3847）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/access/apps/{appId}/rotate:
+    post:
+      operationId: rotateDownstreamAccessSecret
+      summary: 下游经销端 · 轮换密钥
+      description: |
+        立即生成一把新密钥，旧密钥在并行期里继续有效，并行期结束自动失效（DN-10，SM-06 的“发起轮换”）。
+        并行期按天算，到 parallelUntil 那一天结束为止；不传 parallelDays 用平台的默认天数。新密钥的有效期是一年。
+        返回里的 secret 是新密钥的完整内容，只在这一次返回。只有“启用”的应用能轮换；轮换中的要等并行期结束。
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          description: 应用的标识（不是应用标识 appKey）
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessAppRotateRequest'
+      responses:
+        '200':
+          description: 成功，返回应用和只出现这一次的新密钥
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessAppIssuedResponse'
+        '400':
+          description: 并行期的天数超出范围（3849）；请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 本企业没有这个应用（3840）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 应用现在的状态不能轮换（3841）；应用刚被别的操作改过（3842）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/access/apps/{appId}/whitelist:
+    put:
+      operationId: updateDownstreamAccessWhitelist
+      summary: 下游经销端 · 保存 IP 白名单
+      description: |
+        开启或关闭 IP 白名单，并整份替换白名单的条目（DN-11）。条目可以是单个 IPv4、IPv6 地址，也可以是网段（CIDR），最多 20 条；
+        网段要写网络地址（主机位是零，例如 10.8.0.0/16），写成 10.8.3.7/16 这样的不收。返回的是规范写法（去掉前后的空白和重复的）。
+        开启时至少要有一条；关闭时条目可以留着。保存后立即生效，已停用的应用也能改。
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          description: 应用的标识
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessWhitelistRequest'
+      responses:
+        '200':
+          description: 成功，返回保存后的应用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessAppResponse'
+        '400':
+          description: |
+            有不合规范的地址或网段（3850）；条数超过上限（3851）；开启了却一条都没有（3852）；请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 本企业没有这个应用（3840）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 应用刚被别的操作改过（3842）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/access/apps/{appId}/disable:
+    post:
+      operationId: disableDownstreamAccessApp
+      summary: 下游经销端 · 停用应用
+      description: |
+        停用以后这个应用的密钥立即失效，这个来源系统的上传会被拒绝；已经上传的数据不受影响，可以再启用（SM-06 的“停用”）。
+        在并行期里停用的，旧密钥当场作废，重新启用以后只有新密钥能用。
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          description: 应用的标识
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功，返回停用后的应用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessAppResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 本企业没有这个应用（3840）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 应用已经是停用的（3841）；应用刚被别的操作改过（3842）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/access/apps/{appId}/enable:
+    post:
+      operationId: enableDownstreamAccessApp
+      summary: 下游经销端 · 重新启用应用
+      description: |
+        把企业自己停用的应用重新启用，原来的密钥接着用（SM-06 的“重新启用”）。平台停用的应用企业自己启用不了，要联系平台。
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          description: 应用的标识
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功，返回启用后的应用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessAppResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 本企业没有这个应用（3840）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 应用不是停用的（3841）；应用刚被别的操作改过（3842）；应用是平台停用的（3854）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/access/call-logs:
+    get:
+      operationId: listDownstreamAccessCallLogs
+      summary: 下游经销端 · 接口调用日志
+      description: |
+        本企业在一个环境里近 30 天的接口调用日志（DN-14），新的在前。只有调用的时间、接口、批次号、条数、处理结果这些，
+        没有吨位、金额等业务数值。只要 nextCursor 有值就还有下一页。要“ERP 接口接入”的查看权限。
+      parameters:
+        - name: env
+          in: query
+          required: true
+          description: 哪个环境
+          schema:
+            $ref: '#/components/schemas/AccessEnv'
+        - name: sourceSystem
+          in: query
+          required: false
+          description: 只看这个来源系统的；不传是全部
+          schema:
+            type: string
+            maxLength: 32
+        - name: success
+          in: query
+          required: false
+          description: 只看成功的（true）或失败的（false）；不传是全部
+          schema:
+            type: boolean
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor，原样传回；第一页不传
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessCallLogPageResponse'
+        '400':
+          description: 参数格式不对（2002、2003，例如游标无效、一页的大小超出范围）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     ErrorResponse:
@@ -1439,3 +1800,291 @@ components:
         confirmed:
           type: boolean
           description: 勾选了“我确认以上信息真实、与实际上传范围一致”，须为 true
+
+    # ---- T-M2-01 应用、密钥与沙箱 ----
+    AccessEnv:
+      type: string
+      description: 环境。PROD 正式环境，SANDBOX 沙箱环境。两个环境的应用和密钥互不通用
+      enum: [PROD, SANDBOX]
+    AccessAppStatus:
+      type: string
+      description: |
+        应用的状态（PRD 04 的 SM-06）。ENABLED 启用，ROTATING 轮换中（新旧密钥在并行期内都有效），DISABLED 已停用（密钥失效，接口拒绝）
+      enum: [ENABLED, ROTATING, DISABLED]
+    AccessDisabledBy:
+      type: string
+      description: 谁停用的。ENTERPRISE 企业自己，OPERATOR 平台运营。谁停用的由谁重新启用
+      enum: [ENTERPRISE, OPERATOR]
+    AccessApp:
+      type: object
+      description: 一个应用，和它现行的那把密钥能给人看的部分。没有完整的密钥
+      required: [appId, env, name, sourceSystem, sourceSystemName, appKey, status, secretPrefix, secretTail, secretExpiresOn, whitelistEnabled, whitelist, createdAt]
+      properties:
+        appId:
+          type: string
+          description: 应用的标识，操作应用的接口用它
+        env:
+          $ref: '#/components/schemas/AccessEnv'
+        name:
+          type: string
+          description: 应用名称
+        sourceSystem:
+          type: string
+          description: 来源系统编码，例如 SRC-HQ
+        sourceSystemName:
+          type: string
+          description: 来源系统的名称，例如“总部 ERP”
+        appKey:
+          type: string
+          description: 应用标识（AppKey），ERP 调用接口时放在 X-App-Key 里
+        status:
+          $ref: '#/components/schemas/AccessAppStatus'
+        disabledBy:
+          $ref: '#/components/schemas/AccessDisabledBy'
+          description: 已停用时有
+        secretPrefix:
+          type: string
+          description: 密钥的开头，正式环境是 sk_live_，沙箱环境是 sk_test_。页面上显示成“开头 + 圆点 + 末四位”
+        secretTail:
+          type: string
+          description: 现行密钥的末四位
+        secretExpiresOn:
+          type: string
+          format: date
+          description: 现行密钥有效期的最后一天
+        parallelUntil:
+          type: string
+          format: date
+          description: 轮换中时有：新旧密钥并行到这一天结束，之后旧密钥失效
+        whitelistEnabled:
+          type: boolean
+          description: IP 白名单开没开
+        whitelist:
+          type: array
+          description: IP 白名单的条目（规范写法）；没开的时候也可以留着
+          items:
+            type: string
+        lastCalledAt:
+          type: string
+          format: date-time
+          description: 近 30 天里最近一次调用的时间；没有调用过不返回
+        createdAt:
+          type: string
+          format: date-time
+    AccessAppResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/AccessApp'
+    AccessQuota:
+      type: object
+      description: 本企业的限流配额。配额按企业定，不按应用定；超限返回 429 并带 Retry-After
+      required: [ratePerMinute, batchMaxRows]
+      properties:
+        ratePerMinute:
+          type: integer
+          format: int32
+          description: 每分钟调用上限
+        batchMaxRows:
+          type: integer
+          format: int32
+          description: 单批最多多少行
+    AccessAppList:
+      type: object
+      description: 一个环境里的应用，和页面上要用的几个数
+      required: [env, secretPrefix, quota, defaultParallelDays, minParallelDays, maxParallelDays, maxApps, maxWhitelistEntries, logRetentionDays, items]
+      properties:
+        env:
+          $ref: '#/components/schemas/AccessEnv'
+        secretPrefix:
+          type: string
+          description: 这个环境的密钥的开头
+        quota:
+          $ref: '#/components/schemas/AccessQuota'
+        defaultParallelDays:
+          type: integer
+          format: int32
+          description: 轮换时并行期默认几天（平台参数“密钥轮换的并行期”）
+        minParallelDays:
+          type: integer
+          format: int32
+          description: 并行期最少几天
+        maxParallelDays:
+          type: integer
+          format: int32
+          description: 并行期最多几天
+        maxApps:
+          type: integer
+          format: int32
+          description: 一个环境里最多能有多少个应用
+        maxWhitelistEntries:
+          type: integer
+          format: int32
+          description: 一个应用的白名单最多多少条
+        logRetentionDays:
+          type: integer
+          format: int32
+          description: 调用日志能看近多少天的
+        items:
+          type: array
+          description: 按来源系统编码排
+          items:
+            $ref: '#/components/schemas/AccessApp'
+    AccessAppListResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/AccessAppList'
+    AccessAppCreateRequest:
+      type: object
+      description: 创建应用
+      required: [env, name, sourceSystem, sourceSystemName, validityYears]
+      properties:
+        env:
+          $ref: '#/components/schemas/AccessEnv'
+        name:
+          type: string
+          description: 应用名称，最长 20 个字
+        sourceSystem:
+          type: string
+          description: 来源系统编码：大写字母开头，由大写字母、数字、短横线组成，最长 32 位，例如 SRC-HQ
+        sourceSystemName:
+          type: string
+          description: 来源系统的名称，最长 30 个字
+        validityYears:
+          type: integer
+          format: int32
+          description: 密钥有效期，1 年或 2 年
+    AccessAppRotateRequest:
+      type: object
+      description: 轮换密钥
+      properties:
+        parallelDays:
+          type: integer
+          format: int32
+          description: 新旧密钥并行几天；不传用平台的默认天数。能选的范围见 listDownstreamAccessApps
+    AccessWhitelistRequest:
+      type: object
+      description: 保存 IP 白名单：整份替换
+      required: [enabled, entries]
+      properties:
+        enabled:
+          type: boolean
+          description: 开不开白名单
+        entries:
+          type: array
+          description: 单个 IPv4、IPv6 地址或网段（CIDR，主机位是零），最多 20 条
+          items:
+            type: string
+    AccessAppIssued:
+      type: object
+      description: 创建或者轮换的结果
+      required: [app, secret]
+      properties:
+        app:
+          $ref: '#/components/schemas/AccessApp'
+        secret:
+          type: string
+          description: 密钥的完整内容。只在这一次返回，页面上提醒使用人立即复制保存；平台不保存明文
+    AccessAppIssuedResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/AccessAppIssued'
+    AccessCallLog:
+      type: object
+      description: 一条调用日志。只有调用的技术信息，没有业务数值
+      required: [callId, calledAt, sourceSystem, api, httpStatus, resultCode, resultMessage, success, hintCodes, durationMs, requestId]
+      properties:
+        callId:
+          type: string
+        calledAt:
+          type: string
+          format: date-time
+          description: 调用时间
+        sourceSystem:
+          type: string
+          description: 来源系统编码
+        api:
+          type: string
+          description: 接口，例如 POST /sales/batch
+        batchNo:
+          type: string
+          description: 批次号；这次调用没有批次时不返回
+        rowCount:
+          type: integer
+          format: int32
+          description: 带了多少条；这次调用不带数据时不返回
+        httpStatus:
+          type: integer
+          format: int32
+        resultCode:
+          type: integer
+          format: int32
+          description: 返回的错误码，成功是 0
+        resultMessage:
+          type: string
+          description: 处理结果的说明，例如“已受理”“签名错误”
+        success:
+          type: boolean
+        hintCodes:
+          type: array
+          description: 提示码，例如 PRICE_DROPPED（价格字段没有接收）
+          items:
+            type: string
+        durationMs:
+          type: integer
+          format: int32
+          description: 耗时，毫秒
+        requestId:
+          type: string
+          description: 请求追踪号
+    AccessCallLogPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: 新的在前
+          items:
+            $ref: '#/components/schemas/AccessCallLog'
+        nextCursor:
+          type: string
+          description: 还有下一页时有值
+    AccessCallLogPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/AccessCallLogPage'

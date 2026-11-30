@@ -37,6 +37,8 @@ public enum AuditAction {
     KEY_CREATE(AuditCategory.KEY_OPERATION, "生成密钥"),
     KEY_ROTATE(AuditCategory.KEY_OPERATION, "轮换密钥"),
     KEY_DISABLE(AuditCategory.KEY_OPERATION, "停用密钥"),
+    KEY_ENABLE(AuditCategory.KEY_OPERATION, "重新启用密钥"),
+    KEY_WHITELIST_CHANGE(AuditCategory.KEY_OPERATION, "应用的 IP 白名单变更"),
 
     DATA_QUERY(AuditCategory.QUERY, "数据查询"),
     PRICE_QUERY(AuditCategory.QUERY, "含价格的查询"),
