@@ -87,13 +87,14 @@ backend/            Maven 多模块
   sdp-audit/        审计库的公共访问代码和审计组件的实现。只依赖 sdp-common；只有能用审计库的五个应用引用它，网关不引用〔开发设计，T-M0-10〕
   sdp-notify/       通知组件的实现（发件箱、投递、站内信、外部通道的发送和重试、模板配置）。只依赖 sdp-common、sdp-ports；业务代码发布通知用 sdp-common 里的发布接口〔开发设计，T-M0-11〕
   sdp-params/       参数中心与双人复核的实现（变更单的状态机、到时间生效、带缓存的读取）。只依赖 sdp-common；别的模块读参数用 sdp-common 里的接口〔开发设计，T-M0-12〕
-  sdp-enterprise/   企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并。只依赖 sdp-common、sdp-ports；其他库模块不依赖它〔开发设计，T-M1-07〕
+  sdp-enterprise/   企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并、运营侧的企业状态管理、下游准入与入驻。只依赖 sdp-common、sdp-ports；其他库模块不依赖它；业务后台和下游业务服务引用它〔开发设计，T-M1-07〕
+  sdp-datagen/      测试数据生成器，命令行程序，不随应用部署。只依赖 sdp-common、sdp-ports、sdp-masterdata、sdp-enterprise；任何模块和应用都不引用它〔开发设计，T-M0-13〕
   ...               其余按 13.3 的模块
   sdp-open-gateway/ sdp-processor/ sdp-aggregator/ sdp-upstream-api/ sdp-downstream-api/ sdp-biz-api/
 contracts/          接口契约（OpenAPI），一个应用一个文件，手写，是前后端共同的依据（第 9 节）
 frontend/           一个 Vue 工程，三端是三组路由
 deploy/             测试环境的容器编排和启动脚本、两套数据库的建库和账号授权脚本、分析库的建表脚本
-perf/               造数工具、k6 脚本
+perf/               k6 脚本（造数工具在 backend/sdp-datagen，入口是 deploy/datagen.sh）
 e2e/                Playwright 端到端用例、外壳与原型的并排比对
 scripts/            仓库结构检查、一条命令跑完全部检查
 docs/               需求文档、PRD、原型、开发文档
@@ -152,6 +153,18 @@ docs/               需求文档、PRD、原型、开发文档
 | `sdp_biz.notify_outbox` | `sdp_upstream`、`sdp_downstream`、`sdp_processor` | 只插入 | 这三个应用要在自己的业务事务里发布通知，发布就是往发件箱插一行。读发件箱、投递、发送、站内信只在业务后台（T-M0-11） |
 | `sdp_biz.param_effective` | `sdp_gateway`、`sdp_processor`、`sdp_upstream`、`sdp_downstream` | 只查询 | 读此刻生效的平台参数（接入参数、披露和价格参数、达标参数）。表里是平台自己定的参数，不是哪家企业的数据。变更单和规则内容不授（T-M0-12） |
 | `sdp_biz.enterprise_downstream_status` | `sdp_gateway` | 只查询 | 网关要按下游企业的板块状态决定收不收上传。这张表只有企业标识和状态，没有企业名称（T-M1-07） |
+
+2026-11-30 新增的表级授权〔开发设计，待用户确认，见 open-questions.md 的 OQ-105、OQ-119〕，同样写在 `deploy/init/tidb/90-table-grants.sql`：
+
+| 表 | 账号 | 操作 | 为什么（任务） |
+|---|---|---|---|
+| `sdp_biz.enterprise_ingest_quota` | `sdp_gateway` | 只查询 | 网关受理上传时要读这家企业的限流配额。表里只有每分钟调用上限、单批最大行数、版本号和两个时间（T-M1-12） |
+| `sdp_biz.downstream_admission` | `sdp_downstream` | 查询、插入、更新 | 下游企业在下游经销端自己提交、重新提交准入申请（T-M1-10） |
+| `sdp_biz.downstream_admission_category`、`sdp_biz.agreement_signing`、`sdp_biz.enterprise_onboarding_step` | `sdp_downstream` | 查询、插入 | 每次提交申报的经营大类、在线确认协议的记录、入驻步骤的进度，都是只加不改（T-M1-10） |
+| `sdp_biz.agreement_version` | `sdp_downstream` | 只查询 | 看现行的协议版本，版本由平台登记（T-M1-10） |
+| `sdp_biz.md_category` | `sdp_downstream` | 只查询 | 申报经营大类时问品类树有哪些大类、在不在受理范围内。平台自己维护的主数据（T-M1-01、T-M1-10） |
+
+这些都没有删除权限。审核、放回待审核、调整配额只发生在业务后台。
 
 `sdp_aggregator` 对业务库本来就整库只读，上面的表它都读得到，不另授。按表授权意味着这些账号读得到整张表：四个应用读得到全部平台参数（不只是自己用的那几组）。
 
