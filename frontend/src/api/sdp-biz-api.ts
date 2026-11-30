@@ -1844,6 +1844,290 @@ export interface MaterialChangeLogPage {
 }
 
 /**
+ * 上架状态（PRD 04 的 SM-05）。NOT_LISTED 未上架（还没有选上架方式，或者选了“不上架”），PENDING 待审核，
+ * LISTED 已上架，DELISTED 已下架（企业改为不上架、退出，或运营下架）
+ */
+export type ListingStatus = 'NOT_LISTED' | 'PENDING' | 'LISTED' | 'DELISTED'
+
+/**
+ * 上架方式（DN-02）。REAL_NAME 实名，ANONYMOUS 匿名带编号，DESIGNATED 只对指定厂家可见，NONE 不上架。
+ * “对指定厂家不可见”是二期的，本版没有
+ */
+export type ListingMode = 'REAL_NAME' | 'ANONYMOUS' | 'DESIGNATED' | 'NONE'
+
+/**
+ * 规模档（钢材），按年销售吨位分五档：BELOW_5 5 万吨以下，FROM_5_TO_20 5–20 万吨，FROM_20_TO_50 20–50 万吨，
+ * FROM_50_TO_100 50–100 万吨，ABOVE_100 100 万吨以上。各档含下界、不含上界
+ */
+export type ListingSteelScaleBand = 'BELOW_5' | 'FROM_5_TO_20' | 'FROM_20_TO_50' | 'FROM_50_TO_100' | 'ABOVE_100'
+
+/**
+ * 数据覆盖声明（DN-03）。FULL 全量上传，MAIN_CATEGORY 部分上传：仅主营大类，DESIGNATED_WAREHOUSE 部分上传：指定仓库，
+ * DESIGNATED_BRAND 部分上传：指定品牌，MAIN_CATEGORY_AND_WAREHOUSE 部分上传：仅主营大类、指定仓库，
+ * MAIN_CATEGORY_AND_BRAND 部分上传：仅主营大类、指定品牌
+ */
+export type ListingCoverage = 'FULL' | 'MAIN_CATEGORY' | 'DESIGNATED_WAREHOUSE' | 'DESIGNATED_BRAND' | 'MAIN_CATEGORY_AND_WAREHOUSE' | 'MAIN_CATEGORY_AND_BRAND'
+
+/** 一版画像的状态。PENDING 随上架申请等待审核，EFFECTIVE 现行，SUPERSEDED 已被后一版取代，REJECTED 审核没有通过 */
+export type ListingProfileState = 'PENDING' | 'EFFECTIVE' | 'SUPERSEDED' | 'REJECTED'
+
+/** 为什么下架。ENTERPRISE 企业自己改为不上架，OPERATOR 运营下架，EXIT 企业退出板块 */
+export type ListingDelistReason = 'ENTERPRISE' | 'OPERATOR' | 'EXIT'
+
+/** 变更记录的类型。STATUS 上架状态（申请、审核、下架），MODE 上架方式，PROFILE 企业画像 */
+export type ListingChangeType = 'STATUS' | 'MODE' | 'PROFILE'
+
+/** 谁做的。ENTERPRISE 企业自己，OPERATOR 平台运营，SYSTEM 系统（企业退出板块时自动下架） */
+export type ListingActorType = 'ENTERPRISE' | 'OPERATOR' | 'SYSTEM'
+
+/** 画像里申报的一个经营大类 */
+export interface ListingCategory {
+  categoryCode: string
+  name: string
+  /** 是不是钢材大类 */
+  steel: boolean
+  /** 是不是主营大类；一版画像里正好一个 */
+  main: boolean
+}
+
+/** 已经从申报里去掉、但还没有到失效时间的经营大类（DN-129：去掉的自下一个数据池调整周期起生效） */
+export interface ListingRetiringCategory {
+  categoryCode: string
+  name: string
+  /** 到这个时间为止仍然算申报了 */
+  effectiveTo: string
+}
+
+/**
+ * 规模档（非钢材）的一档，按年销售额，单位万元，含下界、不含上界。分界值由运营在后台调整（须复核），
+ * 所以一档用上下界表示，不用固定的编码
+ */
+export interface ListingNonSteelBand {
+  /** 下界（万元），最低一档是 0 */
+  lowerWan: number
+  /** 上界（万元）；最高一档没有上界，不返回 */
+  upperWan?: number
+  /** 给人看的写法，例如“500–2000 万元” */
+  label: string
+  /**
+   * 是不是现行分界值下的一档。画像里申报的档在分界值调整以后可能不再是现行的一档：
+   * 整个落在现行某一档里的按那一档返回（current 为 true）；落不进去的原样返回，current 为 false，企业须重新选择
+   */
+  current: boolean
+}
+
+/** 所在地，到市（PV-71：名录里披露到市） */
+export interface ListingRegion {
+  provinceCode: string
+  provinceName: string
+  cityCode: string
+  cityName: string
+  /** 所在的大区，例如“华东”；匿名编号的开头用它 */
+  area: string
+}
+
+/** 代理品牌。不在名录卡片上展示，只用于厂家按代理品牌筛选名录 */
+export interface ListingBrand {
+  brandCode: string
+  name: string
+}
+
+/** 一版企业画像（DN-03）。每确认一次产生一版 */
+export interface ListingProfile {
+  /** 版本号，从 1 起 */
+  version: number
+  state: ListingProfileState
+  region: ListingRegion
+  /** 申报的经营大类，主营的排在最前面 */
+  categories: ListingCategory[]
+  brands: ListingBrand[]
+  steelScaleBand?: ListingSteelScaleBand
+  nonSteelScaleBand?: ListingNonSteelBand
+  coverage: ListingCoverage
+  /** 是否提供价格数据。跟着价格上传开关走，不由企业在画像里填；开关的来源还没有接上、或者企业只经营非钢材时不返回 */
+  providesPrice?: boolean
+  /** 企业确认这一版的时间 */
+  confirmedAt: string
+}
+
+/** “只对指定厂家可见”名单里的一家 */
+export interface ListingTarget {
+  /** 购买主体的标识（一个集团是一个购买主体） */
+  buyerId: string
+  name: string
+}
+
+/** 上架方式、企业画像、上架状态的一条变更记录 */
+export interface ListingChange {
+  changeId: string
+  changeType: ListingChangeType
+  /** 变更的内容，例如“上架方式：实名 → 匿名带编号” */
+  summary: string
+  occurredAt: string
+  /** 对厂家什么时候生效；等审核的（还没有生效时间）不返回 */
+  effectiveAt?: string
+  actorType: ListingActorType
+  /** 操作人的姓名；系统做的不返回。给企业看的记录里运营人员不显示姓名 */
+  actorName?: string
+}
+
+export interface ListingChangePage {
+  /** 新的在前 */
+  items: ListingChange[]
+  /** 还有下一页时有值 */
+  nextCursor?: string
+}
+
+/** 上架审核的结论。APPROVE 通过，REJECT 不通过 */
+export type ListingReviewConclusion = 'APPROVE' | 'REJECT'
+
+/** 列表里的一家企业 */
+export interface ListingAdminItem {
+  enterpriseId: string
+  enterpriseName: string
+  status: ListingStatus
+  mode: ListingMode
+  /** 待审核时申请的上架方式 */
+  requestedMode?: ListingMode
+  /** 画像里的所在地（待审核的看等待审核的那一版）；没有画像的没有 */
+  region?: ListingRegion
+  /** 画像里的主营大类 */
+  mainCategoryName?: string
+  /** 进入现在这个状态的时间 */
+  statusChangedAt: string
+  appliedAt?: string
+}
+
+export interface ListingAdminPage {
+  items: ListingAdminItem[]
+  /** 还有下一页时有值 */
+  nextCursor?: string
+}
+
+export interface ListingAdminDetail {
+  enterpriseId: string
+  enterpriseName: string
+  status: ListingStatus
+  mode: ListingMode
+  requestedMode?: ListingMode
+  statusChangedAt: string
+  /** 现在能不能审核（待审核，而且登录的人有操作权限） */
+  canReview: boolean
+  /** 现在能不能下架（已上架，而且登录的人有操作权限） */
+  canDelist: boolean
+  /** “只对指定厂家可见”的名单（待审核时是申请的名单） */
+  targets: ListingTarget[]
+  /** 现行的画像 */
+  profile?: ListingProfile
+  /** 随上架申请等待审核的画像 */
+  pendingProfile?: ListingProfile
+  retiringCategories: ListingRetiringCategory[]
+  appliedAt?: string
+  reviewedAt?: string
+  reviewNote?: string
+  listedAt?: string
+  delistedAt?: string
+  delistReason?: ListingDelistReason
+  delistNote?: string
+}
+
+export interface ListingReviewRequest {
+  conclusion: ListingReviewConclusion
+  /** 审核意见；不通过时必填，会给企业看 */
+  note?: string
+}
+
+export interface ListingDelistRequest {
+  /** 下架的原因，会给企业看 */
+  reason: string
+}
+
+export interface ListingAnonymousCode {
+  buyerId: string
+  buyerName: string
+  /** 这家厂家看到的匿名编号的序号部分，例如“K4821”。完整的编号开头还有大区和大类简称，随厂家的资格范围而定 */
+  code: string
+}
+
+export interface ListingAnonymousCodePage {
+  items: ListingAnonymousCode[]
+  /** 还有下一页时有值 */
+  nextCursor?: string
+}
+
+/** 申报核对的跟进状态。FOLLOW_UP 待跟进，REMINDED 已提醒，CORRECTED 企业已更正，EXPLAINED 已说明 */
+export type ListingCheckStatus = 'FOLLOW_UP' | 'REMINDED' | 'CORRECTED' | 'EXPLAINED'
+
+/** 提醒方式。SITE_MESSAGE 站内信，SMS 短信，PHONE 电话回访 */
+export type ListingRemindChannel = 'SITE_MESSAGE' | 'SMS' | 'PHONE'
+
+/** 跟进的结果。CORRECTED 企业已更正申报，EXPLAINED 企业说明了原因、申报不用改，FOLLOW_UP 继续跟进 */
+export type ListingExplainOutcome = 'CORRECTED' | 'EXPLAINED' | 'FOLLOW_UP'
+
+/** 企业申报的一个经营大类 */
+export interface ListingCheckCategory {
+  categoryCode: string
+  name: string
+  /** 核对的这几个月里这个大类一直没有上传数据 */
+  noData: boolean
+}
+
+/** 核对的这几个月里一个大类在这家企业上传数据里的占比 */
+export interface ListingCheckShare {
+  categoryCode: string
+  name: string
+  /** 占比（百分比，一位小数），这几个月各月占比的平均 */
+  sharePercent: number
+  /** 这个大类申报了没有；没有申报的要标出来 */
+  declared: boolean
+}
+
+/** 一家企业的申报核对结果和跟进情况 */
+export interface ListingCheck {
+  enterpriseId: string
+  enterpriseName: string
+  /** 画像里的所在地（市） */
+  cityName?: string
+  /** 这次核对看的是连续几个月 */
+  months: number
+  declared: ListingCheckCategory[]
+  /** 上传数据的大类分布，占比高的在前 */
+  distribution: ListingCheckShare[]
+  /** 上传了没有申报的大类，而且占比连续达到阈值 */
+  undeclaredUploaded: boolean
+  /** 有申报了的大类连续没有数据 */
+  declaredNoData: boolean
+  status: ListingCheckStatus
+  remindCount: number
+  lastRemindedAt?: string
+  /** 最近一次提醒用的方式（可以不止一种）；没有提醒过的不返回 */
+  lastRemindChannels?: ListingRemindChannel[]
+  /** 最近一次记录的说明或提醒的附言 */
+  note?: string
+  /** 最近一次核对的时间 */
+  checkedAt: string
+}
+
+export interface ListingCheckPage {
+  items: ListingCheck[]
+  /** 还有下一页时有值 */
+  nextCursor?: string
+}
+
+export interface ListingRemindRequest {
+  /** 提醒的方式，至少一种，可以多选（PG-O05 的提醒弹窗是多选）。选了站内信或短信的经通知组件发给企业管理员；电话回访只记一笔 */
+  channels: ListingRemindChannel[]
+  /** 附言，可以不填 */
+  message?: string
+}
+
+export interface ListingExplainRequest {
+  outcome: ListingExplainOutcome
+  /** 说明，必填 */
+  note: string
+}
+
+/**
  * 取当前会话。GET /api/biz/session
  *
  * 返回当前登录的人在当前所在端的会话。会话只用来决定页面上显示什么（菜单、按钮、水印、拦截页），
@@ -2960,6 +3244,171 @@ export function listMaterialChangeLogs(params: ListMaterialChangeLogsParams = {}
   return request<MaterialChangeLogPage>('/biz/admin/material-change-logs', { ...options, method: 'GET', operationId: 'listMaterialChangeLogs', query: { cursor: params.cursor, pageSize: params.pageSize } })
 }
 
+/** listAdminListings 的参数 */
+export interface ListAdminListingsParams {
+  /** 只看这个状态的 */
+  status?: ListingStatus
+  /** 上一页返回的 nextCursor，原样传回；第一页不传 */
+  cursor?: string
+  /** 一页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 平台运营后台 · 下游企业的上架情况列表。GET /api/biz/admin/listings
+ *
+ * 下游企业的上架情况（SM-05）：PG-O02“待审核”页签的上架审核一类看 status=PENDING 的。只含上架状态、上架方式和画像里的
+ * 所在地、主营大类，不含任何销量、库存、价格数值，也不含匿名编号。
+ * 带状态时按进入这个状态的时间从新到旧；不带状态时按企业标识从大到小。只要 nextCursor 有值就还有下一页；换了筛选条件要从第一页重新取。
+ * 要“企业管理”的查看权限。
+ */
+export function listAdminListings(params: ListAdminListingsParams = {}, options?: ApiCallOptions): Promise<ListingAdminPage> {
+  return request<ListingAdminPage>('/biz/admin/listings', { ...options, method: 'GET', operationId: 'listAdminListings', query: { status: params.status, cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** getAdminListing 的参数 */
+export interface GetAdminListingParams {
+  /** 被操作的下游企业 */
+  enterpriseId: string
+}
+
+/**
+ * 平台运营后台 · 一家下游企业的上架情况。GET /api/biz/admin/listings/{enterpriseId}
+ *
+ * 一家企业的上架状态、上架方式、指定厂家名单、现行的画像和等待审核的画像，以及现在能不能审核、能不能下架。
+ * 平台的人看一家企业的画像属于“动这家企业的数据”，每次查看留一条审计，被操作企业是这家企业。
+ */
+export function getAdminListing(params: GetAdminListingParams, options?: ApiCallOptions): Promise<ListingAdminDetail> {
+  return request<ListingAdminDetail>(`/biz/admin/listings/${encodeURIComponent(String(params.enterpriseId))}`, { ...options, method: 'GET', operationId: 'getAdminListing', pathParams: { enterpriseId: String(params.enterpriseId) } })
+}
+
+/** reviewAdminListing 的参数 */
+export interface ReviewAdminListingParams {
+  /** 被操作的下游企业 */
+  enterpriseId: string
+}
+
+/**
+ * 平台运营后台 · 上架审核。POST /api/biz/admin/listings/{enterpriseId}/review
+ *
+ * 对待审核的上架申请下结论（SM-05）：通过是“待审核 → 已上架”，不通过是“待审核 → 未上架”，不通过须写原因。
+ * 通过时随申请提交的画像成为现行的画像、经营大类申报生效，并按生产厂家（购买主体）分别生成匿名编号（PV-73）：
+ * 不论哪种上架方式都生成，供企业以后切换为匿名时使用，编号以后不变。结果通知企业，操作留审计。
+ * 要“企业管理”的操作权限。
+ */
+export function reviewAdminListing(params: ReviewAdminListingParams, body: ListingReviewRequest, options?: ApiCallOptions): Promise<ListingAdminDetail> {
+  return request<ListingAdminDetail>(`/biz/admin/listings/${encodeURIComponent(String(params.enterpriseId))}/review`, { ...options, method: 'POST', operationId: 'reviewAdminListing', pathParams: { enterpriseId: String(params.enterpriseId) }, body })
+}
+
+/** delistAdminListing 的参数 */
+export interface DelistAdminListingParams {
+  /** 被操作的下游企业 */
+  enterpriseId: string
+}
+
+/**
+ * 平台运营后台 · 从名录下架。POST /api/biz/admin/listings/{enterpriseId}/delist
+ *
+ * 运营把一家已上架的企业从名录下架（SM-05 的“已上架 → 已下架”），须写原因；上架方式变成“不上架”。
+ * 操作留审计，写进变更记录（企业在下游经销端看得到下架的原因）；PRD 08 第 8 节没有运营下架的通知事件，不发通知。企业以后可以重新申请上架，要再审核。已在数据池里的怎么处理是数据池的事，不在这里。
+ */
+export function delistAdminListing(params: DelistAdminListingParams, body: ListingDelistRequest, options?: ApiCallOptions): Promise<ListingAdminDetail> {
+  return request<ListingAdminDetail>(`/biz/admin/listings/${encodeURIComponent(String(params.enterpriseId))}/delist`, { ...options, method: 'POST', operationId: 'delistAdminListing', pathParams: { enterpriseId: String(params.enterpriseId) }, body })
+}
+
+/** listAdminListingChanges 的参数 */
+export interface ListAdminListingChangesParams {
+  /** 被操作的下游企业 */
+  enterpriseId: string
+  /** 上一页返回的 nextCursor，原样传回；第一页不传 */
+  cursor?: string
+  /** 一页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 平台运营后台 · 一家下游企业上架方式与画像的变更记录。GET /api/biz/admin/listings/{enterpriseId}/changes
+ *
+ * 一家企业上架方式、画像、上架状态的变更记录，新的在前。只要 nextCursor 有值就还有下一页。
+ */
+export function listAdminListingChanges(params: ListAdminListingChangesParams, options?: ApiCallOptions): Promise<ListingChangePage> {
+  return request<ListingChangePage>(`/biz/admin/listings/${encodeURIComponent(String(params.enterpriseId))}/changes`, { ...options, method: 'GET', operationId: 'listAdminListingChanges', pathParams: { enterpriseId: String(params.enterpriseId) }, query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** listAdminListingAnonymousCodes 的参数 */
+export interface ListAdminListingAnonymousCodesParams {
+  /** 被操作的下游企业 */
+  enterpriseId: string
+  /** 上一页返回的 nextCursor，原样传回；第一页不传 */
+  cursor?: string
+  /** 一页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 平台运营后台 · 一家下游企业在各生产厂家那里的匿名编号。GET /api/biz/admin/listings/{enterpriseId}/anonymous-codes
+ *
+ * 一家企业在各个生产厂家（购买主体）那里的匿名编号（PV-73）：每家厂家一个，互不相同，定了以后不变。
+ * 实名和编号的对应关系只在平台内部，不给任何厂家；每次查看留一条审计。按购买主体的标识升序，只要 nextCursor 有值就还有下一页。
+ */
+export function listAdminListingAnonymousCodes(params: ListAdminListingAnonymousCodesParams, options?: ApiCallOptions): Promise<ListingAnonymousCodePage> {
+  return request<ListingAnonymousCodePage>(`/biz/admin/listings/${encodeURIComponent(String(params.enterpriseId))}/anonymous-codes`, { ...options, method: 'GET', operationId: 'listAdminListingAnonymousCodes', pathParams: { enterpriseId: String(params.enterpriseId) }, query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** listAdminDeclarationChecks 的参数 */
+export interface ListAdminDeclarationChecksParams {
+  /** 只看这个跟进状态的 */
+  status?: ListingCheckStatus
+  /** 上一页返回的 nextCursor，原样传回；第一页不传 */
+  cursor?: string
+  /** 一页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 平台运营后台 · 经营大类申报核对的结果。GET /api/biz/admin/declaration-checks
+ *
+ * 申报的经营大类和上传的数据对不上的企业（PG-O05 的“申报核对”页签，DQ-28）：连续若干个月上传了没有申报的大类且占比达到阈值，
+ * 或者申报了的大类连续若干个月没有数据。只做内部核对和提醒，不对上游展示，平台不代企业改申报。
+ * 占比是各大类在这家企业上传数据里的比例，不含数量、金额。按企业标识从大到小，只要 nextCursor 有值就还有下一页。
+ * 核对任务在有上传数据以后启用，启用以前这里是空的。要“非钢材下游管理”的查看权限。
+ */
+export function listAdminDeclarationChecks(params: ListAdminDeclarationChecksParams = {}, options?: ApiCallOptions): Promise<ListingCheckPage> {
+  return request<ListingCheckPage>('/biz/admin/declaration-checks', { ...options, method: 'GET', operationId: 'listAdminDeclarationChecks', query: { status: params.status, cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** remindAdminDeclarationCheck 的参数 */
+export interface RemindAdminDeclarationCheckParams {
+  /** 被操作的下游企业 */
+  enterpriseId: string
+}
+
+/**
+ * 平台运营后台 · 提醒企业核对经营大类申报。POST /api/biz/admin/declaration-checks/{enterpriseId}/remind
+ *
+ * 提醒一家申报与上传不符的企业核对并更新申报：记一次提醒（次数加一、记下时间和方式），状态变成“已提醒”，
+ * 选了站内信或短信的给企业管理员发“经营大类申报与上传数据不符”的通知，只选电话回访的不发。附言只记在跟进记录里。要“非钢材下游管理”的操作权限。
+ */
+export function remindAdminDeclarationCheck(params: RemindAdminDeclarationCheckParams, body: ListingRemindRequest, options?: ApiCallOptions): Promise<ListingCheck> {
+  return request<ListingCheck>(`/biz/admin/declaration-checks/${encodeURIComponent(String(params.enterpriseId))}/remind`, { ...options, method: 'POST', operationId: 'remindAdminDeclarationCheck', pathParams: { enterpriseId: String(params.enterpriseId) }, body })
+}
+
+/** explainAdminDeclarationCheck 的参数 */
+export interface ExplainAdminDeclarationCheckParams {
+  /** 被操作的下游企业 */
+  enterpriseId: string
+}
+
+/**
+ * 平台运营后台 · 记录企业对申报不符的说明。POST /api/biz/admin/declaration-checks/{enterpriseId}/explain
+ *
+ * 记下跟进的结果：企业已更正申报、企业说明了原因（申报不用改）、或者继续跟进；说明必填。
+ * 平台不代企业改申报：企业已更正是指企业自己在下游经销端改了画像。
+ */
+export function explainAdminDeclarationCheck(params: ExplainAdminDeclarationCheckParams, body: ListingExplainRequest, options?: ApiCallOptions): Promise<ListingCheck> {
+  return request<ListingCheck>(`/biz/admin/declaration-checks/${encodeURIComponent(String(params.enterpriseId))}/explain`, { ...options, method: 'POST', operationId: 'explainAdminDeclarationCheck', pathParams: { enterpriseId: String(params.enterpriseId) }, body })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   getSession: { params: undefined; body: undefined; data: Session }
@@ -3032,4 +3481,13 @@ export interface Operations {
   listProductMaterialGrades: { params: ListProductMaterialGradesParams; body: undefined; data: MaterialGradeList }
   listMillBrands: { params: ListMillBrandsParams; body: undefined; data: MillBrandPage }
   listMaterialChangeLogs: { params: ListMaterialChangeLogsParams; body: undefined; data: MaterialChangeLogPage }
+  listAdminListings: { params: ListAdminListingsParams; body: undefined; data: ListingAdminPage }
+  getAdminListing: { params: GetAdminListingParams; body: undefined; data: ListingAdminDetail }
+  reviewAdminListing: { params: ReviewAdminListingParams; body: ListingReviewRequest; data: ListingAdminDetail }
+  delistAdminListing: { params: DelistAdminListingParams; body: ListingDelistRequest; data: ListingAdminDetail }
+  listAdminListingChanges: { params: ListAdminListingChangesParams; body: undefined; data: ListingChangePage }
+  listAdminListingAnonymousCodes: { params: ListAdminListingAnonymousCodesParams; body: undefined; data: ListingAnonymousCodePage }
+  listAdminDeclarationChecks: { params: ListAdminDeclarationChecksParams; body: undefined; data: ListingCheckPage }
+  remindAdminDeclarationCheck: { params: RemindAdminDeclarationCheckParams; body: ListingRemindRequest; data: ListingCheck }
+  explainAdminDeclarationCheck: { params: ExplainAdminDeclarationCheckParams; body: ListingExplainRequest; data: ListingCheck }
 }

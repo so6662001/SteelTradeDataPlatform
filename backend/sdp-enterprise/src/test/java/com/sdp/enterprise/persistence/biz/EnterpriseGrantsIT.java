@@ -112,14 +112,17 @@ class EnterpriseGrantsIT {
     }
 
     @Test
-    void 授权脚本里这五张表只有一条授权_给网关只读板块状态() {
+    void 授权脚本里这五张表只有三条只读授权_网关读板块状态_下游业务服务读板块状态和购买主体() {
         List<String> grants = RepoFiles.read("deploy/init/tidb/90-table-grants.sql").lines()
                 .filter(line -> line.startsWith("GRANT"))
                 .filter(line -> line.matches(".* sdp_biz\\.(enterprise|enterprise_downstream_status|"
                         + "enterprise_status_event|buyer|buyer_member) .*"))
                 .toList();
 
+        // 后两条是上架（T-M1-11）加的：申请上架时看企业是不是在退出；列出、核对可以指定的厂家。都只读，企业档案、状态事件、归并关系谁都没有给
         assertThat(grants).containsExactly(
-                "GRANT SELECT ON sdp_biz.enterprise_downstream_status TO 'sdp_gateway'@'%';");
+                "GRANT SELECT ON sdp_biz.enterprise_downstream_status TO 'sdp_gateway'@'%';",
+                "GRANT SELECT ON sdp_biz.enterprise_downstream_status TO 'sdp_downstream'@'%';",
+                "GRANT SELECT ON sdp_biz.buyer TO 'sdp_downstream'@'%';");
     }
 }

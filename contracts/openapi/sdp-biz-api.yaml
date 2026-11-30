@@ -3335,6 +3335,512 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  # ---- T-M1-11 上架、画像与经营大类（平台运营后台 PG-O02 企业管理的上架审核与下架、PG-O05 的申报核对） ----
+  /api/biz/admin/listings:
+    get:
+      operationId: listAdminListings
+      summary: 平台运营后台 · 下游企业的上架情况列表
+      description: |
+        下游企业的上架情况（SM-05）：PG-O02“待审核”页签的上架审核一类看 status=PENDING 的。只含上架状态、上架方式和画像里的
+        所在地、主营大类，不含任何销量、库存、价格数值，也不含匿名编号。
+        带状态时按进入这个状态的时间从新到旧；不带状态时按企业标识从大到小。只要 nextCursor 有值就还有下一页；换了筛选条件要从第一页重新取。
+        要“企业管理”的查看权限。
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: 只看这个状态的
+          schema:
+            $ref: '#/components/schemas/ListingStatus'
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor，原样传回；第一页不传
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingAdminPageResponse'
+        '400':
+          description: 参数格式不对（2003，例如游标无效、状态不是合法取值、一页的大小超出范围）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/listings/{enterpriseId}:
+    get:
+      operationId: getAdminListing
+      summary: 平台运营后台 · 一家下游企业的上架情况
+      description: |
+        一家企业的上架状态、上架方式、指定厂家名单、现行的画像和等待审核的画像，以及现在能不能审核、能不能下架。
+        平台的人看一家企业的画像属于“动这家企业的数据”，每次查看留一条审计，被操作企业是这家企业。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 被操作的下游企业
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingAdminDetailResponse'
+        '400':
+          description: 企业标识的格式不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 这家企业没有上架记录（3770）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/listings/{enterpriseId}/review:
+    post:
+      operationId: reviewAdminListing
+      summary: 平台运营后台 · 上架审核
+      description: |
+        对待审核的上架申请下结论（SM-05）：通过是“待审核 → 已上架”，不通过是“待审核 → 未上架”，不通过须写原因。
+        通过时随申请提交的画像成为现行的画像、经营大类申报生效，并按生产厂家（购买主体）分别生成匿名编号（PV-73）：
+        不论哪种上架方式都生成，供企业以后切换为匿名时使用，编号以后不变。结果通知企业，操作留审计。
+        要“企业管理”的操作权限。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 被操作的下游企业
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListingReviewRequest'
+      responses:
+        '200':
+          description: 成功，返回审核以后的上架情况
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingAdminDetailResponse'
+        '400':
+          description: 参数不对（2002、2003）；不通过没有写原因（3782）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 这家企业没有上架记录（3770）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 不是待审核（3771）；刚被别的操作改过（3772）；企业已经退出板块，不能通过（3783）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/listings/{enterpriseId}/delist:
+    post:
+      operationId: delistAdminListing
+      summary: 平台运营后台 · 从名录下架
+      description: |
+        运营把一家已上架的企业从名录下架（SM-05 的“已上架 → 已下架”），须写原因；上架方式变成“不上架”。
+        操作留审计，写进变更记录（企业在下游经销端看得到下架的原因）；PRD 08 第 8 节没有运营下架的通知事件，不发通知。企业以后可以重新申请上架，要再审核。已在数据池里的怎么处理是数据池的事，不在这里。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 被操作的下游企业
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListingDelistRequest'
+      responses:
+        '200':
+          description: 成功，返回下架以后的上架情况
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingAdminDetailResponse'
+        '400':
+          description: 参数不对（2002、2003）；没有写原因（3782）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 这家企业没有上架记录（3770）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 不是已上架（3771）；刚被别的操作改过（3772）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/listings/{enterpriseId}/changes:
+    get:
+      operationId: listAdminListingChanges
+      summary: 平台运营后台 · 一家下游企业上架方式与画像的变更记录
+      description: |
+        一家企业上架方式、画像、上架状态的变更记录，新的在前。只要 nextCursor 有值就还有下一页。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 被操作的下游企业
+          schema:
+            type: string
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor，原样传回；第一页不传
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingChangePageResponse'
+        '400':
+          description: 参数格式不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/listings/{enterpriseId}/anonymous-codes:
+    get:
+      operationId: listAdminListingAnonymousCodes
+      summary: 平台运营后台 · 一家下游企业在各生产厂家那里的匿名编号
+      description: |
+        一家企业在各个生产厂家（购买主体）那里的匿名编号（PV-73）：每家厂家一个，互不相同，定了以后不变。
+        实名和编号的对应关系只在平台内部，不给任何厂家；每次查看留一条审计。按购买主体的标识升序，只要 nextCursor 有值就还有下一页。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 被操作的下游企业
+          schema:
+            type: string
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor，原样传回；第一页不传
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingAnonymousCodePageResponse'
+        '400':
+          description: 参数格式不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 这家企业没有上架记录（3770）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/declaration-checks:
+    get:
+      operationId: listAdminDeclarationChecks
+      summary: 平台运营后台 · 经营大类申报核对的结果
+      description: |
+        申报的经营大类和上传的数据对不上的企业（PG-O05 的“申报核对”页签，DQ-28）：连续若干个月上传了没有申报的大类且占比达到阈值，
+        或者申报了的大类连续若干个月没有数据。只做内部核对和提醒，不对上游展示，平台不代企业改申报。
+        占比是各大类在这家企业上传数据里的比例，不含数量、金额。按企业标识从大到小，只要 nextCursor 有值就还有下一页。
+        核对任务在有上传数据以后启用，启用以前这里是空的。要“非钢材下游管理”的查看权限。
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: 只看这个跟进状态的
+          schema:
+            $ref: '#/components/schemas/ListingCheckStatus'
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor，原样传回；第一页不传
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingCheckPageResponse'
+        '400':
+          description: 参数格式不对（2003，例如游标无效、状态不是合法取值、一页的大小超出范围）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/declaration-checks/{enterpriseId}/remind:
+    post:
+      operationId: remindAdminDeclarationCheck
+      summary: 平台运营后台 · 提醒企业核对经营大类申报
+      description: |
+        提醒一家申报与上传不符的企业核对并更新申报：记一次提醒（次数加一、记下时间和方式），状态变成“已提醒”，
+        选了站内信或短信的给企业管理员发“经营大类申报与上传数据不符”的通知，只选电话回访的不发。附言只记在跟进记录里。要“非钢材下游管理”的操作权限。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 被操作的下游企业
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListingRemindRequest'
+      responses:
+        '200':
+          description: 成功，返回提醒以后的核对结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingCheckResponse'
+        '400':
+          description: 参数不对（2002、2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 这家企业没有核对结果（3784）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 刚被别的操作改过（3785）；已经结束跟进（企业已更正或已说明），不能再提醒、再记录说明（3787）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/declaration-checks/{enterpriseId}/explain:
+    post:
+      operationId: explainAdminDeclarationCheck
+      summary: 平台运营后台 · 记录企业对申报不符的说明
+      description: |
+        记下跟进的结果：企业已更正申报、企业说明了原因（申报不用改）、或者继续跟进；说明必填。
+        平台不代企业改申报：企业已更正是指企业自己在下游经销端改了画像。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 被操作的下游企业
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListingExplainRequest'
+      responses:
+        '200':
+          description: 成功，返回记录以后的核对结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingCheckResponse'
+        '400':
+          description: 参数不对（2002、2003）；没有写说明（3786）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 这家企业没有核对结果（3784）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 刚被别的操作改过（3785）；已经结束跟进（企业已更正或已说明），不能再提醒、再记录说明（3787）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     Portal:
@@ -7060,3 +7566,548 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/MaterialChangeLogPage'
+
+    # ---- T-M1-11 上架、画像与经营大类 ----
+    ListingStatus:
+      type: string
+      description: |
+        上架状态（PRD 04 的 SM-05）。NOT_LISTED 未上架（还没有选上架方式，或者选了“不上架”），PENDING 待审核，
+        LISTED 已上架，DELISTED 已下架（企业改为不上架、退出，或运营下架）
+      enum: [NOT_LISTED, PENDING, LISTED, DELISTED]
+    ListingMode:
+      type: string
+      description: |
+        上架方式（DN-02）。REAL_NAME 实名，ANONYMOUS 匿名带编号，DESIGNATED 只对指定厂家可见，NONE 不上架。
+        “对指定厂家不可见”是二期的，本版没有
+      enum: [REAL_NAME, ANONYMOUS, DESIGNATED, NONE]
+    ListingSteelScaleBand:
+      type: string
+      description: |
+        规模档（钢材），按年销售吨位分五档：BELOW_5 5 万吨以下，FROM_5_TO_20 5–20 万吨，FROM_20_TO_50 20–50 万吨，
+        FROM_50_TO_100 50–100 万吨，ABOVE_100 100 万吨以上。各档含下界、不含上界
+      enum: [BELOW_5, FROM_5_TO_20, FROM_20_TO_50, FROM_50_TO_100, ABOVE_100]
+    ListingCoverage:
+      type: string
+      description: |
+        数据覆盖声明（DN-03）。FULL 全量上传，MAIN_CATEGORY 部分上传：仅主营大类，DESIGNATED_WAREHOUSE 部分上传：指定仓库，
+        DESIGNATED_BRAND 部分上传：指定品牌，MAIN_CATEGORY_AND_WAREHOUSE 部分上传：仅主营大类、指定仓库，
+        MAIN_CATEGORY_AND_BRAND 部分上传：仅主营大类、指定品牌
+      enum: [FULL, MAIN_CATEGORY, DESIGNATED_WAREHOUSE, DESIGNATED_BRAND, MAIN_CATEGORY_AND_WAREHOUSE, MAIN_CATEGORY_AND_BRAND]
+    ListingProfileState:
+      type: string
+      description: 一版画像的状态。PENDING 随上架申请等待审核，EFFECTIVE 现行，SUPERSEDED 已被后一版取代，REJECTED 审核没有通过
+      enum: [PENDING, EFFECTIVE, SUPERSEDED, REJECTED]
+    ListingDelistReason:
+      type: string
+      description: 为什么下架。ENTERPRISE 企业自己改为不上架，OPERATOR 运营下架，EXIT 企业退出板块
+      enum: [ENTERPRISE, OPERATOR, EXIT]
+    ListingChangeType:
+      type: string
+      description: 变更记录的类型。STATUS 上架状态（申请、审核、下架），MODE 上架方式，PROFILE 企业画像
+      enum: [STATUS, MODE, PROFILE]
+    ListingActorType:
+      type: string
+      description: 谁做的。ENTERPRISE 企业自己，OPERATOR 平台运营，SYSTEM 系统（企业退出板块时自动下架）
+      enum: [ENTERPRISE, OPERATOR, SYSTEM]
+    ListingCategory:
+      type: object
+      description: 画像里申报的一个经营大类
+      required: [categoryCode, name, steel, main]
+      properties:
+        categoryCode:
+          type: string
+        name:
+          type: string
+        steel:
+          type: boolean
+          description: 是不是钢材大类
+        main:
+          type: boolean
+          description: 是不是主营大类；一版画像里正好一个
+    ListingRetiringCategory:
+      type: object
+      description: 已经从申报里去掉、但还没有到失效时间的经营大类（DN-129：去掉的自下一个数据池调整周期起生效）
+      required: [categoryCode, name, effectiveTo]
+      properties:
+        categoryCode:
+          type: string
+        name:
+          type: string
+        effectiveTo:
+          type: string
+          format: date-time
+          description: 到这个时间为止仍然算申报了
+    ListingNonSteelBand:
+      type: object
+      description: |
+        规模档（非钢材）的一档，按年销售额，单位万元，含下界、不含上界。分界值由运营在后台调整（须复核），
+        所以一档用上下界表示，不用固定的编码
+      required: [lowerWan, label, current]
+      properties:
+        lowerWan:
+          type: integer
+          format: int32
+          description: 下界（万元），最低一档是 0
+        upperWan:
+          type: integer
+          format: int32
+          description: 上界（万元）；最高一档没有上界，不返回
+        label:
+          type: string
+          description: 给人看的写法，例如“500–2000 万元”
+        current:
+          type: boolean
+          description: |
+            是不是现行分界值下的一档。画像里申报的档在分界值调整以后可能不再是现行的一档：
+            整个落在现行某一档里的按那一档返回（current 为 true）；落不进去的原样返回，current 为 false，企业须重新选择
+    ListingRegion:
+      type: object
+      description: 所在地，到市（PV-71：名录里披露到市）
+      required: [provinceCode, provinceName, cityCode, cityName, area]
+      properties:
+        provinceCode:
+          type: string
+        provinceName:
+          type: string
+        cityCode:
+          type: string
+        cityName:
+          type: string
+        area:
+          type: string
+          description: 所在的大区，例如“华东”；匿名编号的开头用它
+    ListingBrand:
+      type: object
+      description: 代理品牌。不在名录卡片上展示，只用于厂家按代理品牌筛选名录
+      required: [brandCode, name]
+      properties:
+        brandCode:
+          type: string
+        name:
+          type: string
+    ListingProfile:
+      type: object
+      description: 一版企业画像（DN-03）。每确认一次产生一版
+      required: [version, state, region, categories, brands, coverage, confirmedAt]
+      properties:
+        version:
+          type: integer
+          format: int32
+          description: 版本号，从 1 起
+        state:
+          $ref: '#/components/schemas/ListingProfileState'
+        region:
+          $ref: '#/components/schemas/ListingRegion'
+        categories:
+          type: array
+          description: 申报的经营大类，主营的排在最前面
+          items:
+            $ref: '#/components/schemas/ListingCategory'
+        brands:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingBrand'
+        steelScaleBand:
+          $ref: '#/components/schemas/ListingSteelScaleBand'
+        nonSteelScaleBand:
+          $ref: '#/components/schemas/ListingNonSteelBand'
+        coverage:
+          $ref: '#/components/schemas/ListingCoverage'
+        providesPrice:
+          type: boolean
+          description: |
+            是否提供价格数据。跟着价格上传开关走，不由企业在画像里填；开关的来源还没有接上、或者企业只经营非钢材时不返回
+        confirmedAt:
+          type: string
+          format: date-time
+          description: 企业确认这一版的时间
+    ListingTarget:
+      type: object
+      description: “只对指定厂家可见”名单里的一家
+      required: [buyerId, name]
+      properties:
+        buyerId:
+          type: string
+          description: 购买主体的标识（一个集团是一个购买主体）
+        name:
+          type: string
+    ListingChange:
+      type: object
+      description: 上架方式、企业画像、上架状态的一条变更记录
+      required: [changeId, changeType, summary, occurredAt, actorType]
+      properties:
+        changeId:
+          type: string
+        changeType:
+          $ref: '#/components/schemas/ListingChangeType'
+        summary:
+          type: string
+          description: 变更的内容，例如“上架方式：实名 → 匿名带编号”
+        occurredAt:
+          type: string
+          format: date-time
+        effectiveAt:
+          type: string
+          format: date-time
+          description: 对厂家什么时候生效；等审核的（还没有生效时间）不返回
+        actorType:
+          $ref: '#/components/schemas/ListingActorType'
+        actorName:
+          type: string
+          description: 操作人的姓名；系统做的不返回。给企业看的记录里运营人员不显示姓名
+    ListingChangePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: 新的在前
+          items:
+            $ref: '#/components/schemas/ListingChange'
+        nextCursor:
+          type: string
+          description: 还有下一页时有值
+    ListingChangePageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ListingChangePage'
+    ListingReviewConclusion:
+      type: string
+      description: 上架审核的结论。APPROVE 通过，REJECT 不通过
+      enum: [APPROVE, REJECT]
+    ListingAdminItem:
+      type: object
+      description: 列表里的一家企业
+      required: [enterpriseId, enterpriseName, status, mode, statusChangedAt]
+      properties:
+        enterpriseId:
+          type: string
+        enterpriseName:
+          type: string
+        status:
+          $ref: '#/components/schemas/ListingStatus'
+        mode:
+          $ref: '#/components/schemas/ListingMode'
+        requestedMode:
+          $ref: '#/components/schemas/ListingMode'
+          description: 待审核时申请的上架方式
+        region:
+          $ref: '#/components/schemas/ListingRegion'
+          description: 画像里的所在地（待审核的看等待审核的那一版）；没有画像的没有
+        mainCategoryName:
+          type: string
+          description: 画像里的主营大类
+        statusChangedAt:
+          type: string
+          format: date-time
+          description: 进入现在这个状态的时间
+        appliedAt:
+          type: string
+          format: date-time
+    ListingAdminPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingAdminItem'
+        nextCursor:
+          type: string
+          description: 还有下一页时有值
+    ListingAdminPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ListingAdminPage'
+    ListingAdminDetail:
+      type: object
+      required: [enterpriseId, enterpriseName, status, mode, statusChangedAt, canReview, canDelist, targets, retiringCategories]
+      properties:
+        enterpriseId:
+          type: string
+        enterpriseName:
+          type: string
+        status:
+          $ref: '#/components/schemas/ListingStatus'
+        mode:
+          $ref: '#/components/schemas/ListingMode'
+        requestedMode:
+          $ref: '#/components/schemas/ListingMode'
+        statusChangedAt:
+          type: string
+          format: date-time
+        canReview:
+          type: boolean
+          description: 现在能不能审核（待审核，而且登录的人有操作权限）
+        canDelist:
+          type: boolean
+          description: 现在能不能下架（已上架，而且登录的人有操作权限）
+        targets:
+          type: array
+          description: “只对指定厂家可见”的名单（待审核时是申请的名单）
+          items:
+            $ref: '#/components/schemas/ListingTarget'
+        profile:
+          $ref: '#/components/schemas/ListingProfile'
+          description: 现行的画像
+        pendingProfile:
+          $ref: '#/components/schemas/ListingProfile'
+          description: 随上架申请等待审核的画像
+        retiringCategories:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingRetiringCategory'
+        appliedAt:
+          type: string
+          format: date-time
+        reviewedAt:
+          type: string
+          format: date-time
+        reviewNote:
+          type: string
+        listedAt:
+          type: string
+          format: date-time
+        delistedAt:
+          type: string
+          format: date-time
+        delistReason:
+          $ref: '#/components/schemas/ListingDelistReason'
+        delistNote:
+          type: string
+    ListingAdminDetailResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ListingAdminDetail'
+    ListingReviewRequest:
+      type: object
+      required: [conclusion]
+      properties:
+        conclusion:
+          $ref: '#/components/schemas/ListingReviewConclusion'
+        note:
+          type: string
+          maxLength: 500
+          description: 审核意见；不通过时必填，会给企业看
+    ListingDelistRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          description: 下架的原因，会给企业看
+    ListingAnonymousCode:
+      type: object
+      required: [buyerId, buyerName, code]
+      properties:
+        buyerId:
+          type: string
+        buyerName:
+          type: string
+        code:
+          type: string
+          description: 这家厂家看到的匿名编号的序号部分，例如“K4821”。完整的编号开头还有大区和大类简称，随厂家的资格范围而定
+    ListingAnonymousCodePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingAnonymousCode'
+        nextCursor:
+          type: string
+          description: 还有下一页时有值
+    ListingAnonymousCodePageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ListingAnonymousCodePage'
+    ListingCheckStatus:
+      type: string
+      description: 申报核对的跟进状态。FOLLOW_UP 待跟进，REMINDED 已提醒，CORRECTED 企业已更正，EXPLAINED 已说明
+      enum: [FOLLOW_UP, REMINDED, CORRECTED, EXPLAINED]
+    ListingRemindChannel:
+      type: string
+      description: 提醒方式。SITE_MESSAGE 站内信，SMS 短信，PHONE 电话回访
+      enum: [SITE_MESSAGE, SMS, PHONE]
+    ListingExplainOutcome:
+      type: string
+      description: 跟进的结果。CORRECTED 企业已更正申报，EXPLAINED 企业说明了原因、申报不用改，FOLLOW_UP 继续跟进
+      enum: [CORRECTED, EXPLAINED, FOLLOW_UP]
+    ListingCheckCategory:
+      type: object
+      description: 企业申报的一个经营大类
+      required: [categoryCode, name, noData]
+      properties:
+        categoryCode:
+          type: string
+        name:
+          type: string
+        noData:
+          type: boolean
+          description: 核对的这几个月里这个大类一直没有上传数据
+    ListingCheckShare:
+      type: object
+      description: 核对的这几个月里一个大类在这家企业上传数据里的占比
+      required: [categoryCode, name, sharePercent, declared]
+      properties:
+        categoryCode:
+          type: string
+        name:
+          type: string
+        sharePercent:
+          type: number
+          description: 占比（百分比，一位小数），这几个月各月占比的平均
+        declared:
+          type: boolean
+          description: 这个大类申报了没有；没有申报的要标出来
+    ListingCheck:
+      type: object
+      description: 一家企业的申报核对结果和跟进情况
+      required: [enterpriseId, enterpriseName, months, declared, distribution, undeclaredUploaded, declaredNoData, status, remindCount, checkedAt]
+      properties:
+        enterpriseId:
+          type: string
+        enterpriseName:
+          type: string
+        cityName:
+          type: string
+          description: 画像里的所在地（市）
+        months:
+          type: integer
+          format: int32
+          description: 这次核对看的是连续几个月
+        declared:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingCheckCategory'
+        distribution:
+          type: array
+          description: 上传数据的大类分布，占比高的在前
+          items:
+            $ref: '#/components/schemas/ListingCheckShare'
+        undeclaredUploaded:
+          type: boolean
+          description: 上传了没有申报的大类，而且占比连续达到阈值
+        declaredNoData:
+          type: boolean
+          description: 有申报了的大类连续没有数据
+        status:
+          $ref: '#/components/schemas/ListingCheckStatus'
+        remindCount:
+          type: integer
+          format: int32
+        lastRemindedAt:
+          type: string
+          format: date-time
+        lastRemindChannels:
+          type: array
+          description: 最近一次提醒用的方式（可以不止一种）；没有提醒过的不返回
+          items:
+            $ref: '#/components/schemas/ListingRemindChannel'
+        note:
+          type: string
+          description: 最近一次记录的说明或提醒的附言
+        checkedAt:
+          type: string
+          format: date-time
+          description: 最近一次核对的时间
+    ListingCheckResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ListingCheck'
+    ListingCheckPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingCheck'
+        nextCursor:
+          type: string
+          description: 还有下一页时有值
+    ListingCheckPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ListingCheckPage'
+    ListingRemindRequest:
+      type: object
+      required: [channels]
+      properties:
+        channels:
+          type: array
+          minItems: 1
+          maxItems: 3
+          description: 提醒的方式，至少一种，可以多选（PG-O05 的提醒弹窗是多选）。选了站内信或短信的经通知组件发给企业管理员；电话回访只记一笔
+          items:
+            $ref: '#/components/schemas/ListingRemindChannel'
+        message:
+          type: string
+          maxLength: 500
+          description: 附言，可以不填
+    ListingExplainRequest:
+      type: object
+      required: [outcome, note]
+      properties:
+        outcome:
+          $ref: '#/components/schemas/ListingExplainOutcome'
+        note:
+          type: string
+          maxLength: 500
+          description: 说明，必填

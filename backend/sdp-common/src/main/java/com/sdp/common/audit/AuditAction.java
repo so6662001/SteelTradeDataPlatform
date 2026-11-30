@@ -24,6 +24,10 @@ public enum AuditAction {
     ADMISSION_REVIEW(AuditCategory.PERMISSION_CHANGE, "下游准入申请的审核"),
     AGREEMENT_CONFIRM(AuditCategory.PERMISSION_CHANGE, "协议的在线确认"),
 
+    LISTING_CHANGE(AuditCategory.PERMISSION_CHANGE, "上架申请、上架方式、企业画像与经营大类申报的变更"),
+    LISTING_REVIEW(AuditCategory.PERMISSION_CHANGE, "上架审核与运营下架"),
+    DECLARATION_CHECK_FOLLOW_UP(AuditCategory.PERMISSION_CHANGE, "经营大类申报核对的提醒与跟进记录"),
+
     UPLOAD_RULE_CHANGE(AuditCategory.RULE_CHANGE, "上传条件规则变更"),
     UPLOAD_SETTING_CHANGE(AuditCategory.RULE_CHANGE, "上传设置变更"),
 

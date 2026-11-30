@@ -229,6 +229,340 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  # ---- T-M1-11 上架、画像与经营大类（下游经销端 PG-D08 可见性与画像）。企业只看、只动自己的：企业和人都取自登录态 ----
+  /api/downstream/listing:
+    get:
+      operationId: getDownstreamListing
+      summary: 下游经销端 · 本企业的上架状态、上架方式和画像
+      description: |
+        本企业在名录里的上架情况（SM-05）：上架状态、上架方式、“只对指定厂家可见”的名单、现行的画像和等待审核的画像、
+        已经去掉但还没有到失效时间的经营大类、最近一次审核和下架的情况。还没有选过上架方式的企业是“未上架”。
+        匿名编号按生产厂家分别生成（PV-73），每家厂家看到的不一样，这里只返回打码以后的样子，不返回任何一个完整的编号。
+        要“上架方式、企业画像、经营大类”的查看权限。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingMineResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/listing/options:
+    get:
+      operationId: getDownstreamListingOptions
+      summary: 下游经销端 · 填写画像时的可选项
+      description: |
+        填写画像时的可选项：可以申报的经营大类（只有启用且在受理范围内的）、规模档（钢材）五档、规模档（非钢材）现行的各档、
+        数据覆盖声明的选项、代理品牌、“只对指定厂家可见”名单最多几家。所在地的省、市另取。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingOptionsResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/listing/regions:
+    get:
+      operationId: listDownstreamListingRegions
+      summary: 下游经销端 · 所在地的省、市
+      description: |
+        所在地的选项：不带省的代码时返回全部省级，带了返回这个省下面的地级。只返回启用的。
+      parameters:
+        - name: provinceCode
+          in: query
+          required: false
+          description: 省级的行政区划代码；不传是取全部省级
+          schema:
+            type: string
+            maxLength: 12
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingRegionOptionListResponse'
+        '400':
+          description: 参数格式不对（2003）；没有这个省（3780）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/listing/target-options:
+    get:
+      operationId: listDownstreamListingTargetOptions
+      summary: 下游经销端 · “只对指定厂家可见”可以选的厂家
+      description: |
+        可以放进“只对指定厂家可见”名单的生产厂家（一个集团是一家）。只有名称和标识，不含厂家的任何经营数据。
+        categoryOverlap 是这家厂家的资格大类和本企业的经营大类有没有重合；没有重合的，即使放进名单它也看不到本企业。
+        重合情况的来源还没有接上时不返回这个字段。只要 nextCursor 有值就还有下一页。
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor，原样传回；第一页不传
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingTargetOptionPageResponse'
+        '400':
+          description: 参数格式不对（2003，例如游标无效、一页的大小超出范围）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/listing/apply:
+    post:
+      operationId: applyDownstreamListing
+      summary: 下游经销端 · 申请上架
+      description: |
+        选择上架方式并确认画像，提交以后是“待审核”（SM-05 的“未上架 → 待审核”“已下架 → 待审核”）。只有企业管理员能做。
+        上架方式是实名、匿名、只对指定厂家可见三者之一；选“只对指定厂家可见”要给名单。画像须勾选确认。
+        准入通过以后才能申请；待审核期间不能再改、不能撤回，等运营审核。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListingApplyRequest'
+      responses:
+        '200':
+          description: 成功，返回提交以后的上架情况
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingMineResponse'
+        '400':
+          description: |
+            参数不对（2002、2003）；上架方式不对（3774）；指定厂家的名单不对（3775）；没有勾选确认（3776）；
+            经营大类不存在、已停用或不在受理范围内（3777）；主营大类不是正好一个（3778）；规模档不对（3779）；
+            所在地不对（3780）；代理品牌不对（3781）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的上架状态不能申请（3771）；刚被别的操作改过（3772）；准入还没有通过（3773）；企业已经退出板块（3783）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/listing/mode:
+    post:
+      operationId: changeDownstreamListingMode
+      summary: 下游经销端 · 变更上架方式
+      description: |
+        已上架的企业变更上架方式或者“只对指定厂家可见”的名单，确认以后立即生效（SM-05 的“已上架 → 已上架”）；
+        改为“不上架”就是下架（“已上架 → 已下架”）。须勾选“我已了解以上影响”。只有企业管理员能做。
+        未上架、已下架的企业只能选“不上架”（只记下选择，状态不变）；要上架走“申请上架”。待审核期间不能改。
+        匿名改实名、实名改匿名，各厂家那里的匿名编号都不变（PV-73）。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListingModeRequest'
+      responses:
+        '200':
+          description: 成功，返回变更以后的上架情况
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingMineResponse'
+        '400':
+          description: 参数不对（2002、2003）；上架方式不对（3774）；指定厂家的名单不对（3775）；没有勾选确认（3776）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的上架状态不能变更（3771）；刚被别的操作改过（3772）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/listing/profile:
+    post:
+      operationId: confirmDownstreamListingProfile
+      summary: 下游经销端 · 修改并重新确认画像
+      description: |
+        已上架的企业修改画像并重新确认，确认以后产生新的一版并立即生效（SM-05 的“已上架 → 已上架”，DN-03）。
+        经营大类的变化（DN-129）：增加的大类确认后即在名录生效；去掉的大类自下一个数据池调整周期起才失效，在那之前仍算申报了。
+        须勾选“我确认以上信息真实、与实际上传范围一致”。只有企业管理员能做。没有上架的企业改画像走“申请上架”。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListingProfileRequest'
+      responses:
+        '200':
+          description: 成功，返回确认以后的上架情况
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingMineResponse'
+        '400':
+          description: |
+            参数不对（2002、2003）；没有勾选确认（3776）；经营大类不存在、已停用或不在受理范围内（3777）；
+            主营大类不是正好一个（3778）；规模档不对（3779）；所在地不对（3780）；代理品牌不对（3781）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的上架状态不能改画像（3771）；刚被别的操作改过（3772）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/listing/changes:
+    get:
+      operationId: listDownstreamListingChanges
+      summary: 下游经销端 · 上架方式与画像的变更记录
+      description: |
+        本企业上架方式、画像、上架状态的变更记录，新的在前。只要 nextCursor 有值就还有下一页。
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor，原样传回；第一页不传
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingChangePageResponse'
+        '400':
+          description: 参数格式不对（2003，例如游标无效、一页的大小超出范围）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     ErrorResponse:
@@ -577,3 +911,531 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/AdmissionOnboarding'
+
+    # ---- T-M1-11 上架、画像与经营大类 ----
+    ListingStatus:
+      type: string
+      description: |
+        上架状态（PRD 04 的 SM-05）。NOT_LISTED 未上架（还没有选上架方式，或者选了“不上架”），PENDING 待审核，
+        LISTED 已上架，DELISTED 已下架（企业改为不上架、退出，或运营下架）
+      enum: [NOT_LISTED, PENDING, LISTED, DELISTED]
+    ListingMode:
+      type: string
+      description: |
+        上架方式（DN-02）。REAL_NAME 实名，ANONYMOUS 匿名带编号，DESIGNATED 只对指定厂家可见，NONE 不上架。
+        “对指定厂家不可见”是二期的，本版没有
+      enum: [REAL_NAME, ANONYMOUS, DESIGNATED, NONE]
+    ListingSteelScaleBand:
+      type: string
+      description: |
+        规模档（钢材），按年销售吨位分五档：BELOW_5 5 万吨以下，FROM_5_TO_20 5–20 万吨，FROM_20_TO_50 20–50 万吨，
+        FROM_50_TO_100 50–100 万吨，ABOVE_100 100 万吨以上。各档含下界、不含上界
+      enum: [BELOW_5, FROM_5_TO_20, FROM_20_TO_50, FROM_50_TO_100, ABOVE_100]
+    ListingCoverage:
+      type: string
+      description: |
+        数据覆盖声明（DN-03）。FULL 全量上传，MAIN_CATEGORY 部分上传：仅主营大类，DESIGNATED_WAREHOUSE 部分上传：指定仓库，
+        DESIGNATED_BRAND 部分上传：指定品牌，MAIN_CATEGORY_AND_WAREHOUSE 部分上传：仅主营大类、指定仓库，
+        MAIN_CATEGORY_AND_BRAND 部分上传：仅主营大类、指定品牌
+      enum: [FULL, MAIN_CATEGORY, DESIGNATED_WAREHOUSE, DESIGNATED_BRAND, MAIN_CATEGORY_AND_WAREHOUSE, MAIN_CATEGORY_AND_BRAND]
+    ListingProfileState:
+      type: string
+      description: 一版画像的状态。PENDING 随上架申请等待审核，EFFECTIVE 现行，SUPERSEDED 已被后一版取代，REJECTED 审核没有通过
+      enum: [PENDING, EFFECTIVE, SUPERSEDED, REJECTED]
+    ListingDelistReason:
+      type: string
+      description: 为什么下架。ENTERPRISE 企业自己改为不上架，OPERATOR 运营下架，EXIT 企业退出板块
+      enum: [ENTERPRISE, OPERATOR, EXIT]
+    ListingChangeType:
+      type: string
+      description: 变更记录的类型。STATUS 上架状态（申请、审核、下架），MODE 上架方式，PROFILE 企业画像
+      enum: [STATUS, MODE, PROFILE]
+    ListingActorType:
+      type: string
+      description: 谁做的。ENTERPRISE 企业自己，OPERATOR 平台运营，SYSTEM 系统（企业退出板块时自动下架）
+      enum: [ENTERPRISE, OPERATOR, SYSTEM]
+    ListingCategory:
+      type: object
+      description: 画像里申报的一个经营大类
+      required: [categoryCode, name, steel, main]
+      properties:
+        categoryCode:
+          type: string
+        name:
+          type: string
+        steel:
+          type: boolean
+          description: 是不是钢材大类
+        main:
+          type: boolean
+          description: 是不是主营大类；一版画像里正好一个
+    ListingRetiringCategory:
+      type: object
+      description: 已经从申报里去掉、但还没有到失效时间的经营大类（DN-129：去掉的自下一个数据池调整周期起生效）
+      required: [categoryCode, name, effectiveTo]
+      properties:
+        categoryCode:
+          type: string
+        name:
+          type: string
+        effectiveTo:
+          type: string
+          format: date-time
+          description: 到这个时间为止仍然算申报了
+    ListingNonSteelBand:
+      type: object
+      description: |
+        规模档（非钢材）的一档，按年销售额，单位万元，含下界、不含上界。分界值由运营在后台调整（须复核），
+        所以一档用上下界表示，不用固定的编码
+      required: [lowerWan, label, current]
+      properties:
+        lowerWan:
+          type: integer
+          format: int32
+          description: 下界（万元），最低一档是 0
+        upperWan:
+          type: integer
+          format: int32
+          description: 上界（万元）；最高一档没有上界，不返回
+        label:
+          type: string
+          description: 给人看的写法，例如“500–2000 万元”
+        current:
+          type: boolean
+          description: |
+            是不是现行分界值下的一档。画像里申报的档在分界值调整以后可能不再是现行的一档：
+            整个落在现行某一档里的按那一档返回（current 为 true）；落不进去的原样返回，current 为 false，企业须重新选择
+    ListingRegion:
+      type: object
+      description: 所在地，到市（PV-71：名录里披露到市）
+      required: [provinceCode, provinceName, cityCode, cityName, area]
+      properties:
+        provinceCode:
+          type: string
+        provinceName:
+          type: string
+        cityCode:
+          type: string
+        cityName:
+          type: string
+        area:
+          type: string
+          description: 所在的大区，例如“华东”；匿名编号的开头用它
+    ListingBrand:
+      type: object
+      description: 代理品牌。不在名录卡片上展示，只用于厂家按代理品牌筛选名录
+      required: [brandCode, name]
+      properties:
+        brandCode:
+          type: string
+        name:
+          type: string
+    ListingProfile:
+      type: object
+      description: 一版企业画像（DN-03）。每确认一次产生一版
+      required: [version, state, region, categories, brands, coverage, confirmedAt]
+      properties:
+        version:
+          type: integer
+          format: int32
+          description: 版本号，从 1 起
+        state:
+          $ref: '#/components/schemas/ListingProfileState'
+        region:
+          $ref: '#/components/schemas/ListingRegion'
+        categories:
+          type: array
+          description: 申报的经营大类，主营的排在最前面
+          items:
+            $ref: '#/components/schemas/ListingCategory'
+        brands:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingBrand'
+        steelScaleBand:
+          $ref: '#/components/schemas/ListingSteelScaleBand'
+        nonSteelScaleBand:
+          $ref: '#/components/schemas/ListingNonSteelBand'
+        coverage:
+          $ref: '#/components/schemas/ListingCoverage'
+        providesPrice:
+          type: boolean
+          description: |
+            是否提供价格数据。跟着价格上传开关走，不由企业在画像里填；开关的来源还没有接上、或者企业只经营非钢材时不返回
+        confirmedAt:
+          type: string
+          format: date-time
+          description: 企业确认这一版的时间
+    ListingTarget:
+      type: object
+      description: “只对指定厂家可见”名单里的一家
+      required: [buyerId, name]
+      properties:
+        buyerId:
+          type: string
+          description: 购买主体的标识（一个集团是一个购买主体）
+        name:
+          type: string
+    ListingChange:
+      type: object
+      description: 上架方式、企业画像、上架状态的一条变更记录
+      required: [changeId, changeType, summary, occurredAt, actorType]
+      properties:
+        changeId:
+          type: string
+        changeType:
+          $ref: '#/components/schemas/ListingChangeType'
+        summary:
+          type: string
+          description: 变更的内容，例如“上架方式：实名 → 匿名带编号”
+        occurredAt:
+          type: string
+          format: date-time
+        effectiveAt:
+          type: string
+          format: date-time
+          description: 对厂家什么时候生效；等审核的（还没有生效时间）不返回
+        actorType:
+          $ref: '#/components/schemas/ListingActorType'
+        actorName:
+          type: string
+          description: 操作人的姓名；系统做的不返回。给企业看的记录里运营人员不显示姓名
+    ListingChangePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: 新的在前
+          items:
+            $ref: '#/components/schemas/ListingChange'
+        nextCursor:
+          type: string
+          description: 还有下一页时有值
+    ListingChangePageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ListingChangePage'
+    ListingMine:
+      type: object
+      description: 本企业的上架情况
+      required: [status, mode, canApply, canChange, targets, retiringCategories]
+      properties:
+        status:
+          $ref: '#/components/schemas/ListingStatus'
+        mode:
+          $ref: '#/components/schemas/ListingMode'
+          description: 现在的上架方式；没有上架时是 NONE
+        requestedMode:
+          $ref: '#/components/schemas/ListingMode'
+          description: 待审核时申请的上架方式
+        canApply:
+          type: boolean
+          description: 现在能不能申请上架（未上架或已下架，而且准入已经通过）
+        canChange:
+          type: boolean
+          description: 现在能不能变更上架方式、修改画像（已上架）
+        anonymousCode:
+          type: string
+          description: |
+            匿名编号打码以后的样子，例如“华东·建材·*****”：开头是大区和主营大类的简称，后面的序号每家厂家看到的不一样，这里不给。
+            已上架才有
+        targets:
+          type: array
+          description: “只对指定厂家可见”的名单；别的上架方式是空的
+          items:
+            $ref: '#/components/schemas/ListingTarget'
+        profile:
+          $ref: '#/components/schemas/ListingProfile'
+          description: 现行的画像；还没有通过过审核的没有
+        pendingProfile:
+          $ref: '#/components/schemas/ListingProfile'
+          description: 随上架申请等待审核的画像；只在待审核时有
+        retiringCategories:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingRetiringCategory'
+        appliedAt:
+          type: string
+          format: date-time
+          description: 最近一次申请上架的时间
+        reviewedAt:
+          type: string
+          format: date-time
+          description: 最近一次审核的时间
+        reviewNote:
+          type: string
+          description: 最近一次审核的意见（不通过时是原因）
+        listedAt:
+          type: string
+          format: date-time
+          description: 最近一次上架（审核通过）的时间
+        delistedAt:
+          type: string
+          format: date-time
+        delistReason:
+          $ref: '#/components/schemas/ListingDelistReason'
+        delistNote:
+          type: string
+          description: 运营下架时写的原因
+    ListingMineResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ListingMine'
+    ListingCategoryOption:
+      type: object
+      required: [categoryCode, name, steel]
+      properties:
+        categoryCode:
+          type: string
+        name:
+          type: string
+        steel:
+          type: boolean
+    ListingSteelScaleBandOption:
+      type: object
+      required: [band, label]
+      properties:
+        band:
+          $ref: '#/components/schemas/ListingSteelScaleBand'
+        label:
+          type: string
+          description: 给人看的写法，例如“5–20 万吨”
+    ListingCoverageOption:
+      type: object
+      required: [coverage, label]
+      properties:
+        coverage:
+          $ref: '#/components/schemas/ListingCoverage'
+        label:
+          type: string
+    ListingOptions:
+      type: object
+      required: [categories, steelScaleBands, nonSteelScaleBands, coverages, brands, maxTargets]
+      properties:
+        categories:
+          type: array
+          description: 可以申报的经营大类：启用且在受理范围内的
+          items:
+            $ref: '#/components/schemas/ListingCategoryOption'
+        steelScaleBands:
+          type: array
+          description: 规模档（钢材），申报了钢材大类才填
+          items:
+            $ref: '#/components/schemas/ListingSteelScaleBandOption'
+        nonSteelScaleBands:
+          type: array
+          description: 规模档（非钢材）现行的各档，从低到高；申报了非钢材大类才填
+          items:
+            $ref: '#/components/schemas/ListingNonSteelBand'
+        coverages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingCoverageOption'
+        brands:
+          type: array
+          description: 可以选的代理品牌；品牌字典还没有接上时是空的
+          items:
+            $ref: '#/components/schemas/ListingBrand'
+        maxTargets:
+          type: integer
+          format: int32
+          description: “只对指定厂家可见”的名单最多几家
+    ListingOptionsResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ListingOptions'
+    ListingRegionOption:
+      type: object
+      required: [regionCode, name]
+      properties:
+        regionCode:
+          type: string
+        name:
+          type: string
+        area:
+          type: string
+          description: 所在的大区；只有省级返回
+    ListingRegionOptionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: 按代码升序
+          items:
+            $ref: '#/components/schemas/ListingRegionOption'
+    ListingRegionOptionListResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ListingRegionOptionList'
+    ListingTargetOption:
+      type: object
+      required: [buyerId, name]
+      properties:
+        buyerId:
+          type: string
+        name:
+          type: string
+        categoryOverlap:
+          type: boolean
+          description: 这家厂家的资格大类和本企业的经营大类有没有重合；来源没有接上时不返回
+    ListingTargetOptionPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingTargetOption'
+        nextCursor:
+          type: string
+          description: 还有下一页时有值
+    ListingTargetOptionPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ListingTargetOptionPage'
+    ListingDeclaredCategory:
+      type: object
+      required: [categoryCode, main]
+      properties:
+        categoryCode:
+          type: string
+          maxLength: 32
+        main:
+          type: boolean
+    ListingNonSteelBandInput:
+      type: object
+      description: 选的规模档（非钢材）：上下界要和现行的某一档一模一样
+      required: [lowerWan]
+      properties:
+        lowerWan:
+          type: integer
+          format: int32
+          minimum: 0
+        upperWan:
+          type: integer
+          format: int32
+          minimum: 1
+          description: 最高一档不传
+    ListingProfileInput:
+      type: object
+      description: 企业填的画像。“是否提供价格数据”不在这里填，跟着价格上传开关走
+      required: [cityCode, categories, coverage]
+      properties:
+        cityCode:
+          type: string
+          maxLength: 12
+          description: 所在地，地级的行政区划代码
+        categories:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: 经营大类，至少一个，正好一个主营；只能选启用且在受理范围内的
+          items:
+            $ref: '#/components/schemas/ListingDeclaredCategory'
+        brandCodes:
+          type: array
+          maxItems: 30
+          description: 代理品牌，可以不选
+          items:
+            type: string
+            maxLength: 64
+        steelScaleBand:
+          $ref: '#/components/schemas/ListingSteelScaleBand'
+          description: 申报了钢材大类必填，没有申报钢材大类不能填
+        nonSteelScaleBand:
+          $ref: '#/components/schemas/ListingNonSteelBandInput'
+          description: 申报了非钢材大类必填，没有申报非钢材大类不能填
+        coverage:
+          $ref: '#/components/schemas/ListingCoverage'
+    ListingApplyRequest:
+      type: object
+      required: [mode, profile, acknowledged, confirmed]
+      properties:
+        mode:
+          $ref: '#/components/schemas/ListingMode'
+          description: 申请的上架方式，不能是 NONE
+        targetBuyerIds:
+          type: array
+          maxItems: 200
+          description: “只对指定厂家可见”的名单，这种方式必填、至少一家；别的方式不能给
+          items:
+            type: string
+        profile:
+          $ref: '#/components/schemas/ListingProfileInput'
+        acknowledged:
+          type: boolean
+          description: 勾选了“我已了解以上影响”，须为 true
+        confirmed:
+          type: boolean
+          description: 勾选了“我确认以上信息真实、与实际上传范围一致”，须为 true
+    ListingModeRequest:
+      type: object
+      required: [mode, acknowledged]
+      properties:
+        mode:
+          $ref: '#/components/schemas/ListingMode'
+        targetBuyerIds:
+          type: array
+          maxItems: 200
+          description: “只对指定厂家可见”的名单，这种方式必填、至少一家；别的方式不能给
+          items:
+            type: string
+        acknowledged:
+          type: boolean
+          description: 勾选了“我已了解以上影响”，须为 true
+    ListingProfileRequest:
+      type: object
+      required: [profile, confirmed]
+      properties:
+        profile:
+          $ref: '#/components/schemas/ListingProfileInput'
+        confirmed:
+          type: boolean
+          description: 勾选了“我确认以上信息真实、与实际上传范围一致”，须为 true

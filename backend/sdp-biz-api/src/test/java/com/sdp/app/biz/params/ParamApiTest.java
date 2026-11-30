@@ -322,10 +322,11 @@ class ParamApiTest {
         assertThat(paramReader.fresh().intValue(PlatformParams.DISCLOSURE_K)).isEqualTo(5);
         assertThat(contentReader.current(ApiTestRule.CODE, "default")).isEmpty();
         assertThat(history.versions(PlatformParams.CHANGE_TYPE, "disclosure.k")).isEmpty();
-        // 登记的变更类型：平台参数，加上测试配置里登记的那一种
+        // 登记的变更类型：平台参数，加上测试配置里登记的那一种；各业务模块自己登记的规则型变更（如规模档分界值）也在里面，这里不逐个列
         assertThat(context.getBeansOfType(ReviewableChangeType.class).values())
                 .extracting(ReviewableChangeType::code)
-                .containsExactlyInAnyOrder(PlatformParams.CHANGE_TYPE, ApiTestRule.CODE);
+                .contains(PlatformParams.CHANGE_TYPE, ApiTestRule.CODE)
+                .doesNotHaveDuplicates();
     }
 
     @Test
@@ -431,19 +432,31 @@ class ParamApiTest {
     @Test
     void 变更类型_平台参数和登记的规则型变更() {
         JsonNode types = client.get("op_super", TYPES).ok();
-        assertThat(texts(types, "paramType")).containsExactly(PlatformParams.CHANGE_TYPE, ApiTestRule.CODE);
+        // 平台参数排第一；业务模块登记的规则型变更跟在后面（有几种看应用里装了哪些模块），这里只看测试登记的那一种
+        assertThat(texts(types, "paramType")).startsWith(PlatformParams.CHANGE_TYPE).contains(ApiTestRule.CODE)
+                .doesNotHaveDuplicates();
         assertThat(fieldNames(types.get(0))).containsExactly("paramType", "name", "kind", "canSubmit", "canReview");
         assertThat(types.get(0).get("kind").asText()).isEqualTo("KEY_VALUE");
-        assertThat(types.get(1).get("kind").asText()).isEqualTo("RULE");
-        assertThat(types.get(1).get("name").asText()).isEqualTo("测试用的规则");
+        JsonNode testRule = typeOf(types, ApiTestRule.CODE);
+        assertThat(testRule.get("kind").asText()).isEqualTo("RULE");
+        assertThat(testRule.get("name").asText()).isEqualTo("测试用的规则");
 
         // 运营对测试用的规则只有“申请”；安全审计员只有“复核”
-        JsonNode forOperator = client.get("op_operator", TYPES).ok().get(1);
+        JsonNode forOperator = typeOf(client.get("op_operator", TYPES).ok(), ApiTestRule.CODE);
         assertThat(forOperator.get("canSubmit").asBoolean()).isTrue();
         assertThat(forOperator.get("canReview").asBoolean()).isFalse();
-        JsonNode forAuditor = client.get("op_auditor", TYPES).ok().get(1);
+        JsonNode forAuditor = typeOf(client.get("op_auditor", TYPES).ok(), ApiTestRule.CODE);
         assertThat(forAuditor.get("canSubmit").asBoolean()).isFalse();
         assertThat(forAuditor.get("canReview").asBoolean()).isTrue();
+    }
+
+    private static JsonNode typeOf(JsonNode types, String paramType) {
+        for (JsonNode type : types) {
+            if (paramType.equals(type.get("paramType").asText())) {
+                return type;
+            }
+        }
+        throw new AssertionError("变更类型里没有 " + paramType);
     }
 
     // ---------------------------------------------------------------- 整条链路
