@@ -22,3 +22,6 @@
 .more-row { display: flex; justify-content: center; margin-top: 12px; }
 /* 企业详情里接入进度的各个步骤 */
 .onboard-steps { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: #5b6778; }
+
+/* 抽屉里的内容还在取的时候，“加载中”要有地方转 */
+.ent-drawer { min-height: 160px; }

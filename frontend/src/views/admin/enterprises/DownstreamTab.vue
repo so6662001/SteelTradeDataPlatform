@@ -13,7 +13,7 @@ import { getEnterpriseOpsPanel, listAdminEnterprises, type EnterpriseListItem, t
 import { openStatusOp } from './ops'
 import { NO_DATA, SOURCE_OPTIONS, SOURCE_TEXT, STATUS_ACTIONS, STATUS_DOT, STATUS_OPTIONS, STATUS_TEXT, WAITING, dateText, sourceColor, whyNotAvailable } from './text'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 const KEYWORD_DELAY_MS = 300
 
 defineProps<{ canOperate: boolean }>()
