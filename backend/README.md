@@ -1958,6 +1958,133 @@ public record CategoryAcceptance(String categoryCode, String name, boolean exist
 - 测试往正式表里写的测试企业标识都在 9550000 至 9559999 里。
 - **性能自检** `AdmissionQueryPlanIT`：在临时表上造 3000 份申请（连大类、确认、步骤共约 1.7 万行，一条语句最多写 500 行），看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/admission-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-10/`。按状态的列表指定了索引 `idx_da_status_submitted`；不筛状态的列表条件里写了 `application_id > 0`——只有“小于最大值”一个条件时优化器会把它当成全表扫描。
 
+## 厂家资格认证
+
+T-M1-08。厂家申请资格、交证明材料、运营初审和另一人复核、补充、到期复核、暂停、恢复、撤销；没有有效资格的厂家只能用资格认证和演示看板；可见范围等于有效资格大类，集团取并集。代码在 `sdp-enterprise` 的 `com.sdp.enterprise.qualification`（访问库的在它下面的 `persistence.biz`），自动配置是 `SdpQualificationAutoConfiguration` 和 `SdpQualificationStoreAutoConfiguration`。接口在两个应用里：厂家的在 `sdp-upstream-api` 的 `UpstreamQualificationController`（`com.sdp.app.upstream.qualification`），运营的在 `sdp-biz-api` 的 `AdminQualificationController`（`com.sdp.app.biz.qualification`）。
+
+`sdp-upstream-api` 为了这几个接口引入了 `sdp-enterprise`。企业模块的自动配置是整个带进来的，这个应用的数据库账号只对资格的九张表和品类树的五张表有权限，别的服务没有接口用；带定时任务的状态事件补发在这个应用的 `application.yml` 里关掉了。
+
+### 表
+
+迁移脚本 V130 至 V139，九张表，都在 `sdp_biz`。
+
+| 表 | 放什么 |
+|---|---|
+| `mill_qualification` | 一家企业一份资格：状态、有效期、暂停撤销的原因、登记的关联企业、待确认的撤销（`revoke_` 五列）。没有行就是未申请 |
+| `qualification_application` | 一份申请：首次申请（`FIRST`，含驳回、撤销以后重新申请）或到期复核（`RENEWAL`）；审核人、结论、拟定的有效期至 |
+| `qualification_application_category` | 申请里申报的大类、自产品名，初审的结论和核实的品名 |
+| `qualification_application_brand` | 申报的品牌和适用的大类、初审的关联结论、现在是不是登记在这家名下 |
+| `qualification_material` | 厂家上传的一份证明材料（文件在对象存储里，这里是对象键和文件信息） |
+| `qualification_application_material` | 一份申请用了哪些材料、各对应清单的哪一项、核对的结论 |
+| `qualification_category` | 登记着的资格大类和自产品名、有效期。可见范围查的就是它 |
+| `qualification_review` | 审核与变更记录，只增不改 |
+| `qualification_material_item` | 材料清单的配置。初始 8 项照原型抄的（N-71 待确认） |
+
+### 状态机
+
+资格的状态严格按 PRD 04 的 SM-01，九个：未申请、待初审、待补充、待复核、已驳回、已通过、已暂停、已到期、已撤销。转换表写在 `QualificationStateMachine` 里，每一条的起点、终点、谁能做都对着 PRD 原文有单元测试；不在表里的转换一律报 3753。
+
+- 复核人不能是初审人（3763）。没有接通用的复核流程（那一套管的是“内容到时间生效”），模块里自己强制。
+- 初审通过要逐项填：四项审核要点都满足、每份材料核对相符、每个申报的大类有结论并且至少登记一个、至少关联一个品牌、有效期至晚于今天；不满足报 3762 并列出还差什么。初审、复核的三种结论都要写依据（3761）。
+- 复核通过在同一个事务里：登记大类和品牌、写有效期、给企业建上游的企业档案和购买主体（`EnterpriseProfileService.ensureIdentityInTransaction`）。
+- 到期复核是另一份申请（`RENEWAL`），审的过程中资格的状态不变；通过以后换成新的有效期，已到期的回到已通过。
+- 撤销要两个人：一人提出（记在资格行上，状态不变），另一人确认才改成已撤销；不同意就把提议清掉。提出的人自己确认报 3763。
+- 到期由 `QualificationExpiryJob` 做：到期前 60、30、7 天各提醒一次，过了有效期至改成已到期。任务没来得及改的，查询时也按已到期算。
+
+### 没有资格时只开放什么
+
+`sdp-upstream-api` 里的 `QualificationGateInterceptor` 对 `com.sdp.app.upstream` 包（含子包）下的每个接口默认拦：登录的是上游一侧的人、他的企业现在没有有效资格（不是已通过，或者过了有效期至），就报 3750（403）。不拦的接口在类或方法上标 `@QualificationExempt`——现在只有资格认证的四个接口。**以后在这个应用里加接口：默认就要有资格才能用；演示看板这一类没有资格也能用的，标 `@QualificationExempt`。** 只看本企业自己的资格，集团里别的成员有资格不算。
+
+### 可见范围：QualificationScopeQueries
+
+别的模块要知道一家厂家能看哪些大类，注入 `QualificationScopeQueries`：
+
+| 方法 | 给什么 |
+|---|---|
+| `statusOf(enterpriseId)` | 这家企业自己的资格状态 |
+| `qualified(enterpriseId)` | 这家企业自己现在有没有有效资格 |
+| `ownCategoriesOf(enterpriseId)` | 这家企业自己有效的资格大类 |
+| `categoriesOfEnterprise(enterpriseId)`、`categoryCodesOfEnterprise(enterpriseId)` | 这家企业的可见大类：所在购买主体各成员有效资格大类的并集 |
+| `categoriesOfBuyer(buyerId)` | 一个购买主体各成员的并集 |
+
+有效是指资格已通过并且今天在大类的有效期内。这些方法不查权限：企业标识取登录态，不接受前端传入。谁是成员问 `QualificationGroupLookup`：默认按购买主体的成员表查；`sdp-upstream-api` 的数据库账号读不了购买主体的表，那里登记的是“只算本企业”的实现，范围只会更小。要在上游应用里用上集团并集，得另外给这个账号授权或者换一个查法，见任务汇报。
+
+大类和品名从哪里来问 `QualificationCategoryLookup`。两个应用里默认接品类树（`CategoryDirectory`，长尾归并的品名不算）；`sdp.enterprise.qualification.category-source=prototype` 时用模块里照原型写的内存清单。
+
+### 会话里的资格状态
+
+`sdp-biz-api` 的会话接口给上游的人带 `qualStatus`、`hasSteelQual`。`sdp.biz.session.qualification-source=qualification` 时读资格表（`QualificationUpstreamContextProvider`），默认 `provisional` 还是原来的临时替身——替身登录的种子企业在资格表里没有行，默认读表的话它们全是未申请。种子数据补上资格以后把默认值改过来。
+
+### 页面接口
+
+契约在 `contracts/openapi/sdp-upstream-api.yaml`（4 个操作）和 `sdp-biz-api.yaml`（18 个操作）。
+
+| 应用 | 地址 | 做什么 | 权限 |
+|---|---|---|---|
+| upstream | `GET /api/upstream/qualification` | 本企业的资格、最近一份申请、记录 | `UP_QUALIFICATION` 读 |
+| upstream | `GET /api/upstream/qualification/options` | 可以申报的大类和品名、材料清单、上传的限制 | 读 |
+| upstream | `POST /api/upstream/qualification/materials` | 上传一份证明材料（JSON 里带 Base64） | 操作 |
+| upstream | `POST /api/upstream/qualification/submit` | 提交：首次申请、补充以后重新提交、重新申请、到期复核的材料 | 操作 |
+| biz | `GET /api/biz/admin/qualification-applications`、`/{applicationId}` | 申请的列表（游标翻页）和详情 | `OP_QUALIFICATION_REVIEW` 读 |
+| biz | `GET …/{applicationId}/materials/{materialId}/link` | 看一份材料：限时地址，留痕 | 读 |
+| biz | `POST …/{applicationId}/first-review`、`/second-review` | 初审、复核 | 操作 |
+| biz | `GET /api/biz/admin/qualifications`、`/{qualificationId}` | 资格的列表（快到期、有效、已暂停、已到期、已撤销）和详情 | 读 |
+| biz | `POST …/{qualificationId}/renewal`、`/suspend`、`/resume`、`/revoke-proposal`、`/revoke-decision` | 发起到期复核、暂停、恢复、提出撤销、确认或不同意撤销 | 操作 |
+| biz | `GET /api/biz/admin/qualification-records`、`/qualification-overview`、`/qualification-stats` | 审核记录、指标卡、按资格品类的统计 | 读 |
+| biz | `GET`、`POST /api/biz/admin/qualification-material-items`、`POST …/{itemId}` | 材料清单：看、新增、修改（带行版本） | 读、操作 |
+
+留痕：提交 `QUALIFICATION_SUBMIT`，初审和复核 `QUALIFICATION_REVIEW`，暂停、恢复、撤销、到期 `QUALIFICATION_STATUS_CHANGE`，改材料清单 `QUALIFICATION_CHECKLIST_CHANGE`，运营看申请详情、资格详情、证明材料 `DATA_QUERY`。通知：提交以后给运营 `OP_PENDING_REVIEW`，有了结论给企业 `UP_QUALIFICATION_REVIEW_RESULT`，暂停、撤销、到期提醒给企业 `UP_QUALIFICATION_STATUS_CHANGED`。“已到期”“恢复”在通知词表里没有对应的事件，不发。
+
+### 配置项
+
+| 配置项 | 默认 | 说明 |
+|---|---|---|
+| `sdp.enterprise.qualification.expiry-remind-days` | `60,30,7` | 到期前几天各提醒一次；最大的那个也是“快到期”的窗口 |
+| `sdp.enterprise.qualification.expiry-check-interval` | `0`（不跑） | 到期检查隔多久跑一遍。`sdp-biz-api` 里配成 `1h`，别的应用不跑 |
+| `sdp.enterprise.qualification.material-max-bytes` | 10 MB | 一份证明材料最大多少字节 |
+| `sdp.enterprise.qualification.material-content-types` | PDF、JPEG、PNG | 证明材料允许的文件类型 |
+| `sdp.enterprise.qualification.material-link-ttl` | `10m` | 运营看材料的限时地址有效多久 |
+| `sdp.enterprise.qualification.category-source` | `masterdata` | 两个应用里：大类和品名接品类树，还是用内存清单（`prototype`） |
+| `sdp.biz.session.qualification-source` | `provisional` | `sdp-biz-api` 里：会话的资格状态读资格表（`qualification`）还是用临时替身 |
+
+这些都不是参数中心的参数：PRD 08 第 7 节没有列资格这一块的参数。
+
+### 错误码
+
+P 线的 3750 至 3769，都在 `QualificationErrorCode`。
+
+| 编码 | HTTP | 含义 |
+|---|---|---|
+| 3750 | 403 | 还没有有效的厂家资格，只能用资格认证和演示看板 |
+| 3751、3752 | 404 | 没有这份资格、没有这份申请 |
+| 3753 | 409 | 现在的状态不能做这个操作 |
+| 3754 | 409 | 状态刚被别人改过，刷新再试 |
+| 3755、3756 | 400 | 申报的大类、品名不对 |
+| 3757、3758 | 400 | 证明材料不齐、材料不对（不是本企业的、不属于这份申请、清单项不对） |
+| 3759 | 400 | 品牌不对 |
+| 3760 | 400 | 没有确认申报内容属实 |
+| 3761 | 400 | 没有写依据 |
+| 3762 | 409 | 初审通过的条件还没有满足 |
+| 3763 | 409 | 复核人就是初审人；确认撤销的人就是提出的人 |
+| 3764 | 409 | 品牌已经登记在别的厂家名下（同名并且适用的大类有重叠） |
+| 3765 | 400 | 有效期至不晚于今天 |
+| 3766 | 409 | 已经有一份到期复核在审 |
+| 3767 | 400 | 上传的文件不对（类型、大小、空文件） |
+| 3768、3769 | 400、409 | 材料清单的一项不对、刚被别人改过 |
+
+### 数据库账号的授权
+
+`sdp_biz_app` 靠库级授权。`sdp_upstream` 逐表授权，写在 `deploy/init/tidb/90-table-grants.sql` 末尾（14 条）：`mill_qualification`、`qualification_application` 读、插、改；`qualification_application_category`、`qualification_application_brand`、`qualification_material`、`qualification_application_material`、`qualification_review` 读、插；`qualification_category`、`qualification_material_item` 只读；品类树的 `md_category`、`md_product`、`md_product_config`、`md_dimension_template`、`md_dimension_template_dim` 只读。
+
+### 测试
+
+- 单元测试：状态机对照 PRD（`QualificationStateMachineTest`）、申报和审核的规则（`QualificationRulesTest`）、错误码（`QualificationErrorCodeTest`）。
+- 集成测试（类名以 `IT` 结尾）连真的 TiDB，用和正式表结构相同的临时表（`it_qual_` 开头，照迁移脚本建，跑完删掉）：`QualificationLifecycleIT`（申请到通过的全过程）、`QualificationStatusIT`（暂停、恢复、撤销、到期、到期复核）、`QualificationOpsIT`（运营的列表、材料清单、可见范围、统计）。
+- `sdp-upstream-api` 的 `UpstreamQualificationApiTest` 把应用起起来走真的 HTTP，用这个应用自己的数据库账号。替身登录的账号固定在种子企业上（9200001、9200003），所以它写的是这两家在资格九张表里的行——这两家在这些表里本来没有行，每个测试开头和全部结束时删干净。
+- `sdp-biz-api` 的 `AdminQualificationApiTest` 同样走真的 HTTP，写的是企业 9520201 至 9520204（名称以“接口测试资格”开头）在资格九张表、企业档案、购买主体里的行，跑完删掉；材料清单里测试加的项（名称以“T-M1-08 接口测试”开头）也删掉。
+- 测试用的企业标识在 9520000 至 9524999 里（上面说的两家种子企业除外）。
+- **性能自检** `QualificationQueryPlanIT`：在临时表上造 1500 家厂家的资格和申请，看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/qualification-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-08/perf-report.txt`。
+
 ## 测试数据生成器
 
 `backend/sdp-datagen`（包 `com.sdp.datagen`）是给测试环境和压测造数据的命令行程序（T-M0-13）。它不是六个应用之一，不随应用部署：只依赖 `sdp-common`、`sdp-ports`、`sdp-masterdata`、`sdp-enterprise`，任何模块、任何应用都不许引用它（架构规则和 `DatagenArchitectureTest` 把着）。
