@@ -7754,7 +7754,7 @@ components:
           $ref: '#/components/schemas/QualificationReviewResult'
         basis:
           type: string
-          description: 依据。驳回写理由，要求补充写要补什么
+          description: 依据，三种结论都要写，空的报 3761。驳回写理由，要求补充写要补什么
         checks:
           type: array
           description: 四项审核内容各自满足不满足
@@ -7793,7 +7793,7 @@ components:
           $ref: '#/components/schemas/QualificationReviewResult'
         basis:
           type: string
-          description: 依据。驳回、退回初审时必填
+          description: 依据，三种结论都要写，空的报 3761
     QualificationSuspendRequest:
       type: object
       description: 暂停、提出撤销
