@@ -4848,7 +4848,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/DisclosureGranularityAtResponse'
         '400':
-          description: 时刻没有给、写法不对（2002、2003），或者晚于现在（2822）
+          description: 时刻没有给、写法不对（2002、2003），或者晚于现在（2823）
           content:
             application/json:
               schema:
@@ -4903,7 +4903,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/DisclosureGranularityChangeResponse'
         '400':
-          description: 必填缺失（2002）、格式错误（2003）、内容不对（2820）、整周期配到了日或周（2821）、生效时间不合要求（2531）、提前公告的天数不够（2532）
+          description: 必填缺失（2002）、格式错误（2003）、内容不对（2820）、整周期配到了日或周（2821）、品名以下比品名一级更细（2822）、生效时间不合要求（2531）、提前公告的天数不够（2532）
           content:
             application/json:
               schema:
@@ -4928,7 +4928,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: |
-            大类已停用（3821）；品名以下比品名一级更细（3822）；规格层级超出标准化深度（3823）；比全平台的最细粒度更细（3824）；
+            大类已停用（3821）；规格层级超出标准化深度（3822）；比全平台的最细粒度更细（3823）；
             这个大类已经有一条在途的变更（3531）；新的内容和现行的相同（3532）
           content:
             application/json:

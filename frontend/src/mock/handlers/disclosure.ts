@@ -234,13 +234,13 @@ export function disclosureMocks(mocks: MockRegistry<OperationTypes>): void {
       const c = categoryOf(requireAdmin(), params.categoryCode)
       const at = Date.parse(params.time)
       if (Number.isNaN(at)) throw mockError(2003, '时刻的写法不对')
-      if (at > Date.parse(now())) throw mockError(2822, '只能查现在和以前的时刻')
+      if (at > Date.parse(now())) throw mockError(2823, '只能查现在和以前的时刻')
       const version = c.versions.find((v) => !v.effectiveFrom || Date.parse(v.effectiveFrom) <= at) ?? c.versions[c.versions.length - 1]
       return { categoryCode: c.code, time: params.time, version }
     },
     examples: [
       { name: '热轧板卷在某个时刻生效的版本', params: { categoryCode: 'HOT_ROLLED_COIL', time: '2026-01-01T00:00:00+08:00' }, before: asAdmin },
-      { name: '查的时刻晚于现在', params: { categoryCode: 'HOT_ROLLED_COIL', time: '2099-01-01T00:00:00+08:00' }, before: asAdmin, error: 2822 },
+      { name: '查的时刻晚于现在', params: { categoryCode: 'HOT_ROLLED_COIL', time: '2099-01-01T00:00:00+08:00' }, before: asAdmin, error: 2823 },
     ],
   })
 
@@ -252,9 +252,9 @@ export function disclosureMocks(mocks: MockRegistry<OperationTypes>): void {
       if (!body.reason?.trim()) throw mockError(2002, '请填写变更原因')
       if (!WHOLE_ORDER.includes(v.wholePeriod)) throw mockError(2821, '整周期只能是旬、月、季、年，不能配到日，也不提供周')
       if (REGION_ORDER.indexOf(v.subProductRegion) < REGION_ORDER.indexOf(v.finestRegion) || DAYS[v.wholePeriod] < DAYS[v.finestTime]) {
-        throw mockError(3822, '品名以下可组合的地区和时间不能比品名一级的更细', 409)
+        throw mockError(2822, '品名以下可组合的地区和时间不能比品名一级的更细')
       }
-      if (SPEC_DEPTH[v.specLevel] > c.depth) throw mockError(3823, '规格层级不能超出这个大类的标准化深度', 409)
+      if (SPEC_DEPTH[v.specLevel] > c.depth) throw mockError(3822, '规格层级不能超出这个大类的标准化深度', 409)
       if (c.inFlight) throw mockError(3531, '这个大类已有一条在途的变更，请先处理完再提交新的', 409)
       if (labelOf(v) === labelOf(c.value)) throw mockError(3532, '新的配置和现行的配置相同', 409)
       if (body.effectiveMode === 'AT_TIME' && !body.effectiveAt) throw mockError(2531, '请填写生效时间')
@@ -286,7 +286,7 @@ export function disclosureMocks(mocks: MockRegistry<OperationTypes>): void {
           effectiveMode: 'ON_APPROVAL',
         },
         before: asAdmin,
-        error: 3823,
+        error: 3822,
       },
       {
         name: '品名以下比品名一级更细',
@@ -297,7 +297,7 @@ export function disclosureMocks(mocks: MockRegistry<OperationTypes>): void {
           effectiveMode: 'ON_APPROVAL',
         },
         before: asAdmin,
-        error: 3822,
+        error: 2822,
       },
       {
         name: '没有这个大类',
