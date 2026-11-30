@@ -1,0 +1,59 @@
+T-M0-13 测试数据生成器：在共用测试环境里手工跑“环境初始化以后灌 S 档”的那一条命令（2026-11-30，提交 e91ce46）
+环境：/agent/deploy 起的九个容器，TiKV 内存上限 3 GiB。下面的行数是用迁移账号 sdp_migrator 另外数的，三列是：表、总行数、造数标识段里的行数。
+
+---- 灌之前 ----
+enterprise 7 / 0；enterprise_downstream_status 2 / 0；enterprise_status_event 4 / 0；buyer 6 / 0；buyer_member 0；md_warehouse 0；md_warehouse_alias 0
+TiKV 容器内存：2.596GiB / 3GiB
+
+---- deploy/datagen.sh seed（退出码 0，连 JVM 启动共 884 毫秒） ----
+
+== 测试数据生成器：灌入 S 档（不想要时在 .env 里设 SEED_DATAGEN=0）
+灌入 S 档：种子 20260101，基准日期 2026-11-30，每批 500 行，1 个线程，不限速
+企业（enterprise）：共 2 个单元，已经造完 0 个，这一次造 2 个
+购买主体和集团归并（buyer）：共 1 个单元，已经造完 0 个，这一次造 1 个
+标准仓库（warehouse）：共 1 个单元，已经造完 0 个，这一次造 1 个
+  sdp_biz.enterprise                       计划        205 行，库里        205 行
+  sdp_biz.enterprise_downstream_status     计划        200 行，库里        200 行
+  sdp_biz.enterprise_status_event          计划        427 行，库里        427 行
+  sdp_biz.buyer                            计划          6 行，库里          6 行
+  sdp_biz.buyer_member                     计划          7 行，库里          7 行
+  sdp_biz.md_warehouse                     计划         30 行，库里         30 行
+  sdp_biz.md_warehouse_alias               计划         60 行，库里         60 行
+这一次造了 4 个单元（跳过已经造完的 0 个），交给数据库 935 行，用时 0.3 秒
+S 档现在能造的数据都在库里了，行数和计划的一致
+
+---- 灌之后 ----
+enterprise 212 / 205；enterprise_downstream_status 202 / 200；enterprise_status_event 431 / 427；buyer 12 / 6；buyer_member 7 / 7；md_warehouse 30 / 30；md_warehouse_alias 60 / 60
+TiKV 容器内存：2.602GiB / 3GiB
+
+---- 再执行一次 deploy/datagen.sh seed（退出码 0，658 毫秒） ----
+
+== 测试数据生成器：灌入 S 档（不想要时在 .env 里设 SEED_DATAGEN=0）
+灌入 S 档：种子 20260101，基准日期 2026-11-30，每批 500 行，1 个线程，不限速
+企业（enterprise）：共 2 个单元，已经造完 2 个，这一次造 0 个
+购买主体和集团归并（buyer）：共 1 个单元，已经造完 1 个，这一次造 0 个
+标准仓库（warehouse）：共 1 个单元，已经造完 1 个，这一次造 0 个
+  sdp_biz.enterprise                       计划        205 行，库里        205 行
+  sdp_biz.enterprise_downstream_status     计划        200 行，库里        200 行
+  sdp_biz.enterprise_status_event          计划        427 行，库里        427 行
+  sdp_biz.buyer                            计划          6 行，库里          6 行
+  sdp_biz.buyer_member                     计划          7 行，库里          7 行
+  sdp_biz.md_warehouse                     计划         30 行，库里         30 行
+  sdp_biz.md_warehouse_alias               计划         60 行，库里         60 行
+这一次造了 0 个单元（跳过已经造完的 4 个），交给数据库 0 行，用时 0.0 秒
+S 档现在能造的数据都在库里了，行数和计划的一致
+
+---- deploy/datagen.sh clean（退出码 0，748 毫秒） ----
+sdp_biz.md_warehouse_alias：删了 60 行，还剩 0 行
+sdp_biz.md_warehouse：删了 30 行，还剩 0 行
+sdp_biz.buyer_member：删了 7 行，还剩 0 行
+sdp_biz.buyer：删了 6 行，还剩 0 行
+sdp_biz.enterprise_status_event：删了 427 行，还剩 0 行
+sdp_biz.enterprise_downstream_status：删了 200 行，还剩 0 行
+sdp_biz.enterprise：删了 205 行，还剩 0 行
+一共删了 935 行，用时 0.4 秒
+造数工具造的数据清干净了，断点文件也删了
+
+---- 清之后 ----
+enterprise 7 / 0；enterprise_downstream_status 2 / 0；enterprise_status_event 4 / 0；buyer 6 / 0；buyer_member 0；md_warehouse 0；md_warehouse_alias 0
+断点文件 deploy/.runtime/datagen/checkpoint.properties 已删；information_schema 里 it_datagen_ 开头的表 0 张
