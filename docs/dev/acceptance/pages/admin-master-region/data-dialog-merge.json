@@ -43,12 +43,12 @@
    "region": "弹窗：合并重复仓库",
    "protoSize": "640×510",
    "projectSize": "640×510",
-   "differing": 22,
+   "differing": 0,
    "clearlyDiffering": 0,
-   "maxDelta": 2,
+   "maxDelta": 0,
    "total": 326400,
-   "box": "x 197–235，y 276–294",
-   "diffImage": "pixel-diff/10-dialog-merge.png"
+   "box": null,
+   "diffImage": null
   }
  ]
 }

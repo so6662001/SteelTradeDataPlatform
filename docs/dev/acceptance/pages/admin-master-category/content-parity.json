@@ -113,12 +113,12 @@
      "region": "“分段字典”页签",
      "protoSize": "1184×447",
      "projectSize": "1184×447",
-     "differing": 8,
+     "differing": 0,
      "clearlyDiffering": 0,
-     "maxDelta": 1,
+     "maxDelta": 0,
      "total": 529248,
-     "box": "x 0–2，y 440–443",
-     "diffImage": "pixel-diff/11-dim-band.png"
+     "box": null,
+     "diffImage": null
     }
    ]
   },
@@ -461,12 +461,12 @@
      "region": "主数据编辑器：生产厂家与品牌",
      "protoSize": "940×571",
      "projectSize": "940×571",
-     "differing": 0,
+     "differing": 28,
      "clearlyDiffering": 0,
-     "maxDelta": 0,
+     "maxDelta": 1,
      "total": 536740,
-     "box": null,
-     "diffImage": null
+     "box": "x 680–767，y 522–552",
+     "diffImage": "pixel-diff/32-editor-brand.png"
     }
    ]
   },

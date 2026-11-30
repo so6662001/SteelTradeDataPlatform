@@ -5,14 +5,14 @@
   "height": 900
  },
  "pairs": 40,
- "compared": 197463,
- "rawDiffs": 1226,
+ "compared": 197524,
+ "rawDiffs": 1224,
  "known": [
   {
    "id": "page-content",
    "title": "页面内容：原型有完整的页面内容、标题下面的说明和右上角的按钮，工程现在是占位视图",
    "ref": "T-M0-07 的交付范围；frontend/README.md“怎么新加页面”",
-   "diffs": 402
+   "diffs": 400
   },
   {
    "id": "proto-header-tools",

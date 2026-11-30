@@ -32,11 +32,11 @@
      "region": "仓库映射待确认队列",
      "protoSize": "1184×129",
      "projectSize": "1184×129",
-     "differing": 127,
+     "differing": 105,
      "clearlyDiffering": 0,
      "maxDelta": 10,
      "total": 152736,
-     "box": "x 27–1183，y 0–125",
+     "box": "x 27–38，y 63–74",
      "diffImage": "pixel-diff/04-mapping-queue.png"
     },
     {
@@ -54,11 +54,11 @@
      "region": "地区口径说明",
      "protoSize": "468×345",
      "projectSize": "468×345",
-     "differing": 15,
+     "differing": 8,
      "clearlyDiffering": 0,
      "maxDelta": 2,
      "total": 161460,
-     "box": "x 465–467，y 2–342",
+     "box": "x 465–467，y 339–342",
      "diffImage": "pixel-diff/06-notes.png"
     },
     {
@@ -137,12 +137,12 @@
      "region": "弹窗：合并重复仓库",
      "protoSize": "640×510",
      "projectSize": "640×510",
-     "differing": 22,
+     "differing": 0,
      "clearlyDiffering": 0,
-     "maxDelta": 2,
+     "maxDelta": 0,
      "total": 326400,
-     "box": "x 197–235，y 276–294",
-     "diffImage": "pixel-diff/10-dialog-merge.png"
+     "box": null,
+     "diffImage": null
     }
    ]
   }

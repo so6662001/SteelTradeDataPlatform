@@ -211,12 +211,12 @@
    "region": "主数据编辑器：生产厂家与品牌",
    "protoSize": "940×571",
    "projectSize": "940×571",
-   "differing": 0,
+   "differing": 28,
    "clearlyDiffering": 0,
-   "maxDelta": 0,
+   "maxDelta": 1,
    "total": 536740,
-   "box": null,
-   "diffImage": null
+   "box": "x 680–767，y 522–552",
+   "diffImage": "pixel-diff/32-editor-brand.png"
   }
  ]
 }
