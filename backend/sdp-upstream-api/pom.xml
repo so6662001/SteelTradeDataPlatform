@@ -50,6 +50,12 @@
             <artifactId>sdp-params</artifactId>
         </dependency>
 
+        <!-- T-M1-08 厂家资格认证：厂家自己的资格申请和资格前置在 sdp-enterprise 的 qualification 包里 -->
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-enterprise</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>

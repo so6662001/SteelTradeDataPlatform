@@ -68,3 +68,33 @@ GRANT SELECT, INSERT ON sdp_biz.enterprise_onboarding_step TO 'sdp_downstream'@'
 -- 在不在受理范围内、是不是钢材”，只给查询这一张表。表里是平台自己维护的主数据，不是任何一家企业的数据。
 -- 品名、规格模板、换算、兼容性规则这些表下游业务服务现在用不到，不授；用到时由那个任务加。
 GRANT SELECT ON sdp_biz.md_category TO 'sdp_downstream'@'%';
+
+-- 厂家资格认证（T-M1-08，SM-01）：厂家在上游厂家端自己提交资格申请、上传证明材料、看资格状态，
+-- 上游查询服务还要在每个请求上看这家企业有没有有效的资格（资格前置，按企业标识点查）。这些读写发生在上游查询服务。
+-- 九张表都只按登录企业自己的企业标识读写（代码里企业标识只取登录态），各表只给用得到的操作，都不给删除：
+--   厂家资格：查询、插入（第一次提交时建一行）、更新（提交以后状态变成待初审）；
+--   资格申请：查询、插入（首次申请、重新申请、到期复核各建一份）、更新（要求补充以后重新提交）；
+--   申报的大类、申报的品牌、申请用到的材料：查询、插入（每次提交插入一组新的行，不改旧的）；
+--   证明材料：查询、插入（上传一份插入一行，不改不删）；
+--   审核记录：查询、插入（提交时记一条）；
+--   登记的资格大类、材料清单配置：只查询（登记只发生在复核通过时，清单由运营配置）。
+-- 初审、复核、暂停、恢复、撤销、到期处理、清单配置只发生在业务后台，sdp_biz 账号对业务库已有库级读写权限，不用再授。
+-- 企业档案、购买主体、集团归并的表不给上游查询服务：可见范围在这个应用里只算企业自己的资格大类（见 backend/README.md）。
+GRANT SELECT, INSERT, UPDATE ON sdp_biz.mill_qualification TO 'sdp_upstream'@'%';
+GRANT SELECT, INSERT, UPDATE ON sdp_biz.qualification_application TO 'sdp_upstream'@'%';
+GRANT SELECT, INSERT ON sdp_biz.qualification_application_category TO 'sdp_upstream'@'%';
+GRANT SELECT, INSERT ON sdp_biz.qualification_application_brand TO 'sdp_upstream'@'%';
+GRANT SELECT, INSERT ON sdp_biz.qualification_material TO 'sdp_upstream'@'%';
+GRANT SELECT, INSERT ON sdp_biz.qualification_application_material TO 'sdp_upstream'@'%';
+GRANT SELECT ON sdp_biz.qualification_category TO 'sdp_upstream'@'%';
+GRANT SELECT, INSERT ON sdp_biz.qualification_review TO 'sdp_upstream'@'%';
+GRANT SELECT ON sdp_biz.qualification_material_item TO 'sdp_upstream'@'%';
+
+-- 品类树（T-M1-01；T-M1-08 加）：厂家申报资格品类和自产品名时，上游查询服务要问品类树“有哪些大类、各有哪些品名、
+-- 在不在受理范围内、是不是钢材”。品类树是一次读出整棵（大类、品名、品名配置、统计维度模板和模板的维度），所以这五张表
+-- 只给查询。表里是平台自己维护的主数据，不是任何一家企业的数据。换算、兼容性规则、变更记录现在用不到，不授。
+GRANT SELECT ON sdp_biz.md_category TO 'sdp_upstream'@'%';
+GRANT SELECT ON sdp_biz.md_product TO 'sdp_upstream'@'%';
+GRANT SELECT ON sdp_biz.md_product_config TO 'sdp_upstream'@'%';
+GRANT SELECT ON sdp_biz.md_dimension_template TO 'sdp_upstream'@'%';
+GRANT SELECT ON sdp_biz.md_dimension_template_dim TO 'sdp_upstream'@'%';
