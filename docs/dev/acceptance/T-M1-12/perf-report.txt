@@ -1,0 +1,19 @@
+T-M1-12 性能自检（EnterpriseOpsQueryPlanIT）的输出。来自 2026-11-30 完整 clean verify 那一次（提交 d1c3388），共用测试环境的 TiDB，临时表 it_entops_perf_ 开头，跑完已删。
+预算见 docs/dev/performance.md：在线交易类 SQL 不超过 200 毫秒、扫描不超过 1 万行。
+
+造数据：限流配额 5000 行，状态变更事件 9000 行；一条语句最多 500 行，单连接顺序写；共 452 毫秒
+状态变更记录 1000 条翻到头：10 页，最慢的一页 10.0 毫秒
+状态变更记录 第一页 20 条（这家企业有 1000 条）：TableRangeScan(table:it_entops_perf_enterprise_status_event)；扫描 21 行（预算 10000）；返回 21 行；耗时中位数 1.2 毫秒，9 次里最慢 2.0 毫秒
+    语句：SELECT enterprise_id, status_version, transition, from_status, to_status, actor_type, actor_user_id, reason, occurred_at FROM it_entops_perf_enterprise_status_event WHERE enterprise_id = ? ORDER BY status_version DESC LIMIT 21
+状态变更记录 接着翻 20 条（从中间的版本号往前）：TableRangeScan(table:it_entops_perf_enterprise_status_event)；扫描 21 行（预算 10000）；返回 21 行；耗时中位数 1.0 毫秒，9 次里最慢 1.7 毫秒
+    语句：SELECT enterprise_id, status_version, transition, from_status, to_status, actor_type, actor_user_id, reason, occurred_at FROM it_entops_perf_enterprise_status_event WHERE enterprise_id = ? AND status_version < ? ORDER BY status_version DESC LIMIT 21
+状态变更记录 一页 100 条（最大的一页）：TableRangeScan(table:it_entops_perf_enterprise_status_event)；扫描 101 行（预算 10000）；返回 101 行；耗时中位数 1.3 毫秒，9 次里最慢 1.6 毫秒
+    语句：SELECT enterprise_id, status_version, transition, from_status, to_status, actor_type, actor_user_id, reason, occurred_at FROM it_entops_perf_enterprise_status_event WHERE enterprise_id = ? ORDER BY status_version DESC LIMIT 101
+状态变更记录 只有 4 条的企业：TableRangeScan(table:it_entops_perf_enterprise_status_event)；扫描 4 行（预算 10000）；返回 4 行；耗时中位数 0.9 毫秒，9 次里最慢 1.0 毫秒
+    语句：SELECT enterprise_id, status_version, transition, from_status, to_status, actor_type, actor_user_id, reason, occurred_at FROM it_entops_perf_enterprise_status_event WHERE enterprise_id = ? ORDER BY status_version DESC LIMIT 21
+读一家企业生效的限流配额（有调整过的行）：200 次，中位数 0.41 毫秒，P95 0.55 毫秒
+读一家企业生效的限流配额（跟随默认值）：200 次，中位数 0.36 毫秒，P95 0.47 毫秒
+限流配额 按企业标识（有调整过的行）：Point_Get(table:it_entops_perf_enterprise_ingest_quota)；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 0.4 毫秒，9 次里最慢 0.6 毫秒
+    语句：SELECT enterprise_id, rate_per_minute, batch_max_rows, quota_version, updated_at FROM it_entops_perf_enterprise_ingest_quota WHERE enterprise_id = ?
+限流配额 按企业标识（没有调整过，没有行）：Point_Get(table:it_entops_perf_enterprise_ingest_quota)；扫描 0 行（预算 10000）；返回 0 行；耗时中位数 0.4 毫秒，9 次里最慢 0.5 毫秒
+    语句：SELECT enterprise_id, rate_per_minute, batch_max_rows, quota_version, updated_at FROM it_entops_perf_enterprise_ingest_quota WHERE enterprise_id = ?
