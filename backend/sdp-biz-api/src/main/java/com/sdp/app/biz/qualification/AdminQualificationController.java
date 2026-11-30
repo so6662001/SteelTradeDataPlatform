@@ -16,6 +16,7 @@ import com.sdp.app.biz.qualification.AdminQualificationViews.QualificationRevoke
 import com.sdp.app.biz.qualification.AdminQualificationViews.QualificationSecondReviewRequest;
 import com.sdp.app.biz.qualification.AdminQualificationViews.QualificationStatsView;
 import com.sdp.app.biz.qualification.AdminQualificationViews.QualificationSuspendRequest;
+import com.sdp.app.biz.qualification.QualificationBrandLinker.LinkState;
 import com.sdp.common.api.ApiResponse;
 import com.sdp.common.auth.AccessLevel;
 import com.sdp.common.auth.Feature;
@@ -23,18 +24,24 @@ import com.sdp.common.auth.RequirePermission;
 import com.sdp.common.error.BizException;
 import com.sdp.common.error.CommonErrorCode;
 import com.sdp.enterprise.EnterpriseTime;
+import com.sdp.enterprise.qualification.ApplicationBrand;
 import com.sdp.enterprise.qualification.ApplicationStatus;
 import com.sdp.enterprise.qualification.ApplicationType;
 import com.sdp.enterprise.qualification.QualificationChecklistService;
+import com.sdp.enterprise.qualification.QualificationOpsViews.ApplicationDetail;
 import com.sdp.enterprise.qualification.QualificationOpsViews.QualificationListScope;
 import com.sdp.enterprise.qualification.QualificationReviewService;
 import com.sdp.enterprise.qualification.QualificationStatistics;
+import com.sdp.enterprise.qualification.QualificationView;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -62,11 +69,30 @@ public class AdminQualificationController {
     private final QualificationChecklistService checklist;
     private final QualificationStatistics statistics;
 
+    private final ObjectProvider<QualificationBrandLinker> brandLinker;
+
     public AdminQualificationController(QualificationReviewService reviews, QualificationChecklistService checklist,
-            QualificationStatistics statistics) {
+            QualificationStatistics statistics, ObjectProvider<QualificationBrandLinker> brandLinker) {
         this.reviews = reviews;
         this.checklist = checklist;
         this.statistics = statistics;
+        this.brandLinker = brandLinker;
+    }
+
+    /** 申请详情：登记着的品牌带上在品牌字典那边的情况。 */
+    private QualificationApplicationDetailView view(ApplicationDetail detail) {
+        return QualificationApplicationDetailView.of(detail, today(),
+                links(detail.view().application().enterpriseId(), detail.view().brands()));
+    }
+
+    /** 资格详情：登记着的品牌带上在品牌字典那边的情况。 */
+    private QualificationDetailView view(QualificationView detail) {
+        return QualificationDetailView.of(detail, links(detail.qualification().enterpriseId(), detail.brands()));
+    }
+
+    private Map<String, LinkState> links(long enterpriseId, List<ApplicationBrand> brands) {
+        QualificationBrandLinker linker = brandLinker.getIfAvailable();
+        return linker == null ? Map.of() : linker.statesOf(enterpriseId, brands);
     }
 
     // ---------------------------------------------------------------- 申请
@@ -89,8 +115,8 @@ public class AdminQualificationController {
     @GetMapping("/api/biz/admin/qualification-applications/{applicationId}")
     @Operation(operationId = "getAdminQualificationApplication", summary = "平台运营后台 · 厂家资格申请详情")
     public ApiResponse<QualificationApplicationDetailView> getApplication(@PathVariable String applicationId) {
-        return ApiResponse.ok(QualificationApplicationDetailView.of(
-                reviews.detail(idOf(applicationId, "applicationId")), today()));
+        return ApiResponse.ok(view(
+                reviews.detail(idOf(applicationId, "applicationId"))));
     }
 
     @RequirePermission(feature = Feature.OP_QUALIFICATION_REVIEW, level = AccessLevel.READ)
@@ -107,8 +133,8 @@ public class AdminQualificationController {
     @Operation(operationId = "firstReviewAdminQualificationApplication", summary = "平台运营后台 · 初审厂家资格申请")
     public ApiResponse<QualificationApplicationDetailView> firstReview(@PathVariable String applicationId,
             @Valid @RequestBody QualificationFirstReviewRequest request) {
-        return ApiResponse.ok(QualificationApplicationDetailView.of(
-                reviews.firstReview(idOf(applicationId, "applicationId"), request.toCommand()), today()));
+        return ApiResponse.ok(view(
+                reviews.firstReview(idOf(applicationId, "applicationId"), request.toCommand())));
     }
 
     @RequirePermission(feature = Feature.OP_QUALIFICATION_REVIEW, level = AccessLevel.OPERATE)
@@ -116,8 +142,8 @@ public class AdminQualificationController {
     @Operation(operationId = "secondReviewAdminQualificationApplication", summary = "平台运营后台 · 复核厂家资格申请")
     public ApiResponse<QualificationApplicationDetailView> secondReview(@PathVariable String applicationId,
             @Valid @RequestBody QualificationSecondReviewRequest request) {
-        return ApiResponse.ok(QualificationApplicationDetailView.of(reviews.secondReview(
-                idOf(applicationId, "applicationId"), request.result(), request.basis()), today()));
+        return ApiResponse.ok(view(reviews.secondReview(
+                idOf(applicationId, "applicationId"), request.result(), request.basis())));
     }
 
     // ---------------------------------------------------------------- 资格
@@ -137,7 +163,7 @@ public class AdminQualificationController {
     @GetMapping("/api/biz/admin/qualifications/{qualificationId}")
     @Operation(operationId = "getAdminQualification", summary = "平台运营后台 · 一份厂家资格")
     public ApiResponse<QualificationDetailView> getQualification(@PathVariable String qualificationId) {
-        return ApiResponse.ok(QualificationDetailView.of(
+        return ApiResponse.ok(view(
                 reviews.qualification(idOf(qualificationId, "qualificationId"))));
     }
 
@@ -145,8 +171,8 @@ public class AdminQualificationController {
     @PostMapping("/api/biz/admin/qualifications/{qualificationId}/renewal")
     @Operation(operationId = "startAdminQualificationRenewal", summary = "平台运营后台 · 发起到期复核")
     public ApiResponse<QualificationApplicationDetailView> startRenewal(@PathVariable String qualificationId) {
-        return ApiResponse.ok(QualificationApplicationDetailView.of(
-                reviews.startRenewal(idOf(qualificationId, "qualificationId")), today()));
+        return ApiResponse.ok(view(
+                reviews.startRenewal(idOf(qualificationId, "qualificationId"))));
     }
 
     @RequirePermission(feature = Feature.OP_QUALIFICATION_REVIEW, level = AccessLevel.OPERATE)
@@ -154,7 +180,7 @@ public class AdminQualificationController {
     @Operation(operationId = "suspendAdminQualification", summary = "平台运营后台 · 暂停厂家资格")
     public ApiResponse<QualificationDetailView> suspend(@PathVariable String qualificationId,
             @Valid @RequestBody QualificationSuspendRequest request) {
-        return ApiResponse.ok(QualificationDetailView.of(reviews.suspend(idOf(qualificationId, "qualificationId"),
+        return ApiResponse.ok(view(reviews.suspend(idOf(qualificationId, "qualificationId"),
                 request.reason(), request.basis())));
     }
 
@@ -163,7 +189,7 @@ public class AdminQualificationController {
     @Operation(operationId = "resumeAdminQualification", summary = "平台运营后台 · 恢复厂家资格")
     public ApiResponse<QualificationDetailView> resume(@PathVariable String qualificationId,
             @Valid @RequestBody QualificationResumeRequest request) {
-        return ApiResponse.ok(QualificationDetailView.of(reviews.resume(idOf(qualificationId, "qualificationId"),
+        return ApiResponse.ok(view(reviews.resume(idOf(qualificationId, "qualificationId"),
                 request.basis())));
     }
 
@@ -172,7 +198,7 @@ public class AdminQualificationController {
     @Operation(operationId = "proposeAdminQualificationRevoke", summary = "平台运营后台 · 提出撤销厂家资格")
     public ApiResponse<QualificationDetailView> proposeRevoke(@PathVariable String qualificationId,
             @Valid @RequestBody QualificationSuspendRequest request) {
-        return ApiResponse.ok(QualificationDetailView.of(reviews.proposeRevoke(
+        return ApiResponse.ok(view(reviews.proposeRevoke(
                 idOf(qualificationId, "qualificationId"), request.reason(), request.basis())));
     }
 
@@ -181,7 +207,7 @@ public class AdminQualificationController {
     @Operation(operationId = "decideAdminQualificationRevoke", summary = "平台运营后台 · 确认或者不同意撤销厂家资格")
     public ApiResponse<QualificationDetailView> decideRevoke(@PathVariable String qualificationId,
             @Valid @RequestBody QualificationRevokeDecisionRequest request) {
-        return ApiResponse.ok(QualificationDetailView.of(reviews.decideRevoke(
+        return ApiResponse.ok(view(reviews.decideRevoke(
                 idOf(qualificationId, "qualificationId"), request.confirm(), request.basis())));
     }
 

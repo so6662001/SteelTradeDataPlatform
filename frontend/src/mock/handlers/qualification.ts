@@ -18,6 +18,7 @@ import type {
   QualificationApplicationStatus,
   QualificationApplicationType,
   QualificationBrand,
+  QualificationBrandDictionaryLink,
   QualificationBrandProofType,
   QualificationCategoryOption,
   QualificationCategoryStat,
@@ -517,11 +518,21 @@ function mineApplicationOf(a: MockApplication): MineApplication {
   }
 }
 
+/**
+ * 运营看的品牌：现在登记着的带上它在品牌字典那边的情况。mock 里资格和品牌字典不联动：
+ * 种子数据里本企业（原型里的那家厂家）的品牌算已经关联，页面上新审核通过的一律算“字典里没有同名的启用的品牌”。
+ */
+const withDictionaryLink = (q: MockQualification, b: QualificationBrand): QualificationBrand => {
+  const dictionaryLink: QualificationBrandDictionaryLink = q.qualificationId === MINE_ID ? 'LINKED' : 'NOT_FOUND'
+  return { ...b, ...(b.registered ? { dictionaryLink } : {}) }
+}
+
 function applicationOf(a: MockApplication, withMaterials = true): BizApplication {
   const q = qualificationOf(a)
   const base = mineApplicationOf(a)
   return {
     ...base,
+    brands: a.brands.map((b) => withDictionaryLink(q, b)),
     materials: withMaterials ? base.materials : [],
     qualificationId: a.qualificationId,
     enterpriseId: q.enterpriseId,
@@ -584,7 +595,7 @@ function qualificationDetail(q: MockQualification): QualificationDetail {
   const latest = latestOf(q)
   return {
     qualification: summaryOf(q),
-    brands: registeredBrands(q),
+    brands: registeredBrands(q).map((b) => withDictionaryLink(q, b)),
     ...(latest ? { application: applicationOf(latest) } : {}),
     records: data().records.filter((r) => r.qualificationId === q.qualificationId),
   }

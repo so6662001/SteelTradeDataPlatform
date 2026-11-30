@@ -11,6 +11,7 @@ import com.sdp.common.auth.Permissions;
 import com.sdp.common.error.BizException;
 import com.sdp.common.id.IdGenerator;
 import com.sdp.enterprise.buyer.Buyer;
+import com.sdp.enterprise.buyer.BuyerActivations;
 import com.sdp.enterprise.buyer.BuyerMember;
 import com.sdp.enterprise.buyer.BuyerStatus;
 import com.sdp.enterprise.buyer.BuyerType;
@@ -235,6 +236,19 @@ public class EnterpriseProfileService {
         } catch (DuplicateKeyException e) {
             throw new BizException(EnterpriseErrorCode.ENTERPRISE_PROFILE_CONFLICT);
         }
+        if (buyer.status() == BuyerStatus.ACTIVE) {
+            buyerActivations.activated(buyer.buyerId());
+        }
+    }
+
+    private volatile BuyerActivations buyerActivations = BuyerActivations.NONE;
+
+    /**
+     * 装上“购买主体成为有效”的回调点（见 {@link com.sdp.enterprise.buyer.BuyerActivationListener}）。不装就没有回调。
+     * 这里发的是：企业第一次有了上游身份、新建出来的购买主体一建就是有效的（建出来就是“已归并”的不发）。
+     */
+    public void setBuyerActivations(BuyerActivations buyerActivations) {
+        this.buyerActivations = Objects.requireNonNull(buyerActivations);
     }
 
     private void insert(EnterpriseProfile profile, LocalDateTime now) {

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.sdp.common.app.SdpApp;
 import com.sdp.enterprise.EnterpriseItDb;
 import com.sdp.enterprise.RepoFiles;
+import com.sdp.enterprise.buyer.BuyerQueries;
 import com.sdp.testsupport.env.SdpIntegrationTest;
 import com.zaxxer.hikari.HikariDataSource;
 import java.util.List;
@@ -94,12 +95,30 @@ class EnterpriseGrantsIT {
     }
 
     @Test
-    void 上游查询服务的账号这五张表一张都读不了_上游任何情况下看不到单家下游企业() {
+    void 上游查询服务的账号读不了企业档案_板块状态_状态变更事件() {
         for (String table : List.of(JdbcEnterpriseStore.DEFAULT_ENTERPRISE, JdbcSectorStatusStore.DEFAULT_STATUS,
-                JdbcSectorStatusEventStore.DEFAULT_EVENT, JdbcBuyerStore.DEFAULT_BUYER,
-                JdbcBuyerStore.DEFAULT_MEMBER)) {
+                JdbcSectorStatusEventStore.DEFAULT_EVENT)) {
             assertDenied("上游查询服务的账号不该能读 " + table, () -> upstream.queryForList(firstRowSql(table)));
         }
+    }
+
+    @Test
+    void 上游查询服务的账号能读购买主体和归并关系_只能读_厂家资格的可见范围按集团取并集要用() {
+        BuyerQueries buyers = new BuyerQueries(new JdbcBuyerStore(upstream));
+
+        assertThat(buyers.buyerOf(9_539_999L)).isEmpty();
+        assertThat(buyers.enterpriseIdsOf(9_539_999L)).isEmpty();
+        for (String table : List.of(JdbcBuyerStore.DEFAULT_BUYER, JdbcBuyerStore.DEFAULT_MEMBER)) {
+            String key = table.equals(JdbcBuyerStore.DEFAULT_BUYER) ? "buyer_id" : "member_id";
+            assertDenied("上游查询服务的账号不该能改 " + table,
+                    () -> upstream.update("UPDATE " + table + " SET status = 'ACTIVE' WHERE " + key + " = 9539999"));
+            assertDenied("上游查询服务的账号不该能删 " + table,
+                    () -> upstream.update("DELETE FROM " + table + " WHERE " + key + " = 9539999"));
+        }
+        assertDenied("上游查询服务的账号不该能写购买主体", () -> upstream.update("INSERT INTO "
+                + JdbcBuyerStore.DEFAULT_BUYER + " (buyer_id) VALUES (9539999)"));
+        assertDenied("上游查询服务的账号不该能写归并关系", () -> upstream.update("INSERT INTO "
+                + JdbcBuyerStore.DEFAULT_MEMBER + " (member_id) VALUES (9539999)"));
     }
 
     @Test
@@ -119,10 +138,16 @@ class EnterpriseGrantsIT {
                         + "enterprise_status_event|buyer|buyer_member) .*"))
                 .toList();
 
-        // 后两条是上架（T-M1-11）加的：申请上架时看企业是不是在退出；列出、核对可以指定的厂家。都只读，企业档案、状态事件、归并关系谁都没有给
+        // 第二、三条是上架（T-M1-11）加的：申请上架时看企业是不是在退出；列出、核对可以指定的厂家。
+        // 最后两条是厂家资格的可见范围按集团取并集（T-M1-08 交付项 3）加的：上游查询服务要查登录企业在哪个购买主体里、有哪些成员。
+        // 再后面一条是指定厂家时的大类重合提示（T-M1-11 交付项 2）加的：下游业务服务要查一个购买主体有哪些已生效的成员。
+        // 都只读；企业档案、状态事件谁都没有给
         assertThat(grants).containsExactly(
                 "GRANT SELECT ON sdp_biz.enterprise_downstream_status TO 'sdp_gateway'@'%';",
                 "GRANT SELECT ON sdp_biz.enterprise_downstream_status TO 'sdp_downstream'@'%';",
-                "GRANT SELECT ON sdp_biz.buyer TO 'sdp_downstream'@'%';");
+                "GRANT SELECT ON sdp_biz.buyer TO 'sdp_downstream'@'%';",
+                "GRANT SELECT ON sdp_biz.buyer TO 'sdp_upstream'@'%';",
+                "GRANT SELECT ON sdp_biz.buyer_member TO 'sdp_upstream'@'%';",
+                "GRANT SELECT ON sdp_biz.buyer_member TO 'sdp_downstream'@'%';");
     }
 }

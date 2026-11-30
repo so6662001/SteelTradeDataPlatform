@@ -172,6 +172,14 @@ public class SdpListingAutoConfiguration {
             return new ListingExitListener(reviews);
         }
 
+        /** 审核通过以后才成为有效的购买主体：给已上架的企业在它这里补匿名编号。 */
+        @Bean
+        @ConditionalOnMissingBean
+        ListingBuyerActivationListener sdpListingBuyerActivationListener(AnonymousCodeService anonymousCodes,
+                @Qualifier(SdpDataSources.BIZ_TX_TEMPLATE) TransactionTemplate bizTransactionTemplate) {
+            return new ListingBuyerActivationListener(anonymousCodes, bizTransactionTemplate.getTransactionManager());
+        }
+
         @Bean
         @ConditionalOnBean(ParamReader.class)
         @ConditionalOnMissingBean

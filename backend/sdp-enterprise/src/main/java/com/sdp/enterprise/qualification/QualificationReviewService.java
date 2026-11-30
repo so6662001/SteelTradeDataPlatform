@@ -45,9 +45,13 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.transaction.support.TransactionOperations;
 
 /**
@@ -69,6 +73,7 @@ import org.springframework.transaction.support.TransactionOperations;
  */
 public class QualificationReviewService {
 
+    private static final Logger log = LoggerFactory.getLogger(QualificationReviewService.class);
     /** 列表一页最多多少条。 */
     public static final int MAX_PAGE_SIZE = 100;
 
@@ -88,6 +93,8 @@ public class QualificationReviewService {
     private final AuditLogger auditLogger;
     private final TransactionOperations bizTransaction;
     private final Clock clock;
+    /** “复核通过”的领域事件交给谁；应用里没有人要时什么都不做。 */
+    private volatile Consumer<QualificationApproved> approvedPublisher = event -> { };
 
     public QualificationReviewService(JdbcQualificationStore qualifications,
             JdbcQualificationApplicationStore applications, JdbcMaterialItemStore items,
@@ -329,7 +336,33 @@ public class QualificationReviewService {
             op.before(QualificationSupport.values(qualification, application, null));
             op.after(QualificationSupport.values(after, saved, view.categories()));
         }));
+        if (pass) {
+            publishApproved(new QualificationApproved(qualification.qualificationId(), application.enterpriseId(),
+                    applicationId, application.applicationNo(), renewal,
+                    view.categories().stream().filter(ApplicationCategory::registered)
+                            .map(ApplicationCategory::categoryCode).toList(),
+                    view.brands().stream().filter(brand -> Boolean.TRUE.equals(brand.linkDecision()))
+                            .map(brand -> new QualificationApproved.ApprovedBrand(brand.brandName(),
+                                    brand.categoryCodes(), brand.proofType())).toList()));
+        }
         return detailOf(requireApplication(applicationId));
+    }
+
+    /**
+     * “复核通过”的领域事件交给谁（{@link QualificationApproved}）。由自动配置接到 Spring 的事件发布上；不设就不发。
+     */
+    public void setApprovedPublisher(Consumer<QualificationApproved> approvedPublisher) {
+        this.approvedPublisher = Objects.requireNonNull(approvedPublisher, "approvedPublisher");
+    }
+
+    /** 复核已经生效了：订阅方出什么错都不能让这次复核看起来没成。 */
+    private void publishApproved(QualificationApproved event) {
+        try {
+            approvedPublisher.accept(event);
+        } catch (RuntimeException e) {
+            log.error("厂家资格复核通过的事件有订阅方处理失败，复核本身已经生效：申请 {}，企业 {}", event.applicationNo(),
+                    event.enterpriseId(), e);
+        }
     }
 
     /**

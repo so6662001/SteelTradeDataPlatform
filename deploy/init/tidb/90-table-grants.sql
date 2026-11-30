@@ -123,3 +123,29 @@ GRANT SELECT ON sdp_biz.md_product TO 'sdp_upstream'@'%';
 GRANT SELECT ON sdp_biz.md_product_config TO 'sdp_upstream'@'%';
 GRANT SELECT ON sdp_biz.md_dimension_template TO 'sdp_upstream'@'%';
 GRANT SELECT ON sdp_biz.md_dimension_template_dim TO 'sdp_upstream'@'%';
+
+-- 厂家资格的可见范围在上游查询服务里按集团取并集（T-M1-08 交付项 3，OQ-139）：上游的可见范围等于有效资格大类，
+-- 集团主体取各成员企业有效资格大类的并集。谁和谁是一家记在购买主体和集团归并关系这两张表里，上游查询服务要按登录企业的
+-- 企业标识查“它在哪个购买主体里、这个购买主体有哪些已生效的成员”，所以给这两张表只读：
+--   购买主体：按购买主体标识、按本部企业标识点查（走主键和唯一索引）；
+--   集团归并关系：按企业标识查它没结束的那一条、按购买主体标识列已生效的成员。
+-- 只给查询，不给写。代码里只有 QualificationScopeQueries 经 BuyerQueries 读这两张表，企业标识只取登录态，读出来的只用来
+-- 定“算哪几家的资格大类”，不出现在任何接口的返回里。企业档案、板块状态、状态变更事件仍然不给上游查询服务。
+-- 上面“厂家资格认证”一段里说的“购买主体、集团归并的表不给上游查询服务”以这里为准。
+GRANT SELECT ON sdp_biz.buyer TO 'sdp_upstream'@'%';
+GRANT SELECT ON sdp_biz.buyer_member TO 'sdp_upstream'@'%';
+
+-- 画像里的代理品牌、指定厂家时的大类重合提示（T-M1-11 交付项 2，OQ-162）：这两样都在下游业务服务里，
+-- 由经销企业的企业管理员填画像、选“只对指定厂家可见”的名单时用到。四张表都只给查询：
+--   品牌：画像里的代理品牌要列出可以选的品牌、核对选的品牌存在而且启用、显示品牌名称。只读品牌这一张表
+--     （BrandNameQueries），生产厂家、品牌适用的大类、别名三张表用不到，不给。品牌字典是平台自己维护的主数据。
+--   集团归并关系、厂家资格、登记的资格大类：选厂家时要提示“这家厂家的资格大类和本企业的经营大类有没有重合”
+--     （没有重合的厂家放进名单也看不到本企业）。一个购买主体的资格大类是它各成员企业有效资格大类的并集，所以要按购买主体
+--     查已生效的成员（集团归并关系）、按成员的企业标识查资格是不是已通过且在有效期内（厂家资格）、查登记的大类（资格大类）。
+--     代码里只有 QualificationScopeQueries.categoryCodesOfBuyers 读这三张表，读出来的只用来算“有没有重合”这一个是或否，
+--     厂家的资格大类、状态、成员关系都不出现在接口的返回里。资格申请、申报、证明材料、审核记录各表用不到，不给。
+-- 上面“上架要读的两张已有的表”一段里说的“关联企业表不给”以这里为准。
+GRANT SELECT ON sdp_biz.md_brand TO 'sdp_downstream'@'%';
+GRANT SELECT ON sdp_biz.buyer_member TO 'sdp_downstream'@'%';
+GRANT SELECT ON sdp_biz.mill_qualification TO 'sdp_downstream'@'%';
+GRANT SELECT ON sdp_biz.qualification_category TO 'sdp_downstream'@'%';

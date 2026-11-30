@@ -38,6 +38,18 @@ public final class SeedScript {
         return new SeedScript(statements);
     }
 
+    /** 读别的种子脚本（写法和 10-enterprise.sql 一样的）。path 相对仓库根目录。 */
+    public static SeedScript loadFrom(String path) {
+        String text = RepoFiles.read(path).replaceAll("(?m)^\\s*--.*$", "");
+        List<String> statements = new ArrayList<>();
+        for (String statement : text.split(";")) {
+            if (!statement.isBlank()) {
+                statements.add(statement.trim());
+            }
+        }
+        return new SeedScript(statements);
+    }
+
     /** 去掉注释以后的语句，不带结尾的分号。 */
     public List<String> statements() {
         return statements;

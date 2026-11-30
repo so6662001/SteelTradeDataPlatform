@@ -5,12 +5,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sdp.app.biz.BizApiApplication;
 import com.sdp.app.biz.session.StubLoginClient.Reply;
+import com.sdp.common.app.SdpDatabase;
 import com.sdp.common.auth.ActivePortalStore;
 import com.sdp.common.auth.persistence.biz.JdbcActivePortalStore;
 import com.sdp.ports.identity.stub.StubLoginCookie;
 import com.sdp.testsupport.audit.InMemoryAuditConfig;
 import com.sdp.testsupport.env.SdpIntegrationTest;
+import com.sdp.testsupport.env.SdpTestEnv;
 import com.sdp.testsupport.env.SdpTestEnvInitializer;
+import com.sdp.testsupport.seed.SeedScripts;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -22,6 +25,7 @@ import java.util.Base64;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,6 +35,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.context.ContextConfiguration;
 
 /**
@@ -59,6 +65,15 @@ class SessionApiTest {
     @BeforeEach
     void setUp() {
         client = new StubLoginClient(port);
+    }
+
+    /** 会话里上游的资格状态读厂家资格的表，种子企业各家的资格是种子脚本写的；读之前把缺的种子行补回来。 */
+    @BeforeAll
+    static void ensureQualificationSeed() {
+        SdpTestEnv env = SdpTestEnv.get();
+        JdbcTemplate admin = new JdbcTemplate(new DriverManagerDataSource(env.tidbUrl(SdpDatabase.BIZ),
+                env.tidbAdminAccount(), env.tidbPassword(env.tidbAdminAccount())));
+        SeedScripts.ensure(SeedScripts.MILL_QUALIFICATION, sql -> admin.update(sql));
     }
 
     private static List<String> texts(JsonNode array) {

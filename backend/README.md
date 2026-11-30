@@ -2255,6 +2255,7 @@ public record CategoryAcceptance(String categoryCode, String name, boolean exist
 | 一个品牌在一个大类里是不是本厂品牌 | `BrandDictionary.isOwnBrand(enterpriseIds, brandId, categoryCode)`（只有一家企业时有个少一层集合的写法） |
 | 一个购买主体在一个大类里的全部本厂品牌 | `BrandDictionary.ownBrandIds(enterpriseIds, categoryCode)`：按企业走索引取它们名下的品牌再筛，没有的返回空集合 |
 | 取一个品牌，或者翻页看全部 | `BrandDictionary.find(brandId)`、`page(categoryCode, cursor, pageSize)` |
+| 只要品牌叫什么、启用没有 | `BrandNameQueries.find(brandIds)`、`page(cursor, pageSize)`：只读 `md_brand` 一张表，给数据库账号只对这一张表有只读权限的应用用（下游业务服务的画像） |
 
 和相邻任务怎么接：
 
@@ -2341,7 +2342,7 @@ T-M1-11。下游企业选上架方式（实名、匿名带编号、只对指定�
 | `listing_declaration_check` | V146 | 申报核对：一家对不上的企业一行，核对的结果和跟进的情况 |
 | `listing_scale_band` | V147 | 规模档（非钢材）现行分界值的副本，只有一行。业务后台在分界值生效时抄写，下游业务服务读 |
 
-表级授权（`deploy/init/tidb/90-table-grants.sql` 末尾 T-M1-11 一段）：`sdp_downstream` 对 `listing`、`listing_target`、`listing_profile_version`、`listing_category_declaration` 能查、插、改，对 `listing_change_log` 能查、插，对 `listing_scale_band` 只能查；另外对已有的 `enterprise_downstream_status`、`buyer`、`md_region` 只能查（申请上架要看企业是不是在退出、列出可以指定的厂家、列出省市）。都没有删除。匿名编号表、申报核对表不给下游业务服务：实名和编号的对应只在业务后台。
+表级授权（`deploy/init/tidb/90-table-grants.sql` 末尾 T-M1-11 一段）：`sdp_downstream` 对 `listing`、`listing_target`、`listing_profile_version`、`listing_category_declaration` 能查、插、改，对 `listing_change_log` 能查、插，对 `listing_scale_band` 只能查；另外对已有的 `enterprise_downstream_status`、`buyer`、`md_region` 只能查（申请上架要看企业是不是在退出、列出可以指定的厂家、列出省市）；对 `md_brand`、`buyer_member`、`mill_qualification`、`qualification_category` 只能查（“T-M1-11 交付项 2”一段：代理品牌的名称；大类重合提示要知道一个购买主体有哪些成员企业、它们的资格是不是已通过、登记了哪些大类）。品牌字典别的三张表、资格的申请、材料、审核记录，下游业务服务读不了（`DownstreamListingGrantsIT`）。都没有删除。匿名编号表、申报核对表不给下游业务服务：实名和编号的对应只在业务后台。
 
 ### 上架状态机（SM-05）
 
@@ -2367,15 +2368,23 @@ T-M1-11。下游企业选上架方式（实名、匿名带编号、只对指定�
 |---|---|---|
 | `AcceptedCategoryLookup`（准入那边的） | 大类存不存在、受不受理 | 两个应用都接了品类树 |
 | `ListingRegionLookup` | 省、市 | 两个应用各一个 `RegionDirectoryListingLookup`，接行政区划字典；配置项 `sdp.enterprise.listing.region-source=prototype` 时退回模块自带的固定清单（只给测试和演示用） |
-| `ListingBrandLookup` | 品牌 | 没有实现，可选项是空的（品牌字典还没有） |
-| `PriceUploadLookup` | 企业提供不提供价格数据 | 没有实现，画像里不显示这一项（上传设置还没有做） |
-| `TargetOverlapLookup` | 厂家的资格大类和企业的经营大类有没有重合 | 没有实现，不提示（资格在 M3） |
+| `ListingBrandLookup` | 品牌 | 两个应用各一个 `BrandNameListingLookup`，接品牌字典（`BrandNameQueries`，只读 `md_brand` 一张表）；配置项 `sdp.enterprise.listing.brand-source=none` 时不接，可选项是空的 |
+| `PriceUploadLookup` | 企业提供不提供价格数据 | 没有实现，画像里不显示这一项（上传设置还没有做，等 T-M2-03） |
+| `TargetOverlapLookup` | 厂家的资格大类和企业的经营大类有没有重合 | `sdp-downstream-api` 里的 `QualificationTargetOverlapLookup`，接厂家资格（`QualificationScopeQueries.categoryCodesOfBuyers`）；配置项 `sdp.enterprise.listing.overlap-source=none` 时不接，不提示。业务后台没有“可以指定的厂家”这个接口，不接 |
+
+代理品牌：品牌的编码就是品牌字典里品牌标识的十进制写法（例如 `730001`）。可选项是字典里启用的品牌，按品牌标识排，最多列 5000 个（超了记一条告警）；标准值“无品牌”不是可以代理的品牌，不在可选项里，提交时选它和选一个不存在的编码一样报 3781；停用的品牌新提交时不能选，已经选了它的画像照样显示名称。
+
+大类重合提示：`listListingTargetOptions` 的每一行带 `categoryOverlap`——这个购买主体现在有效的资格大类（集团取各成员的并集，和上游看得到的范围是同一个口径）和本企业等待审核的画像（没有等待审核的就是现行的）里申报的经营大类有没有相同的。企业还没有画像时不带这个字段。只回答有没有，不把厂家的资格大类、资格状态、集团成员交给下游；购买主体现在没有有效资格的答没有。一页 N 个购买主体要查 2N 次成员（走主键和索引的点查）加两条整批的查询。
 
 ### 匿名编号
 
 完整的编号是“大区·主营大类简称·序号”，例如“华东·建材·K4821”。存的只有序号；大区由所在省份算（`ListingAreas`，主数据里没有大区这一层），大类简称由看的那一方按自己的资格范围定。企业自己只看得到打码以后的样子（`华东·建材·*****`）；实名和序号的对应只有运营能看（`listAdminListingAnonymousCodes`，每看一次留一条 `DATA_QUERY` 审计）。上游的页面要显示编号时调 `AnonymousCodeService.codeOf(企业, 购买主体)`。
 
-审核通过时给当时每个有效的购买主体各生成一个。以后新出现的购买主体要调 `AnonymousCodeService.backfillForBuyer(购买主体)` 给已上架的企业补上——**现在还没有地方调它**（购买主体那边没有“生效了”的事件），接上以前，新的购买主体看已上架的企业时 `codeOf` 是空的。
+审核通过时给当时每个有效的购买主体各生成一个。以后才成为有效的购买主体，在它成为有效的那一刻给已上架的企业补上，已有的编号不动：
+
+- 购买主体那边留了回调点 `com.sdp.enterprise.buyer.BuyerActivationListener`，由 `BuyerActivations` 在那次改动的事务提交以后调用（回滚了不调）。“成为有效”只有两个时刻：企业第一次取得上游身份（运营开通，或者厂家资格复核通过）、新建出来的购买主体一建就是有效的（`EnterpriseProfileService`）；解除一条已生效的归并以后，被归并企业自己的购买主体从“已归并”恢复（`BuyerService.removeAffiliate`）。归并生效、撤回待复核的登记、建出来就是“已归并”的都不算。
+- 上架这边的订阅方是 `ListingBuyerActivationListener`（只在业务后台登记），在自己的事务里调 `AnonymousCodeService.backfillForBuyer(购买主体)`。订阅方出错只记日志、不重发，也不影响那次改动。
+- 兜底：种子脚本、造数工具直接往表里写的购买主体不经过回调；回调没做成、或者企业审核通过和购买主体生效刚好同时发生互相没看到的，读的时候 `codeOf` 发现没有会当场补一个（前提是企业上架过、购买主体有效）。
 
 ### 申报核对
 
@@ -2400,16 +2409,16 @@ T-M1-11。下游企业选上架方式（实名、匿名带编号、只对指定�
 ### 测试
 
 - 单元测试：状态机对照 PRD（`ListingStateMachineTest`）、内容规则、申报核对的判断、匿名编号、数据池周期、规模档、错误码、通知。
-- 集成测试连真的 TiDB，用和正式表结构相同的临时表（`it_lst_` 开头，照迁移脚本建，跑完删掉）：`ListingServiceIT`、`ListingReviewIT`、`DeclarationCheckServiceIT`。
-- `sdp-downstream-api` 的 `DownstreamListingApiTest` 走真的 HTTP、用应用自己的数据库账号。替身登录的账号固定在种子企业 9200011 上，所以它往正式表里写的是这家企业的准入申请（标识 9525000011）和上架各表的行，每个测试开头和全部结束时删干净。
-- `sdp-biz-api` 的 `AdminListingApiTest` 走真的 HTTP，往正式表里写三家企业（9525901 至 9525903，名称以“接口测试上架”开头），跑完删掉。
+- 集成测试连真的 TiDB，用和正式表结构相同的临时表（`it_lst_` 开头，照迁移脚本建，跑完删掉）：`ListingServiceIT`、`ListingReviewIT`、`DeclarationCheckServiceIT`。`ListingBuyerActivationIT`（临时表 `it_cls_act_` 开头）用真的企业档案服务和购买主体服务走“取得上游身份”“解除归并”，看后来才有效的购买主体那里已上架的企业补上了编号、已有的编号不变、回滚不补、订阅方出错不影响改动。
+- `sdp-downstream-api` 的 `DownstreamListingApiTest` 走真的 HTTP、用应用自己的数据库账号。替身登录的账号固定在种子企业 9200011 上，所以它往正式表里写的是这家企业的准入申请（标识 9525000011）和上架各表的行，每个测试开头和全部结束时删干净。代理品牌那一条往品牌字典里写一个停用的品牌（9600401），大类重合提示那一条读种子企业的资格（先照种子脚本补缺的行），并给种子的购买主体 9300002 临时挂一家有资格的关联企业（9600421 起的四个标识），都是测试里写、测试里删。`DownstreamListingGrantsIT` 核对下游业务服务的账号在品牌、归并关系、厂家资格这几组表上只有四条只读授权。
+- `sdp-biz-api` 的 `AdminListingApiTest` 走真的 HTTP，往正式表里写三家企业（9525901 至 9525903，名称以“接口测试上架”开头），跑完删掉。运营看画像时代理品牌带品牌字典里的名称也在这里看。“后来才有效的购买主体”那一条让厂家 9600311 取得上游身份（档案、购买主体、别人在它那里的编号跑完删掉），看应用里回调真的接上了。
 - **性能自检** `ListingQueryPlanIT`：在临时表上造 2000 家企业约 1.6 万行，看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/listing-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-11/listing-perf-report.txt`。
 
 ## 厂家资格认证
 
 T-M1-08。厂家申请资格、交证明材料、运营初审和另一人复核、补充、到期复核、暂停、恢复、撤销；没有有效资格的厂家只能用资格认证和演示看板；可见范围等于有效资格大类，集团取并集。代码在 `sdp-enterprise` 的 `com.sdp.enterprise.qualification`（访问库的在它下面的 `persistence.biz`），自动配置是 `SdpQualificationAutoConfiguration` 和 `SdpQualificationStoreAutoConfiguration`。接口在两个应用里：厂家的在 `sdp-upstream-api` 的 `UpstreamQualificationController`（`com.sdp.app.upstream.qualification`），运营的在 `sdp-biz-api` 的 `AdminQualificationController`（`com.sdp.app.biz.qualification`）。
 
-`sdp-upstream-api` 为了这几个接口引入了 `sdp-enterprise`。企业模块的自动配置是整个带进来的，这个应用的数据库账号只对资格的九张表和品类树的五张表有权限，别的服务没有接口用；带定时任务的状态事件补发在这个应用的 `application.yml` 里关掉了。
+`sdp-upstream-api` 为了这几个接口引入了 `sdp-enterprise`。企业模块的自动配置是整个带进来的，这个应用的数据库账号只对资格的九张表、品类树的五张表有权限，购买主体和集团归并关系两张表只读，别的服务没有接口用；带定时任务的状态事件补发在这个应用的 `application.yml` 里关掉了。
 
 ### 表
 
@@ -2453,14 +2462,45 @@ T-M1-08。厂家申请资格、交证明材料、运营初审和另一人复核�
 | `ownCategoriesOf(enterpriseId)` | 这家企业自己有效的资格大类 |
 | `categoriesOfEnterprise(enterpriseId)`、`categoryCodesOfEnterprise(enterpriseId)` | 这家企业的可见大类：所在购买主体各成员有效资格大类的并集 |
 | `categoriesOfBuyer(buyerId)` | 一个购买主体各成员的并集 |
+| `categoryCodesOfBuyers(buyerIds)` | 一批购买主体各自的并集，只给大类编码；成员逐个查，资格和大类整批查。没有这个购买主体的不在结果里 |
+| `enterprisesQualifiedFor(categoryCode)`、`enterprisesQualifiedFor(categoryCode, cursor, batch)` | 按大类反查：现在在这个大类上有有效资格的企业（只看企业自己的资格，不按集团展开）。带游标的一次看 `batch` 份已通过的资格（1 到 200，新的在前），一批里可能一家都没有，`nextCursor` 为空才是看完了；不带游标的翻到底。走 `mill_qualification` 的“状态、标识”索引和资格大类表的主键，没有另加索引——已通过的资格到了几万份、又要频繁反查时再给资格大类表加“大类、企业”的索引 |
 
-有效是指资格已通过并且今天在大类的有效期内。这些方法不查权限：企业标识取登录态，不接受前端传入。谁是成员问 `QualificationGroupLookup`：默认按购买主体的成员表查；`sdp-upstream-api` 的数据库账号读不了购买主体的表，那里登记的是“只算本企业”的实现，范围只会更小。要在上游应用里用上集团并集，得另外给这个账号授权或者换一个查法，见任务汇报。
+有效是指资格已通过并且今天在大类的有效期内。这些方法不查权限：企业标识取登录态，不接受前端传入。谁是成员问 `QualificationGroupLookup`：默认按购买主体和已生效的集团归并查（`BuyerGroupLookup`，待复核、已解除的归并不算），`sdp-upstream-api`、`sdp-biz-api` 用的都是这个默认实现——上游查询服务的数据库账号为此对 `buyer`、`buyer_member` 两张表有只读权限。读出来的成员只用来定“算哪几家的资格大类”，不出现在接口的返回里。资格前置（`qualified`）不取并集：企业自己没有有效资格，集团里别的成员有也进不来。
 
 大类和品名从哪里来问 `QualificationCategoryLookup`。两个应用里默认接品类树（`CategoryDirectory`，长尾归并的品名不算）；`sdp.enterprise.qualification.category-source=prototype` 时用模块里照原型写的内存清单。
 
 ### 会话里的资格状态
 
-`sdp-biz-api` 的会话接口给上游的人带 `qualStatus`、`hasSteelQual`。`sdp.biz.session.qualification-source=qualification` 时读资格表（`QualificationUpstreamContextProvider`），默认 `provisional` 还是原来的临时替身——替身登录的种子企业在资格表里没有行，默认读表的话它们全是未申请。种子数据补上资格以后把默认值改过来。
+`sdp-biz-api` 的会话接口给上游的人带 `qualStatus`、`hasSteelQual`，默认读资格表（`QualificationUpstreamContextProvider`，`sdp.biz.session.qualification-source=qualification`）：状态是 `QualificationScopeQueries.statusOf`，“有没有钢材资格”只看现在有效的资格大类。配成 `provisional` 时还是原来的临时替身（身份替身按种子企业给的固定值），只留给测试用（`SessionQualificationSourceTest`）。价格闸口不归资格管，两种配法下都还是问临时替身。
+
+### 复核通过时把品牌关联到品牌字典
+
+资格这边登记的自有品牌（`qualification_application_brand` 的“已登记”）和品牌字典（`md_brand` 的归属企业）是两份数据；披露时判断“本厂品牌”看的是品牌字典。复核通过时把两边对上（PRD 04 SM-01“另一人复核通过”的动作“品牌关联到购买主体”，OQ-130〔开发设计，暂定口径〕）：
+
+- 企业模块：`QualificationReviewService.secondReview` 结论是通过（首次申请、到期复核都算）时，在那次复核的事务提交以后发领域事件 `QualificationApproved`（企业、申请编号、登记的大类、登记的品牌），经 Spring 的事件发布；在复核人的请求线程里同步发。订阅方出错只记日志，复核已经生效，不重发。
+- `sdp-biz-api`：`QualificationBrandLinker` 订阅这个事件，逐个品牌到品牌字典里找同名的品牌，只做**第一次**关联——字典里的同名品牌现在没有登记在任何企业名下时，调 `MillChangeService.apply(LinkBrand)` 直接生效，不另开主数据变更单。归属依据写“厂家资格申请 某某 复核通过，归属证明：商标注册证”，关联单号是申请编号，提交人是复核的人；主数据那边照常写变更日志、留 `MASTER_DATA_CHANGE` 审计、发 `BrandOwnerChanged` 事件。
+- 不关联的几种情况（只记日志，要关联的另走主数据变更流程）：字典里没有同名的启用的品牌（同名指品牌**名称**归一以后相同，只是别名相同不算）；同名品牌适用的大类和企业现在有效的资格大类没有重合（OQ-131）；同名品牌已经登记在别的企业名下；有不止一个符合条件的同名品牌。关联没做成（主数据的规则没过、并发改动）也只记日志。
+- 运营看得到：资格详情、申请详情里现在登记着的品牌带 `dictionaryLink`（契约 `QualificationBrandDictionaryLink`）：`LINKED` 已关联、`UNLINKED` 字典里有可以关联的同名品牌但还没有关联、`NOT_FOUND`、`NO_CATEGORY_OVERLAP`、`OWNED_BY_OTHER`、`AMBIGUOUS`。这一项是看的时候现查品牌字典算出来的（每个大类一条整批的查询），不落库，所以品牌字典后来变了它跟着变；字典查不了时不带这一项。
+- 资格被暂停、撤销、到期，或者到期复核以后品牌不再登记：**不**自动解除字典里的关联（主数据那边判断本厂品牌时还要看企业现在有效的资格大类，失去资格以后这些品牌自然不再算本厂品牌）；要解除走主数据变更流程。
+- 种子企业的资格是种子脚本直接写表的，不经过复核，所以它们申报的品牌没有走这一步；这些品牌名（“虚构甲钢”等）品牌字典里也没有同名的，资格详情里显示 `NOT_FOUND`。共用环境里现在仍然谁都没有本厂品牌。
+
+### 种子企业的资格
+
+替身登录的种子企业各家的资格在种子脚本 `deploy/seed/tidb/40-mill-qualification.sql` 里，和登录替身（`StubSeedAccounts`、`deploy/seed-accounts.txt`）给的一一对应，所以会话换成读表以后登录进去看到的状态没有变：
+
+| 企业 | 账号 | 资格 |
+|---|---|---|
+| 9200001 虚构甲钢铁 | `up_admin` 等五个 | 已通过，资格大类建筑钢材、热轧板卷（有钢材） |
+| 9200002 虚构乙五金制造 | `up2_admin` | 已通过，资格大类配套辅材（没有钢材） |
+| 9200003 虚构丙建材 | `up3_admin` | 没有申请过，资格表里一行都没有 |
+| 9200004 虚构丁机电 | `up4_admin` | 提交了申请，待初审 |
+| 9200005 虚构戊化工 | `up5_admin` | 初审驳回 |
+| 9200021 虚构辛实业 | `dual_admin` | 已通过，资格大类管材（有钢材） |
+
+- 脚本是生成的，不手改：测试里的 `QualificationSeedScenario` 用种子账号把上传材料、提交、初审、复核真的走一遍（时钟固定、标识从 9410001 起连号），把写进八张表的行原样导出来。`QualificationSeedScriptIT` 保证提交的脚本和生成的一致（不一致时把新生成的全文写到 `sdp-enterprise/target/40-mill-qualification.generated.sql`，核对以后拿它替换），也看执行两遍不变、各个入口读出来对得上、种子的行接着能往下办；`QualificationSeedScriptTest` 不连库，保证各家的状态、有没有钢材和登录替身一致。
+- 脚本每张表都是 `INSERT IGNORE`：可以重复执行，测试时改过的状态不会被冲回去，少了的行补回来。`deploy/env.sh up`、`reset` 会按文件名顺序执行 `deploy/seed/tidb/` 下的脚本；已经起着的环境单独执行一遍：`cd deploy && bash -c '. ./lib.sh; load_env; tidb_root sdp_biz < seed/tidb/40-mill-qualification.sql'`。
+- 已通过的三家有效期至 2031-12-31，故意给得远。证明材料只有表里的行，对象存储里没有对应的文件，页面上列得出来、打不开。申报的品牌名带“虚构”二字，品牌字典里没有它们。
+- 要读种子行的接口测试在读之前调 `SeedScripts.ensure(SeedScripts.MILL_QUALIFICATION)`（`sdp-test-support`）把缺的行补回来；测试不改、不删种子行，自己要写的用种子里没有资格的 9200003，或者 S 线专用段里的企业。
 
 ### 页面接口
 
@@ -2492,7 +2532,8 @@ T-M1-08。厂家申请资格、交证明材料、运营初审和另一人复核�
 | `sdp.enterprise.qualification.material-content-types` | PDF、JPEG、PNG | 证明材料允许的文件类型 |
 | `sdp.enterprise.qualification.material-link-ttl` | `10m` | 运营看材料的限时地址有效多久 |
 | `sdp.enterprise.qualification.category-source` | `masterdata` | 两个应用里：大类和品名接品类树，还是用内存清单（`prototype`） |
-| `sdp.biz.session.qualification-source` | `provisional` | `sdp-biz-api` 里：会话的资格状态读资格表（`qualification`）还是用临时替身 |
+| `sdp.biz.session.qualification-source` | `qualification` | `sdp-biz-api` 里：会话的资格状态读资格表（`qualification`）还是用临时替身（`provisional`，只给测试用） |
+| `sdp.biz.qualification.brand-link` | `dictionary` | `sdp-biz-api` 里：复核通过时把登记的品牌关联到品牌字典、详情里带品牌在字典那边的情况（`dictionary`）；`none` 时不登记 `QualificationBrandLinker`，两样都没有 |
 
 这些都不是参数中心的参数：PRD 08 第 7 节没有列资格这一块的参数。
 
@@ -2521,15 +2562,16 @@ P 线的 3750 至 3769，都在 `QualificationErrorCode`。
 
 ### 数据库账号的授权
 
-`sdp_biz_app` 靠库级授权。`sdp_upstream` 逐表授权，写在 `deploy/init/tidb/90-table-grants.sql` 末尾（14 条）：`mill_qualification`、`qualification_application` 读、插、改；`qualification_application_category`、`qualification_application_brand`、`qualification_material`、`qualification_application_material`、`qualification_review` 读、插；`qualification_category`、`qualification_material_item` 只读；品类树的 `md_category`、`md_product`、`md_product_config`、`md_dimension_template`、`md_dimension_template_dim` 只读。
+`sdp_biz_app` 靠库级授权。`sdp_upstream` 逐表授权，写在 `deploy/init/tidb/90-table-grants.sql` 里（16 条）：`mill_qualification`、`qualification_application` 读、插、改；`qualification_application_category`、`qualification_application_brand`、`qualification_material`、`qualification_application_material`、`qualification_review` 读、插；`qualification_category`、`qualification_material_item` 只读；品类树的 `md_category`、`md_product`、`md_product_config`、`md_dimension_template`、`md_dimension_template_dim` 只读；购买主体 `buyer`、集团归并关系 `buyer_member` 只读（可见范围按集团取并集要查成员，`EnterpriseGrantsIT` 看着：能读、不能写，企业档案、板块状态、状态变更事件仍然读不了）。
 
 ### 测试
 
 - 单元测试：状态机对照 PRD（`QualificationStateMachineTest`）、申报和审核的规则（`QualificationRulesTest`）、错误码（`QualificationErrorCodeTest`）。
 - 集成测试（类名以 `IT` 结尾）连真的 TiDB，用和正式表结构相同的临时表（`it_qual_` 开头，照迁移脚本建，跑完删掉）：`QualificationLifecycleIT`（申请到通过的全过程）、`QualificationStatusIT`（暂停、恢复、撤销、到期、到期复核）、`QualificationOpsIT`（运营的列表、材料清单、可见范围、统计）。
-- `sdp-upstream-api` 的 `UpstreamQualificationApiTest` 把应用起起来走真的 HTTP，用这个应用自己的数据库账号。替身登录的账号固定在种子企业上（9200001、9200003），所以它写的是这两家在资格九张表里的行——这两家在这些表里本来没有行，每个测试开头和全部结束时删干净。
-- `sdp-biz-api` 的 `AdminQualificationApiTest` 同样走真的 HTTP，写的是企业 9520201 至 9520204（名称以“接口测试资格”开头）在资格九张表、企业档案、购买主体里的行，跑完删掉；材料清单里测试加的项（名称以“T-M1-08 接口测试”开头）也删掉。
-- 测试用的企业标识在 9520000 至 9524999 里（上面说的两家种子企业除外）。
+- `sdp-upstream-api` 的 `UpstreamQualificationApiTest` 把应用起起来走真的 HTTP，用这个应用自己的数据库账号。集团并集的两条给种子的购买主体（9300001、9300004）临时挂关联企业（企业、资格、归并关系的标识在 9600201 至 9600299 里），看“已生效的关联企业有效的资格大类算进可见范围，待复核和已解除的归并、暂停的资格、过期的大类不算，资格前置不取并集”，跑完删掉。替身登录的账号固定在种子企业上。种子企业各家的资格是种子脚本给的，这个测试只读、不改、不删（有用例核对种子行前后一模一样）；要写的地方都用 `up3_admin` 所在的 9200003——种子里这家没有申请过，每个测试开头和全部结束时把它在资格九张表里的行删干净。
+- `sdp-biz-api` 的 `AdminQualificationApiTest` 同样走真的 HTTP，写的是企业 9520201 至 9520204（名称以“接口测试资格”开头）在资格九张表、企业档案、购买主体里的行，跑完删掉；材料清单里测试加的项（名称以“T-M1-08 接口测试”开头）也删掉。会话那一条给 9200003 临时写一份资格（标识 9600101），测试里写、测试里删。
+- 品牌关联到品牌字典：`QualificationOpsIT` 看领域事件（通过才发、带什么、订阅方出错复核照样生效）；`QualificationBrandLinkerTest`（替身）看六种情况各自怎么判、只关联没有归属的同名品牌、出错不往外抛；`AdminQualificationApiTest` 里有一条走真的 HTTP 和真的品牌字典：往 `md_mill`、`md_brand` 等四张表里写一个生产厂家、四个品牌（标识 9600501 至 9600599），四家企业复核通过以后一个关联上、三个各因一种原因没关联，跑完连同变更日志一起删掉。
+- 测试用的企业标识在 9520000 至 9524999 里（上面说的种子企业除外）；种子脚本和它的测试用临时表 `it_cls_seed_` 开头。
 - **性能自检** `QualificationQueryPlanIT`：在临时表上造 1500 家厂家的资格和申请，看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/qualification-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-08/perf-report.txt`。
 
 ## 测试数据生成器

@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.sdp.app.biz.BizApiApplication;
 import com.sdp.common.app.SdpDatabase;
 import com.sdp.common.audit.AuditAction;
+import com.sdp.common.audit.AuditOutcome;
 import com.sdp.common.auth.Role;
 import com.sdp.common.context.CurrentUser;
 import com.sdp.common.context.PortalSide;
@@ -28,6 +29,7 @@ import com.sdp.testsupport.env.SdpTestEnv;
 import com.sdp.testsupport.env.SdpTestEnvInitializer;
 import com.sdp.testsupport.notify.InMemoryNotificationPublisher;
 import com.sdp.testsupport.notify.InMemoryNotifyConfig;
+import com.sdp.testsupport.seed.SeedScripts;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -61,7 +63,6 @@ import org.springframework.test.context.ContextConfiguration;
 @SpringBootTest(classes = BizApiApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
                 "sdp.ports.object-storage.provider=stub",
-                "sdp.biz.session.qualification-source=qualification",
                 "sdp.ports.enterprise-certification.provider=stub",
                 "sdp.ports.enterprise-certification.stub.enterprises[0].enterprise-id=9520201",
                 "sdp.ports.enterprise-certification.stub.enterprises[0].name=接口测试资格甲钢铁有限公司",
@@ -95,6 +96,21 @@ class AdminQualificationApiTest {
     private static final long DING = 9_520_204L;
     private static final List<Long> ENTERPRISES = List.of(JIA, YI, BING, DING);
     private static final String IN_ENTERPRISES = "(9520201, 9520202, 9520203, 9520204)";
+
+    /** 会话那个测试给种子企业 9200003（种子里没有申请过）临时写的一份资格，标识在 S 线专用的一段里，测试里写、测试里删。 */
+    private static final long SESSION_ENTERPRISE = 9_200_003L;
+    private static final long SESSION_QUALIFICATION = 9_600_101L;
+
+    /**
+     * 品牌关联那个测试往品牌字典里写的一个生产厂家、四个品牌和它们适用的大类、名称别名，标识在 S 线专用的一段里
+     * （9600501 至 9600599），测试里写、测试里删。
+     */
+    private static final long DICT_MILL = 9_600_501L;
+    private static final long DICT_JIA = 9_600_511L;
+    private static final long DICT_ALIAS_ONLY = 9_600_512L;
+    private static final long DICT_OTHER_CATEGORY = 9_600_513L;
+    private static final long DICT_OWNED = 9_600_514L;
+    private static final long DICT_OWNER = 9_600_598L;
 
     /** 能审的两个账号：运营、超级管理员。 */
     private static final String FIRST = "op_operator";
@@ -147,6 +163,12 @@ class AdminQualificationApiTest {
                 + "WHERE principal_enterprise_id IN " + IN_ENTERPRISES + ")");
         admin.update("DELETE FROM buyer WHERE principal_enterprise_id IN " + IN_ENTERPRISES);
         admin.update("DELETE FROM qualification_material_item WHERE name LIKE ?", ITEM_PREFIX + "%");
+        for (String table : List.of("md_brand_alias", "md_brand_category", "md_brand")) {
+            admin.update("DELETE FROM " + table + " WHERE brand_id BETWEEN 9600511 AND 9600599");
+        }
+        admin.update("DELETE FROM md_mill WHERE mill_id = ?", DICT_MILL);
+        admin.update("DELETE FROM md_material_change_log WHERE object_type = 'BRAND' AND object_id IN "
+                + "('9600511', '9600512', '9600513', '9600514')");
     }
 
     // ---------------------------------------------------------------- 辅助
@@ -650,13 +672,142 @@ class AdminQualificationApiTest {
         assertThat(audit.of(AuditAction.QUALIFICATION_CHECKLIST_CHANGE)).isNotEmpty();
     }
 
+    // ---------------------------------------------------------------- 品牌关联到品牌字典
+
+    /** 往品牌字典里写一个启用的品牌：适用于一个大类，在这个大类里按名称归得到；alias 不为空时再加一个别名。 */
+    private void dictionaryBrand(long brandId, String name, String categoryCode, Long owner, String alias) {
+        admin.update("INSERT IGNORE INTO md_mill (mill_id, name, name_norm, group_name, row_version, created_by, "
+                + "created_at, updated_by, updated_at) VALUES (?, '接口测试资格的生产厂家', '接口测试资格的生产厂家', NULL, "
+                + "0, 0, NOW(3), 0, NOW(3))", DICT_MILL);
+        admin.update("INSERT INTO md_brand (brand_id, mill_id, name, standard_value, owner_enterprise_id, owner_basis, "
+                + "link_note, status, row_version, created_by, created_at, updated_by, updated_at) VALUES (?, ?, ?, 0, "
+                + "?, ?, NULL, 'ENABLED', 0, 0, NOW(3), 0, NOW(3))", brandId, DICT_MILL, name, owner,
+                owner == null ? null : "接口测试的归属依据");
+        admin.update("INSERT INTO md_brand_category (id, brand_id, category_code, created_by, created_at) "
+                + "VALUES (?, ?, ?, 0, NOW(3))", brandId + 10, brandId, categoryCode);
+        admin.update("INSERT INTO md_brand_alias (alias_id, brand_id, category_code, alias, alias_norm, kind, "
+                + "created_by, created_at) VALUES (?, ?, ?, ?, ?, 'NAME', 0, NOW(3))", brandId + 20, brandId,
+                categoryCode, name, name);
+        if (alias != null) {
+            admin.update("INSERT INTO md_brand_alias (alias_id, brand_id, category_code, alias, alias_norm, kind, "
+                    + "created_by, created_at) VALUES (?, ?, ?, ?, ?, 'ALIAS', 0, NOW(3))", brandId + 30, brandId,
+                    categoryCode, alias, alias);
+        }
+    }
+
+    private Map<String, Object> dictionaryRow(long brandId) {
+        return admin.queryForMap("SELECT owner_enterprise_id, owner_basis, row_version, updated_by FROM md_brand "
+                + "WHERE brand_id = ?", brandId);
+    }
+
+    /** 提交、初审通过、另一人复核通过。返回复核通过时的申请详情。 */
+    private JsonNode approve(long enterpriseId, boolean steel) {
+        String applicationId = submit(enterpriseId, steel);
+        client.post(FIRST, application(applicationId) + "/first-review", passBody(applicationId, nextYear())).ok();
+        return client.post(SECOND, application(applicationId) + "/second-review",
+                Map.of("result", "PASS", "basis", "复核无异议")).ok().data();
+    }
+
+    @Test
+    void 复核通过_登记的品牌第一次关联到品牌字典里的同名品牌_关联不上的不关联_详情里看得到是哪一种() {
+        // 先各提交一份，看申报的是哪个大类（品类树里第一个合适的钢材、非钢材大类）
+        String jiaApplication = submit(JIA, true);
+        JsonNode pending = client.get(FIRST, application(jiaApplication)).ok().data().get("application");
+        String steelCode = pending.get("categories").get(0).get("categoryCode").asText();
+        String applicationNo = pending.get("applicationNo").asText();
+        assertThat(pending.get("brands").get(0).has("dictionaryLink")).as("还没有登记的品牌不带这一项").isFalse();
+        String otherCode = steelCode.equals("PIPE") ? "SECTION_STEEL" : "PIPE";
+        String nonSteelCode = admin.queryForObject("SELECT category_code FROM md_brand_category WHERE brand_id = 730000",
+                String.class);
+
+        dictionaryBrand(DICT_JIA, "接口测试牌" + JIA, steelCode, null, null);
+        // 乙申报的品牌名只是这个品牌的别名，不算同名
+        dictionaryBrand(DICT_ALIAS_ONLY, "接口测试别的牌", nonSteelCode, null, "接口测试牌" + YI);
+        dictionaryBrand(DICT_OTHER_CATEGORY, "接口测试牌" + BING, otherCode, null, null);
+        dictionaryBrand(DICT_OWNED, "接口测试牌" + DING, steelCode, DICT_OWNER, null);
+        audit.clear();
+
+        client.post(FIRST, application(jiaApplication) + "/first-review", passBody(jiaApplication, nextYear())).ok();
+        assertThat(dictionaryRow(DICT_JIA).get("owner_enterprise_id")).as("初审通过不关联").isNull();
+        JsonNode jia = client.post(SECOND, application(jiaApplication) + "/second-review",
+                Map.of("result", "PASS", "basis", "复核无异议")).ok().data();
+
+        assertThat(jia.get("application").get("brands").get(0).get("dictionaryLink").asText()).isEqualTo("LINKED");
+        Map<String, Object> linked = dictionaryRow(DICT_JIA);
+        assertThat(linked).containsEntry("owner_enterprise_id", JIA).containsEntry("row_version", 1);
+        assertThat((String) linked.get("owner_basis")).contains(applicationNo, "商标注册证");
+        Map<String, Object> changeLog = admin.queryForMap("SELECT action, change_ref, operator_name, content FROM "
+                + "md_material_change_log WHERE object_type = 'BRAND' AND object_id = ?", Long.toString(DICT_JIA));
+        assertThat(changeLog).containsEntry("action", "LINK").containsEntry("change_ref", applicationNo);
+        assertThat((String) changeLog.get("content")).contains(Long.toString(JIA));
+        assertThat(audit.of(AuditAction.MASTER_DATA_CHANGE)).filteredOn(line -> line.outcome() == AuditOutcome.SUCCESS)
+                .as("关联留了一条主数据变更的审计，操作人是复核的人").hasSize(1).allSatisfy(line -> {
+                    assertThat(line.event().refNo()).isEqualTo(applicationNo);
+                    assertThat(line.actor().name()).isEqualTo(SECOND);
+                });
+        String jiaQualification = jia.get("qualification").get("qualificationId").asText();
+        JsonNode detail = client.get(FIRST, qualification(jiaQualification)).ok().data();
+        assertThat(texts(detail.get("brands"), "dictionaryLink")).containsExactly("LINKED");
+        assertThat(texts(detail.get("application").get("brands"), "dictionaryLink")).containsExactly("LINKED");
+
+        assertThat(texts(approve(YI, false).get("application").get("brands"), "dictionaryLink"))
+                .containsExactly("NOT_FOUND");
+        assertThat(texts(approve(BING, true).get("application").get("brands"), "dictionaryLink"))
+                .containsExactly("NO_CATEGORY_OVERLAP");
+        assertThat(texts(approve(DING, true).get("application").get("brands"), "dictionaryLink"))
+                .containsExactly("OWNED_BY_OTHER");
+
+        for (long untouched : List.of(DICT_ALIAS_ONLY, DICT_OTHER_CATEGORY)) {
+            assertThat(dictionaryRow(untouched)).containsEntry("owner_enterprise_id", null)
+                    .containsEntry("row_version", 0);
+        }
+        assertThat(dictionaryRow(DICT_OWNED)).as("已经在别的企业名下的不改").containsEntry("owner_enterprise_id", DICT_OWNER)
+                .containsEntry("row_version", 0);
+        assertThat(audit.of(AuditAction.MASTER_DATA_CHANGE)).filteredOn(line -> line.outcome() == AuditOutcome.SUCCESS)
+                .as("关联不上的没有动品牌字典").hasSize(1);
+        assertThat(admin.queryForObject("SELECT COUNT(*) FROM md_material_change_log WHERE object_type = 'BRAND' "
+                + "AND object_id IN ('9600512', '9600513', '9600514')", Long.class)).isZero();
+    }
+
     // ---------------------------------------------------------------- 会话里的资格状态
 
     @Test
-    void 会话里上游的资格状态_配成读资格表以后_以表里的为准() {
-        JsonNode upstream = client.get("up_admin", "/api/biz/session").ok().data().get("upstream");
+    void 会话里上游的资格状态_读的是资格表_表里变了会话跟着变() {
+        SeedScripts.ensure(SeedScripts.MILL_QUALIFICATION, sql -> admin.update(sql));
+        JsonNode seeded = client.get("up_admin", "/api/biz/session").ok().data().get("upstream");
+        assertThat(seeded.get("qualStatus").asText()).as("种子里这家已通过，资格大类是钢材").isEqualTo("ok");
+        assertThat(seeded.get("hasSteelQual").asBoolean()).isTrue();
 
-        assertThat(upstream.get("qualStatus").asText()).as("替身给这家的是已通过，资格表里没有它").isEqualTo("none");
-        assertThat(upstream.get("hasSteelQual").asBoolean()).isFalse();
+        // up3_admin 所在的 9200003 种子里没有申请过，登录替身给它的也是未申请。给它写一份测试自己的资格，会话要跟着变
+        JsonNode none = client.get("up3_admin", "/api/biz/session").ok().data().get("upstream");
+        assertThat(none.get("qualStatus").asText()).isEqualTo("none");
+        assertThat(none.get("hasSteelQual").asBoolean()).isFalse();
+        try {
+            admin.update("INSERT INTO mill_qualification (qualification_id, enterprise_id, enterprise_name, status, "
+                    + "status_version, has_steel, has_non_steel, valid_from, valid_to, current_application_id, "
+                    + "status_changed_at, created_at, updated_at) VALUES (?, ?, '虚构丙建材有限公司', 'APPROVED', 1, 1, 0, "
+                    + "'2026-01-01', '2099-12-31', ?, NOW(3), NOW(3), NOW(3))", SESSION_QUALIFICATION,
+                    SESSION_ENTERPRISE, SESSION_QUALIFICATION + 1);
+            admin.update("INSERT INTO qualification_category (qualification_id, category_code, enterprise_id, steel, "
+                    + "product_ids, status, valid_from, valid_to, source_application_id, created_at, updated_at) "
+                    + "VALUES (?, 'CONSTRUCTION_STEEL', ?, 1, '700101', 'ACTIVE', '2026-01-01', '2099-12-31', ?, "
+                    + "NOW(3), NOW(3))", SESSION_QUALIFICATION, SESSION_ENTERPRISE, SESSION_QUALIFICATION + 1);
+            JsonNode granted = client.get("up3_admin", "/api/biz/session").ok().data().get("upstream");
+            assertThat(granted.get("qualStatus").asText()).as("登录替身给这家的是未申请，会话以表里的为准").isEqualTo("ok");
+            assertThat(granted.get("hasSteelQual").asBoolean()).isTrue();
+
+            admin.update("UPDATE mill_qualification SET status = 'SUSPENDED' WHERE qualification_id = ?",
+                    SESSION_QUALIFICATION);
+            JsonNode suspended = client.get("up3_admin", "/api/biz/session").ok().data().get("upstream");
+            assertThat(suspended.get("qualStatus").asText()).isEqualTo("paused");
+            assertThat(suspended.get("hasSteelQual").asBoolean()).as("暂停期间一个大类也不算").isFalse();
+        } finally {
+            deleteSessionRows();
+        }
+    }
+
+    private void deleteSessionRows() {
+        admin.update("DELETE FROM qualification_category WHERE qualification_id = ?", SESSION_QUALIFICATION);
+        admin.update("DELETE FROM mill_qualification WHERE qualification_id = ?", SESSION_QUALIFICATION);
     }
 }

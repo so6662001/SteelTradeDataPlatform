@@ -12,6 +12,7 @@ import static com.sdp.enterprise.qualification.QualificationFixture.SECOND_REVIE
 import static com.sdp.enterprise.qualification.QualificationFixture.STEEL;
 import static com.sdp.enterprise.qualification.QualificationFixture.call;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sdp.common.audit.AuditAction;
 import com.sdp.common.auth.Role;
@@ -21,6 +22,8 @@ import com.sdp.enterprise.EnterpriseSource;
 import com.sdp.enterprise.buyer.AffiliationBasis;
 import com.sdp.enterprise.buyer.BuyerMember;
 import com.sdp.enterprise.buyer.MemberRole;
+import com.sdp.enterprise.qualification.QualificationOpsViews.ApplicationDetail;
+import com.sdp.enterprise.qualification.QualificationScopeQueries.QualifiedEnterprises;
 import com.sdp.enterprise.qualification.QualificationOpsViews.ApplicationListItem;
 import com.sdp.enterprise.qualification.QualificationOpsViews.CategoryStat;
 import com.sdp.enterprise.qualification.QualificationOpsViews.QualificationListItem;
@@ -30,6 +33,8 @@ import com.sdp.enterprise.qualification.QualificationOpsViews.QualificationStats
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -315,7 +320,7 @@ class QualificationOpsIT {
         assertThat(fx.scope.ownCategoriesOf(trader)).isEmpty();
         assertThat(fx.scope.ownCategoriesOf(mill)).extracting(QualifiedCategory::categoryCode)
                 .containsExactly(NS, PIPE);
-        // 上游应用用的“只算本企业”的实现：不并，范围只少不多
+        // 应用里没有购买主体的查询时用的“只算本企业”的实现：不并，范围只少不多
         assertThat(fx.ownScope.categoryCodesOfEnterprise(trader)).isEmpty();
         assertThat(fx.ownScope.categoryCodesOfEnterprise(mill)).containsExactly(NS, PIPE);
         assertThat(fx.ownScope.categoriesOfBuyer(buyerId)).isEmpty();
@@ -325,6 +330,108 @@ class QualificationOpsIT {
         as(operator(FIRST_REVIEWER), () -> fx.reviews.suspend(millId, SuspendReason.OTHER, "核查"));
         assertThat(fx.scope.categoryCodesOfEnterprise(trader)).containsExactly(STEEL, PIPE);
         assertThat(fx.scope.categoriesOfBuyer(buyerId).get(1).sourceEnterpriseIds()).containsExactly(head);
+    }
+
+    @Test
+    void 只读入口_一批购买主体各自的资格大类_按大类反查现在有有效资格的企业() {
+        long head = fx.approved(STEEL, PIPE);
+        long mill = fx.approved(NS, PIPE);
+        long alone = fx.approved(NS);
+        long pending = fx.newCertified();
+        fx.submit(pending, STEEL);
+        long headBuyer = fx.buyers.buyerOf(head).orElseThrow().buyerId();
+        long aloneBuyer = fx.buyers.buyerOf(alone).orElseThrow().buyerId();
+        join(headBuyer, mill, MemberRole.AFFILIATED_MILL);
+
+        Map<Long, Set<String>> ofBuyers = fx.scope.categoryCodesOfBuyers(
+                List.of(headBuyer, aloneBuyer, 987654321L, headBuyer));
+        assertThat(ofBuyers).as("没有这个购买主体的不在结果里").containsOnlyKeys(headBuyer, aloneBuyer);
+        assertThat(ofBuyers.get(headBuyer)).as("集团是各成员的并集").containsExactly(NS, STEEL, PIPE)
+                .containsExactlyElementsOf(fx.scope.categoriesOfBuyer(headBuyer).stream()
+                        .map(QualifiedCategory::categoryCode).toList());
+        assertThat(ofBuyers.get(aloneBuyer)).containsExactly(NS);
+        assertThat(fx.scope.categoryCodesOfBuyers(List.of())).isEmpty();
+
+        // 反查只看企业自己的资格，在审的不算
+        assertThat(fx.scope.enterprisesQualifiedFor(PIPE)).containsExactlyInAnyOrder(head, mill);
+        assertThat(fx.scope.enterprisesQualifiedFor(NS)).containsExactlyInAnyOrder(mill, alone);
+        assertThat(fx.scope.enterprisesQualifiedFor(STEEL)).containsExactly(head);
+        assertThat(fx.scope.enterprisesQualifiedFor("SECTION_STEEL")).isEmpty();
+
+        // 一批看两份资格（新的在前）：第一批是后两家，第二批是第一家；一批里没有符合的也照样给下一批的游标
+        QualifiedEnterprises first = fx.scope.enterprisesQualifiedFor(STEEL, null, 2);
+        assertThat(first.enterpriseIds()).isEmpty();
+        assertThat(first.nextCursor()).isNotNull();
+        QualifiedEnterprises second = fx.scope.enterprisesQualifiedFor(STEEL, first.nextCursor(), 2);
+        assertThat(second.enterpriseIds()).containsExactly(head);
+        assertThat(second.nextCursor()).isNull();
+
+        long millId = fx.qualification(mill).qualificationId();
+        as(operator(FIRST_REVIEWER), () -> fx.reviews.suspend(millId, SuspendReason.OTHER, "核查"));
+        assertThat(fx.scope.enterprisesQualifiedFor(PIPE)).as("暂停的不算").containsExactly(head);
+        assertThat(fx.scope.categoryCodesOfBuyers(List.of(headBuyer)).get(headBuyer)).containsExactly(STEEL, PIPE);
+
+        fx.clock.advance(Duration.ofDays(400));
+        assertThat(fx.scope.enterprisesQualifiedFor(PIPE)).as("过了有效期的不算，到期任务还没有跑也一样").isEmpty();
+        assertThat(fx.scope.categoryCodesOfBuyers(List.of(headBuyer, aloneBuyer)).values())
+                .as("购买主体还在，只是没有有效的资格大类了").hasSize(2).allMatch(Set::isEmpty);
+
+        assertThatThrownBy(() -> fx.scope.enterprisesQualifiedFor(" ", null, 10))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> fx.scope.enterprisesQualifiedFor(STEEL, null, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> fx.scope.enterprisesQualifiedFor(STEEL, null, 201))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    // ---------------------------------------------------------------- 领域事件
+
+    @Test
+    void 复核通过发领域事件_带登记的大类和品牌_退回驳回不发_订阅方出错复核照样生效() {
+        List<QualificationApproved> events = new ArrayList<>();
+        fx.reviews.setApprovedPublisher(events::add);
+        try {
+            long mill = fx.newCertified();
+            long applicationId = fx.submit(mill, STEEL, PIPE).application().application().applicationId();
+            fx.firstPass(applicationId);
+            assertThat(events).as("初审通过不发").isEmpty();
+            fx.secondReview(applicationId, SECOND_REVIEWER, ReviewResult.RETURN, "退回再看");
+            assertThat(events).as("复核退回不发").isEmpty();
+            fx.firstPass(applicationId);
+            ApplicationDetail passed = fx.secondPass(applicationId);
+
+            assertThat(events).hasSize(1);
+            QualificationApproved event = events.get(0);
+            assertThat(event.enterpriseId()).isEqualTo(mill);
+            assertThat(event.applicationId()).isEqualTo(applicationId);
+            assertThat(event.applicationNo()).isEqualTo(passed.view().application().applicationNo());
+            assertThat(event.qualificationId()).isEqualTo(passed.qualification().qualificationId());
+            assertThat(event.renewal()).isFalse();
+            assertThat(event.categoryCodes()).containsExactlyInAnyOrder(STEEL, PIPE);
+            assertThat(event.brands()).hasSize(passed.view().brands().size()).isNotEmpty();
+            assertThat(event.brands().get(0).brandName()).isEqualTo(passed.view().brands().get(0).brandName());
+            assertThat(event.brands().get(0).categoryCodes()).containsExactlyInAnyOrder(STEEL, PIPE);
+            assertThat(event.brands().get(0).proofType()).isEqualTo(BrandProofType.TRADEMARK_CERTIFICATE);
+
+            long rejected = fx.newCertified();
+            long rejectedApplication = fx.submit(rejected, NS).application().application().applicationId();
+            fx.firstPass(rejectedApplication);
+            fx.secondReview(rejectedApplication, SECOND_REVIEWER, ReviewResult.REJECT, "不同意");
+            assertThat(events).as("复核驳回不发").hasSize(1);
+
+            // 订阅方出错：复核已经生效，接口照常返回
+            fx.reviews.setApprovedPublisher(event2 -> {
+                throw new IllegalStateException("订阅方坏了");
+            });
+            long other = fx.newCertified();
+            long otherApplication = fx.submit(other, NS).application().application().applicationId();
+            fx.firstPass(otherApplication);
+            ApplicationDetail done = fx.secondPass(otherApplication);
+            assertThat(done.qualification().status()).isEqualTo(QualificationStatus.APPROVED);
+            assertThat(fx.scope.qualified(other)).isTrue();
+        } finally {
+            fx.reviews.setApprovedPublisher(event -> { });
+        }
     }
 
     // ---------------------------------------------------------------- 统计

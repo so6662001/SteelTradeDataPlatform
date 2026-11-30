@@ -1,6 +1,7 @@
 package com.sdp.app.biz.qualification;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.sdp.app.biz.qualification.QualificationBrandLinker.LinkState;
 import com.sdp.common.error.BizException;
 import com.sdp.common.error.CommonErrorCode;
 import com.sdp.common.paging.KeysetPage;
@@ -214,7 +215,7 @@ final class AdminQualificationViews {
         }
     }
 
-    /** 契约的 QualificationBrand：运营看的，带上品牌名已经登记在哪家厂家名下。 */
+    /** 契约的 QualificationBrand：运营看的，带上品牌名已经登记在哪家厂家名下、登记着的品牌在品牌字典那边的情况。 */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record QualificationBrandView(
             @Schema(requiredMode = RequiredMode.REQUIRED) String brandId,
@@ -224,12 +225,16 @@ final class AdminQualificationViews {
             @Schema(requiredMode = RequiredMode.REQUIRED) List<String> aliases,
             Boolean linkDecision,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean registered,
-            String clashWith) {
+            String clashWith,
+            LinkState dictionaryLink) {
 
-        static QualificationBrandView of(ApplicationBrand brand, Map<Long, String> clashes) {
+        /** @param links 登记着的品牌在品牌字典那边的情况，键是品牌名称；没有查就给空的 */
+        static QualificationBrandView of(ApplicationBrand brand, Map<Long, String> clashes,
+                Map<String, LinkState> links) {
             return new QualificationBrandView(Long.toString(brand.brandId()), brand.brandName(),
                     brand.categoryCodes(), brand.proofType(), brand.aliases(), brand.linkDecision(),
-                    brand.registered(), clashes.get(brand.brandId()));
+                    brand.registered(), clashes.get(brand.brandId()),
+                    brand.registered() ? links.get(brand.brandName()) : null);
         }
     }
 
@@ -270,7 +275,7 @@ final class AdminQualificationViews {
             @Schema(requiredMode = RequiredMode.REQUIRED) List<String> registeredAffiliates) {
 
         static QualificationApplicationView of(ApplicationView view, Map<String, CategoryOption> catalog,
-                Map<Long, String> clashes) {
+                Map<Long, String> clashes, Map<String, LinkState> links) {
             QualificationApplication application = view.application();
             List<QualificationCheckResultView> checks = new ArrayList<>();
             for (ReviewCheck check : ReviewCheck.values()) {
@@ -287,7 +292,7 @@ final class AdminQualificationViews {
                     time(application.firstSubmittedAt()), time(application.submittedAt()),
                     view.categories().stream().map(category -> QualificationDeclaredCategoryView.of(category, catalog))
                             .toList(),
-                    view.brands().stream().map(brand -> QualificationBrandView.of(brand, clashes)).toList(),
+                    view.brands().stream().map(brand -> QualificationBrandView.of(brand, clashes, links)).toList(),
                     view.materials().stream().map(QualificationApplicationMaterialView::of).toList(),
                     application.affiliates(), application.reviewNote(), application.grantedValidTo(),
                     time(application.decidedAt()), application.firstReviewerName(),
@@ -387,7 +392,8 @@ final class AdminQualificationViews {
         static QualificationApplicationPageView of(KeysetPage<ApplicationListItem> page) {
             return new QualificationApplicationPageView(page.items().stream()
                     .map(item -> new QualificationApplicationListItemView(
-                            QualificationApplicationView.of(item.view(), item.catalog(), Map.of()), item.hints()))
+                            QualificationApplicationView.of(item.view(), item.catalog(), Map.of(), Map.of()),
+                            item.hints()))
                     .toList(), page.nextCursor());
         }
     }
@@ -403,10 +409,11 @@ final class AdminQualificationViews {
             CertificationStatus certificationStatus,
             @Schema(requiredMode = RequiredMode.REQUIRED) List<QualificationRecordView> records) {
 
-        static QualificationApplicationDetailView of(ApplicationDetail detail, LocalDate today) {
+        static QualificationApplicationDetailView of(ApplicationDetail detail, LocalDate today,
+                Map<String, LinkState> links) {
             MillQualification qualification = detail.qualification();
             return new QualificationApplicationDetailView(
-                    QualificationApplicationView.of(detail.view(), detail.catalog(), detail.brandClashes()),
+                    QualificationApplicationView.of(detail.view(), detail.catalog(), detail.brandClashes(), links),
                     QualificationSummaryView.of(qualification, detail.registered(),
                             com.sdp.enterprise.qualification.QualificationRules.remainingDays(
                                     qualification.validTo(), today), detail.catalog()),
@@ -454,13 +461,13 @@ final class AdminQualificationViews {
             QualificationApplicationView application,
             @Schema(requiredMode = RequiredMode.REQUIRED) List<QualificationRecordView> records) {
 
-        static QualificationDetailView of(QualificationView view) {
+        static QualificationDetailView of(QualificationView view, Map<String, LinkState> links) {
             return new QualificationDetailView(
                     QualificationSummaryView.of(view.qualification(), view.categories(), view.remainingDays(),
                             view.catalog()),
-                    view.brands().stream().map(brand -> QualificationBrandView.of(brand, Map.of())).toList(),
+                    view.brands().stream().map(brand -> QualificationBrandView.of(brand, Map.of(), links)).toList(),
                     view.application() == null ? null
-                            : QualificationApplicationView.of(view.application(), view.catalog(), Map.of()),
+                            : QualificationApplicationView.of(view.application(), view.catalog(), Map.of(), links),
                     view.records().stream().map(QualificationRecordView::of).toList());
         }
     }
