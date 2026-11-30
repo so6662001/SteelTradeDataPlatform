@@ -1,0 +1,63 @@
+T-M1-03 交付前各项检查的结果（2026-11-30，UTC；数字都取自当次的日志，日志原件在 /tmp/mat-logs/，机器重启后可能不在）
+
+== 后端完整构建（提交 dcd6b16，工作区干净；09:31:54 开始，09:38:37 结束）
+命令：cd backend && export MAVEN_OPTS=-Xmx768m && flock /tmp/sdp-mvn.lock ./mvnw -B -o clean verify
+[INFO] BUILD SUCCESS
+EXIT=0
+测试类 247 个，测试 3216 个，失败 0，错误 0，跳过 0
+其中本任务的类和几个守卫（测试数，失败，错误，跳过）：
+  com.sdp.testsupport.guard.RepoGuardTest  4  0  0  0
+  com.sdp.testsupport.arch.SdpArchRulesTest  62  0  0  0
+  com.sdp.masterdata.material.MaterialRulesTest  9  0  0  0
+  com.sdp.masterdata.material.persistence.biz.MaterialChangeServiceIT  21  0  0  0
+  com.sdp.masterdata.material.persistence.biz.MaterialPlanIT  4  0  0  0
+  com.sdp.masterdata.material.MaterialErrorCodeTest  4  0  0  0
+  com.sdp.masterdata.material.MaterialSeedScriptTest  4  0  0  0
+  com.sdp.masterdata.mill.MillRulesTest  10  0  0  0
+  com.sdp.masterdata.mill.persistence.biz.MillPlanIT  4  0  0  0
+  com.sdp.masterdata.mill.persistence.biz.MillChangeServiceIT  23  0  0  0
+  com.sdp.masterdata.mill.persistence.biz.BrandDictionaryIT  11  0  0  0
+  com.sdp.app.biz.material.MaterialApiTest  10  0  0  0
+  com.sdp.app.biz.BizApiArchitectureTest  32  0  0  0
+  com.sdp.app.biz.BizApiContractTest  1  0  0  0
+  com.sdp.app.biz.category.CategoryApiTest  11  0  0  0
+本任务合计：10 个类 100 个测试
+
+== 前端检查（内容就是提交 240f58f；之后没有改过 frontend/ 和契约）
+命令：cd frontend && flock /tmp/sdp-pnpm.lock pnpm check
+ Test Files  33 passed (33)
+      Tests  742 passed (742)
+产物检查通过：不含开发会话，不含原型演示用的文字，不含 mock 和示例数据，会话来自后端接口，首屏脚本在预算内，页面按需加载。
+EXIT=0
+
+== 迁移校验
+命令：SDP_MIGRATE_PARALLEL=1 deploy/migrate.sh validate biz
+注意：并行开发模式（SDP_MIGRATE_PARALLEL=1）。本地没有的已执行版本不算错，允许补执行较小的版本
+sdp_biz：校验通过，已执行的脚本没有被改动
+EXIT=0
+
+== 仓库检查
+命令：scripts/check-repo.sh
+通过 59 项，失败 0 项
+EXIT=0
+
+== 环境检查（只读）
+命令：deploy/env.sh check
+失败  库 sdp_biz 的迁移已执行到最新（脚本 49 个，历史表里的 条数/成功数 是 58/58）
+有 1 项没有通过
+EXIT=1
+通过 73 项
+没通过的那一项：本地脚本 49 个，历史表里 58 条。查过 flyway_schema_history：多出来的 9 条是 V110 至 V118（T-M1-02 那条线的，这个工作目录里没有），不是本任务造成的，没有去修。
+
+== 共用环境里本任务的表（只读核对，11:00 又核对过一次，一样）
+it_mat tables	0
+IT rows brand owner 9593xxx	0
+IT rows grade	0
+IT rows mill	0
+md_brand	9
+md_brand_alias	43
+md_brand_category	13
+md_material_alias	102
+md_material_change_log	0
+md_material_grade	23
+md_mill	7
