@@ -180,7 +180,7 @@ export interface AdmissionOnboarding {
 }
 
 /**
- * 下游钢贸端 · 准入申请可以申报的经营大类。GET /api/downstream/admission/category-options
+ * 下游经销端 · 准入申请可以申报的经营大类。GET /api/downstream/admission/category-options
  *
  * 申报经营大类时的可选项（DN-129）：平台启用的大类，每个标出是不是钢材、现在在不在受理范围内。
  * 不在受理范围内的也可以申报；申报的大类全部不在受理范围内的，审核时登记意向，暂不接入（AUTH-14）。
@@ -191,7 +191,7 @@ export function listDownstreamAdmissionCategoryOptions(options?: ApiCallOptions)
 }
 
 /**
- * 下游钢贸端 · 本企业的准入申请。GET /api/downstream/admission
+ * 下游经销端 · 本企业的准入申请。GET /api/downstream/admission
  *
  * 本企业的准入申请（SM-03）现在的样子：有没有提交过、状态、最近一次申报的内容、最近一次审核的结论和要补充的内容。
  * 要“上架方式、企业画像、经营大类”的查看权限（企业管理员、数据管理员）。
@@ -201,7 +201,7 @@ export function getDownstreamAdmission(options?: ApiCallOptions): Promise<Admiss
 }
 
 /**
- * 下游钢贸端 · 提交准入申请。POST /api/downstream/admission/submit
+ * 下游经销端 · 提交准入申请。POST /api/downstream/admission/submit
  *
  * 提交或者重新提交本企业的准入申请，提交以后是“待审核”（SM-03）。只有企业管理员能提交。
  * 能提交的时候：还没有提交过；被退回补充；登记了意向而且申报的经营大类里已经有在受理范围内的。
@@ -219,7 +219,7 @@ export interface GetDownstreamAgreementParams {
 }
 
 /**
- * 下游钢贸端 · 现行的协议和本企业的确认情况。GET /api/downstream/agreements/current
+ * 下游经销端 · 现行的协议和本企业的确认情况。GET /api/downstream/agreements/current
  *
  * 某一种协议现行的版本，以及本企业有没有确认过这个版本。协议更新以后 confirmed 变回 false，须重新确认。
  * 要“签署《数据授权协议》”的查看权限（企业管理员）。
@@ -229,7 +229,7 @@ export function getDownstreamAgreement(params: GetDownstreamAgreementParams, opt
 }
 
 /**
- * 下游钢贸端 · 在线确认协议。POST /api/downstream/agreements/confirm
+ * 下游经销端 · 在线确认协议。POST /api/downstream/agreements/confirm
  *
  * 企业管理员本人在线确认协议（DN-01；一期用在线勾选确认代替电子签约）。请求里带上读到的版本号和“已阅读并同意”，
  * 版本号必须是现行版本；确认人和确认时间由服务端按登录态和服务器时间记，不取请求里的任何时间。
@@ -240,7 +240,7 @@ export function confirmDownstreamAgreement(body: AdmissionAgreementConfirmReques
 }
 
 /**
- * 下游钢贸端 · 本企业的入驻进度。GET /api/downstream/onboarding
+ * 下游经销端 · 本企业的入驻进度。GET /api/downstream/onboarding
  *
  * 工作台入驻引导的分步清单（DN-04）：每一步的状态和完成了几步。只经营非钢材的企业用同一份清单，
  * “粒度与价格设置”一步显示为“粒度设置”（DN-130）；经厂家邀请入驻的开头多一步“确认带动关系”。

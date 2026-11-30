@@ -46,7 +46,8 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 | `sdp-audit` | `com.sdp.audit` | 审计组件的实现和审计库的访问代码。只有能用审计库的五个应用引用它，网关不引用。用法见下面“审计留痕” | common |
 | `sdp-notify` | `com.sdp.notify` | 通知组件的实现：发件箱、投递、站内信、外部通道的发送和重试、模板配置。业务代码发布通知用 `com.sdp.common.notify` 的接口，不引用这个模块。业务后台、数据处理、上游查询、下游业务四个应用引用它。用法见下面“通知组件” | common、ports |
 | `sdp-params` | `com.sdp.params` | 参数中心与双人复核的实现：变更单的状态机、到时间生效、带缓存的读取。别的模块读参数、登记可复核的变更类型用 `com.sdp.common.params` 的接口。六个应用都引用它。用法见下面“参数中心与双人复核” | common |
-| `sdp-enterprise` | `com.sdp.enterprise` | 企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并。现在只有业务后台引用它。用法见下面“企业与购买主体” | common、ports |
+| `sdp-enterprise` | `com.sdp.enterprise` | 企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并（见“企业与购买主体”），运营侧的企业状态管理（见“企业状态管理（运营侧）”），下游准入与入驻（见“下游准入与入驻”）。业务后台和下游业务服务引用它，下游业务服务只用准入这一部分 | common、ports |
+| `sdp-datagen` | `com.sdp.datagen` | 测试数据生成器，命令行程序，不随应用部署，任何模块和应用都不引用它。见“测试数据生成器” | common、ports、masterdata、enterprise |
 | `sdp-test-support` | `com.sdp.testsupport` | 只在测试时用：架构规则、应用冒烟测试的公共部分、连测试环境的支持、大表 SQL 守卫 | common |
 
 六个可部署应用：
@@ -103,6 +104,7 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 | x5xx | 平台基础组件 | 30 至 59 | 参数中心与双人复核 | `ParamErrorCode`，见“参数中心与双人复核” |
 | x6xx | 主数据与企业 | 01 至 19 | 地区与标准仓库 | `RegionErrorCode`，见“地区与标准仓库” |
 | x6xx | 主数据与企业 | 20 至 39 | 品类树、品名与计量 | `CategoryErrorCode`，见“品类树、品名与计量” |
+| x6xx | 主数据与企业 | 40 至 59 | 下游准入与入驻 | `AdmissionErrorCode`，见“下游准入与入驻” |
 | x6xx | 主数据与企业 | 60 至 99 | 企业与购买主体 | `EnterpriseErrorCode`，60 至 80 见“企业与购买主体”，81 至 87 见“企业状态管理（运营侧）” |
 
 别的模块新加错误码时，在所属业务域的子段里取一段没人用的后两位（没有合适的业务域就另起一个子段），并登记到这张表里。每个模块的错误码枚举都有测试检查不出自己的范围、不和别的编号撞。
@@ -1647,6 +1649,7 @@ PG-O07 规定全部对象的编辑统一为“保存草稿 → 影响评估 → 
 | 要做的事 | 方法 |
 |---|---|
 | **一组大类编码能不能用**（下游准入的经营大类、厂家资格的品类范围） | `Map<String, CategoryFacts> lookup(Collection<String> categoryCodes)`。存在的编码才在结果里；`CategoryFacts(categoryId, code, name, enabled, accepted, steel, measureType)`，`usable()` 是启用而且在受理范围内 |
+| 全部大类的情况（只读大类表，不读品名和模板） | `List<CategoryFacts> categories()`：按排序号，停用的、不在受理范围内的也在里面。下游准入的“可以申报的经营大类”用它 |
 | 整棵品类树一次读出来 | `CategoryTree tree()`：全部大类按排序号，每个大类带它的品名，归口项在最后 |
 | 一个品名用哪些统计维度 | `Optional<ProductInfo> product(long productId)`：品名、所属大类（计量类型在大类上）、模板和它的维度槽位（顺序、是否必填） |
 | 五个模板 | `List<DimensionTemplate> templates()` |
@@ -1662,7 +1665,7 @@ PG-O07 规定全部对象的编辑统一为“保存草稿 → 影响评估 → 
 
 管理用的组件（`CategoryAdminService`、`CategoryChangeService`）不自动装配，哪个应用要用就 `@Import(CategoryAdminConfiguration.class)`，现在只有 `sdp-biz-api` 引入。
 
-**表级授权。** 这一批没有加：现在真的读这几张表的只有 `sdp-biz-api`（账号 `sdp_biz`，对业务库整库可读写）。别的应用要用 `CategoryDirectory` 时，要在 `deploy/init/tidb/90-table-grants.sql` 里给它的账号加这几张表（变更日志除外）的只读授权。没有授权时组件照样装配出来，调用时报数据库没有权限。
+**表级授权。** 读这几张表的主要是 `sdp-biz-api`（账号 `sdp_biz`，对业务库整库可读写）。`sdp-downstream-api` 为下游准入读大类（`lookup`、`categories`），它的账号 `sdp_downstream` 对 `md_category` 一张表有只读授权，别的方法（要读品名、模板、换算、兼容性规则）它调不了。别的应用要用 `CategoryDirectory`、或者下游业务服务要用别的方法时，要在 `deploy/init/tidb/90-table-grants.sql` 里给它的账号加用得到的那几张表（变更日志除外）的只读授权。没有授权时组件照样装配出来，调用时报数据库没有权限。
 
 ### 页面接口
 
@@ -1799,7 +1802,7 @@ PG-O07 规定全部对象的编辑统一为“保存草稿 → 影响评估 → 
 
 T-M1-10。下游企业提交准入申请、运营审核，企业在线确认协议，入驻引导每一步的进度。代码在 `sdp-enterprise` 的 `com.sdp.enterprise.admission`（访问库的在它下面的 `persistence.biz`），自动配置是 `SdpAdmissionAutoConfiguration` 和 `SdpAdmissionStoreAutoConfiguration`。接口在两个应用里：运营的在 `sdp-biz-api` 的 `AdminAdmissionController`，企业自己的在 `sdp-downstream-api` 的 `DownstreamAdmissionController`。
 
-`sdp-downstream-api` 为了这几个接口引入了 `sdp-enterprise`（上面“模块”一节的表里写的“现在只有业务后台引用它”是 T-M1-07 时的情况）。企业模块的自动配置是整个带进来的，所以这个应用里也有板块状态、购买主体的服务，但没有接口用它们，这个应用的数据库账号对那些表也没有权限；带定时任务的只有状态事件补发，在这个应用的 `application.yml` 里关掉了，`DownstreamAdmissionWiringTest` 看着。以后往企业模块的自动配置里加带定时任务或启动时访问库的组件，要想到下游服务也会带上。
+`sdp-downstream-api` 为了这几个接口引入了 `sdp-enterprise`。企业模块的自动配置是整个带进来的，所以这个应用里也有板块状态、购买主体的服务，但没有接口用它们，这个应用的数据库账号对那些表也没有权限；带定时任务的只有状态事件补发，在这个应用的 `application.yml` 里关掉了，`DownstreamAdmissionWiringTest` 看着。以后往企业模块的自动配置里加带定时任务或启动时访问库的组件，要想到下游服务也会带上。
 
 ### 表
 
@@ -1853,7 +1856,9 @@ public record CategoryAcceptance(String categoryCode, String name, boolean exist
         boolean accepted, boolean steel)
 ```
 
-应用里没有别的实现时用 `InMemoryAcceptedCategoryLookup.prototypeCatalog()`（照原型的 14 个大类：8 个钢材和“钢材配件”受理，另外 5 个非钢材不受理）。**品类主数据做好以后，在应用里登记一个 `AcceptedCategoryLookup` 类型的 Bean 就换掉了**（默认的那个是 `@ConditionalOnMissingBean`）。受理范围是每次现问的：申请存的只有大类编码，受理范围变了，看申请和审核时就按新的算。
+**两个应用里问的都是品类树**（“品类树、品名与计量”的 `CategoryDirectory`）：企业模块和主数据模块互相不依赖，所以适配器放在应用里，`sdp-biz-api`、`sdp-downstream-api` 各有一个 `CategoryDirectoryAcceptedLookup`（内容一样），由各自的 `AdmissionCategoryConfiguration` 登记。大类存不存在、启用没有、在不在受理范围内、是不是钢材都以品类树为准；品类树里停用的大类不能申报，也不算受理。下游业务服务的账号为此对 `sdp_biz.md_category` 有只读授权（只这一张表）。受理范围是每次现问的：申请存的只有大类编码，受理范围变了，看申请和审核时就按新的算。
+
+企业模块自己还带一份照原型抄的固定清单 `InMemoryAcceptedCategoryLookup.prototypeCatalog()`（14 个大类：8 个钢材和“配套辅材”受理，编码和品类树的一样；另外 5 个非钢材不受理，品类树里现在没有这样的大类）。应用里没有登记别的 `AcceptedCategoryLookup` 时才用它（`@ConditionalOnMissingBean`）；把配置项 `sdp.enterprise.admission.category-source` 配成 `prototype`，两个应用就不登记适配器、退回这份清单。它只给测试和演示用：两个应用的准入接口测试要有“不在受理范围内”的大类，用的就是它。
 
 入驻来源（自主注册还是厂家邀请）同样通过 `AdmissionSourceLookup` 问，默认都当自主注册；邀请流程做好以后登记一个 Bean，或者在带动关系确认时调 `AdmissionApplicationService.recordSource(enterpriseId, source)`。
 
@@ -1864,6 +1869,8 @@ public record CategoryAcceptance(String categoryCode, String name, boolean exist
 - `onCategoriesAccepted(Collection<String> categoryCodes)`：内部入口，给“品类受理范围变更”的事件调用。操作主体必须是平台人员或系统任务（`AuditActors.runAs(AuditActor.system("…"), …)`）。给的大类品类里没有或已停用报 3643，其中有现在还不受理的报 3650——先改受理范围，再来通知。返回通知了几家。
 - `noticeScopeOpenedByCategories(categoryCodes)`：运营在后台手工触发，多一道操作权限。
 - `noticeScopeOpened(applicationId)`：只通知一家。
+
+第一个入口已经接上：`sdp-biz-api` 的 `AdmissionScopeOpenedListener` 听品类树的 `CategoryEvent.AcceptanceChanged`，把新纳入受理范围、现在确实启用而且受理的大类交给 `onCategoriesAccepted`，操作主体记系统任务 `admission-scope-opened`。品类树的事件是进程内的、不保证送达，只在变更生效的那个应用（现在是业务后台）里发，所以监听器只放在业务后台；没送到的由运营用第二个入口按大类补发。通知不成只记日志，不影响品类变更本身。品类树的变更现在还没有页面入口（等 T-M1-05），所以这条线现在只有单元测试走过，没有从一次真的品类变更走到通知。
 
 ### 入驻步骤由谁来标
 
@@ -1905,9 +1912,10 @@ public record CategoryAcceptance(String categoryCode, String name, boolean exist
 | 配置项 | 默认 | 说明 |
 |---|---|---|
 | `sdp.enterprise.admission.admitted-forms` | `TRADER` | 已经纳入下游接入范围的企业类型。本版只有贸易、经销企业；业务方确定纳入加工企业、终端用户以后在这里加 |
+| `sdp.enterprise.admission.category-source` | `masterdata` | 准入的受理范围从哪里来：`masterdata` 问品类树；`prototype` 用照原型抄的固定清单，只给测试和演示用。在 `sdp-biz-api`、`sdp-downstream-api` 里起作用 |
 | `sdp.enterprise.status-event.redispatch-interval` | 30s | `sdp-downstream-api` 里配成了 0：这个应用引入企业模块只为用准入这一部分，它的账号读不了状态事件表，补发只在业务后台做 |
 
-提交申请和通过准入都要问企业认证端口（`sdp.ports.enterprise-certification.*`）；应用里没有接这个端口时报 5660。
+提交申请和通过准入都要问企业认证端口（`sdp.ports.enterprise-certification.*`）；应用里没有接这个端口时报 5660。测试环境部署的两个应用配的是替身，里面登记了能登录下游经销端的两家种子企业（`deploy/docker-compose.apps.yml`）。
 
 ### 错误码
 
@@ -1941,7 +1949,8 @@ public record CategoryAcceptance(String categoryCode, String name, boolean exist
 - 单元测试：状态机对照 PRD（`AdmissionStateMachineTest`）、申报和审核的规则（`AdmissionRulesTest`）、错误码、内存的受理范围清单、通知、入驻步骤。
 - 集成测试（类名以 `IT` 结尾）连真的 TiDB，用和正式表结构相同的临时表（`it_adm_` 开头，跑完删掉）。`AdmissionGrantsIT` 例外：它看的是正式表上各个应用账号的权限，往正式表里写企业 9553001 至 9553003 的几行，跑完删掉。
 - `sdp-biz-api` 的 `AdminAdmissionApiTest` 把应用起起来走真的 HTTP，往正式表里写六份申请（企业标识 9554001 至 9554006，名称以“接口测试准入”开头），跑完删掉。
-- `sdp-downstream-api` 的 `DownstreamAdmissionApiTest` 同样走真的 HTTP。替身登录的账号固定在两家种子企业上（9200011、9200021），所以它写的是这两家在准入五张表里的行——这两家在这些表里本来没有行，每个测试开头和全部结束时删干净（应用账号没有删除权限，用测试环境的管理员删）。`DownstreamAdmissionWiringTest` 看这个应用里企业模块接成了什么样。
+- `sdp-downstream-api` 的 `DownstreamAdmissionApiTest` 同样走真的 HTTP。替身登录的账号固定在两家种子企业上（9200011、9200021），所以它写的是这两家在准入五张表里的行——这两家在这些表里本来没有行，每个测试开头和全部结束时删干净（应用账号没有删除权限，用测试环境的管理员删）。`DownstreamAdmissionWiringTest` 看这个应用里企业模块接成了什么样，以及这个应用的账号读得到品类树的大类。
+- 这两个接口测试把 `sdp.enterprise.admission.category-source` 配成 `prototype`（用例里要有不受理的大类）。默认配置下问品类树的那条线另有测试：两个应用各一个 `CategoryDirectoryAcceptedLookupTest`（不连库），`sdp-biz-api` 的 `AdmissionCategoryWiringTest`（连真的 TiDB，读品类树的正式表）和 `AdmissionScopeOpenedListenerTest`（不连库）。
 - 测试往正式表里写的测试企业标识都在 9550000 至 9559999 里。
 - **性能自检** `AdmissionQueryPlanIT`：在临时表上造 3000 份申请（连大类、确认、步骤共约 1.7 万行，一条语句最多写 500 行），看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/admission-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-10/`。按状态的列表指定了索引 `idx_da_status_submitted`；不筛状态的列表条件里写了 `application_id > 0`——只有“小于最大值”一个条件时优化器会把它当成全表扫描。
 
@@ -2116,7 +2125,8 @@ deploy/datagen.sh seed              # 环境初始化完以后调用：灌 S 档
 - `sdp-audit` 只能依赖 `sdp-common`；审计库的访问代码只在 `sdp-audit` 里，业务代码通过 `com.sdp.common.audit` 的接口留痕。
 - `sdp-notify` 只能依赖 `sdp-common`、`sdp-ports`；通知组件的实现只能由应用引用，其他模块发布通知用 `com.sdp.common.notify` 的发布接口。
 - `sdp-params` 只能依赖 `sdp-common`；参数中心的实现只能由应用引用，其他模块读参数、登记变更类型用 `com.sdp.common.params` 的接口。
-- `sdp-enterprise` 只能依赖 `sdp-common`、`sdp-ports`；其他库模块不依赖它，只有应用引用。
+- `sdp-enterprise` 只能依赖 `sdp-common`、`sdp-ports`；其他库模块不依赖它，只有应用和造数工具引用。
+- `sdp-datagen` 只能依赖 `sdp-common`、`sdp-ports`、`sdp-masterdata`、`sdp-enterprise`；任何模块和应用都不能引用它。
 
 另外两个测试保证规则本身靠得住：
 

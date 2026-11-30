@@ -3,7 +3,7 @@
  * 要改接口：先改契约，再在 frontend/ 下运行 pnpm gen:api。 */
 import { request, type ApiCallOptions } from '@/request'
 
-/** 端。upstream 上游厂家端，downstream 下游钢贸端，admin 平台运营后台 */
+/** 端。upstream 上游厂家端，downstream 下游经销端，admin 平台运营后台 */
 export type Portal = 'upstream' | 'downstream' | 'admin'
 
 /**
