@@ -1714,6 +1714,85 @@ PG-O07 规定全部对象的编辑统一为“保存草稿 → 影响评估 → 
 - 单元测试在 `sdp-masterdata`（`com.sdp.masterdata.category`）：`CategoryRulesTest`（每条规则和每个不允许的改动）、`CategoryErrorCodeTest`。
 - 集成测试在 `sdp-masterdata` 的 `com.sdp.masterdata.category.persistence.biz`，连真的 TiDB，用照迁移脚本建的临时表（`it_cat_` 开头，带着 `V78` 的初始数据，跑完删掉）：`CategoryChangeServiceIT`（七种改动的生效、被拒绝、留痕、事件、版本号冲突、事务回滚，初始数据自检）、`CategoryDirectoryIT`（查询入口）、`CategoryPlanIT`（执行计划和耗时）。
 - `sdp-biz-api` 的 `CategoryApiTest` 把应用真的起起来走 HTTP：没有登录、没有权限、只读角色、可操作角色；四个接口返回的内容和初始数据对得上；经 `CategoryChangeService` 在正式表上生效一次（大类编码以 `IT_T_M1_01` 开头、变更单号以 `IT-T-M1-01` 开头，每个用例前后清掉），看页面、审计、事件、查询入口。契约一致性由 `BizApiContractTest` 自动比对。
+## 企业状态管理（运营侧）
+
+包 `com.sdp.enterprise.ops`（在模块 `sdp-enterprise` 里，T-M1-12）：平台运营后台“企业管理”页里运营能操作的三块：状态管理（暂停板块服务、恢复为正常、办理退出）、限流配额调整、关联企业维护。数据库访问在 `com.sdp.enterprise.ops.persistence.biz`。页面接口在 `sdp-biz-api` 的 `EnterpriseOpsController`，契约是 `contracts/openapi/sdp-biz-api.yaml` 里 `EnterpriseOps` 开头的十一个操作。
+
+状态机、状态变更事件、集团归并都是上一节（T-M1-07）的，这里不另写一套，只在外面加运营的规则和页面接口。企业管理员自己的暂停、恢复、申请退出、撤回不在这里（T-M2-17）。
+
+### 接口
+
+都要“企业管理、名录管理”（`Feature.OP_ENTERPRISES`）的权限：只有平台运营和超级管理员进得来，查询要查看权限，操作要操作权限；控制器和模块里的服务各检查一遍。操作人取自登录态。
+
+| 接口 | 做什么 |
+|---|---|
+| `GET /api/biz/admin/enterprises/{enterpriseId}/ops` | 一家下游企业的操作面板：现在的状态、运营现在能做哪些操作、生效的限流配额、没结束的关联关系 |
+| `GET /api/biz/admin/enterprises/{enterpriseId}/status-changes` | 这家企业的板块状态变更记录，新的在前，键集翻页（一页最多 100 条）。每条有是谁操作的（企业、运营、系统）、操作人、依据 |
+| `POST …/enterprises/{enterpriseId}/sector-status/pause` | 暂停板块服务 |
+| `POST …/enterprises/{enterpriseId}/sector-status/resume` | 恢复为正常 |
+| `POST …/enterprises/{enterpriseId}/sector-status/complete-exit` | 办理退出 |
+| `PUT …/enterprises/{enterpriseId}/ingest-quota` | 调整限流配额 |
+| `POST …/enterprises/{enterpriseId}/affiliation` | 给一家下游企业登记所属集团（填集团本部企业的全称） |
+| `POST /api/biz/admin/buyers/{buyerId}/affiliates` | 给一个购买主体新增关联企业（填名称和统一社会信用代码） |
+| `POST /api/biz/admin/affiliations/{memberId}/confirm`、`/reject`、`/remove` | 复核通过、复核不通过、解除（还在待复核的是撤回） |
+
+### 状态管理
+
+三个操作都走 `SectorStatusService`（SM-04 的状态机），都必须写依据（空白报 3665，超过 500 个字符报 2003）。依据、操作人、时间、前后状态留在两处：审计（`ENTERPRISE_STATUS_CHANGE`，填被操作企业）和这家企业的状态变更记录（事件表的 `actor_user_id`、`reason`）。
+
+| 操作 | 什么时候能做 | 做了以后 |
+|---|---|---|
+| 暂停板块服务 | 企业是正常，而且开关开着（见下） | 已暂停，记着是运营暂停的。发的事件和企业自己暂停的一样，只有触发方不同 |
+| 恢复为正常 | 企业是已暂停，而且是运营暂停的。企业自己暂停的运营不能恢复（3666）；反过来运营暂停的企业管理员也不能自己恢复 | 正常 |
+| 办理退出 | 企业自己已经申请退出，而且冷静期已经结束（没结束报 3667）。运营不能替没申请的企业退出（3662），不能跳过冷静期，办结以后不能撤回 | 已退出。走的是 SM-04“冷静期结束”这条转换，事件和到期自动办结的一样（触发方是系统）；是运营办的、依据是什么，看状态变更记录和审计 |
+
+- **运营暂停有开关**：`sdp.enterprise.ops.operator-pause-enabled`，默认 `false`。关着时暂停报 3681，面板上也不列“暂停”这个操作；恢复、办理退出不受影响。原因：PRD 09 第 6.4 节第 1 条“运营能否直接暂停一家企业”还没定，定之前不启用。没有权限的人调暂停，看到的是 1102，不是 3681。
+- 入口：`OperatorStatusService`（`pause`、`resume`、`completeExit`、`availableActions`）。`SectorStatusService` 上为办理退出加了一个方法 `completeExitByOperator`，别的没动。
+- 到期自动办结的调度任务仍然没有接（T-M2-17）。接上以前，运营办理退出是“退出冷静期”变成“已退出”的唯一途径。
+
+### 限流配额
+
+每家下游企业两项：每分钟调用上限、单批最大行数。表 `enterprise_ingest_quota`（迁移 V90，主键 `enterprise_id`）：一家企业最多一行，只有运营调整过的企业有行；某一列为空就是这一项跟随平台默认值。
+
+- 默认值从参数中心读：`ingest.rateLimitPerSecond` 乘 60、`ingest.batchMaxRows`（登记的默认值是每秒 20 次、1000 行，所以是每分钟 1200 次、1000 行）。参数改了，跟随默认值的企业跟着变，运营定过的不变。
+- 运营能填的范围照原型的输入框：每分钟 60 至 6000 次，单批 500 至 5000 行（超出报 3682）；填的值正好等于默认值总是可以，存成空，以后跟随默认值。
+- 调整必须写原因（3665）；和现在存的一样报 3684；两个人同时改，后到的报 3683（按版本号带条件更新）。不走双人复核。
+- 留痕：审计动作 `INGEST_QUOTA_CHANGE`（归在“后台参数变更”），填被操作企业、原因、调整前后的两项取值和版本号。不另建日志表。
+- **给开放接入网关的读入口**：`IngestQuotaReader.quotaOf(enterpriseId)`，返回这家企业现在生效的两项取值和版本号（没有行时版本号是 0）。不查权限、不留痕。一次主键点查（约 0.6 毫秒），默认值来自参数读取器的缓存，不另外查库。网关的账号 `sdp_gateway` 对这张表有只读的表级授权（`deploy/init/tidb/90-table-grants.sql`）。网关真正按它限流是 M2 的事；到时候可以按 `quota_version` 做几秒的本地缓存。
+
+### 关联企业
+
+“关联企业”就是上一节的集团归并（`buyer_member`），是同一份关系，没有另建表。这里加的是页面上两种登记方式的规则：
+
+- 在购买主体下新增：名称要和档案上的名称完全一样（3685），统一社会信用代码要是 18 位（2003）而且已经在本板块建档（3660）。
+- 给下游企业登记所属集团：按集团本部企业的全称找，找不到报 3686，同名不止一家报 3687，那家企业没有上游身份报 3671；登记成“关联贸易公司”。
+- 登记以后待复核，另一个人复核通过才生效（上一节的规则）。复核不通过必须写依据；解除已经生效的必须写依据；登记人撤回还没复核的可以不写（都是 3665）。
+- 每一步留一条审计（`BUYER_GROUPING_CHANGE`，填被归并的那家企业）。
+- 给披露门槛“关联企业合并计算”（M4）留的查询入口是上一节的 `BuyerQueries`：`affiliationOf(企业)`、`enterpriseIdsOf(购买主体)`、`affiliationsOf(一批企业)`。关系变化现在不发事件，可见范围、名录标注、带动奖励排除由后面的任务来读。
+
+### 通知
+
+没有新加通知事件。运营暂停、办理退出会经上一节的 `SectorStatusNotifier` 发出 8.1“池内企业状态异常”（接收人要查数据池成员，等 T-M3-07 接）；运营恢复、配额调整、关联关系变化在 PRD 08 第 8 节没有对应的通知，不发。
+
+### 错误码
+
+| 错误码 | HTTP 状态 | 提示 |
+|---|---|---|
+| 3681 | 409 | 运营暂停板块服务还没有启用 |
+| 3682 | 400 | 限流配额的取值超出允许的范围 |
+| 3683 | 409 | 限流配额刚刚被别的操作改过，请刷新后再试 |
+| 3684 | 409 | 限流配额和现在的取值一样，没有变化 |
+| 3685 | 409 | 企业名称和统一社会信用代码对不上 |
+| 3686 | 404 | 按这个名称找不到企业 |
+| 3687 | 409 | 有不止一家企业叫这个名称，请改为在购买主体下新增关联企业 |
+
+其余用上一节的 3660 至 3680。
+
+### 测试
+
+- 单元测试：`OperatorStatusRulesTest`（三个操作在每个状态下允许还是不允许）、`IngestQuotaTest`、`EnterpriseOpsModelTest`。
+- 集成测试连真的 TiDB，临时表以 `it_entops_` 开头（照迁移脚本建，跑完删掉）：`EnterpriseOpsServiceIT`（规则、留痕、事件、通知）、`EnterpriseOpsGrantsIT`（网关账号只能读配额表）、`EnterpriseOpsQueryPlanIT`（性能自检：配额点查、状态变更记录翻页的执行计划和耗时，结果写到 `sdp-enterprise/target/enterprise-ops-perf-report.txt`，造 1.4 万行）。
+- `sdp-biz-api` 的 `EnterpriseOpsApiTest`（开关打开）和 `EnterpriseOpsPauseSwitchApiTest`（默认配置，开关关着）把应用起起来走真的 HTTP，往正式表里写十几家企业（企业标识 9561001 至 9562003，在 L 线专用段 9560000 至 9569999 里），跑完删掉。
 
 ## 架构测试
 

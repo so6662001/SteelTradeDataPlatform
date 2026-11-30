@@ -42,3 +42,8 @@ GRANT SELECT ON sdp_biz.param_effective TO 'sdp_downstream'@'%';
 -- 只给网关查询这一张表（按企业标识的主键点查，表里只有状态、版本号和几个时间，没有企业名称和信用代码）；企业档案、状态变更事件、购买主体都不给。
 -- 改状态只发生在业务后台，sdp_biz 账号对业务库已有库级读写权限，不用再授。别的账号这一批还没有真的去读，先不授。
 GRANT SELECT ON sdp_biz.enterprise_downstream_status TO 'sdp_gateway'@'%';
+
+-- 下游企业的限流配额（T-M1-12，OP-03）：开放接入网关受理上传时要读这家企业的限流配额（按企业标识的主键点查）。
+-- 只给网关查询这一张表：表里只有每分钟调用上限、单批最大行数、版本号和两个时间，没有企业名称，也没有调整原因和调整人（那些在审计里）。
+-- 调整只发生在业务后台，sdp_biz 账号对业务库已有库级读写权限，不用再授。网关真正去读是 M2 的事，这里先把授权备好。
+GRANT SELECT ON sdp_biz.enterprise_ingest_quota TO 'sdp_gateway'@'%';

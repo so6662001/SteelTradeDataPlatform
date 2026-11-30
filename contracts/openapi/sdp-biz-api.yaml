@@ -1966,6 +1966,627 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /api/biz/admin/enterprises/{enterpriseId}/ops:
+    get:
+      operationId: getEnterpriseOpsPanel
+      summary: 平台运营后台 · 下游企业的状态管理、限流配额和关联企业
+      description: |
+        企业管理页（PG-O02）下游企业详情里运营能操作的三块（T-M1-12）：状态管理（现在的板块状态、现在能做哪些操作）、
+        限流配额（现在的取值、平台默认值、能填的范围）、关联企业维护（这家企业没结束的关联关系）。
+        只有平台运营、超级管理员能看。每次查看留一条审计，被操作企业是这家企业。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 要看的企业
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseOpsPanelResponse'
+        '400':
+          description: 企业标识不是数字（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“企业管理、名录管理”的权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这家下游企业（3660）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/enterprises/{enterpriseId}/status-changes:
+    get:
+      operationId: listEnterpriseOpsStatusChanges
+      summary: 平台运营后台 · 下游企业的板块状态变更记录
+      description: |
+        一家下游企业板块状态的每一次变化，新的在前：从什么状态到什么状态、是谁发起的（企业管理员、运营、系统）、
+        运营写的依据、时间。运营暂停、恢复、办理退出都看得出是运营操作的。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 要看的企业
+          schema:
+            type: string
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor，原样传回；第一页不传
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseOpsStatusChangePageResponse'
+        '400':
+          description: 参数格式不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“企业管理、名录管理”的权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这家下游企业（3660）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/enterprises/{enterpriseId}/sector-status/pause:
+    post:
+      operationId: pauseEnterpriseOpsSector
+      summary: 平台运营后台 · 暂停板块服务
+      description: |
+        运营暂停一家“正常”的下游企业的板块服务（SM-04 的说明、PRD 09 第 6.4 节第 1 条）。必须写依据，留痕。
+        暂停后的效果和企业自己暂停相同：接口拒收，订阅它的名额冻结，带动厂家看到“已暂停”。
+        运营暂停的只能由运营恢复，企业管理员恢复不了。
+        这个操作有开关，默认不启用（PRD：触发情形、复核和达标的算法定下来之前不建议启用）；没启用时报 3681。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 被操作的企业
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnterpriseOpsStatusRequest'
+      responses:
+        '200':
+          description: 成功，返回变更后的状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseOpsStatusResponse'
+        '400':
+          description: 没写依据（3665）；请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“企业管理、名录管理”的操作权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这家企业（3660）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 运营暂停没有启用（3681）；企业不是下游企业（3661）；现在的状态不能暂停（3662）；状态刚被别的操作改过（3663）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/enterprises/{enterpriseId}/sector-status/resume:
+    post:
+      operationId: resumeEnterpriseOpsSector
+      summary: 平台运营后台 · 恢复为正常
+      description: |
+        运营把自己暂停的企业恢复为正常。必须写依据，留痕。企业管理员自己暂停的不能由运营恢复（3666）。
+        不受“运营暂停”开关的影响：开关关掉以前暂停的企业照样能恢复。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 被操作的企业
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnterpriseOpsStatusRequest'
+      responses:
+        '200':
+          description: 成功，返回变更后的状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseOpsStatusResponse'
+        '400':
+          description: 没写依据（3665）；请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“企业管理、名录管理”的操作权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这家企业（3660）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 企业不是下游企业（3661）；现在的状态不能恢复（3662）；状态刚被别的操作改过（3663）；这次暂停是企业自己发起的（3666）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/enterprises/{enterpriseId}/sector-status/complete-exit:
+    post:
+      operationId: completeEnterpriseOpsExit
+      summary: 平台运营后台 · 办理退出
+      description: |
+        给已经申请退出、冷静期已满的企业办结退出（原型：此操作需企业已完成退出流程）。必须写依据，留痕。
+        效果和冷静期结束后系统自动办结相同：名额释放，带动厂家看到“已退出”。
+        运营不能替没有申请退出的企业发起退出（3662），也不能在冷静期结束之前办结（3667）；
+        办结以后不能撤回，企业要重新认证、签约、联调才能再进来。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 被操作的企业
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnterpriseOpsStatusRequest'
+      responses:
+        '200':
+          description: 成功，返回变更后的状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseOpsStatusResponse'
+        '400':
+          description: 没写依据（3665）；请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“企业管理、名录管理”的操作权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这家企业（3660）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 企业不是下游企业（3661）；企业不在退出冷静期（3662）；状态刚被别的操作改过（3663）；冷静期还没有结束（3667）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/enterprises/{enterpriseId}/ingest-quota:
+    put:
+      operationId: adjustEnterpriseOpsQuota
+      summary: 平台运营后台 · 调整限流配额
+      description: |
+        调整一家下游企业的限流配额（OP-03）：每分钟调用上限、单批最大行数。必须写调整原因，立即生效，留痕。
+        填的值和平台默认值相同，就是让这一项跟随默认值（以后默认值变了它跟着变）。
+        能填的范围见 getEnterpriseOpsPanel 返回的上下限。两项都和现在的一样时报 3684。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 被操作的企业
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnterpriseOpsQuotaRequest'
+      responses:
+        '200':
+          description: 成功，返回调整后的配额
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseOpsQuotaResponse'
+        '400':
+          description: 没写调整原因（3665）；取值超出范围（3682）；请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“企业管理、名录管理”的操作权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这家下游企业（3660）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 配额刚被别的操作改过（3683）；和现在的取值一样（3684）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/enterprises/{enterpriseId}/affiliation:
+    post:
+      operationId: registerEnterpriseOpsAffiliation
+      summary: 平台运营后台 · 给一家下游企业登记关联关系
+      description: |
+        企业管理页下游企业详情里的“登记关联关系”：填它所属集团（厂家）的企业全称，把这家下游企业登记为那个购买主体的关联贸易公司。
+        登记以后是待复核，另一个人复核通过才生效；生效以后名录里标注“关联企业”。留痕，被操作企业是这家下游企业。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 被登记为关联企业的下游企业
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnterpriseOpsAffiliationRequest'
+      responses:
+        '200':
+          description: 成功，返回登记的关联关系（待复核）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseOpsAffiliationResponse'
+        '400':
+          description: 请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“企业管理、名录管理”的操作权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这家下游企业（3660）；按名称找不到企业（3686）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: |
+            填的那家企业没有上游身份，没有购买主体（3671）；这家企业已经登记在一个购买主体下（3673）；不能登记为自己的关联企业（3674）；
+            集团不能层层归并（3675）；购买主体已归并到别处（3678）；关联企业到上限（3680）；有不止一家企业叫这个名称（3687）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/buyers/{buyerId}/affiliates:
+    post:
+      operationId: registerEnterpriseOpsAffiliate
+      summary: 平台运营后台 · 给一个购买主体新增关联企业
+      description: |
+        企业管理页上游企业详情里的“新增关联企业”：填关联企业的全称和统一社会信用代码、角色、关联依据、说明。
+        登记以后是待复核，另一个人复核通过才按同一购买主体归并。关联企业要已经在本板块建档（3660）。
+        留痕，被操作企业是被登记的那家关联企业。
+      parameters:
+        - name: buyerId
+          in: path
+          required: true
+          description: 登记到哪个购买主体下
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnterpriseOpsAffiliateRequest'
+      responses:
+        '200':
+          description: 成功，返回登记的关联关系（待复核）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseOpsAffiliationResponse'
+        '400':
+          description: 请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“企业管理、名录管理”的操作权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 这个统一社会信用代码的企业还没有在本板块建档（3660）；没有这个购买主体（3670）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: |
+            这家企业已经登记在一个购买主体下（3673）；不能登记为自己的关联企业（3674）；集团不能层层归并（3675）；
+            购买主体已归并到别处（3678）；关联企业到上限（3680）；企业名称和统一社会信用代码对不上（3685）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/affiliations/{memberId}/confirm:
+    post:
+      operationId: confirmEnterpriseOpsAffiliation
+      summary: 平台运营后台 · 复核通过关联企业登记
+      description: 另一个人复核通过，归并生效。复核人不能是登记人（3677）。留痕。
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          description: 关联关系的标识
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功，返回生效后的关联关系
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseOpsAffiliationResponse'
+        '400':
+          description: 标识不是数字（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“企业管理、名录管理”的操作权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这条关联关系（3672）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 集团不能层层归并（3675）；这条关系不在待复核（3676）；复核人不能是登记人（3677）；购买主体已归并到别处（3678）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/affiliations/{memberId}/reject:
+    post:
+      operationId: rejectEnterpriseOpsAffiliation
+      summary: 平台运营后台 · 复核不通过关联企业登记
+      description: 另一个人复核不通过，必须写依据。复核人不能是登记人（3677）。留痕。
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          description: 关联关系的标识
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnterpriseOpsAffiliationRejectRequest'
+      responses:
+        '200':
+          description: 成功，返回复核不通过的关联关系
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseOpsAffiliationResponse'
+        '400':
+          description: 没写依据（3665）；请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“企业管理、名录管理”的操作权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这条关联关系（3672）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 这条关系不在待复核（3676）；复核人不能是登记人（3677）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/affiliations/{memberId}/remove:
+    post:
+      operationId: removeEnterpriseOpsAffiliation
+      summary: 平台运营后台 · 解除关联关系
+      description: |
+        解除一条关联关系；还在待复核的，就是撤回这条登记。解除已生效的必须写依据（3665），撤回待复核的可以不写。
+        解除已生效的归并以后，购买主体没有别的已生效关联企业了就变回单一企业，被归并企业自己的购买主体恢复。留痕。
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          description: 关联关系的标识
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnterpriseOpsAffiliationRemoveRequest'
+      responses:
+        '200':
+          description: 成功，返回解除后的关联关系
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseOpsAffiliationResponse'
+        '400':
+          description: 解除已生效的关系没写依据（3665）；请求格式不对（2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“企业管理、名录管理”的操作权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这条关联关系（3672）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 这条关系已经结束（3676）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     Portal:
@@ -4181,3 +4802,348 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/CategoryChangeLogPage'
+
+    EnterpriseOpsStatusAction:
+      type: string
+      description: |
+        运营对一家下游企业的板块状态能做的操作。PAUSE 暂停板块服务（正常变成已暂停），
+        RESUME 恢复为正常（运营暂停的才能由运营恢复），
+        COMPLETE_EXIT 办理退出（企业已申请退出、冷静期已满，办结为已退出）
+      enum: [PAUSE, RESUME, COMPLETE_EXIT]
+    EnterpriseOpsStatusTransition:
+      type: string
+      description: |
+        板块状态的一次转换（PRD 04 的 SM-04）。ADMIT 准入通过，FIRST_VALID_REPORT 首次有效报送，PAUSE 暂停，RESUME 恢复，
+        REQUEST_EXIT 申请退出，WITHDRAW_EXIT 冷静期内撤回，COMPLETE_EXIT 退出完成，READMIT 重新入驻
+      enum: [ADMIT, FIRST_VALID_REPORT, PAUSE, RESUME, REQUEST_EXIT, WITHDRAW_EXIT, COMPLETE_EXIT, READMIT]
+    EnterpriseOpsStatusChangeActor:
+      type: string
+      description: 这次状态变化是谁操作的。ENTERPRISE 企业管理员，OPERATOR 运营，SYSTEM 系统自动（首次有效报送、冷静期结束等）
+      enum: [ENTERPRISE, OPERATOR, SYSTEM]
+    EnterpriseOpsAffiliateRole:
+      type: string
+      description: 关联企业在购买主体里是什么。AFFILIATED_TRADER 关联贸易公司，AFFILIATED_MILL 关联生产企业
+      enum: [AFFILIATED_TRADER, AFFILIATED_MILL]
+    EnterpriseOpsAffiliationStatus:
+      type: string
+      description: 关联关系的状态。PENDING_REVIEW 已登记、待另一人复核，ACTIVE 已生效，REJECTED 复核不通过，REMOVED 已解除或已撤回
+      enum: [PENDING_REVIEW, ACTIVE, REJECTED, REMOVED]
+    EnterpriseOpsStatus:
+      type: object
+      description: 一家下游企业现在的板块状态，和运营现在能做的操作
+      required: [sectorStatus, statusVersion, statusChangedAt, availableActions, operatorPauseEnabled]
+      properties:
+        sectorStatus:
+          $ref: '#/components/schemas/EnterpriseSectorStatus'
+        statusVersion:
+          type: integer
+          format: int32
+          description: 状态版本号，每变一次加 1
+        statusChangedAt:
+          type: string
+          format: date-time
+        pausedBy:
+          $ref: '#/components/schemas/EnterpriseStatusActor'
+        exitRequestedAt:
+          type: string
+          format: date-time
+          description: 申请退出的时间，只在退出冷静期和已退出时有
+        coolingOffEndsAt:
+          type: string
+          format: date-time
+          description: 冷静期结束的时间，只在退出冷静期和已退出时有
+        availableActions:
+          type: array
+          description: 运营现在能做的操作，页面按它决定按钮能不能点。提交时服务端还会再判断一遍
+          items:
+            $ref: '#/components/schemas/EnterpriseOpsStatusAction'
+        operatorPauseEnabled:
+          type: boolean
+          description: “运营暂停板块服务”有没有启用。没启用时 availableActions 里不会有 PAUSE
+    EnterpriseOpsQuota:
+      type: object
+      description: 一家下游企业的限流配额：现在的取值、平台默认值、运营能填的范围
+      required: [ratePerMinute, batchMaxRows, rateCustomized, batchCustomized, defaultRatePerMinute, defaultBatchMaxRows,
+                 minRatePerMinute, maxRatePerMinute, minBatchMaxRows, maxBatchMaxRows, quotaVersion]
+      properties:
+        ratePerMinute:
+          type: integer
+          format: int32
+          description: 每分钟调用上限（次），现在生效的值
+        batchMaxRows:
+          type: integer
+          format: int32
+          description: 单批最大行数，现在生效的值
+        rateCustomized:
+          type: boolean
+          description: 每分钟调用上限是不是运营单独定的；不是就是跟随平台默认值
+        batchCustomized:
+          type: boolean
+          description: 单批最大行数是不是运营单独定的；不是就是跟随平台默认值
+        defaultRatePerMinute:
+          type: integer
+          format: int32
+          description: 平台默认的每分钟调用上限（参数中心“限流：每秒次数”乘 60）
+        defaultBatchMaxRows:
+          type: integer
+          format: int32
+          description: 平台默认的单批最大行数（参数中心“单次批量上限：行数”）
+        minRatePerMinute:
+          type: integer
+          format: int32
+        maxRatePerMinute:
+          type: integer
+          format: int32
+        minBatchMaxRows:
+          type: integer
+          format: int32
+        maxBatchMaxRows:
+          type: integer
+          format: int32
+        quotaVersion:
+          type: integer
+          format: int32
+          description: 配额的版本号：从来没有调整过是 0，每调整一次加 1
+        updatedAt:
+          type: string
+          format: date-time
+          description: 最近一次调整的时间；从来没有调整过的没有
+    EnterpriseOpsAffiliation:
+      type: object
+      description: 一条关联关系（集团归并关系）：一家关联企业登记在一个购买主体下
+      required: [memberId, buyerId, buyerName, enterpriseId, enterpriseName, role, basis, status, registeredAt, registeredBySelf]
+      properties:
+        memberId:
+          type: string
+          description: 关联关系的标识
+        buyerId:
+          type: string
+        buyerName:
+          type: string
+        enterpriseId:
+          type: string
+          description: 被登记为关联企业的那家企业
+        enterpriseName:
+          type: string
+        role:
+          $ref: '#/components/schemas/EnterpriseOpsAffiliateRole'
+        basis:
+          $ref: '#/components/schemas/BuyerAffiliationBasis'
+        status:
+          $ref: '#/components/schemas/EnterpriseOpsAffiliationStatus'
+        note:
+          type: string
+          description: 登记时写的说明
+        registeredAt:
+          type: string
+          format: date-time
+          description: 登记时间
+        registeredBySelf:
+          type: boolean
+          description: 是不是现在登录的这个人登记的。是的话他不能复核，只能撤回
+        reviewedAt:
+          type: string
+          format: date-time
+          description: 复核时间；还没有复核的没有
+        endedAt:
+          type: string
+          format: date-time
+          description: 解除或撤回的时间；没有解除的没有
+        endReason:
+          type: string
+          description: 解除或复核不通过的依据
+    EnterpriseOpsPanel:
+      type: object
+      required: [enterpriseId, name, status, quota]
+      properties:
+        enterpriseId:
+          type: string
+        name:
+          type: string
+        status:
+          $ref: '#/components/schemas/EnterpriseOpsStatus'
+        quota:
+          $ref: '#/components/schemas/EnterpriseOpsQuota'
+        affiliation:
+          $ref: '#/components/schemas/EnterpriseOpsAffiliation'
+    EnterpriseOpsPanelResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/EnterpriseOpsPanel'
+    EnterpriseOpsStatusChange:
+      type: object
+      description: 板块状态的一次变化
+      required: [statusVersion, transition, toStatus, actor, occurredAt]
+      properties:
+        statusVersion:
+          type: integer
+          format: int32
+          description: 变化以后的状态版本号
+        transition:
+          $ref: '#/components/schemas/EnterpriseOpsStatusTransition'
+        fromStatus:
+          $ref: '#/components/schemas/EnterpriseSectorStatus'
+        toStatus:
+          $ref: '#/components/schemas/EnterpriseSectorStatus'
+        actor:
+          $ref: '#/components/schemas/EnterpriseOpsStatusChangeActor'
+        actorUserId:
+          type: string
+          description: 操作的那个人的用户标识；系统自动的没有
+        reason:
+          type: string
+          description: 运营写的依据；企业管理员和系统的没有
+        occurredAt:
+          type: string
+          format: date-time
+    EnterpriseOpsStatusChangePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnterpriseOpsStatusChange'
+        nextCursor:
+          type: string
+          description: 还有下一页时有，取下一页时原样传回
+    EnterpriseOpsStatusChangePageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/EnterpriseOpsStatusChangePage'
+    EnterpriseOpsStatusRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: 依据，必须写。记入审计和这家企业的状态变更记录
+    EnterpriseOpsStatusResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/EnterpriseOpsStatus'
+    EnterpriseOpsQuotaRequest:
+      type: object
+      required: [ratePerMinute, batchMaxRows, reason]
+      properties:
+        ratePerMinute:
+          type: integer
+          format: int32
+          description: 每分钟调用上限（次）
+        batchMaxRows:
+          type: integer
+          format: int32
+          description: 单批最大行数
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: 调整原因，必须写。记入审计
+    EnterpriseOpsQuotaResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/EnterpriseOpsQuota'
+    EnterpriseOpsAffiliationRequest:
+      type: object
+      required: [groupEnterpriseName, basis]
+      properties:
+        groupEnterpriseName:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 它所属集团（厂家）本部企业的全称，要和企业档案上的名称完全一样
+        basis:
+          $ref: '#/components/schemas/BuyerAffiliationBasis'
+        note:
+          type: string
+          maxLength: 500
+          description: 说明
+    EnterpriseOpsAffiliateRequest:
+      type: object
+      required: [enterpriseName, creditCode, relation, basis]
+      properties:
+        enterpriseName:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 关联企业的营业执照全称，要和企业档案上的名称完全一样
+        creditCode:
+          type: string
+          minLength: 18
+          maxLength: 18
+          description: 关联企业的统一社会信用代码，18 位
+        relation:
+          $ref: '#/components/schemas/EnterpriseOpsAffiliateRole'
+        basis:
+          $ref: '#/components/schemas/BuyerAffiliationBasis'
+        note:
+          type: string
+          maxLength: 500
+          description: 说明
+    EnterpriseOpsAffiliationRejectRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: 复核不通过的依据，必须写
+    EnterpriseOpsAffiliationRemoveRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          description: 解除的依据。解除已生效的关系必须写；撤回待复核的登记可以不写
+    EnterpriseOpsAffiliationResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/EnterpriseOpsAffiliation'
