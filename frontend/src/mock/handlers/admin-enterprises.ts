@@ -68,6 +68,8 @@ interface MockMember {
   /** 归并关系的标识和登记日期；本部企业没有 */
   memberId?: string
   registered?: string
+  /** 已登记、还没有复核的（./enterprise-ops 里登记的时候放进来；示例数据里原有的都已生效） */
+  pending?: boolean
 }
 
 /** 一个上游购买主体 */
@@ -247,16 +249,17 @@ function buyerItemOf(b: MockBuyer): BuyerListItem {
   return {
     buyerId: b.id,
     name: b.name,
-    buyerType: b.members.length > 1 ? 'GROUP' : 'SINGLE',
+    buyerType: b.members.filter((m) => !m.pending).length > 1 ? 'GROUP' : 'SINGLE',
     principalEnterpriseId: b.members[0].enterpriseId,
-    /* 本部加已生效的关联企业；示例里的关联企业都是已生效的 */
-    enterpriseCount: b.members.length,
+    /* 本部加已生效的关联企业；待复核的不算 */
+    enterpriseCount: b.members.filter((m) => !m.pending).length,
   }
 }
 
 function buyerDetailOf(b: MockBuyer): BuyerDetail {
-  const members = b.members.map((m): BuyerMember => {
-    const member: BuyerMember = { enterpriseId: m.enterpriseId, name: m.name, role: m.role, status: 'ACTIVE', identities: m.identities }
+  /* 和后端一样：本部在最前，然后是已生效的，最后是待复核的 */
+  const members = [...b.members.filter((m) => !m.pending), ...b.members.filter((m) => m.pending)].map((m): BuyerMember => {
+    const member: BuyerMember = { enterpriseId: m.enterpriseId, name: m.name, role: m.role, status: m.pending ? 'PENDING_REVIEW' : 'ACTIVE', identities: m.identities }
     if (m.memberId && m.registered) {
       member.memberId = m.memberId
       /* 关联依据：下游企业详情里写的是“企业申报，运营核实”，两处用同一个 */

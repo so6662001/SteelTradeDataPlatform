@@ -295,7 +295,15 @@ function register(e: MockEnterprise, buyer: MockBuyer, role: EnterpriseOpsAffili
   const text = reasonOf(note, false)
   if (text) created.note = text
   affiliations.set(created.memberId, created)
+  /* 和后端一样：待复核的登记在购买主体的详情里看得到（排在最后），复核通过以前不算归并 */
+  buyer.members.push({ enterpriseId: e.id, name: e.name, role, identities: ['DOWNSTREAM'], memberId: created.memberId, registered: today(), pending: true })
   return viewOf(created)
+}
+
+/** 待复核的登记作废了（复核不通过、撤回）：从购买主体的成员里拿掉 */
+function dropPending(a: EnterpriseOpsAffiliation): void {
+  const buyer = buyerOf(a.buyerId)
+  if (buyer) buyer.members = buyer.members.filter((m) => m.memberId !== a.memberId)
 }
 
 /** 已生效的归并在 ./admin-enterprises 的示例数据里是企业上的“关联集团”和购买主体的成员，生效、解除时一起改 */
@@ -356,6 +364,16 @@ function seedPending(by: string): void {
   const buyer = buyerOf(EXAMPLE_BUYER)
   if (!buyer) throw new Error(`示例数据里没有购买主体 ${EXAMPLE_BUYER}`)
   register(enterpriseOf(EXAMPLE), buyer, 'AFFILIATED_TRADER', 'EQUITY', undefined, by)
+}
+
+/** 页面的组件测试用：临时造几种示例数据里平时没有的情形（先调 resetEnterpriseOpsMock 还原） */
+export const enterpriseOpsMockSeeds = {
+  /** 一家企业变成“企业自己暂停的” */
+  pausedByEnterprise: seedPausedByEnterprise,
+  /** 一家企业在退出冷静期；ended：冷静期满了没有 */
+  exiting: seedExiting,
+  /** 示例钢贸企业登记到示例厂家的购买主体下、待复核；bySelf：是不是现在登录的这个人登记的 */
+  pendingAffiliation: (bySelf: boolean): void => seedPending(bySelf ? SELF : OTHER),
 }
 
 export function enterpriseOpsMocks(mocks: MockRegistry<OperationTypes>): void {
@@ -637,6 +655,7 @@ export function enterpriseOpsMocks(mocks: MockRegistry<OperationTypes>): void {
       if (a.registeredBy === SELF) throw mockError(3677, '复核人不能是登记人', 409)
       const next = { ...a, status: 'REJECTED' as const, reviewedAt: now(), endReason: reason }
       affiliations.set(a.memberId, next)
+      dropPending(next)
       return viewOf(next)
     },
     examples: [
@@ -666,6 +685,7 @@ export function enterpriseOpsMocks(mocks: MockRegistry<OperationTypes>): void {
       if (reason) next.endReason = reason
       affiliations.set(a.memberId, next)
       if (a.status === 'ACTIVE') applyGrouping(next, false)
+      else dropPending(next)
       return viewOf(next)
     },
     examples: [

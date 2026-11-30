@@ -141,10 +141,11 @@ function load(): MockState {
 
 const data = (): MockState => (state ??= load())
 
-/** 把示例数据恢复成刚打开页面的样子（示例请求之间互不影响） */
-const reset = (): void => {
+/** 把示例数据恢复成刚打开页面的样子（示例请求之间互不影响；页面的组件测试也用） */
+export const resetAdmissionMock = (): void => {
   state = null
 }
+const reset = resetAdmissionMock
 
 const NOT_LOGGED_IN = '未登录或登录已失效，请重新登录'
 const FORBIDDEN = '没有权限执行该操作'
