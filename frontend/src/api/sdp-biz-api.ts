@@ -1733,6 +1733,116 @@ export interface DimensionChangeLogPage {
   nextCursor: string | null
 }
 
+/** 材质牌号、品牌的状态。enabled 启用，disabled 停用（停用的不再匹配，它的词仍然占着） */
+export type MaterialStatus = 'enabled' | 'disabled'
+
+/** 一个材质牌号和它的别名 */
+export interface MaterialGrade {
+  gradeId: string
+  /** 标准牌号，全平台唯一，建好以后不改 */
+  code: string
+  /** 钢种（归并）；没有时是 null */
+  steelFamily: string | null
+  /** 执行标准；没有登记时是 null */
+  standard: string | null
+  /** 国标的对照牌号（近似对应）；没有直接对应时是 null */
+  gbGrade: string | null
+  /** 美标的对照牌号（近似对应）；没有直接对应时是 null */
+  astmGrade: string | null
+  /** 日标的对照牌号（近似对应）；没有直接对应时是 null */
+  jisGrade: string | null
+  /** 欧标的对照牌号（近似对应）；没有直接对应时是 null */
+  enGrade: string | null
+  status: MaterialStatus
+  /** 别名（用于自动匹配），按登记的先后；不含标准牌号自己 */
+  aliases: string[]
+}
+
+/** 牌号的一页，按牌号标识从小到大 */
+export interface MaterialGradePage {
+  items: MaterialGrade[]
+  /** 取下一页用的游标；没有下一页时是 null */
+  nextCursor: string | null
+}
+
+/** 一个品名用到的牌号 */
+export interface MaterialGradeList {
+  items: MaterialGrade[]
+}
+
+/** 一个品牌，连同所属的生产厂家、别名、适用的大类和归属 */
+export interface MillBrand {
+  brandId: string
+  /** 品牌名称，建好以后不改 */
+  name: string
+  /** 是不是标准值“无品牌”：不对应生产厂家、不关联企业，永远计入“其他品牌” */
+  standardValue: boolean
+  /** 所属的生产厂家的标识；标准值“无品牌”是 null */
+  millId: string | null
+  /** 所属的生产厂家的标准名；标准值“无品牌”是 null */
+  millName: string | null
+  /** 生产厂家所属的集团；没有登记时是 null */
+  groupName: string | null
+  /** 简称、别名（用于自动匹配），按登记的先后；不含品牌名称自己 */
+  aliases: string[]
+  /** 适用的大类的编码（品类树的 categoryCode），按登记的先后；品牌只在这些大类里识别和匹配 */
+  categoryCodes: string[]
+  /** 登记在哪家企业名下（企业标识）；没有关联时是 null */
+  ownerEnterpriseId: string | null
+  /** 归属企业的名称；没有关联时是 null。企业档案的名称查询还没有接上，接上以前已经关联的也是 null */
+  ownerName: string | null
+  /** 归属依据（商标注册号或授权文件）；没有关联时是 null */
+  ownerBasis: string | null
+  /** 没有关联的说明，例如“该厂家尚未入驻”；已经关联或者没有说明时是 null */
+  linkNote: string | null
+  status: MaterialStatus
+  /** 字典版本号；要等主数据变更流程做出来以后才有，现在是 null */
+  version: string | null
+}
+
+/** 品牌的一页，按品牌标识从小到大 */
+export interface MillBrandPage {
+  items: MillBrand[]
+  /** 取下一页用的游标；没有下一页时是 null */
+  nextCursor: string | null
+}
+
+/** 变更的是什么。grade 材质牌号，mill 生产厂家，brand 品牌 */
+export type MaterialChangeObject = 'grade' | 'mill' | 'brand'
+
+/**
+ * 做了什么。create 新增，update 修改，enable 启用，disable 停用，alias 保存别名（品牌的还包括适用的大类），
+ * link 品牌关联到企业，unlink 品牌解除关联
+ */
+export type MaterialChangeAction = 'create' | 'update' | 'enable' | 'disable' | 'alias' | 'link' | 'unlink'
+
+/** 变更日志的一条 */
+export interface MaterialChangeLog {
+  logId: string
+  /** 生效的时间 */
+  occurredAt: string
+  /** 提交这次变更的人的姓名 */
+  operatorName: string
+  objectType: MaterialChangeObject
+  /** 牌号标识、生产厂家标识或品牌标识 */
+  objectId: string
+  objectName: string
+  action: MaterialChangeAction
+  /** 变更内容 */
+  content: string
+  /** 影响评估；没有时是 null */
+  impact: string | null
+  /** 变更单号；没有时是 null */
+  changeRef: string | null
+}
+
+/** 变更日志的一页，从新到旧 */
+export interface MaterialChangeLogPage {
+  items: MaterialChangeLog[]
+  /** 取下一页用的游标；没有下一页时是 null */
+  nextCursor: string | null
+}
+
 /**
  * 取当前会话。GET /api/biz/session
  *
@@ -2773,6 +2883,83 @@ export function listDimensionChangeLogs(params: ListDimensionChangeLogsParams = 
   return request<DimensionChangeLogPage>('/biz/admin/dimension-change-logs', { ...options, method: 'GET', operationId: 'listDimensionChangeLogs', query: { cursor: params.cursor, pageSize: params.pageSize } })
 }
 
+/** listMaterialGrades 的参数 */
+export interface ListMaterialGradesParams {
+  /** 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页 */
+  cursor?: string
+  /** 每页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 材质牌号与别名：全部牌号。GET /api/biz/admin/material-grades
+ *
+ * 运营后台“全品类主数据工作台”用（PG-O07“材质（牌号）与别名库”，T-M1-03）。按牌号标识从小到大翻页，
+ * 每个牌号带钢种（归并）、国标、美标、日标、欧标的对照牌号和它的别名；停用的牌号也在里面，由 status 区分。
+ * 对照牌号是给人看的近似对应，没有直接对应时是 null；企业上报的写法按标准牌号和别名匹配。
+ * 只读：新增牌号、改对照、维护别名、启用停用都要走主数据变更流程（提交、另一人复核、到生效日期生效），
+ * 这里没有直接改的接口。
+ */
+export function listMaterialGrades(params: ListMaterialGradesParams = {}, options?: ApiCallOptions): Promise<MaterialGradePage> {
+  return request<MaterialGradePage>('/biz/admin/material-grades', { ...options, method: 'GET', operationId: 'listMaterialGrades', query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** listProductMaterialGrades 的参数 */
+export interface ListProductMaterialGradesParams {
+  productId: string
+}
+
+/**
+ * 材质牌号与别名：一个品名用到的牌号。GET /api/biz/admin/category-products/{productId}/material-grades
+ *
+ * 工作台里选中一个品名以后，“材质（牌号）与别名库”页签列出的牌号（T-M1-03）：这个品名的兼容性规则里写到的标准牌号，
+ * 按牌号标识从小到大，一次全给。兼容性规则里写了、材质字典里没有的牌号不在结果里。只读。
+ */
+export function listProductMaterialGrades(params: ListProductMaterialGradesParams, options?: ApiCallOptions): Promise<MaterialGradeList> {
+  return request<MaterialGradeList>(`/biz/admin/category-products/${encodeURIComponent(String(params.productId))}/material-grades`, { ...options, method: 'GET', operationId: 'listProductMaterialGrades', pathParams: { productId: String(params.productId) } })
+}
+
+/** listMillBrands 的参数 */
+export interface ListMillBrandsParams {
+  /** 只要适用于这个大类的品牌；不传是全部。编码在品类树里不存在时结果是空的 */
+  categoryCode?: string
+  /** 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页 */
+  cursor?: string
+  /** 每页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 生产厂家与品牌：品牌列表。GET /api/biz/admin/mill-brands
+ *
+ * 运营后台“全品类主数据工作台”用（PG-O07“生产厂家与品牌”，MD-31，T-M1-03）。按品牌标识从小到大翻页，
+ * 每个品牌带所属的生产厂家、简称和别名、适用的大类、登记在哪家企业名下；停用的品牌也在里面，由 status 区分。
+ * 钢材和非钢材的品牌都在这里；品牌只在它适用的大类里识别和匹配，不同大类里同名的品牌是两条。
+ * 标准值“无品牌”（standardValue 为 true）不对应生产厂家、不关联企业。
+ * 只读：新增品牌、维护别名和适用的大类、关联企业都要走主数据变更流程（关联的变更须另一人复核），这里没有直接改的接口。
+ */
+export function listMillBrands(params: ListMillBrandsParams = {}, options?: ApiCallOptions): Promise<MillBrandPage> {
+  return request<MillBrandPage>('/biz/admin/mill-brands', { ...options, method: 'GET', operationId: 'listMillBrands', query: { categoryCode: params.categoryCode, cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** listMaterialChangeLogs 的参数 */
+export interface ListMaterialChangeLogsParams {
+  /** 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页 */
+  cursor?: string
+  /** 每页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 材质牌号、生产厂家与品牌的变更日志。GET /api/biz/admin/material-change-logs
+ *
+ * 已经生效的变更，从新到旧（T-M1-03）：牌号、生产厂家、品牌的新增、修改、启用、停用，别名和适用大类的保存，
+ * 品牌关联企业和解除关联。还在复核、还没到生效日期的变更不在这里。
+ */
+export function listMaterialChangeLogs(params: ListMaterialChangeLogsParams = {}, options?: ApiCallOptions): Promise<MaterialChangeLogPage> {
+  return request<MaterialChangeLogPage>('/biz/admin/material-change-logs', { ...options, method: 'GET', operationId: 'listMaterialChangeLogs', query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   getSession: { params: undefined; body: undefined; data: Session }
@@ -2841,4 +3028,8 @@ export interface Operations {
   getDimensionNormRules: { params: undefined; body: undefined; data: DimensionNormRules }
   tryDimensionNorm: { params: TryDimensionNormParams; body: undefined; data: DimensionTrial }
   listDimensionChangeLogs: { params: ListDimensionChangeLogsParams; body: undefined; data: DimensionChangeLogPage }
+  listMaterialGrades: { params: ListMaterialGradesParams; body: undefined; data: MaterialGradePage }
+  listProductMaterialGrades: { params: ListProductMaterialGradesParams; body: undefined; data: MaterialGradeList }
+  listMillBrands: { params: ListMillBrandsParams; body: undefined; data: MillBrandPage }
+  listMaterialChangeLogs: { params: ListMaterialChangeLogsParams; body: undefined; data: MaterialChangeLogPage }
 }

@@ -3143,6 +3143,198 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /api/biz/admin/material-grades:
+    get:
+      operationId: listMaterialGrades
+      summary: 材质牌号与别名：全部牌号
+      description: |
+        运营后台“全品类主数据工作台”用（PG-O07“材质（牌号）与别名库”，T-M1-03）。按牌号标识从小到大翻页，
+        每个牌号带钢种（归并）、国标、美标、日标、欧标的对照牌号和它的别名；停用的牌号也在里面，由 status 区分。
+        对照牌号是给人看的近似对应，没有直接对应时是 null；企业上报的写法按标准牌号和别名匹配。
+        只读：新增牌号、改对照、维护别名、启用停用都要走主数据变更流程（提交、另一人复核、到生效日期生效），
+        这里没有直接改的接口。
+      parameters:
+        - name: cursor
+          in: query
+          description: 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          description: 每页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialGradePageResponse'
+        '400':
+          description: 参数不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/category-products/{productId}/material-grades:
+    get:
+      operationId: listProductMaterialGrades
+      summary: 材质牌号与别名：一个品名用到的牌号
+      description: |
+        工作台里选中一个品名以后，“材质（牌号）与别名库”页签列出的牌号（T-M1-03）：这个品名的兼容性规则里写到的标准牌号，
+        按牌号标识从小到大，一次全给。兼容性规则里写了、材质字典里没有的牌号不在结果里。只读。
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialGradeListResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这个品名（3622）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/mill-brands:
+    get:
+      operationId: listMillBrands
+      summary: 生产厂家与品牌：品牌列表
+      description: |
+        运营后台“全品类主数据工作台”用（PG-O07“生产厂家与品牌”，MD-31，T-M1-03）。按品牌标识从小到大翻页，
+        每个品牌带所属的生产厂家、简称和别名、适用的大类、登记在哪家企业名下；停用的品牌也在里面，由 status 区分。
+        钢材和非钢材的品牌都在这里；品牌只在它适用的大类里识别和匹配，不同大类里同名的品牌是两条。
+        标准值“无品牌”（standardValue 为 true）不对应生产厂家、不关联企业。
+        只读：新增品牌、维护别名和适用的大类、关联企业都要走主数据变更流程（关联的变更须另一人复核），这里没有直接改的接口。
+      parameters:
+        - name: categoryCode
+          in: query
+          description: 只要适用于这个大类的品牌；不传是全部。编码在品类树里不存在时结果是空的
+          schema:
+            type: string
+            pattern: '^[A-Z][A-Z0-9_]{0,31}$'
+        - name: cursor
+          in: query
+          description: 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          description: 每页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MillBrandPageResponse'
+        '400':
+          description: 参数不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/material-change-logs:
+    get:
+      operationId: listMaterialChangeLogs
+      summary: 材质牌号、生产厂家与品牌的变更日志
+      description: |
+        已经生效的变更，从新到旧（T-M1-03）：牌号、生产厂家、品牌的新增、修改、启用、停用，别名和适用大类的保存，
+        品牌关联企业和解除关联。还在复核、还没到生效日期的变更不在这里。
+      parameters:
+        - name: cursor
+          in: query
+          description: 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          description: 每页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialChangeLogPageResponse'
+        '400':
+          description: 参数不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     Portal:
@@ -6640,3 +6832,231 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/DimensionChangeLogPage'
+
+    MaterialStatus:
+      type: string
+      description: 材质牌号、品牌的状态。enabled 启用，disabled 停用（停用的不再匹配，它的词仍然占着）
+      enum: [enabled, disabled]
+    MaterialGrade:
+      type: object
+      description: 一个材质牌号和它的别名
+      required: [gradeId, code, steelFamily, standard, gbGrade, astmGrade, jisGrade, enGrade, status, aliases]
+      properties:
+        gradeId:
+          type: string
+        code:
+          type: string
+          description: 标准牌号，全平台唯一，建好以后不改
+        steelFamily:
+          type: [string, 'null']
+          description: 钢种（归并）；没有时是 null
+        standard:
+          type: [string, 'null']
+          description: 执行标准；没有登记时是 null
+        gbGrade:
+          type: [string, 'null']
+          description: 国标的对照牌号（近似对应）；没有直接对应时是 null
+        astmGrade:
+          type: [string, 'null']
+          description: 美标的对照牌号（近似对应）；没有直接对应时是 null
+        jisGrade:
+          type: [string, 'null']
+          description: 日标的对照牌号（近似对应）；没有直接对应时是 null
+        enGrade:
+          type: [string, 'null']
+          description: 欧标的对照牌号（近似对应）；没有直接对应时是 null
+        status:
+          $ref: '#/components/schemas/MaterialStatus'
+        aliases:
+          type: array
+          description: 别名（用于自动匹配），按登记的先后；不含标准牌号自己
+          items:
+            type: string
+    MaterialGradePage:
+      type: object
+      description: 牌号的一页，按牌号标识从小到大
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaterialGrade'
+        nextCursor:
+          type: [string, 'null']
+          description: 取下一页用的游标；没有下一页时是 null
+    MaterialGradeList:
+      type: object
+      description: 一个品名用到的牌号
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaterialGrade'
+    MillBrand:
+      type: object
+      description: 一个品牌，连同所属的生产厂家、别名、适用的大类和归属
+      required: [brandId, name, standardValue, millId, millName, groupName, aliases, categoryCodes, ownerEnterpriseId, ownerName, ownerBasis, linkNote, status, version]
+      properties:
+        brandId:
+          type: string
+        name:
+          type: string
+          description: 品牌名称，建好以后不改
+        standardValue:
+          type: boolean
+          description: 是不是标准值“无品牌”：不对应生产厂家、不关联企业，永远计入“其他品牌”
+        millId:
+          type: [string, 'null']
+          description: 所属的生产厂家的标识；标准值“无品牌”是 null
+        millName:
+          type: [string, 'null']
+          description: 所属的生产厂家的标准名；标准值“无品牌”是 null
+        groupName:
+          type: [string, 'null']
+          description: 生产厂家所属的集团；没有登记时是 null
+        aliases:
+          type: array
+          description: 简称、别名（用于自动匹配），按登记的先后；不含品牌名称自己
+          items:
+            type: string
+        categoryCodes:
+          type: array
+          description: 适用的大类的编码（品类树的 categoryCode），按登记的先后；品牌只在这些大类里识别和匹配
+          items:
+            type: string
+        ownerEnterpriseId:
+          type: [string, 'null']
+          description: 登记在哪家企业名下（企业标识）；没有关联时是 null
+        ownerName:
+          type: [string, 'null']
+          description: 归属企业的名称；没有关联时是 null。企业档案的名称查询还没有接上，接上以前已经关联的也是 null
+        ownerBasis:
+          type: [string, 'null']
+          description: 归属依据（商标注册号或授权文件）；没有关联时是 null
+        linkNote:
+          type: [string, 'null']
+          description: 没有关联的说明，例如“该厂家尚未入驻”；已经关联或者没有说明时是 null
+        status:
+          $ref: '#/components/schemas/MaterialStatus'
+        version:
+          type: [string, 'null']
+          description: 字典版本号；要等主数据变更流程做出来以后才有，现在是 null
+    MillBrandPage:
+      type: object
+      description: 品牌的一页，按品牌标识从小到大
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MillBrand'
+        nextCursor:
+          type: [string, 'null']
+          description: 取下一页用的游标；没有下一页时是 null
+    MaterialChangeObject:
+      type: string
+      description: 变更的是什么。grade 材质牌号，mill 生产厂家，brand 品牌
+      enum: [grade, mill, brand]
+    MaterialChangeAction:
+      type: string
+      description: |
+        做了什么。create 新增，update 修改，enable 启用，disable 停用，alias 保存别名（品牌的还包括适用的大类），
+        link 品牌关联到企业，unlink 品牌解除关联
+      enum: [create, update, enable, disable, alias, link, unlink]
+    MaterialChangeLog:
+      type: object
+      description: 变更日志的一条
+      required: [logId, occurredAt, operatorName, objectType, objectId, objectName, action, content, impact, changeRef]
+      properties:
+        logId:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+          description: 生效的时间
+        operatorName:
+          type: string
+          description: 提交这次变更的人的姓名
+        objectType:
+          $ref: '#/components/schemas/MaterialChangeObject'
+        objectId:
+          type: string
+          description: 牌号标识、生产厂家标识或品牌标识
+        objectName:
+          type: string
+        action:
+          $ref: '#/components/schemas/MaterialChangeAction'
+        content:
+          type: string
+          description: 变更内容
+        impact:
+          type: [string, 'null']
+          description: 影响评估；没有时是 null
+        changeRef:
+          type: [string, 'null']
+          description: 变更单号；没有时是 null
+    MaterialChangeLogPage:
+      type: object
+      description: 变更日志的一页，从新到旧
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaterialChangeLog'
+        nextCursor:
+          type: [string, 'null']
+          description: 取下一页用的游标；没有下一页时是 null
+    MaterialGradePageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/MaterialGradePage'
+    MaterialGradeListResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/MaterialGradeList'
+    MillBrandPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/MillBrandPage'
+    MaterialChangeLogPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/MaterialChangeLogPage'

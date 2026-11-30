@@ -1,3 +1,4 @@
 com.sdp.masterdata.region.persistence.biz.SdpRegionAutoConfiguration
 com.sdp.masterdata.category.persistence.biz.SdpCategoryAutoConfiguration
 com.sdp.masterdata.dimension.persistence.biz.SdpDimensionAutoConfiguration
+com.sdp.masterdata.material.persistence.biz.SdpMaterialAutoConfiguration

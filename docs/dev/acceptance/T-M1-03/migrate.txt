@@ -1,0 +1,16 @@
+注意：并行开发模式（SDP_MIGRATE_PARALLEL=1）。本地没有的已执行版本不算错，允许补执行较小的版本
+
+== 执行交易库的迁移（账号 sdp_migrator，Flyway 11.7.2-alpine）
+sdp_biz：Migrating schema `sdp_biz` to version "120 - md material grade"
+sdp_biz：Migrating schema `sdp_biz` to version "121 - md material alias"
+sdp_biz：Migrating schema `sdp_biz` to version "122 - md mill"
+sdp_biz：Migrating schema `sdp_biz` to version "123 - md brand"
+sdp_biz：Migrating schema `sdp_biz` to version "124 - md brand category"
+sdp_biz：Migrating schema `sdp_biz` to version "125 - md brand alias"
+sdp_biz：Migrating schema `sdp_biz` to version "126 - md material change log"
+sdp_biz：Migrating schema `sdp_biz` to version "127 - md material seed"
+sdp_biz：Successfully applied 8 migrations to schema `sdp_biz`, now at version v127 (execution time 00:00.259s)
+exit=0
+注意：并行开发模式（SDP_MIGRATE_PARALLEL=1）。本地没有的已执行版本不算错，允许补执行较小的版本
+sdp_biz：校验通过，已执行的脚本没有被改动
+exit=0
