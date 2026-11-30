@@ -113,11 +113,11 @@
      "region": "“分段字典”页签",
      "protoSize": "1184×447",
      "projectSize": "1184×447",
-     "differing": 16,
+     "differing": 8,
      "clearlyDiffering": 0,
-     "maxDelta": 2,
+     "maxDelta": 1,
      "total": 529248,
-     "box": "x 0–1183，y 440–443",
+     "box": "x 0–2，y 440–443",
      "diffImage": "pixel-diff/11-dim-band.png"
     }
    ]
@@ -454,19 +454,19 @@
     "project": 75
    },
    "compared": 3389,
-   "rawDiffs": 26,
-   "explained": 26,
+   "rawDiffs": 27,
+   "explained": 27,
    "pixels": [
     {
      "region": "主数据编辑器：生产厂家与品牌",
      "protoSize": "940×571",
      "projectSize": "940×571",
-     "differing": 28,
+     "differing": 0,
      "clearlyDiffering": 0,
-     "maxDelta": 1,
+     "maxDelta": 0,
      "total": 536740,
-     "box": "x 680–767，y 522–552",
-     "diffImage": "pixel-diff/32-editor-brand.png"
+     "box": null,
+     "diffImage": null
     }
    ]
   },
@@ -697,6 +697,13 @@
    "title": "品牌编辑器“关联的购买主体”：原型是可以选的下拉框，工程不可改，下面多一行说明",
    "reason": "可以关联的购买主体（已取得厂家资格的）现在没有可供选择的接口（等 T-M1-05），只显示已经关联的那一个，不可改。",
    "ref": "contracts 里 MillBrand.ownerName；T-M1-13 汇报“缺的接口”",
+   "explained": 1
+  },
+  {
+   "id": "brand-mill-placeholder",
+   "title": "品牌编辑器“所属的生产厂家”输入框的占位文字：原型是“生产厂家的标准名，如 华固连接件制造”，工程是“生产厂家的标准名”",
+   "reason": "“华固连接件制造”是原型示例数据里的厂家名。示例数据不写死在页面里，前端的产物检查（frontend/scripts/check-dist.mjs）也不许示例企业名进正式产物，所以占位文字不带这个例子。",
+   "ref": "AGENTS.md“示例数据不写死”；frontend/scripts/check-dist.mjs 的 SAMPLE_MARKERS",
    "explained": 1
   },
   {

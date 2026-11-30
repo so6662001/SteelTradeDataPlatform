@@ -565,6 +565,24 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     },
   },
   {
+    id: 'brand-mill-placeholder',
+    scopes: ['dlg-ed-brand'],
+    title: '品牌编辑器“所属的生产厂家”输入框的占位文字：原型是“生产厂家的标准名，如 华固连接件制造”，工程是“生产厂家的标准名”',
+    reason: '“华固连接件制造”是原型示例数据里的厂家名。示例数据不写死在页面里，前端的产物检查（frontend/scripts/check-dist.mjs）也不许示例企业名进正式产物，所以占位文字不带这个例子。',
+    ref: 'AGENTS.md“示例数据不写死”；frontend/scripts/check-dist.mjs 的 SAMPLE_MARKERS',
+    async apply(proto, project) {
+      const input = pick(`const i = formItem(dialog, '所属的生产厂家'); return i ? i.querySelector('input') : null`)
+      const text = (await project.evaluate(`(() => { const el = (() => { ${input} })(); return el ? el.getAttribute('placeholder') || '' : '' })()`)) as string
+      await proto.evaluate(
+        ([src, value]) => {
+          const el = new Function(src)() as HTMLInputElement | null
+          if (el) el.setAttribute('placeholder', value)
+        },
+        [input, text] as const,
+      )
+    },
+  },
+  {
     id: 'publish-no-api',
     scopes: ['dlg-publish'],
     title: '发布字典版本弹窗：上面三行（当前已发布、本次包含、不包含）原型是示例，工程写“—”；版本号、版本说明原型预先填好了，工程是空的；下面的说明工程多一句“……还没有接口……现在点‘发布并下发’不会发布”，底色是橙色（原型是蓝色）；“发布并下发”原型可点，工程不可点（左边写着“请填写：版本号、版本说明”）',

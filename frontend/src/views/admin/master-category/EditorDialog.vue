@@ -405,7 +405,7 @@ defineExpose({ form, base, changed, invalid })
       <!-- 生产厂家与品牌（MD-31） -->
       <template v-else>
         <ElForm label-width="124px">
-          <ElFormItem label="所属的生产厂家"><ElInput v-if="!form.fixed" v-model="form.mill" style="width:300px" placeholder="生产厂家的标准名，如 华固连接件制造" data-role="brand-mill" /><span v-else class="muted">标准值“无品牌”不对应具体厂家</span></ElFormItem>
+          <ElFormItem label="所属的生产厂家"><ElInput v-if="!form.fixed" v-model="form.mill" style="width:300px" placeholder="生产厂家的标准名" data-role="brand-mill" /><span v-else class="muted">标准值“无品牌”不对应具体厂家</span></ElFormItem>
           <ElFormItem label="品牌名称"><ElInput v-model="form.brand" :disabled="form.fixed || !!form.id" style="width:200px" data-role="brand-name" /><span v-if="form.id" class="small muted" style="margin-left:8px">已启用的品牌不能改名；改名请新增品牌并把旧名登记为别名</span></ElFormItem>
           <ElFormItem label="简称、别名">
             <span class="alias-tags"><ElTag v-for="a in form.aliases" :key="a" size="small" type="info" closable @close="form.aliases.splice(form.aliases.indexOf(a), 1)">{{ a }}</ElTag></span>

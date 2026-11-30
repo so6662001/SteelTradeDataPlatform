@@ -37,6 +37,13 @@
    "step": "waiting-notes"
   },
   {
+   "key": "弹窗/输入[所属的生产厂家]",
+   "prop": "文字",
+   "proto": "提示语：生产厂家的标准名，如 华固连接件制造；取值：东岳钢铁；不可改：false",
+   "project": "提示语：生产厂家的标准名；取值：东岳钢铁；不可改：false",
+   "step": "brand-mill-placeholder"
+  },
+  {
    "key": "弹窗/输入[关联的购买主体]",
    "prop": "文字",
    "proto": "提示语：；取值：东岳钢铁集团有限公司；不可改：false",
@@ -204,12 +211,12 @@
    "region": "主数据编辑器：生产厂家与品牌",
    "protoSize": "940×571",
    "projectSize": "940×571",
-   "differing": 28,
+   "differing": 0,
    "clearlyDiffering": 0,
-   "maxDelta": 1,
+   "maxDelta": 0,
    "total": 536740,
-   "box": "x 680–767，y 522–552",
-   "diffImage": "pixel-diff/32-editor-brand.png"
+   "box": null,
+   "diffImage": null
   }
  ]
 }
