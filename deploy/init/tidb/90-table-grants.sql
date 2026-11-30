@@ -135,3 +135,9 @@ GRANT SELECT ON sdp_biz.md_dimension_template_dim TO 'sdp_upstream'@'%';
 GRANT SELECT, INSERT, UPDATE ON sdp_biz.access_app TO 'sdp_downstream'@'%';
 GRANT SELECT, INSERT, UPDATE ON sdp_biz.access_app_secret TO 'sdp_downstream'@'%';
 GRANT SELECT ON sdp_biz.access_call_log TO 'sdp_downstream'@'%';
+
+-- 下游经销端“ERP 接口接入”页显示本企业的限流配额（T-M2-01，PG-D02）：要显示的是这家企业现在生效的配额，
+-- 运营单独调过的（T-M1-12）就得读配额表，否则企业在自己的页面上看到的是平台默认值，和实际执行的不一样。
+-- 只给下游业务服务查询这一张表（按登录企业自己的企业标识做主键点查，代码里企业标识只取登录态）：表里只有每分钟调用上限、
+-- 单批最大行数、版本号和两个时间，没有企业名称，也没有调整原因和调整人。不给插入、更新、删除：调整只发生在业务后台。
+GRANT SELECT ON sdp_biz.enterprise_ingest_quota TO 'sdp_downstream'@'%';
