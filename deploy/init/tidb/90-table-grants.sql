@@ -91,3 +91,5 @@ GRANT SELECT ON sdp_biz.listing_scale_band TO 'sdp_downstream'@'%';
 --     （表里是购买主体的标识、类型、名称、本部企业的标识、状态，没有关联企业的明细；关联企业表不给）。
 GRANT SELECT ON sdp_biz.enterprise_downstream_status TO 'sdp_downstream'@'%';
 GRANT SELECT ON sdp_biz.buyer TO 'sdp_downstream'@'%';
+--   行政区划字典：画像里的所在地要列出省、市供企业选，并核对选的是不是启用的地级（字典是公开的国家标准代码，只给查询）。
+GRANT SELECT ON sdp_biz.md_region TO 'sdp_downstream'@'%';

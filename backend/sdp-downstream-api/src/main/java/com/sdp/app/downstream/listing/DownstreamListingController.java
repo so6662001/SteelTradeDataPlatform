@@ -19,7 +19,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -34,7 +33,6 @@ import org.springframework.web.bind.annotation.RestController;
  * 同样的检查在 {@link ListingService} 里还有一遍，规则、状态机（SM-05）、留痕、通知都在那里。
  */
 @RestController
-@Validated
 public class DownstreamListingController {
 
     private static final int DEFAULT_PAGE_SIZE = 20;
