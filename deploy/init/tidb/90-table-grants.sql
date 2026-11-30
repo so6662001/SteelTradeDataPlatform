@@ -68,3 +68,26 @@ GRANT SELECT, INSERT ON sdp_biz.enterprise_onboarding_step TO 'sdp_downstream'@'
 -- 在不在受理范围内、是不是钢材”，只给查询这一张表。表里是平台自己维护的主数据，不是任何一家企业的数据。
 -- 品名、规格模板、换算、兼容性规则这些表下游业务服务现在用不到，不授；用到时由那个任务加。
 GRANT SELECT ON sdp_biz.md_category TO 'sdp_downstream'@'%';
+
+-- 上架、画像与经营大类（T-M1-11）：下游企业在下游经销端自己选上架方式、确认画像、申报经营大类、看变更记录，这些读写发生在下游业务服务。
+-- 都只按登录企业自己的企业标识读写（代码里企业标识只取登录态），各表只给用得到的操作，都不给删除：
+--   上架情况：查询、插入（第一次选择上架方式）、更新（申请、换方式、改为不上架，带条件更新）；
+--   指定厂家的名单：查询、插入、更新（名单整份替换：旧的标成不在名单里，新的写进来，不删行）；
+--   画像的各个版本：查询、插入（每确认一次插入一版）、更新（只改状态：前一版变成“已被取代”）；
+--   经营大类申报：查询、插入、更新（只改结束时间：去掉的大类到下一个数据池调整周期结束）；
+--   变更记录：查询、插入（只插入，不改不删）；
+--   规模档现行分界值的副本：只查询（业务后台在分界值生效时抄写）。
+-- 匿名编号表、申报核对表不给：实名和编号的对应关系只在平台内部，核对结果只给运营看，都只有业务后台读写。
+-- 审核、运营下架、退出时自动下架只发生在业务后台，sdp_biz 账号对业务库已有库级读写权限，不用再授。
+GRANT SELECT, INSERT, UPDATE ON sdp_biz.listing TO 'sdp_downstream'@'%';
+GRANT SELECT, INSERT, UPDATE ON sdp_biz.listing_target TO 'sdp_downstream'@'%';
+GRANT SELECT, INSERT, UPDATE ON sdp_biz.listing_profile_version TO 'sdp_downstream'@'%';
+GRANT SELECT, INSERT, UPDATE ON sdp_biz.listing_category_declaration TO 'sdp_downstream'@'%';
+GRANT SELECT, INSERT ON sdp_biz.listing_change_log TO 'sdp_downstream'@'%';
+GRANT SELECT ON sdp_biz.listing_scale_band TO 'sdp_downstream'@'%';
+-- 上架要读的两张已有的表（T-M1-11 新加的授权，只给查询）：
+--   板块状态：申请上架时要看企业是不是已经退出或在退出冷静期（按企业标识的主键点查，表里只有状态、版本号和几个时间）；
+--   购买主体：企业选“只对指定厂家可见”时要列出可以指定的厂家、核对名单里的每一家是不是有效的购买主体
+--     （表里是购买主体的标识、类型、名称、本部企业的标识、状态，没有关联企业的明细；关联企业表不给）。
+GRANT SELECT ON sdp_biz.enterprise_downstream_status TO 'sdp_downstream'@'%';
+GRANT SELECT ON sdp_biz.buyer TO 'sdp_downstream'@'%';
