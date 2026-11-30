@@ -9,7 +9,7 @@ public enum AuditSide {
 
     /** 上游厂家端 */
     UPSTREAM,
-    /** 下游钢贸端 */
+    /** 下游经销端 */
     DOWNSTREAM,
     /** 平台运营后台 */
     PLATFORM,

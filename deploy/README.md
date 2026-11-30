@@ -30,7 +30,7 @@ deploy/env.sh logs tidb   # 看某个容器的日志
 
 | 项 | 要求 |
 |---|---|
-| 软件 | Docker，带 Compose 插件（2.24 或更新）。本机不用装数据库客户端。`up-all`、`up-apps` 还要 JDK 17 或更新、Node.js 22、pnpm：后端的 jar 和前端的产物在本机上构建，镜像里不编译 |
+| 软件 | Docker，带 Compose 插件（2.24 或更新）。本机不用装数据库客户端。`up-all`、`up-apps` 还要 JDK 17 或更新、Node.js 22、pnpm：后端的 jar 和前端的产物在本机上构建，镜像里不编译。`up`、`reset` 灌造数数据也要 JDK 17 或更新，没有时跳过这一步（见“造数数据”） |
 | 内存 | 16 GB。数据库和中间件实际占用约 5 GB，各容器的内存上限加起来约 9.1 GB。六个后端应用和前端另外占约 1.1 GB，内存上限加起来约 2.4 GB |
 | 磁盘 | 镜像约 14 GB，另加数据。应用和前端的镜像另外约 0.9 GB（六个应用的镜像共用一个约 380 MB 的基础层，每个应用自己的部分约 60 MB） |
 | 处理器 | 实测用的是 4 核 |
@@ -82,7 +82,7 @@ deploy/env.sh logs tidb   # 看某个容器的日志
 | 入口 | 地址 |
 |---|---|
 | 上游厂家端 | `http://127.0.0.1:8100/upstream` |
-| 下游钢贸端 | `http://127.0.0.1:8100/downstream` |
+| 下游经销端 | `http://127.0.0.1:8100/downstream` |
 | 平台运营后台 | `http://127.0.0.1:8100/admin` |
 | 登录（本地替身的登录页） | `http://127.0.0.1:8100/stub/identity/login` |
 | 各应用的接口文档 | `http://127.0.0.1:8101/v3/api-docs` 到 `8106` |
@@ -122,8 +122,8 @@ deploy/env.sh logs tidb   # 看某个容器的日志
 |---|---|
 | `deploy/apps.env` | 六个应用都一样、不是密码的：数据库的地址（用容器的服务名）、打开接口文档、时区。只有某几个应用要的不要写在这里（身份端口就是：写在这里，另外三个应用也会去认登录，然后因为没有签名密钥而启动失败） |
 | `deploy/apps.env.local` | 本机临时要改的，同名的变量盖掉上面的。不进版本库，没有这个文件也行 |
-| `deploy/docker-compose.apps.yml` 里每个服务的 `environment` | 这个应用自己的数据库账号的密码、字段加密的本地主密钥（只给能访问明细库的三个应用）、身份端口用哪个实现和替身登录的签名密钥（只给有页面接口的三个应用）、Java 的内存参数。值来自 `deploy/env.defaults` 和 `deploy/.env` |
-| `deploy/env.defaults`（本机要改就写 `deploy/.env`） | 上面这些值本身：`APP_IDENTITY_PROVIDER`（`stub` 是本地替身；接上货袋子以后改成 `huodaizi`，接入之前配了应用会启动失败）、`SDP_PORTS_IDENTITY_STUB_SIGNINGKEY`、各账号的密码、`APP_JAVA_OPTS`、`MEM_APP` 等 |
+| `deploy/docker-compose.apps.yml` 里每个服务的 `environment` | 这个应用自己的数据库账号的密码、字段加密的本地主密钥（只给能访问明细库的三个应用）、身份端口用哪个实现和替身登录的签名密钥（只给有页面接口的三个应用）、企业认证端口用哪个实现和替身里登记的两家种子企业（只给业务后台和下游业务服务，下游准入要用）、Java 的内存参数。值来自 `deploy/env.defaults` 和 `deploy/.env` |
+| `deploy/env.defaults`（本机要改就写 `deploy/.env`） | 上面这些值本身：`APP_IDENTITY_PROVIDER`（`stub` 是本地替身；接上货袋子以后改成 `huodaizi`，接入之前配了应用会启动失败）、`SDP_PORTS_IDENTITY_STUB_SIGNINGKEY`、`APP_CERTIFICATION_PROVIDER`（企业认证，`stub` 是本地替身）、各账号的密码、`APP_JAVA_OPTS`、`MEM_APP` 等 |
 
 密码和密钥不写进镜像。每个应用只拿到它自己那个账号的密码。改了环境变量以后要 `deploy/env.sh up-apps` 重建容器才生效。
 
@@ -201,7 +201,7 @@ deploy/env.sh logs tidb   # 看某个容器的日志
 
 1. 起数据库和中间件，等两套数据库就绪。
 2. TiDB：设管理员密码；建库（`init/tidb/01-databases.sql`）；建账号并授权（`02-accounts.sql`）；建 XXL-Job 的调度库表（`03-xxl-job.sql`）。
-3. 交易库的迁移和月分区维护（`migrate.sh`，用 `sdp_migrator` 账号），然后是表级授权（`init/tidb/90-table-grants.sql`）和种子数据（`seed/tidb/*.sql`，见“种子数据”）。
+3. 交易库的迁移和月分区维护（`migrate.sh`，用 `sdp_migrator` 账号），然后是表级授权（`init/tidb/90-table-grants.sql`）、种子数据（`seed/tidb/*.sql`，见“种子数据”）和造数数据（`datagen.sh seed`，见“造数数据”）。
 4. StarRocks：设管理员密码；建库（`init/starrocks/01-database.sql`）；建账号并授权（`02-accounts.sql`）；按版本号顺序执行建表脚本（`starrocks-ddl.sh apply`）。
 5. 起 XXL-Job。
 6. 跑一遍 `check`。
@@ -210,13 +210,31 @@ deploy/env.sh logs tidb   # 看某个容器的日志
 
 ## 种子数据
 
-`deploy/seed/tidb/` 下的脚本是测试环境用的种子数据，`env.sh up`、`reset` 在迁移之后按文件名顺序执行（用管理员账号连 `sdp_biz`），可以重复执行。现在有一个：
+`deploy/seed/tidb/` 下的脚本是测试环境用的种子数据，`env.sh up`、`reset` 在迁移之后按文件名顺序执行（用管理员账号连 `sdp_biz`），可以重复执行。现在有两个：
 
 | 脚本 | 内容 |
 |---|---|
 | `10-enterprise.sql` | 种子账号（`seed-accounts.txt`）所在的企业：企业档案、下游企业的板块状态。企业标识是 92 开头的 7 位数，全部是虚构的 |
+| `20-agreement.sql` | 《数据授权协议》V1.0 的一行协议版本（正文地址留空）。下游准入要求企业确认现行的协议，没有这一行时确认协议和通过准入都做不了 |
 
 不要种子数据时在 `.env` 里写 `SEED_TEST_DATA=0`。`env.sh check` 有一项核对种子企业的行数和脚本里的一致；关掉种子数据时这一项不查。种子数据只进测试环境，迁移脚本里不放测试数据。
+
+## 造数数据
+
+`deploy/datagen.sh` 调测试数据生成器（`backend/sdp-datagen`）往测试环境里灌成批的虚构数据，用法和造的是什么见 `backend/README.md` 的“测试数据生成器”一节。
+
+```bash
+deploy/datagen.sh plan S M L   # 只算不写：每一档要造多少行
+deploy/datagen.sh load S       # 灌 S 档
+deploy/datagen.sh status       # 库里现在有多少造数的行
+deploy/datagen.sh clean        # 清掉造数工具造的数据
+```
+
+`env.sh up`、`reset` 在种子数据之后执行 `deploy/datagen.sh seed`，灌 S 档；已经灌过就什么都不做。现在灌的是 205 家企业、6 个购买主体、30 个标准仓库，共 935 行，约 1 秒。企业标识是 8 开头的 7 位数，名称以“造数”开头。
+
+造数工具在宿主机上运行，要 JDK 17 或更新；第一次执行会打包（约 15 秒）。宿主机没有 JDK 时 `up`、`reset` 提示一句然后跳过这一步，环境照样起来，装好以后运行 `deploy/datagen.sh seed` 补灌。不要造数数据时在 `.env` 里写 `SEED_DATAGEN=0`。
+
+M、L 两档不许灌进共用的测试环境（TiKV 的内存上限只有 3 GB），脚本会拦住。
 
 ## 数据库迁移的规矩
 
@@ -407,6 +425,7 @@ deploy/
   apps/frontend/       前端镜像的做法、网页服务器的站点配置
   config/              各组件的配置文件
   migrate.sh           交易库的迁移和月分区维护
+  datagen.sh           测试数据生成器的入口
   migration/tidb/      交易库的迁移脚本，按库分目录；partitions.conf 是月分区的维护规则
   init/tidb/           交易库的建库、账号授权、XXL-Job 调度库表、表级授权
   starrocks-ddl.sh     分析库建表脚本的执行器

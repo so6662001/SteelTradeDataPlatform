@@ -42,10 +42,10 @@ class InMemoryAcceptedCategoryLookupTest {
 
     @Test
     void 给的每个编码都有结果_清单里没有的回不存在() {
-        Map<String, CategoryAcceptance> found = lookup.lookup(List.of("STEEL_PIPE", "NS_CEMENT", "NO_SUCH"));
+        Map<String, CategoryAcceptance> found = lookup.lookup(List.of("PIPE", "NS_CEMENT", "NO_SUCH"));
 
-        assertThat(found).containsOnlyKeys("STEEL_PIPE", "NS_CEMENT", "NO_SUCH");
-        assertThat(found.get("STEEL_PIPE")).isEqualTo(new CategoryAcceptance("STEEL_PIPE", "管材", true, true, true, true));
+        assertThat(found).containsOnlyKeys("PIPE", "NS_CEMENT", "NO_SUCH");
+        assertThat(found.get("PIPE")).isEqualTo(new CategoryAcceptance("PIPE", "管材", true, true, true, true));
         assertThat(found.get("NS_CEMENT").accepted()).isFalse();
         assertThat(found.get("NS_CEMENT").declarable()).isTrue();
         assertThat(found.get("NO_SUCH")).isEqualTo(CategoryAcceptance.unknown("NO_SUCH"));

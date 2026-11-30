@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.sdp.enterprise.admission.AcceptedCategoryLookup;
 import com.sdp.enterprise.admission.AdmissionApplicationService;
 import com.sdp.enterprise.admission.AgreementService;
+import com.sdp.enterprise.admission.CategoryAcceptance;
 import com.sdp.enterprise.admission.OnboardingProgressService;
 import com.sdp.enterprise.status.SectorStatusRedispatcher;
 import com.sdp.testsupport.env.SdpIntegrationTest;
 import com.sdp.testsupport.env.SdpTestEnvInitializer;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,6 +37,18 @@ class DownstreamAdmissionWiringTest {
         assertThat(context.getBeansOfType(AgreementService.class)).hasSize(1);
         assertThat(context.getBeansOfType(OnboardingProgressService.class)).hasSize(1);
         assertThat(context.getBeansOfType(AcceptedCategoryLookup.class)).hasSize(1);
+    }
+
+    @Test
+    void 大类清单问的是品类树_这个应用的数据库账号读得到() {
+        AcceptedCategoryLookup categories = context.getBean(AcceptedCategoryLookup.class);
+
+        assertThat(categories).isInstanceOf(CategoryDirectoryAcceptedLookup.class);
+        assertThat(categories.declarable()).extracting(CategoryAcceptance::categoryCode).contains("CONSTRUCTION_STEEL",
+                "HOT_ROLLED_COIL", "MEDIUM_PLATE", "COLD_ROLLED_COATED", "PIPE", "SECTION_STEEL", "SPECIAL_STEEL",
+                "STAINLESS_STEEL", "AUX_MATERIAL");
+        assertThat(categories.lookup(List.of("AUX_MATERIAL", "NS_CEMENT")).get("NS_CEMENT"))
+                .isEqualTo(CategoryAcceptance.unknown("NS_CEMENT"));
     }
 
     @Test

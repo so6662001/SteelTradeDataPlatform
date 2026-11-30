@@ -48,7 +48,7 @@ GRANT SELECT ON sdp_biz.enterprise_downstream_status TO 'sdp_gateway'@'%';
 -- 调整只发生在业务后台，sdp_biz 账号对业务库已有库级读写权限，不用再授。网关真正去读是 M2 的事，这里先把授权备好。
 GRANT SELECT ON sdp_biz.enterprise_ingest_quota TO 'sdp_gateway'@'%';
 
--- 下游准入与入驻（T-M1-10）：下游企业在下游钢贸端自己提交准入申请、确认协议、看入驻进度，这些读写发生在下游业务服务。
+-- 下游准入与入驻（T-M1-10）：下游企业在下游经销端自己提交准入申请、确认协议、看入驻进度，这些读写发生在下游业务服务。
 -- 五张表都只按登录企业自己的企业标识读写（代码里企业标识只取登录态），各表只给用得到的操作，都不给删除：
 --   准入申请：查询、插入（第一次提交）、更新（退回补充或登记意向以后重新提交）；
 --   申报的经营大类：查询、插入（每次提交插入一组新的行，不改旧的）；
@@ -63,3 +63,8 @@ GRANT SELECT, INSERT ON sdp_biz.downstream_admission_category TO 'sdp_downstream
 GRANT SELECT ON sdp_biz.agreement_version TO 'sdp_downstream'@'%';
 GRANT SELECT, INSERT ON sdp_biz.agreement_signing TO 'sdp_downstream'@'%';
 GRANT SELECT, INSERT ON sdp_biz.enterprise_onboarding_step TO 'sdp_downstream'@'%';
+
+-- 品类树的大类表（T-M1-01；合并 T-M1-10 时加）：下游企业申报经营大类时，下游业务服务要问品类树“有哪些大类能申报、
+-- 在不在受理范围内、是不是钢材”，只给查询这一张表。表里是平台自己维护的主数据，不是任何一家企业的数据。
+-- 品名、规格模板、换算、兼容性规则这些表下游业务服务现在用不到，不授；用到时由那个任务加。
+GRANT SELECT ON sdp_biz.md_category TO 'sdp_downstream'@'%';

@@ -75,7 +75,7 @@ public final class StubSeedAccounts {
             upstream(9100008L, "up4_admin", "虚构用户08", UP_REVIEWING, Role.UP_ADMIN, "厂家资格审核中（待初审）"),
             upstream(9100009L, "up5_admin", "虚构用户09", UP_REJECTED, Role.UP_ADMIN, "厂家资格申请已驳回"),
 
-            downstream(9100011L, "dn_admin", "虚构用户11", DOWNSTREAM, Role.DN_ADMIN, "下游钢贸企业"),
+            downstream(9100011L, "dn_admin", "虚构用户11", DOWNSTREAM, Role.DN_ADMIN, "下游经销企业"),
             downstream(9100012L, "dn_data", "虚构用户12", DOWNSTREAM, Role.DN_DATA, "同上一家企业"),
             downstream(9100013L, "dn_integrator", "虚构用户13", DOWNSTREAM, Role.DN_INTEGRATOR, "同上一家企业"),
             downstream(9100014L, "dn_readonly", "虚构用户14", DOWNSTREAM, Role.DN_READONLY, "同上一家企业"),
@@ -83,7 +83,7 @@ public final class StubSeedAccounts {
             new SeedAccount(9100021L, "dual_admin", "虚构用户21", DUAL,
                     sides(PortalSide.UPSTREAM, Set.of(Role.UP_ADMIN.code()),
                             PortalSide.DOWNSTREAM, Set.of(Role.DN_ADMIN.code())),
-                    "同时有上游和下游身份，登录后先在下游钢贸端，要切换才能进上游厂家端"),
+                    "同时有上游和下游身份，登录后先在下游经销端，要切换才能进上游厂家端"),
             downstream(9100022L, "dual_dn_data", "虚构用户22", DUAL, Role.DN_DATA, "企业有两种身份，这个人只有下游身份，切不到上游"),
 
             platform(9100031L, "op_operator", "虚构用户31", "平台运营人员", Role.OP_OPERATOR),
@@ -132,7 +132,7 @@ public final class StubSeedAccounts {
     static String sideName(PortalSide side) {
         return switch (side) {
             case UPSTREAM -> "上游厂家端";
-            case DOWNSTREAM -> "下游钢贸端";
+            case DOWNSTREAM -> "下游经销端";
             case PLATFORM -> "平台运营后台";
         };
     }

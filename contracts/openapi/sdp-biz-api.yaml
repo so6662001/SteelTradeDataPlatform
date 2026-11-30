@@ -2952,7 +2952,7 @@ components:
   schemas:
     Portal:
       type: string
-      description: 端。upstream 上游厂家端，downstream 下游钢贸端，admin 平台运营后台
+      description: 端。upstream 上游厂家端，downstream 下游经销端，admin 平台运营后台
       enum: [upstream, downstream, admin]
     QualStatus:
       type: string

@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 下游钢贸端的准入与入驻（PG-D01 工作台的入驻引导）：本企业的准入申请、协议在线确认、入驻步骤进度
+ * 下游经销端的准入与入驻（PG-D01 工作台的入驻引导）：本企业的准入申请、协议在线确认、入驻步骤进度
  * （契约 contracts/openapi/sdp-downstream-api.yaml）。
  *
  * <p>六个接口都只看、只动登录的人自己所在的企业：请求里没有企业标识，企业和操作人都取自登录态。
@@ -48,35 +48,35 @@ public class DownstreamAdmissionController {
 
     @RequirePermission(feature = Feature.DN_LISTING_PROFILE, level = AccessLevel.READ)
     @GetMapping("/api/downstream/admission/category-options")
-    @Operation(operationId = "listDownstreamAdmissionCategoryOptions", summary = "下游钢贸端 · 准入申请可以申报的经营大类")
+    @Operation(operationId = "listDownstreamAdmissionCategoryOptions", summary = "下游经销端 · 准入申请可以申报的经营大类")
     public ApiResponse<AdmissionCategoryOptionListView> listCategoryOptions() {
         return ApiResponse.ok(AdmissionCategoryOptionListView.of(applications.categoryOptions()));
     }
 
     @RequirePermission(feature = Feature.DN_LISTING_PROFILE, level = AccessLevel.READ)
     @GetMapping("/api/downstream/admission")
-    @Operation(operationId = "getDownstreamAdmission", summary = "下游钢贸端 · 本企业的准入申请")
+    @Operation(operationId = "getDownstreamAdmission", summary = "下游经销端 · 本企业的准入申请")
     public ApiResponse<AdmissionMineView> getAdmission() {
         return ApiResponse.ok(AdmissionMineView.of(applications.mine()));
     }
 
     @RequirePermission(feature = Feature.DN_LISTING_PROFILE, level = AccessLevel.OPERATE)
     @PostMapping("/api/downstream/admission/submit")
-    @Operation(operationId = "submitDownstreamAdmission", summary = "下游钢贸端 · 提交准入申请")
+    @Operation(operationId = "submitDownstreamAdmission", summary = "下游经销端 · 提交准入申请")
     public ApiResponse<AdmissionMineView> submitAdmission(@Valid @RequestBody AdmissionSubmitRequest request) {
         return ApiResponse.ok(AdmissionMineView.of(Optional.of(applications.submit(request.toSubmission()))));
     }
 
     @RequirePermission(feature = Feature.DN_AGREEMENT_SIGN, level = AccessLevel.READ)
     @GetMapping("/api/downstream/agreements/current")
-    @Operation(operationId = "getDownstreamAgreement", summary = "下游钢贸端 · 现行的协议和本企业的确认情况")
+    @Operation(operationId = "getDownstreamAgreement", summary = "下游经销端 · 现行的协议和本企业的确认情况")
     public ApiResponse<AdmissionAgreementView> getAgreement(@RequestParam AgreementType agreementType) {
         return ApiResponse.ok(AdmissionAgreementView.of(agreements.mine(agreementType)));
     }
 
     @RequirePermission(feature = Feature.DN_AGREEMENT_SIGN, level = AccessLevel.OPERATE)
     @PostMapping("/api/downstream/agreements/confirm")
-    @Operation(operationId = "confirmDownstreamAgreement", summary = "下游钢贸端 · 在线确认协议")
+    @Operation(operationId = "confirmDownstreamAgreement", summary = "下游经销端 · 在线确认协议")
     public ApiResponse<AdmissionAgreementView> confirmAgreement(
             @Valid @RequestBody AdmissionAgreementConfirmRequest request) {
         return ApiResponse.ok(AdmissionAgreementView.of(agreements.confirm(request.agreementType(),
@@ -85,7 +85,7 @@ public class DownstreamAdmissionController {
 
     @RequirePermission(feature = Feature.DN_WORKBENCH, level = AccessLevel.READ)
     @GetMapping("/api/downstream/onboarding")
-    @Operation(operationId = "getDownstreamOnboarding", summary = "下游钢贸端 · 本企业的入驻进度")
+    @Operation(operationId = "getDownstreamOnboarding", summary = "下游经销端 · 本企业的入驻进度")
     public ApiResponse<AdmissionOnboardingView> getOnboarding() {
         return ApiResponse.ok(AdmissionOnboardingView.of(onboarding.mine()));
     }

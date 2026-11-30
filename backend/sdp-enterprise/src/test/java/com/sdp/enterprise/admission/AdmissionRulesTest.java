@@ -19,9 +19,9 @@ import org.junit.jupiter.api.Test;
 class AdmissionRulesTest {
 
     private static final AcceptedCategoryLookup LOOKUP = InMemoryAcceptedCategoryLookup.prototypeCatalog();
-    private static final String STEEL = "STEEL_CONSTRUCTION";
-    private static final String STEEL_2 = "STEEL_PLATE";
-    private static final String NS_ACCEPTED = "NS_ACCESSORY";
+    private static final String STEEL = "CONSTRUCTION_STEEL";
+    private static final String STEEL_2 = "MEDIUM_PLATE";
+    private static final String NS_ACCEPTED = "AUX_MATERIAL";
     private static final String NS_REFUSED = "NS_CEMENT";
     private static final String NS_REFUSED_2 = "NS_CABLE";
 

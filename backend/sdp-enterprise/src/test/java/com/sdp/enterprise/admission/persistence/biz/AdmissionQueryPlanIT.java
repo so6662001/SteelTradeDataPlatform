@@ -130,10 +130,10 @@ class AdmissionQueryPlanIT {
                 + "'SELF_REGISTERED', 1, 1, (" + FIRST_ENTERPRISE + " + i) * 10 + 1, '联系人', ?, "
                 + "DATE_ADD(?, INTERVAL i DIV 3 MINUTE), ?, ? FROM " + all, BASE, BASE, BASE, BASE);
         admin.update("INSERT INTO " + t.category() + " (application_id, submit_seq, category_code, is_main, created_at) "
-                + "SELECT " + FIRST_APPLICATION + " + i, 1, IF(i % 20 IN (16, 17), 'NS_CEMENT', 'STEEL_CONSTRUCTION'), 1, ? "
+                + "SELECT " + FIRST_APPLICATION + " + i, 1, IF(i % 20 IN (16, 17), 'NS_CEMENT', 'CONSTRUCTION_STEEL'), 1, ? "
                 + "FROM " + all, BASE);
         admin.update("INSERT INTO " + t.category() + " (application_id, submit_seq, category_code, is_main, created_at) "
-                + "SELECT " + FIRST_APPLICATION + " + i, 1, IF(i % 20 IN (16, 17), 'NS_CABLE', 'STEEL_PLATE'), 0, ? FROM "
+                + "SELECT " + FIRST_APPLICATION + " + i, 1, IF(i % 20 IN (16, 17), 'NS_CABLE', 'MEDIUM_PLATE'), 0, ? FROM "
                 + all, BASE);
         admin.update("INSERT INTO " + t.agreementSigning() + " (enterprise_id, agreement_type, agreement_version, "
                 + "signing_id, signer_user_id, signer_name, sign_method, signed_at) SELECT " + FIRST_ENTERPRISE
@@ -323,7 +323,7 @@ class AdmissionQueryPlanIT {
         Map<Long, List<DeclaredCategory>> categories = admissions.latestCategories(page);
         assertThat(categories).hasSize(101);
         assertThat(categories.get(page.get(0).applicationId())).containsExactly(
-                new DeclaredCategory("STEEL_CONSTRUCTION", true), new DeclaredCategory("STEEL_PLATE", false));
+                new DeclaredCategory("CONSTRUCTION_STEEL", true), new DeclaredCategory("MEDIUM_PLATE", false));
         Set<Long> confirmed = agreements.confirmedAmong(page.stream().map(AdmissionApplication::enterpriseId).toList(),
                 AgreementType.DATA_AUTHORIZATION, "V1.0");
         // 待审核的是余数 12 至 15 的，其中余数 15 的没确认协议

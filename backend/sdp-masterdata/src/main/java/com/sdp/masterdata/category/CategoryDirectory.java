@@ -20,6 +20,9 @@ public interface CategoryDirectory {
      */
     Map<String, CategoryFacts> lookup(Collection<String> categoryCodes);
 
+    /** 全部大类的情况，按排序号，停用的、不在受理范围内的也在里面。只读大类表，不读品名和模板。 */
+    List<CategoryFacts> categories();
+
     /** 整棵品类树一次读出来：全部大类，每个大类带它的品名，都按排序号；归口项在各大类的最后。 */
     CategoryTree tree();
 

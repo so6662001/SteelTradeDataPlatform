@@ -57,6 +57,8 @@ import org.springframework.test.context.ContextConfiguration;
 @SpringBootTest(classes = BizApiApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
                 "sdp.ports.enterprise-certification.provider=stub",
+                // 用例里要有“不在受理范围内”的大类，品类树里现在没有，所以用照原型抄的清单
+                "sdp.enterprise.admission.category-source=prototype",
                 "sdp.ports.enterprise-certification.stub.enterprises[0].enterprise-id=9554001",
                 "sdp.ports.enterprise-certification.stub.enterprises[0].name=接口测试准入甲钢贸有限公司",
                 "sdp.ports.enterprise-certification.stub.enterprises[0].credit-code=91T000000009554001",
@@ -173,18 +175,18 @@ class AdminAdmissionApiTest {
                 + "'DATA_AUTHORIZATION' AND version = 'V1.0' AND effective_at <= NOW(3)", String.class))
                 .as("测试环境种子 deploy/seed/tidb/20-agreement.sql 里的《数据授权协议》V1.0").hasSize(1);
         application(READY, "接口测试准入甲钢贸有限公司", "PENDING", "TRADER", false, 1, "2026-11-20 09:00:00");
-        category(READY, 1, "STEEL_CONSTRUCTION", true);
-        category(READY, 1, "NS_ACCESSORY", false);
+        category(READY, 1, "CONSTRUCTION_STEEL", true);
+        category(READY, 1, "AUX_MATERIAL", false);
         application(NO_AGREEMENT, "接口测试准入乙物资有限公司", "PENDING", "TRADER", false, 1, "2026-11-20 10:00:00");
-        category(NO_AGREEMENT, 1, "STEEL_PLATE", true);
+        category(NO_AGREEMENT, 1, "MEDIUM_PLATE", true);
         application(NOT_CERTIFIED, "接口测试准入丙贸易有限公司", "PENDING", "TRADER", false, 0, "2026-11-20 11:00:00");
-        category(NOT_CERTIFIED, 1, "STEEL_CONSTRUCTION", true);
+        category(NOT_CERTIFIED, 1, "CONSTRUCTION_STEEL", true);
         application(PROCESSOR, "接口测试准入丁加工有限公司", "PENDING", "PROCESSOR", false, 1, "2026-11-20 12:00:00");
-        category(PROCESSOR, 1, "STEEL_CONSTRUCTION", true);
+        category(PROCESSOR, 1, "CONSTRUCTION_STEEL", true);
         application(CEMENT, "接口测试准入戊建材有限公司", "PENDING", "TRADER", true, 1, "2026-11-20 12:00:00");
         category(CEMENT, 1, "NS_CEMENT", true);
         application(RETURNED, "接口测试准入己商贸有限公司", "RETURNED", "TRADER", false, 0, "2026-11-19 09:00:00");
-        category(RETURNED, 1, "STEEL_CONSTRUCTION", true);
+        category(RETURNED, 1, "CONSTRUCTION_STEEL", true);
         jdbc.update("UPDATE downstream_admission SET conclusion = 'RETURN', supplement_items = 'CERTIFICATION,OTHER', "
                 + "review_note = '请先完成企业认证', reviewed_by = 9100101, reviewed_at = '2026-11-19 15:00:00.000', "
                 + "status_version = 2 WHERE enterprise_id = ?", RETURNED);
@@ -282,9 +284,9 @@ class AdminAdmissionApiTest {
         assertThat(ready.get("categories")).hasSize(2);
         assertThat(fieldNames(ready.get("categories").get(0))).containsExactly("categoryCode", "name", "steel",
                 "accepted", "main");
-        assertThat(ready.get("categories").get(0).get("categoryCode").asText()).isEqualTo("STEEL_CONSTRUCTION");
+        assertThat(ready.get("categories").get(0).get("categoryCode").asText()).isEqualTo("CONSTRUCTION_STEEL");
         assertThat(ready.get("categories").get(0).get("main").asBoolean()).isTrue();
-        assertThat(ready.get("categories").get(1).get("categoryCode").asText()).isEqualTo("NS_ACCESSORY");
+        assertThat(ready.get("categories").get(1).get("categoryCode").asText()).isEqualTo("AUX_MATERIAL");
 
         assertThat(item(page, NO_AGREEMENT).get("agreementConfirmed").asBoolean()).isFalse();
         assertThat(item(page, NOT_CERTIFIED).get("certifiedAtSubmit").asBoolean()).isFalse();
@@ -624,7 +626,7 @@ class AdminAdmissionApiTest {
                 client.post(account, path(READY) + "/review", conclusion("APPROVE")),
                 client.post(account, path(PROCESSOR) + "/reopen", Map.of("reason", "依据")),
                 client.post(account, path(CEMENT) + "/scope-notice", null),
-                client.post(account, BATCH_NOTICE, Map.of("categoryCodes", List.of("STEEL_CONSTRUCTION"))));
+                client.post(account, BATCH_NOTICE, Map.of("categoryCodes", List.of("CONSTRUCTION_STEEL"))));
     }
 
     @Test

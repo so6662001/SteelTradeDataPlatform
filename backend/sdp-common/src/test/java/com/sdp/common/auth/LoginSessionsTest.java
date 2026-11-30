@@ -67,7 +67,7 @@ class LoginSessionsTest {
     }
 
     @Test
-    void 双身份账号没有切换过时先在下游钢贸端_只带下游的角色() {
+    void 双身份账号没有切换过时先在下游经销端_只带下游的角色() {
         LoginAccount account = AuthTestSupport.dual(1L, 100L, Set.of("UP_ADMIN"), Set.of("DN_DATA"));
         LoginSession session = sessions.resolve(account).orElseThrow();
         assertThat(session.side()).isEqualTo(PortalSide.DOWNSTREAM);

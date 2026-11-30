@@ -62,7 +62,7 @@ public final class RolePermissions {
         row(UP_DEALER_INVITE,         O, X, X, X, O);
         row(UP_MEMBERS,               O, X, X, X, X);
 
-        // 下游钢贸端。角色顺序：企业管理员、数据管理员、接口对接员、只读成员
+        // 下游经销端。角色顺序：企业管理员、数据管理员、接口对接员、只读成员
         row(DN_WORKBENCH,             O, O, Grant.operate(NO_BUSINESS_FIGURES), R);
         row(DN_AGREEMENT_SIGN,        O, X, X, X);
         row(DN_LISTING_PROFILE,       O, R, X, X);

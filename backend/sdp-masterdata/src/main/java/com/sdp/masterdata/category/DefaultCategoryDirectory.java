@@ -39,6 +39,11 @@ public class DefaultCategoryDirectory implements CategoryDirectory {
     }
 
     @Override
+    public List<CategoryFacts> categories() {
+        return store.allCategories().stream().map(CategoryFacts::of).toList();
+    }
+
+    @Override
     public CategoryTree tree() {
         Map<Long, DimensionTemplate> templates = templatesById();
         Map<Long, List<Product>> byCategory = new HashMap<>();

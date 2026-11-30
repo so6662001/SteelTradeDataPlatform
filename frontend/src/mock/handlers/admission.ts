@@ -65,7 +65,7 @@ const AGREEMENT_VERSION = 'V1.0'
 const AGREEMENT_TITLE = '数据授权协议'
 
 /* 后端内存清单里钢材大类的编码，顺序和原型 M.categories 的八个钢材大类一致 */
-const STEEL_CODES = ['STEEL_CONSTRUCTION', 'STEEL_HOT_ROLLED', 'STEEL_PLATE', 'STEEL_COLD_COATED', 'STEEL_PIPE', 'STEEL_SECTION', 'STEEL_SPECIAL', 'STEEL_STAINLESS']
+const STEEL_CODES = ['CONSTRUCTION_STEEL', 'HOT_ROLLED_COIL', 'MEDIUM_PLATE', 'COLD_ROLLED_COATED', 'PIPE', 'SECTION_STEEL', 'SPECIAL_STEEL', 'STAINLESS_STEEL']
 const OUT_OF_SCOPE: [string, string][] = [
   ['NS_CEMENT', '水泥'],
   ['NS_HARDWARE', '五金工具'],
@@ -95,7 +95,7 @@ function load(): MockState {
   const steelNames = proto<{ name: string }[]>('M.categories').map((c) => c.name)
   const categories: MockCategory[] = [
     ...STEEL_CODES.map((code, i) => ({ code, name: steelNames[i] ?? code, steel: true, accepted: true })),
-    { code: 'NS_ACCESSORY', name: proto<string>('STP.NS_CAT'), steel: false, accepted: true },
+    { code: 'AUX_MATERIAL', name: proto<string>('STP.NS_CAT'), steel: false, accepted: true },
     ...OUT_OF_SCOPE.map(([code, name]) => ({ code, name, steel: false, accepted: false })),
   ]
   const names = proto<(n: number, seed: number) => { id: string; name: string }[]>('M.enterprises')(6, 20261130).map((e) => e.name)
@@ -114,11 +114,11 @@ function load(): MockState {
     ...extra,
   })
   const applications = [
-    row(0, 'PENDING', 'TRADER', ['STEEL_CONSTRUCTION', 'NS_ACCESSORY']),
-    row(1, 'PENDING', 'TRADER', ['NS_ACCESSORY', 'NS_HARDWARE']),
+    row(0, 'PENDING', 'TRADER', ['CONSTRUCTION_STEEL', 'AUX_MATERIAL']),
+    row(1, 'PENDING', 'TRADER', ['AUX_MATERIAL', 'NS_HARDWARE']),
     row(2, 'PENDING', 'TRADER', ['NS_CEMENT', 'NS_AGGREGATE'], { agreed: false }),
-    row(3, 'PENDING', 'PROCESSOR', ['STEEL_PLATE']),
-    row(4, 'RETURNED', 'TRADER', ['STEEL_PIPE'], { certified: false, conclusion: 'RETURN', supplementItems: ['CERTIFICATION'], reviewedAt: at(today(), '10:00:00') }),
+    row(3, 'PENDING', 'PROCESSOR', ['MEDIUM_PLATE']),
+    row(4, 'RETURNED', 'TRADER', ['PIPE'], { certified: false, conclusion: 'RETURN', supplementItems: ['CERTIFICATION'], reviewedAt: at(today(), '10:00:00') }),
     row(5, 'INTENT', 'TRADER', ['NS_CABLE'], { conclusion: 'REGISTER_INTENT', reviewedAt: at(today(), '10:00:00') }),
   ]
   const mine: MockApplication = {
@@ -127,7 +127,7 @@ function load(): MockState {
     enterpriseName: proto<string>('STP.ENTS.steel.org'),
     status: 'APPROVED',
     businessForm: 'TRADER',
-    categories: ['STEEL_CONSTRUCTION', 'STEEL_HOT_ROLLED', 'NS_ACCESSORY'],
+    categories: ['CONSTRUCTION_STEEL', 'HOT_ROLLED_COIL', 'AUX_MATERIAL'],
     submittedAt: at(proto<string>('M.REF.hy.confirmedAt'), '09:00:00'),
     submitCount: 1,
     certified: true,
@@ -515,7 +515,7 @@ export function admissionMocks(mocks: MockRegistry<OperationTypes>): void {
     examples: [
       {
         name: '退回补充以后重新提交',
-        body: { categories: [{ categoryCode: 'STEEL_CONSTRUCTION', main: true }, { categoryCode: 'NS_ACCESSORY', main: false }], businessForm: 'TRADER' },
+        body: { categories: [{ categoryCode: 'CONSTRUCTION_STEEL', main: true }, { categoryCode: 'AUX_MATERIAL', main: false }], businessForm: 'TRADER' },
         before: () => {
           asDownstream()
           data().mine.status = 'RETURNED'
@@ -523,14 +523,14 @@ export function admissionMocks(mocks: MockRegistry<OperationTypes>): void {
       },
       {
         name: '主营标了两个',
-        body: { categories: [{ categoryCode: 'STEEL_CONSTRUCTION', main: true }, { categoryCode: 'NS_ACCESSORY', main: true }], businessForm: 'TRADER' },
+        body: { categories: [{ categoryCode: 'CONSTRUCTION_STEEL', main: true }, { categoryCode: 'AUX_MATERIAL', main: true }], businessForm: 'TRADER' },
         before: () => {
           asDownstream()
           data().mine.status = 'RETURNED'
         },
         error: 3644,
       },
-      { name: '已通过的不能再提交', body: { categories: [{ categoryCode: 'STEEL_CONSTRUCTION', main: true }], businessForm: 'TRADER' }, before: asDownstream, error: 3641 },
+      { name: '已通过的不能再提交', body: { categories: [{ categoryCode: 'CONSTRUCTION_STEEL', main: true }], businessForm: 'TRADER' }, before: asDownstream, error: 3641 },
     ],
   })
 

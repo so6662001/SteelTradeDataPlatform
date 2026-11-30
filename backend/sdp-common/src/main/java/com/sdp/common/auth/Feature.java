@@ -29,7 +29,7 @@ public enum Feature {
     UP_DEALER_INVITE(PortalSide.UPSTREAM, "协议户邀请与接入"),
     UP_MEMBERS(PortalSide.UPSTREAM, "成员与角色、范围收窄"),
 
-    // ---------- 下游钢贸端 ----------
+    // ---------- 下游经销端 ----------
     DN_WORKBENCH(PortalSide.DOWNSTREAM, "工作台"),
     DN_AGREEMENT_SIGN(PortalSide.DOWNSTREAM, "签署《数据授权协议》"),
     DN_LISTING_PROFILE(PortalSide.DOWNSTREAM, "上架方式、企业画像、经营大类"),

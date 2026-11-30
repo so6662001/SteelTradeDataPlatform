@@ -44,9 +44,9 @@ final class AdmissionFixture {
     static final Instant START = Instant.parse("2026-11-30T02:00:00Z");
     static final String VERSION_1 = "V1.0";
 
-    static final String STEEL = "STEEL_CONSTRUCTION";
-    static final String STEEL_2 = "STEEL_PLATE";
-    static final String NS_ACCEPTED = "NS_ACCESSORY";
+    static final String STEEL = "CONSTRUCTION_STEEL";
+    static final String STEEL_2 = "MEDIUM_PLATE";
+    static final String NS_ACCEPTED = "AUX_MATERIAL";
     static final String NS_REFUSED = "NS_CEMENT";
     static final String NS_REFUSED_2 = "NS_CABLE";
 

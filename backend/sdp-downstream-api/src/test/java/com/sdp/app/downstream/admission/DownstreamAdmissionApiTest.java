@@ -52,6 +52,8 @@ import org.springframework.test.context.ContextConfiguration;
 @SpringBootTest(classes = DownstreamApiApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
                 "sdp.ports.enterprise-certification.provider=stub",
+                // 用例里要有“不在受理范围内”的大类，品类树里现在没有，所以用照原型抄的清单
+                "sdp.enterprise.admission.category-source=prototype",
                 "sdp.ports.enterprise-certification.stub.enterprises[0].enterprise-id=9200011",
                 "sdp.ports.enterprise-certification.stub.enterprises[0].name=虚构庚钢贸有限公司",
                 "sdp.ports.enterprise-certification.stub.enterprises[0].credit-code=91T000000009200011",
@@ -134,8 +136,8 @@ class DownstreamAdmissionApiTest {
     }
 
     private static Map<String, Object> steelAndAccessory() {
-        Map<String, Object> body = body("TRADER", category("STEEL_CONSTRUCTION", true),
-                category("NS_ACCESSORY", false));
+        Map<String, Object> body = body("TRADER", category("CONSTRUCTION_STEEL", true),
+                category("AUX_MATERIAL", false));
         body.put("regionCode", "310000");
         body.put("steelScaleTier", "T2");
         body.put("nonSteelScaleTier", "N1");
@@ -173,12 +175,12 @@ class DownstreamAdmissionApiTest {
         assertThat(data.get("items").size()).isEqualTo(14);
         Map<String, JsonNode> byCode = new LinkedHashMap<>();
         data.get("items").forEach(item -> byCode.put(item.get("categoryCode").asText(), item));
-        assertThat(fieldNames(byCode.get("STEEL_CONSTRUCTION"))).containsExactly("categoryCode", "name", "steel",
+        assertThat(fieldNames(byCode.get("CONSTRUCTION_STEEL"))).containsExactly("categoryCode", "name", "steel",
                 "accepted");
-        assertThat(byCode.get("STEEL_CONSTRUCTION").get("steel").asBoolean()).isTrue();
-        assertThat(byCode.get("STEEL_CONSTRUCTION").get("accepted").asBoolean()).isTrue();
-        assertThat(byCode.get("NS_ACCESSORY").get("steel").asBoolean()).isFalse();
-        assertThat(byCode.get("NS_ACCESSORY").get("accepted").asBoolean()).isTrue();
+        assertThat(byCode.get("CONSTRUCTION_STEEL").get("steel").asBoolean()).isTrue();
+        assertThat(byCode.get("CONSTRUCTION_STEEL").get("accepted").asBoolean()).isTrue();
+        assertThat(byCode.get("AUX_MATERIAL").get("steel").asBoolean()).isFalse();
+        assertThat(byCode.get("AUX_MATERIAL").get("accepted").asBoolean()).isTrue();
         assertThat(byCode.get("NS_CEMENT").get("steel").asBoolean()).isFalse();
         assertThat(byCode.get("NS_CEMENT").get("accepted").asBoolean()).isFalse();
     }
@@ -216,8 +218,8 @@ class DownstreamAdmissionApiTest {
         assertThat(application.get("businessForm").asText()).isEqualTo("TRADER");
         assertThat(application.get("nonSteelOnly").asBoolean()).isFalse();
         assertThat(application.get("submitCount").asInt()).isEqualTo(1);
-        assertThat(texts(application.get("categories"), "categoryCode")).containsExactly("STEEL_CONSTRUCTION",
-                "NS_ACCESSORY");
+        assertThat(texts(application.get("categories"), "categoryCode")).containsExactly("CONSTRUCTION_STEEL",
+                "AUX_MATERIAL");
         assertThat(fieldNames(application.get("categories").get(0))).containsExactly("categoryCode", "name", "steel",
                 "accepted", "main");
         assertThat(application.get("categories").get(0).get("main").asBoolean()).isTrue();
@@ -251,7 +253,7 @@ class DownstreamAdmissionApiTest {
 
     @Test
     void 只经营非钢材的经销商也能提交_标成只经营非钢材_规模档只填非钢材的() {
-        Map<String, Object> body = body("TRADER", category("NS_ACCESSORY", true), category("NS_CEMENT", false));
+        Map<String, Object> body = body("TRADER", category("AUX_MATERIAL", true), category("NS_CEMENT", false));
         body.put("nonSteelScaleTier", "N2");
 
         JsonNode application = client.post("dn_admin", SUBMIT, body).ok().data().get("application");
@@ -306,18 +308,18 @@ class DownstreamAdmissionApiTest {
         assertThat(returned.get("application").has("reviewedAt")).isTrue();
         notifications.clear();
 
-        JsonNode again = client.post("dn_admin", SUBMIT, body("TRADER", category("STEEL_PLATE", true)))
+        JsonNode again = client.post("dn_admin", SUBMIT, body("TRADER", category("MEDIUM_PLATE", true)))
                 .ok().data().get("application");
 
         assertThat(again.get("status").asText()).isEqualTo("PENDING");
         assertThat(again.get("submitCount").asInt()).isEqualTo(2);
-        assertThat(texts(again.get("categories"), "categoryCode")).containsExactly("STEEL_PLATE");
+        assertThat(texts(again.get("categories"), "categoryCode")).containsExactly("MEDIUM_PLATE");
         assertThat(again.get("applicationId").asText()).isEqualTo(returned.get("application").get("applicationId")
                 .asText());
         assertThat(admin.queryForList("SELECT CONCAT(submit_seq, ':', category_code) FROM "
                 + "downstream_admission_category WHERE application_id = ? ORDER BY submit_seq, category_code",
                 String.class, Long.parseLong(again.get("applicationId").asText())))
-                .containsExactly("1:NS_ACCESSORY", "1:STEEL_CONSTRUCTION", "2:STEEL_PLATE");
+                .containsExactly("1:AUX_MATERIAL", "1:CONSTRUCTION_STEEL", "2:MEDIUM_PLATE");
         assertThat(notifications.of(NotifyEvent.OP_PENDING_REVIEW)).hasSize(1);
     }
 
@@ -331,14 +333,14 @@ class DownstreamAdmissionApiTest {
         assertThat(row(GENG)).containsEntry("status", "INTENT");
 
         JsonNode again = client.post("dn_admin", SUBMIT, body("TRADER", category("NS_CEMENT", false),
-                category("NS_ACCESSORY", true))).ok().data().get("application");
+                category("AUX_MATERIAL", true))).ok().data().get("application");
         assertThat(again.get("status").asText()).isEqualTo("PENDING");
         assertThat(again.get("submitCount").asInt()).isEqualTo(2);
     }
 
     @Test
     void 暂缓的申请企业自己不能重新提交() {
-        client.post("dn_admin", SUBMIT, body("PROCESSOR", category("STEEL_CONSTRUCTION", true))).ok();
+        client.post("dn_admin", SUBMIT, body("PROCESSOR", category("CONSTRUCTION_STEEL", true))).ok();
         reviewed(GENG, "DEFERRED", "DEFER", null);
 
         assertThat(client.get("dn_admin", ADMISSION).ok().data().get("canSubmit").asBoolean()).isFalse();
@@ -349,22 +351,22 @@ class DownstreamAdmissionApiTest {
     void 提交的内容不对的都被拒绝_什么都没写进去() {
         client.post("dn_admin", SUBMIT, "{}").denied(400, 2002);
         client.post("dn_admin", SUBMIT, Map.of("businessForm", "TRADER", "categories", List.of())).denied(400, 2002);
-        client.post("dn_admin", SUBMIT, Map.of("categories", List.of(category("STEEL_PLATE", true))))
+        client.post("dn_admin", SUBMIT, Map.of("categories", List.of(category("MEDIUM_PLATE", true))))
                 .denied(400, 2002);
-        client.post("dn_admin", SUBMIT, body("TRADER", Map.of("categoryCode", "STEEL_PLATE"))).denied(400, 2002);
-        client.post("dn_admin", SUBMIT, body("NO_SUCH", category("STEEL_PLATE", true))).denied(400, 2003);
+        client.post("dn_admin", SUBMIT, body("TRADER", Map.of("categoryCode", "MEDIUM_PLATE"))).denied(400, 2002);
+        client.post("dn_admin", SUBMIT, body("NO_SUCH", category("MEDIUM_PLATE", true))).denied(400, 2003);
         client.post("dn_admin", SUBMIT, "不是 JSON").denied(400, 2004);
         // 品类里没有的大类
         client.post("dn_admin", SUBMIT, body("TRADER", category("NO_SUCH", true))).denied(400, 3643);
         // 主营大类要正好一个
-        client.post("dn_admin", SUBMIT, body("TRADER", category("STEEL_PLATE", false))).denied(400, 3644);
-        client.post("dn_admin", SUBMIT, body("TRADER", category("STEEL_PLATE", true),
-                category("STEEL_CONSTRUCTION", true))).denied(400, 3644);
+        client.post("dn_admin", SUBMIT, body("TRADER", category("MEDIUM_PLATE", false))).denied(400, 3644);
+        client.post("dn_admin", SUBMIT, body("TRADER", category("MEDIUM_PLATE", true),
+                category("CONSTRUCTION_STEEL", true))).denied(400, 3644);
         // 同一个大类写了两遍
-        client.post("dn_admin", SUBMIT, body("TRADER", category("STEEL_PLATE", true),
-                category("STEEL_PLATE", false))).denied(400, 2003);
+        client.post("dn_admin", SUBMIT, body("TRADER", category("MEDIUM_PLATE", true),
+                category("MEDIUM_PLATE", false))).denied(400, 2003);
         // 只申报钢材却填了非钢材的规模档
-        Map<String, Object> mismatched = body("TRADER", category("STEEL_PLATE", true));
+        Map<String, Object> mismatched = body("TRADER", category("MEDIUM_PLATE", true));
         mismatched.put("nonSteelScaleTier", "N1");
         client.post("dn_admin", SUBMIT, mismatched).denied(400, 3659);
         List<Map<String, Object>> tooMany = new ArrayList<>();

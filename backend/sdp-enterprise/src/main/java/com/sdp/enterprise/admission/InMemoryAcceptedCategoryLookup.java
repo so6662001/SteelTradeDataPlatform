@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 按一份放在内存里的清单回答。品类主数据接进来以前的默认实现，也给测试用。
+ * 按一份放在内存里的清单回答。应用里没有接品类树时的默认实现，也给测试用。
  *
  * <p>{@link #prototypeCatalog()} 的清单抄自原型，不是业务方确认的受理范围（品类受理范围见需求的待确认 N-10、N-48）：
  * <ul>
@@ -35,15 +35,15 @@ public final class InMemoryAcceptedCategoryLookup implements AcceptedCategoryLoo
     /** 抄自原型的清单，出处见类的说明。 */
     public static InMemoryAcceptedCategoryLookup prototypeCatalog() {
         return new InMemoryAcceptedCategoryLookup(List.of(
-                accepted("STEEL_CONSTRUCTION", "建筑钢材", true),
-                accepted("STEEL_HOT_ROLLED", "热轧板卷", true),
-                accepted("STEEL_PLATE", "中厚板", true),
-                accepted("STEEL_COLD_COATED", "冷轧及涂镀", true),
-                accepted("STEEL_PIPE", "管材", true),
-                accepted("STEEL_SECTION", "型钢", true),
-                accepted("STEEL_SPECIAL", "优特钢", true),
-                accepted("STEEL_STAINLESS", "不锈钢", true),
-                accepted("NS_ACCESSORY", "配套辅材", false),
+                accepted("CONSTRUCTION_STEEL", "建筑钢材", true),
+                accepted("HOT_ROLLED_COIL", "热轧板卷", true),
+                accepted("MEDIUM_PLATE", "中厚板", true),
+                accepted("COLD_ROLLED_COATED", "冷轧及涂镀", true),
+                accepted("PIPE", "管材", true),
+                accepted("SECTION_STEEL", "型钢", true),
+                accepted("SPECIAL_STEEL", "优特钢", true),
+                accepted("STAINLESS_STEEL", "不锈钢", true),
+                accepted("AUX_MATERIAL", "配套辅材", false),
                 notAccepted("NS_CEMENT", "水泥"),
                 notAccepted("NS_HARDWARE", "五金工具"),
                 notAccepted("NS_CABLE", "电线电缆"),

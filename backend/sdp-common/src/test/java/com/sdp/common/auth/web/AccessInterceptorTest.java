@@ -251,7 +251,7 @@ class AccessInterceptorTest {
 
     @Test
     void 双身份账号一个时刻只在一端_换了端以后旧的一端马上被拒绝() throws Exception {
-        // 没有切换过：在下游钢贸端
+        // 没有切换过：在下游经销端
         mvc.perform(as("dual", get("/api/biz/t/dn-workbench")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.roles[0]").value("DN_ADMIN"));
         expectDenied(mvc.perform(as("dual", get("/api/biz/t/up-dashboard"))), 403, 1102);

@@ -98,6 +98,20 @@ migrate_tidb() {
     say "已执行 $f"
   done
   seed_tidb
+  seed_datagen
+}
+
+# 造数数据：种子数据之后用测试数据生成器（deploy/datagen.sh seed）灌 S 档，已经灌过就什么都不做。
+# 造数工具在宿主机上运行，要 JDK 17 或更新。环境本身只要 Docker 就能起来，所以宿主机没有 JDK 时提示一句然后跳过，
+# 不让 up、reset 停在这里；有 JDK 而灌入失败才算失败。不想要造数数据时在 .env 里设 SEED_DATAGEN=0。
+seed_datagen() {
+  [ "${SEED_DATAGEN:-1}" = 1 ] || { say "跳过造数数据（SEED_DATAGEN=${SEED_DATAGEN}）"; return 0; }
+  [ -x ./datagen.sh ] || return 0
+  if ! command -v java >/dev/null 2>&1; then
+    say "跳过造数数据：这台机器上没有 java（造数工具要 JDK 17 或更新）。装好以后运行 deploy/datagen.sh seed 补灌"
+    return 0
+  fi
+  ./datagen.sh seed || die "测试数据生成器灌 S 档失败。不想要造数数据时在 .env 里设 SEED_DATAGEN=0"
 }
 
 # 测试环境的种子数据：登录替身的种子账号所在的那些虚构企业，在业务库里要有对应的行，登录以后页面才对得上。
@@ -972,7 +986,7 @@ print_app_access() {
   apps_exist || say "（六个后端应用和前端的容器现在没有启动，下面的地址要先运行 deploy/env.sh up-apps 才打得开）"
   cat <<EOF
 上游厂家端         http://${host}:${WEB_PORT}/upstream
-下游钢贸端         http://${host}:${WEB_PORT}/downstream
+下游经销端         http://${host}:${WEB_PORT}/downstream
 平台运营后台       http://${host}:${WEB_PORT}/admin
 登录（本地替身）   http://${host}:${WEB_PORT}${WEB_LOGIN_URL}
 
