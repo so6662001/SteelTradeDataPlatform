@@ -1667,7 +1667,7 @@ export interface ListingCheckCategory {
 export interface ListingCheckShare {
   categoryCode: string
   name: string
-  /** 占比（百分比），这几个月里最低的那个月的占比 */
+  /** 占比（百分比，一位小数），这几个月各月占比的平均 */
   sharePercent: number
   /** 这个大类申报了没有；没有申报的要标出来 */
   declared: boolean
@@ -1691,7 +1691,8 @@ export interface ListingCheck {
   status: ListingCheckStatus
   remindCount: number
   lastRemindedAt?: string
-  lastRemindChannel?: ListingRemindChannel
+  /** 最近一次提醒用的方式（可以不止一种）；没有提醒过的不返回 */
+  lastRemindChannels?: ListingRemindChannel[]
   /** 最近一次记录的说明或提醒的附言 */
   note?: string
   /** 最近一次核对的时间 */
@@ -1705,7 +1706,8 @@ export interface ListingCheckPage {
 }
 
 export interface ListingRemindRequest {
-  channel: ListingRemindChannel
+  /** 提醒的方式，至少一种，可以多选（PG-O05 的提醒弹窗是多选）。选了站内信或短信的经通知组件发给企业管理员；电话回访只记一笔 */
+  channels: ListingRemindChannel[]
   /** 附言，可以不填 */
   message?: string
 }
@@ -2746,7 +2748,7 @@ export interface DelistAdminListingParams {
  * 平台运营后台 · 从名录下架。POST /api/biz/admin/listings/{enterpriseId}/delist
  *
  * 运营把一家已上架的企业从名录下架（SM-05 的“已上架 → 已下架”），须写原因；上架方式变成“不上架”。
- * 操作留审计并通知企业。企业以后可以重新申请上架，要再审核。已在数据池里的怎么处理是数据池的事，不在这里。
+ * 操作留审计，写进变更记录（企业在下游经销端看得到下架的原因）；PRD 08 第 8 节没有运营下架的通知事件，不发通知。企业以后可以重新申请上架，要再审核。已在数据池里的怎么处理是数据池的事，不在这里。
  */
 export function delistAdminListing(params: DelistAdminListingParams, body: ListingDelistRequest, options?: ApiCallOptions): Promise<ListingAdminDetail> {
   return request<ListingAdminDetail>(`/biz/admin/listings/${encodeURIComponent(String(params.enterpriseId))}/delist`, { ...options, method: 'POST', operationId: 'delistAdminListing', pathParams: { enterpriseId: String(params.enterpriseId) }, body })
@@ -2823,7 +2825,7 @@ export interface RemindAdminDeclarationCheckParams {
  * 平台运营后台 · 提醒企业核对经营大类申报。POST /api/biz/admin/declaration-checks/{enterpriseId}/remind
  *
  * 提醒一家申报与上传不符的企业核对并更新申报：记一次提醒（次数加一、记下时间和方式），状态变成“已提醒”，
- * 并给企业管理员发“经营大类申报与上传数据不符”的通知。附言只记在跟进记录里。要“非钢材下游管理”的操作权限。
+ * 选了站内信或短信的给企业管理员发“经营大类申报与上传数据不符”的通知，只选电话回访的不发。附言只记在跟进记录里。要“非钢材下游管理”的操作权限。
  */
 export function remindAdminDeclarationCheck(params: RemindAdminDeclarationCheckParams, body: ListingRemindRequest, options?: ApiCallOptions): Promise<ListingCheck> {
   return request<ListingCheck>(`/biz/admin/declaration-checks/${encodeURIComponent(String(params.enterpriseId))}/remind`, { ...options, method: 'POST', operationId: 'remindAdminDeclarationCheck', pathParams: { enterpriseId: String(params.enterpriseId) }, body })
