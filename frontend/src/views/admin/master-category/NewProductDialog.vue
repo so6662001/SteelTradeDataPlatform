@@ -39,7 +39,7 @@ const block = computed(() => {
   if (duplicated.value) return '已有同名的标准品名'
   if (!form.refId) return '请选择参照品名'
   if (!form.reason.trim()) return '请填写新增原因'
-  return WAITING.submit
+  return ''
 })
 
 watch(
@@ -64,6 +64,7 @@ watch(
       <ElFormItem label="新增原因" required><ElInput v-model="form.reason" type="textarea" :rows="2" placeholder="例如：待映射队列里该写法出现的企业数已超过拆分阈值" /></ElFormItem>
     </ElForm>
     <div class="tip-box small">新增的品名不开放实际取值，披露只到段；生效前接口不接收该品名，企业报送的相关货物仍归入“其他品名”。历史数据不重算。</div>
+    <div class="tip-box orange small mt8" data-role="waiting">{{ WAITING.submit }}</div>
     <template #footer><span class="small wait-note" data-role="block">{{ block }}</span><ElButton @click="store.newProduct.open = false">取消</ElButton><ElButton type="primary" disabled>提交复核</ElButton></template>
   </ElDialog>
 </template>

@@ -1,6 +1,6 @@
 /* 分段点编辑器的计算：把接口给的一套分段变成可以编辑的样子，由分段点实时生成各段，并做校验（PV-79、US-O10）。
- * 算法照原型 docs/prototype/admin/master-category.html 的 buildF 和 bandSegs，区别是分段点取接口给的上下界，
- * 不从段名里猜数字。两种编辑方式：
+ * 算法照原型 docs/prototype/admin/master-category.html 的 buildF 和 bandSegs，两处不同：分段点取接口给的上下界，
+ * 不从段名里猜数字；还没填的分段点写成“?”，不当成开口的一头。两种编辑方式：
  * - cut：数值段，一行一个分段点。新增分段点是把一段拆成两段，删除是把相邻两段合并，改数值是移动边界；
  * - group：按规格归组的段，没有数值边界，每一段是一组规格。
  * 这里都是不碰页面的纯函数。 */
@@ -147,30 +147,32 @@ function cutResult(f: CutBandForm, o: CutBandForm): BandResult {
   oldKeys.forEach((k, i) => {
     oldLabel[k] = o.asc[i]
   })
-  const label = (a: number | null, b: number | null): string =>
-    oldLabel[`${key3(a)}~${key3(b)}`] ??
-    (a === null
-      ? `${pre}${fm(b)}${u} 以下`
-      : b === null
-        ? `${pre}${fm(a)}${u} 以上`
-        : f.discrete
-          ? `${pre}${fm(a)} 至 ${pre}${fm(b)} 之前`
-          : u === '%'
-            ? `${pre}${fm(a)}%–${fm(b)}%`
-            : `${pre}${fm(a)}–${fm(b)}${u}`)
+  /* 段的两头：只有首段可以不设起点、只有末段不设终点。别的地方的 null 是分段点还没填，写成“?”，不当成开口 */
   const ids = [FIRST_ID, ...f.cuts.map((c) => c.id)]
   const lo = [f.first, ...cuts]
   const hi = [...cuts, null]
+  const last = ids.length - 1
+  const openLo = (i: number): boolean => i === 0 && f.first === null
+  const segKey = (i: number): string => `${openLo(i) ? 'x' : lo[i] === null ? '?' : key3(lo[i])}~${i === last ? 'x' : hi[i] === null ? '?' : key3(hi[i])}`
+  const label = (i: number): string => {
+    const a = lo[i]
+    const b = hi[i]
+    if (openLo(i)) return `${pre}${fm(b)}${u} 以下`
+    if (i === last) return `${pre}${fm(a)}${u} 以上`
+    if (f.discrete) return `${pre}${fm(a)} 至 ${pre}${fm(b)} 之前`
+    return u === '%' ? `${pre}${fm(a)}%–${fm(b)}%` : `${pre}${fm(a)}–${fm(b)}${u}`
+  }
   const auto: Record<string, string> = {}
   const segs = ids.map((id, i): BandSegment => {
-    const au = label(lo[i], hi[i])
+    const old = oldLabel[segKey(i)]
+    const au = old ?? label(i)
     auto[id] = au
     const own = (f.names[id] ?? '').trim()
     return {
       label: own || au,
       auto: au,
-      range: lo[i] === null ? `小于 ${fm(hi[i])}` : hi[i] === null ? `大于等于 ${fm(lo[i])}` : `大于等于 ${fm(lo[i])}，小于 ${fm(hi[i])}`,
-      chg: !oldLabel[`${key3(lo[i])}~${key3(hi[i])}`] || !!own,
+      range: openLo(i) ? `小于 ${fm(hi[i])}` : i === last ? `大于等于 ${fm(lo[i])}` : `大于等于 ${fm(lo[i])}，小于 ${fm(hi[i])}`,
+      chg: !old || !!own,
     }
   })
   const labels = segs.map((s) => s.label)

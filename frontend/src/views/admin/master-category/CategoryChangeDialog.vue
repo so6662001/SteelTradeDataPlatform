@@ -50,7 +50,7 @@ const block = computed(() => {
   if (!ready.value) return type.value === 'split' && form.from && form.prods.length > 0 && form.prods.length === productsOf(form.from).length ? '不能把全部品名都拆出去' : '请填好变更内容'
   if (effBad.value) return '生效日期要留出提前通知期'
   if (!form.why.trim()) return '请填写变更原因'
-  return WAITING.categoryImpact
+  return ''
 })
 
 watch(

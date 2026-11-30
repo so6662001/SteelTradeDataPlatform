@@ -19,7 +19,7 @@ const changed = computed(() => lines(form.yes) !== base.yes || lines(form.no) !=
 const block = computed(() => {
   if (!changed.value) return '还没有修改'
   if (!form.reason.trim()) return '请填写调整原因'
-  return WAITING.submit
+  return ''
 })
 
 watch(
@@ -44,6 +44,7 @@ watch(
       <ElFormItem label="调整原因" required><ElInput v-model="form.reason" type="textarea" :rows="2" /></ElFormItem>
     </ElForm>
     <div class="tip-box orange small">受理范围的调整须经主数据评审，并提前公告全部下游企业。缩小范围时，已入库的历史数据保留，不再接收新数据；扩大范围时，新品类须先配好统计维度模板和计量单位。</div>
+    <div class="tip-box orange small mt8" data-role="waiting">{{ WAITING.submit }}</div>
     <template #footer><span class="small wait-note" data-role="block">{{ block }}</span><ElButton @click="store.scope.open = false">取消</ElButton><ElButton type="primary" disabled>提交复核</ElButton></template>
   </ElDialog>
 </template>

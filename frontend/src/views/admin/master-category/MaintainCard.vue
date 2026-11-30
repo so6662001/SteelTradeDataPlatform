@@ -184,7 +184,8 @@ defineExpose({ select, tab })
           <ElTabPane name="material" label="材质（牌号）与别名库">
             <ElTable v-loading="grades.value.value.state === 'loading' && !!selectedId" :data="ok(grades.value.value) ?? []" size="small" border data-table="material">
               <template #empty>
-                <template v-if="grades.value.value.state === 'loading'">&nbsp;</template>
+                <template v-if="!selectedId">还没有品名</template>
+                <template v-else-if="grades.value.value.state === 'loading'">&nbsp;</template>
                 <template v-else-if="grades.value.value.state === 'failed'">加载失败　<ElButton link type="primary" @click="grades.load()">重试</ElButton></template>
                 <template v-else>这个品名还没有登记材质</template>
               </template>
@@ -207,7 +208,7 @@ defineExpose({ select, tab })
           <ElTabPane name="spec" label="规格属性模板与规格段方案">
             <div class="grid c-3-2" style="margin-bottom:0">
               <div>
-                <div class="row between mb8"><span class="small muted">规格属性模板（{{ selected?.product.name }}）：接口优先采用结构化规格属性，否则从规格文本解析</span><ElButton v-if="store.canEdit.value" size="small" disabled :title="WAITING.attrs"><ElIcon><Edit /></ElIcon>编辑属性模板</ElButton></div>
+                <div class="row between mb8"><span class="small muted">规格属性模板（{{ selected?.product.name ?? NO_DATA }}）：接口优先采用结构化规格属性，否则从规格文本解析</span><ElButton v-if="store.canEdit.value" size="small" disabled :title="WAITING.attrs"><ElIcon><Edit /></ElIcon>编辑属性模板</ElButton></div>
                 <ElTable :data="[]" size="small" border class="note-table" data-table="attrs">
                   <template #empty>{{ WAITING.attrs }}</template>
                   <ElTableColumn label="属性" width="90" />
@@ -238,7 +239,8 @@ defineExpose({ select, tab })
           <ElTabPane name="compat" label="兼容性规则">
             <ElTable v-loading="detail.value.value.state === 'loading' && !!selectedId" :data="ok(detail.value.value)?.compatRules ?? []" size="small" border data-table="compat">
               <template #empty>
-                <template v-if="detail.value.value.state === 'loading'">&nbsp;</template>
+                <template v-if="!selectedId">还没有品名</template>
+                <template v-else-if="detail.value.value.state === 'loading'">&nbsp;</template>
                 <template v-else-if="detail.value.value.state === 'failed'">加载失败　<ElButton link type="primary" @click="detail.load()">重试</ElButton></template>
                 <template v-else>这个品名还没有兼容性规则</template>
               </template>

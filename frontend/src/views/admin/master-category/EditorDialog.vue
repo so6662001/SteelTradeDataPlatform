@@ -283,8 +283,6 @@ const invalid = computed(() => {
   return changed.value ? '' : '还没有修改'
 })
 
-const block = computed(() => (state.value === 'ok' ? invalid.value || WAITING.submit : ''))
-
 function addAlias(): void {
   const f = form.value
   const v = aliasInput.value.trim()
@@ -426,11 +424,13 @@ defineExpose({ form, base, changed, invalid })
       <div v-else class="tip-box orange small">品牌与购买主体的关联错误，会让一家厂家把别家的品牌看成本厂，属于披露事故。修改关联须核对商标注册或授权文件，并由另一人复核。</div>
     </template>
 
+    <div v-if="state === 'ok'" class="tip-box orange small mt12" data-role="waiting">{{ WAITING.submit }}</div>
+
     <template #footer>
       <div class="row between">
         <span class="small muted">尚未保存草稿</span>
         <span>
-          <span class="small wait-note" data-role="block">{{ block }}</span>
+          <span v-if="state === 'ok'" class="small wait-note" data-role="block">{{ invalid }}</span>
           <ElButton @click="drop">放弃</ElButton>
           <ElButton disabled :title="WAITING.submit">保存草稿</ElButton>
           <ElButton type="primary" disabled style="margin-left:12px">下一步：影响评估</ElButton>
