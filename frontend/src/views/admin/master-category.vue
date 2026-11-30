@@ -129,7 +129,7 @@ onMounted(() => {
       <StatCard label="字典规模：标准品名" :value="cardValue(productCount)" unit="个" icon="Collection"><span>牌号 <b>{{ gradeCount ? fmt(gradeCount.n) + (gradeCount.more ? '+' : '') : NO_DATA }}</b></span><span>别名 <b>{{ NO_DATA }}</b></span><span>规格段方案 <b>{{ NO_DATA }}</b> 套</span></StatCard>
       <StatCard label="长尾归口“其他品名”占比" value="" :d="1" unit="%" icon="Box" tip="各大类“其他品名”归口项的入库行数占比（全品类加权）。归口项参与大类级聚合，不开放下钻"><span>最高：<template v-if="topOther">{{ topOther.name }} <b>{{ percentText(topOther.otherShare) }}</b></template><b v-else>{{ NO_DATA }}</b></span></StatCard>
     </div>
-    <div class="small muted stat-note">{{ WAITING.stats }}{{ WAITING.dict }}。</div>
+    <div class="small muted stat-note" data-role="wait-note">{{ WAITING.stats }}{{ WAITING.dict }}。</div>
 
     <OverviewCard @queue="toQueue" />
     <DimCard />

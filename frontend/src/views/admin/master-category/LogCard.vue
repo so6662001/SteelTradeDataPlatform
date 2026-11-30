@@ -83,7 +83,7 @@ defineExpose({ reload })
     </ElTable>
     <div v-if="failedNames.length && failedNames.length < SOURCES.length" class="small mt8" style="color:#b26a00" data-role="log-failed">{{ failedNames.join('、') }}的变更日志加载失败，表里暂时没有这部分。<ElButton link type="primary" size="small" @click="loadMore()">重试</ElButton></div>
     <div v-if="merged.more" class="more-row"><ElButton size="small" :loading="loading" @click="loadMore()">加载更多</ElButton></div>
-    <div class="small muted mt8">{{ WAITING.logColumns }}</div>
+    <div class="small muted mt8" data-role="wait-note">{{ WAITING.logColumns }}</div>
   </div>
 </template>
 

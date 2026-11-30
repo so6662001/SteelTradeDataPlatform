@@ -309,120 +309,123 @@ defineExpose({ form, base, changed, invalid })
 <template>
   <ElDialog v-model="store.editor.open" :title="title" width="940px" top="5vh" :close-on-click-modal="false" data-dialog="editor">
     <ElSteps :active="0" simple style="margin-bottom:14px"><ElStep title="编辑" /><ElStep title="影响评估" /><ElStep title="填写原因和生效日期，提交" /></ElSteps>
-    <div v-if="state === 'loading'" v-loading="true" class="empty-block">&nbsp;</div>
-    <div v-else-if="state === 'failed' || !form" class="empty-block">加载失败　<ElButton link type="primary" @click="open">重试</ElButton></div>
+    <!-- 和原型一样用 fieldset 包住第一步的表单：以后“查看”在途的变更时整块置为不可改（T-M1-14） -->
+    <fieldset style="border:0;padding:0;margin:0;min-width:0">
+      <div v-if="state === 'loading'" v-loading="true" class="empty-block">&nbsp;</div>
+      <div v-else-if="state === 'failed' || !form" class="empty-block">加载失败　<ElButton link type="primary" @click="open">重试</ElButton></div>
 
-    <!-- 统计维度模板 -->
-    <template v-else-if="form.kind === 'tpl'">
-      <ElForm label-width="104px">
-        <ElFormItem label="模板名称"><ElInput v-model="form.name" style="width:200px" maxlength="12" data-role="tpl-name" /><span class="small muted" style="margin-left:10px">模板键名 <span class="code">{{ form.code }}</span> 发布后不能改</span></ElFormItem>
-        <ElFormItem label="维度定义">
-          <table class="plain-table ed-table" data-table="tpl-dims">
-            <thead><tr><th style="width:76px">维度</th><th style="width:150px">名称</th><th style="width:84px">取值类型</th><th style="width:110px">单位</th><th style="width:170px">接口字段</th><th style="width:60px">必填</th><th>说明</th></tr></thead>
-            <tbody>
-              <tr v-for="d in form.dims" :key="d.seq">
-                <td>{{ d.seq === 1 ? '第一维度' : '第二维度' }}</td>
-                <td><ElInput v-model="d.name" size="small" /></td>
-                <td><ElTooltip content="取值类型发布后不能改，要改须新建模板" placement="top"><span class="lock-val"><ElIcon><Lock /></ElIcon>{{ d.valueKind }}</span></ElTooltip></td>
-                <td><ElInput v-model="d.unit" size="small" placeholder="无" /></td>
-                <td><ElTooltip content="接口字段的键名发布后不能改" placement="top"><span class="lock-val code"><ElIcon><Lock /></ElIcon>{{ d.apiField }}</span></ElTooltip></td>
-                <td><ElSwitch v-model="d.required" size="small" /></td>
-                <td><ElInput v-model="d.note" size="small" placeholder="选填" /></td>
-              </tr>
-            </tbody>
-          </table>
-          <div class="small muted" style="line-height:1.6">有品名在用的模板不能删除维度。第一维度改为选填后，缺少它的行仍进入待映射队列；第二维度缺失的归入“未分段”。</div>
-        </ElFormItem>
-        <ElFormItem label="披露层级路径">
-          <ElRadioGroup :model-value="0" class="path-radio">
-            <ElRadio :value="0"><b>{{ form.path }}</b><ElTag v-if="form.branch" size="small" effect="plain" style="margin-left:6px">并存层级，系统给出</ElTag><div class="small muted">现在用的路径</div></ElRadio>
-          </ElRadioGroup>
-          <div class="small muted" style="line-height:1.6">只能从系统列出的合法路径中选：每一步只把一个维度变粗。并存层级（【】内的两层）由系统给出，可以选用，不能自行配置出其他互相交叉的层级。</div>
-          <div class="small wait-note" style="line-height:1.6">{{ WAITING.paths }}</div>
-        </ElFormItem>
-        <ElFormItem label="归属的大类">
-          <ElSelect v-model="form.categoryIds" multiple style="width:100%" data-role="tpl-categories"><ElOption v-for="c in store.categories.value" :key="c.categoryId" :label="c.name + (c.steel ? '' : '（非钢材）')" :value="c.categoryId" /></ElSelect>
-          <div class="small muted" style="line-height:1.6">加入一个大类，等于把它的品名改归到这个模板；从这里移出的大类回到“其他品类”模板。</div>
-        </ElFormItem>
-      </ElForm>
-    </template>
+      <!-- 统计维度模板 -->
+      <template v-else-if="form.kind === 'tpl'">
+        <ElForm label-width="104px">
+          <ElFormItem label="模板名称"><ElInput v-model="form.name" style="width:200px" maxlength="12" data-role="tpl-name" /><span class="small muted" style="margin-left:10px">模板键名 <span class="code">{{ form.code }}</span> 发布后不能改</span></ElFormItem>
+          <ElFormItem label="维度定义">
+            <table class="plain-table ed-table" data-table="tpl-dims">
+              <thead><tr><th style="width:76px">维度</th><th style="width:150px">名称</th><th style="width:84px">取值类型</th><th style="width:110px">单位</th><th style="width:170px">接口字段</th><th style="width:60px">必填</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr v-for="d in form.dims" :key="d.seq">
+                  <td>{{ d.seq === 1 ? '第一维度' : '第二维度' }}</td>
+                  <td><ElInput v-model="d.name" size="small" /></td>
+                  <td><ElTooltip content="取值类型发布后不能改，要改须新建模板" placement="top"><span class="lock-val"><ElIcon><Lock /></ElIcon>{{ d.valueKind }}</span></ElTooltip></td>
+                  <td><ElInput v-model="d.unit" size="small" placeholder="无" /></td>
+                  <td><ElTooltip content="接口字段的键名发布后不能改" placement="top"><span class="lock-val code"><ElIcon><Lock /></ElIcon>{{ d.apiField }}</span></ElTooltip></td>
+                  <td><ElSwitch v-model="d.required" size="small" /></td>
+                  <td><ElInput v-model="d.note" size="small" placeholder="选填" /></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="small muted" style="line-height:1.6">有品名在用的模板不能删除维度。第一维度改为选填后，缺少它的行仍进入待映射队列；第二维度缺失的归入“未分段”。</div>
+          </ElFormItem>
+          <ElFormItem label="披露层级路径">
+            <ElRadioGroup :model-value="0" class="path-radio">
+              <ElRadio :value="0"><b>{{ form.path }}</b><ElTag v-if="form.branch" size="small" effect="plain" style="margin-left:6px">并存层级，系统给出</ElTag><div class="small muted">现在用的路径</div></ElRadio>
+            </ElRadioGroup>
+            <div class="small muted" style="line-height:1.6">只能从系统列出的合法路径中选：每一步只把一个维度变粗。并存层级（【】内的两层）由系统给出，可以选用，不能自行配置出其他互相交叉的层级。</div>
+            <div class="small wait-note" style="line-height:1.6" data-role="wait-note">{{ WAITING.paths }}</div>
+          </ElFormItem>
+          <ElFormItem label="归属的大类">
+            <ElSelect v-model="form.categoryIds" multiple style="width:100%" data-role="tpl-categories"><ElOption v-for="c in store.categories.value" :key="c.categoryId" :label="c.name + (c.steel ? '' : '（非钢材）')" :value="c.categoryId" /></ElSelect>
+            <div class="small muted" style="line-height:1.6">加入一个大类，等于把它的品名改归到这个模板；从这里移出的大类回到“其他品类”模板。</div>
+          </ElFormItem>
+        </ElForm>
+      </template>
 
-    <!-- 品名归属与计量单位 -->
-    <template v-else-if="form.kind === 'unit'">
-      <ElForm label-width="120px">
-        <ElFormItem label="大类"><b>{{ form.categoryName }}</b><span class="small muted" style="margin-left:10px">{{ form.products }}</span></ElFormItem>
-        <ElFormItem label="统计维度模板">
-          <ElSelect v-model="form.templateCode" style="width:180px" data-role="unit-template"><ElOption v-for="t in store.catTemplates.value" :key="t.templateCode" :label="t.name + '（' + t.dims.map((x) => x.name).join(' + ') + '）'" :value="t.templateCode" /></ElSelect>
-          <div v-if="form.templateCode !== form.was" class="small" style="line-height:1.7;color:#9a6400" data-role="unit-avail">新模板的必备维度在近 90 天历史数据中的可得率：{{ NO_DATA }}。可得率低的维度，改归后大量数据会归入“未分段”或进入待映射。<span class="muted">（{{ WAITING.avail }}）</span></div>
-        </ElFormItem>
-        <ElFormItem label="计量类型"><span class="unit-pill" :class="{ ns: !form.steel }">{{ form.steel ? '吨位' : '数量' }}</span><span class="lock-val" style="margin-left:10px"><ElIcon><Lock /></ElIcon>该大类的品名已有数据，计量类型不能改；要改须新建品名并迁移映射</span></ElFormItem>
-        <ElFormItem v-if="!form.steel" label="数量单位">
-          <table class="plain-table ed-table" data-table="unit-convs">
-            <thead><tr><th style="width:130px">品名</th><th style="width:110px">标准数量单位</th><th>可换算的上传单位（写法 = 换算成多少个标准单位）</th></tr></thead>
-            <tbody>
-              <tr v-for="u in form.units" :key="u.productId">
-                <td>{{ u.name }}</td>
-                <td><ElSelect v-model="u.unit" size="small" style="width:84px"><ElOption v-for="x in QUANTITY_UNITS.includes(u.unit) || !u.unit ? QUANTITY_UNITS : [u.unit, ...QUANTITY_UNITS]" :key="x" :label="x" :value="x" /></ElSelect></td>
-                <td><span v-for="(c, i) in u.convs" :key="i" class="conv-item"><ElInput v-model="c.from" size="small" style="width:64px" placeholder="写法" /> = <ElInputNumber v-model="c.k" size="small" :min="0.001" :step="1" :controls="false" style="width:64px" /> {{ u.unit }}<ElIcon class="x" @click="u.convs.splice(i, 1)"><Close /></ElIcon></span><ElButton size="small" link type="primary" data-role="add-conv" @click="u.convs.push({ from: '', k: 1 })">+ 换算关系</ElButton></td>
-              </tr>
-            </tbody>
-          </table>
-          <div class="small muted" style="line-height:1.6">上传单位与标准单位不同、且这里没有换算关系的，拒收（UNIT_MISMATCH）。吨位与数量不互相换算。</div>
-        </ElFormItem>
-      </ElForm>
-    </template>
+      <!-- 品名归属与计量单位 -->
+      <template v-else-if="form.kind === 'unit'">
+        <ElForm label-width="120px">
+          <ElFormItem label="大类"><b>{{ form.categoryName }}</b><span class="small muted" style="margin-left:10px">{{ form.products }}</span></ElFormItem>
+          <ElFormItem label="统计维度模板">
+            <ElSelect v-model="form.templateCode" style="width:180px" data-role="unit-template"><ElOption v-for="t in store.catTemplates.value" :key="t.templateCode" :label="t.name + '（' + t.dims.map((x) => x.name).join(' + ') + '）'" :value="t.templateCode" /></ElSelect>
+            <div v-if="form.templateCode !== form.was" class="small" style="line-height:1.7;color:#9a6400" data-role="unit-avail">新模板的必备维度在近 90 天历史数据中的可得率：{{ NO_DATA }}。可得率低的维度，改归后大量数据会归入“未分段”或进入待映射。<span class="muted">（{{ WAITING.avail }}）</span></div>
+          </ElFormItem>
+          <ElFormItem label="计量类型"><span class="unit-pill" :class="{ ns: !form.steel }">{{ form.steel ? '吨位' : '数量' }}</span><span class="lock-val" style="margin-left:10px"><ElIcon><Lock /></ElIcon>该大类的品名已有数据，计量类型不能改；要改须新建品名并迁移映射</span></ElFormItem>
+          <ElFormItem v-if="!form.steel" label="数量单位">
+            <table class="plain-table ed-table" data-table="unit-convs">
+              <thead><tr><th style="width:130px">品名</th><th style="width:110px">标准数量单位</th><th>可换算的上传单位（写法 = 换算成多少个标准单位）</th></tr></thead>
+              <tbody>
+                <tr v-for="u in form.units" :key="u.productId">
+                  <td>{{ u.name }}</td>
+                  <td><ElSelect v-model="u.unit" size="small" style="width:84px"><ElOption v-for="x in QUANTITY_UNITS.includes(u.unit) || !u.unit ? QUANTITY_UNITS : [u.unit, ...QUANTITY_UNITS]" :key="x" :label="x" :value="x" /></ElSelect></td>
+                  <td><span v-for="(c, i) in u.convs" :key="i" class="conv-item"><ElInput v-model="c.from" size="small" style="width:64px" placeholder="写法" /> = <ElInputNumber v-model="c.k" size="small" :min="0.001" :step="1" :controls="false" style="width:64px" /> {{ u.unit }}<ElIcon class="x" @click="u.convs.splice(i, 1)"><Close /></ElIcon></span><ElButton size="small" link type="primary" data-role="add-conv" @click="u.convs.push({ from: '', k: 1 })">+ 换算关系</ElButton></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="small muted" style="line-height:1.6">上传单位与标准单位不同、且这里没有换算关系的，拒收（UNIT_MISMATCH）。吨位与数量不互相换算。</div>
+          </ElFormItem>
+        </ElForm>
+      </template>
 
-    <!-- 型材的第二维度 -->
-    <template v-else-if="form.kind === 'sec'">
-      <ElForm label-width="120px">
-        <ElFormItem label="品名"><b>{{ form.target }}</b></ElFormItem>
-        <ElFormItem label="第二维度"><ElRadioGroup v-model="form.dim" data-role="sec-dim"><ElRadio value="kg">公斤段</ElRadio><ElRadio value="neg_tolerance">负差段</ElRadio><ElRadio value="">暂不配置（只披露到规格）</ElRadio></ElRadioGroup></ElFormItem>
-        <ElFormItem v-if="form.dim === 'kg'" label="公斤数口径"><ElRadioGroup v-model="form.basis"><ElRadio value="per_meter">每米重量</ElRadio><ElRadio value="per_piece">单支重量（须同时有长度）</ElRadio></ElRadioGroup></ElFormItem>
-        <ElFormItem v-if="form.dim" label="采用的分段"><ElTag v-for="b in secDimBands" :key="b" effect="plain" style="margin-right:6px">{{ b }}</ElTag><span v-if="!secDimBands.length" class="muted">{{ NO_DATA }}</span><div class="small muted">分段点在“分段字典”里维护，这里只选用哪一种</div></ElFormItem>
-        <ElFormItem v-if="form.dim" label="下游必填字段"><span class="code">{{ form.dim === 'kg' ? DIM2_FIELDS.kg + '、unitWeightBasis' : DIM2_FIELDS.neg_tolerance }}</span></ElFormItem>
-      </ElForm>
-      <div class="tip-box small">一个品名只用一种，上游查询、看板、导出按这里的配置出列，不提供切换。公斤段与负差段互不嵌套：已有数据的品名改类型后，历史数据不按新类型重算。</div>
-    </template>
+      <!-- 型材的第二维度 -->
+      <template v-else-if="form.kind === 'sec'">
+        <ElForm label-width="120px">
+          <ElFormItem label="品名"><b>{{ form.target }}</b></ElFormItem>
+          <ElFormItem label="第二维度"><ElRadioGroup v-model="form.dim" data-role="sec-dim"><ElRadio value="kg">公斤段</ElRadio><ElRadio value="neg_tolerance">负差段</ElRadio><ElRadio value="">暂不配置（只披露到规格）</ElRadio></ElRadioGroup></ElFormItem>
+          <ElFormItem v-if="form.dim === 'kg'" label="公斤数口径"><ElRadioGroup v-model="form.basis"><ElRadio value="per_meter">每米重量</ElRadio><ElRadio value="per_piece">单支重量（须同时有长度）</ElRadio></ElRadioGroup></ElFormItem>
+          <ElFormItem v-if="form.dim" label="采用的分段"><ElTag v-for="b in secDimBands" :key="b" effect="plain" style="margin-right:6px">{{ b }}</ElTag><span v-if="!secDimBands.length" class="muted">{{ NO_DATA }}</span><div class="small muted">分段点在“分段字典”里维护，这里只选用哪一种</div></ElFormItem>
+          <ElFormItem v-if="form.dim" label="下游必填字段"><span class="code">{{ form.dim === 'kg' ? DIM2_FIELDS.kg + '、unitWeightBasis' : DIM2_FIELDS.neg_tolerance }}</span></ElFormItem>
+        </ElForm>
+        <div class="tip-box small">一个品名只用一种，上游查询、看板、导出按这里的配置出列，不提供切换。公斤段与负差段互不嵌套：已有数据的品名改类型后，历史数据不按新类型重算。</div>
+      </template>
 
-    <!-- 分段字典、规格段方案：同一个编辑器 -->
-    <template v-else-if="form.kind === 'band'">
-      <BandEditor
-        v-if="form.bands && base && base.kind === 'band' && base.bands"
-        v-model="form.bands"
-        :base="base.bands"
-        :product-name="form.productName"
-        :dim-name="form.dimName"
-        :second="form.second"
-        :blank-label="form.blankLabel"
-        :version-no="form.versionNo"
-        :current="form.current"
-      />
-      <div v-else class="empty-block">这个维度没有可以编辑的分段</div>
-    </template>
+      <!-- 分段字典、规格段方案：同一个编辑器 -->
+      <template v-else-if="form.kind === 'band'">
+        <BandEditor
+          v-if="form.bands && base && base.kind === 'band' && base.bands"
+          v-model="form.bands"
+          :base="base.bands"
+          :product-name="form.productName"
+          :dim-name="form.dimName"
+          :second="form.second"
+          :blank-label="form.blankLabel"
+          :version-no="form.versionNo"
+          :current="form.current"
+        />
+        <div v-else class="empty-block">这个维度没有可以编辑的分段</div>
+      </template>
 
-    <!-- 生产厂家与品牌（MD-31） -->
-    <template v-else>
-      <ElForm label-width="124px">
-        <ElFormItem label="所属的生产厂家"><ElInput v-if="!form.fixed" v-model="form.mill" style="width:300px" placeholder="生产厂家的标准名，如 华固连接件制造" data-role="brand-mill" /><span v-else class="muted">标准值“无品牌”不对应具体厂家</span></ElFormItem>
-        <ElFormItem label="品牌名称"><ElInput v-model="form.brand" :disabled="form.fixed || !!form.id" style="width:200px" data-role="brand-name" /><span v-if="form.id" class="small muted" style="margin-left:8px">已启用的品牌不能改名；改名请新增品牌并把旧名登记为别名</span></ElFormItem>
-        <ElFormItem label="简称、别名">
-          <span class="alias-tags"><ElTag v-for="a in form.aliases" :key="a" size="small" type="info" closable @close="form.aliases.splice(form.aliases.indexOf(a), 1)">{{ a }}</ElTag></span>
-          <ElInput v-model="aliasInput" size="small" style="width:150px;margin-left:6px" placeholder="输入后回车" data-role="brand-alias" @keyup.enter="addAlias" /><ElButton size="small" style="margin-left:6px" @click="addAlias">加入</ElButton>
-        </ElFormItem>
-        <ElFormItem label="适用的大类">
-          <ElSelect v-model="form.categoryCodes" multiple style="width:100%" data-role="brand-categories"><ElOption v-for="c in store.categories.value" :key="c.categoryCode" :label="c.steel ? c.name : c.name + '（非钢材）'" :value="c.categoryCode" /></ElSelect>
-          <div class="small muted" style="line-height:1.6">品牌只在这些大类内识别和匹配；别的大类里同名的品牌是另一条记录。</div>
-        </ElFormItem>
-        <ElFormItem v-if="!form.fixed" label="关联的购买主体">
-          <ElSelect :model-value="form.ownerName" disabled placeholder="不关联" style="width:320px" :title="WAITING.owner"><ElOption v-if="form.ownerName" :label="form.ownerName" :value="form.ownerName" /></ElSelect>
-          <div class="small muted" style="line-height:1.6">关联后，该购买主体在上游厂家端把这个品牌看作“本厂品牌”。只能关联到已取得厂家资格的购买主体。</div>
-          <div class="small wait-note" style="line-height:1.6">{{ WAITING.owner }}</div>
-        </ElFormItem>
-        <ElFormItem v-if="!form.fixed" label="归属依据"><ElInput v-model="form.basis" style="width:100%" placeholder="商标注册号或授权文件，如 商标注册证 第 1234567 号（示例）" /></ElFormItem>
-      </ElForm>
-      <div v-if="form.fixed" class="tip-box small">“无品牌”是标准值：非钢材的货物没有品牌、或 ERP 里没有记录时映射到这里，在上游厂家端计入“其他品牌”，不单列。这里可以维护它的别名（下游常见的写法）和适用的大类。</div>
-      <div v-else class="tip-box orange small">品牌与购买主体的关联错误，会让一家厂家把别家的品牌看成本厂，属于披露事故。修改关联须核对商标注册或授权文件，并由另一人复核。</div>
-    </template>
+      <!-- 生产厂家与品牌（MD-31） -->
+      <template v-else>
+        <ElForm label-width="124px">
+          <ElFormItem label="所属的生产厂家"><ElInput v-if="!form.fixed" v-model="form.mill" style="width:300px" placeholder="生产厂家的标准名，如 华固连接件制造" data-role="brand-mill" /><span v-else class="muted">标准值“无品牌”不对应具体厂家</span></ElFormItem>
+          <ElFormItem label="品牌名称"><ElInput v-model="form.brand" :disabled="form.fixed || !!form.id" style="width:200px" data-role="brand-name" /><span v-if="form.id" class="small muted" style="margin-left:8px">已启用的品牌不能改名；改名请新增品牌并把旧名登记为别名</span></ElFormItem>
+          <ElFormItem label="简称、别名">
+            <span class="alias-tags"><ElTag v-for="a in form.aliases" :key="a" size="small" type="info" closable @close="form.aliases.splice(form.aliases.indexOf(a), 1)">{{ a }}</ElTag></span>
+            <ElInput v-model="aliasInput" size="small" style="width:150px;margin-left:6px" placeholder="输入后回车" data-role="brand-alias" @keyup.enter="addAlias" /><ElButton size="small" style="margin-left:6px" @click="addAlias">加入</ElButton>
+          </ElFormItem>
+          <ElFormItem label="适用的大类">
+            <ElSelect v-model="form.categoryCodes" multiple style="width:100%" data-role="brand-categories"><ElOption v-for="c in store.categories.value" :key="c.categoryCode" :label="c.steel ? c.name : c.name + '（非钢材）'" :value="c.categoryCode" /></ElSelect>
+            <div class="small muted" style="line-height:1.6">品牌只在这些大类内识别和匹配；别的大类里同名的品牌是另一条记录。</div>
+          </ElFormItem>
+          <ElFormItem v-if="!form.fixed" label="关联的购买主体">
+            <ElSelect :model-value="form.ownerName" disabled placeholder="不关联" style="width:320px" :title="WAITING.owner"><ElOption v-if="form.ownerName" :label="form.ownerName" :value="form.ownerName" /></ElSelect>
+            <div class="small muted" style="line-height:1.6">关联后，该购买主体在上游厂家端把这个品牌看作“本厂品牌”。只能关联到已取得厂家资格的购买主体。</div>
+            <div class="small wait-note" style="line-height:1.6" data-role="wait-note">{{ WAITING.owner }}</div>
+          </ElFormItem>
+          <ElFormItem v-if="!form.fixed" label="归属依据"><ElInput v-model="form.basis" style="width:100%" placeholder="商标注册号或授权文件，如 商标注册证 第 1234567 号（示例）" /></ElFormItem>
+        </ElForm>
+        <div v-if="form.fixed" class="tip-box small">“无品牌”是标准值：非钢材的货物没有品牌、或 ERP 里没有记录时映射到这里，在上游厂家端计入“其他品牌”，不单列。这里可以维护它的别名（下游常见的写法）和适用的大类。</div>
+        <div v-else class="tip-box orange small">品牌与购买主体的关联错误，会让一家厂家把别家的品牌看成本厂，属于披露事故。修改关联须核对商标注册或授权文件，并由另一人复核。</div>
+      </template>
+    </fieldset>
 
     <div v-if="state === 'ok'" class="tip-box orange small mt12" data-role="waiting">{{ WAITING.submit }}</div>
 
@@ -433,7 +436,7 @@ defineExpose({ form, base, changed, invalid })
           <span v-if="state === 'ok'" class="small wait-note" data-role="block">{{ invalid }}</span>
           <ElButton @click="drop">放弃</ElButton>
           <ElButton disabled :title="WAITING.submit">保存草稿</ElButton>
-          <ElButton type="primary" disabled style="margin-left:12px">下一步：影响评估</ElButton>
+          <span style="margin-left:12px"><ElButton type="primary" disabled>下一步：影响评估</ElButton></span>
         </span>
       </div>
     </template>

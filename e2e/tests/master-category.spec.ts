@@ -139,7 +139,7 @@ test.describe('全品类主数据工作台 · 主数据管理员', () => {
     const dim = block(page, 'dim')
 
     await expect(dim.locator('[data-table="tpl"] thead th')).toHaveText(['模板', '维度定义（名称 · 取值类型 · 单位 · 接口字段）', '披露层级路径（最细 → 最粗，格子不足时依次上卷）', '归属的大类', '计量类型', '版本', '操作'])
-    await expect(rowOf(dim, '板材').locator('td')).toHaveText(['板材', '第一维度 厚度 · 连续 · mm · thickness · 必填第二维度 宽度 · 连续 · mm · width · 必填', '厚度 × 宽度 → 厚度（不分宽度） → 品名', '热轧板卷、中厚板、冷轧及涂镀', '吨位', '—', '编辑'])
+    await expect(rowOf(dim, '板材').locator('td')).toHaveText(['板材', '第一维度 厚度 · 连续 · mm · thickness · 必填第二维度 宽度 · 连续 · mm · width · 必填', '厚度 × 宽度 → 厚度（不分宽度） → 品名不分段：厂家直接看实际厚度 × 实际宽度，没有厚度段、宽度段一层', '热轧板卷、中厚板、冷轧及涂镀', '吨位', '—', '编辑'])
     await expect(rowOf(dim, '型材').locator('td').nth(2)).toContainText('【规格（不分段）、规格段 × 段】')
 
     await tab(dim, '品名归属与计量单位').click()

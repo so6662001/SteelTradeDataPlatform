@@ -97,6 +97,16 @@ export function rollupHasBranch(rollup: DimensionRollupLevel[]): boolean {
   return new Set(rollup.map((r) => r.levelNo)).size < rollup.length
 }
 
+/** 披露层级路径下面的一句话：只有一个维度的模板没有别的路径；两个维度都按实际取值披露的模板不分段。别的模板没有这句话 */
+export function rollupNote(dims: CategoryTemplateDim[], defs: { discloseMode: string }[]): string {
+  if (dims.length === 1) return '单维度模板，只有这一条路径'
+  if (dims.length === 2 && defs.length > 0 && defs.every((d) => d.discloseMode === 'actual')) {
+    const [a, b] = dims.slice().sort((x, y) => x.seq - y.seq)
+    return `不分段：厂家直接看${a.valueKind === 'discrete' ? '单一' : '实际'}${a.name} × 实际${b.name}，没有${a.name}段、${b.name}段一层`
+  }
+  return ''
+}
+
 /** 模板维度那一行灰字：取值类型 · 单位 · 接口字段 · 说明 · 必填 */
 export function dimMetaText(d: CategoryTemplateDim): { before: string; field: string; after: string } {
   return {

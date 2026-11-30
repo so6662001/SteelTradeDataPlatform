@@ -40,7 +40,7 @@ const rejected = computed(() => store.categories.value.filter((c) => !c.accepted
       </div>
     </div>
     <div class="tip-box orange small">范围外商品<b>拒收</b>并提示：逐行返回 REJECTED，批次返回业务状态类错误码“商品不在受理范围内”。受理边界为建议方案，<b>待业务方确认</b>。</div>
-    <div class="small muted mt8">{{ WAITING.scope }}</div>
+    <div class="small muted mt8" data-role="wait-note">{{ WAITING.scope }}</div>
   </div>
 </template>
 

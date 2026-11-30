@@ -260,7 +260,7 @@ defineExpose({ select, tab })
               <ElTableColumn label="理论重量换算规则" min-width="340"><template #default><span class="muted">{{ NO_DATA }}</span></template></ElTableColumn>
               <ElTableColumn label="换算启用" width="110"><template #default><ElTag size="small" type="info">一期未启用</ElTag></template></ElTableColumn>
             </ElTable>
-            <div class="small muted mt8">{{ WAITING.formula }}<template v-if="theoryText">{{ selected?.product.name }}的理论重量表：{{ theoryText }}。</template></div>
+            <div class="small muted mt8" data-role="wait-note">{{ WAITING.formula }}<template v-if="theoryText">{{ selected?.product.name }}的理论重量表：{{ theoryText }}。</template></div>
             <div class="tip-box orange small mt12">钢材聚合统一用吨；非钢材按数量聚合，不换算为吨（见上方“品名归属与计量单位”）。一期要求下游上传钢材重量；二期起对只有支数、米数、张数的数据按理论重量换算，并在明细中标记“换算重量”。是否允许平台换算<b>待业务方确定</b>。</div>
           </ElTabPane>
 

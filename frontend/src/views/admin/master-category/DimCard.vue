@@ -21,6 +21,7 @@ import {
   dimMetaText,
   kgRangeText,
   rollupHasBranch,
+  rollupNote,
   rollupText,
 } from './text'
 
@@ -59,6 +60,7 @@ const templateRows = computed(() =>
       dims: cat ? cat.dims : [],
       path: rollupText(t.rollup),
       both: rollupHasBranch(t.rollup),
+      note: rollupNote(cat ? cat.dims : [], t.dims),
       categories: store.categories.value.filter((c) => c.templateCodes.includes(t.templateCode)).map((c) => c.name),
       measureTypes: cat ? cat.measureTypes : [],
     }
@@ -211,7 +213,7 @@ defineExpose({ bandProductId })
             <tr v-for="t in templateRows" :key="t.code">
               <td><b>{{ t.name }}</b></td>
               <td><div v-for="d in t.dims" :key="d.dimCode" style="line-height:1.8"><span class="dim-chip">{{ d.seq === 1 ? '第一维度' : '第二维度' }}</span> {{ d.name }}<span class="muted small">{{ dimMetaText(d).before }}<span class="code">{{ dimMetaText(d).field }}</span>{{ dimMetaText(d).after }}</span></div></td>
-              <td>{{ t.path }}<div v-if="t.both" class="small" style="margin-top:3px"><ElTag size="small" effect="plain">并存层级</ElTag> <span class="muted">【】内的两层并存，各自判定、各自披露（PV-113）。</span></div></td>
+              <td>{{ t.path }}<div v-if="t.both" class="small" style="margin-top:3px"><ElTag size="small" effect="plain">并存层级</ElTag> <span class="muted">【】内的两层并存，各自判定、各自披露（PV-113）。</span></div><div v-else-if="t.note" class="small muted" style="margin-top:3px">{{ t.note }}</div></td>
               <td class="small">{{ t.categories.join('、') }}</td>
               <td><template v-for="(m, i) in t.measureTypes" :key="m"><template v-if="i > 0">&nbsp;</template><span class="unit-pill" :class="{ ns: m === 'quantity' }">{{ MEASURE_NAMES[m] }}</span></template></td>
               <td class="small"><span class="muted" :title="WAITING.templateVersion">{{ NO_DATA }}</span></td>
@@ -221,7 +223,7 @@ defineExpose({ bandProductId })
           </tbody>
         </table>
         <div class="tip-box small mt12">模板决定三件事：下游接口按品名<b>必填哪些维度</b>（缺第一维度进待映射，缺第二维度归入“未分段”）；上游选定品类后<b>出现哪些筛选项和表格列</b>；格子不足时<b>按什么顺序上卷</b>。路径只能从系统列出的合法路径中选，每一步只把一个维度变粗；板材和型材的并存层级由系统给出，可以选用，不能自行配置其他互相交叉的层级。接口字段的键名和取值类型发布后不能改。型材的第二维度按品名固定为公斤段或负差段之一，在“品名归属与计量单位”页签里逐个品名配置。哪些品名开放到实际取值在“品名披露粒度”页签配置。不锈钢、优特钢暂归“其他品类”，是否按形态改归板材、管材模板<b>待业务方确定</b>。</div>
-        <div class="small muted mt8">{{ WAITING.templateVersion }}</div>
+        <div class="small muted mt8" data-role="wait-note">{{ WAITING.templateVersion }}</div>
       </ElTabPane>
 
       <ElTabPane name="unit" label="品名归属与计量单位">

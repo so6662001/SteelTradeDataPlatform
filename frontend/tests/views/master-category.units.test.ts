@@ -28,6 +28,7 @@ import {
   levelName,
   percentText,
   rollupHasBranch,
+  rollupNote,
   rollupText,
   timeText,
 } from '@/views/admin/master-category/text'
@@ -56,6 +57,20 @@ describe('把接口的值写成页面文字', () => {
     expect(rollupText(section)).toBe('规格 × 段 → 【规格（不分段）、规格段 × 段】 → 规格段 → 全部')
     expect(rollupHasBranch(section)).toBe(true)
     expect(rollupText([])).toBe('')
+  })
+
+  it('路径下面的一句话：一个维度的写“单维度模板”，两个维度都按实际取值披露的写“不分段”，别的不写', () => {
+    const dim = (seq: number, name: string, valueKind: CategoryTemplateDim['valueKind']): CategoryTemplateDim => ({ seq, dimCode: `D${seq}`, name, valueKind, unit: 'mm', apiField: 'f', required: true, note: null })
+    const actual = { discloseMode: 'actual' }
+    const band = { discloseMode: 'banded' }
+    expect(rollupNote([dim(1, '规格', 'discrete')], [band])).toBe('单维度模板，只有这一条路径')
+    expect(rollupNote([dim(1, '厚度', 'continuous'), dim(2, '宽度', 'continuous')], [actual, actual])).toBe('不分段：厂家直接看实际厚度 × 实际宽度，没有厚度段、宽度段一层')
+    /* 维度的先后按 seq，不按给的顺序；离散的第一维度叫“单一规格” */
+    expect(rollupNote([dim(2, '壁厚', 'continuous'), dim(1, '规格', 'discrete')], [actual, actual])).toBe('不分段：厂家直接看单一规格 × 实际壁厚，没有规格段、壁厚段一层')
+    expect(rollupNote([dim(1, '规格', 'discrete'), dim(2, '段', 'continuous')], [actual, band])).toBe('')
+    /* 维度的披露方式还没取到的时候不写“不分段” */
+    expect(rollupNote([dim(1, '厚度', 'continuous'), dim(2, '宽度', 'continuous')], [])).toBe('')
+    expect(rollupNote([], [])).toBe('')
   })
 
   it('模板维度那一行灰字：取值类型、单位、接口字段、说明、必填；没有的不留空位', () => {

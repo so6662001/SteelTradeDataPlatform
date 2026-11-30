@@ -104,7 +104,7 @@ function openSplit(c: Category): void {
     <div class="tbl-foot">
       <span>规格层级的开放与该品类的标准化深度挂钩：未完成规格段标准化的品类不开放规格段下钻；上游下钻到未开放层级时提示“该品类暂不提供此粒度”。各大类上线时的深度为初步判断，以主数据评审为准。模板第二维度的段在该品类达到 L4 后开放；接口从上线起就按模板采集维度，未达 L4 的先采集、暂不披露，达到后自动回补。</span>
     </div>
-    <div class="small muted mt8">{{ WAITING.overview }}</div>
+    <div class="small muted mt8" data-role="wait-note">{{ WAITING.overview }}</div>
   </div>
 </template>
 
