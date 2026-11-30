@@ -1,5 +1,7 @@
 package com.sdp.enterprise.admission;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -15,6 +17,7 @@ public record AdmissionSubmission(List<DeclaredCategory> categories, BusinessFor
         String steelScaleTier, String nonSteelScaleTier) {
 
     public AdmissionSubmission {
-        categories = categories == null ? List.of() : List.copyOf(categories);
+        // 不用 List.copyOf：里面混了 null 的要留给 AdmissionRules 按“格式不对”拒绝，不在这里抛空指针
+        categories = categories == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(categories));
     }
 }
