@@ -108,7 +108,9 @@ public final class JdbcDimensionChangeLogStore {
     }
 
     String backfillAfterSql(int limit) {
-        return "SELECT " + COLUMNS + " FROM " + log + " WHERE history_handling = 'BACKFILL' AND log_id > ? "
-                + "ORDER BY log_id LIMIT " + limit;
+        // 要回补的只占日志的一小部分。不指定索引时优化器会沿主键往后扫、边扫边筛，日志越多、要回补的越稀，扫得越多；
+        // 指定“历史怎么办 + 标识”这个索引，只读要回补的那几行
+        return "SELECT /*+ USE_INDEX(" + log + ", idx_md_dim_change_log_history) */ " + COLUMNS + " FROM " + log
+                + " WHERE history_handling = 'BACKFILL' AND log_id > ? ORDER BY log_id LIMIT " + limit;
     }
 }
