@@ -2948,6 +2948,201 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /api/biz/admin/dimension-templates:
+    get:
+      operationId: listDimensionTemplates
+      summary: 五个统计维度模板的维度定义和披露层级路径
+      description: |
+        运营后台“全品类主数据工作台”（PG-O07）的“统计维度模板”：每个模板的每个维度怎么披露（分段还是按实际取值）、
+        取值从哪里来、上报的写法怎么归一、数值修约到几位，以及披露层级路径（格子不足时从最细的一级依次上卷到品名）。
+        个别品名的归一方式和模板默认的不一样（如方矩管按边长、无缝管按外径），一并列出。
+        只有查询。这些内容的改动走主数据变更流程（保存草稿、影响评估、另一人复核、到生效日期生效，MD-29）。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DimensionTemplateListResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/dimension-products/{productId}:
+    get:
+      operationId: getDimensionProduct
+      summary: 一个品名各维度的标准取值、别名、分段和理论重量
+      description: |
+        一个品名的每个维度：定义、标准规格清单或标准取值表（含候选取值和已停用的）、别名和等价写法、现行的分段；
+        这个品名所在品名族的规格合并组；型材的理论重量表。管材、板材不分段，bands 是空的。
+        候选取值只在运营后台可见（MD-27）。
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DimensionProductResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这个品名（3622）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/dimension-norm-rules:
+    get:
+      operationId: getDimensionNormRules
+      summary: 规格归一的规则
+      description: |
+        “规格归一”页签要的内容：此刻生效的外径匹配容差、公称口径与外径对照表、规格合并组，
+        以及哪些品名按边长、按公称口径、按外径归一。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DimensionNormRulesResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/dimension-trial:
+    get:
+      operationId: tryDimensionNorm
+      summary: 归一试算
+      description: |
+        “试一试”：输入一种企业上报的规格写法，按现在生效的规则看它怎么拆、怎么归一（MD-41）。不改任何数据。
+        只用对全部企业生效的别名，不看某一家企业自己的。
+      parameters:
+        - name: productId
+          in: query
+          required: true
+          description: 品名
+          schema:
+            type: string
+        - name: spec
+          in: query
+          required: true
+          description: 企业上报的规格写法，如 100*50*2.75
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DimensionTrialResponse'
+        '400':
+          description: 没有给品名，没有给规格写法或者规格写法是空白（2002）；规格写法超过一百个字（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这个品名（3622）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/dimension-change-logs:
+    get:
+      operationId: listDimensionChangeLogs
+      summary: 取值表、分段和归一规则的变更日志
+      description: |
+        已经生效的变更，从新到旧：标准规格和标准取值的新增、启用、停用，候选取值的登记和忽略，别名的登记和去掉，
+        公称口径与外径对照表、规格合并组、外径匹配容差的调整，分段字典发布新版本，理论重量的保存。
+        每条有变更类型、复核通过的时间、去向的规格，以及已经入库的历史数据怎么办；
+        归一回补批次按日志的标识引用其中要回补的（PV-134、MD-42）。还在复核、还没到生效日期的变更不在这里。
+      parameters:
+        - name: cursor
+          in: query
+          description: 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          description: 每页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DimensionChangeLogPageResponse'
+        '400':
+          description: 参数不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     Portal:
@@ -5895,3 +6090,553 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/AdmissionOnboarding'
+
+    DimensionDiscloseMode:
+      type: string
+      description: 一个维度对上游怎么披露。banded 有分段（建材、型材、其他品类），actual 不分段、按实际取值（管材、板材）
+      enum: [banded, actual]
+    DimensionValueSource:
+      type: string
+      description: |
+        一个维度的取值从哪里来。spec_list 标准规格清单，value_table 标准取值表，
+        product_dim2 按品名配置的公斤段或负差段（型材的第二维度），material_dict 材质字典，mill_brand_dict 生产厂家与品牌字典
+      enum: [spec_list, value_table, product_dim2, material_dict, mill_brand_dict]
+    DimensionSpecNorm:
+      type: string
+      description: |
+        上报的写法怎么归一。exact 统一写法以后和清单精确匹配（含别名）；numeric 数值修约以后和取值表精确匹配，不就近归并；
+        square_tube 方矩管的边长，小边在前，再看在不在规格合并组里；nominal_dn 公称口径，外径、英制和俗称按对照表归到公称口径；
+        outer_diameter 外径；none 不归一
+      enum: [exact, numeric, square_tube, nominal_dn, outer_diameter, none]
+    DimensionGrain:
+      type: string
+      description: 披露层级路径的某一级上，一个维度到多细。value 单一规格或实际取值，band 段，all 不分，none 模板没有这个维度
+      enum: [value, band, all, none]
+    DimensionValueStatus:
+      type: string
+      description: 标准规格、标准取值的状态。candidate 候选（上传里出现过、还没有评审入表），enabled 已启用，disabled 已停用
+      enum: [candidate, enabled, disabled]
+    DimensionBandKind:
+      type: string
+      description: 怎么分段。cut 按数值的分段点，group 把规格逐个归到段，ratio 按“实际单重 ÷ 理论单重”的比值分段（公斤段）
+      enum: [cut, group, ratio]
+    DimensionDnEntryKind:
+      type: string
+      description: 公称口径与外径对照表里的一行是什么。std_od 标准外径，od 企业常报的外径写法，inch 英制或俗称
+      enum: [std_od, od, inch]
+    DimensionTrialKind:
+      type: string
+      description: |
+        归一以后一个维度落到了哪里。matched 对上了清单或取值表里已启用的一个取值；other 数值不在标准取值表内，归“其他壁厚”这样的成员；
+        blank 没有填，归“未填宽度”这样的成员；unlisted 规格不在标准规格清单内，按原写法保留，只参与规格段及以上的层级
+      enum: [matched, other, blank, unlisted]
+    DimensionChangeType:
+      type: string
+      description: |
+        变更类型。spec_add 新增标准规格，value_add 新增标准取值（含候选入表），candidate_add 登记候选取值，candidate_drop 忽略候选取值，
+        value_enable 启用，value_disable 停用，alias_add 登记别名或等价写法，alias_remove 去掉别名，
+        dn_entry_add 对照表新增公称口径或写法，dn_entry_remove 对照表去掉一种写法，
+        merge_group_save 新建或调整规格合并组，merge_group_dissolve 解散规格合并组，tolerance_adjust 调整外径匹配容差，
+        band_publish 分段字典发布新版本，theory_weight_save 保存理论重量
+      enum: [spec_add, value_add, candidate_add, candidate_drop, value_enable, value_disable, alias_add, alias_remove,
+             dn_entry_add, dn_entry_remove, merge_group_save, merge_group_dissolve, tolerance_adjust, band_publish,
+             theory_weight_save]
+    DimensionChangeObject:
+      type: string
+      description: 变更的是什么。std_value 标准规格或标准取值，alias 别名，dn_map 对照表，merge_group 规格合并组，tolerance 外径匹配容差，band_scheme 分段字典，theory_weight 理论重量
+      enum: [std_value, alias, dn_map, merge_group, tolerance, band_scheme, theory_weight]
+    DimensionHistoryHandling:
+      type: string
+      description: |
+        已经入库的历史数据怎么办。backfill 在历史回补的范围内，等回补生效日按批处理；recalc 不在回补的范围内，默认不重算，可以另行申请；
+        keep 容差调小，已经入库的数据不移出；none 不涉及历史数据
+      enum: [backfill, recalc, keep, none]
+    DimensionDef:
+      type: object
+      description: 一个维度的定义
+      required: [dimId, seq, dimCode, name, unit, productId, discloseMode, valueSource, specNorm, roundScale, otherLabel, blankLabel]
+      properties:
+        dimId:
+          type: string
+        seq:
+          type: integer
+          format: int32
+          description: 模板里的第几个维度
+        dimCode:
+          type: string
+          description: 维度编码，如 SPEC、WALL_THICKNESS
+        name:
+          type: string
+        unit:
+          type: [string, 'null']
+          description: 单位；没有时是 null
+        productId:
+          type: [string, 'null']
+          description: 只对这一个品名的定义；模板默认的是 null
+        discloseMode:
+          $ref: '#/components/schemas/DimensionDiscloseMode'
+        valueSource:
+          $ref: '#/components/schemas/DimensionValueSource'
+        specNorm:
+          $ref: '#/components/schemas/DimensionSpecNorm'
+        roundScale:
+          type: [integer, 'null']
+          format: int32
+          description: 数值修约到小数点后几位；不是数值的维度是 null
+        otherLabel:
+          type: [string, 'null']
+          description: 不在取值表里的数值归到的成员叫什么，如“其他厚度”；没有另起名字时是 null
+        blankLabel:
+          type: [string, 'null']
+          description: 没有填的归到的成员叫什么，如“未填宽度”；没有另起名字时是 null
+    DimensionRollupLevel:
+      type: object
+      description: 披露层级路径的一级。同一级可以有几条并列的走法（branchNo 不同）
+      required: [levelNo, branchNo, label, dim1Grain, dim2Grain]
+      properties:
+        levelNo:
+          type: integer
+          format: int32
+          description: 第几级，1 最细，最后一级是品名
+        branchNo:
+          type: integer
+          format: int32
+        label:
+          type: string
+          description: 这一级叫什么，如“规格 × 壁厚”
+        dim1Grain:
+          $ref: '#/components/schemas/DimensionGrain'
+        dim2Grain:
+          $ref: '#/components/schemas/DimensionGrain'
+    DimensionTemplate:
+      type: object
+      description: 一个模板的维度定义和披露层级路径
+      required: [templateCode, name, dims, rollup]
+      properties:
+        templateCode:
+          type: string
+        name:
+          type: string
+        dims:
+          type: array
+          description: 各维度的定义，按维度的先后；模板默认的在前，个别品名另有的在后
+          items:
+            $ref: '#/components/schemas/DimensionDef'
+        rollup:
+          type: array
+          description: 披露层级路径，从最细的一级到品名
+          items:
+            $ref: '#/components/schemas/DimensionRollupLevel'
+    DimensionTemplateList:
+      type: object
+      required: [templates]
+      properties:
+        templates:
+          type: array
+          items:
+            $ref: '#/components/schemas/DimensionTemplate'
+    DimensionStdValue:
+      type: object
+      description: 标准规格清单或标准取值表里的一个取值
+      required: [valueId, code, displayName, numValue, sortNo, status, bandName]
+      properties:
+        valueId:
+          type: string
+        code:
+          type: string
+          description: 标准写法，如 DN50、50*100、2.75
+        displayName:
+          type: string
+          description: 对上游显示成什么
+        numValue:
+          type: [number, 'null']
+          description: 数值；不是数值的（规格）是 null
+        sortNo:
+          type: integer
+          format: int32
+        status:
+          $ref: '#/components/schemas/DimensionValueStatus'
+        bandName:
+          type: [string, 'null']
+          description: 落在现行分段的哪一段；这个维度不分段、或者落不到任何一段时是 null
+    DimensionAlias:
+      type: object
+      description: 一个别名或等价写法
+      required: [aliasId, aliasText, valueId, enterpriseId]
+      properties:
+        aliasId:
+          type: string
+        aliasText:
+          type: string
+        valueId:
+          type: string
+          description: 对到哪个标准取值
+        enterpriseId:
+          type: [string, 'null']
+          description: 只对这一家经销企业生效；对全部企业生效的是 null
+    DimensionBand:
+      type: object
+      description: 分段字典里的一段。数值段左闭右开，首段和末段开口
+      required: [bandId, seq, name, lower, upper, members]
+      properties:
+        bandId:
+          type: string
+        seq:
+          type: integer
+          format: int32
+        name:
+          type: string
+        lower:
+          type: [number, 'null']
+          description: 下界（含）；开口的首段、按规格归组的段是 null
+        upper:
+          type: [number, 'null']
+          description: 上界（不含）；开口的末段、按规格归组的段是 null
+        members:
+          type: array
+          description: 按规格归组的段里的规格；数值段是空的
+          items:
+            type: string
+    DimensionProductDim:
+      type: object
+      description: 一个品名的一个维度
+      required: [def, values, aliases, bandKind, bandVersionNo, bandEffectiveDate, bands]
+      properties:
+        def:
+          $ref: '#/components/schemas/DimensionDef'
+        values:
+          type: array
+          description: 标准规格或标准取值，含候选和已停用的，按排序号；取值不在这里维护的维度是空的
+          items:
+            $ref: '#/components/schemas/DimensionStdValue'
+        aliases:
+          type: array
+          items:
+            $ref: '#/components/schemas/DimensionAlias'
+        bandKind:
+          oneOf:
+            - $ref: '#/components/schemas/DimensionBandKind'
+            - type: 'null'
+          description: 现行的分段是哪一种；这个维度没有分段时是 null
+        bandVersionNo:
+          type: [integer, 'null']
+          format: int32
+          description: 现行分段的版本号；没有分段时是 null
+        bandEffectiveDate:
+          type: [string, 'null']
+          description: 现行分段的生效日期，YYYY-MM-DD；没有分段时是 null
+        bands:
+          type: array
+          description: 现行分段的各段；没有分段时是空的
+          items:
+            $ref: '#/components/schemas/DimensionBand'
+    DimensionMergeGroup:
+      type: object
+      description: 一个规格合并组。组里的规格对上游合为一行
+      required: [groupId, name, family, members]
+      properties:
+        groupId:
+          type: string
+        name:
+          type: string
+          description: 对上游显示成什么：成员用“/”连起来，如 40*80/60*60
+        family:
+          $ref: '#/components/schemas/DimensionSpecNorm'
+        members:
+          type: array
+          items:
+            type: string
+    DimensionTheoryWeight:
+      type: object
+      description: 理论重量表的一行
+      required: [weightId, modelCode, kgPerMeter, standard]
+      properties:
+        weightId:
+          type: string
+        modelCode:
+          type: string
+          description: 型号
+        kgPerMeter:
+          type: number
+          description: 每米的理论重量，千克
+        standard:
+          type: [string, 'null']
+          description: 依据的标准；没有填时是 null
+    DimensionProduct:
+      type: object
+      description: 一个品名的统计维度
+      required: [productId, productName, templateCode, templateName, dims, mergeGroups, theoryWeights]
+      properties:
+        productId:
+          type: string
+        productName:
+          type: string
+        templateCode:
+          type: string
+        templateName:
+          type: string
+        dims:
+          type: array
+          items:
+            $ref: '#/components/schemas/DimensionProductDim'
+        mergeGroups:
+          type: array
+          description: 这个品名所在品名族的规格合并组；不按边长归一的品名是空的
+          items:
+            $ref: '#/components/schemas/DimensionMergeGroup'
+        theoryWeights:
+          type: array
+          description: 理论重量表；不是型材的品名是空的
+          items:
+            $ref: '#/components/schemas/DimensionTheoryWeight'
+    DimensionDnEntry:
+      type: object
+      description: 公称口径与外径对照表的一行
+      required: [mapId, dnCode, kind, text, numValue]
+      properties:
+        mapId:
+          type: string
+        dnCode:
+          type: string
+          description: 公称口径，如 DN50
+        kind:
+          $ref: '#/components/schemas/DimensionDnEntryKind'
+        text:
+          type: string
+          description: 写法：外径的数值，或者英制、俗称
+        numValue:
+          type: [number, 'null']
+          description: 外径，毫米；英制、俗称是 null
+    DimensionNormFamily:
+      type: object
+      description: 一个品名的归一方式和模板默认的不一样
+      required: [productId, dimId, specNorm]
+      properties:
+        productId:
+          type: string
+        dimId:
+          type: string
+        specNorm:
+          $ref: '#/components/schemas/DimensionSpecNorm'
+    DimensionNormRules:
+      type: object
+      description: 规格归一的规则
+      required: [toleranceMm, dnEntries, mergeGroups, families]
+      properties:
+        toleranceMm:
+          type: number
+          description: 此刻生效的外径匹配容差，毫米（平台参数 ingest.outerDiameterToleranceMm）
+        dnEntries:
+          type: array
+          items:
+            $ref: '#/components/schemas/DimensionDnEntry'
+        mergeGroups:
+          type: array
+          items:
+            $ref: '#/components/schemas/DimensionMergeGroup'
+        families:
+          type: array
+          items:
+            $ref: '#/components/schemas/DimensionNormFamily'
+    DimensionTrialValue:
+      type: object
+      description: 归一以后一个维度的结果
+      required: [seq, dimId, dimName, kind, valueId, code, label, bandName, hint]
+      properties:
+        seq:
+          type: integer
+          format: int32
+          description: 第几个维度，1 或 2
+        dimId:
+          type: string
+        dimName:
+          type: string
+        kind:
+          $ref: '#/components/schemas/DimensionTrialKind'
+        valueId:
+          type: [string, 'null']
+          description: 对上的标准取值；没有对上时是 null
+        code:
+          type: [string, 'null']
+          description: 对上的标准取值的标准写法；没有对上时是 null
+        label:
+          type: string
+          description: 对上游显示成什么：取值的显示写法、合并组的名称、“其他壁厚”“未填宽度”，或者原写法
+        bandName:
+          type: [string, 'null']
+          description: 落在分段字典的哪一段；不分段、或者落不到任何一段时是 null
+        hint:
+          type: [string, 'null']
+          description: 上传校验会给的提示码，如 DIM_VALUE_UNLISTED；没有时是 null
+    DimensionTrial:
+      type: object
+      description: 归一试算的结果
+      required: [productId, text, pending, pendingReason, dims, specCode, mergeGroup, stdOuterDiameter, extra, steps]
+      properties:
+        productId:
+          type: string
+        text:
+          type: string
+          description: 统一了乘号和直径符号以后的写法
+        pending:
+          type: boolean
+          description: 是不是没有归一成、要进待归一队列。是的话 dims 是空的
+        pendingReason:
+          type: [string, 'null']
+          description: 没有归一成的原因；归一成了是 null
+        dims:
+          type: array
+          description: 各维度的结果，按维度的先后。规格写法里不带第二维度的模板只有一个
+          items:
+            $ref: '#/components/schemas/DimensionTrialValue'
+        specCode:
+          type: [string, 'null']
+          description: 归到的那一个标准规格（合并以前的）；第一维度不是规格、或者不在清单里时是 null
+        mergeGroup:
+          type: [string, 'null']
+          description: 所在规格合并组的名称；不在合并组里是 null
+        stdOuterDiameter:
+          type: [number, 'null']
+          description: 按公称口径归一时这个公称口径的标准外径，毫米；别的情况是 null
+        extra:
+          type: [string, 'null']
+          description: 规格写法里维度以外的内容，如板材的长度；没有时是 null
+        steps:
+          type: array
+          description: 每一步做了什么
+          items:
+            type: string
+    DimensionChangeLog:
+      type: object
+      description: 变更日志的一条
+      required: [logId, occurredAt, reviewedAt, operatorName, changeType, fromPending, objectType, objectId, objectName,
+                 productId, dimId, enterpriseId, rawText, targetCode, historyHandling, content, impact, changeRef]
+      properties:
+        logId:
+          type: string
+          description: 日志的标识。归一回补批次用它引用要回补的变更
+        occurredAt:
+          type: string
+          format: date-time
+          description: 生效的时间
+        reviewedAt:
+          type: [string, 'null']
+          format: date-time
+          description: 复核通过的时间；不经过复核的（如上传时自动登记的候选取值）是 null
+        operatorName:
+          type: string
+          description: 提交这次变更的人的姓名
+        changeType:
+          $ref: '#/components/schemas/DimensionChangeType'
+        fromPending:
+          type: boolean
+          description: 是不是处理待归一队列里的写法得来的
+        objectType:
+          $ref: '#/components/schemas/DimensionChangeObject'
+        objectId:
+          type: string
+        objectName:
+          type: string
+        productId:
+          type: [string, 'null']
+          description: 品名；不针对一个品名的（对照表、合并组、容差）是 null
+        dimId:
+          type: [string, 'null']
+          description: 维度；不针对一个维度的是 null
+        enterpriseId:
+          type: [string, 'null']
+          description: 只对这一家经销企业生效的别名是哪一家；别的情况是 null
+        rawText:
+          type: [string, 'null']
+          description: 涉及的规格写法（企业上报的原样）；没有时是 null
+        targetCode:
+          type: [string, 'null']
+          description: 去向的规格：这种写法归到哪个标准规格或标准取值；没有时是 null
+        historyHandling:
+          $ref: '#/components/schemas/DimensionHistoryHandling'
+        content:
+          type: string
+          description: 变更内容
+        impact:
+          type: [string, 'null']
+          description: 影响评估；没有时是 null
+        changeRef:
+          type: [string, 'null']
+          description: 变更单号；没有时是 null
+    DimensionChangeLogPage:
+      type: object
+      description: 变更日志的一页，从新到旧
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DimensionChangeLog'
+        nextCursor:
+          type: [string, 'null']
+          description: 取下一页用的游标；没有下一页时是 null
+    DimensionTemplateListResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/DimensionTemplateList'
+    DimensionProductResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/DimensionProduct'
+    DimensionNormRulesResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/DimensionNormRules'
+    DimensionTrialResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/DimensionTrial'
+    DimensionChangeLogPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/DimensionChangeLogPage'

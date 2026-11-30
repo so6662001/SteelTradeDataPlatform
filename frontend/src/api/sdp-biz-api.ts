@@ -1434,6 +1434,305 @@ export interface AdmissionOnboarding {
   signings: AdmissionAgreementSigning[]
 }
 
+/** 一个维度对上游怎么披露。banded 有分段（建材、型材、其他品类），actual 不分段、按实际取值（管材、板材） */
+export type DimensionDiscloseMode = 'banded' | 'actual'
+
+/**
+ * 一个维度的取值从哪里来。spec_list 标准规格清单，value_table 标准取值表，
+ * product_dim2 按品名配置的公斤段或负差段（型材的第二维度），material_dict 材质字典，mill_brand_dict 生产厂家与品牌字典
+ */
+export type DimensionValueSource = 'spec_list' | 'value_table' | 'product_dim2' | 'material_dict' | 'mill_brand_dict'
+
+/**
+ * 上报的写法怎么归一。exact 统一写法以后和清单精确匹配（含别名）；numeric 数值修约以后和取值表精确匹配，不就近归并；
+ * square_tube 方矩管的边长，小边在前，再看在不在规格合并组里；nominal_dn 公称口径，外径、英制和俗称按对照表归到公称口径；
+ * outer_diameter 外径；none 不归一
+ */
+export type DimensionSpecNorm = 'exact' | 'numeric' | 'square_tube' | 'nominal_dn' | 'outer_diameter' | 'none'
+
+/** 披露层级路径的某一级上，一个维度到多细。value 单一规格或实际取值，band 段，all 不分，none 模板没有这个维度 */
+export type DimensionGrain = 'value' | 'band' | 'all' | 'none'
+
+/** 标准规格、标准取值的状态。candidate 候选（上传里出现过、还没有评审入表），enabled 已启用，disabled 已停用 */
+export type DimensionValueStatus = 'candidate' | 'enabled' | 'disabled'
+
+/** 怎么分段。cut 按数值的分段点，group 把规格逐个归到段，ratio 按“实际单重 ÷ 理论单重”的比值分段（公斤段） */
+export type DimensionBandKind = 'cut' | 'group' | 'ratio'
+
+/** 公称口径与外径对照表里的一行是什么。std_od 标准外径，od 企业常报的外径写法，inch 英制或俗称 */
+export type DimensionDnEntryKind = 'std_od' | 'od' | 'inch'
+
+/**
+ * 归一以后一个维度落到了哪里。matched 对上了清单或取值表里已启用的一个取值；other 数值不在标准取值表内，归“其他壁厚”这样的成员；
+ * blank 没有填，归“未填宽度”这样的成员；unlisted 规格不在标准规格清单内，按原写法保留，只参与规格段及以上的层级
+ */
+export type DimensionTrialKind = 'matched' | 'other' | 'blank' | 'unlisted'
+
+/**
+ * 变更类型。spec_add 新增标准规格，value_add 新增标准取值（含候选入表），candidate_add 登记候选取值，candidate_drop 忽略候选取值，
+ * value_enable 启用，value_disable 停用，alias_add 登记别名或等价写法，alias_remove 去掉别名，
+ * dn_entry_add 对照表新增公称口径或写法，dn_entry_remove 对照表去掉一种写法，
+ * merge_group_save 新建或调整规格合并组，merge_group_dissolve 解散规格合并组，tolerance_adjust 调整外径匹配容差，
+ * band_publish 分段字典发布新版本，theory_weight_save 保存理论重量
+ */
+export type DimensionChangeType = 'spec_add' | 'value_add' | 'candidate_add' | 'candidate_drop' | 'value_enable' | 'value_disable' | 'alias_add' | 'alias_remove' | 'dn_entry_add' | 'dn_entry_remove' | 'merge_group_save' | 'merge_group_dissolve' | 'tolerance_adjust' | 'band_publish' | 'theory_weight_save'
+
+/** 变更的是什么。std_value 标准规格或标准取值，alias 别名，dn_map 对照表，merge_group 规格合并组，tolerance 外径匹配容差，band_scheme 分段字典，theory_weight 理论重量 */
+export type DimensionChangeObject = 'std_value' | 'alias' | 'dn_map' | 'merge_group' | 'tolerance' | 'band_scheme' | 'theory_weight'
+
+/**
+ * 已经入库的历史数据怎么办。backfill 在历史回补的范围内，等回补生效日按批处理；recalc 不在回补的范围内，默认不重算，可以另行申请；
+ * keep 容差调小，已经入库的数据不移出；none 不涉及历史数据
+ */
+export type DimensionHistoryHandling = 'backfill' | 'recalc' | 'keep' | 'none'
+
+/** 一个维度的定义 */
+export interface DimensionDef {
+  dimId: string
+  /** 模板里的第几个维度 */
+  seq: number
+  /** 维度编码，如 SPEC、WALL_THICKNESS */
+  dimCode: string
+  name: string
+  /** 单位；没有时是 null */
+  unit: string | null
+  /** 只对这一个品名的定义；模板默认的是 null */
+  productId: string | null
+  discloseMode: DimensionDiscloseMode
+  valueSource: DimensionValueSource
+  specNorm: DimensionSpecNorm
+  /** 数值修约到小数点后几位；不是数值的维度是 null */
+  roundScale: number | null
+  /** 不在取值表里的数值归到的成员叫什么，如“其他厚度”；没有另起名字时是 null */
+  otherLabel: string | null
+  /** 没有填的归到的成员叫什么，如“未填宽度”；没有另起名字时是 null */
+  blankLabel: string | null
+}
+
+/** 披露层级路径的一级。同一级可以有几条并列的走法（branchNo 不同） */
+export interface DimensionRollupLevel {
+  /** 第几级，1 最细，最后一级是品名 */
+  levelNo: number
+  branchNo: number
+  /** 这一级叫什么，如“规格 × 壁厚” */
+  label: string
+  dim1Grain: DimensionGrain
+  dim2Grain: DimensionGrain
+}
+
+/** 一个模板的维度定义和披露层级路径 */
+export interface DimensionTemplate {
+  templateCode: string
+  name: string
+  /** 各维度的定义，按维度的先后；模板默认的在前，个别品名另有的在后 */
+  dims: DimensionDef[]
+  /** 披露层级路径，从最细的一级到品名 */
+  rollup: DimensionRollupLevel[]
+}
+
+export interface DimensionTemplateList {
+  templates: DimensionTemplate[]
+}
+
+/** 标准规格清单或标准取值表里的一个取值 */
+export interface DimensionStdValue {
+  valueId: string
+  /** 标准写法，如 DN50、50*100、2.75 */
+  code: string
+  /** 对上游显示成什么 */
+  displayName: string
+  /** 数值；不是数值的（规格）是 null */
+  numValue: number | null
+  sortNo: number
+  status: DimensionValueStatus
+  /** 落在现行分段的哪一段；这个维度不分段、或者落不到任何一段时是 null */
+  bandName: string | null
+}
+
+/** 一个别名或等价写法 */
+export interface DimensionAlias {
+  aliasId: string
+  aliasText: string
+  /** 对到哪个标准取值 */
+  valueId: string
+  /** 只对这一家经销企业生效；对全部企业生效的是 null */
+  enterpriseId: string | null
+}
+
+/** 分段字典里的一段。数值段左闭右开，首段和末段开口 */
+export interface DimensionBand {
+  bandId: string
+  seq: number
+  name: string
+  /** 下界（含）；开口的首段、按规格归组的段是 null */
+  lower: number | null
+  /** 上界（不含）；开口的末段、按规格归组的段是 null */
+  upper: number | null
+  /** 按规格归组的段里的规格；数值段是空的 */
+  members: string[]
+}
+
+/** 一个品名的一个维度 */
+export interface DimensionProductDim {
+  def: DimensionDef
+  /** 标准规格或标准取值，含候选和已停用的，按排序号；取值不在这里维护的维度是空的 */
+  values: DimensionStdValue[]
+  aliases: DimensionAlias[]
+  /** 现行的分段是哪一种；这个维度没有分段时是 null */
+  bandKind: DimensionBandKind | null
+  /** 现行分段的版本号；没有分段时是 null */
+  bandVersionNo: number | null
+  /** 现行分段的生效日期，YYYY-MM-DD；没有分段时是 null */
+  bandEffectiveDate: string | null
+  /** 现行分段的各段；没有分段时是空的 */
+  bands: DimensionBand[]
+}
+
+/** 一个规格合并组。组里的规格对上游合为一行 */
+export interface DimensionMergeGroup {
+  groupId: string
+  /** 对上游显示成什么：成员用“/”连起来，如 40*80/60*60 */
+  name: string
+  family: DimensionSpecNorm
+  members: string[]
+}
+
+/** 理论重量表的一行 */
+export interface DimensionTheoryWeight {
+  weightId: string
+  /** 型号 */
+  modelCode: string
+  /** 每米的理论重量，千克 */
+  kgPerMeter: number
+  /** 依据的标准；没有填时是 null */
+  standard: string | null
+}
+
+/** 一个品名的统计维度 */
+export interface DimensionProduct {
+  productId: string
+  productName: string
+  templateCode: string
+  templateName: string
+  dims: DimensionProductDim[]
+  /** 这个品名所在品名族的规格合并组；不按边长归一的品名是空的 */
+  mergeGroups: DimensionMergeGroup[]
+  /** 理论重量表；不是型材的品名是空的 */
+  theoryWeights: DimensionTheoryWeight[]
+}
+
+/** 公称口径与外径对照表的一行 */
+export interface DimensionDnEntry {
+  mapId: string
+  /** 公称口径，如 DN50 */
+  dnCode: string
+  kind: DimensionDnEntryKind
+  /** 写法：外径的数值，或者英制、俗称 */
+  text: string
+  /** 外径，毫米；英制、俗称是 null */
+  numValue: number | null
+}
+
+/** 一个品名的归一方式和模板默认的不一样 */
+export interface DimensionNormFamily {
+  productId: string
+  dimId: string
+  specNorm: DimensionSpecNorm
+}
+
+/** 规格归一的规则 */
+export interface DimensionNormRules {
+  /** 此刻生效的外径匹配容差，毫米（平台参数 ingest.outerDiameterToleranceMm） */
+  toleranceMm: number
+  dnEntries: DimensionDnEntry[]
+  mergeGroups: DimensionMergeGroup[]
+  families: DimensionNormFamily[]
+}
+
+/** 归一以后一个维度的结果 */
+export interface DimensionTrialValue {
+  /** 第几个维度，1 或 2 */
+  seq: number
+  dimId: string
+  dimName: string
+  kind: DimensionTrialKind
+  /** 对上的标准取值；没有对上时是 null */
+  valueId: string | null
+  /** 对上的标准取值的标准写法；没有对上时是 null */
+  code: string | null
+  /** 对上游显示成什么：取值的显示写法、合并组的名称、“其他壁厚”“未填宽度”，或者原写法 */
+  label: string
+  /** 落在分段字典的哪一段；不分段、或者落不到任何一段时是 null */
+  bandName: string | null
+  /** 上传校验会给的提示码，如 DIM_VALUE_UNLISTED；没有时是 null */
+  hint: string | null
+}
+
+/** 归一试算的结果 */
+export interface DimensionTrial {
+  productId: string
+  /** 统一了乘号和直径符号以后的写法 */
+  text: string
+  /** 是不是没有归一成、要进待归一队列。是的话 dims 是空的 */
+  pending: boolean
+  /** 没有归一成的原因；归一成了是 null */
+  pendingReason: string | null
+  /** 各维度的结果，按维度的先后。规格写法里不带第二维度的模板只有一个 */
+  dims: DimensionTrialValue[]
+  /** 归到的那一个标准规格（合并以前的）；第一维度不是规格、或者不在清单里时是 null */
+  specCode: string | null
+  /** 所在规格合并组的名称；不在合并组里是 null */
+  mergeGroup: string | null
+  /** 按公称口径归一时这个公称口径的标准外径，毫米；别的情况是 null */
+  stdOuterDiameter: number | null
+  /** 规格写法里维度以外的内容，如板材的长度；没有时是 null */
+  extra: string | null
+  /** 每一步做了什么 */
+  steps: string[]
+}
+
+/** 变更日志的一条 */
+export interface DimensionChangeLog {
+  /** 日志的标识。归一回补批次用它引用要回补的变更 */
+  logId: string
+  /** 生效的时间 */
+  occurredAt: string
+  /** 复核通过的时间；不经过复核的（如上传时自动登记的候选取值）是 null */
+  reviewedAt: string | null
+  /** 提交这次变更的人的姓名 */
+  operatorName: string
+  changeType: DimensionChangeType
+  /** 是不是处理待归一队列里的写法得来的 */
+  fromPending: boolean
+  objectType: DimensionChangeObject
+  objectId: string
+  objectName: string
+  /** 品名；不针对一个品名的（对照表、合并组、容差）是 null */
+  productId: string | null
+  /** 维度；不针对一个维度的是 null */
+  dimId: string | null
+  /** 只对这一家经销企业生效的别名是哪一家；别的情况是 null */
+  enterpriseId: string | null
+  /** 涉及的规格写法（企业上报的原样）；没有时是 null */
+  rawText: string | null
+  /** 去向的规格：这种写法归到哪个标准规格或标准取值；没有时是 null */
+  targetCode: string | null
+  historyHandling: DimensionHistoryHandling
+  /** 变更内容 */
+  content: string
+  /** 影响评估；没有时是 null */
+  impact: string | null
+  /** 变更单号；没有时是 null */
+  changeRef: string | null
+}
+
+/** 变更日志的一页，从新到旧 */
+export interface DimensionChangeLogPage {
+  items: DimensionChangeLog[]
+  /** 取下一页用的游标；没有下一页时是 null */
+  nextCursor: string | null
+}
+
 /**
  * 取当前会话。GET /api/biz/session
  *
@@ -2398,6 +2697,82 @@ export function getAdminEnterpriseOnboarding(params: GetAdminEnterpriseOnboardin
   return request<AdmissionOnboarding>(`/biz/admin/enterprises/${encodeURIComponent(String(params.enterpriseId))}/onboarding`, { ...options, method: 'GET', operationId: 'getAdminEnterpriseOnboarding', pathParams: { enterpriseId: String(params.enterpriseId) } })
 }
 
+/**
+ * 五个统计维度模板的维度定义和披露层级路径。GET /api/biz/admin/dimension-templates
+ *
+ * 运营后台“全品类主数据工作台”（PG-O07）的“统计维度模板”：每个模板的每个维度怎么披露（分段还是按实际取值）、
+ * 取值从哪里来、上报的写法怎么归一、数值修约到几位，以及披露层级路径（格子不足时从最细的一级依次上卷到品名）。
+ * 个别品名的归一方式和模板默认的不一样（如方矩管按边长、无缝管按外径），一并列出。
+ * 只有查询。这些内容的改动走主数据变更流程（保存草稿、影响评估、另一人复核、到生效日期生效，MD-29）。
+ */
+export function listDimensionTemplates(options?: ApiCallOptions): Promise<DimensionTemplateList> {
+  return request<DimensionTemplateList>('/biz/admin/dimension-templates', { ...options, method: 'GET', operationId: 'listDimensionTemplates' })
+}
+
+/** getDimensionProduct 的参数 */
+export interface GetDimensionProductParams {
+  productId: string
+}
+
+/**
+ * 一个品名各维度的标准取值、别名、分段和理论重量。GET /api/biz/admin/dimension-products/{productId}
+ *
+ * 一个品名的每个维度：定义、标准规格清单或标准取值表（含候选取值和已停用的）、别名和等价写法、现行的分段；
+ * 这个品名所在品名族的规格合并组；型材的理论重量表。管材、板材不分段，bands 是空的。
+ * 候选取值只在运营后台可见（MD-27）。
+ */
+export function getDimensionProduct(params: GetDimensionProductParams, options?: ApiCallOptions): Promise<DimensionProduct> {
+  return request<DimensionProduct>(`/biz/admin/dimension-products/${encodeURIComponent(String(params.productId))}`, { ...options, method: 'GET', operationId: 'getDimensionProduct', pathParams: { productId: String(params.productId) } })
+}
+
+/**
+ * 规格归一的规则。GET /api/biz/admin/dimension-norm-rules
+ *
+ * “规格归一”页签要的内容：此刻生效的外径匹配容差、公称口径与外径对照表、规格合并组，
+ * 以及哪些品名按边长、按公称口径、按外径归一。
+ */
+export function getDimensionNormRules(options?: ApiCallOptions): Promise<DimensionNormRules> {
+  return request<DimensionNormRules>('/biz/admin/dimension-norm-rules', { ...options, method: 'GET', operationId: 'getDimensionNormRules' })
+}
+
+/** tryDimensionNorm 的参数 */
+export interface TryDimensionNormParams {
+  /** 品名 */
+  productId: string
+  /** 企业上报的规格写法，如 100*50*2.75 */
+  spec: string
+}
+
+/**
+ * 归一试算。GET /api/biz/admin/dimension-trial
+ *
+ * “试一试”：输入一种企业上报的规格写法，按现在生效的规则看它怎么拆、怎么归一（MD-41）。不改任何数据。
+ * 只用对全部企业生效的别名，不看某一家企业自己的。
+ */
+export function tryDimensionNorm(params: TryDimensionNormParams, options?: ApiCallOptions): Promise<DimensionTrial> {
+  return request<DimensionTrial>('/biz/admin/dimension-trial', { ...options, method: 'GET', operationId: 'tryDimensionNorm', query: { productId: params.productId, spec: params.spec } })
+}
+
+/** listDimensionChangeLogs 的参数 */
+export interface ListDimensionChangeLogsParams {
+  /** 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页 */
+  cursor?: string
+  /** 每页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 取值表、分段和归一规则的变更日志。GET /api/biz/admin/dimension-change-logs
+ *
+ * 已经生效的变更，从新到旧：标准规格和标准取值的新增、启用、停用，候选取值的登记和忽略，别名的登记和去掉，
+ * 公称口径与外径对照表、规格合并组、外径匹配容差的调整，分段字典发布新版本，理论重量的保存。
+ * 每条有变更类型、复核通过的时间、去向的规格，以及已经入库的历史数据怎么办；
+ * 归一回补批次按日志的标识引用其中要回补的（PV-134、MD-42）。还在复核、还没到生效日期的变更不在这里。
+ */
+export function listDimensionChangeLogs(params: ListDimensionChangeLogsParams = {}, options?: ApiCallOptions): Promise<DimensionChangeLogPage> {
+  return request<DimensionChangeLogPage>('/biz/admin/dimension-change-logs', { ...options, method: 'GET', operationId: 'listDimensionChangeLogs', query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   getSession: { params: undefined; body: undefined; data: Session }
@@ -2461,4 +2836,9 @@ export interface Operations {
   notifyAdminAdmissionScopeOpened: { params: NotifyAdminAdmissionScopeOpenedParams; body: undefined; data: AdmissionScopeNotice }
   notifyAdminAdmissionScopeOpenedByCategories: { params: undefined; body: AdmissionScopeNoticeRequest; data: AdmissionScopeNotice }
   getAdminEnterpriseOnboarding: { params: GetAdminEnterpriseOnboardingParams; body: undefined; data: AdmissionOnboarding }
+  listDimensionTemplates: { params: undefined; body: undefined; data: DimensionTemplateList }
+  getDimensionProduct: { params: GetDimensionProductParams; body: undefined; data: DimensionProduct }
+  getDimensionNormRules: { params: undefined; body: undefined; data: DimensionNormRules }
+  tryDimensionNorm: { params: TryDimensionNormParams; body: undefined; data: DimensionTrial }
+  listDimensionChangeLogs: { params: ListDimensionChangeLogsParams; body: undefined; data: DimensionChangeLogPage }
 }

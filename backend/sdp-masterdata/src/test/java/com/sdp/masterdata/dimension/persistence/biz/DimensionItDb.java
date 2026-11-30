@@ -131,6 +131,9 @@ final class DimensionItDb implements AutoCloseable {
         source.setMaximumPoolSize(poolSize);
         source.setMinimumIdle(0);
         source.setPoolName("it-dim-" + account);
+        // 和应用的连接一样按东八区（SdpDataSourceFactory）：运行环境的时区不是东八区时，时间写错了这里才看得出来
+        source.addDataSourceProperty("connectionTimeZone", "Asia/Shanghai");
+        source.addDataSourceProperty("forceConnectionTimeZoneToSession", "true");
         return source;
     }
 

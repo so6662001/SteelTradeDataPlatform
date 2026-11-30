@@ -7,7 +7,6 @@ import com.sdp.masterdata.dimension.DimensionChangeLogEntry;
 import com.sdp.masterdata.dimension.DimensionChangeLogEntry.ChangeType;
 import com.sdp.masterdata.dimension.DimensionChangeLogEntry.HistoryHandling;
 import com.sdp.masterdata.dimension.DimensionChangeLogEntry.ObjectType;
-import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -67,8 +66,8 @@ public final class JdbcDimensionChangeLogStore {
                 DimTables.limit(entry.rawText(), 64), DimTables.limit(entry.targetCode(), 64),
                 entry.historyHandling().name(), DimTables.limit(entry.content(), 500),
                 DimTables.limit(entry.impact(), 200), DimTables.limit(entry.changeRef(), 64), operatorId,
-                DimTables.limit(entry.operatorName(), 64),
-                entry.reviewedAt() == null ? null : Timestamp.valueOf(entry.reviewedAt()));
+                // 时间原样交给驱动：转成 Timestamp 会先按运行环境的时区算成一个时刻，再按连接的时区（东八区）写进去，差出几个小时
+                DimTables.limit(entry.operatorName(), 64), entry.reviewedAt());
     }
 
     /** 从新到旧。 */

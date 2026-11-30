@@ -10,7 +10,6 @@ import com.sdp.masterdata.dimension.StdAlias;
 import com.sdp.masterdata.dimension.StdValue;
 import com.sdp.masterdata.dimension.TheoryWeight;
 import java.math.BigDecimal;
-import java.sql.Date;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -400,7 +399,7 @@ public class JdbcDimensionStore {
         jdbc.update("INSERT INTO " + scheme + " (scheme_id, product_id, dim_id, band_kind, version_no, "
                 + "effective_date, status, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', ?, NOW(3))",
                 row.schemeId(), row.productId(), row.dimId(), row.kind().name(), row.versionNo(),
-                Date.valueOf(row.effectiveDate()), operatorId);
+                row.effectiveDate(), operatorId);
         for (BandScheme.Band b : row.bands()) {
             jdbc.update("INSERT INTO " + band + " (band_id, scheme_id, seq, name, lower_bound, upper_bound) "
                     + "VALUES (?, ?, ?, ?, ?, ?)", b.bandId(), row.schemeId(), b.seq(), b.name(), b.lower(),
