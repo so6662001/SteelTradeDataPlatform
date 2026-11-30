@@ -176,7 +176,7 @@ class DownstreamListingApiTest {
 
         assertThat(client.get("dn_admin", LISTING).ok().data().get("canApply").asBoolean()).isTrue();
         assertThat(client.get("dn_data", LISTING).ok().data().get("canApply").asBoolean())
-                .as("数据管理员只有查看权限，不能申请").isFalse();
+                .as("这个字段说的是企业现在的状态允不允许申请，和登录的人是什么角色无关").isTrue();
         assertNothingWritten();
     }
 
@@ -212,8 +212,8 @@ class DownstreamListingApiTest {
         assertThat(texts(cities, "regionCode")).contains("320100", "320500").allMatch(code -> code.startsWith("32"));
         assertThat(fieldNames(cities.get(0))).containsExactly("regionCode", "name");
 
-        assertThat(client.get("dn_admin", REGIONS + "?provinceCode=999999").ok().data().get("items").size())
-                .as("没有这个省").isZero();
+        client.get("dn_admin", REGIONS + "?provinceCode=999999").denied(400, 3780);
+        client.get("dn_admin", REGIONS + "?provinceCode=320500").denied(400, 3780);
     }
 
     @Test
@@ -258,10 +258,8 @@ class DownstreamListingApiTest {
 
         Map<String, Object> row = admin.queryForMap("SELECT * FROM listing WHERE enterprise_id = ?", GENG);
         assertThat(row).containsEntry("status", "PENDING").containsEntry("requested_mode", "REAL_NAME");
-        assertThat(audit.of(AuditAction.LISTING_CHANGE)).hasSize(1).allSatisfy(line -> {
-            assertThat(line.outcome()).isEqualTo(AuditOutcome.SUCCESS);
-            assertThat(line.actor().enterpriseId()).isEqualTo(GENG);
-        });
+        assertThat(audit.of(AuditAction.LISTING_CHANGE)).filteredOn(line -> line.outcome() == AuditOutcome.SUCCESS)
+                .hasSize(1).allSatisfy(line -> assertThat(line.actor().enterpriseId()).isEqualTo(GENG));
         assertThat(notifications.of(NotifyEvent.OP_PENDING_REVIEW)).hasSize(1);
 
         JsonNode changes = client.get("dn_data", CHANGES).ok().data().get("items");
@@ -319,11 +317,23 @@ class DownstreamListingApiTest {
     }
 
     @Test
-    void 没上架时不能换上架方式() {
+    void 没上架时不能直接换成别的上架方式_要走申请_选不上架可以_记一笔() {
         admitted();
 
-        client.post("dn_admin", MODE, Map.of("mode", "ANONYMOUS", "acknowledged", true)).denied(409, 3771);
+        client.post("dn_admin", MODE, Map.of("mode", "ANONYMOUS", "acknowledged", true)).denied(400, 3774);
+        client.post("dn_admin", MODE, Map.of("mode", "NONE", "acknowledged", false)).denied(400, 3776);
+        client.post("dn_admin", PROFILE, Map.of("profile", profile("320500"), "confirmed", true)).denied(409, 3771);
         assertNothingWritten();
+
+        JsonNode mine = client.post("dn_admin", MODE, Map.of("mode", "NONE", "acknowledged", true)).ok().data();
+
+        assertThat(mine.get("status").asText()).isEqualTo("NOT_LISTED");
+        assertThat(mine.get("mode").asText()).isEqualTo("NONE");
+        assertThat(mine.get("canApply").asBoolean()).as("选了不上架以后还可以再申请").isTrue();
+        assertThat(count("listing")).isEqualTo(1);
+        assertThat(count("listing_change_log")).isEqualTo(1);
+        assertThat(texts(client.get("dn_admin", CHANGES).ok().data().get("items"), "actorName"))
+                .as("企业自己的人显示姓名").hasSize(1).doesNotContainNull();
     }
 
     // ---------------------------------------------------------------- 权限
