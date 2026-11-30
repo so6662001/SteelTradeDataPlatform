@@ -1,0 +1,555 @@
+{
+ "scope": "page",
+ "title": "页面内容",
+ "how": "原型：打开页面（江苏省展开、选中苏州市）。工程：以超级管理员打开页面，点开江苏省、选中苏州市。",
+ "screenshots": [
+  {
+   "block": "标题区",
+   "proto": "screenshots/01-page-head.prototype.png",
+   "project": "screenshots/01-page-head.project.png"
+  },
+  {
+   "block": "指标卡",
+   "proto": "screenshots/02-stat-cards.prototype.png",
+   "project": "screenshots/02-stat-cards.project.png"
+  },
+  {
+   "block": "行政区划、地区详情、标准仓库库",
+   "proto": "screenshots/03-region-warehouse.prototype.png",
+   "project": "screenshots/03-region-warehouse.project.png"
+  },
+  {
+   "block": "仓库映射待确认队列",
+   "proto": "screenshots/04-mapping-queue.prototype.png",
+   "project": "screenshots/04-mapping-queue.project.png"
+  },
+  {
+   "block": "上游自定义销售大区",
+   "proto": "screenshots/05-sales-zones.prototype.png",
+   "project": "screenshots/05-sales-zones.project.png"
+  },
+  {
+   "block": "地区口径说明",
+   "proto": "screenshots/06-notes.prototype.png",
+   "project": "screenshots/06-notes.project.png"
+  },
+  {
+   "block": "变更日志",
+   "proto": "screenshots/07-change-log.prototype.png",
+   "project": "screenshots/07-change-log.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 337,
+  "project": 314
+ },
+ "compared": 17793,
+ "diffs": [
+  {
+   "key": "指标卡[仓库映射待确认]/脚注[1]",
+   "prop": "文字",
+   "proto": "原型展示 项示例",
+   "project": "企业的仓库映射上线后才有",
+   "step": "demo-notes"
+  },
+  {
+   "key": "指标卡[仓库映射待确认]/脚注[1]/数",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "demo-notes"
+  },
+  {
+   "key": "地区与仓库",
+   "prop": "高",
+   "proto": "754",
+   "project": "732",
+   "step": "demo-notes"
+  },
+  {
+   "key": "地区与仓库/两栏",
+   "prop": "高",
+   "proto": "720",
+   "project": "698",
+   "step": "demo-notes"
+  },
+  {
+   "key": "行政区划",
+   "prop": "高",
+   "proto": "720",
+   "project": "698",
+   "step": "demo-notes"
+  },
+  {
+   "key": "地区详情/属性[行政区划代码]/名称",
+   "prop": "宽",
+   "proto": "222.42",
+   "project": "226.89",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[行政区划代码]/取值",
+   "prop": "位置 x",
+   "proto": "529.92",
+   "project": "534.39",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[行政区划代码]/取值",
+   "prop": "宽",
+   "proto": "109.27",
+   "project": "111.47",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[层级]/名称",
+   "prop": "位置 x",
+   "proto": "639.19",
+   "project": "645.86",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[层级]/名称",
+   "prop": "宽",
+   "proto": "113.48",
+   "project": "115.75",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[层级]/取值",
+   "prop": "位置 x",
+   "proto": "752.67",
+   "project": "761.61",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[层级]/取值",
+   "prop": "宽",
+   "proto": "75.89",
+   "project": "60.19",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[上级]/名称",
+   "prop": "位置 x",
+   "proto": "828.56",
+   "project": "821.8",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[上级]/名称",
+   "prop": "宽",
+   "proto": "113.48",
+   "project": "115.75",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[上级]/取值",
+   "prop": "位置 x",
+   "proto": "942.05",
+   "project": "937.55",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[上级]/取值",
+   "prop": "宽",
+   "proto": "222.45",
+   "project": "226.95",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[在该地区有仓库的企业数]/名称",
+   "prop": "宽",
+   "proto": "222.42",
+   "project": "226.89",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[在该地区有仓库的企业数]/取值",
+   "prop": "位置 x",
+   "proto": "529.92",
+   "project": "534.39",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[在该地区有仓库的企业数]/取值",
+   "prop": "宽",
+   "proto": "109.27",
+   "project": "111.47",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[标准仓库数]/名称",
+   "prop": "位置 x",
+   "proto": "639.19",
+   "project": "645.86",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[标准仓库数]/名称",
+   "prop": "宽",
+   "proto": "113.48",
+   "project": "115.75",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[标准仓库数]/取值",
+   "prop": "文字",
+   "proto": "202 个",
+   "project": "4 个",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[标准仓库数]/取值",
+   "prop": "位置 x",
+   "proto": "752.67",
+   "project": "761.61",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[标准仓库数]/取值",
+   "prop": "宽",
+   "proto": "75.89",
+   "project": "60.19",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[对上游披露]/名称",
+   "prop": "位置 x",
+   "proto": "828.56",
+   "project": "821.8",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[对上游披露]/名称",
+   "prop": "宽",
+   "proto": "113.48",
+   "project": "115.75",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[对上游披露]/取值",
+   "prop": "位置 x",
+   "proto": "942.05",
+   "project": "937.55",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "地区详情/属性[对上游披露]/取值",
+   "prop": "宽",
+   "proto": "222.45",
+   "project": "226.95",
+   "step": "region-warehouse-count"
+  },
+  {
+   "key": "待确认队列",
+   "prop": "位置 y",
+   "proto": "990.48",
+   "project": "968.48",
+   "step": "demo-notes"
+  },
+  {
+   "key": "待确认队列",
+   "prop": "高",
+   "proto": "384",
+   "project": "222.09",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/表格",
+   "prop": "高",
+   "proto": "288",
+   "project": "126.09",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/第一行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/第一行/第1格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/第一行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/第一行/第2格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/第一行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/第一行/第3格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/第一行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/第一行/第4格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/第一行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/第一行/第5格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/第一行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/第一行/第6格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/第一行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/第一行/第7格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/行数",
+   "prop": "文字",
+   "proto": "8",
+   "project": "0",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "待确认队列/表下说明",
+   "prop": "位置 y",
+   "proto": "353",
+   "project": "191.09",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "销售大区",
+   "prop": "位置 y",
+   "proto": "1388.48",
+   "project": "1204.58",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "销售大区",
+   "prop": "高",
+   "proto": "412.38",
+   "project": "344.28",
+   "step": "zones-no-api"
+  },
+  {
+   "key": "销售大区/表格",
+   "prop": "高",
+   "proto": "248.09",
+   "project": "123.09",
+   "step": "zones-no-api"
+  },
+  {
+   "key": "销售大区/第一行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "zones-no-api"
+  },
+  {
+   "key": "销售大区/第一行/第1格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "zones-no-api"
+  },
+  {
+   "key": "销售大区/第一行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "zones-no-api"
+  },
+  {
+   "key": "销售大区/第一行/第2格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "zones-no-api"
+  },
+  {
+   "key": "销售大区/第一行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "zones-no-api"
+  },
+  {
+   "key": "销售大区/第一行/第3格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "zones-no-api"
+  },
+  {
+   "key": "销售大区/第一行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "zones-no-api"
+  },
+  {
+   "key": "销售大区/第一行/第4格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "zones-no-api"
+  },
+  {
+   "key": "销售大区/行数",
+   "prop": "文字",
+   "proto": "6",
+   "project": "0",
+   "step": "zones-no-api"
+  },
+  {
+   "key": "销售大区/说明",
+   "prop": "位置 y",
+   "proto": "309.09",
+   "project": "184.09",
+   "step": "zones-no-api"
+  },
+  {
+   "key": "销售大区/说明/加粗",
+   "prop": "位置 y",
+   "proto": "344.19",
+   "project": "219.19",
+   "step": "zones-no-api"
+  },
+  {
+   "key": "口径说明",
+   "prop": "位置 y",
+   "proto": "1388.48",
+   "project": "1204.58",
+   "step": "queue-no-api"
+  },
+  {
+   "key": "口径说明",
+   "prop": "高",
+   "proto": "412.38",
+   "project": "344.28",
+   "step": "zones-no-api"
+  },
+  {
+   "key": "变更日志",
+   "prop": "位置 y",
+   "proto": "1814.86",
+   "project": "1562.86",
+   "step": "zones-no-api"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "标题区",
+   "protoSize": "1184×72",
+   "projectSize": "1184×72",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 85248,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "仓库映射待确认队列",
+   "protoSize": "1184×129",
+   "projectSize": "1184×129",
+   "differing": 127,
+   "clearlyDiffering": 0,
+   "maxDelta": 10,
+   "total": 152736,
+   "box": "x 27–1183，y 0–125",
+   "diffImage": "pixel-diff/04-mapping-queue.png"
+  },
+  {
+   "region": "上游自定义销售大区",
+   "protoSize": "702×345",
+   "projectSize": "702×345",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 242190,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "地区口径说明",
+   "protoSize": "468×345",
+   "projectSize": "468×345",
+   "differing": 15,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 161460,
+   "box": "x 465–467，y 2–342",
+   "diffImage": "pixel-diff/06-notes.png"
+  },
+  {
+   "region": "变更日志",
+   "protoSize": "1184×239",
+   "projectSize": "1184×239",
+   "differing": 31,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 282976,
+   "box": "x 0–1183，y 3–236",
+   "diffImage": "pixel-diff/07-change-log.png"
+  }
+ ]
+}

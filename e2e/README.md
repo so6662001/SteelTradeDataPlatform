@@ -146,6 +146,47 @@ pnpm exec playwright install --with-deps chromium && export E2E_BROWSER=chromium
 现在工程的页面内容是占位视图，所以“页面内容”整个算已知的差异。某个页面做完以后，它和原型的对照由那个页面自己的任务负责
 （`docs/dev/playbook.md` 里页面任务的完成标准），外壳的比对不用改。
 
+做出来的页面这样登记（第一个是“地区与仓库”，照它的样子做）：
+
+- `support/mock-pages.ts`：把页面的路由名加进去。跑测试时开发服务器只对登记的页面开前端的 mock（`VITE_MOCK`），
+  外壳用例走到这个页面才不会去连没有起的后端。要接真实接口时自己设 `VITE_MOCK` 盖掉它。
+- `tests/<页面>.spec.ts`：页面的端到端用例（接口走 mock）。
+- `parity/content/<端>-<页面>.spec.ts`、`.measure.ts`、`.known.ts`：页面内容和原型的并排比对，办法和外壳的一样
+  （逐区块截图、逐元素量、已知差异一条一条抹平、剩下的必须和登记的一模一样、最后按像素比）。
+  `playwright test --project=parity-content` 跑它，`pnpm check` 也会跑。结果在 `out/parity/<端>-<页面>/`；
+  留作证据的那一份：`PARITY_OUT=../docs/dev/acceptance/pages pnpm exec playwright test --project=parity-content`。
+
+## 对着真实接口跑（联调）
+
+`live/` 下的用例不走 mock：前端用后端会话，接口转给一个已经起好的 `sdp-biz-api`，登录走后端的替身登录页（种子账号见 `deploy/seed-accounts.txt`）。
+平时没有这一组，`pnpm check` 不会跑到它；设了 `E2E_LIVE` 才有，而且这时只有这一组：
+
+```bash
+# 1. 起 sdp-biz-api（测试环境的应用已经用 deploy/env.sh up-all 起来了的话，跳过这一步，下面的地址用 http://127.0.0.1:8106）
+cd backend && export MAVEN_OPTS=-Xmx768m && flock /tmp/sdp-mvn.lock ./mvnw -B -o -pl sdp-biz-api -am package -DskipTests
+bash -c 'TZ=Asia/Shanghai SERVER_PORT=19081 SDP_TIDB_ADDRESS=127.0.0.1:4000 SDP_TIDB_PASSWORD=<deploy/env.defaults 里的 TIDB_PW_BIZ> \
+  SDP_PORTS_IDENTITY_PROVIDER=stub SDP_PORTS_IDENTITY_STUB_SIGNINGKEY=<deploy/env.defaults 里的同名变量> \
+  SDP_NOTIFY_DISPATCHER_SCHEDULING=false SDP_PARAMS_ACTIVATION_ENABLED=false \
+  exec java -Xmx256m -jar sdp-biz-api/target/sdp-biz-api-0.1.0-SNAPSHOT.jar'
+# 2. 跑
+cd e2e && E2E_LIVE=http://127.0.0.1:19081 pnpm exec playwright test --project=live
+```
+
+第 1 步里关掉的两个定时线程（通知投递、参数到时间生效）是为了不去动别人正在共用的数据库里测的数据；页面用不到它们。
+
+现在有的：`live/master-region.live.spec.ts`（地区与仓库）。它往业务库写两个名称以 `E2E-T-M1-15-` 开头的标准仓库（放在三沙市），
+结束时把还启用着的停用掉；行政区划的同步只做到比对，不生效。后端没有删除仓库的接口，要删干净用应用自己的账号 `sdp_biz`：
+
+```sql
+DELETE FROM md_region_change_log WHERE object_type = 'WAREHOUSE'
+  AND object_id IN (SELECT CAST(warehouse_id AS CHAR) FROM md_warehouse WHERE name LIKE 'E2E-T-M1-15-%' AND city_code = '460300');
+DELETE FROM md_warehouse_alias WHERE city_code = '460300'
+  AND warehouse_id IN (SELECT warehouse_id FROM md_warehouse WHERE name LIKE 'E2E-T-M1-15-%' AND city_code = '460300');
+DELETE FROM md_warehouse WHERE name LIKE 'E2E-T-M1-15-%' AND city_code = '460300';
+```
+
+审计库里每次登录、每次变更各有记录，审计只能追加，删不了。
+
 ## 以后要改的地方
 
 - **登录**：现在靠开发会话。身份桩的登录页接进来以后，`support/fixtures.ts` 里的 `signInAs` 要改成走登录页，用例本身不用动。

@@ -653,7 +653,8 @@ function listWarehouses(params: NonNullable<OperationTypes['listWarehouses']['pa
   const keyword = params.keyword ? normalize(params.keyword) : ''
   const rows = state()
     .warehouses.filter((w) => !region || inRegion(w, region))
-    .filter((w) => params.status === undefined || w.status === params.status)
+    /* 和后端一样：不给状态时是启用和停用的，不含已合并的 */
+    .filter((w) => (params.status === undefined ? w.status !== 'merged' : w.status === params.status))
     .filter((w) => !params.suspectedOnly || w.suspectedDuplicate)
     .filter((w) => !keyword || normalize(w.name + w.warehouseCode + w.aliases.join('')).includes(keyword))
     .sort((a, b) => a.warehouseCode.localeCompare(b.warehouseCode))

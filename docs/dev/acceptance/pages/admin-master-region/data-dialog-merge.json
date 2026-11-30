@@ -1,0 +1,54 @@
+{
+ "scope": "dialog-merge",
+ "title": "弹窗：合并重复仓库",
+ "how": "点“苏州望亭物流园库”（疑似重复）一行的“合并”，默认选中“苏州望亭库”。",
+ "screenshots": [
+  {
+   "block": "弹窗：合并重复仓库",
+   "proto": "screenshots/10-dialog-merge.prototype.png",
+   "project": "screenshots/10-dialog-merge.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 41,
+  "project": 41
+ },
+ "compared": 1752,
+ "diffs": [
+  {
+   "key": "影响评估[企业侧映射]/数",
+   "prop": "文字",
+   "proto": "11 条",
+   "project": "暂无",
+   "step": "merge-null-counts"
+  },
+  {
+   "key": "影响评估[历史数据量]/数",
+   "prop": "文字",
+   "proto": "414 万行",
+   "project": "暂无",
+   "step": "merge-null-counts"
+  },
+  {
+   "key": "影响说明/第3行/内容",
+   "prop": "文字",
+   "proto": "企业自查页中仓库标准名称变更，已通知相关企业",
+   "project": "企业自查页中仓库标准名称变更",
+   "step": "merge-no-notice"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：合并重复仓库",
+   "protoSize": "640×510",
+   "projectSize": "640×510",
+   "differing": 22,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 326400,
+   "box": "x 197–235，y 276–294",
+   "diffImage": "pixel-diff/10-dialog-merge.png"
+  }
+ ]
+}

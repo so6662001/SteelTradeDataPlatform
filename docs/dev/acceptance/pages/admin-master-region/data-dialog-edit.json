@@ -1,0 +1,32 @@
+{
+ "scope": "dialog-edit",
+ "title": "弹窗：编辑标准仓库",
+ "how": "点“苏州望亭库”一行的“编辑”。",
+ "screenshots": [
+  {
+   "block": "弹窗：编辑标准仓库",
+   "proto": "screenshots/09-dialog-edit.prototype.png",
+   "project": "screenshots/09-dialog-edit.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 40,
+  "project": 40
+ },
+ "compared": 1626,
+ "diffs": [],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：编辑标准仓库",
+   "protoSize": "560×473",
+   "projectSize": "560×473",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 264880,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}
