@@ -11,6 +11,7 @@ import com.sdp.ports.identity.stub.StubLoginCookie;
 import com.sdp.testsupport.audit.InMemoryAuditConfig;
 import com.sdp.testsupport.env.SdpIntegrationTest;
 import com.sdp.testsupport.env.SdpTestEnvInitializer;
+import com.sdp.testsupport.seed.SeedScripts;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -22,6 +23,7 @@ import java.util.Base64;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -59,6 +61,12 @@ class SessionApiTest {
     @BeforeEach
     void setUp() {
         client = new StubLoginClient(port);
+    }
+
+    /** 会话里上游的资格状态读厂家资格的表，种子企业各家的资格是种子脚本写的；读之前把缺的种子行补回来。 */
+    @BeforeAll
+    static void ensureQualificationSeed() {
+        SeedScripts.ensure(SeedScripts.MILL_QUALIFICATION);
     }
 
     private static List<String> texts(JsonNode array) {

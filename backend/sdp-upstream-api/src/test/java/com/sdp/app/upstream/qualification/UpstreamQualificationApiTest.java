@@ -18,6 +18,7 @@ import com.sdp.testsupport.env.SdpTestEnv;
 import com.sdp.testsupport.env.SdpTestEnvInitializer;
 import com.sdp.testsupport.notify.InMemoryNotificationPublisher;
 import com.sdp.testsupport.notify.InMemoryNotifyConfig;
+import com.sdp.testsupport.seed.SeedScripts;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -44,9 +45,11 @@ import org.springframework.test.context.ContextConfiguration;
  * 真的启动类和 application.yml、替身登录、业务库里正式的表、品类树、这个应用自己的数据库账号（表级授权对不对在这里见分晓）。
  * 审计和通知是放在内存里的替身；企业认证、对象存储用端口的本地替身。
  *
- * <p>企业只能从登录态来，替身登录的账号又固定在种子企业上，所以这个测试写的资格、申请、材料是两家种子企业的
- * （up_ 开头的在 9200001，up3_admin 在 9200003）。这两家在资格的九张表里本来没有行；每个测试开头和全部结束时
- * 把这两家在这些表里的行删干净，跑完不留数据。应用的账号对这些表没有删除的权限，删除用测试环境的管理员账号。
+ * <p>企业只能从登录态来，替身登录的账号又固定在种子企业上。种子企业各家的资格是种子脚本给的
+ * （deploy/seed/tidb/40-mill-qualification.sql：9200001 已通过，9200004 待初审，9200005 已驳回），这个测试只读它们，
+ * 不改、不删。要写的地方（提交、驳回以后重新申请、资格前置的各种状态）都用 up3_admin 所在的 9200003：种子里这家没有申请过，
+ * 在资格的九张表里一行都没有，每个测试开头和全部结束时把它在这些表里的行删干净。唯一写到 9200001 名下的是
+ * “别的企业上传的材料”那一份，清理时按材料标识避开种子的行。应用的账号对这些表没有删除的权限，删除用测试环境的管理员账号。
  */
 @SpringBootTest(classes = UpstreamApiApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
@@ -70,10 +73,13 @@ class UpstreamQualificationApiTest {
     private static final String SUBMIT = "/api/upstream/qualification/submit";
     private static final String GATED = "/api/upstream/it-qualification-gate/data";
 
-    /** up_ 开头的五个账号所在的企业。 */
+    /** up_ 开头的五个账号所在的企业。种子里已通过，这个测试不动它的种子行。 */
     private static final long JIA = 9_200_001L;
-    /** up3_admin 所在的企业。 */
+    /** up3_admin 所在的企业。种子里没有申请过，这个测试写的都是它的行。 */
     private static final long BING = 9_200_003L;
+    /** 种子行的标识都在这一段里，清理自己写的行时避开。 */
+    private static final long SEED_FIRST = SeedScripts.MILL_QUALIFICATION_FIRST_ID;
+    private static final long SEED_LAST = SeedScripts.MILL_QUALIFICATION_LAST_ID;
 
     private static final byte[] PDF = "%PDF-1.4\n% 测试用的证明材料\n".getBytes(StandardCharsets.UTF_8);
 
@@ -95,6 +101,7 @@ class UpstreamQualificationApiTest {
         admin = new JdbcTemplate(new DriverManagerDataSource(env.tidbUrl(SdpDatabase.BIZ), env.tidbAdminAccount(),
                 env.tidbPassword(env.tidbAdminAccount())));
         client = new QualificationApiClient(port);
+        SeedScripts.ensure(SeedScripts.MILL_QUALIFICATION);
     }
 
     @BeforeEach
@@ -104,17 +111,52 @@ class UpstreamQualificationApiTest {
         notifications.clear();
     }
 
+    /** 只删这个测试自己写的行：9200003 的全部（种子里它没有行），和 9200001 名下不是种子的材料。 */
     @AfterAll
     void deleteRows() {
         for (String table : List.of("qualification_application_category", "qualification_application_material")) {
             admin.update("DELETE FROM " + table + " WHERE application_id IN "
-                    + "(SELECT application_id FROM qualification_application WHERE enterprise_id IN (?, ?))", JIA, BING);
+                    + "(SELECT application_id FROM qualification_application WHERE enterprise_id = ?)", BING);
         }
         for (String table : List.of("qualification_application_brand", "qualification_material",
                 "qualification_review", "qualification_category", "qualification_application",
                 "mill_qualification")) {
-            admin.update("DELETE FROM " + table + " WHERE enterprise_id IN (?, ?)", JIA, BING);
+            admin.update("DELETE FROM " + table + " WHERE enterprise_id = ?", BING);
         }
+        admin.update("DELETE FROM qualification_material WHERE enterprise_id = ? AND material_id NOT BETWEEN ? AND ?",
+                JIA, SEED_FIRST, SEED_LAST);
+    }
+
+    /** 种子企业在资格八张表里的全部行，按表、按主键排好。用来核对“这个测试没有动种子行”。 */
+    private Map<String, List<Map<String, Object>>> seedRows() {
+        Map<String, List<Map<String, Object>>> rows = new LinkedHashMap<>();
+        rows.put("mill_qualification", admin.queryForList("SELECT * FROM mill_qualification "
+                + "WHERE qualification_id BETWEEN ? AND ? ORDER BY qualification_id", SEED_FIRST,
+                SEED_LAST));
+        rows.put("qualification_application", admin.queryForList("SELECT * FROM qualification_application "
+                + "WHERE application_id BETWEEN ? AND ? ORDER BY application_id", SEED_FIRST,
+                SEED_LAST));
+        rows.put("qualification_application_category", admin.queryForList(
+                "SELECT * FROM qualification_application_category WHERE application_id BETWEEN ? AND ? "
+                        + "ORDER BY application_id, submit_seq, category_code", SEED_FIRST,
+                SEED_LAST));
+        rows.put("qualification_application_brand", admin.queryForList("SELECT * FROM qualification_application_brand "
+                + "WHERE brand_id BETWEEN ? AND ? ORDER BY brand_id", SEED_FIRST,
+                SEED_LAST));
+        rows.put("qualification_material", admin.queryForList("SELECT * FROM qualification_material "
+                + "WHERE material_id BETWEEN ? AND ? ORDER BY material_id", SEED_FIRST,
+                SEED_LAST));
+        rows.put("qualification_application_material", admin.queryForList(
+                "SELECT * FROM qualification_application_material WHERE application_id BETWEEN ? AND ? "
+                        + "ORDER BY application_id, submit_seq, material_id", SEED_FIRST,
+                SEED_LAST));
+        rows.put("qualification_category", admin.queryForList("SELECT * FROM qualification_category "
+                + "WHERE qualification_id BETWEEN ? AND ? ORDER BY qualification_id, category_code",
+                SEED_FIRST, SEED_LAST));
+        rows.put("qualification_review", admin.queryForList("SELECT * FROM qualification_review "
+                + "WHERE record_id BETWEEN ? AND ? ORDER BY record_id", SEED_FIRST,
+                SEED_LAST));
+        return rows;
     }
 
     // ---------------------------------------------------------------- 辅助
@@ -201,15 +243,18 @@ class UpstreamQualificationApiTest {
     @ParameterizedTest
     @ValueSource(strings = {"up_analyst", "up_readonly", "up_finance", "up_channel"})
     void 企业管理员以外的角色_能看_不能上传不能提交(String account) {
+        Map<String, List<Map<String, Object>>> before = seedRows();
         JsonNode mine = client.get(account, MINE).ok().data();
-        assertThat(mine.get("status").asText()).isEqualTo("NONE");
+        assertThat(mine.get("status").asText()).as("这几个账号在 9200001，种子里已通过").isEqualTo("APPROVED");
         client.get(account, OPTIONS).ok();
 
         client.post(account, MATERIALS, file("证明.pdf", "application/pdf", PDF)).denied(403, 1102);
         client.post(account, SUBMIT, Map.of("categories", List.of(Map.of("categoryCode", "X")), "committed", true))
                 .denied(403, 1102);
-        assertThat(admin.queryForObject("SELECT COUNT(*) FROM qualification_material WHERE enterprise_id = ?",
-                Long.class, JIA)).isZero();
+        assertThat(admin.queryForObject("SELECT COUNT(*) FROM qualification_material WHERE enterprise_id = ? "
+                + "AND material_id NOT BETWEEN ? AND ?", Long.class, JIA, SEED_FIRST,
+                SEED_LAST)).as("没有多出材料").isZero();
+        assertThat(seedRows()).as("种子行一行没动").isEqualTo(before);
     }
 
     // ---------------------------------------------------------------- 看
@@ -288,6 +333,7 @@ class UpstreamQualificationApiTest {
 
     @Test
     void 提交_进入待初审_企业和提交人取登录态_名称取企业认证_通知运营_留痕() {
+        Map<String, List<Map<String, Object>>> seedBefore = seedRows();
         Map<String, Object> body = fullBody("up3_admin");
 
         JsonNode mine = client.post("up3_admin", SUBMIT, body).ok().data();
@@ -320,12 +366,20 @@ class UpstreamQualificationApiTest {
         assertThat(row).containsEntry("enterprise_name", "虚构丙建材有限公司").containsEntry("status", "PENDING_FIRST");
         assertThat(admin.queryForObject("SELECT submitted_by FROM qualification_application WHERE enterprise_id = ?",
                 Long.class, BING)).isEqualTo(9_100_007L);
-        assertThat(admin.queryForObject("SELECT COUNT(*) FROM mill_qualification WHERE enterprise_id = ?",
-                Long.class, JIA)).as("别的企业没有多出资格").isZero();
+        assertThat(admin.queryForObject("SELECT COUNT(*) FROM mill_qualification WHERE enterprise_id <> ? "
+                + "AND qualification_id NOT BETWEEN ? AND ?", Long.class, BING, SEED_FIRST,
+                SEED_LAST)).as("别的企业没有多出资格").isZero();
+        assertThat(seedRows()).as("别的企业的资格、申请一行没动").isEqualTo(seedBefore);
 
-        // 再看一次是同一份；别的企业看不到
+        // 再看一次是同一份；别的企业看不到它，看到的是各自的
         assertThat(client.get("up3_admin", MINE).ok().data().get("application")).isEqualTo(application);
-        assertThat(client.get("up_admin", MINE).ok().data().get("status").asText()).isEqualTo("NONE");
+        for (String other : List.of("up_admin", "up4_admin")) {
+            JsonNode theirs = client.get(other, MINE).ok().data();
+            assertThat(theirs.get("qualificationId").asText()).as(other).isNotEqualTo(mine.get("qualificationId").asText());
+            assertThat(theirs.get("application").get("applicationId").asText()).as(other)
+                    .isNotEqualTo(application.get("applicationId").asText());
+            assertThat(texts(theirs.get("application").get("brands"), "name")).as(other).doesNotContain("接口测试牌");
+        }
 
         assertThat(notifications.of(NotifyEvent.OP_PENDING_REVIEW)).hasSize(1);
         List<Row> rows = audit.of(AuditAction.QUALIFICATION_SUBMIT);
@@ -408,11 +462,14 @@ class UpstreamQualificationApiTest {
 
     @Test
     void 没有取得资格_别的接口一律3750_资格认证的接口照常能用() {
-        client.get("up3_admin", GATED).denied(403, 3750);
-        client.get("up_analyst", GATED).denied(403, 3750);
+        client.get("up3_admin", GATED).as("没有申请过").denied(403, 3750);
+        client.get("up4_admin", GATED).as("种子里待初审").denied(403, 3750);
+        client.get("up5_admin", GATED).as("种子里已驳回").denied(403, 3750);
 
-        client.get("up3_admin", MINE).ok();
-        client.get("up3_admin", OPTIONS).ok();
+        for (String account : List.of("up3_admin", "up4_admin", "up5_admin")) {
+            client.get(account, MINE).ok();
+            client.get(account, OPTIONS).ok();
+        }
 
         client.post("up3_admin", SUBMIT, fullBody("up3_admin")).ok();
         client.get("up3_admin", GATED).as("提交了、还在审核的也不行").denied(403, 3750);
@@ -425,7 +482,7 @@ class UpstreamQualificationApiTest {
         decided(BING, "APPROVED", "2099-12-31");
         JsonNode data = client.get("up3_admin", GATED).ok().data();
         assertThat(data.get("dataOfEnterprise").asText()).isEqualTo(Long.toString(BING));
-        client.get("up_admin", GATED).as("别的企业有资格不算数").denied(403, 3750);
+        client.get("up4_admin", GATED).as("别的企业有资格不算数").denied(403, 3750);
 
         decided(BING, "APPROVED", "2020-01-01");
         client.get("up3_admin", GATED).as("状态还是已通过，但过了有效期").denied(403, 3750);
@@ -434,5 +491,66 @@ class UpstreamQualificationApiTest {
             client.get("up3_admin", GATED).as(status).denied(403, 3750);
         }
         client.get(null, GATED).as("没有登录的先报没有登录").denied(401, 1101);
+    }
+
+    // ---------------------------------------------------------------- 种子企业的资格
+
+    @Test
+    void 种子里已通过的企业_有权限的角色过得了资格前置_看到登记的大类品牌和三条记录() {
+        for (String account : List.of("up_admin", "up_analyst", "up_readonly", "up2_admin")) {
+            JsonNode data = client.get(account, GATED).as(account).ok().data();
+            assertThat(data.get("dataOfEnterprise").asText()).isEqualTo(account.equals("up2_admin") ? "9200002"
+                    : Long.toString(JIA));
+        }
+        client.get("up_finance", GATED).as("有资格也还要有功能权限").denied(403, 1102);
+
+        JsonNode jia = client.get("up_admin", MINE).ok().data();
+        assertThat(jia.get("status").asText()).isEqualTo("APPROVED");
+        assertThat(jia.get("canSubmit").asBoolean()).as("离到期还远，不能提交到期复核").isFalse();
+        assertThat(jia.get("hasSteel").asBoolean()).isTrue();
+        assertThat(jia.get("hasNonSteel").asBoolean()).isFalse();
+        assertThat(jia.get("validTo").asText()).isEqualTo("2031-12-31");
+        assertThat(texts(jia.get("categories"), "categoryCode"))
+                .containsExactlyInAnyOrder("CONSTRUCTION_STEEL", "HOT_ROLLED_COIL");
+        for (JsonNode category : jia.get("categories")) {
+            String name = admin.queryForObject("SELECT name FROM md_category WHERE category_code = ?", String.class,
+                    category.get("categoryCode").asText());
+            assertThat(category.get("name").asText()).as("大类的名称取自品类树").isEqualTo(name);
+            assertThat(category.get("products")).isNotEmpty();
+            for (JsonNode product : category.get("products")) {
+                assertThat(product.get("name").asText()).as("品名取自品类树").isEqualTo(admin.queryForObject(
+                        "SELECT name FROM md_product WHERE product_id = ?", String.class,
+                        Long.parseLong(product.get("productId").asText())));
+            }
+        }
+        assertThat(texts(jia.get("brands"), "name")).containsExactly("虚构甲钢");
+        assertThat(jia.get("brands").get(0).get("registered").asBoolean()).isTrue();
+        assertThat(jia.get("application").get("status").asText()).isEqualTo("APPROVED");
+        assertThat(jia.get("application").get("materials")).hasSize(5);
+        assertThat(texts(jia.get("records"), "step")).containsExactly("SECOND_REVIEW", "FIRST_REVIEW", "SUBMIT");
+
+        JsonNode yi = client.get("up2_admin", MINE).ok().data();
+        assertThat(yi.get("hasSteel").asBoolean()).isFalse();
+        assertThat(yi.get("hasNonSteel").asBoolean()).isTrue();
+        assertThat(texts(yi.get("categories"), "categoryCode")).containsExactly("AUX_MATERIAL");
+    }
+
+    @Test
+    void 种子里待初审和已驳回的企业_看到自己的申请_驳回的看得到理由可以重新申请() {
+        JsonNode ding = client.get("up4_admin", MINE).ok().data();
+        assertThat(ding.get("status").asText()).isEqualTo("PENDING_FIRST");
+        assertThat(ding.get("canSubmit").asBoolean()).isFalse();
+        assertThat(ding.get("categories")).isEmpty();
+        assertThat(ding.get("application").get("status").asText()).isEqualTo("PENDING_FIRST");
+        assertThat(ding.get("application").get("materials")).hasSize(4);
+        assertThat(texts(ding.get("records"), "step")).containsExactly("SUBMIT");
+
+        JsonNode wu = client.get("up5_admin", MINE).ok().data();
+        assertThat(wu.get("status").asText()).isEqualTo("REJECTED");
+        assertThat(wu.get("canSubmit").asBoolean()).isTrue();
+        assertThat(wu.get("submitKind").asText()).isEqualTo("REAPPLY");
+        assertThat(wu.get("statusNote").asText()).contains("经营范围");
+        assertThat(wu.get("application").get("reviewNote").asText()).isEqualTo(wu.get("statusNote").asText());
+        assertThat(texts(wu.get("records"), "step")).containsExactly("FIRST_REVIEW", "SUBMIT");
     }
 }

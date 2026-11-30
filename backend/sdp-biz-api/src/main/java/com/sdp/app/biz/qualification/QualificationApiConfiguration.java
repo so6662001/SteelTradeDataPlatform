@@ -17,9 +17,10 @@ import org.springframework.context.annotation.Primary;
  * <ul>
  *   <li>资格品类从哪里来：配置项 {@code sdp.enterprise.qualification.category-source}。{@code masterdata}（默认）问品类树；
  *       {@code prototype} 不登记这个 Bean，企业模块退回它自带的固定清单，只给测试和演示用。</li>
- *   <li>会话里上游的资格状态从哪里来：配置项 {@code sdp.biz.session.qualification-source}。{@code provisional}（默认）
- *       还是身份替身按种子企业给的固定值；{@code qualification} 读厂家资格的表。默认没有换，是因为种子账号各自的资格状态
- *       （已通过、未申请、待初审、已驳回）现在只在替身里有，资格表里没有这几家的行，换了以后本地页面就都成了未申请。</li>
+ *   <li>会话里上游的资格状态从哪里来：配置项 {@code sdp.biz.session.qualification-source}。{@code qualification}（默认）
+ *       读厂家资格的表；{@code provisional} 是身份替身按种子企业给的固定值，只留给测试用。替身种子企业各自的资格
+ *       （已通过、未申请、待初审、已驳回）由种子脚本 deploy/seed/tidb/40-mill-qualification.sql 写进资格表，
+ *       和替身给的固定值一一对应，所以换成读表以后本地登录进去看到的状态没有变。</li>
  * </ul>
  */
 @Configuration(proxyBeanMethods = false)
@@ -36,7 +37,7 @@ class QualificationApiConfiguration {
 
     @Bean
     @Primary
-    @ConditionalOnProperty(name = SESSION_SOURCE_PROPERTY, havingValue = "qualification")
+    @ConditionalOnProperty(name = SESSION_SOURCE_PROPERTY, havingValue = "qualification", matchIfMissing = true)
     UpstreamContextProvider qualificationUpstreamContextProvider(QualificationScopeQueries qualifications,
             ProvisionalUpstreamContextProvider provisional) {
         return new QualificationUpstreamContextProvider(qualifications, provisional);

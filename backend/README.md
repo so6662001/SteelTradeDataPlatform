@@ -2460,7 +2460,25 @@ T-M1-08。厂家申请资格、交证明材料、运营初审和另一人复核�
 
 ### 会话里的资格状态
 
-`sdp-biz-api` 的会话接口给上游的人带 `qualStatus`、`hasSteelQual`。`sdp.biz.session.qualification-source=qualification` 时读资格表（`QualificationUpstreamContextProvider`），默认 `provisional` 还是原来的临时替身——替身登录的种子企业在资格表里没有行，默认读表的话它们全是未申请。种子数据补上资格以后把默认值改过来。
+`sdp-biz-api` 的会话接口给上游的人带 `qualStatus`、`hasSteelQual`，默认读资格表（`QualificationUpstreamContextProvider`，`sdp.biz.session.qualification-source=qualification`）：状态是 `QualificationScopeQueries.statusOf`，“有没有钢材资格”只看现在有效的资格大类。配成 `provisional` 时还是原来的临时替身（身份替身按种子企业给的固定值），只留给测试用（`SessionQualificationSourceTest`）。价格闸口不归资格管，两种配法下都还是问临时替身。
+
+### 种子企业的资格
+
+替身登录的种子企业各家的资格在种子脚本 `deploy/seed/tidb/40-mill-qualification.sql` 里，和登录替身（`StubSeedAccounts`、`deploy/seed-accounts.txt`）给的一一对应，所以会话换成读表以后登录进去看到的状态没有变：
+
+| 企业 | 账号 | 资格 |
+|---|---|---|
+| 9200001 虚构甲钢铁 | `up_admin` 等五个 | 已通过，资格大类建筑钢材、热轧板卷（有钢材） |
+| 9200002 虚构乙五金制造 | `up2_admin` | 已通过，资格大类配套辅材（没有钢材） |
+| 9200003 虚构丙建材 | `up3_admin` | 没有申请过，资格表里一行都没有 |
+| 9200004 虚构丁机电 | `up4_admin` | 提交了申请，待初审 |
+| 9200005 虚构戊化工 | `up5_admin` | 初审驳回 |
+| 9200021 虚构辛实业 | `dual_admin` | 已通过，资格大类管材（有钢材） |
+
+- 脚本是生成的，不手改：测试里的 `QualificationSeedScenario` 用种子账号把上传材料、提交、初审、复核真的走一遍（时钟固定、标识从 9410001 起连号），把写进八张表的行原样导出来。`QualificationSeedScriptIT` 保证提交的脚本和生成的一致（不一致时把新生成的全文写到 `sdp-enterprise/target/40-mill-qualification.generated.sql`，核对以后拿它替换），也看执行两遍不变、各个入口读出来对得上、种子的行接着能往下办；`QualificationSeedScriptTest` 不连库，保证各家的状态、有没有钢材和登录替身一致。
+- 脚本每张表都是 `INSERT IGNORE`：可以重复执行，测试时改过的状态不会被冲回去，少了的行补回来。`deploy/env.sh up`、`reset` 会按文件名顺序执行 `deploy/seed/tidb/` 下的脚本；已经起着的环境单独执行一遍：`cd deploy && bash -c '. ./lib.sh; load_env; tidb_root sdp_biz < seed/tidb/40-mill-qualification.sql'`。
+- 已通过的三家有效期至 2031-12-31，故意给得远。证明材料只有表里的行，对象存储里没有对应的文件，页面上列得出来、打不开。申报的品牌名带“虚构”二字，品牌字典里没有它们。
+- 要读种子行的接口测试在读之前调 `SeedScripts.ensure(SeedScripts.MILL_QUALIFICATION)`（`sdp-test-support`）把缺的行补回来；测试不改、不删种子行，自己要写的用种子里没有资格的 9200003，或者 S 线专用段里的企业。
 
 ### 页面接口
 
@@ -2492,7 +2510,7 @@ T-M1-08。厂家申请资格、交证明材料、运营初审和另一人复核�
 | `sdp.enterprise.qualification.material-content-types` | PDF、JPEG、PNG | 证明材料允许的文件类型 |
 | `sdp.enterprise.qualification.material-link-ttl` | `10m` | 运营看材料的限时地址有效多久 |
 | `sdp.enterprise.qualification.category-source` | `masterdata` | 两个应用里：大类和品名接品类树，还是用内存清单（`prototype`） |
-| `sdp.biz.session.qualification-source` | `provisional` | `sdp-biz-api` 里：会话的资格状态读资格表（`qualification`）还是用临时替身 |
+| `sdp.biz.session.qualification-source` | `qualification` | `sdp-biz-api` 里：会话的资格状态读资格表（`qualification`）还是用临时替身（`provisional`，只给测试用） |
 
 这些都不是参数中心的参数：PRD 08 第 7 节没有列资格这一块的参数。
 
@@ -2527,9 +2545,9 @@ P 线的 3750 至 3769，都在 `QualificationErrorCode`。
 
 - 单元测试：状态机对照 PRD（`QualificationStateMachineTest`）、申报和审核的规则（`QualificationRulesTest`）、错误码（`QualificationErrorCodeTest`）。
 - 集成测试（类名以 `IT` 结尾）连真的 TiDB，用和正式表结构相同的临时表（`it_qual_` 开头，照迁移脚本建，跑完删掉）：`QualificationLifecycleIT`（申请到通过的全过程）、`QualificationStatusIT`（暂停、恢复、撤销、到期、到期复核）、`QualificationOpsIT`（运营的列表、材料清单、可见范围、统计）。
-- `sdp-upstream-api` 的 `UpstreamQualificationApiTest` 把应用起起来走真的 HTTP，用这个应用自己的数据库账号。替身登录的账号固定在种子企业上（9200001、9200003），所以它写的是这两家在资格九张表里的行——这两家在这些表里本来没有行，每个测试开头和全部结束时删干净。
-- `sdp-biz-api` 的 `AdminQualificationApiTest` 同样走真的 HTTP，写的是企业 9520201 至 9520204（名称以“接口测试资格”开头）在资格九张表、企业档案、购买主体里的行，跑完删掉；材料清单里测试加的项（名称以“T-M1-08 接口测试”开头）也删掉。
-- 测试用的企业标识在 9520000 至 9524999 里（上面说的两家种子企业除外）。
+- `sdp-upstream-api` 的 `UpstreamQualificationApiTest` 把应用起起来走真的 HTTP，用这个应用自己的数据库账号。替身登录的账号固定在种子企业上。种子企业各家的资格是种子脚本给的，这个测试只读、不改、不删（有用例核对种子行前后一模一样）；要写的地方都用 `up3_admin` 所在的 9200003——种子里这家没有申请过，每个测试开头和全部结束时把它在资格九张表里的行删干净。
+- `sdp-biz-api` 的 `AdminQualificationApiTest` 同样走真的 HTTP，写的是企业 9520201 至 9520204（名称以“接口测试资格”开头）在资格九张表、企业档案、购买主体里的行，跑完删掉；材料清单里测试加的项（名称以“T-M1-08 接口测试”开头）也删掉。会话那一条给 9200003 临时写一份资格（标识 9600101），测试里写、测试里删。
+- 测试用的企业标识在 9520000 至 9524999 里（上面说的种子企业除外）；种子脚本和它的测试用临时表 `it_cls_seed_` 开头。
 - **性能自检** `QualificationQueryPlanIT`：在临时表上造 1500 家厂家的资格和申请，看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/qualification-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-08/perf-report.txt`。
 
 ## 测试数据生成器
