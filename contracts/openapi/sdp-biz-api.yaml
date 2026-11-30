@@ -2975,6 +2975,13 @@ paths:
           description: true 只看申报了钢材大类的，false 只看申报了非钢材大类的
           schema:
             type: boolean
+        - name: keyword
+          in: query
+          required: false
+          description: 企业名称里含这几个字
+          schema:
+            type: string
+            maxLength: 100
         - name: cursor
           in: query
           required: false
