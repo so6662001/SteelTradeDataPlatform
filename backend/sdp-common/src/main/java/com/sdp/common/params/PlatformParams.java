@@ -257,8 +257,8 @@ public final class PlatformParams {
     private static final List<Unregistered> UNREGISTERED = List.of(
             new Unregistered("7.1", "数量修约", "按品名配置，是品名上的属性，不是一个全局的值；PRD 没有给值（N-50）", "T-M4-03"),
             new Unregistered("7.1", "上卷保留成员数", "PRD 没有给值（N-50）", "T-M4-03"),
-            new Unregistered("7.1", "分品类的最细地区、时间、规格层级", "按品类单独配置的整份内容，按规则型变更登记", "T-M4-03"),
-            new Unregistered("7.1", "品名以下查询的整周期", "按大类配置，和“分品类的最细地区、时间、规格层级”是同一份内容里的一项，按规则型变更登记（N-89）", "T-M4-03"),
+            new Unregistered("7.1", "分品类的最细地区、时间、规格层级", "按大类单独配置的整份内容，已按规则型变更 DISCLOSURE_GRANULARITY 登记，不是这张表里的标量参数", "T-M4-03"),
+            new Unregistered("7.1", "品名以下查询的整周期", "按大类配置，和“分品类的最细地区、时间、规格层级”是同一份内容里的一项，已按规则型变更 DISCLOSURE_GRANULARITY 登记（N-89）", "T-M4-03"),
             new Unregistered("7.2", "分品名的合理价格区间", "按品名维护的整份内容；原型里是调整即时生效，不走这里的复核", "T-M4-08"),
             new Unregistered("7.5", "密钥轮换的并行期", "PRD 只写了“可配置”，没有给值", "T-M2-01"),
             new Unregistered("7.6", "基础单价、阶梯单价、周期折扣", "商品与价格是整份规则，按规则型变更登记；数值由业务方定（D-15）", "T-M3-01"),
