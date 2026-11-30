@@ -2574,6 +2574,121 @@ P 线的 3750 至 3769，都在 `QualificationErrorCode`。
 - 测试用的企业标识在 9520000 至 9524999 里（上面说的种子企业除外）；种子脚本和它的测试用临时表 `it_cls_seed_` 开头。
 - **性能自检** `QualificationQueryPlanIT`：在临时表上造 1500 家厂家的资格和申请，看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/qualification-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-08/perf-report.txt`。
 
+## 披露参数与分品类披露粒度
+
+T-M4-03。两件事：一是核对全平台的披露参数（标量，登记在 `PlatformParams` 的“防反推参数”一组，含 V0.13 的 `disclosure.backfillFrequency`、`disclosure.minBackfillBatch`）走的是参数中心的版本、复核、生效前公告；二是“各品类最细可查的地区、时间、规格层级”和“品名以下查询的整周期”这张按大类的配置表，做成参数中心登记的一种规则型变更。
+
+### 全平台的披露参数：核对的结果
+
+这些参数的提交、另一人复核、生效前公告、到时间生效、历史版本都是参数中心（上面“参数中心与双人复核”一节）已有的，这个任务没有改它们，只加了针对两个回补参数的测试（`BackfillParamsReviewTest`）：
+
+- 复核：`PlatformParams` 里“防反推参数”一组全部须复核，提交人不能复核自己提交的。
+- 公告：进入待生效时发 PRD 08 第 8.2 节“披露参数将调整”（`DN_DISCLOSURE_PARAM_NOTICE`）给全部下游企业的企业管理员；放宽的、说不清方向的至少提前 7 天，收紧的可以不提前。待复核发 8.3“参数变更待复核”给安全审计员。
+- 最小回补批量不得小于 k：`PlatformParams.CONSTRAINTS` 里已经有这一条，现行值和在途的变更都要满足。参数中心一条变更只改一个对象，“两个一起改”就是两条在途的变更互相校验：k 调大到超过最小回补批量（现行的或者在途的）不收，最小回补批量调小到低于 k（现行的或者在途的）不收，复核时再查一遍。
+
+### 表
+
+| 表 | 迁移脚本 | 主键 | 内容 |
+|---|---|---|---|
+| `disclosure_granularity` | V180 | `category_code` | 各大类现行的披露粒度，一个大类一行。查询引擎读的就是它 |
+| `disclosure_granularity_version` | V181 | `(category_code, version_no)` | 生效过的每一版，只增不改；0 版是起步值 |
+
+五项取值（两张表的列相同）：
+
+| 列 | 含义 | 取值 |
+|---|---|---|
+| `finest_region` | 品名一级最细可查的地区 | `CITY` 地级市、`PROVINCE` 省 |
+| `finest_time` | 品名一级最细可查的时间 | `DAY` 日、`WEEK` 周、`TEN_DAY` 旬、`MONTH` 月 |
+| `spec_level` | 最细可查的规格层级 | `PRODUCT` 品名、`MATERIAL` 材质、`SPEC_BAND` 规格段 |
+| `sub_product_region` | 品名以下层级可组合的最细地区 | `CITY`、`PROVINCE` |
+| `whole_period` | 品名以下查询的整周期，也就是品名以下层级可组合的最细时间粒度（V0.13，同一个参数） | `TEN_DAY` 旬、`MONTH` 月、`QUARTER` 季、`YEAR` 年；不能配到日，不提供周 |
+
+起步值在 V182（九个大类各一行，版本号 0）：前四项照原型“防反推参数”页的示例，整周期一律月、热轧板卷旬〔推断 N-89，待确认〕。表里没有行的大类（以后新加的）按最粗的一组：省、旬、品名、省、月（`DisclosureGranularity.FALLBACK`）〔开发设计〕。
+
+两张表都没有给别的应用的账号加表级授权：业务后台（`sdp_biz_app`，整库读写）读写，聚合服务（`sdp_aggregator`，整库只读）只读，其余四个应用的账号读不到。
+
+### 取值的规则
+
+内容本身的（`DisclosureGranularityCodec`，提交时查）：
+
+- 五项都要有，取值在上表的选项里；整周期只收旬、月、季、年（2821）。
+- 品名以下可组合的地区不能比品名一级的更细；整周期不能比品名一级的最细时间粒度更细（2822）。
+
+和别处有关的（`DisclosureGranularityChangeType.check`，提交和复核时各查一遍）：
+
+- 大类要存在（3820）、启用（3821）。
+- 规格层级不能超出大类现在的标准化深度（PV-63）：材质要深度 3、规格段要深度 4；大类下面没有启用的品名时只能到品名（3822）。
+- 最细地区、时间不能比全平台的 `disclosure.finestRegion`、`disclosure.finestTime` 更细（3823）；全平台的“日，T+1”“日，T+3”都算日。
+
+方向：五项里有任何一项变细算放宽（至少提前 7 天公告、必须指定生效时间），只变粗的算收紧（可以复核通过后即生效），原来没有内容的算说不清（按放宽的要求）。
+
+### 变更怎么走
+
+登记成参数中心的一种规则型变更：类型 `DISCLOSURE_GRANULARITY`（`DisclosureGranularityChangeType`），对象键是大类编码，申请编号以 `DSG` 开头，权限是权限矩阵的“防反推参数”一行（运营只读，安全审计员、超级管理员可操作）。提交、另一人复核、驳回、撤回、生效前撤销、到时间生效、审计留痕、通知全部是参数中心的那一套，没有另做。
+
+生效时的写入：业务后台里参数中心的 `EffectiveStores` 被这里登记的一个顶替（`SdpDisclosureParamsAutoConfiguration`，排在参数中心的装配前面；参数中心默认的那一个标了“没有别人登记才装”），区别只是规则内容的存取外面包了一层 `GranularityRecordingStore`：这种类型的变更生效时，在参数中心生效的同一个事务里往 `disclosure_granularity_version` 加一行、把 `disclosure_granularity` 换成新的一版。两边一起成、一起不成（`DisclosureGranularityActivationIT` 有故意让它写不进去的测试）。不用领域事件抄写是因为事件可能丢：收紧的变更参数中心认为生效了而现行表还是旧的，等于放宽。
+
+通知：照参数中心的做法发 8.3“参数变更待复核”和 8.2“披露参数将调整”（`DN_DISCLOSURE_PARAM_NOTICE`，全部下游企业的企业管理员）。PRD 08 第 8 节里另有两个名字相近的事件这里没有发：8.1“披露粒度或分段变更公告”（`UP_DISCLOSURE_GRAIN_NOTICE`，来源 MD-28，给上游的企业管理员、数据分析员）和 8.2“披露粒度将开放到更细”（`DN_DISCLOSURE_GRAIN_NOTICE`，来源 DN-52、MD-28）。前一个按统计维度一节的说法属于主数据变更流程，发给哪些厂家这里也定不了；后一个和“披露参数将调整”的接收人、时机相同，要改成它得在 `ParamNotifications` 里按变更类型分开发（那个类不归这个任务）。已登记待确认问题；领域事件 `ParamChangeEvent`（`paramType` 是 `DISCLOSURE_GRANULARITY`）是接入点。
+
+### 给后面的任务用的读取入口
+
+`com.sdp.common.params.disclosure.DisclosureGranularityReader`（接口和值类型在 sdp-common，库模块可以直接用）：
+
+```java
+DisclosureGranularitySnapshot snapshot = reader.snapshot();          // 带缓存
+DisclosureGranularity granularity = snapshot.effective("PIPE");      // 实际生效的：已经按全平台的最细粒度取粗
+CategoryDisclosureGranularity configured = snapshot.configured("PIPE"); // 配置的原样，带版本号、生效时间
+```
+
+- `effective` 是大类的配置和全平台 `disclosure.finestRegion`、`disclosure.finestTime` 取较粗的那个；全平台的收紧了而大类的还没跟着改时，按全平台的。查询引擎用这个。
+- 规格层级和标准化深度的关系只在提交和复核时查。生效以后大类的标准化深度降了、或者具体某个品名的深度比大类的浅，引擎要自己按品名的深度再限一次，这里不知道品名。
+- 缓存的做法和 `CachedParamReader` 一样：存活时间取 `sdp.params.cache-ttl`（最长 60 秒），多实例各自到期重读；读不到或者读到不认识的取值就报错（5820），不用起步值顶替，也不用过期的缓存。`fresh()` 不走缓存。
+- “某个时刻生效的是哪一版”在 `DisclosureGranularityHistory.at`（只在业务后台）。它按版本的生效时刻找，给运营看历史用。查询引擎出结果时用查询时刻的现行配置（`snapshot()`）：PRD 05 的数据模型写的是查询审计“按当时的参数版本判定”、披露结果缓存的键含参数版本、参数变更时缓存失效〔开发设计：按这几句理解成按查询时刻，不按数据所属的日期；已登记待确认问题〕。要记进查询审计和缓存键的“参数版本”用 `snapshot.revision()`（各大类版本号之和）加上平台参数快照的 `ParamSnapshot.revision()`，前者不含全平台参数的版本。
+
+装在哪个应用里跟着数据库账号的权限走：读取入口装在业务后台和聚合服务；变更类型、历史版本、生效时的写入只在业务后台。以后别的应用（上游查询服务、数据处理）要读：先在 `deploy/init/tidb/90-table-grants.sql` 给它的账号加 `disclosure_granularity` 的只读授权，再把它加进 `SdpDisclosureParamsStoreAutoConfiguration` 的条件（现在借用的是参数中心的 `OnRuleReadingApp`，到时要换成自己的条件），同时它还要读得到 `param_effective`（读全平台的最细粒度）。
+
+大类从哪来：参数模块只认 `DisclosureCategoryLookup` 这个小接口，业务后台里的适配器 `CategoryDirectoryDisclosureLookup` 接到主数据的 `CategoryDirectory`（现查，不缓存；变更类型里只把大类的名称记 5 秒）。
+
+### 页面接口
+
+都在业务后台，契约在 `contracts/openapi/sdp-biz-api.yaml`，结构名以 `Disclosure` 开头。看要有“防反推参数”的查看权限，提交要有操作权限。
+
+| 操作 | 地址 | 说明 |
+|---|---|---|
+| `listDisclosureGranularity` | `GET /api/biz/disclosure/granularity` | 各大类现行的配置（不走缓存）、实际生效的、在途的变更、可选的取值、全平台的最细粒度 |
+| `listDisclosureGranularityVersions` | `GET /api/biz/disclosure/granularity/{categoryCode}/versions` | 一个大类的历史版本，新的在前，最后是起步值 |
+| `getDisclosureGranularityAt` | `GET /api/biz/disclosure/granularity/{categoryCode}/at?time=` | 某个时刻生效的是哪一版；时刻不能晚于现在 |
+| `submitDisclosureGranularityChange` | `POST /api/biz/disclosure/granularity/{categoryCode}/changes` | 提交一个大类的变更，交给参数中心 |
+
+复核、驳回、撤回、撤销、变更记录用参数中心的接口（`/api/biz/param-changes…`）。
+
+### 错误码（x8xx 子段的 20 至 39）
+
+在 `DisclosureParamErrorCode` 里〔开发设计〕。流程上的错误用参数中心的（1530、2531、2532、3531、3532、3534），没有权限用公共的 1102。
+
+| 编号 | HTTP 状态 | 含义 |
+|---|---|---|
+| 2820 | 400 | 披露粒度的内容不是约定的写法：缺项、多了不认识的项、取值不在选项里 |
+| 2821 | 400 | 整周期不是旬、月、季、年（配到日、周的都是这个） |
+| 2822 | 400 | 品名以下可组合的地区或整周期比品名一级的更细 |
+| 2823 | 400 | 查某个时刻的版本时给的时刻晚于现在 |
+| 3820 | 404 | 大类不存在 |
+| 3821 | 409 | 大类已停用，不能调整披露粒度 |
+| 3822 | 409 | 规格层级超出这个大类现在的标准化深度 |
+| 3823 | 409 | 比全平台的最细地区、时间粒度更细 |
+| 5820 | 503 | 披露粒度读不到或者读到的内容不认识 |
+
+### 查询走不走索引
+
+两张表都是小表（一个大类一行；版本表一个大类生效一版多一行）。四条查询、两条写入的执行计划在 `JdbcDisclosureGranularityStoreIT` 里自检，结果写到 `sdp-params/target/disclosure-granularity-plan-report.txt`：现行表整张读按主键范围读并带行数上限（1000），一个大类的全部版本按主键前缀范围读（上限 500），一个版本是主键点查，没有全表扫描。
+
+### 测试
+
+- 单元测试：取值类型和取粗（sdp-common 的 `DisclosureGranularityTest`）、内容的写法和合法范围（`DisclosureGranularityCodecTest`）、变更类型的规则和全流程（`DisclosureGranularityChangeTest`，内存里的存取）、读取入口的缓存和保底（`CachedDisclosureGranularityReaderTest`）、错误码（`DisclosureParamErrorCodeTest`）、装配的条件（`SdpDisclosureParamsAutoConfigurationTest`）、两个回补参数（`BackfillParamsReviewTest`）。
+- 集成测试连真的 TiDB、用业务后台自己的账号，表是照迁移脚本建的临时表（`it_dsc_` 开头，跑完删掉）：`JdbcDisclosureGranularityStoreIT`（起步值、读写、执行计划、各应用账号的授权现状；正式的两张表只读）、`DisclosureGranularityActivationIT`（提交到生效的全过程、生效事务一起成一起不成）。
+- `sdp-biz-api` 的 `DisclosureGranularityApiTest` 把应用起起来走真的 HTTP，披露粒度的两张表和参数中心的三张表都换成临时表（`it_dsc_api_` 开头），品类树用真的（只读），另加两个不进库的测试大类（编码以 `T_M4_03_` 开头）；通知的接收企业固定成 9620001 至 9620003（不进库）。`sdp-aggregator` 的 `AggregatorDisclosureGranularityWiringTest` 核对聚合服务用自己的账号读得到正式表。
+- 测试不改正式表里的现行配置。
+
 ## 测试数据生成器
 
 `backend/sdp-datagen`（包 `com.sdp.datagen`）是给测试环境和压测造数据的命令行程序（T-M0-13）。它不是六个应用之一，不随应用部署：只依赖 `sdp-common`、`sdp-ports`、`sdp-masterdata`、`sdp-enterprise`，任何模块、任何应用都不许引用它（架构规则和 `DatagenArchitectureTest` 把着）。

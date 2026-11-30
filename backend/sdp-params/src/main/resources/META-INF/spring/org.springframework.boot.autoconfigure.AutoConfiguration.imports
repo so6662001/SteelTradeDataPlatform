@@ -1,2 +1,6 @@
 com.sdp.params.persistence.biz.SdpParamsStoreAutoConfiguration
 com.sdp.params.SdpParamsAutoConfiguration
+
+# T-M4-03 披露参数与分品类披露粒度
+com.sdp.params.disclosure.persistence.biz.SdpDisclosureParamsStoreAutoConfiguration
+com.sdp.params.disclosure.SdpDisclosureParamsAutoConfiguration

@@ -44,3 +44,8 @@ listingMocks(mocks)
 import { qualificationMocks } from './qualification'
 
 qualificationMocks(mocks)
+
+/* T-M4-03 披露参数与分品类披露粒度 */
+import { disclosureMocks } from './disclosure'
+
+disclosureMocks(mocks)

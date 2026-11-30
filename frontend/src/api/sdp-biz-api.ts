@@ -2683,6 +2683,161 @@ export interface QualificationRevokeDecisionRequest {
   basis?: string
 }
 
+/** 地区粒度。CITY 地级市，PROVINCE 省 */
+export type DisclosureRegionGrain = 'CITY' | 'PROVINCE'
+
+/** 品名一级的时间粒度。DAY 日，WEEK 周，TEN_DAY 旬，MONTH 月 */
+export type DisclosureTimeGrain = 'DAY' | 'WEEK' | 'TEN_DAY' | 'MONTH'
+
+/**
+ * 最细可查的规格层级。PRODUCT 品名，MATERIAL 材质，SPEC_BAND 规格段（管材、板材不分段，指规格和实际取值）。
+ * 和标准化深度的 L2、L3、L4 对应（PV-63）
+ */
+export type DisclosureSpecLevel = 'PRODUCT' | 'MATERIAL' | 'SPEC_BAND'
+
+/**
+ * 品名以下查询的整周期，也就是品名以下层级可组合的最细时间粒度（PV-133）。TEN_DAY 旬，MONTH 月，QUARTER 季，YEAR 年。
+ * 不能配到日，不提供周
+ */
+export type DisclosureWholePeriod = 'TEN_DAY' | 'MONTH' | 'QUARTER' | 'YEAR'
+
+/** 一个大类的披露粒度，五项一起给 */
+export interface DisclosureGranularityValue {
+  finestRegion: DisclosureRegionGrain
+  finestTime: DisclosureTimeGrain
+  specLevel: DisclosureSpecLevel
+  subProductRegion: DisclosureRegionGrain
+  wholePeriod: DisclosureWholePeriod
+}
+
+/** 一个大类在途的变更（待复核或待生效） */
+export interface DisclosureGranularityInFlight {
+  /** 变更标识，复核、撤回、撤销时用它调参数中心的操作 */
+  changeId: string
+  /** 申请编号 */
+  changeNo: string
+  status: ParamChangeStatus
+  direction: ParamChangeDirection
+  value: DisclosureGranularityValue
+  /** 变更后的配置，显示用 */
+  valueLabel: string
+  /** 生效时间。复核通过后即生效的变更在复核之前没有 */
+  effectiveAt?: string
+  /** 是不是当前登录的人提交的。是的话页面上禁用复核并说明原因 */
+  submittedByMe: boolean
+}
+
+/** 一个大类现行的披露粒度 */
+export interface DisclosureGranularityItem {
+  /** 大类编码 */
+  categoryCode: string
+  /** 大类名称 */
+  categoryName: string
+  /** 大类启用没有。停用的大类只能看，不能调整 */
+  categoryEnabled: boolean
+  /** 大类当前的标准化深度，2 到 5；大类下面没有启用的品名时没有 */
+  depth?: number
+  /** 标准化深度的名称（品名、材质、规格段、单规格） */
+  depthName?: string
+  value: DisclosureGranularityValue
+  /** 现行的配置，显示用 */
+  valueLabel: string
+  effective: DisclosureGranularityValue
+  /** 规格段下钻开放没有：配置到了规格段，并且标准化深度达到了 L4 */
+  specBandDrillOpen: boolean
+  /** 现行的是第几个生效版本；0 是起步值，还没有生效过任何变更 */
+  versionNo: number
+  /** 现行的是不是起步值。起步值是需求文档的推断（N-89），业务方还没有确认 */
+  initial: boolean
+  /** 现行版本实际生效的时间；起步值没有 */
+  effectiveFrom?: string
+  inFlight?: DisclosureGranularityInFlight
+  /** 当前登录的人现在能不能提交这个大类的变更：有修改权限、大类启用、没有在途的变更 */
+  canSubmit: boolean
+}
+
+/** 一个可选的取值 */
+export interface DisclosureGranularityOption {
+  /** 取值 */
+  value: string
+  /** 显示用的文字 */
+  label: string
+}
+
+/** 五项各自可选的取值，从细到粗 */
+export interface DisclosureGranularityOptions {
+  finestRegion: DisclosureGranularityOption[]
+  finestTime: DisclosureGranularityOption[]
+  specLevel: DisclosureGranularityOption[]
+  subProductRegion: DisclosureGranularityOption[]
+  wholePeriod: DisclosureGranularityOption[]
+}
+
+/** 各大类现行的披露粒度 */
+export interface DisclosureGranularityList {
+  /** 按品类树的顺序，停用的大类也在里面 */
+  items: DisclosureGranularityItem[]
+  options: DisclosureGranularityOptions
+  globalFinestRegion: DisclosureRegionGrain
+  globalFinestTime: DisclosureTimeGrain
+  /** 放宽的变更至少提前公告多少天 */
+  loosenAnnounceMinDays: number
+  /** 这一套配置的修订号：各大类版本号之和，任何一个大类有新版本生效它就变大 */
+  revision: number
+}
+
+/** 一个大类披露粒度生效过的一个版本 */
+export interface DisclosureGranularityVersion {
+  /** 版本号；0 是起步值 */
+  versionNo: number
+  value: DisclosureGranularityValue
+  /** 这一版的配置，显示用 */
+  valueLabel: string
+  /** 是不是起步值 */
+  initial: boolean
+  /** 这一版实际生效的时间；起步值没有 */
+  effectiveFrom?: string
+  /** 对应的变更标识；起步值没有 */
+  changeId?: string
+  /** 对应的申请编号；起步值没有 */
+  changeNo?: string
+}
+
+/** 一个大类在某个时刻生效的版本 */
+export interface DisclosureGranularityAt {
+  /** 大类编码 */
+  categoryCode: string
+  /** 查的是哪个时刻 */
+  time: string
+  version: DisclosureGranularityVersion
+}
+
+/** 提交一个大类披露粒度的变更。大类在地址里；谁提交的从登录态来 */
+export interface DisclosureGranularitySubmitRequest {
+  value: DisclosureGranularityValue
+  /** 变更原因 */
+  reason: string
+  effectiveMode: ParamEffectiveMode
+  /** 生效时间。生效方式是 AT_TIME 时必填，必须晚于现在；ON_APPROVAL 时不填 */
+  effectiveAt?: string
+  /** 提前公告的天数；不填按最少的天数（放宽 7 天，收紧 0 天）。生效时间不能早于现在加这么多天 */
+  announceDays?: number
+}
+
+/** 新建的变更。详情、复核、撤回、撤销用参数中心的操作 */
+export interface DisclosureGranularityChange {
+  /** 变更标识 */
+  changeId: string
+  /** 申请编号 */
+  changeNo: string
+  status: ParamChangeStatus
+  direction: ParamChangeDirection
+  /** 生效时间。复核通过后即生效的变更在复核之前没有 */
+  effectiveAt?: string
+  /** 提前公告的天数 */
+  announceDays: number
+}
+
 /**
  * 取当前会话。GET /api/biz/session
  *
@@ -4251,6 +4406,73 @@ export function updateAdminQualificationMaterialItem(params: UpdateAdminQualific
   return request<QualificationMaterialItem>(`/biz/admin/qualification-material-items/${encodeURIComponent(String(params.itemId))}`, { ...options, method: 'POST', operationId: 'updateAdminQualificationMaterialItem', pathParams: { itemId: String(params.itemId) }, body })
 }
 
+/**
+ * 分品类披露粒度：各大类现行的配置。GET /api/biz/disclosure/granularity
+ *
+ * 防反推参数页（PG-O11）“分品类披露粒度”一块：每个大类最细可查的地区、时间、规格层级，
+ * 品名以下层级可组合的最细地区，品名以下查询的整周期（就是品名以下层级可组合的最细时间粒度，PV-133）。
+ * 每个大类带现行的配置、和全平台参数合并以后实际起作用的粒度、标准化深度、在途的变更。
+ * 修改走参数中心的双人复核：用 submitDisclosureGranularityChange 提交，复核、驳回、撤回、生效前撤销和变更记录
+ * 用参数中心的操作（变更类型编码是 DISCLOSURE_GRANULARITY，对象键是大类编码）。
+ */
+export function listDisclosureGranularity(options?: ApiCallOptions): Promise<DisclosureGranularityList> {
+  return request<DisclosureGranularityList>('/biz/disclosure/granularity', { ...options, method: 'GET', operationId: 'listDisclosureGranularity' })
+}
+
+/** listDisclosureGranularityVersions 的参数 */
+export interface ListDisclosureGranularityVersionsParams {
+  /** 大类编码 */
+  categoryCode: string
+}
+
+/**
+ * 分品类披露粒度：一个大类的历史版本。GET /api/biz/disclosure/granularity/{categoryCode}/versions
+ *
+ * 一个大类生效过的全部版本，新的在前；最后一条是起步值（版本号 0，没有对应的变更）。
+ * 生效以后的版本不能改，只能出新版本（SM-26）。
+ */
+export function listDisclosureGranularityVersions(params: ListDisclosureGranularityVersionsParams, options?: ApiCallOptions): Promise<DisclosureGranularityVersion[]> {
+  return request<DisclosureGranularityVersion[]>(`/biz/disclosure/granularity/${encodeURIComponent(String(params.categoryCode))}/versions`, { ...options, method: 'GET', operationId: 'listDisclosureGranularityVersions', pathParams: { categoryCode: String(params.categoryCode) } })
+}
+
+/** getDisclosureGranularityAt 的参数 */
+export interface GetDisclosureGranularityAtParams {
+  /** 大类编码 */
+  categoryCode: string
+  /** 要查的时刻，不能晚于现在 */
+  time: string
+}
+
+/**
+ * 分品类披露粒度：某个时刻生效的是哪一版。GET /api/biz/disclosure/granularity/{categoryCode}/at
+ *
+ * 一个大类在给定的时刻生效的版本。那个时刻还没有生效过任何变更的，是起步值（版本号 0）。
+ * 时刻不能晚于现在：待生效的变更可能被撤销，将来生效的是哪一版现在说不准。
+ */
+export function getDisclosureGranularityAt(params: GetDisclosureGranularityAtParams, options?: ApiCallOptions): Promise<DisclosureGranularityAt> {
+  return request<DisclosureGranularityAt>(`/biz/disclosure/granularity/${encodeURIComponent(String(params.categoryCode))}/at`, { ...options, method: 'GET', operationId: 'getDisclosureGranularityAt', pathParams: { categoryCode: String(params.categoryCode) }, query: { time: params.time } })
+}
+
+/** submitDisclosureGranularityChange 的参数 */
+export interface SubmitDisclosureGranularityChangeParams {
+  /** 大类编码 */
+  categoryCode: string
+}
+
+/**
+ * 分品类披露粒度：提交一个大类的变更。POST /api/biz/disclosure/granularity/{categoryCode}/changes
+ *
+ * 提交一个大类披露粒度的变更，进入“待复核”，由另一个人复核通过后到生效时间生效（SM-26）。
+ * 一次给出这个大类的整份配置。服务端强制的规则：整周期只能是旬、月、季、年，不能配到日，不提供周；
+ * 品名以下可组合的地区、时间不能比这个大类品名一级的更细；规格层级不能超出这个大类的标准化深度；
+ * 不能比全平台的最细地区、时间粒度更细；停用的大类不能调整。
+ * 有任何一项变细的算放宽，至少提前 7 天公告并通知全部下游企业；只变粗的算收紧，可以不提前。
+ * 同一个大类同时只能有一条在途的变更。
+ */
+export function submitDisclosureGranularityChange(params: SubmitDisclosureGranularityChangeParams, body: DisclosureGranularitySubmitRequest, options?: ApiCallOptions): Promise<DisclosureGranularityChange> {
+  return request<DisclosureGranularityChange>(`/biz/disclosure/granularity/${encodeURIComponent(String(params.categoryCode))}/changes`, { ...options, method: 'POST', operationId: 'submitDisclosureGranularityChange', pathParams: { categoryCode: String(params.categoryCode) }, body })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   getSession: { params: undefined; body: undefined; data: Session }
@@ -4350,4 +4572,8 @@ export interface Operations {
   listAdminQualificationMaterialItems: { params: undefined; body: undefined; data: QualificationMaterialItemList }
   createAdminQualificationMaterialItem: { params: undefined; body: QualificationMaterialItemRequest; data: QualificationMaterialItem }
   updateAdminQualificationMaterialItem: { params: UpdateAdminQualificationMaterialItemParams; body: QualificationMaterialItemRequest; data: QualificationMaterialItem }
+  listDisclosureGranularity: { params: undefined; body: undefined; data: DisclosureGranularityList }
+  listDisclosureGranularityVersions: { params: ListDisclosureGranularityVersionsParams; body: undefined; data: DisclosureGranularityVersion[] }
+  getDisclosureGranularityAt: { params: GetDisclosureGranularityAtParams; body: undefined; data: DisclosureGranularityAt }
+  submitDisclosureGranularityChange: { params: SubmitDisclosureGranularityChangeParams; body: DisclosureGranularitySubmitRequest; data: DisclosureGranularityChange }
 }
