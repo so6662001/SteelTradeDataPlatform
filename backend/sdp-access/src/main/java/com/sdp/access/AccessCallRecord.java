@@ -2,6 +2,7 @@ package com.sdp.access;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 网关受理完一次调用以后交来的记录，由 {@link AccessCallLogWriter} 写进调用日志。
@@ -30,7 +31,8 @@ public record AccessCallRecord(long callId, long enterpriseId, AccessEnv env, lo
                                String requestId) {
 
     public AccessCallRecord {
-        hintCodes = hintCodes == null ? List.of() : List.copyOf(hintCodes);
+        // 清单里的空项直接丢掉：不因为一个空的提示码让一整批日志写不进去
+        hintCodes = hintCodes == null ? List.of() : hintCodes.stream().filter(Objects::nonNull).toList();
     }
 
     /** 成功没有：错误码是 0 就是成功。 */
