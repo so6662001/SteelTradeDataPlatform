@@ -12,3 +12,11 @@ DELETE FROM enterprise_ingest_quota WHERE enterprise_id BETWEEN 9596000 AND 9599
 DELETE FROM enterprise_status_event WHERE enterprise_id BETWEEN 9596000 AND 9599999;
 DELETE FROM enterprise_downstream_status WHERE enterprise_id BETWEEN 9596000 AND 9599999;
 DELETE FROM enterprise WHERE enterprise_id BETWEEN 9596000 AND 9599999;
+-- 准入“驳回”会给申请企业发一条通知（先进发件箱，等投递）。联调起的那个 sdp-biz-api 关着投递线程，
+-- 所以通常只有发件箱里的一行；别的应用实例要是已经把它投出去了，后面几张表里也会有，一起删。
+DELETE FROM notify_outbox WHERE enterprise_id BETWEEN 9596000 AND 9599999;
+DELETE FROM notify_send_queue WHERE enterprise_id BETWEEN 9596000 AND 9599999;
+DELETE FROM notify_delivery_attempt WHERE enterprise_id BETWEEN 9596000 AND 9599999;
+DELETE FROM notify_delivery WHERE enterprise_id BETWEEN 9596000 AND 9599999;
+DELETE FROM notify_inbox WHERE enterprise_id BETWEEN 9596000 AND 9599999;
+DELETE FROM notify_event WHERE enterprise_id BETWEEN 9596000 AND 9599999;

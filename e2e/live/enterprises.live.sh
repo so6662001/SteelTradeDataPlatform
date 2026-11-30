@@ -17,7 +17,8 @@ case "${1:-}" in
   clean) run < "$here/enterprises.live.clean.sql" ;;
   count)
     for t in enterprise enterprise_downstream_status enterprise_status_event enterprise_ingest_quota buyer_member \
-      downstream_admission agreement_signing enterprise_onboarding_step; do
+      downstream_admission agreement_signing enterprise_onboarding_step \
+      notify_outbox notify_send_queue notify_delivery_attempt notify_delivery notify_inbox notify_event; do
       echo "$t $(run -N -e "SELECT COUNT(*) FROM $t WHERE enterprise_id BETWEEN 9596000 AND 9599999")"
     done
     echo "buyer $(run -N -e "SELECT COUNT(*) FROM buyer WHERE buyer_id BETWEEN 9596000 AND 9599999")"
