@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>数据使用透明账本 · 下游钢贸端 · 钢贸上下游数据平台</title>
+<title>数据使用透明账本 · 下游经销端 · 钢贸上下游数据平台</title>
 <link rel="stylesheet" href="../assets/lib/element-plus.css">
 <link rel="stylesheet" href="../assets/css/app.css">
 <style>
@@ -182,6 +182,16 @@
     <div class="tip-box small" style="margin-bottom:12px">
       <b>管材、板材不分段：</b>厂家直接按单一规格和实际数值查看，如方矩管 50*100 × 壁厚 2.75、焊管 DN50 × 壁厚 3.5、热轧卷板 厚度 2.0 × 宽度 1250，取值来自平台的标准规格和标准取值表（现行 {{ valVer.ver }}，{{ valVer.eff }} 起生效）。<b>门槛不放宽</b>：每个格子单独按上面的最小贡献企业数和优势度判定，样本不足的格子不单独显示，并入同一规格的“其他（合并披露）”，仍不足的只显示这个规格的合计；取值表以外的数值归入“其他壁厚”“其他厚度”“其他宽度”。<b>你上传的规格写法会被归一</b>：方矩管 100*50 与 50*100 算同一个规格，平台设定的规格合并组（如 40*80/60*60）合为一行；焊管、镀锌管以公称口径（内径）为准，你报外径或英制的，平台按对照表归到公称口径。规格清单、合并组和取值表调整前通知全部下游企业，并更新这张表。
     </div>
+    <!-- V0.13（DN-132 第 6 点、PV-132 至 PV-134）：三项跨范围和回补的防反推处理，向下游公示 -->
+    <div class="tip-box blue small" style="margin-bottom:12px">
+      <b>不分段以后，平台另外做了三项处理，防止厂家用两次查询相减得出个别企业的数：</b>
+      <ol style="margin:6px 0 0 18px;padding:0;line-height:1.8">
+        <li><b>规格级查询只能选整周期。</b>厂家查到品名以下时，时间范围的起止只能选整{{ wholeDef }}（热轧板卷可到整旬），也可以选季、年；不能选任意一天，不提供按周，当期没有结束的周期不能查。相差一天的两个范围因此不存在。<span class="demo-param" style="margin-left:4px">示例参数</span></li>
+        <li><b>分地区查看时追加隐藏。</b>同一个格子在上级地区可见、在个别下级地区样本不足时，平台再隐藏一个数值最小的可见下级地区，使上下级相减只能得到至少两个地区的合计；被隐藏的格子与样本不足的格子显示相同，厂家分不出原因。</li>
+        <li><b>归一后的历史数据按周期集中回补。</b>你上传的规格写法经平台归一后，历史数据在回补生效日（每{{ bf.cycle }} {{ bf.day }} 日）集中回补；一个历史格子里本次回补涉及的企业数达到 <b>{{ bf.minBatch }}</b> 家（最小回补批量，不低于 k）并满足优势度门槛才回补，没有达到的暂不计入历史统计，以后的回补生效日重新判定。平台没有提前回补、强制回补的做法。本企业的行处在哪种状态，见<a href="data-check.html">上传数据自查</a>的“规格归一与历史回补”。<span class="demo-param" style="margin-left:4px">示例参数</span></li>
+      </ol>
+      <div style="margin-top:6px">这三项只会让厂家能单独看到的格子变少，不放宽任何披露门槛。参数调整前通知全部下游企业。</div>
+    </div>
     <el-alert type="info" show-icon :closable="false" style="margin-bottom:0">
       <template #title><b>参数调整前会通知全部下游企业</b>：通过站内信和短信提前公示调整内容与生效日期；你可以在生效前收紧上传规则、暂停或退出。现行参数上线以来未调整。</template>
     </el-alert>
@@ -225,8 +235,8 @@
     <!-- 按实际取值查看的示例（DN-51） -->
     <div class="grid c-3-2">
       <div class="preview">
-        <div class="preview-bar"><el-icon><Monitor /></el-icon>厂家看到的表（示例）<span class="tagx">近 7 日</span><span class="tagx">江苏省</span><span class="tagx">方矩管 · 规格 × 壁厚</span><span class="tagx">数据池 186 家</span></div>
-        <dim-table compact name="方矩管" :total="5210" :n="34" metric="近 7 日销量" level="sx"></dim-table>
+        <div class="preview-bar"><el-icon><Monitor /></el-icon>厂家看到的表（示例）<span class="tagx">{{ wholeText }}（整{{ wholeDef }}）</span><span class="tagx">江苏省</span><span class="tagx">方矩管 · 规格 × 壁厚</span><span class="tagx">数据池 186 家</span></div>
+        <dim-table compact name="方矩管" :total="22340" :n="34" :metric="wholeText + ' 销量'" level="sx"></dim-table>
       </div>
       <div>
         <div class="small muted mb8">厂家按单一规格、实际壁厚查看时</div>
@@ -500,7 +510,7 @@
           '<b>画像之外的任何信息</b>：除“是否提供价格数据”等你自主申报的画像项外，没有其他信息'],
         can: ['企业名称或匿名编号（当前：实名上架，匿名编号 ' + STP.entNow().anon + '）', '所在省市：江苏省苏州市', '经营大类中与该厂家资格大类重合的部分（你申报的：' + STP.entNow().cats.join('、') + '）', NS ? '规模档（自主申报的区间）：年销售额 ' + STP.entNow().scaleNs : '规模档（自主申报的区间）：年销量 50–100 万吨；非钢材年销售额 ' + STP.entNow().scaleNs, NS ? '覆盖声明' : '覆盖声明、是否提供价格数据', '接入时长、质量评级、近 3 个月活跃等级、名额状态'],
         measures: ['传输全程加密（TLS 1.2 及以上），接口签名、防重放', '明细数据存储加密，价格与金额列单独加密', '上游查询服务没有明细层权限，只能访问聚合结果', '平台人员查看明细须经企业授权，限时、留痕', '审计日志不可篡改，业务审计日志保留 3 年', '上游导出带水印与文件指纹，可溯源', '开发、测试环境不使用真实企业数据'],
-        docs: DOCS, doc: DOCS[0], docDlg: false, valVer: M.VAL_VER,
+        docs: DOCS, doc: DOCS[0], docDlg: false, valVer: M.VAL_VER, bf: M.BACKFILL, wholeDef: M.DIM_OPT.d2Combo.def.time, wholeText: M.rangeText(M.lastWhole(M.DIM_OPT.d2Combo.def.time, 1), M.DIM_OPT.d2Combo.def.time),
         /* 规格披露到哪一层（DN-52）：与运营后台“品名披露粒度”的配置一致 */
         openRows: [
           { prod: '管材（焊管、镀锌管、无缝管、方矩管、镀锌带方矩管、热镀锌方矩管）', to: '单一规格 × 实际壁厚，不分段', mean: '厂家看到每个规格、每个壁厚各自的合计，如 50*100 × 2.75。样本不足的壁厚合并披露，仍不足的只显示这个规格的合计' },
@@ -509,7 +519,7 @@
         tickets: [
           { no: 'WO-20261124-002', at: '2026-11-24 10:12', role: '数据质量专员', who: '孙雅婷', why: '协助排查 SRC-WX 在 2026-11-23 的对账差异（平台比申报少 1 条、3.220 吨）', by: '', limit: '申请 2 小时', used: '待你授权', scope: 'SRC-WX · 2026-11-23 销售日汇总记录（45 条），不含价格与金额', st: 'pending' },
           { no: 'WO-20261118-002', at: '2026-11-18 09:20', role: '数据质量专员', who: '孙雅婷', why: '你方申诉 SRC-WX 2026-11-17 日汇总批次的库存校验失败，协助核对', by: '陈海峰', limit: '4 小时', used: '实际查看 21 分钟，到期收回', scope: 'SRC-WX · 2026-11-17 批次的校验失败行（6 行）与同批次库存汇总记录（40 条），不含价格与金额', st: 'done' },
-          { no: 'WO-20261016-003', at: '2026-10-16 14:05', role: '主数据管理员', who: '赵启明', why: '协助处理待映射物料：规格文本解析异常', by: '陈海峰', limit: '2 小时', used: '实际查看 26 分钟，到期收回', scope: 'SRC-HQ · 2026-10-12 至 10-15 的待映射行（37 行），仅品名、材质、规格、钢厂原文，不含重量', st: 'done' },
+          { no: 'WO-20261016-003', at: '2026-10-16 14:05', role: '主数据管理员', who: '赵启明', why: '协助处理待映射物料：规格文本解析异常', by: '陈海峰', limit: '2 小时', used: '实际查看 26 分钟，到期收回', scope: 'SRC-HQ · 2026-10-12 至 10-15 的待映射行（37 行），仅品名、材质、规格、生产厂家原文，不含重量', st: 'done' },
           { no: 'WO-20260811-001', at: '2026-08-11 09:20', role: '数据质量专员', who: '孙雅婷', why: '暂停恢复后补传的数据触发突变隔离，协助确认', by: '陈海峰', limit: '4 小时', used: '实际查看 1 小时 12 分，提前收回', scope: 'SRC-HQ · 2026-08-09 至 08-10 的隔离行（14 行），不含价格与金额', st: 'done' }],
         authDlg: false, cur: null, auth: { hours: 2, price: false, notify: true },
       };

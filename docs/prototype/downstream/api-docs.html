@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>接口文档中心 · 下游钢贸端 · 钢贸上下游数据平台</title>
+<title>接口文档中心 · 下游经销端 · 钢贸上下游数据平台</title>
 <link rel="stylesheet" href="../assets/lib/element-plus.css">
 <link rel="stylesheet" href="../assets/css/app.css">
 <style>
@@ -58,7 +58,7 @@
       <!-- 概述 -->
       <template v-if="cur==='overview'">
         <h2>概述与通用约定</h2>
-        <p>下游钢贸企业的 ERP 通过本组接口上传销售与库存数据。平台对上游厂家只提供聚合结果，不提供任何单家企业的数据。接入流程：创建应用 → 沙箱联调 → 拉取生效规则并在 ERP 端源头过滤 → 每日上传 → 对账申报。</p>
+        <p>下游经销企业的 ERP 通过本组接口上传销售与库存数据。平台对上游厂家只提供聚合结果，不提供任何单家企业的数据。接入流程：创建应用 → 沙箱联调 → 拉取生效规则并在 ERP 端源头过滤 → 每日上传 → 对账申报。</p>
         <h3>环境与地址</h3>
         <table class="plain-table">
           <thead><tr><th style="width:120px">环境</th><th>地址</th><th>说明</th></tr></thead>
@@ -157,7 +157,7 @@
       <!-- 字段字典 -->
       <template v-else-if="cur==='fields'">
         <h2>字段字典</h2>
-        <p>各接口共用的字段含义与枚举取值。品类、材质、钢厂、地区等标准字典通过 <span class="code">GET /dicts/{{ '{' }}type{{ '}' }}</span> 同步；ERP 上传原文即可，由平台映射为标准值，映射结果可在“已上传数据自查”中与原始值并列查看。</p>
+        <p>各接口共用的字段含义与枚举取值。品类、材质、生产厂家、地区等标准字典通过 <span class="code">GET /dicts/{{ '{' }}type{{ '}' }}</span> 同步；ERP 上传原文即可，由平台映射为标准值，映射结果可在“已上传数据自查”中与原始值并列查看。</p>
         <h3>禁止字段</h3>
         <div class="tip-box red">客户名称、客户联系方式、业务员姓名、成本价、毛利、报价（未成交价格）。接口不设这些字段；ERP 如果传了，以及任何未定义字段，平台<b>收到即丢弃、不落盘</b>，并在批次结果中提示。</div>
         <h3>统计维度字段（specAttrs）<el-tag size="small" type="warning" effect="plain" style="margin-left:6px">v1.2 计划</el-tag></h3>
@@ -313,7 +313,7 @@
     ['material', '是', '材质（牌号）原文'],
     ['spec', '是', '规格原文'],
     ['specAttrs', '条件必填', '结构化规格，按品名所属的统计维度模板填写：建材 diameter；板材 thickness、width；管材 outerDiameter 或 nominalSize，加 wallThickness；型材 sectionModel，加该品名配置的那一项（公斤段品名 unitWeightKg，负差段品名 negTolerancePct；两项可以都传，以配置的为准）。结构化字段已传，或平台能从规格原文解析得到，满足其一即可。见“字段字典 · 统计维度字段”'],
-    ['millName', '是', '产地（钢厂或品牌）原文'],
+    ['millName', '是', '产地（生产厂家或品牌）原文'],
   ];
   const SALE1 = { sourceSystem: 'SRC-HQ', docNo: 'XS2611230158', lineNo: 1, opType: 'UPSERT', docType: 'SALE_OUT', bizDate: '2026-11-23', warehouseCode: 'WH01', warehouseName: '苏州望亭库', destRegionCode: '320500', deliveryMode: '自提', itemCode: 'LW-400E-20-9', categoryName: '建筑钢材', productName: '螺纹钢', material: 'HRB400E', spec: 'Φ20×9m', specAttrs: { diameter: 20, length: 9 }, millName: '东岳', weight: 34.56, weightMode: '理计', quantity: 16, quantityUnit: '件', customerType: '终端', customerIndustry: '房屋建筑', updatedAt: '2026-11-23T16:42:10+08:00' };
   /* 管材（规格 + 壁厚）与非钢材（按数量）的示例行 */
@@ -347,7 +347,7 @@
     { k: 'daily', m: 'POST', short: '/sales/daily-summary', path: '/openapi/v1/sales/daily-summary', t: '销售日汇总上传', isNew: true, desc: '日汇总模式：按业务日期分片上传当日汇总记录，末片带结束标记，整批替换。',
       notes: [
         ['blue', '语义：一条记录代表“某业务日期、某一组维度取值”下的销售净量。同一企业、同一来源系统、同一业务日期内，维度组合不得重复。每次上传都是该日的完整集合，以最新的完整批次为准；更正即重传当日，没有单条更新和单条作废。'],
-        ['orange', '汇总键 = 业务日期 + 仓库所在市 + 品名 + 材质 + 钢厂 + 该品名统计维度模板的维度（管材为规格和壁厚，板材为厚度和宽度，建材为规格，型材为规格加该品名配置的公斤数或负差率）+ 已上传的选填维度。离散维度用原始值；连续维度可按原始值汇总由平台归段，或按分段字典归段后汇总并带 bandDictVersion。选填维度未传的，在聚合中归入“未填报”。上传条件规则中依赖单据信息的条件（单笔吨位上下限、按内部编码排除）必须在 ERP 端汇总之前执行。']],
+        ['orange', '汇总键 = 业务日期 + 仓库所在市 + 品名 + 材质 + 生产厂家 + 该品名统计维度模板的维度（管材为规格和壁厚，板材为厚度和宽度，建材为规格，型材为规格加该品名配置的公斤数或负差率）+ 已上传的选填维度。离散维度用原始值；连续维度可按原始值汇总由平台归段，或按分段字典归段后汇总并带 bandDictVersion。选填维度未传的，在聚合中归入“未填报”。上传条件规则中依赖单据信息的条件（单笔吨位上下限、按内部编码排除）必须在 ERP 端汇总之前执行。']],
       groups: [
         { title: '请求体', fields: [
           ['sourceSystem', '是', '来源系统标识'], ['bizDate', '是', '业务日期（出库日期）'], ['summaryBatchNo / seq / isLast', '是', '汇总批次号、分片序号、是否末片'], ['items', '是', '汇总记录数组，每个元素的字段见下表']] },
@@ -407,9 +407,9 @@
       req: http('GET', '/settings'),
       res: res('200 OK', { sourceSystem: 'SRC-WX', grain: 'DAILY_SUMMARY', grainEffectiveFrom: '2026-10-01', pendingSwitch: null, priceUpload: { enabled: false, scope: null, defaults: null }, reporting: { cutoff: 'NEXT_DAY_08:00', dueDays: 'WORKDAY', exempt: false } }),
       resNote: '价格上传已开启时，priceUpload 形如：enabled 为 true，scope 含 categories、products、mills、warehouses，defaults 含 taxIncluded、priceTerm、weightMode。', errs: [1001, 1002, 4001] },
-    { k: 'dicts', m: 'GET', short: '/dicts/{type}', path: '/openapi/v1/dicts/{type}', t: '字典查询', changed: true, desc: '同步平台标准字典：品类、材质、钢厂、地区、枚举，以及统计维度模板、分段字典、数量单位。支持版本比对，只在字典更新时拉取增量。',
+    { k: 'dicts', m: 'GET', short: '/dicts/{type}', path: '/openapi/v1/dicts/{type}', t: '字典查询', changed: true, desc: '同步平台标准字典：品类、材质、生产厂家、地区、枚举，以及统计维度模板、分段字典、数量单位。支持版本比对，只在字典更新时拉取增量。',
       notes: [['blue', 'dimension-templates 返回各品名的模板、必备维度和计量类型，型材品名另返回第二维度类型 secondDim（KG_BAND 公斤段或 NEG_BAND 负差段，按品名固定）和公斤数口径 unitWeightBasis（PER_METER 每米或 PER_PIECE 单支）；尚未配置的型材品名 secondDim 为 null，只到规格；bands 返回分段字典及版本（当前 ' + M.BAND_VER.ver + '，分段数值为示例参数）；units 返回数量单位及换算关系。按分段字典归段后上传的 ERP 须在字典版本变更时重新拉取。']],
-      groups: [{ title: '路径与查询参数', fields: [['type', '是', 'category 品类；material 材质；mill 钢厂；region 地区；enum 枚举；dimension-templates 统计维度模板；bands 分段字典；units 数量单位'], ['sinceVersion', '否', 'ERP 本地已有的字典版本；与平台一致时返回空列表']] }],
+      groups: [{ title: '路径与查询参数', fields: [['type', '是', 'category 品类；material 材质；mill 生产厂家；region 地区；enum 枚举；dimension-templates 统计维度模板；bands 分段字典；units 数量单位'], ['sinceVersion', '否', 'ERP 本地已有的字典版本；与平台一致时返回空列表']] }],
       req: http('GET', '/dicts/category?sinceVersion=2026.10.12'),
       res: res('200 OK', { type: 'category', version: '2026.11.02', changed: true, items: [{ code: 'C01', name: '建筑钢材', products: [{ code: 'C0101', name: '螺纹钢' }, { code: 'C0102', name: '盘螺' }, { code: 'C0103', name: '高线' }] }, { code: 'C02', name: '热轧板卷', products: [{ code: 'C0201', name: '热轧卷板' }, { code: 'C0202', name: '热轧带钢' }] }] }),
       resNote: '示例只截取前两个大类。', errs: [1001, 1002, 2003, 4001] },
@@ -618,7 +618,7 @@ public static class StpOpenApiDemo
         ],
         rowStatus: [
           ['ACCEPTED', '已入库', '通过规则过滤与校验，进入明细层'], ['FILTERED', '被规则过滤', '不符合企业的上传条件规则。数据不落盘，平台只记录条数'],
-          ['REJECTED', '校验失败', '附原因码。该行进入失败明细，可更正后重传'], ['PENDING_MAPPING', '待映射', '品名、材质、钢厂或仓库尚未映射到标准值，映射完成后自动入库'],
+          ['REJECTED', '校验失败', '附原因码。该行进入失败明细，可更正后重传'], ['PENDING_MAPPING', '待映射', '品名、材质、生产厂家或仓库尚未映射到标准值，映射完成后自动入库'],
           ['QUARANTINED', '隔离待确认', '疑似重复或相对自身历史突变。企业确认“属实”或“更正”前不参与聚合'],
         ],
         rowHints: [

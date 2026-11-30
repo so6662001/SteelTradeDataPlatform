@@ -49,6 +49,11 @@
 .cc-grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
 .cc-grid .sec-title { font-weight: 600; font-size: 14px; margin: 14px 0 8px; }
 .cc-grid .sec-title small { font-weight: 400; color: #8a94a3; margin-left: 8px; font-size: 12px; }
+.bf-stat { border: 1px solid #e3e8ef; border-radius: 6px; padding: 10px 12px; background: #fafbfd; }
+.bf-stat > span { display: block; font-size: 12px; color: #6b7686; }
+.bf-stat > b { display: block; font-size: 16px; margin: 4px 0 2px; color: #1f2d3d; }
+.bf-stat > i { display: block; font-style: normal; font-size: 12px; color: #8a94a3; line-height: 1.5; }
+.bf-run td { background: #f5f7fa; }
 </style>
 </head>
 <body>
@@ -343,7 +348,7 @@
           <li>厂家端按<b>实际厚度 × 实际宽度</b>展示，不分厚度段、宽度段。</li>
         </ul>
 
-        <div class="card-title" style="margin:20px 0 8px"><span>待归一的规格写法<small>没有自动对上的写法，示例。处理并生效后，同样写法的数据自动归一，历史数据按新规则回补</small></span></div>
+        <div class="card-title" style="margin:20px 0 8px"><span>待归一的规格写法<small>没有自动对上的写法，示例。处理并生效后，生效日及以后的同样写法自动归一；历史数据不立即回补，进入下面的归一回补批次</small></span></div>
         <table class="plain-table">
           <thead><tr><th style="width:110px">品名</th><th style="width:130px">企业上传的写法</th><th style="width:90px" class="r">涉及企业</th><th>现在的处理结果</th><th style="width:300px">操作</th></tr></thead>
           <tbody>
@@ -364,6 +369,49 @@
             </tr>
           </tbody>
         </table>
+
+        <!-- 归一回补批次（MD-42、PV-134，V0.13，已确认 N-87）：规格归一引起的历史回补按周期集中生效，并设最小批量。没有手工提前回补、单项强制回补的入口 -->
+        <div class="card-title" id="backfill" style="margin:24px 0 8px"><span>归一回补批次<small>规格归一引起的历史回补按周期集中生效，一个历史格子涉及的企业数达到最小回补批量才回补</small></span></div>
+        <div class="tip-box blue small mb12">待归一写法经处理、标准规格清单新增规格、公称口径与外径对照表新增写法，复核通过后<b>不立即回补历史</b>。生效日及以后的业务日期按新规则归一，不设条件；生效日之前的历史数据列在这里，到回补生效日由调度任务统一判定。判定逐个历史格子做（最细的披露成员 × 品名以下可组合的最细地区 × 一个整周期）：本次待回补的数据涉及的企业数不少于最小回补批量，并且这部分数据整体满足优势度门槛的才回补；没达到的不回补，继续不参与聚合，留到下一批与新累计的数据一起重新判定。<b>这里没有手工提前回补、单项强制回补的入口。</b>队列和批次只在运营后台可见。</div>
+        <div class="grid c3" style="margin-bottom:12px">
+          <div class="bf-stat"><span>下一个回补生效日</span><b class="num">{{ bf.next }}</b><i>调度任务在当日的聚合窗口内统一执行</i></div>
+          <div class="bf-stat"><span>回补生效周期<span class="ex-tag" style="margin-left:6px">示例参数</span></span><b>每自然{{ bf.cycle }} 1 次，每月 {{ bf.day }} 日</b><i>生效日取整周期的首日，一个整周期不会前一半按旧规则、后一半按新规则</i></div>
+          <div class="bf-stat"><span>最小回补批量<span class="ex-tag" style="margin-left:6px">示例参数</span></span><b><span class="num">{{ bf.minBatch }}</span> 家</b><i>不得小于 k（{{ kMin }}）；按格子数企业，并要满足优势度门槛</i></div>
+        </div>
+        <div class="small muted" style="margin:-4px 0 12px">回补生效周期和最小回补批量是防反推参数，在<a href="privacy-params.html">防反推参数</a>里调整，须双人复核并在生效前公告；这里不能修改。</div>
+
+        <div class="small" style="margin:0 0 6px"><b>本批待回补项</b>（回补生效日 {{ bf.next }}，共 {{ bfItems.length }} 项）</div>
+        <table class="plain-table">
+          <thead><tr><th style="width:96px">品名</th><th>规格写法或清单变更</th><th style="width:96px">去向的规格</th><th style="width:76px" class="r">涉及企业</th><th style="width:86px" class="r">涉及行数</th><th style="width:132px">处理人 / 复核人</th><th style="width:230px">状态</th></tr></thead>
+          <tbody>
+            <tr v-for="x in bfItems" :key="x.prod + x.chg">
+              <td>{{ x.prod }}</td><td>{{ x.chg }}<div v-if="x.at" class="small muted">复核通过 {{ x.at }}</div></td><td><b class="code">{{ x.to }}</b></td>
+              <td class="r"><template v-if="x.ents != null"><span class="num">{{ x.ents }}</span> 家</template><span v-else class="muted small">执行时统计</span></td>
+              <td class="r"><span v-if="x.rows != null" class="num">{{ $fmt(x.rows) }}</span><span v-else class="muted small">执行时统计</span></td>
+              <td class="small">{{ x.by }} / {{ x.rev }}</td>
+              <td class="small"><el-tag size="small" :type="x.carry ? 'warning' : 'info'" effect="plain">{{ x.carry ? '上一批未达到，本批重新判定' : '待回补生效日判定' }}</el-tag><div v-if="x.carry" class="muted" style="margin-top:2px">{{ x.carry }}</div></td>
+            </tr>
+            <tr v-if="!bfItems.length"><td colspan="7" class="muted small" style="text-align:center">本批暂无待回补项</td></tr>
+          </tbody>
+        </table>
+        <div class="small muted mt8">“涉及企业”是这项变更在全部历史数据里涉及的企业数，只用于运营排查；能不能回补要到回补生效日逐个历史格子判定，这里的数达到 {{ bf.minBatch }} 家不代表每个格子都能回补。一种写法改归另一个公称口径的，移出和移入两边的格子都达到才回补。</div>
+
+        <div class="small" style="margin:18px 0 6px"><b>历次批次的执行结果</b>（由调度任务执行，逐项记录，写入审计日志）</div>
+        <table class="plain-table">
+          <thead><tr><th style="width:96px">品名</th><th style="width:250px">规格写法或清单变更</th><th style="width:76px">去向</th><th>回补了哪些周期和地区</th><th>没有达到条件的</th></tr></thead>
+          <tbody>
+            <template v-for="r in bfRuns" :key="r.date">
+              <tr class="bf-run">
+                <td colspan="5"><b class="num">{{ r.date }}</b> 批次<el-tag size="small" :type="r.ok ? 'success' : 'danger'" effect="light" style="margin:0 8px">{{ r.ok ? '已发布' : '整批未发布' }}</el-tag><span class="small">{{ r.note }}</span></td>
+              </tr>
+              <tr v-for="x in r.items" :key="r.date + x.prod + x.chg">
+                <td>{{ x.prod }}</td><td>{{ x.chg }}</td><td><b class="code">{{ x.to }}</b></td>
+                <td class="small">{{ x.done }}</td><td class="small" :style="x.miss === '无' ? 'color:#8a94a3' : ''">{{ x.miss }}</td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+        <div class="small muted mt8">回补完成后重算受影响的预聚合并做发布前检查：归一回补前后同一个格子的差，要么是零，要么满足最小回补批量和优势度。检查不通过的整批不发布，保持回补前的结果并告警。回补生效后通知受影响的下游经销企业，并更新厂家端说明里的回补生效日；厂家端不显示涉及的企业数、规格写法和具体的格子。</div>
       </el-tab-pane>
     </el-tabs>
   </div>
@@ -533,10 +581,10 @@
     </div>
   </div>
 
-  <!-- 钢厂与品牌（MD-31） -->
+  <!-- 生产厂家与品牌（MD-31） -->
   <div class="card">
     <div class="card-title">
-      <span>钢厂与品牌<small>货物的生产厂家和品牌，用于识别各厂家的“本厂品牌”；已扩展到非钢材品类的生产厂家和品牌</small></span>
+      <span>生产厂家与品牌<small>货物的生产厂家和品牌，用于识别各厂家的“本厂品牌”；已扩展到非钢材品类的生产厂家和品牌</small></span>
       <span class="right">
         <el-select v-model="brandCat" size="small" clearable placeholder="全部大类" style="width:150px"><el-option v-for="c in allCats" :key="c.name" :label="c.steel === false ? c.name + '（非钢材）' : c.name" :value="c.name" /></el-select>
         <el-button size="small" type="primary" plain @click="openEd('brand', null)"><el-icon><Plus /></el-icon>新增品牌</el-button>
@@ -871,7 +919,7 @@
         <div class="tip-box small mt12">开放到实际取值后，上游在查询、看板、导出里默认按具体数值查看，仍可切回按段。样本不足的取值自动退回所在的段，表外的数值归“其他取值”，披露门槛不变。板材的厚度和宽度一并开放或一并收回。</div>
       </template>
 
-      <!-- 钢厂与品牌（MD-31） -->
+      <!-- 生产厂家与品牌（MD-31） -->
       <template v-else-if="ed.kind === 'brand'">
         <el-form label-width="124px">
           <el-form-item label="所属的生产厂家"><el-input v-if="!ed.f.fixed" v-model="ed.f.mill" style="width:300px" placeholder="生产厂家的标准名，如 华固连接件制造" /><span v-else class="muted">标准值“无品牌”不对应具体厂家</span></el-form-item>
@@ -1073,7 +1121,7 @@
       <el-form-item label="生效日期" required><el-date-picker v-model="ss.eff" type="date" value-format="YYYY-MM-DD" :disabled-date="effDisabled" :clearable="false" style="width:180px" /><span class="small muted" style="margin-left:10px">不早于 {{ effMin }}</span></el-form-item>
       <el-form-item label="新增原因" required><el-input v-model="ss.reason" type="textarea" :rows="2" placeholder="如：待归一队列里有 6 家企业上传了这个规格" /></el-form-item>
     </el-form>
-    <div class="tip-box orange small">新增后，厂家端多出一行“{{ ssName }}”。生效后，待归一队列里同样写法的数据自动归到这个规格，历史数据按新规则回补。新规格的企业数少时，它的格子多数会合并披露。</div>
+    <div class="tip-box orange small">新增后，厂家端多出一行“{{ ssName }}”。生效日及以后，同样写法的数据自动归到这个规格；历史数据不立即回补，复核通过后进入“归一回补批次”，在回补生效日（下一个 {{ bf.next }}）按最小回补批量逐个历史格子判定。新规格的企业数少时，它的格子多数会合并披露。</div>
     <template #footer><el-button @click="ss.show = false">取消</el-button><el-button type="primary" :disabled="ssDup || !ss.prods.length || !ss.reason.trim()" @click="submitSqSpec">提交复核</el-button></template>
   </el-dialog>
 
@@ -1096,7 +1144,7 @@
         <el-form-item label="调整原因" required><el-input v-model="de.reason" type="textarea" :rows="2" /></el-form-item>
       </template>
     </el-form>
-    <div class="tip-box orange small">适用品名：焊管、镀锌管。生效后按新对照表归一，待归一队列里对得上的写法自动处理，历史数据按新规则回补。去掉一个外径写法后，这种写法的新数据进入待归一队列。</div>
+    <div class="tip-box orange small">适用品名：焊管、镀锌管。生效日及以后按新对照表归一，待归一队列里对得上的写法自动处理；历史数据不立即回补，复核通过后进入“归一回补批次”，在回补生效日（下一个 {{ bf.next }}）按最小回补批量逐个历史格子判定，一种写法改归另一个公称口径的，移出和移入两边都要达到。去掉一个外径写法后，这种写法的新数据进入待归一队列。</div>
     <template #footer><el-button @click="de.show = false">取消</el-button><el-button type="primary" :disabled="!de.dn || !dnChanged || !de.reason.trim()" @click="submitDn">提交复核</el-button></template>
   </el-dialog>
 
@@ -1234,7 +1282,7 @@
 
   /* ---------- 主数据编辑器用到的常量和小函数 ---------- */
   const EFF_MIN = '2026-12-01', NOW = () => '2026-11-24 14:' + String(20 + (seq % 39)).padStart(2, '0');
-  const ED_NAME = { tpl: '统计维度模板', unit: '品名归属与计量单位', sec: '型材第二维度', band: '分段字典', attr: '规格属性模板', val: '标准取值表', open: '品名披露粒度', brand: '钢厂与品牌' };
+  const ED_NAME = { tpl: '统计维度模板', unit: '品名归属与计量单位', sec: '型材第二维度', band: '分段字典', attr: '规格属性模板', val: '标准取值表', open: '品名披露粒度', brand: '生产厂家与品牌' };
   const VER_OF = { tpl: 'DT-V2', unit: 'MD-2026.12.1', sec: 'SD-2026.12', band: 'BD-2026.12', attr: 'SA-2026.12', val: 'SV-2026.12', open: 'DG-2026.12', brand: 'MB-2026.12' };
   const convText = (cs) => (cs.length ? cs.map((c) => '“' + c.from + '”按 1:' + c.k + ' 换算').join('，') : '未维护换算关系，其他单位拒收');
   /* 系统列出的合法路径（MD-17、PV-77）：每一步只把一个维度变粗；板材、型材的并存层级由系统给出（PV-113） */
@@ -1297,7 +1345,7 @@
         ed: { open: false, view: false, id: '', kind: '', title: '', step: 1, f: {}, base: '{}', reason: '', eff: EFF_MIN, recalc: false, used: true, savedAt: '' },
         bandOv: {}, attrOv: {}, valOv: {}, openSt: JSON.parse(JSON.stringify(M.DIM_OPT.valueOpen)),
         secNew: { name: 'T 型钢', dim: '', basis: '每米', ver: '' },
-        /* 钢厂与品牌（MD-31）：每条品牌记录登记所属的生产厂家、适用的大类、关联的购买主体。企业名称均为虚构 */
+        /* 生产厂家与品牌（MD-31）：每条品牌记录登记所属的生产厂家、适用的大类、关联的购买主体。企业名称均为虚构 */
         brandCat: '',
         brands: [
           { id: 'b1', mill: '东岳钢铁', brand: '东岳', alias: ['东岳钢铁', 'DY', '东岳牌'], cats: ['建筑钢材', '热轧板卷', '中厚板'], entity: '东岳钢铁集团有限公司', ver: 'MB-2026.11' },
@@ -1314,6 +1362,25 @@
         /* 规格归一（MD-20）：本页的可编辑副本，生效后写回 M 并重新生成各品名的规格清单（只在本页生效） */
         normTick: 0, tryProd: '方矩管', tryText: '100*50*2.75',
         sqBase: M.SQ_BASE.slice(), sqGroups: M.SQ_GROUPS.map((g) => g.slice()), sqProds: M.SQ_PRODS, dnList: JSON.parse(JSON.stringify(M.PIPE_DN)), dnTol: M.DN_TOL.v,
+        /* 归一回补批次（MD-42、PV-134，V0.13）。周期和最小批量取自 M.BACKFILL（示例参数，在防反推参数页调整）；本页不提供提前回补、强制回补 */
+        bf: M.BACKFILL, kMin: STP.PV.k,
+        bfItems: [
+          { prod: '焊管', chg: '公称口径与外径对照表新增外径写法 60.3（归 DN50）', to: 'DN50', ents: 14, rows: 2380, by: '林若彤', rev: '赵启明', at: '2026-11-12 10:26', carry: '' },
+          { prod: '方矩管', chg: '写法 75*75 新增为标准规格', to: '75*75', ents: 11, rows: 1642, by: '赵启明', rev: '林若彤', at: '2026-11-18 15:40', carry: '' },
+          { prod: '镀锌管', chg: '俗称“1.2 寸”登记到 DN32', to: 'DN32', ents: 5, rows: 318, by: '林若彤', rev: '赵启明', at: '2026-11-20 09:12', carry: '' },
+          { prod: '焊管', chg: '写法 42*3.25 确认按外径处理（只对 2 家企业）', to: 'DN32', ents: 2, rows: 96, by: '林若彤', rev: '赵启明', at: '2026-10-22 14:05', carry: '2026-11-01 批次所有历史格子都没有达到条件' },
+        ],
+        bfRuns: [
+          { date: '2026-11-01', ok: true, note: '02:10 执行，02:48 完成；2 项中 1 项部分回补、1 项未回补；发布前检查通过；已通知受影响的下游经销企业 16 家', items: [
+            { prod: '焊管', chg: '公称口径与外径对照表新增外径写法 48.3（归 DN40）', to: 'DN40', done: '2026-05 至 2026-10 共 6 个整月：全国各月；河北、山东、江苏、天津 4 省各月；广东、浙江 2026-08 至 2026-10', miss: '其余 9 个省，以及广东、浙江 2026-05 至 2026-07：格子涉及的企业数不足，这些省的行在全国也不计入，留到下一批' },
+            { prod: '焊管', chg: '写法 42*3.25 确认按外径处理（只对 2 家企业）', to: 'DN32', done: '无（生效日及以后的数据已按新规则归入）', miss: '全部历史格子：涉及的企业数不足，留到下一批' }] },
+          { date: '2026-10-01', ok: true, note: '02:10 执行，02:31 完成；1 项全部回补；发布前检查通过；已通知受影响的下游经销企业 23 家', items: [
+            { prod: '热镀锌方矩管', chg: '写法 100*100 新增为标准规格', to: '100*100', done: '2026-04 至 2026-09 共 6 个整月：全国和有货的 7 个省各月', miss: '无' }] },
+          { date: '2026-09-01', ok: true, note: '02:10 执行，02:36 完成；重新判定上一批未发布的 1 项，部分回补；发布前检查通过；已通知受影响的下游经销企业 12 家', items: [
+            { prod: '镀锌管', chg: '公称口径与外径对照表新增外径写法 114（归 DN100）', to: 'DN100', done: '2026-03 至 2026-08 共 6 个整月：全国各月；河北、天津各月', miss: '山东 2026-06：回补的数据里最大一家占比超过优势度门槛，该格子不回补，留到下一批' }] },
+          { date: '2026-08-01', ok: false, note: '02:10 执行；发布前检查不通过：1 个格子回补前后的差不满足优势度门槛。整批不发布，保持回补前的结果，已告警（运营值班、平台安全负责人）；本批各项留到 2026-09-01 重新判定', items: [
+            { prod: '镀锌管', chg: '公称口径与外径对照表新增外径写法 114（归 DN100）', to: 'DN100', done: '未发布', miss: '整批未发布' }] },
+        ],
         normQ: [
           { prod: '方矩管', raw: '70*70*3.0', ents: 6, kind: 'sq', st: '' },
           { prod: '热镀锌方矩管', raw: '120*80*4.75', ents: 3, kind: 'sq', st: '' },
@@ -1360,6 +1427,7 @@
           { id: 'MDC-1124-002', type: '披露粒度', cat: '管材', content: '管材：最细地区 地级市 → 省（原因：地级市层级屏蔽率 57%）', by: '赵启明', time: '2026-11-24 09:26', status: '待复核', reviewer: '', apply() { const c = cats.find((x) => x.name === '管材'); const r = self.cats.find((x) => x.name === c.name); r.geo = '省'; r.pending = false; } },
         ],
         logs: [
+          { time: '2026-11-01 02:48', by: '调度任务', obj: '归一回补批次 · 2026-11-01', what: '执行归一回补：2 项中 1 项部分回补、1 项未回补（未达到最小回补批量的留到下一批）；发布前检查通过，已发布', impact: '焊管 DN40：2026-05 至 2026-10，全国和 6 个省；通知受影响的下游经销企业 16 家，更新厂家端说明里的回补生效日', ver: '—', st: '已生效' },
           { time: '2026-11-26 11:10', by: '赵启明', obj: '统计维度模板 · 管材', what: '披露层级路径调整为“' + M.DIM_TPL.管材.path.join(' → ') + '”：格子不足时先把规格合并到规格段、保留壁厚，再去掉壁厚；多维查询的规格段层级带出壁厚段、厚度段带出宽度段（业务方已确认，N-63）', impact: '管材全部品名；预聚合增加“规格段 × 壁厚段”一层', ver: '—', st: '待复核' },
           { time: '2026-11-25 10:20', by: '林若彤', obj: '管材 · 标准化深度', what: 'L3 材质 → L4 规格段；按统计维度模板启用“规格 × 壁厚段”（复核人 赵启明）', impact: '2,731 家企业，39,400 万行，回补 5 小时', ver: 'MD-2026.11.5', st: '已生效' },
           { time: '2026-11-25 09:40', by: '赵启明', obj: '统计维度模板 · 分段字典', what: '启用模板 DT-V1 与分段字典 BD-2026.11（壁厚段、厚度段、宽度段、公斤段、负差段；型材第二维度按品名配置：H 型钢用负差段，工字钢、槽钢、角钢用公斤段；复核人 林若彤）；新增非钢材大类“配套辅材”，按数量统计', impact: '全部品名；非钢材 486 家企业', ver: 'MD-2026.11.4', st: '已生效' },
@@ -1528,7 +1596,7 @@
       amOpts() {
         const q = this.am.q; if (!q) return [];
         const v = Number((q.raw.match(/\d+(?:\.\d+)?/) || [])[0]), byOd = this.dnList.find((x) => x.ods.some((o) => Math.abs(o - v) <= this.dnTol + 1e-9));
-        return [{ k: 'dn', t: '按公称口径（DN' + v + '）' }].concat(byOd ? [{ k: 'od', t: '按外径（归到 ' + byOd.dn + '）' }] : []);
+        return [{ k: 'dn', t: '按公称口径（DN' + v + '）', to: 'DN' + v }].concat(byOd ? [{ k: 'od', t: '按外径（归到 ' + byOd.dn + '）', to: byOd.dn }] : []);
       },
       /* 标准取值表（MD-26）：示例取值来自 M.VAL_TBL，本页生效后的修改放在 valOv */
       valTables() {
@@ -1936,11 +2004,12 @@
       openSqSpec(raw, q) { const ns = (String(raw || '').match(/\d+(?:\.\d+)?/g) || []).map(Number); this.ss = { show: true, a: ns[0] || 70, b: ns[1] || ns[0] || 70, prods: q ? [q.prod] : this.sqProds.slice(), eff: EFF_MIN, reason: q ? '待归一队列：' + q.ents + ' 家企业上传了 ' + q.raw : '', q: q ? q.src : null }; },
       submitSqSpec() {
         const s = this.ss, nm = this.ssName, prods = s.prods.slice();
-        this.submit('标准规格', this.pipeCat(), '新增方矩管标准规格“' + nm + '”（适用：' + prods.join('、') + '）；' + s.eff + ' 生效（原因：' + s.reason.trim() + '）', '厂家端多出一行；待归一队列里同样写法的数据自动归到这个规格，历史数据回补', () => {
+        this.submit('标准规格', this.pipeCat(), '新增方矩管标准规格“' + nm + '”（适用：' + prods.join('、') + '）；' + s.eff + ' 生效（原因：' + s.reason.trim() + '）', '厂家端多出一行；生效日及以后同样写法的数据自动归到这个规格；历史数据不立即回补，进入归一回补批次', () => {
           if (this.sqBase.indexOf(nm) < 0) { this.sqBase.push(nm); this.sqBase.sort(M.sqCmp); }
           prods.forEach((p) => { const a = M.FLAT[p].sq; if (a.indexOf(nm) < 0) { a.push(nm); a.sort(M.sqCmp); } });
           this.normApply();
         }, null, s.eff);
+        this.bfMark({ prod: prods.join('、'), chg: '写法 ' + nm + ' 新增为标准规格', to: nm, ents: s.q ? s.q.ents : null });
         s.show = false;
       },
       openDn(x, q) { const v = q ? Number((q.raw.match(/\d+(?:\.\d+)?/) || [])[0]) : undefined; this.de = { show: true, dn: x ? x.dn : '', lock: !!x, ods: x ? x.ods.slice() : [], names: x ? x.names.slice() : [], addOd: v, addName: '', err: '', eff: EFF_MIN, reason: q ? '待归一队列：' + q.ents + ' 家企业上传了 ' + q.raw : '', q: q ? q.src : null }; },
@@ -1959,7 +2028,8 @@
         const add = (a, b) => a.filter((v) => b.indexOf(v) < 0);
         if (add(ods, x.ods).length) parts.push('外径写法新增 ' + add(ods, x.ods).join('、')); if (add(x.ods, ods).length) parts.push('外径写法去掉 ' + add(x.ods, ods).join('、'));
         if (add(names, x.names).length) parts.push('英制、俗称新增 ' + add(names, x.names).join('、')); if (add(x.names, names).length) parts.push('英制、俗称去掉 ' + add(x.names, names).join('、'));
-        this.submit('公称口径对照', this.pipeCat(), e.dn + '：' + parts.join('；') + '；' + e.eff + ' 生效（原因：' + e.reason.trim() + '）', '焊管、镀锌管按新对照表归一；对得上的待归一数据自动处理，历史数据回补', () => { x.ods = ods; x.names = names; this.normApply(); }, null, e.eff);
+        this.submit('公称口径对照', this.pipeCat(), e.dn + '：' + parts.join('；') + '；' + e.eff + ' 生效（原因：' + e.reason.trim() + '）', '焊管、镀锌管按新对照表归一；生效日及以后对得上的数据自动归入；历史数据不立即回补，进入归一回补批次', () => { x.ods = ods; x.names = names; this.normApply(); }, null, e.eff);
+        if (add(ods, x.ods).length || add(names, x.names).length) this.bfMark({ prod: e.q ? e.q.prod : '焊管、镀锌管', chg: '公称口径与外径对照表：' + parts.filter((p) => p.indexOf('新增') >= 0).join('；') + '（归 ' + e.dn + '）', to: e.dn, ents: e.q ? e.q.ents : null });
         e.show = false;
       },
       openTol() { this.tl = { show: true, v: this.dnTol, eff: EFF_MIN, reason: '' }; },
@@ -1967,7 +2037,8 @@
       openAmb(q) { this.am = { show: true, q, as: '', scope: 'ents', reason: '' }; },
       submitAmb() {
         const a = this.am, q = a.q, o = this.amOpts.find((x) => x.k === a.as), sc = a.scope === 'ents' ? '只对这 ' + q.ents + ' 家企业' : '所有企业的这种写法';
-        this.submit('规格写法确认', this.pipeCat(), q.prod + ' “' + q.raw + '”' + o.t + '，' + sc + '（依据：' + a.reason.trim() + '）', '这些数据从待归一队列进入统计；历史数据回补', () => { q.src.st = '已确认：' + o.t + '，' + sc; }, () => { q.src.st = ''; });
+        this.submit('规格写法确认', this.pipeCat(), q.prod + ' “' + q.raw + '”' + o.t + '，' + sc + '（依据：' + a.reason.trim() + '）', '生效日及以后这些数据从待归一队列进入统计；历史数据不立即回补，进入归一回补批次', () => { q.src.st = '已确认：' + o.t + '，' + sc; }, () => { q.src.st = ''; });
+        this.bfMark({ prod: q.prod, chg: '写法 ' + q.raw + ' 确认' + o.t + '（' + sc + '）', to: o.to || '按确认结果', ents: q.ents });
         q.src.st = '待复核：' + o.t; a.show = false;
       },
       normToVal(q) {
@@ -2037,7 +2108,16 @@
         cat.pending = true;
         this.$demo('已提交复核（' + id + '），须由另一人复核后生效');
       },
+      /* 归一回补批次：规格归一的变更复核通过后，历史回补不立即执行，进入下一个回补生效日的批次（MD-42） */
+      bfMark(o) { const p = this.pendings[0]; if (p) p.bf = Object.assign({ rows: o.ents != null ? o.ents * 118 + 46 : null }, o); },
+      bfPush(p, who) {
+        if (!p.bf || p.bfDone) return;
+        p.bfDone = true;
+        this.bfItems.unshift(Object.assign({ by: p.by, rev: who, at: NOW(), carry: '' }, p.bf));
+        this.logs.unshift({ time: NOW(), by: who, obj: '归一回补批次 · ' + this.bf.next, what: '加入待回补项：' + p.bf.prod + '，' + p.bf.chg, impact: '历史数据到回补生效日统一判定，达到最小回补批量并满足优势度的才回补', ver: '—', st: '待生效' });
+      },
       approve(p, who) {
+        this.bfPush(p, who);
         if (p.snap || p.later) { if (p.onPass) p.onPass(); p.status = '待生效'; p.reviewer = who; this.logs.unshift({ time: NOW(), by: who, obj: p.type + ' · ' + p.target, what: '复核通过（' + p.id + '），' + p.eff + ' 生效', impact: '评估结果随复核单保存', ver: '—', st: '待生效' }); this.$demo('复核通过，将在 ' + p.eff + ' 生效并通过字典接口下发'); return; }
         p.apply(); p.status = '已生效'; p.reviewer = who;
         const c = this.cats.find((x) => x.name === p.cat); if (c) c.pending = this.pendings.some((x) => x.cat === p.cat && x.status === '待复核');

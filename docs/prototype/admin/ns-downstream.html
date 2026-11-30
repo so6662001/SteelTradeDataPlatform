@@ -53,7 +53,7 @@
         <div class="tip-box blue small mb12" style="line-height:1.8">
           <b>准入口径（AUTH-14）：</b>下游是经营平台受理品类的贸易、经销企业，钢材和非钢材都可以，只经营非钢材的经销商也可以接入。以下三点是推断，<b>待业务方确认（N-82）</b>：
           <ol class="rule-list">
-            <li>准入条件与钢贸企业相同：通过货袋子企业认证并签署《数据授权协议》，不另加材料。</li>
+            <li>准入条件与经营钢材的经销企业相同：通过货袋子企业认证并签署《数据授权协议》，不另加材料。</li>
             <li>申报的经营大类至少有一个在受理范围内。全部不在受理范围内的暂不接入，登记意向，受理范围扩大后通知。</li>
             <li>加工企业、终端用户能不能以下游身份接入，业务方没有说，这里先不通过，标为“暂缓”。</li>
           </ol>
@@ -243,7 +243,7 @@
             { k: 'lack', label: '需要补充', type: 'checks', options: ['货袋子企业认证', '签署《数据授权协议》', '经营大类的说明', '其他'], value: [row.cert ? '' : '货袋子企业认证', row.agree ? '' : '签署《数据授权协议》'].filter(Boolean), required: true, show: (f) => f.concl === '退回补充' },
             { k: 'note', label: '说明', type: 'textarea', rows: 2, placeholder: '可不填', required: false },
           ],
-          tip: !none && !proc && !(row.cert && row.agree) ? '企业认证没有通过或协议没有签署的，不能通过。' : '准入条件与钢贸企业相同，不另加材料。通过后企业可以配置数据源并开始上传。',
+          tip: !none && !proc && !(row.cert && row.agree) ? '企业认证没有通过或协议没有签署的，不能通过。' : '准入条件与经营钢材的经销企业相同，不另加材料。通过后企业可以配置数据源并开始上传。',
           onOk: (f) => {
             if (f.concl === '通过' && !(row.cert && row.agree)) { this.$info('企业认证没有通过或协议没有签署，不能通过。请选“退回补充”'); return false; }
             row.st = f.concl === '通过' ? '已通过' : f.concl === '退回补充' ? '已退回' : f.concl.indexOf('登记意向') >= 0 ? '已登记意向' : '暂缓';

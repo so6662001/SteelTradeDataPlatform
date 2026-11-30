@@ -52,6 +52,7 @@
       metricName() { return { sales: '昨日销量', stock: '日末库存', days: '库存可销天数' }[this.metric]; },
       metricUnit() { return this.metric === 'days' ? '天' : '吨'; },
       seed() { return this.demo ? 'demo' : 'real'; },
+      backfillDates() { return M.BACKFILL.history.join('、'); },
       /* 库存始终按仓库所在地拆分；销量按所选地区口径拆分（流向地只含已填报流向地的部分） */
       tree() { return M.stockTree(this.K.stock, this.seed); },
       sTree() { return M.salesTree(this.K.sales, this.regionMode); },
@@ -128,10 +129,24 @@
       /* 品名以下：标准化深度到 L4 的大类按统计维度模板展示，披露与上卷结果与多维查询同源。
          V0.7：默认层级与多维查询的规格段层级一致，管材为规格段 × 壁厚段，板材为厚度段 × 宽度段（UP-105）。
          V0.9：已开放取值的品名默认落在实际取值层级（管材为规格段 × 壁厚，板材为具体厚度）；型材的规格段层级带出公斤段或负差段；板材、型材的并存层级与多维查询同一口径 */
+      /* 整周期（PV-133、UP-126，已确认 N-86）：看板是日粒度，下钻到品名以下的表不给“昨日”的数，改用上一个已经结束的整周期。
+         整周期取哪一级按大类配置（M.periodLevel，起步值月，热轧板卷旬）。fs、ft：整周期销量、期末库存相对“昨日”数的换算（示例数据） */
+      wpOf() {
+        return (name) => {
+          if (!M.DIM_OPT.wholePeriod.on || !name) return null;
+          const lv = M.periodLevel(name), rg = M.lastWhole(lv, 1), days = Math.round((new Date(rg[1]) - new Date(rg[0])) / 864e5) + 1;
+          return { level: lv, range: rg, text: M.rangeText(rg, lv), days, fs: M.salesBetween(this.K, this.seed, rg[0], rg[1]) / Math.max(1, this.K.sales), ft: M.stockOn(this.K, this.seed, rg[1]) / Math.max(1, this.K.stock) };
+        };
+      },
+      wp() { return this.catPath.length === 2 ? this.wpOf(this.catPath[1]) : null; },
+      nsWp() {
+        const w = this.wpOf(this.nsProd); if (!w || !this.nsCur) return null;
+        return Object.assign(w, { sales: Math.round(M.nsBetween(this.nsProd, w.range[0], w.range[1]) * this.scale) });
+      },
       catDim() {
         if (this.catPath.length !== 2 || this.catThird !== '规格段') return null;
-        const c = this.catCur, p = c.products.find((x) => x.name === this.catPath[1]), k = c.products.indexOf(p);
-        return { d: M.dimsOf(p.name), name: p.name, sales: this.sTreeAll.prods(c)[k], stock: this.tree.prods(c)[k], n: nOf(c.share * p.share, this.poolTotal), stockW: this.tree.leaf(c, p, p.bands, p.bandShare) };
+        const c = this.catCur, p = c.products.find((x) => x.name === this.catPath[1]), k = c.products.indexOf(p), w = this.wp;
+        return { d: M.dimsOf(p.name), name: p.name, sales: Math.round(this.sTreeAll.prods(c)[k] * (w ? w.fs : 1)), stock: Math.round(this.tree.prods(c)[k] * (w ? w.ft : 1)), n: nOf(c.share * p.share, this.poolTotal), stockW: this.tree.leaf(c, p, p.bands, p.bandShare) };
       },
       /* 非钢材：按数量统计，每个品名一个数量单位，不合计，也不与钢材的吨位相加 */
       nsRows() {
@@ -153,9 +168,12 @@
             /* 规格段、材质的拆分权重与多维查询相同 */
             const byBand = this.catThird === '规格段', names = byBand ? p.bands : p.materials, w = byBand ? p.bandShare : M.matShare(p);
             items = names.map((b, i) => ({ name: b, sh: c.share * p.share * w[i] })); st = this.tree.leaf(c, p, names, w); sa = T.leaf(c, p, w);
+            /* 品名以下（材质、规格段）：按上一个整周期给数 */
+            if (this.wp) { st = st.map((v) => Math.round(v * this.wp.ft)); sa = sa.map((v) => Math.round(v * this.wp.fs)); }
           }
         }
-        const raw = items.map((i, k) => ({ name: i.name, child: i.child, locked: i.locked, depth: i.depth, dom: i.dom, n: nOf(i.sh, total), sales: sa[k], avg: K.avg7 * i.sh, stock: st[k] }));
+        const wp = this.catPath.length === 2 ? this.wp : null;
+        const raw = items.map((i, k) => ({ name: i.name, child: i.child, locked: i.locked, depth: i.depth, dom: i.dom, n: nOf(i.sh, total), sales: sa[k], avg: wp ? sa[k] / wp.days : K.avg7 * i.sh, stock: st[k] }));
         const d = disclose(raw, ['sales', 'stock', 'avg']);
         const tot = d.rows.reduce((a, r) => a + r.sales, 0);
         d.rows.forEach((r) => { r.days = +(r.stock / r.avg).toFixed(1); r.share = +(r.sales / tot * 100).toFixed(1); });
@@ -288,11 +306,12 @@
         <el-table-column label="可销天数" align="right" width="80"><template #default="{row}"><v-num :v="row.days" :d="1" /></template></el-table-column>
         <el-table-column label="贡献企业数" width="100" align="center"><template #default="{row}"><contrib-tag :n="row.n" /></template></el-table-column>
       </el-table>
-      <div class="small muted mt8">数据来自数据池里经营这个大类的企业（钢贸企业和只经营非钢材的经销商都可以接入）。企业数不够的省不单独披露，合并为一行。购买前可在名录的“池可用性预估”里按大类查看。</div>
+      <div class="small muted mt8">数据来自数据池里经营这个大类的企业（经营钢材的经销企业和只经营非钢材的经销商都可以接入）。企业数不够的省不单独披露，合并为一行。购买前可在名录的“池可用性预估”里按大类查看。</div>
     </div>
     <div class="card">
-      <div class="card-title"><span>{{ nsProd }} · 按规格段<small>昨日销量 · 单位：{{ nsCur.unit }}</small></span></div>
-      <dim-table compact :name="nsProd" :total="nsCur.sales" :n="nsCur.n" metric="昨日销量"></dim-table>
+      <div class="card-title"><span>{{ nsProd }} · 按规格段<small>{{ nsWp ? nsWp.text + ' 销量（品名以下按整周期）' : '昨日销量' }} · 单位：{{ nsCur.unit }}</small></span></div>
+      <dim-table compact :name="nsProd" :total="nsWp ? nsWp.sales : nsCur.sales" :n="nsCur.n" :metric="nsWp ? nsWp.text + ' 销量' : '昨日销量'"></dim-table>
+      <div v-if="nsWp" class="small muted mt8">品名以下的数按整周期给：这里是上一个整{{ nsWp.level }}（{{ nsWp.range[0] }} 至 {{ nsWp.range[1] }}），当期结束后可查当期。规格级的格子细，相差一天的两个范围相减会得到单日的数。</div>
     </div>
   </div>
   <div class="card">
@@ -386,13 +405,13 @@
       </span>
     </div>
     <ve-chart :option="trendOption" height="280px"></ve-chart>
-    <div class="small muted mt8"><span style="color:#7044c4">┆ 口径变更</span>：数据池成员在该日变更（{{ demo ? '演示' : '11-01 起新增 6 家、免费替换 1 家' }}）。变更日前的数据仍按当时的成员集合计算，历史不重算。<template v-if="grain!=='日'">周、旬、月销量为周期内每日销量之和，库存为周期最后一天的日末库存；{{ grain==='周' ? '周为截至数据日期、每 7 天一段' : grain==='旬' ? '旬只展示已结束的完整旬，最新为 11 月中旬' : '2026-11 为截至 11-23 的累计' }}。</template></div>
+    <div class="small muted mt8"><span style="color:#7044c4">┆ 口径变更</span>：数据池成员在该日变更（{{ demo ? '演示' : '11-01 起新增 6 家、免费替换 1 家' }}）。变更日前的数据仍按当时的成员集合计算，历史不重算。<span style="color:#7044c4">┆ 历史数据回补</span>：企业上传的规格写法经平台归一后，历史数据在该日集中回补（最近几次：{{ backfillDates }}），回补生效日前后查到、导出的历史数据可能不同。<template v-if="grain!=='日'">周、旬、月销量为周期内每日销量之和，库存为周期最后一天的日末库存；{{ grain==='周' ? '周为截至数据日期、每 7 天一段' : grain==='旬' ? '旬只展示已结束的完整旬，最新为 11 月中旬' : '2026-11 为截至 11-23 的累计' }}。</template></div>
   </div>
 
   <div class="grid" :class="priceOn ? 'c-3-2' : ''">
     <div class="card">
       <div class="card-title">
-        <span>品类结构<small>昨日销量与日末库存 · 当前层级：{{ catLevelName }}</small></span>
+        <span>品类结构<small>{{ wp ? wp.text + ' 销量与期末库存（品名以下按整周期）' : '昨日销量与日末库存' }} · 当前层级：{{ catLevelName }}</small></span>
         <el-breadcrumb separator=">" style="font-weight:400;font-size:13px">
           <el-breadcrumb-item><a href="javascript:;" @click="catTo(0)">{{ demo ? '全部大类' : '资格大类' }}</a></el-breadcrumb-item>
           <el-breadcrumb-item v-for="(c,i) in catPath" :key="c"><a href="javascript:;" @click="catTo(i+1)">{{ c }}</a></el-breadcrumb-item>
@@ -411,7 +430,7 @@
           <span v-else-if="catDim.d.valOpen" class="muted">已开放实际取值，默认按具体数值展示，可切回按段；样本不足的取值自动退回所在的段</span>
           <span v-else-if="catDim.d.tplKey === '板材' || catDim.d.tplKey === '管材'" class="muted">该品名暂只提供到段</span>
         </div>
-        <dim-table compact :name="catDim.name" :total="dimMetric==='stock' ? catDim.stock : catDim.sales" :n="catDim.n" :seg-w="dimMetric==='stock' ? catDim.stockW : undefined" :metric="dimMetric==='stock' ? '日末库存' : '昨日销量'" :level="dimLevel || catDim.d.defLevel" :pick="dimPick || dimPickOpts[0] || ''"></dim-table>
+        <dim-table compact :name="catDim.name" :total="dimMetric==='stock' ? catDim.stock : catDim.sales" :n="catDim.n" :seg-w="dimMetric==='stock' ? catDim.stockW : undefined" :metric="dimMetric==='stock' ? (wp ? wp.text + ' 期末库存' : '日末库存') : (wp ? wp.text + ' 销量' : '昨日销量')" :level="dimLevel || catDim.d.defLevel" :pick="dimPick || dimPickOpts[0] || ''"></dim-table>
       </div>
       <div v-else class="grid" style="grid-template-columns: 170px minmax(0,1fr); margin-bottom:0">
         <ve-chart :option="catOption" height="290px"></ve-chart>
@@ -432,6 +451,7 @@
           <el-table-column label="企业数" width="94" align="center"><template #default="{row}"><contrib-tag :n="row.n" /></template></el-table-column>
         </el-table>
       </div>
+      <div v-if="wp" class="small mt8" style="padding:6px 8px;line-height:1.6;color:#1f5fbf;background:#f3f8ff;border:1px solid #d6e6fb;border-radius:4px">品名以下的数按<b>整周期</b>给：这里是上一个整{{ wp.level }}（{{ wp.text }}，{{ wp.range[0] }} 至 {{ wp.range[1] }}），不是昨日的数；当期没有结束，本期结束后可查。原因：规格级的格子细，相差一天的两个范围相减会得到单日的数。大类、品名一级仍是昨日的数。</div>
       <div class="small muted mt8">品名以下按该品类的统计维度查看：管材直接到单一规格 × 实际壁厚，板材直接到实际厚度 × 实际宽度，都不分段；建材为规格，型材为规格加公斤段或负差段（按品名固定其一）；不提供按壁厚、宽度的列合计；冷轧及涂镀的标准化深度到材质，模板维度已采集、暂不披露。优特钢、不锈钢样本较稀疏，最细披露粒度为“地区到省、时间到旬”；看板为日粒度，这两个大类合并为“其他”一行，分品类数据请到<a v-if="!demo" href="query.html">多维查询</a><template v-else>多维查询</template>按旬查看。</div>
     </div>
     <div class="card" v-if="priceOn">

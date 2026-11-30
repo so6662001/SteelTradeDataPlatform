@@ -104,7 +104,7 @@
               <td><span v-if="c.ok" style="color:#18a058">提供</span><span v-else style="color:#d46b08">暂不提供，有效池差 {{ c.short }} 家 <a href="directory.html">去名录选入 ›</a></span></td>
             </tr></tbody>
           </table>
-          <div class="small muted mt8">品类有效池是数据池里申报经营该大类的企业数（不含冻结），每个资格大类都要不少于 {{ $PV.nMin }} 家才提供这个大类的数据<span class="ex-tag" style="margin-left:6px">推断，待确认 N-79</span>。集团内各成员企业的资格大类合并为购买主体的可见范围<span class="ex-tag" style="margin-left:6px">推断，待确认 N-80</span>。</div>
+          <div class="small muted mt8">品类有效池是数据池里申报经营该大类的企业数（不含冻结），每个资格大类都要不少于 {{ $PV.nMin }} 家才提供这个大类的数据<span class="ex-tag" style="margin-left:6px">推断，待确认 N-79</span>。集团内各成员企业的资格大类合并为购买主体的可见范围。</div>
           <div v-if="chg" class="tip-box orange mt12"><b>变更审核中（{{ chg.at }} 提交）：</b>{{ chg.text }}。审核通过前按原资格继续使用，通过后生效。<el-button link type="primary" style="margin-left:6px" @click="recallChg">撤回变更</el-button></div>
         </template>
       </div>
@@ -216,7 +216,7 @@
       <li><b>数据池</b>：只因这些大类入池的企业（经营大类里与贵厂重合的只有它们）在下一个调整周期（2026-12-01）移出数据池，名额释放，可以改分配给其他企业，不产生新费用，也不占替换额度。</li>
       <li><b>费用</b>：减少资格大类不退费、不减名额；名额只能在续费时减少。</li>
     </ul>
-    <div class="small muted mt8">数字按当前的数据池、导出中心和已保存的方案统计，生效时以届时的情况为准。生效后会发站内通知。<span class="ex-tag">减少后的处理是推断，待业务方确认（N-80）</span></div>
+    <div class="small muted mt8">数字按当前的数据池、导出中心和已保存的方案统计，生效时以届时的情况为准。生效后会发站内通知。<span class="ex-tag">减少后的处理是推断，待业务方确认（N-80 的其余子问题）</span></div>
     <el-checkbox v-model="cut.agree" class="mt12">我已了解上述影响，确认提交这次变更</el-checkbox>
     <template #footer>
       <el-button @click="cut.show = false">返回修改</el-button>
