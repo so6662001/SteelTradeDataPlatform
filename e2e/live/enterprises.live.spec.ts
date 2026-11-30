@@ -160,7 +160,7 @@ test('下游企业列表和后端一致：前 10 家逐行对；按名称筛出�
   await expect(enterpriseRow(page, A.name).locator('td').nth(9)).toContainText('自主注册')
   await expect(enterpriseRow(page, B.name).locator('td').nth(9)).toContainText('厂家带动')
   /* 按板块状态筛：只剩乙 */
-  await pane(page, 'dn').locator('.filter-bar .el-select').filter({ has: page.locator('input[placeholder="板块状态"], .el-select__placeholder:text-is("板块状态")') }).click()
+  await pane(page, 'dn').locator('.filter-bar .el-select').nth(2).click()
   await page.locator('.el-select-dropdown:visible .el-select-dropdown__item', { hasText: /^暂停$/ }).click()
   await expect(rowsOf(pane(page, 'dn')).locator('.ent-name b')).toHaveText([B.name])
 })
@@ -268,7 +268,7 @@ test('关联关系：运营登记以后待复核，自己不能复核；另一�
   await searchMine(second)
   await openDrawer(second, A.name)
   await afterSec(second, '关联企业维护').getByRole('button', { name: '通过', exact: true }).click()
-  await second.locator('.el-message-box').getByRole('button', { name: /确认|确定|通过/ }).click()
+  await second.locator('.el-message-box').getByRole('button', { name: '复核通过' }).click()
   await expect(message(second, '复核通过，关联关系已生效')).toBeVisible()
   expect((await ops(second, A.id)).affiliation).toMatchObject({ status: 'ACTIVE' })
   const buyer = await api<BuyerDto>(second, `/api/biz/admin/buyers/${MILL.id}`)
@@ -331,7 +331,7 @@ test('待审核和后端一致；企业认证没有通过的申请不能通过�
 test('没有这个页面权限的角色：进不来；直接调写接口，后端拒绝（403，1102）', async ({ page }) => {
   await login(page, 'op_master')
   await expectPath(page, '/403')
-  const res = await page.request.post(`/api/biz/admin/enterprises/${A.id}/ingest-quota`, { data: { ratePerMinute: 600, batchMaxRows: 1000, reason: '不该成功' } })
+  const res = await page.request.put(`/api/biz/admin/enterprises/${A.id}/ingest-quota`, { data: { ratePerMinute: 600, batchMaxRows: 1000, reason: '不该成功' } })
   expect(res.status()).toBe(403)
   expect((await body<unknown>(res)).code).toBe(1102)
   const read = await page.request.get(`/api/biz/admin/enterprises/${A.id}/ops`)
