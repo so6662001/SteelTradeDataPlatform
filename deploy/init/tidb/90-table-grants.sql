@@ -123,3 +123,14 @@ GRANT SELECT ON sdp_biz.md_product TO 'sdp_upstream'@'%';
 GRANT SELECT ON sdp_biz.md_product_config TO 'sdp_upstream'@'%';
 GRANT SELECT ON sdp_biz.md_dimension_template TO 'sdp_upstream'@'%';
 GRANT SELECT ON sdp_biz.md_dimension_template_dim TO 'sdp_upstream'@'%';
+
+-- 厂家资格的可见范围在上游查询服务里按集团取并集（T-M1-08 交付项 3，OQ-139）：上游的可见范围等于有效资格大类，
+-- 集团主体取各成员企业有效资格大类的并集。谁和谁是一家记在购买主体和集团归并关系这两张表里，上游查询服务要按登录企业的
+-- 企业标识查“它在哪个购买主体里、这个购买主体有哪些已生效的成员”，所以给这两张表只读：
+--   购买主体：按购买主体标识、按本部企业标识点查（走主键和唯一索引）；
+--   集团归并关系：按企业标识查它没结束的那一条、按购买主体标识列已生效的成员。
+-- 只给查询，不给写。代码里只有 QualificationScopeQueries 经 BuyerQueries 读这两张表，企业标识只取登录态，读出来的只用来
+-- 定“算哪几家的资格大类”，不出现在任何接口的返回里。企业档案、板块状态、状态变更事件仍然不给上游查询服务。
+-- 上面“厂家资格认证”一段里说的“购买主体、集团归并的表不给上游查询服务”以这里为准。
+GRANT SELECT ON sdp_biz.buyer TO 'sdp_upstream'@'%';
+GRANT SELECT ON sdp_biz.buyer_member TO 'sdp_upstream'@'%';

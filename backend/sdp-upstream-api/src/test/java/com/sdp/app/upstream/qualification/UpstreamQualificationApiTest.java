@@ -72,6 +72,13 @@ class UpstreamQualificationApiTest {
     private static final String MATERIALS = "/api/upstream/qualification/materials";
     private static final String SUBMIT = "/api/upstream/qualification/submit";
     private static final String GATED = "/api/upstream/it-qualification-gate/data";
+    private static final String SCOPE = "/api/upstream/it-qualification-gate/scope";
+
+    /** 9200001 的购买主体（种子里是单体）。集团并集的测试往它下面挂关联企业，挂的行测试里写、测试里删。 */
+    private static final long JIA_BUYER = 9_300_001L;
+    /** 集团并集的测试用的关联企业、它们的资格和归并关系的标识，都在 S 线专用的一段里（9600201 至 9600299）。 */
+    private static final long GROUP_FIRST = 9_600_201L;
+    private static final long GROUP_LAST = 9_600_299L;
 
     /** up_ 开头的五个账号所在的企业。种子里已通过，这个测试不动它的种子行。 */
     private static final long JIA = 9_200_001L;
@@ -125,6 +132,33 @@ class UpstreamQualificationApiTest {
         }
         admin.update("DELETE FROM qualification_material WHERE enterprise_id = ? AND material_id NOT BETWEEN ? AND ?",
                 JIA, SEED_FIRST, SEED_LAST);
+        admin.update("DELETE FROM buyer_member WHERE member_id BETWEEN ? AND ?", GROUP_FIRST, GROUP_LAST);
+        admin.update("DELETE FROM qualification_category WHERE enterprise_id BETWEEN ? AND ?", GROUP_FIRST, GROUP_LAST);
+        admin.update("DELETE FROM mill_qualification WHERE enterprise_id BETWEEN ? AND ?", GROUP_FIRST, GROUP_LAST);
+    }
+
+    /** 给 9200001 的购买主体挂一家关联企业。memberStatus 是归并关系的状态。 */
+    private void affiliate(long enterpriseId, String memberStatus) {
+        boolean open = memberStatus.equals("ACTIVE") || memberStatus.equals("PENDING_REVIEW");
+        admin.update("INSERT INTO buyer_member (member_id, buyer_id, enterprise_id, member_role, basis, note, status, "
+                + "open_marker, registered_by, registered_at, reviewed_by, reviewed_at, updated_at) "
+                + "VALUES (?, ?, ?, 'AFFILIATED_MILL', 'EQUITY', 'T-M1-08 接口测试', ?, ?, 9100031, NOW(3), ?, ?, NOW(3))",
+                enterpriseId + 50, JIA_BUYER, enterpriseId, memberStatus, open ? 1 : null,
+                memberStatus.equals("PENDING_REVIEW") ? null : 9_100_036L,
+                memberStatus.equals("PENDING_REVIEW") ? null : java.sql.Timestamp.from(java.time.Instant.now()));
+    }
+
+    /** 给一家关联企业直接写一份资格和登记的大类（不走申请，这里只看可见范围怎么算）。 */
+    private void qualify(long enterpriseId, String status, String categoryCode, String categoryValidTo) {
+        admin.update("INSERT IGNORE INTO mill_qualification (qualification_id, enterprise_id, enterprise_name, status, "
+                + "status_version, has_steel, has_non_steel, valid_from, valid_to, current_application_id, "
+                + "status_changed_at, created_at, updated_at) VALUES (?, ?, ?, ?, 1, 1, 0, '2026-01-01', '2099-12-31', ?, "
+                + "NOW(3), NOW(3), NOW(3))", enterpriseId + 20, enterpriseId, "接口测试集团成员" + enterpriseId, status,
+                enterpriseId + 40);
+        admin.update("INSERT INTO qualification_category (qualification_id, category_code, enterprise_id, steel, "
+                + "product_ids, status, valid_from, valid_to, source_application_id, created_at, updated_at) "
+                + "VALUES (?, ?, ?, 1, '700101', 'ACTIVE', '2026-01-01', ?, ?, NOW(3), NOW(3))", enterpriseId + 20,
+                categoryCode, enterpriseId, categoryValidTo, enterpriseId + 40);
     }
 
     /** 种子企业在资格八张表里的全部行，按表、按主键排好。用来核对“这个测试没有动种子行”。 */
@@ -552,5 +586,60 @@ class UpstreamQualificationApiTest {
         assertThat(wu.get("statusNote").asText()).contains("经营范围");
         assertThat(wu.get("application").get("reviewNote").asText()).isEqualTo(wu.get("statusNote").asText());
         assertThat(texts(wu.get("records"), "step")).containsExactly("FIRST_REVIEW", "SUBMIT");
+    }
+
+    // ---------------------------------------------------------------- 集团的可见范围
+
+    @Test
+    void 可见范围_集团里别的成员企业的有效资格大类算进来_没生效的归并和无效的资格不算_别的集团不受影响() {
+        assertThat(texts(client.get("up_admin", SCOPE).ok().data().get("categoryCodes"), null))
+                .as("还没有关联企业时只有自己的").containsExactlyInAnyOrder("CONSTRUCTION_STEEL", "HOT_ROLLED_COIL");
+
+        long member = GROUP_FIRST;
+        affiliate(member, "ACTIVE");
+        qualify(member, "APPROVED", "PIPE", "2099-12-31");
+        qualify(member, "APPROVED", "CONSTRUCTION_STEEL", "2099-12-31");
+        qualify(member, "APPROVED", "SECTION_STEEL", "2020-12-31");
+        long suspended = GROUP_FIRST + 1;
+        affiliate(suspended, "ACTIVE");
+        qualify(suspended, "SUSPENDED", "MEDIUM_PLATE", "2099-12-31");
+        long pending = GROUP_FIRST + 2;
+        affiliate(pending, "PENDING_REVIEW");
+        qualify(pending, "APPROVED", "SPECIAL_STEEL", "2099-12-31");
+        long removed = GROUP_FIRST + 3;
+        affiliate(removed, "REMOVED");
+        qualify(removed, "APPROVED", "STAINLESS_STEEL", "2099-12-31");
+        long outsider = GROUP_FIRST + 4;
+        qualify(outsider, "APPROVED", "COLD_ROLLED_COATED", "2099-12-31");
+
+        for (String account : List.of("up_admin", "up_analyst", "up_readonly")) {
+            assertThat(texts(client.get(account, SCOPE).ok().data().get("categoryCodes"), null))
+                    .as("%s：自己的两个大类，加上已生效的关联企业有效的管材；同一个大类只算一次；过了有效期的大类、"
+                            + "暂停的资格、待复核和已解除的归并、不在集团里的企业都不算", account)
+                    .containsExactlyInAnyOrder("CONSTRUCTION_STEEL", "HOT_ROLLED_COIL", "PIPE");
+        }
+        assertThat(texts(client.get("up2_admin", SCOPE).ok().data().get("categoryCodes"), null))
+                .as("别的购买主体不受影响").containsExactly("AUX_MATERIAL");
+        JsonNode mine = client.get("up_admin", MINE).ok().data();
+        assertThat(texts(mine.get("categories"), "categoryCode")).as("“我的资格”里登记的还是企业自己的大类")
+                .containsExactlyInAnyOrder("CONSTRUCTION_STEEL", "HOT_ROLLED_COIL");
+
+        admin.update("UPDATE buyer_member SET status = 'REMOVED', open_marker = NULL WHERE member_id = ?", member + 50);
+        assertThat(texts(client.get("up_admin", SCOPE).ok().data().get("categoryCodes"), null))
+                .as("归并解除以后不再算").containsExactlyInAnyOrder("CONSTRUCTION_STEEL", "HOT_ROLLED_COIL");
+    }
+
+    @Test
+    void 资格前置不取并集_自己没有有效资格_集团里别的成员有也进不来() {
+        // 9200004 种子里待初审。它的购买主体下挂一家有有效资格的关联企业，它还是进不了要资格的接口
+        long member = GROUP_FIRST + 10;
+        admin.update("INSERT INTO buyer_member (member_id, buyer_id, enterprise_id, member_role, basis, note, status, "
+                + "open_marker, registered_by, registered_at, reviewed_by, reviewed_at, updated_at) "
+                + "VALUES (?, 9300004, ?, 'AFFILIATED_MILL', 'EQUITY', 'T-M1-08 接口测试', 'ACTIVE', 1, 9100031, NOW(3), "
+                + "9100036, NOW(3), NOW(3))", member + 50, member);
+        qualify(member, "APPROVED", "PIPE", "2099-12-31");
+
+        client.get("up4_admin", SCOPE).denied(403, 3750);
+        client.get("up4_admin", GATED).denied(403, 3750);
     }
 }

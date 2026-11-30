@@ -2454,7 +2454,7 @@ T-M1-08。厂家申请资格、交证明材料、运营初审和另一人复核�
 | `categoriesOfEnterprise(enterpriseId)`、`categoryCodesOfEnterprise(enterpriseId)` | 这家企业的可见大类：所在购买主体各成员有效资格大类的并集 |
 | `categoriesOfBuyer(buyerId)` | 一个购买主体各成员的并集 |
 
-有效是指资格已通过并且今天在大类的有效期内。这些方法不查权限：企业标识取登录态，不接受前端传入。谁是成员问 `QualificationGroupLookup`：默认按购买主体的成员表查；`sdp-upstream-api` 的数据库账号读不了购买主体的表，那里登记的是“只算本企业”的实现，范围只会更小。要在上游应用里用上集团并集，得另外给这个账号授权或者换一个查法，见任务汇报。
+有效是指资格已通过并且今天在大类的有效期内。这些方法不查权限：企业标识取登录态，不接受前端传入。谁是成员问 `QualificationGroupLookup`：默认按购买主体和已生效的集团归并查（`BuyerGroupLookup`，待复核、已解除的归并不算），`sdp-upstream-api`、`sdp-biz-api` 用的都是这个默认实现——上游查询服务的数据库账号为此对 `buyer`、`buyer_member` 两张表有只读权限。读出来的成员只用来定“算哪几家的资格大类”，不出现在接口的返回里。资格前置（`qualified`）不取并集：企业自己没有有效资格，集团里别的成员有也进不来。
 
 大类和品名从哪里来问 `QualificationCategoryLookup`。两个应用里默认接品类树（`CategoryDirectory`，长尾归并的品名不算）；`sdp.enterprise.qualification.category-source=prototype` 时用模块里照原型写的内存清单。
 
@@ -2539,13 +2539,13 @@ P 线的 3750 至 3769，都在 `QualificationErrorCode`。
 
 ### 数据库账号的授权
 
-`sdp_biz_app` 靠库级授权。`sdp_upstream` 逐表授权，写在 `deploy/init/tidb/90-table-grants.sql` 末尾（14 条）：`mill_qualification`、`qualification_application` 读、插、改；`qualification_application_category`、`qualification_application_brand`、`qualification_material`、`qualification_application_material`、`qualification_review` 读、插；`qualification_category`、`qualification_material_item` 只读；品类树的 `md_category`、`md_product`、`md_product_config`、`md_dimension_template`、`md_dimension_template_dim` 只读。
+`sdp_biz_app` 靠库级授权。`sdp_upstream` 逐表授权，写在 `deploy/init/tidb/90-table-grants.sql` 里（16 条）：`mill_qualification`、`qualification_application` 读、插、改；`qualification_application_category`、`qualification_application_brand`、`qualification_material`、`qualification_application_material`、`qualification_review` 读、插；`qualification_category`、`qualification_material_item` 只读；品类树的 `md_category`、`md_product`、`md_product_config`、`md_dimension_template`、`md_dimension_template_dim` 只读；购买主体 `buyer`、集团归并关系 `buyer_member` 只读（可见范围按集团取并集要查成员，`EnterpriseGrantsIT` 看着：能读、不能写，企业档案、板块状态、状态变更事件仍然读不了）。
 
 ### 测试
 
 - 单元测试：状态机对照 PRD（`QualificationStateMachineTest`）、申报和审核的规则（`QualificationRulesTest`）、错误码（`QualificationErrorCodeTest`）。
 - 集成测试（类名以 `IT` 结尾）连真的 TiDB，用和正式表结构相同的临时表（`it_qual_` 开头，照迁移脚本建，跑完删掉）：`QualificationLifecycleIT`（申请到通过的全过程）、`QualificationStatusIT`（暂停、恢复、撤销、到期、到期复核）、`QualificationOpsIT`（运营的列表、材料清单、可见范围、统计）。
-- `sdp-upstream-api` 的 `UpstreamQualificationApiTest` 把应用起起来走真的 HTTP，用这个应用自己的数据库账号。替身登录的账号固定在种子企业上。种子企业各家的资格是种子脚本给的，这个测试只读、不改、不删（有用例核对种子行前后一模一样）；要写的地方都用 `up3_admin` 所在的 9200003——种子里这家没有申请过，每个测试开头和全部结束时把它在资格九张表里的行删干净。
+- `sdp-upstream-api` 的 `UpstreamQualificationApiTest` 把应用起起来走真的 HTTP，用这个应用自己的数据库账号。集团并集的两条给种子的购买主体（9300001、9300004）临时挂关联企业（企业、资格、归并关系的标识在 9600201 至 9600299 里），看“已生效的关联企业有效的资格大类算进可见范围，待复核和已解除的归并、暂停的资格、过期的大类不算，资格前置不取并集”，跑完删掉。替身登录的账号固定在种子企业上。种子企业各家的资格是种子脚本给的，这个测试只读、不改、不删（有用例核对种子行前后一模一样）；要写的地方都用 `up3_admin` 所在的 9200003——种子里这家没有申请过，每个测试开头和全部结束时把它在资格九张表里的行删干净。
 - `sdp-biz-api` 的 `AdminQualificationApiTest` 同样走真的 HTTP，写的是企业 9520201 至 9520204（名称以“接口测试资格”开头）在资格九张表、企业档案、购买主体里的行，跑完删掉；材料清单里测试加的项（名称以“T-M1-08 接口测试”开头）也删掉。会话那一条给 9200003 临时写一份资格（标识 9600101），测试里写、测试里删。
 - 测试用的企业标识在 9520000 至 9524999 里（上面说的种子企业除外）；种子脚本和它的测试用临时表 `it_cls_seed_` 开头。
 - **性能自检** `QualificationQueryPlanIT`：在临时表上造 1500 家厂家的资格和申请，看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/qualification-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-08/perf-report.txt`。
