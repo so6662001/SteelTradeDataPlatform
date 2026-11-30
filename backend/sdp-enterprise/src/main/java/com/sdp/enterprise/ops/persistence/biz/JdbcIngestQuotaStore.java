@@ -11,6 +11,9 @@ import org.springframework.jdbc.core.RowMapper;
  */
 public final class JdbcIngestQuotaStore {
 
+    /** 正式的表名。SQL 守卫按这个常量认下面语句里的表（字段 quota）。 */
+    public static final String DEFAULT_QUOTA = "enterprise_ingest_quota";
+
     static final String COLUMNS = "enterprise_id, rate_per_minute, batch_max_rows, quota_version, updated_at";
 
     static final RowMapper<IngestQuotaOverride> MAPPER = (rs, rowNum) -> new IngestQuotaOverride(

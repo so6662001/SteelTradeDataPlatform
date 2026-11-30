@@ -21,6 +21,9 @@ import org.springframework.jdbc.core.RowMapper;
  */
 public final class JdbcStatusChangeStore {
 
+    /** 正式的表名。SQL 守卫按这个常量认下面语句里的表（字段 event）。 */
+    public static final String DEFAULT_EVENT = "enterprise_status_event";
+
     static final String COLUMNS = "enterprise_id, status_version, transition, from_status, to_status, actor_type, "
             + "actor_user_id, reason, occurred_at";
 

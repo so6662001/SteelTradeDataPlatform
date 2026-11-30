@@ -8,8 +8,8 @@ package com.sdp.enterprise.ops.persistence.biz;
  */
 public record EnterpriseOpsTables(String quota, String event) {
 
-    public static final EnterpriseOpsTables DEFAULT = new EnterpriseOpsTables("enterprise_ingest_quota",
-            "enterprise_status_event");
+    public static final EnterpriseOpsTables DEFAULT = new EnterpriseOpsTables(JdbcIngestQuotaStore.DEFAULT_QUOTA,
+            JdbcStatusChangeStore.DEFAULT_EVENT);
 
     public EnterpriseOpsTables {
         for (String table : new String[] {quota, event}) {
