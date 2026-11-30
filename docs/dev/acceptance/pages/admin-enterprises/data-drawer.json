@@ -1,0 +1,1184 @@
+{
+ "scope": "drawer",
+ "title": "下游企业详情抽屉",
+ "how": "两边都点“苏州恒运钢铁贸易有限公司”的名称。",
+ "screenshots": [
+  {
+   "block": "抽屉（上）",
+   "proto": "screenshots/06-drawer-1.prototype.png",
+   "project": "screenshots/06-drawer-1.project.png"
+  },
+  {
+   "block": "抽屉（中）",
+   "proto": "screenshots/06-drawer-2.prototype.png",
+   "project": "screenshots/06-drawer-2.project.png"
+  },
+  {
+   "block": "抽屉（下）",
+   "proto": "screenshots/06-drawer-3.prototype.png",
+   "project": "screenshots/06-drawer-3.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 156,
+  "project": 128
+ },
+ "compared": 6621,
+ "diffs": [
+  {
+   "key": "标签行/第2个标签",
+   "prop": "文字",
+   "proto": "实名",
+   "project": "上架方式 —",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "标签行/第2个标签",
+   "prop": "宽",
+   "proto": "44",
+   "project": "83.13",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "标签行/第2个标签",
+   "prop": "color",
+   "proto": "rgb(103, 194, 58)",
+   "project": "rgb(144, 147, 153)",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "标签行/第2个标签",
+   "prop": "borderTopColor",
+   "proto": "rgb(179, 225, 157)",
+   "project": "rgb(200, 201, 204)",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "标签行/第2个标签",
+   "prop": "borderRightColor",
+   "proto": "rgb(179, 225, 157)",
+   "project": "rgb(200, 201, 204)",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "标签行/第2个标签",
+   "prop": "borderBottomColor",
+   "proto": "rgb(179, 225, 157)",
+   "project": "rgb(200, 201, 204)",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "标签行/第2个标签",
+   "prop": "borderLeftColor",
+   "proto": "rgb(179, 225, 157)",
+   "project": "rgb(200, 201, 204)",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "标签行/第3个标签",
+   "prop": "文字",
+   "proto": "质量评级 A",
+   "project": "质量评级 —",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "标签行/第3个标签",
+   "prop": "位置 x",
+   "proto": "168",
+   "project": "207.13",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "标签行/第3个标签",
+   "prop": "宽",
+   "proto": "78.42",
+   "project": "83.13",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "标签行/订阅数",
+   "prop": "文字",
+   "proto": "当前被 23 家厂家订阅",
+   "project": "当前被 — 家厂家订阅",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "标签行/订阅数",
+   "prop": "位置 x",
+   "proto": "256.42",
+   "project": "300.25",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "标签行/订阅数",
+   "prop": "宽",
+   "proto": "115.47",
+   "project": "114.25",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[企业编号]/名称",
+   "prop": "宽",
+   "proto": "77.95",
+   "project": "86.83",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[企业编号]/取值",
+   "prop": "宽",
+   "proto": "256.92",
+   "project": "152.98",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[统一社会信用代码]/名称",
+   "prop": "宽",
+   "proto": "137.36",
+   "project": "152.98",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[统一社会信用代码]/取值",
+   "prop": "文字",
+   "proto": "9132100000••••••00X",
+   "project": "9132**********000X",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[统一社会信用代码]/取值",
+   "prop": "宽",
+   "proto": "206.77",
+   "project": "286.2",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[所在地]/名称",
+   "prop": "宽",
+   "proto": "77.95",
+   "project": "86.83",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[所在地]/取值",
+   "prop": "文字",
+   "proto": "江苏 · 苏州市",
+   "project": "—",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[所在地]/取值",
+   "prop": "宽",
+   "proto": "256.92",
+   "project": "152.98",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[企业认证]/名称",
+   "prop": "宽",
+   "proto": "137.36",
+   "project": "152.98",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[企业认证]/取值",
+   "prop": "文字",
+   "proto": "已认证（货袋子平台）",
+   "project": "已认证（货袋子平台，2025-09-05）",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[企业认证]/取值",
+   "prop": "宽",
+   "proto": "206.77",
+   "project": "286.2",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[身份类型]/名称",
+   "prop": "宽",
+   "proto": "77.95",
+   "project": "86.83",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[身份类型]/取值",
+   "prop": "文字",
+   "proto": "下游钢贸企业",
+   "project": "下游（贸易企业）",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[身份类型]/取值",
+   "prop": "宽",
+   "proto": "256.92",
+   "project": "152.98",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[入驻时间]/名称",
+   "prop": "宽",
+   "proto": "137.36",
+   "project": "152.98",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[入驻时间]/取值",
+   "prop": "文字",
+   "proto": "2025-09-19（接入 14 个月）",
+   "project": "2025-09-05",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[入驻时间]/取值",
+   "prop": "宽",
+   "proto": "206.77",
+   "project": "286.2",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[入驻来源]/名称",
+   "prop": "宽",
+   "proto": "77.95",
+   "project": "86.83",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[入驻来源]/取值",
+   "prop": "文字",
+   "proto": "厂家带动（名单导入，2025-09-02）",
+   "project": "厂家带动",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[入驻来源]/取值",
+   "prop": "宽",
+   "proto": "256.92",
+   "project": "152.98",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[带动方]/名称",
+   "prop": "宽",
+   "proto": "137.36",
+   "project": "152.98",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[带动方]/取值",
+   "prop": "文字",
+   "proto": "东岳钢铁集团有限公司",
+   "project": "—",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[带动方]/取值",
+   "prop": "宽",
+   "proto": "206.77",
+   "project": "286.2",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[匿名编号]/名称",
+   "prop": "宽",
+   "proto": "77.95",
+   "project": "86.83",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[匿名编号]/取值",
+   "prop": "文字",
+   "proto": "华东·建材·A0321",
+   "project": "—",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[匿名编号]/取值",
+   "prop": "宽",
+   "proto": "256.92",
+   "project": "152.98",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[企业管理员]/名称",
+   "prop": "宽",
+   "proto": "137.36",
+   "project": "152.98",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[企业管理员]/取值",
+   "prop": "文字",
+   "proto": "陈海峰（手机号已脱敏）",
+   "project": "—",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[认证信息]/属性[企业管理员]/取值",
+   "prop": "宽",
+   "proto": "206.77",
+   "project": "286.2",
+   "step": "drawer-api-values"
+  },
+  {
+   "key": "小节[协议签署记录]",
+   "prop": "位置 y",
+   "proto": "345.28",
+   "project": "381.28",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "小节[协议签署记录]/标题",
+   "prop": "位置 y",
+   "proto": "345.28",
+   "project": "381.28",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "小节[协议签署记录]/表",
+   "prop": "高",
+   "proto": "206.55",
+   "project": "58.52",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行数",
+   "prop": "文字",
+   "proto": "4",
+   "project": "1",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第1行]/第2格",
+   "prop": "文字",
+   "proto": "V2.1",
+   "project": "V1.0",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第1行]/第3格",
+   "prop": "文字",
+   "proto": "2025-09-19 10:26",
+   "project": "2025-09-05 09:00",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第1行]/第4格",
+   "prop": "文字",
+   "proto": "陈海峰",
+   "project": "企业管理员",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第2行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第2行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第2行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第2行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第2行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第2行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第2行]/第5格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第3行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第3行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第3行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第3行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第3行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第3行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第3行]/第5格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第4行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第4行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第4行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第4行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第4行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第4行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[协议签署记录]/行[第4行]/第5格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[自主申报画像]",
+   "prop": "位置 y",
+   "proto": "597.83",
+   "project": "571.8",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[自主申报画像]/标题",
+   "prop": "位置 y",
+   "proto": "597.83",
+   "project": "571.8",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[自主申报画像]/右边的小字",
+   "prop": "位置 y",
+   "proto": "598.83",
+   "project": "572.8",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[自主申报画像]/属性表",
+   "prop": "高",
+   "proto": "244",
+   "project": "129",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[经营大类]/名称",
+   "prop": "宽",
+   "proto": "56.31",
+   "project": "107.42",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[经营大类]/名称",
+   "prop": "高",
+   "proto": "78",
+   "project": "32",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[经营大类]/取值",
+   "prop": "文字",
+   "proto": "建筑钢材主营、热轧板卷、配套辅材企业申报，可多选。决定自产这些大类的厂家能不能在名录里看到它，不是数据范围的开关",
+   "project": "—",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[经营大类]/取值",
+   "prop": "宽",
+   "proto": "325.34",
+   "project": "87.17",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[经营大类]/取值",
+   "prop": "高",
+   "proto": "78",
+   "project": "32",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[经营大类]/取值/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[规模档（申报区间）]/名称",
+   "prop": "宽",
+   "proto": "90.31",
+   "project": "397.17",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[规模档（申报区间）]/名称",
+   "prop": "高",
+   "proto": "78",
+   "project": "32",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[规模档（申报区间）]/取值",
+   "prop": "文字",
+   "proto": "钢材 50–100 万吨；非钢材 500 万元以下（年销售额）",
+   "project": "—",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[规模档（申报区间）]/取值",
+   "prop": "宽",
+   "proto": "207.03",
+   "project": "87.23",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[规模档（申报区间）]/取值",
+   "prop": "高",
+   "proto": "78",
+   "project": "32",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[代理品牌]/名称",
+   "prop": "宽",
+   "proto": "56.31",
+   "project": "107.42",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[代理品牌]/名称",
+   "prop": "高",
+   "proto": "55",
+   "project": "32",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[代理品牌]/取值",
+   "prop": "文字",
+   "proto": "东岳、金江",
+   "project": "—",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[代理品牌]/取值",
+   "prop": "宽",
+   "proto": "325.34",
+   "project": "87.17",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[代理品牌]/取值",
+   "prop": "高",
+   "proto": "55",
+   "project": "32",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[覆盖声明]/名称",
+   "prop": "宽",
+   "proto": "90.31",
+   "project": "397.17",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[覆盖声明]/名称",
+   "prop": "高",
+   "proto": "55",
+   "project": "32",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[覆盖声明]/取值",
+   "prop": "文字",
+   "proto": "部分上传：仅主营大类、指定仓库",
+   "project": "—",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[覆盖声明]/取值",
+   "prop": "宽",
+   "proto": "207.03",
+   "project": "87.23",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[覆盖声明]/取值",
+   "prop": "高",
+   "proto": "55",
+   "project": "32",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[价格上传]/名称",
+   "prop": "宽",
+   "proto": "56.31",
+   "project": "107.42",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[价格上传]/名称",
+   "prop": "高",
+   "proto": "55",
+   "project": "32",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[价格上传]/取值",
+   "prop": "文字",
+   "proto": "未开启",
+   "project": "—",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[价格上传]/取值",
+   "prop": "宽",
+   "proto": "325.34",
+   "project": "87.17",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[价格上传]/取值",
+   "prop": "高",
+   "proto": "55",
+   "project": "32",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[画像审核]/名称",
+   "prop": "宽",
+   "proto": "90.31",
+   "project": "397.17",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[画像审核]/名称",
+   "prop": "高",
+   "proto": "55",
+   "project": "32",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[画像审核]/取值",
+   "prop": "文字",
+   "proto": "已通过（2025-09-19）",
+   "project": "—",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[画像审核]/取值",
+   "prop": "宽",
+   "proto": "207.03",
+   "project": "87.23",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[画像审核]/取值",
+   "prop": "高",
+   "proto": "55",
+   "project": "32",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[无库存经营]/名称",
+   "prop": "宽",
+   "proto": "56.31",
+   "project": "107.42",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[无库存经营]/名称",
+   "prop": "高",
+   "proto": "55",
+   "project": "32",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[无库存经营]/取值",
+   "prop": "文字",
+   "proto": "未申报（企业一级的属性，由企业申报、运营核实；见“无库存经营”页签）",
+   "project": "—（企业一级的属性，由企业申报、运营核实；见“无库存经营”页签）",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[无库存经营]/取值",
+   "prop": "宽",
+   "proto": "622.69",
+   "project": "571.58",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[自主申报画像]/属性[无库存经营]/取值",
+   "prop": "高",
+   "proto": "55",
+   "project": "32",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]",
+   "prop": "位置 y",
+   "proto": "887.83",
+   "project": "782.8",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/标题",
+   "prop": "位置 y",
+   "proto": "891.83",
+   "project": "786.8",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/按钮[调整限流配额]",
+   "prop": "位置 y",
+   "proto": "887.83",
+   "project": "782.8",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/按钮[调整限流配额]/图标",
+   "prop": "位置 y",
+   "proto": "893.83",
+   "project": "788.8",
+   "step": "drawer-agreements"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/表",
+   "prop": "高",
+   "proto": "89",
+   "project": "97.19",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行数",
+   "prop": "文字",
+   "proto": "2",
+   "project": "0",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行[第1行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行[第1行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行[第1行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行[第1行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行[第1行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行[第1行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行[第1行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行[第1行]/第6格/按钮[停用]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行[第2行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行[第2行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行[第2行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行[第2行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行[第2行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行[第2行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行[第2行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/行[第2行]/第6格/按钮[停用]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/第2块小字",
+   "prop": "文字",
+   "proto": "限流配额：1200 次/分钟，单批最多 1,000 行；近 24 小时接口成功率 99.8%，触发限流 0 次。密钥明文仅企业可见，平台只能查看状态与停用。",
+   "project": "限流配额：1,200 次/分钟，单批最多 1,000 行（跟随平台默认值）；近 24 小时接口成功率、触发限流次数等“开放接入网关”（T-M2-02）。密钥明文仅企业可见，平台只能查看状态与停用。",
+   "step": "drawer-quota-line"
+  },
+  {
+   "key": "小节[关联企业维护]",
+   "prop": "位置 y",
+   "proto": "1066.83",
+   "project": "969.98",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[关联企业维护]/标题",
+   "prop": "位置 y",
+   "proto": "1070.83",
+   "project": "973.98",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[关联企业维护]/按钮[登记关联关系]",
+   "prop": "位置 y",
+   "proto": "1066.83",
+   "project": "969.98",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[关联企业维护]/按钮[登记关联关系]/图标",
+   "prop": "位置 y",
+   "proto": "1072.83",
+   "project": "975.98",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[状态管理]",
+   "prop": "位置 y",
+   "proto": "1185.02",
+   "project": "1088.17",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[状态管理]/标题",
+   "prop": "位置 y",
+   "proto": "1185.02",
+   "project": "1088.17",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[状态管理]/按钮[办理退出]",
+   "prop": "color",
+   "proto": "rgb(245, 108, 108)",
+   "project": "rgb(250, 182, 182)",
+   "step": "drawer-exit-rule"
+  },
+  {
+   "key": "小节[状态管理]/按钮[办理退出]",
+   "prop": "borderTopColor",
+   "proto": "rgb(250, 182, 182)",
+   "project": "rgb(253, 226, 226)",
+   "step": "drawer-exit-rule"
+  },
+  {
+   "key": "小节[状态管理]/按钮[办理退出]",
+   "prop": "borderRightColor",
+   "proto": "rgb(250, 182, 182)",
+   "project": "rgb(253, 226, 226)",
+   "step": "drawer-exit-rule"
+  },
+  {
+   "key": "小节[状态管理]/按钮[办理退出]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(250, 182, 182)",
+   "project": "rgb(253, 226, 226)",
+   "step": "drawer-exit-rule"
+  },
+  {
+   "key": "小节[状态管理]/按钮[办理退出]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(250, 182, 182)",
+   "project": "rgb(253, 226, 226)",
+   "step": "drawer-exit-rule"
+  },
+  {
+   "key": "小节[状态管理]/按钮[办理退出]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "drawer-exit-rule"
+  },
+  {
+   "key": "小节[状态管理]/按钮[办理退出]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "drawer-exit-rule"
+  },
+  {
+   "key": "小节[上传数据明细]",
+   "prop": "位置 y",
+   "proto": "1287.02",
+   "project": "1240.17",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[上传数据明细]/标题",
+   "prop": "位置 y",
+   "proto": "1289.02",
+   "project": "1242.17",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[上传数据明细]/标签",
+   "prop": "位置 y",
+   "proto": "1287.02",
+   "project": "1240.17",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[上传数据明细]/锁定块/图标",
+   "prop": "位置 y",
+   "proto": "1344.02",
+   "project": "1297.17",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[上传数据明细]/锁定块/按钮/图标",
+   "prop": "位置 y",
+   "proto": "1417.2",
+   "project": "1370.36",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[上传数据明细]/锁定块/工单次数",
+   "prop": "文字",
+   "proto": "该企业近 90 天内工单 3 次",
+   "project": "该企业近 90 天内工单 — 次",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[上传数据明细]/锁定块/工单次数",
+   "prop": "宽",
+   "proto": "140.3",
+   "project": "145.69",
+   "step": "drawer-no-api-values"
+  },
+  {
+   "key": "小节[认证信息]/第2块小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "小节[接入进度]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "drawer-onboarding"
+  },
+  {
+   "key": "小节[接入进度]/标题",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "drawer-onboarding"
+  },
+  {
+   "key": "小节[接入进度]/右边的小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "drawer-onboarding"
+  },
+  {
+   "key": "小节[接入进度]/进度条",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "drawer-onboarding"
+  },
+  {
+   "key": "小节[接入进度]/进度条/格数",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "drawer-onboarding"
+  },
+  {
+   "key": "小节[接入进度]/第2块小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "drawer-onboarding"
+  },
+  {
+   "key": "小节[自主申报画像]/第2块小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "小节[接入应用与密钥状态]/空状态",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "drawer-apps"
+  },
+  {
+   "key": "小节[状态管理]/第2块小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "上传数据明细（锁定块）",
+   "protoSize": "680×141",
+   "projectSize": "680×141",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 95880,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

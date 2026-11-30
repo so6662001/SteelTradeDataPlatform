@@ -88,14 +88,15 @@ async function openBoth(context: BrowserContext, project: Page): Promise<Page> {
     [JSON.stringify(state)] as const,
   )
   await project.goto(PROJECT_PATH, { waitUntil: 'networkidle' })
-  await expect(rows(project.locator('#pane-dn'))).toHaveCount(10)
+  /* 机器上别的任务在跑构建的时候，开发服务器第一次编页面会慢，多等一会儿 */
+  await expect(rows(project.locator('#pane-dn'))).toHaveCount(10, { timeout: 30_000 })
   await expect(project.locator('.stp-page-head .actions button').last()).toHaveText('待审核（4）')
   /* 只在开发模式出现的两个面板，比对时隐藏 */
   await project.addStyleTag({ content: 'body > [id^="stp-dev"] { display: none !important; }' })
 
   const proto = await context.newPage()
   await proto.goto(`${PROTOTYPE_URL}/admin/enterprises.html`, { waitUntil: 'networkidle' })
-  await expect(rows(proto.locator('#pane-dn'))).toHaveCount(10)
+  await expect(rows(proto.locator('#pane-dn'))).toHaveCount(10, { timeout: 30_000 })
   await settle(proto)
   await settle(project)
   return proto
