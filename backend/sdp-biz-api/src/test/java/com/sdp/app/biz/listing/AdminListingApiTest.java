@@ -15,6 +15,7 @@ import com.sdp.common.context.PortalSide;
 import com.sdp.common.context.RequestContext;
 import com.sdp.common.datasource.SdpDataSources;
 import com.sdp.common.notify.NotifyEvent;
+import com.sdp.enterprise.EnterpriseProfileService;
 import com.sdp.enterprise.admission.DeclaredCategory;
 import com.sdp.enterprise.listing.CategoryShare;
 import com.sdp.enterprise.listing.DeclarationCheckService;
@@ -62,7 +63,12 @@ import org.springframework.test.context.ContextConfiguration;
  * 状态机、规则的各个分支在模块的测试（ListingReviewIT、DeclarationCheckServiceIT）里测，这里测的是接口这一层。
  */
 @SpringBootTest(classes = BizApiApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "sdp.enterprise.admission.category-source=prototype")
+        properties = {
+                "sdp.enterprise.admission.category-source=prototype",
+                "sdp.ports.enterprise-certification.provider=stub",
+                "sdp.ports.enterprise-certification.stub.enterprises[0].enterprise-id=9600311",
+                "sdp.ports.enterprise-certification.stub.enterprises[0].name=接口测试上架以后才认证的厂家有限公司",
+                "sdp.ports.enterprise-certification.stub.enterprises[0].credit-code=91T000000009600311"})
 @ContextConfiguration(initializers = SdpTestEnvInitializer.class)
 @SdpIntegrationTest
 @Import({InMemoryAuditConfig.class, InMemoryNotifyConfig.class})
@@ -80,6 +86,9 @@ class AdminListingApiTest {
     private static final long NOTHING = 9_525_903L;
 
     private static final List<Long> ENTERPRISES = List.of(PENDING, DESIGNATED, NOTHING);
+
+    /** 上架以后才取得上游身份的厂家（S 线专用段里的企业标识）。它的档案、购买主体、别人在它那里的匿名编号测试里写、测试里删。 */
+    private static final long LATER_MILL = 9_600_311L;
 
     private static final List<String> LISTING_TABLES = List.of("listing", "listing_target",
             "listing_anonymous_code", "listing_profile_version", "listing_category_declaration",
@@ -103,6 +112,9 @@ class AdminListingApiTest {
 
     @Autowired
     private DeclarationCheckService checkService;
+
+    @Autowired
+    private EnterpriseProfileService profiles;
 
     private ListingApiClient client;
 
@@ -141,6 +153,10 @@ class AdminListingApiTest {
 
     @AfterAll
     void deleteRows() {
+        jdbc.update("DELETE FROM listing_anonymous_code WHERE buyer_id IN "
+                + "(SELECT buyer_id FROM buyer WHERE principal_enterprise_id = ?)", LATER_MILL);
+        jdbc.update("DELETE FROM buyer WHERE principal_enterprise_id = ?", LATER_MILL);
+        jdbc.update("DELETE FROM enterprise WHERE enterprise_id = ?", LATER_MILL);
         for (long enterpriseId : ENTERPRISES) {
             for (String table : LISTING_TABLES) {
                 jdbc.update("DELETE FROM " + table + " WHERE enterprise_id = ?", enterpriseId);
@@ -446,5 +462,46 @@ class AdminListingApiTest {
         assertThat(statusOf(PENDING)).isEqualTo("LISTED");
         assertThat(jdbc.queryForObject("SELECT status FROM listing_declaration_check WHERE enterprise_id = ?",
                 String.class, PENDING)).isEqualTo("FOLLOW_UP");
+    }
+
+    // ---------------------------------------------------------------- 后来才有效的购买主体
+
+    @Test
+    void 匿名编号_上架以后才取得上游身份的厂家_它的购买主体一生效就给已上架的企业补上_已有的编号不变() {
+        approve(PENDING);
+        Map<Long, String> before = codesOf(PENDING);
+        assertThat(before).as("审核通过时每个有效的购买主体一个").isNotEmpty();
+        assertThat(codesOf(DESIGNATED)).as("还在待审核的企业没有编号").isEmpty();
+
+        RequestContext.setCurrentUser(new CurrentUser(9_100_031L, null, PortalSide.PLATFORM,
+                Set.of(Role.OP_OPERATOR.code()), "op_operator", "接口测试的运营"));
+        try {
+            profiles.grantUpstreamIdentity(LATER_MILL, null);
+        } finally {
+            RequestContext.clear();
+        }
+
+        Long buyerId = jdbc.queryForObject("SELECT buyer_id FROM buyer WHERE principal_enterprise_id = ? "
+                + "AND status = 'ACTIVE'", Long.class, LATER_MILL);
+        Map<Long, String> after = codesOf(PENDING);
+        assertThat(after).as("新的购买主体那里补了一个，原来的一个没变").hasSize(before.size() + 1)
+                .containsAllEntriesOf(before).containsKey(buyerId);
+        assertThat(after.get(buyerId)).matches("[A-Z][0-9]{4}");
+        assertThat(codesOf(DESIGNATED)).as("没有通过审核的不补").isEmpty();
+
+        JsonNode codes = client.get("op_operator", LISTINGS + "/" + PENDING + "/anonymous-codes?pageSize=100")
+                .ok().data();
+        List<String> buyers = new ArrayList<>();
+        codes.get("items").forEach(item -> buyers.add(item.get("buyerId").asText()));
+        assertThat(buyers).as("运营看这家企业的匿名编号，新的购买主体在里面").contains(Long.toString(buyerId));
+    }
+
+    private Map<Long, String> codesOf(long enterpriseId) {
+        Map<Long, String> codes = new java.util.LinkedHashMap<>();
+        jdbc.query("SELECT buyer_id, code_suffix FROM listing_anonymous_code WHERE enterprise_id = ? ORDER BY buyer_id",
+                rs -> {
+                    codes.put(rs.getLong(1), rs.getString(2));
+                }, enterpriseId);
+        return codes;
     }
 }

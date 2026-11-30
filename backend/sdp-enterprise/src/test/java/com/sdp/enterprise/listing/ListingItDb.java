@@ -18,18 +18,19 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 上架的集成测试用的业务库辅助：照正式的迁移脚本建一套 it_lst_ 开头的临时表（上架的八张，加上它要读的
- * 企业档案、板块状态、购买主体、准入申请、准入申报的大类这五张），用完删掉。
+ * 企业档案、板块状态、购买主体、集团归并关系、准入申请、准入申报的大类这六张），用完删掉。
  * 被测的读写用业务后台服务的真实账号，临时表由迁移账号建和删。
  */
 public final class ListingItDb implements AutoCloseable {
 
-    /** 表名和它的迁移脚本：前五张是别的任务的表，后八张是上架的。 */
+    /** 表名和它的迁移脚本：前六张是别的任务的表，后八张是上架的。 */
     private static final Map<String, String> SCRIPTS = new LinkedHashMap<>();
 
     static {
         SCRIPTS.put("enterprise", "V50__enterprise.sql");
         SCRIPTS.put("enterprise_downstream_status", "V51__enterprise_downstream_status.sql");
         SCRIPTS.put("buyer", "V53__buyer.sql");
+        SCRIPTS.put("buyer_member", "V54__buyer_member.sql");
         SCRIPTS.put("downstream_admission", "V80__downstream_admission.sql");
         SCRIPTS.put("downstream_admission_category", "V81__downstream_admission_category.sql");
         SCRIPTS.put("listing", "V140__listing.sql");
@@ -54,8 +55,8 @@ public final class ListingItDb implements AutoCloseable {
 
     private ListingItDb(String prefix) {
         EnterpriseItDb.ENV.requireUp();
-        if (!prefix.matches("it_lst_[a-z0-9]+_")) {
-            throw new IllegalArgumentException("临时表的前缀要是 it_lst_某某_ 的样子：" + prefix);
+        if (!prefix.matches("it_(lst|cls)_[a-z0-9]+_")) {
+            throw new IllegalArgumentException("临时表的前缀要是 it_lst_某某_ 或 it_cls_某某_ 的样子：" + prefix);
         }
         this.prefix = prefix;
         this.tables = ListingTables.withPrefix(prefix);
@@ -68,7 +69,7 @@ public final class ListingItDb implements AutoCloseable {
         this.appTransaction = new TransactionTemplate(new DataSourceTransactionManager(appDataSource));
     }
 
-    /** 建一套十三张临时表。prefix 例如 it_lst_svc_。 */
+    /** 建一套十四张临时表。prefix 例如 it_lst_svc_。 */
     public static ListingItDb create(String prefix) {
         ListingItDb db = new ListingItDb(prefix);
         SCRIPTS.forEach((table, script) -> {
@@ -114,7 +115,7 @@ public final class ListingItDb implements AutoCloseable {
         return appTransaction;
     }
 
-    /** 清空十三张临时表。 */
+    /** 清空十四张临时表。 */
     public void truncate() {
         SCRIPTS.keySet().forEach(table -> admin.execute("TRUNCATE TABLE " + SdpTestEnv.requireItName(prefix + table)));
     }

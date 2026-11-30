@@ -4,6 +4,8 @@ import com.sdp.common.audit.AuditLogger;
 import com.sdp.common.datasource.SdpDataSources;
 import com.sdp.common.id.IdGenerator;
 import com.sdp.enterprise.admin.EnterpriseAdminQueries;
+import com.sdp.enterprise.buyer.BuyerActivationListener;
+import com.sdp.enterprise.buyer.BuyerActivations;
 import com.sdp.enterprise.buyer.BuyerQueries;
 import com.sdp.enterprise.buyer.BuyerService;
 import com.sdp.enterprise.persistence.biz.JdbcBuyerStore;
@@ -132,5 +134,19 @@ public class SdpEnterpriseAutoConfiguration {
     public SectorStatusRedispatcher sdpSectorStatusRedispatcher(SectorStatusEventDispatcher dispatcher,
             EnterpriseProperties properties) {
         return new SectorStatusRedispatcher(dispatcher, properties.getStatusEvent().getRedispatchInterval());
+    }
+
+    /**
+     * “购买主体成为有效”的回调点：把订阅方（别的包登记的 {@link BuyerActivationListener}）装到会让购买主体成为有效的两个服务上。
+     * 这个应用里没有那两个服务（没有审计的应用）就只是一个空的回调点。
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public BuyerActivations sdpBuyerActivations(ObjectProvider<BuyerActivationListener> listeners,
+            ObjectProvider<EnterpriseProfileService> profiles, ObjectProvider<BuyerService> buyerService) {
+        BuyerActivations activations = new BuyerActivations(() -> listeners.orderedStream().toList());
+        profiles.ifAvailable(service -> service.setBuyerActivations(activations));
+        buyerService.ifAvailable(service -> service.setBuyerActivations(activations));
+        return activations;
     }
 }

@@ -2375,7 +2375,11 @@ T-M1-11。下游企业选上架方式（实名、匿名带编号、只对指定�
 
 完整的编号是“大区·主营大类简称·序号”，例如“华东·建材·K4821”。存的只有序号；大区由所在省份算（`ListingAreas`，主数据里没有大区这一层），大类简称由看的那一方按自己的资格范围定。企业自己只看得到打码以后的样子（`华东·建材·*****`）；实名和序号的对应只有运营能看（`listAdminListingAnonymousCodes`，每看一次留一条 `DATA_QUERY` 审计）。上游的页面要显示编号时调 `AnonymousCodeService.codeOf(企业, 购买主体)`。
 
-审核通过时给当时每个有效的购买主体各生成一个。以后新出现的购买主体要调 `AnonymousCodeService.backfillForBuyer(购买主体)` 给已上架的企业补上——**现在还没有地方调它**（购买主体那边没有“生效了”的事件），接上以前，新的购买主体看已上架的企业时 `codeOf` 是空的。
+审核通过时给当时每个有效的购买主体各生成一个。以后才成为有效的购买主体，在它成为有效的那一刻给已上架的企业补上，已有的编号不动：
+
+- 购买主体那边留了回调点 `com.sdp.enterprise.buyer.BuyerActivationListener`，由 `BuyerActivations` 在那次改动的事务提交以后调用（回滚了不调）。“成为有效”只有两个时刻：企业第一次取得上游身份（运营开通，或者厂家资格复核通过）、新建出来的购买主体一建就是有效的（`EnterpriseProfileService`）；解除一条已生效的归并以后，被归并企业自己的购买主体从“已归并”恢复（`BuyerService.removeAffiliate`）。归并生效、撤回待复核的登记、建出来就是“已归并”的都不算。
+- 上架这边的订阅方是 `ListingBuyerActivationListener`（只在业务后台登记），在自己的事务里调 `AnonymousCodeService.backfillForBuyer(购买主体)`。订阅方出错只记日志、不重发，也不影响那次改动。
+- 兜底：种子脚本、造数工具直接往表里写的购买主体不经过回调；回调没做成、或者企业审核通过和购买主体生效刚好同时发生互相没看到的，读的时候 `codeOf` 发现没有会当场补一个（前提是企业上架过、购买主体有效）。
 
 ### 申报核对
 
@@ -2400,16 +2404,16 @@ T-M1-11。下游企业选上架方式（实名、匿名带编号、只对指定�
 ### 测试
 
 - 单元测试：状态机对照 PRD（`ListingStateMachineTest`）、内容规则、申报核对的判断、匿名编号、数据池周期、规模档、错误码、通知。
-- 集成测试连真的 TiDB，用和正式表结构相同的临时表（`it_lst_` 开头，照迁移脚本建，跑完删掉）：`ListingServiceIT`、`ListingReviewIT`、`DeclarationCheckServiceIT`。
+- 集成测试连真的 TiDB，用和正式表结构相同的临时表（`it_lst_` 开头，照迁移脚本建，跑完删掉）：`ListingServiceIT`、`ListingReviewIT`、`DeclarationCheckServiceIT`。`ListingBuyerActivationIT`（临时表 `it_cls_act_` 开头）用真的企业档案服务和购买主体服务走“取得上游身份”“解除归并”，看后来才有效的购买主体那里已上架的企业补上了编号、已有的编号不变、回滚不补、订阅方出错不影响改动。
 - `sdp-downstream-api` 的 `DownstreamListingApiTest` 走真的 HTTP、用应用自己的数据库账号。替身登录的账号固定在种子企业 9200011 上，所以它往正式表里写的是这家企业的准入申请（标识 9525000011）和上架各表的行，每个测试开头和全部结束时删干净。
-- `sdp-biz-api` 的 `AdminListingApiTest` 走真的 HTTP，往正式表里写三家企业（9525901 至 9525903，名称以“接口测试上架”开头），跑完删掉。
+- `sdp-biz-api` 的 `AdminListingApiTest` 走真的 HTTP，往正式表里写三家企业（9525901 至 9525903，名称以“接口测试上架”开头），跑完删掉。“后来才有效的购买主体”那一条让厂家 9600311 取得上游身份（档案、购买主体、别人在它那里的编号跑完删掉），看应用里回调真的接上了。
 - **性能自检** `ListingQueryPlanIT`：在临时表上造 2000 家企业约 1.6 万行，看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/listing-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-11/listing-perf-report.txt`。
 
 ## 厂家资格认证
 
 T-M1-08。厂家申请资格、交证明材料、运营初审和另一人复核、补充、到期复核、暂停、恢复、撤销；没有有效资格的厂家只能用资格认证和演示看板；可见范围等于有效资格大类，集团取并集。代码在 `sdp-enterprise` 的 `com.sdp.enterprise.qualification`（访问库的在它下面的 `persistence.biz`），自动配置是 `SdpQualificationAutoConfiguration` 和 `SdpQualificationStoreAutoConfiguration`。接口在两个应用里：厂家的在 `sdp-upstream-api` 的 `UpstreamQualificationController`（`com.sdp.app.upstream.qualification`），运营的在 `sdp-biz-api` 的 `AdminQualificationController`（`com.sdp.app.biz.qualification`）。
 
-`sdp-upstream-api` 为了这几个接口引入了 `sdp-enterprise`。企业模块的自动配置是整个带进来的，这个应用的数据库账号只对资格的九张表和品类树的五张表有权限，别的服务没有接口用；带定时任务的状态事件补发在这个应用的 `application.yml` 里关掉了。
+`sdp-upstream-api` 为了这几个接口引入了 `sdp-enterprise`。企业模块的自动配置是整个带进来的，这个应用的数据库账号只对资格的九张表、品类树的五张表有权限，购买主体和集团归并关系两张表只读，别的服务没有接口用；带定时任务的状态事件补发在这个应用的 `application.yml` 里关掉了。
 
 ### 表
 

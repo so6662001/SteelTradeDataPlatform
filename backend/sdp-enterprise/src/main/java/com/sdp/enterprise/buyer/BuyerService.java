@@ -214,12 +214,23 @@ public class BuyerService {
                     update(new Buyer(ownBuyer.buyerId(), ownBuyer.type(), ownBuyer.name(),
                             ownBuyer.principalEnterpriseId(), BuyerStatus.ACTIVE, null, ownBuyer.version() + 1),
                             ownBuyer.version(), now);
+                    buyerActivations.activated(ownBuyer.buyerId());
                 }
             }
             op.before(values(member));
             op.after(values(next));
             return next;
         }));
+    }
+
+    private volatile BuyerActivations buyerActivations = BuyerActivations.NONE;
+
+    /**
+     * 装上“购买主体成为有效”的回调点（见 {@link BuyerActivationListener}）。不装就没有回调。
+     * 这里发的是：解除一条已生效的归并以后，被归并企业自己的购买主体从“已归并”恢复成有效的。
+     */
+    public void setBuyerActivations(BuyerActivations buyerActivations) {
+        this.buyerActivations = java.util.Objects.requireNonNull(buyerActivations);
     }
 
     private static CurrentUser requireOperator() {
