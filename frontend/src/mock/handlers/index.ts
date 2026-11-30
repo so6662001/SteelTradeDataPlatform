@@ -24,3 +24,8 @@ import { enterpriseOpsMocks } from './enterprise-ops'
 
 enterpriseOpsMocks(mocks)
 admissionMocks(mocks)
+
+/* T-M1-11 上架、画像与经营大类 */
+import { listingMocks } from './listing'
+
+listingMocks(mocks)
