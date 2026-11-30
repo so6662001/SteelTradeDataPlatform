@@ -2532,6 +2532,193 @@ P 线的 3750 至 3769，都在 `QualificationErrorCode`。
 - 测试用的企业标识在 9520000 至 9524999 里（上面说的两家种子企业除外）。
 - **性能自检** `QualificationQueryPlanIT`：在临时表上造 1500 家厂家的资格和申请，看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/qualification-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-08/perf-report.txt`。
 
+## 主数据变更流程
+
+T-M1-05。品类树、统计维度（标准规格清单、标准取值表、对照表、合并组、分段字典、理论重量）、材质、生产厂家与品牌的变更不再直接生效：
+先建变更单，做影响评估，填原因和生效日期提交，另一个人复核，到生效日期由定时任务整单生效并给字典出新版本号（SM-25、SQ-16、FL-16、US-O10、US-O11）。
+规格归一类变更复核通过后不立即回补历史，生成待回补项挂到归一回补批次上（V0.13，MD-42、US-O29）。地区与标准仓库不走变更单（它们没有复核和生效日期的要求，见 OQ-071）。
+
+代码在 `sdp-masterdata` 的 `com.sdp.masterdata.change`，页面接口在 `sdp-biz-api` 的 `com.sdp.app.biz.masterchange`。
+四个模块原有的改动入口（`CategoryChangeService`、`DimensionChangeService`、`MaterialChangeService`、`MillChangeService`）一行没改：变更单生效时调用的就是它们的 `apply`。
+
+### 表
+
+迁移脚本 V160 至 V165，五张表，都在 `sdp_biz`，都不是大表，不分区。
+
+| 表 | 放什么 | 备注 |
+|---|---|---|
+| `master_change` | 变更单：单号（`MDC-年月日-三位序号`）、对象、操作内容（JSON）、影响评估（JSON）、状态、修订号、起草人、原因、生效日期、复核人、生效时间 | `notice_pending` 按位记还没发出去的通知；`apply_attempts`、`apply_error`、`next_attempt_at` 是生效没成时的退避 |
+| `md_dict_version` | 九种字典现在的版本号，一种一行 | V163 放了初始的九行（`2026.11.01`） |
+| `md_dict_version_log` | 每种字典出过的每一个版本、哪张变更单带来的 | 主键（字典、序号） |
+| `norm_backfill_batch` | 归一回补批次：回补生效日（唯一）、状态、开始和结束时间 | 状态 `PENDING`、`RUNNING`、`PUBLISHED`、`CHECK_FAILED`；后三个由 T-M4-10 写 |
+| `norm_backfill_item` | 待回补项：哪个批次、哪张变更单的第几个操作、变更类型、品名、变更内容、去向的规格、处理人、复核人 | 结果列（影响企业数、影响行数、已回补和未达量的说明）由 T-M4-10 写；`dim_log_id` 在变更生效时补上 |
+
+没有新增表级授权：这五张表只有业务后台用，`sdp_biz` 账号对业务库是整库授权。
+
+### 状态和转换（SM-25）
+
+七个状态：草稿、影响评估、待复核、待生效、已生效、已驳回、已撤回。十二条转换登记在 `MasterChangeTransition`，状态图以外的一律按 3802 拒绝：
+
+| 转换 | 谁 | 接口 |
+|---|---|---|
+| 无 → 草稿：编辑并保存 | 主数据管理员 | `createMasterChange`；草稿可以反复改（`updateMasterChange`，带修订号） |
+| 草稿 → 影响评估：查看影响评估 | 起草人 | `assessMasterChange` |
+| 影响评估 → 草稿：返回修改 | 起草人 | `reviseMasterChange` |
+| 影响评估 → 待复核：填写原因和生效日期后提交 | 起草人 | `submitMasterChange` |
+| 草稿 → 无：放弃 | 起草人 | `discardMasterChange`（删掉这一行） |
+| 待复核 → 待生效：另一人复核通过 | 提交人以外的主数据管理员 | `approveMasterChange` |
+| 待复核 → 已驳回：复核驳回 | 同上 | `rejectMasterChange`（意见必填） |
+| 待复核 → 已撤回：提交人撤回 | 提交人 | `withdrawMasterChange` |
+| 已驳回 → 草稿、已撤回 → 草稿：修改后重新提交 | 起草人 | `reopenMasterChange` |
+| 待生效 → 已生效：到生效日期，下发字典 | 定时任务 | 没有接口 |
+| 已生效 → 结束 | | |
+
+和参数中心的通用双人复核（SM-26）是并排做的，没有登记成 `ReviewableChangeType`：SM-26 没有“影响评估”这个状态，没有“返回修改”“放弃”“修改后重新提交”这几条转换，
+已驳回、已撤回在那边是终态；它的生效是“复核通过时或到生效时间由登记的类型自己写”，这里要整单一个事务调四个模块的入口、给字典出版本号、补待回补项。
+硬套上去要么改 SM-26 的状态图，要么两边状态对不上。相同的做法照搬了：提交人不能复核（服务里判一次，更新语句的条件里再判一次）、修订号防并发、状态条件更新。
+
+权限用矩阵里已有的 `Feature.OP_MASTER_DATA`：运营专员只读，主数据管理员和超级管理员可操作。没有加新的权限点。
+
+### 操作内容
+
+一张变更单是一组操作（最多 `ChangeJson.MAX_OPS` 个），一个操作是“种类 + 字段”。28 种，`ChangeOpKind` 里各自对应四个模块的一个改动类型：
+
+| 对象 | 种类（契约里小写） | 必给的字段 |
+|---|---|---|
+| 大类 | `category_create`、`category_update`、`category_acceptance` | `code` `name` `steel` `measureType` `accepted` `targetDepth`；`categoryId`；`acceptance` |
+| 品名 | `product_create`、`product_update`、`product_move` | `name`；`productId`；`productId` |
+| 品名与材质的合法组合 | `compat_save` | `productId` `rules` |
+| 标准规格清单、标准取值表 | `std_value_add`、`candidate_drop`、`std_value_status`、`alias_add`、`alias_remove` | `productId` `dimId` `value`；`valueId`；`valueId` `enabled`；`valueId` `aliasText`；`aliasId` |
+| 公称口径与外径对照表 | `dn_entry_add`、`dn_entry_remove` | `dnCode` `kind` `text`；`mapId` |
+| 规格合并组 | `merge_group_save`、`merge_group_dissolve` | `family` `members`；`family` `groupId` |
+| 分段字典 | `band_publish` | `productId` `dimId` `kind` `bands` |
+| 理论重量 | `theory_weight_save` | `productId` `modelCode` `kgPerMeter` |
+| 材质 | `grade_create`、`grade_update`、`grade_aliases` | `code`；`gradeId`；`gradeId` `aliases` |
+| 生产厂家 | `mill_create`、`mill_update` | `name`；`millId` |
+| 品牌 | `brand_create`、`brand_matching`、`brand_update`、`brand_link`、`brand_unlink` | `millId` `name`；`brandId`；`brandId`；`brandId` `ownerEnterpriseId`；`brandId` |
+
+- 字段的名字和含义就是对应改动类型的字段（见各模块的 `…Change`），契约里摊平放在 `MasterChangeOpBody` 里，都是选填，用不到的不带。
+  标识一律是文字；枚举一律小写（模块里不分大小写）。指大类可以给 `categoryId`，也可以给 `categoryCode`（同一张单里新建的大类只能用编码）。
+- 建草稿、改草稿时只查形状：种类认不认识、必给的字段在不在、有没有这种操作不认的字段、类型对不对，不对按 2801 拒绝并说明是第几个操作。合不合主数据的规则在影响评估时才知道。
+- 分段字典新版本的生效日期就是变更单的生效日期，操作里不许另给 `effectiveDate`。
+- 只有三个字段有默认值：`alias_add` 的 `enterpriseId`（不给就是对全部企业生效）和 `fromPending`、`dn_entry_add` 的 `fromPending`（不给按不是处理待归一写法）。别的开关（`enabled`、`steel`、`accepted` 这些）不给就是内容不对，不当成 false。
+- 详情里的影响评估（`impact`）、影响评估里的权限影响（`permission`）、回补概览里的批次（`batch`）是“可以没有的字段”：没有时不输出，不是 null。
+- 一张单的对象类型取第一个操作的；大类变更（新增大类、品名改归别的大类、大类的启用停用）自动标成“按权限变更管理”。
+
+### 试做和整单生效
+
+影响评估、提交、复核通过各把整张单的操作在一个只回滚的事务里**试做**一遍（`ModuleChangeOpExecutor`，调的是四个模块真的 `apply`，另建了一套不留痕、不发事件的实例），
+从各模块自己的变更日志里拿到“改了什么、历史怎么办”，然后回滚。所以评估结果和将来生效时做的是同一套规则；主数据在评估以后又变了，提交和复核时会重新发现。
+哪个操作不合规则，报的是那个模块自己的错误码，提示里带“第 N 个操作”，变更单的状态不变。
+
+到生效日期，`MasterChangeScheduler`（默认 30 秒一轮）让 `MasterChangeActivator` 逐张生效：整张单的操作、状态改成已生效、字典版本号、待回补项补上变更日志标识，在一个业务库事务里。
+各模块自己的审计、变更日志照常写，`change_ref` 是变更单号，操作人是提交人，复核时间是变更单的复核时间；领域事件在事务提交以后才发。
+生效没成（比如主数据在复核以后又被改了）整单回滚，状态仍是待生效，原因记在 `apply_error`（详情接口能看到），按 1、2、4……分钟退避重试，最长 1 小时；SM-25 没有“生效失败”这个状态，没有另加。
+多个实例同时跑没关系：状态条件更新只有一个成功。
+
+配置项：`sdp.masterdata.change.activation.enabled`（默认 true）、`sdp.masterdata.change.activation.interval`（默认 30s）。
+
+### 大类变更按权限变更管理（MD-32）
+
+规则在 `PermissionImpactRules`，纯函数：
+
+- 受影响的厂家：对涉及的大类（被改的和去向的）现在有有效资格的厂家，逐家列出自产品名、变更前后的资格大类。按自产品名迁移——自产品名被移到别的大类，资格跟着品名走；原大类里还有别的自产品名（或者一个都没被移走）时原大类保留。
+- 失去范围〔自行决定，待确认〕：迁移以后有一个现有的资格大类既不保留也没有去向，或者一个资格大类都没有了。有这样的厂家，提交和复核都按 3806 拦住，提示里写是哪家。只是看不到被移走的别家品名算范围缩小，列出来、不拦。
+- 提交时要勾“已核对权限影响评估”（3808）；生效日期不能早于“今天 + 公示期”（3807，提交和复核时各判一次），公示期读参数 `other.categoryChangeNoticeDays`。
+- 影响评估里资格大类给的是编码，页面用品类树对成名称。
+
+“哪些厂家有资格、哪些下游申报了这些大类”是模块里的小接口 `MasterChangeAudience`（主数据模块不能依赖企业模块）。业务后台里的实现是 `QualificationMasterChangeAudience`：
+厂家侧把已通过的资格逐页走一遍、逐家问 `QualificationScopeQueries.ownCategoriesOf`（有效与否以它为准）；下游侧按 `DownstreamAudience` 一批一批走、用 `ListingQueries.declaredByProfileAt` 看申报。
+配置项 `sdp.masterdata.change.audience-source`：`enterprise`（默认）；`memory` 时不登记这个实现，退回模块自带的空名单 `InMemoryMasterChangeAudience`，只给测试用。
+
+### 历史数据怎么处理、在不在归一回补范围内
+
+明确的分类规则在 `HistoryRules`（PRD 08 第 1.7 节“历史回补”一组的最后两行、MD-42），一张单取各个操作里最要紧的一种：
+
+| 处理方式 | 哪些操作 |
+|---|---|
+| 进归一回补批次 | 规格归一引起的：标准规格清单新增规格、给标准规格登记别名或等价写法（待归一写法经处理）、对照表新增公称口径或写法。统计维度模块在变更日志里记成 `BACKFILL` 的才算，这里不另外猜 |
+| 默认不重算，可以申请重算 | 启用停用、去掉别名、合并组、取值表新增取值和等价写法、分段发布、理论重量（PV-91、PV-128）。提交时可以勾“申请重算”，别的变更勾了按 3809 拒绝；申请只记在变更单上，执行不在这个任务 |
+| 整层开放的回补，按原规则 | 标准化深度调整（MD-11），不进归一回补批次 |
+| 一律不重算 | 第二维度的类型改了 |
+| 不重算 | 品名改归、大类启停、品名换模板 |
+| 不涉及 | 其余的 |
+
+数据池成员变更、待映射数据映射后的回补、补传和更正后的重算不是主数据变更，不经过这里，照旧。
+
+### 归一回补批次
+
+- 复核通过时（不是生效时），给在回补范围内的操作各生成一条待回补项，挂到批次上：晚于今天、并且不早于这张变更单生效日期的第一个回补生效日（`BackfillCalendar`）。
+  回补生效日取整周期的首日，周期读参数 `disclosure.backfillFrequency`（每月 1 日，或 1、4、7、10 月 1 日）；那一天的批次已经开始执行了就挂到再下一个。
+- 页面最上面一栏（`getNormBackfillOverview`）给下一个回补生效日、周期、最小回补批量（`disclosure.minBackfillBatch`）、k、这个批次现在的待回补项数。
+- 只有查询：概览、批次列表、一个批次的待回补项和结果。**没有、也不要加“提前回补”“单项强制回补”的入口**（MD-42），有测试看着。
+- 给 T-M4-10（批次的执行）的约定：按 `norm_backfill_item.dim_log_id` 找统计维度变更日志的那一条；`dim_log_id` 为空说明变更还没生效（接口里 `changeActivated` 为 false），这一批要跳过、留到下一批（`carried_from_batch_id` 记是从哪一批带过来的）；
+  批次的状态和结果列由它写；逐个历史格子的结果表归它。
+
+### 字典版本号
+
+九种字典各有一个版本号（`DictType`：`category`、`material`、`mill`、`region`、`enum`、`dimension-templates`、`bands`、`units`、`dimension-values`），写法“年.月.当月第几版”。
+变更单生效时，它的操作涉及哪几种字典（`ChangeOpKind.dicts()`），这几种就在同一个事务里各出一个新版本，记下是哪张变更单带来的。
+
+给 T-M1-06（字典接口与缓存）用的入口是 `DictVersions`（已经是 Bean）：`current(type)`、`all()`、`changedSince(type, 版本号)`、`history(type, limit)`，都是点查。
+地区和枚举两种字典现在没有人给它们出新版本（地区与标准仓库不走变更单，枚举在代码里）：要出的时候在改动的那个业务库事务里调 `DictVersionService.bump`。
+
+### 通知和审计
+
+通知只用通知组件里已经登记的事件：提交时给主数据管理员 `OP_MASTER_DATA_TASK_PENDING`（和提交同一个事务）；大类变更复核通过后给受影响的厂家 `UP_SCOPE_CHANGE_PROGRESS`、
+给申报了这些大类的下游 `DN_CATEGORY_TREE_CHANGE_CONFIRM`，生效后再给厂家发一次 `UP_SCOPE_CHANGE_PROGRESS`；分段发布复核通过后给有这个品名所在大类资格的厂家 `UP_DISCLOSURE_GRAIN_NOTICE`。
+复核通过和生效以后的通知不在那个事务里发，变更单上有“还没发完”的标记，中途失败的下一轮接着发，幂等键不变。
+
+审计：提交、复核通过、驳回、撤回、生效各一条 `MASTER_DATA_CHANGE`（对象 `MASTER_CHANGE`，带变更单号）；草稿阶段的保存、评估、放弃不留痕。生效时四个模块自己的留痕照常。
+
+### 页面接口
+
+都在 `/api/biz/admin` 下，契约里的结构以 `MasterChange`、`NormBackfill` 开头。
+
+| 接口 | 做什么 |
+|---|---|
+| `GET /master-changes` | 变更记录，从新到旧，可以按状态筛，键集分页 |
+| `POST /master-changes` | 建草稿 |
+| `GET /master-changes/{changeId}` | 详情：操作内容、影响评估、原因、复核意见、生效没成的原因 |
+| `POST /master-changes/{changeId}` | 改草稿（带修订号） |
+| `POST /master-changes/{changeId}/discard`、`/assess`、`/revise`、`/submit`、`/approve`、`/reject`、`/withdraw`、`/reopen` | 上面那张转换表里的各个动作 |
+| `GET /norm-backfill` | 归一回补概览 |
+| `GET /norm-backfill/batches` | 批次，回补生效日从新到旧 |
+| `GET /norm-backfill/batches/{batchId}/items` | 一个批次的待回补项和执行结果 |
+
+### 错误码（x8xx 子段的 01 至 19）
+
+| 编号 | HTTP | 含义 |
+|---|---|---|
+| 2801 | 400 | 变更单的内容不对（提示里写第几个操作、哪里不对） |
+| 2802 | 400 | 生效日期不对（必填，不能早于今天） |
+| 3801 | 404 | 变更单不存在 |
+| 3802 | 409 | 变更单现在的状态不能这样操作 |
+| 3803 | 409 | 变更单已经被处理过或者改过（修订号对不上、并发） |
+| 3804 | 409 | 只有起草人可以做这个操作 |
+| 3805 | 409 | 提交人不能复核自己的变更 |
+| 3806 | 409 | 有厂家会失去范围，不能提交 |
+| 3807 | 409 | 生效日期没有留出公示期 |
+| 3808 | 409 | 要先确认已经核对权限影响评估 |
+| 3809 | 409 | 这张变更不能申请重算历史数据 |
+| 3810 | 404 | 回补批次不存在 |
+
+### 查询走不走索引
+
+`MasterChangePlanIT` 在临时表上造 6000 张变更单、60 个批次、1.2 万条待回补项、每种字典 200 个版本，看每一条语句的执行计划和用时，结果在 `docs/dev/acceptance/T-M1-05/plan.txt`。
+全部走主键或索引，扫描行数都在预算内。p95：变更记录一页 2.8 毫秒、详情 1.3、回补概览 2.6、待回补项一页 4.9、定时任务一轮 2.3；提交 8.2、复核通过 22.0、到期生效 12.0（这三个是用替身执行器量的，不含四个模块自己写库的时间）。
+
+### 测试
+
+- 单元测试：状态和转换对照 SM-25（`MasterChangeTransitionTest`）、操作内容的形状（`ChangeJsonTest`）、历史处理的分类（`HistoryRulesTest`）、权限影响和失去范围（`PermissionImpactRulesTest`）、
+  回补生效日（`BackfillCalendarTest`）、版本号的写法（`DictVersionLabelTest`）、错误码（`MasterChangeErrorCodeTest`）。
+- 集成测试连真的 TiDB，用和正式表结构相同的临时表（`it_mdc_` 开头，照迁移脚本建，跑完删掉），四个模块的入口换成替身：`MasterChangeServiceIT`（每个状态下每个不允许的操作、并发复核和并发生效、
+  生效失败回滚和退避、大类变更、通知、待回补项挂批次、字典版本号）、`MasterChangePlanIT`（性能自检）。
+- `sdp-biz-api` 的 `MasterChangeApiTest` 把应用起起来走真的 HTTP，用正式表和四个模块真的入口：真正生效的只有一件事——给方矩管“50*100”登记一个只对测试企业 9605101 生效的别名，
+  变更单的对象都以 `IT_T_M1_05` 开头，跑完把变更单、待回补项、别名、变更日志删掉，字典版本号退回原来的。这个测试把定时任务关了、钟由测试拨，生效日期填的是明天，别处的定时任务不会碰这几张单。
+- `MasterChangeAudienceWiringTest` 看默认配置下受众接的是企业模块；`QualificationMasterChangeAudienceTest` 是适配器的单元测试。
+- 测试用的企业标识在 9605000 至 9609999 里。
+
 ## 测试数据生成器
 
 `backend/sdp-datagen`（包 `com.sdp.datagen`）是给测试环境和压测造数据的命令行程序（T-M0-13）。它不是六个应用之一，不随应用部署：只依赖 `sdp-common`、`sdp-ports`、`sdp-masterdata`、`sdp-enterprise`，任何模块、任何应用都不许引用它（架构规则和 `DatagenArchitectureTest` 把着）。

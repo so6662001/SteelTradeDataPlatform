@@ -4745,6 +4745,706 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  # ---------------------------------------------------------------- 主数据变更流程（T-M1-05）
+  /api/biz/admin/master-changes:
+    get:
+      operationId: listMasterChanges
+      summary: 主数据变更记录
+      description: |
+        运营后台“全品类主数据工作台”的变更记录，从新到旧。一行是一张变更单：一组对主数据的操作，一起评估、一起复核、
+        到生效日期一起生效。状态照 PRD 04 的 SM-25：草稿、影响评估、待复核、待生效、已生效、已驳回、已撤回。
+        列表里不带操作清单和影响评估，要看取详情。
+      parameters:
+        - name: status
+          in: query
+          description: 只看这个状态的；不传是全部
+          schema:
+            $ref: '#/components/schemas/MasterChangeStatus'
+        - name: cursor
+          in: query
+          description: 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          description: 每页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterChangePageResponse'
+        '400':
+          description: 参数不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createMasterChange
+      summary: 新建主数据变更（草稿）
+      description: |
+        建一张草稿。ops 是这张单要做的操作，按顺序做；每种操作用 MasterChangeOpBody 里的哪几个字段见 backend/README.md
+        “主数据变更流程”。这一步只检查内容本身（字段齐不齐、类型对不对），不查库；合不合主数据的规则在影响评估时才知道。
+        草稿不是主数据的变更，不留痕。谁建的谁是起草人，只有起草人能改、能提交。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MasterChangeDraftRequest'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterChangeDetailResponse'
+        '400':
+          description: 请求格式不对（2002、2003、2004）；变更单的内容不对（2801）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的操作权限（1102）；改数据的请求来自别的站点，已拒绝（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/master-changes/{changeId}:
+    get:
+      operationId: getMasterChange
+      summary: 主数据变更详情
+      description: |
+        一张变更单的全部内容：操作清单、影响评估（做过影响评估以后才有，提交以后不再变）、原因、生效日期、复核结论。
+        大类变更（新增大类、品名改归别的大类、启用或停用大类）按权限变更管理，影响评估里带受影响的厂家名单。
+      parameters:
+        - name: changeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterChangeDetailResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这张变更单（3801）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: updateMasterChange
+      summary: 修改草稿
+      description: |
+        只有草稿能改，只有起草人能改。revision 传详情里拿到的修订号，对不上说明草稿在别处被改过（3803）。改一次修订号加一。
+      parameters:
+        - name: changeId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MasterChangeUpdateRequest'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterChangeDetailResponse'
+        '400':
+          description: 请求格式不对（2002、2003、2004）；变更单的内容不对（2801）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的操作权限（1102）；改数据的请求来自别的站点，已拒绝（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这张变更单（3801）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的状态不能改（3802）；草稿刚被改过（3803）；不是起草人（3804）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/master-changes/{changeId}/discard:
+    post:
+      operationId: discardMasterChange
+      summary: 放弃草稿
+      description: |
+        只有草稿能放弃，只有起草人能放弃。放弃就是删掉，不留痕。
+      parameters:
+        - name: changeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterChangeDiscardedResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的操作权限（1102）；改数据的请求来自别的站点，已拒绝（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这张变更单（3801）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的状态不能放弃（3802）；状态刚变过（3803）；不是起草人（3804）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/master-changes/{changeId}/assess:
+    post:
+      operationId: assessMasterChange
+      summary: 查看影响评估
+      description: |
+        把草稿里的操作按现在的主数据试做一遍（做完全部回滚，主数据不变），得出影响评估：逐项的变更前后、历史数据怎么办、
+        对下游字典的影响、版本怎么变；大类变更还有权限影响评估（受影响的厂家和下游、迁移后各厂家的范围、有没有厂家会失去范围）。
+        状态从草稿变成影响评估。有操作不合主数据的规则时报那条规则自己的错误码，说明里写明是第几个操作，状态不变。
+      parameters:
+        - name: changeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterChangeDetailResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的操作权限（1102）；改数据的请求来自别的站点，已拒绝（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这张变更单（3801）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的状态不能做影响评估（3802）；状态刚变过（3803）；不是起草人（3804）；某个操作不合主数据的规则（各模块自己的错误码）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/master-changes/{changeId}/revise:
+    post:
+      operationId: reviseMasterChange
+      summary: 从影响评估返回修改
+      description: |
+        状态从影响评估回到草稿，修订号加一，之前的影响评估作废。
+      parameters:
+        - name: changeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterChangeDetailResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的操作权限（1102）；改数据的请求来自别的站点，已拒绝（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这张变更单（3801）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的状态不能返回修改（3802）；状态刚变过（3803）；不是起草人（3804）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/master-changes/{changeId}/submit:
+    post:
+      operationId: submitMasterChange
+      summary: 提交复核
+      description: |
+        填变更原因和生效日期，提交给另一个人复核。提交时重新评估一遍，存下来的影响评估是提交这一刻的，之后不再变。
+        大类变更：要勾“已核对权限影响评估”（3808）；有厂家会失去范围的拦住（3806）；生效日期离今天不能少于公示期（3807，
+        天数是参数 other.categoryChangeNoticeDays）。申请重算只有历史处理是“可以申请重算”的变更能勾（3809）。
+      parameters:
+        - name: changeId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MasterChangeSubmitRequest'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterChangeDetailResponse'
+        '400':
+          description: 请求格式不对（2002、2003、2004）；变更原因没填或太长（2801）；生效日期早于今天（2802）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的操作权限（1102）；改数据的请求来自别的站点，已拒绝（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这张变更单（3801）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的状态不能提交（3802）；状态刚变过（3803）；不是起草人（3804）；有厂家会失去范围（3806）；公示期不够（3807）；没有确认权限影响评估（3808）；这张单不能申请重算（3809）；某个操作不合主数据的规则
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/master-changes/{changeId}/approve:
+    post:
+      operationId: approveMasterChange
+      summary: 复核通过
+      description: |
+        复核人不能是提交人（3805）。通过时再评估一遍：主数据在提交以后变了、操作做不成了的，通不过；大类变更再看一次失去范围和公示期。
+        通过以后状态是待生效，到生效日期由系统让它生效，主数据在那时才变。规格归一类的操作（新增规格、登记别名、对照表新增写法）
+        在这时生成待回补项，挂到下一个回补生效日的归一回补批次；历史数据不立即回补。
+      parameters:
+        - name: changeId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MasterChangeApproveRequest'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterChangeDetailResponse'
+        '400':
+          description: 请求格式不对（2002 必填缺失、2003 格式错误、2004 不是合法的 JSON）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的操作权限（1102）；改数据的请求来自别的站点，已拒绝（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这张变更单（3801）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的状态不能复核（3802）；状态刚变过，比如另一个人已经复核了（3803）；复核人是提交人（3805）；有厂家会失去范围（3806）；公示期不够（3807）；某个操作不合主数据的规则
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/master-changes/{changeId}/reject:
+    post:
+      operationId: rejectMasterChange
+      summary: 复核驳回
+      description: |
+        复核人不能是提交人（3805）。驳回要写意见。驳回以后起草人可以退回草稿修改再提交。
+      parameters:
+        - name: changeId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MasterChangeRejectRequest'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterChangeDetailResponse'
+        '400':
+          description: 请求格式不对（2002、2003、2004）；驳回意见没填（2801）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的操作权限（1102）；改数据的请求来自别的站点，已拒绝（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这张变更单（3801）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的状态不能复核（3802）；状态刚变过（3803）；复核人是提交人（3805）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/master-changes/{changeId}/withdraw:
+    post:
+      operationId: withdrawMasterChange
+      summary: 撤回
+      description: |
+        待复核的变更，提交人可以撤回。复核通过以后不能撤回。
+      parameters:
+        - name: changeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterChangeDetailResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的操作权限（1102）；改数据的请求来自别的站点，已拒绝（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这张变更单（3801）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的状态不能撤回（3802）；状态刚变过（3803）；不是提交人（3804）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/master-changes/{changeId}/reopen:
+    post:
+      operationId: reopenMasterChange
+      summary: 已驳回、已撤回的退回草稿
+      description: |
+        已驳回、已撤回的变更由起草人退回草稿，修订号加一，可以修改以后重新评估、提交。
+      parameters:
+        - name: changeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterChangeDetailResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的操作权限（1102）；改数据的请求来自别的站点，已拒绝（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这张变更单（3801）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的状态不能退回草稿（3802）；状态刚变过（3803）；不是起草人（3804）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/norm-backfill:
+    get:
+      operationId: getNormBackfillOverview
+      summary: 归一回补概况
+      description: |
+        下一个回补生效日、回补生效周期和最小回补批量（参数 disclosure.backfillFrequency、disclosure.minBackfillBatch）、
+        下一个回补生效日的批次和它现在有多少待回补项。规格归一引起的历史回补只在回补生效日由系统集中执行，
+        没有手工提前回补、单项强制回补的入口。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NormBackfillOverviewResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/norm-backfill/batches:
+    get:
+      operationId: listNormBackfillBatches
+      summary: 历次归一回补批次
+      description: 按回补生效日从新到旧。
+      parameters:
+        - name: cursor
+          in: query
+          description: 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          description: 每页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NormBackfillBatchPageResponse'
+        '400':
+          description: 参数不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/norm-backfill/batches/{batchId}/items:
+    get:
+      operationId: listNormBackfillItems
+      summary: 一个批次的待回补项和结果
+      description: |
+        按生成的先后。涉及企业数、影响行数、已回补和未回补的范围要等批次执行以后才有，之前是 null。
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: cursor
+          in: query
+          description: 上一页返回的 nextCursor，取下一页时原样传回；不传是第一页
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          description: 每页多少条，不传是 50
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NormBackfillItemPageResponse'
+        '400':
+          description: 参数不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有“全品类主数据、地区与仓库”的权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这个归一回补批次（3810）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     Portal:
@@ -10039,3 +10739,956 @@ components:
         basis:
           type: string
           description: 依据；不同意时必填
+
+    # ---------------------------------------------------------------- 主数据变更流程（T-M1-05）
+    MasterChangeStatus:
+      type: string
+      description: |
+        变更单的状态（SM-25）：draft 草稿，assessing 影响评估，in_review 待复核，pending_effective 待生效，
+        effective 已生效，rejected 已驳回，withdrawn 已撤回
+      enum: [draft, assessing, in_review, pending_effective, effective, rejected, withdrawn]
+    MasterChangeObject:
+      type: string
+      description: |
+        变更的对象类型（取第一个操作的）：category 大类，product 品名，compat 品名与材质的合法组合，
+        spec_value 标准规格清单与标准取值表，dn_map 公称口径与外径对照表，merge_group 规格合并组，band 分段字典，
+        theory_weight 理论重量表，material 材质牌号，mill 生产厂家，brand 品牌
+      enum: [category, product, compat, spec_value, dn_map, merge_group, band, theory_weight, material, mill, brand]
+    MasterChangeOpKind:
+      type: string
+      description: 操作的种类，28 种。每种用 MasterChangeOpBody 里的哪几个字段见 backend/README.md“主数据变更流程”
+      enum: [category_create, category_update, category_acceptance, product_create, product_update, product_move,
+             compat_save, std_value_add, candidate_drop, std_value_status, alias_add, alias_remove, dn_entry_add,
+             dn_entry_remove, merge_group_save, merge_group_dissolve, band_publish, theory_weight_save, grade_create,
+             grade_update, grade_aliases, mill_create, mill_update, brand_create, brand_matching, brand_update,
+             brand_link, brand_unlink]
+    MasterChangeHistoryTreatment:
+      type: string
+      description: |
+        历史数据怎么办：none 不涉及；no_recalc 不重算；never_recalc 不能重算（负差段和公斤段互换）；
+        recalc_on_request 默认不重算、可以申请按新方案重算；layer_open 标准化深度调整，按原规则整层开放；
+        backfill_batch 规格归一类变更，进入归一回补批次，到回补生效日集中回补
+      enum: [none, no_recalc, never_recalc, recalc_on_request, layer_open, backfill_batch]
+    MasterChangeOpAcceptance:
+      type: object
+      description: 调整受理范围里的一行
+      required: [categoryCode, accepted]
+      properties:
+        categoryCode:
+          type: string
+          pattern: '^[A-Z][A-Z0-9_]{0,31}$'
+        accepted:
+          type: boolean
+          description: 这个大类受理不受理
+    MasterChangeOpConversion:
+      type: object
+      description: 一条单位换算
+      required: [uploadUnit, factor]
+      properties:
+        uploadUnit:
+          type: string
+          minLength: 1
+          maxLength: 32
+          description: 上传时用的单位
+        factor:
+          type: number
+          description: 1 个上传单位等于多少个标准数量单位
+    MasterChangeOpQuantity:
+      type: object
+      description: 修改品名时的数量单位和换算
+      properties:
+        unit:
+          type: string
+          maxLength: 32
+        conversions:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/MasterChangeOpConversion'
+    MasterChangeOpDim2:
+      type: object
+      description: 修改品名时的第二维度
+      properties:
+        type:
+          type: string
+          maxLength: 32
+          description: 第二维度的类型，取值同品类树接口（小写）
+        basis:
+          type: string
+          maxLength: 32
+          description: 公斤段的理论单重按什么算，取值同品类树接口（小写）
+    MasterChangeOpCompatRule:
+      type: object
+      description: 品名与材质的一条合法组合规则
+      required: [materialCode, verdict]
+      properties:
+        materialCode:
+          type: string
+          minLength: 1
+          maxLength: 64
+        verdict:
+          type: string
+          minLength: 1
+          maxLength: 32
+          description: 结论，取值同品类树接口（小写）
+        specRange:
+          type: string
+          maxLength: 512
+        handling:
+          type: string
+          maxLength: 32
+          description: 不合规时怎么处理，取值同品类树接口（小写）
+    MasterChangeOpBand:
+      type: object
+      description: 分段字典新版本里的一段
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        lower:
+          type: number
+          description: 这一段的下界（按数值分段时）；第一段不填
+        members:
+          type: array
+          maxItems: 500
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+    MasterChangeOpBody:
+      type: object
+      description: |
+        操作的内容。28 种操作的字段并在一起，每种操作只用其中几个（见 backend/README.md“主数据变更流程”的表），
+        没有用到的不传，输出时也不带；给了这种操作不认的字段按内容不对拒绝（2801）。
+        标识一律是文字（数字的十进制写法）。status、measureType、kind、family 这些枚举的取值同对应的主数据接口（小写）。
+        新增品名、品名改归可以不给大类的标识而给编码（categoryCode、targetCategoryCode），用来引用同一张单里新增的大类。
+        分段字典新版本的生效日期就是变更单的生效日期，这里不单独给。
+      properties:
+        categoryId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+        categoryCode:
+          type: string
+          pattern: '^[A-Z][A-Z0-9_]{0,31}$'
+        code:
+          type: string
+          maxLength: 64
+        name:
+          type: string
+          maxLength: 128
+        steel:
+          type: boolean
+        measureType:
+          type: string
+          maxLength: 32
+        accepted:
+          type: boolean
+        targetDepth:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 9
+        sortNo:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1000000
+        status:
+          type: string
+          maxLength: 32
+        acceptance:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/MasterChangeOpAcceptance'
+        productId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+        referenceProductId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+        templateCode:
+          type: string
+          maxLength: 32
+        quantityUnit:
+          type: string
+          maxLength: 32
+        conversions:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/MasterChangeOpConversion'
+        quantity:
+          $ref: '#/components/schemas/MasterChangeOpQuantity'
+        dim2:
+          $ref: '#/components/schemas/MasterChangeOpDim2'
+        depth:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 9
+        targetCategoryId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+        targetCategoryCode:
+          type: string
+          pattern: '^[A-Z][A-Z0-9_]{0,31}$'
+        rules:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/MasterChangeOpCompatRule'
+        dimId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+        value:
+          type: string
+          maxLength: 64
+        displayName:
+          type: string
+          maxLength: 64
+        pendingText:
+          type: string
+          maxLength: 128
+        enterpriseCount:
+          type: integer
+          format: int32
+          minimum: 0
+        valueId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+        enabled:
+          type: boolean
+        aliasText:
+          type: string
+          maxLength: 128
+        enterpriseId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+          x-sdp-target: 这个别名或等价写法只对哪家企业生效（被操作的对象；不给就是对所有企业生效），不是操作人自己的企业
+        fromPending:
+          type: boolean
+        aliasId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+        dnCode:
+          type: string
+          maxLength: 32
+        kind:
+          type: string
+          maxLength: 32
+        text:
+          type: string
+          maxLength: 128
+        mapId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+        family:
+          type: string
+          maxLength: 32
+        groupId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+        members:
+          type: array
+          maxItems: 500
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+        bands:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/MasterChangeOpBand'
+        modelCode:
+          type: string
+          maxLength: 64
+        kgPerMeter:
+          type: number
+        standard:
+          type: string
+          maxLength: 64
+        gradeId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+        steelFamily:
+          type: string
+          maxLength: 64
+        gbGrade:
+          type: string
+          maxLength: 64
+        astmGrade:
+          type: string
+          maxLength: 64
+        jisGrade:
+          type: string
+          maxLength: 64
+        enGrade:
+          type: string
+          maxLength: 64
+        aliases:
+          type: array
+          maxItems: 500
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+        millId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+        groupName:
+          type: string
+          maxLength: 128
+        brandId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+        categoryCodes:
+          type: array
+          maxItems: 500
+          items:
+            type: string
+            pattern: '^[A-Z][A-Z0-9_]{0,31}$'
+        linkNote:
+          type: string
+          maxLength: 512
+        ownerEnterpriseId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+          x-sdp-target: 这个品牌要关联到的企业（品牌的归属企业），不是操作人自己的企业
+        ownerBasis:
+          type: string
+          maxLength: 512
+    MasterChangeOp:
+      type: object
+      description: 变更单里的一个操作
+      required: [kind, body]
+      properties:
+        kind:
+          $ref: '#/components/schemas/MasterChangeOpKind'
+        body:
+          $ref: '#/components/schemas/MasterChangeOpBody'
+    MasterChangeDraftRequest:
+      type: object
+      required: [target, ops]
+      properties:
+        categoryCode:
+          type: string
+          pattern: '^[A-Z][A-Z0-9_]{0,31}$'
+          description: 所属大类的编码；不属于某一个大类的不填
+        target:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 变更的对象，给人看的写法，例如“焊管 · 壁厚分段”
+        content:
+          type: string
+          maxLength: 512
+          description: 变更内容的摘要；不填时用各个操作的名称拼出来
+        ops:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: 要做的操作，按顺序做
+          items:
+            $ref: '#/components/schemas/MasterChangeOp'
+    MasterChangeUpdateRequest:
+      type: object
+      required: [revision, target, ops]
+      properties:
+        revision:
+          type: integer
+          format: int32
+          minimum: 1
+          description: 详情里拿到的修订号
+        categoryCode:
+          type: string
+          pattern: '^[A-Z][A-Z0-9_]{0,31}$'
+        target:
+          type: string
+          minLength: 1
+          maxLength: 128
+        content:
+          type: string
+          maxLength: 512
+        ops:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/MasterChangeOp'
+    MasterChangeSubmitRequest:
+      type: object
+      required: [reason, effectiveDate]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: 变更原因
+        effectiveDate:
+          type: string
+          format: date
+          description: 生效日期，不早于今天；大类变更还要留出公示期
+        recalcRequested:
+          type: boolean
+          description: 是否申请按新方案重算历史数据；只有历史处理是 recalc_on_request 的变更能勾。不传按不申请
+        impactAcked:
+          type: boolean
+          description: 是否已核对权限影响评估；大类变更必须是 true。不传按没有确认
+    MasterChangeApproveRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          maxLength: 500
+          description: 复核意见，可以不填
+    MasterChangeRejectRequest:
+      type: object
+      required: [comment]
+      properties:
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: 驳回意见
+    MasterChangeSummary:
+      type: object
+      description: 变更记录里的一行
+      required: [changeId, changeNo, objectType, categoryCode, categoryName, target, content, status,
+                 permissionChange, submitterName, mine, createdAt, submittedAt, effectiveDate, reviewerName,
+                 activatedAt]
+      properties:
+        changeId:
+          type: string
+        changeNo:
+          type: string
+          description: 变更单号，例如 MDC-20261124-002
+        objectType:
+          $ref: '#/components/schemas/MasterChangeObject'
+        categoryCode:
+          type: [string, 'null']
+          description: 所属大类的编码；不属于某一个大类的为 null
+        categoryName:
+          type: [string, 'null']
+          description: 所属大类的名称；这个编码的大类还没有时（同一张单里新增的）就是编码
+        target:
+          type: string
+          description: 变更的对象
+        content:
+          type: string
+          description: 变更内容的摘要
+        status:
+          $ref: '#/components/schemas/MasterChangeStatus'
+        permissionChange:
+          type: boolean
+          description: 是不是大类变更（按权限变更管理）
+        submitterName:
+          type: string
+          description: 起草人（也是提交人）
+        mine:
+          type: boolean
+          description: 是不是现在登录的人起草的
+        createdAt:
+          type: string
+          format: date-time
+        submittedAt:
+          type: [string, 'null']
+          format: date-time
+          description: 最近一次提交的时间
+        effectiveDate:
+          type: [string, 'null']
+          format: date
+          description: 生效日期；提交以前为 null
+        reviewerName:
+          type: [string, 'null']
+          description: 复核人
+        activatedAt:
+          type: [string, 'null']
+          format: date-time
+          description: 实际生效的时刻
+    MasterChangePage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MasterChangeSummary'
+        nextCursor:
+          type: [string, 'null']
+          description: 还有下一页时给出，取下一页时原样传回
+    MasterChangeDetail:
+      type: object
+      required: [changeId, changeNo, objectType, categoryCode, categoryName, target, content, status,
+                 permissionChange, revision, ops, assessedAt, reason, effectiveDate, recalcRequested,
+                 impactAcked, noticeDays, submitterName, mine, createdAt, submittedAt, reviewerName, reviewedAt,
+                 reviewComment, withdrawnAt, activatedAt, applyError]
+      properties:
+        changeId:
+          type: string
+        changeNo:
+          type: string
+        objectType:
+          $ref: '#/components/schemas/MasterChangeObject'
+        categoryCode:
+          type: [string, 'null']
+        categoryName:
+          type: [string, 'null']
+        target:
+          type: string
+        content:
+          type: string
+        status:
+          $ref: '#/components/schemas/MasterChangeStatus'
+        permissionChange:
+          type: boolean
+          description: 是不是大类变更（按权限变更管理）
+        revision:
+          type: integer
+          format: int32
+          description: 内容的修订号，修改草稿时原样传回
+        ops:
+          type: array
+          items:
+            $ref: '#/components/schemas/MasterChangeOp'
+        impact:
+          $ref: '#/components/schemas/MasterChangeImpact'
+          description: 影响评估；没有做过影响评估时不带这个字段。提交以后不再变
+        assessedAt:
+          type: [string, 'null']
+          format: date-time
+          description: 最近一次生成影响评估的时间
+        reason:
+          type: [string, 'null']
+          description: 变更原因
+        effectiveDate:
+          type: [string, 'null']
+          format: date
+        recalcRequested:
+          type: boolean
+          description: 是否申请了按新方案重算历史数据
+        impactAcked:
+          type: boolean
+          description: 提交人是否确认已核对权限影响评估
+        noticeDays:
+          type: [integer, 'null']
+          format: int32
+          description: 提交时的公示期天数；不是大类变更的为 null
+        submitterName:
+          type: string
+        mine:
+          type: boolean
+          description: 是不是现在登录的人起草的
+        createdAt:
+          type: string
+          format: date-time
+        submittedAt:
+          type: [string, 'null']
+          format: date-time
+        reviewerName:
+          type: [string, 'null']
+        reviewedAt:
+          type: [string, 'null']
+          format: date-time
+        reviewComment:
+          type: [string, 'null']
+          description: 复核意见；驳回时必有
+        withdrawnAt:
+          type: [string, 'null']
+          format: date-time
+        activatedAt:
+          type: [string, 'null']
+          format: date-time
+          description: 实际生效的时刻
+        applyError:
+          type: [string, 'null']
+          description: 到了生效日期没能生效的原因；系统会过一会儿再试
+    MasterChangeDiscarded:
+      type: object
+      required: [changeId]
+      properties:
+        changeId:
+          type: string
+    MasterChangeImpactRow:
+      type: object
+      description: 影响评估的一行
+      required: [item, before, after, note]
+      properties:
+        item:
+          type: string
+          description: 评估项
+        before:
+          type: string
+          description: 变更前
+        after:
+          type: string
+          description: 变更后
+        note:
+          type: string
+          description: 说明
+    MasterChangeImpactHistory:
+      type: object
+      description: 历史数据怎么办
+      required: [treatment, label, detail]
+      properties:
+        treatment:
+          $ref: '#/components/schemas/MasterChangeHistoryTreatment'
+        label:
+          type: string
+          description: treatment 的中文
+        detail:
+          type: string
+          description: 具体的说明
+    MasterChangeImpactObject:
+      type: object
+      description: 大类变更受影响的一类对象
+      required: [object, count, unit, change]
+      properties:
+        object:
+          type: string
+          description: 对象，例如“资格大类涉及的厂家”
+        count:
+          type: integer
+          format: int32
+        unit:
+          type: string
+          description: 单位，例如“家”
+        change:
+          type: string
+          description: 会怎么变
+    MasterChangeImpactMill:
+      type: object
+      description: 大类变更后一家厂家的范围变化
+      required: [enterpriseId, name, ownProducts, before, after, note, loss]
+      properties:
+        enterpriseId:
+          type: string
+        name:
+          type: string
+        ownProducts:
+          type: array
+          description: 它在涉及的大类里登记的自产品名
+          items:
+            type: string
+        before:
+          type: array
+          description: 现在的资格大类（编码）
+          items:
+            type: string
+        after:
+          type: array
+          description: 生效后的资格大类（编码）
+          items:
+            type: string
+        note:
+          type: string
+        loss:
+          type: boolean
+          description: 会不会失去范围
+    MasterChangeImpactPermission:
+      type: object
+      description: 大类变更的权限影响评估
+      required: [objects, mills, summary, losses, categoryCodes, noticeDays, earliestEffectiveDate]
+      properties:
+        objects:
+          type: array
+          items:
+            $ref: '#/components/schemas/MasterChangeImpactObject'
+        mills:
+          type: array
+          description: 按自产品名迁移后各厂家的范围变化
+          items:
+            $ref: '#/components/schemas/MasterChangeImpactMill'
+        summary:
+          type: string
+          description: 一句话的小结
+        losses:
+          type: array
+          description: 会失去范围的情况；不是空的就不能提交
+          items:
+            type: string
+        categoryCodes:
+          type: array
+          description: 涉及的大类编码
+          items:
+            type: string
+        noticeDays:
+          type: integer
+          format: int32
+          description: 公示期天数
+        earliestEffectiveDate:
+          type: string
+          format: date
+          description: 按评估当天算，最早可以填的生效日期
+    MasterChangeImpactBackfill:
+      type: object
+      description: 复核通过后会生成的一条待回补项
+      required: [opIndex, changeType, productId, productName, changeText, targetSpec]
+      properties:
+        opIndex:
+          type: integer
+          format: int32
+          description: 第几个操作，从 0 起
+        changeType:
+          type: string
+          description: 变更种类，同统计维度变更日志（小写）
+        productId:
+          type: [string, 'null']
+          description: 品名标识；不属于一个品名的（公称口径与外径对照表）为 null
+        productName:
+          type: string
+        changeText:
+          type: string
+          description: 规格写法或清单变更
+        targetSpec:
+          type: [string, 'null']
+          description: 去向的规格
+    MasterChangeImpact:
+      type: object
+      description: 一张变更单的影响评估
+      required: [rows, history, downstream, version, warnings, backfill]
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/MasterChangeImpactRow'
+        history:
+          $ref: '#/components/schemas/MasterChangeImpactHistory'
+        downstream:
+          type: string
+          description: 对下游的影响（字典接口）
+        version:
+          type: string
+          description: 版本怎么变
+        warnings:
+          type: array
+          description: 要提醒提交人和复核人的事
+          items:
+            type: string
+        permission:
+          $ref: '#/components/schemas/MasterChangeImpactPermission'
+          description: 大类变更的权限影响评估；不是大类变更的不带这个字段
+        backfill:
+          type: array
+          description: 复核通过后会生成的待回补项；没有时是空的
+          items:
+            $ref: '#/components/schemas/MasterChangeImpactBackfill'
+    NormBackfillBatchStatus:
+      type: string
+      description: 归一回补批次的状态：pending 待执行，running 执行中，published 已发布，check_failed 发布前检查没过、整批未发布
+      enum: [pending, running, published, check_failed]
+    NormBackfillFrequency:
+      type: string
+      description: 回补生效周期：monthly 每自然月一次，quarterly 每自然季度一次
+      enum: [monthly, quarterly]
+    NormBackfillBatch:
+      type: object
+      required: [batchId, effectiveDate, status, startedAt, finishedAt, note]
+      properties:
+        batchId:
+          type: string
+        effectiveDate:
+          type: string
+          format: date
+          description: 回补生效日
+        status:
+          $ref: '#/components/schemas/NormBackfillBatchStatus'
+        startedAt:
+          type: [string, 'null']
+          format: date-time
+        finishedAt:
+          type: [string, 'null']
+          format: date-time
+        note:
+          type: [string, 'null']
+          description: 执行结果的说明
+    NormBackfillBatchPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NormBackfillBatch'
+        nextCursor:
+          type: [string, 'null']
+    NormBackfillOverview:
+      type: object
+      required: [nextEffectiveDate, frequency, minBackfillBatch, k, itemCount]
+      properties:
+        nextEffectiveDate:
+          type: string
+          format: date
+          description: 下一个回补生效日
+        frequency:
+          $ref: '#/components/schemas/NormBackfillFrequency'
+        minBackfillBatch:
+          type: integer
+          format: int32
+          description: 最小回补批量（家）
+        k:
+          type: integer
+          format: int32
+          description: 单元格最小贡献企业数（家）
+        batch:
+          $ref: '#/components/schemas/NormBackfillBatch'
+          description: 下一个回补生效日的批次；还没有待回补项时不带这个字段
+        itemCount:
+          type: integer
+          format: int32
+          description: 这个批次现在有多少待回补项
+    NormBackfillItem:
+      type: object
+      description: 一条待回补项，和它的回补结果
+      required: [itemId, batchId, changeId, changeNo, changeType, productId, productName, changeText, targetSpec,
+                 handlerName, reviewerName, reviewedAt, changeEffectiveDate, changeActivated, carriedFromBatchId,
+                 enterpriseCount, rowCount, doneNote, missNote]
+      properties:
+        itemId:
+          type: string
+        batchId:
+          type: string
+        changeId:
+          type: string
+          description: 来自哪张主数据变更
+        changeNo:
+          type: string
+        changeType:
+          type: string
+          description: 变更种类，同统计维度变更日志（小写）
+        productId:
+          type: [string, 'null']
+          description: 品名标识；不属于一个品名的为 null
+        productName:
+          type: string
+        changeText:
+          type: string
+          description: 规格写法或清单变更
+        targetSpec:
+          type: [string, 'null']
+          description: 去向的规格
+        handlerName:
+          type: string
+          description: 处理人
+        reviewerName:
+          type: string
+          description: 复核人
+        reviewedAt:
+          type: string
+          format: date-time
+          description: 复核时间
+        changeEffectiveDate:
+          type: string
+          format: date
+          description: 这项变更的生效日期
+        changeActivated:
+          type: boolean
+          description: 这项变更是不是已经生效
+        carriedFromBatchId:
+          type: [string, 'null']
+          description: 上一批没有达到条件、留到这一批的，是上一批的标识
+        enterpriseCount:
+          type: [integer, 'null']
+          format: int32
+          description: 涉及企业数，只用于运营排查；批次执行以前为 null
+        rowCount:
+          type: [integer, 'null']
+          format: int64
+          description: 影响行数；批次执行以前为 null
+        doneNote:
+          type: [string, 'null']
+          description: 已回补的范围；批次执行以前为 null
+        missNote:
+          type: [string, 'null']
+          description: 未回补的范围和原因；批次执行以前为 null
+    NormBackfillItemPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NormBackfillItem'
+        nextCursor:
+          type: [string, 'null']
+    MasterChangePageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/MasterChangePage'
+    MasterChangeDetailResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/MasterChangeDetail'
+    MasterChangeDiscardedResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/MasterChangeDiscarded'
+    NormBackfillOverviewResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/NormBackfillOverview'
+    NormBackfillBatchPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/NormBackfillBatchPage'
+    NormBackfillItemPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/NormBackfillItemPage'
