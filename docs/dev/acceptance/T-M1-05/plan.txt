@@ -1,0 +1,40 @@
+T-M1-05 性能自检（MasterChangePlanIT，真实 TiDB，it_mdc_plan_ 临时表，2026-11-30）
+  [数据量] 变更单 6000 行（待生效 100、待复核 60、草稿 40、有通知没发完的 20），回补批次 60 行，待回补项 12000 行，字典版本号 9 行，版本记录 1800 行
+  [走索引] 变更单：按标识取一张                         扫描     1 行（预算 1）  Point_Get()
+  [走索引] 变更单：列表第一页（21 条）                    扫描    21 行（预算 21）  TableRangeScan()
+  [走索引] 变更单：列表接着取                          扫描    21 行（预算 21）  TableRangeScan()
+  [走索引] 变更单：按状态筛第一页（待复核）                   扫描    42 行（预算 42）  IndexRangeScan(index:idx_master_change_status(status, change_id)) + TableRowIDScan()
+  [走索引] 变更单：按状态筛接着取（已生效）                   扫描    42 行（预算 42）  IndexRangeScan(index:idx_master_change_status(status, change_id)) + TableRowIDScan()
+  [走索引] 变更单：到期要生效的（一次 50 张）                扫描   200 行（预算 200）  IndexRangeScan(index:idx_master_change_status(status, change_id)) + TableRowIDScan()
+  [走索引] 变更单：通知没发完的（一次 50 张）                扫描    20 行（预算 20）  IndexRangeScan(index:idx_master_change_notice(notice_pending, change_id))
+  [走索引] 变更单：当日最大的单号                        扫描    20 行（预算 20）  IndexRangeScan(index:uk_master_change_no(change_no))
+  [走索引] 变更单：没有单子的一天的最大单号                   扫描     0 行（预算 1）  IndexRangeScan(index:uk_master_change_no(change_no))
+  [只看计划] 变更单：提交（带条件的更新）                   Update > Selection > Point_Get
+  [只看计划] 变更单：复核                           Update > Selection > Point_Get
+  [只看计划] 变更单：生效                           Update > Selection > Point_Get
+  [只看计划] 待回补项：补上变更日志的标识                   Update > IndexLookUp > IndexRangeScan > Selection > TableRowIDScan
+  [走索引] 批次：按标识取一个                          扫描     1 行（预算 1）  Point_Get()
+  [走索引] 批次：按回补生效日取一个                       扫描     2 行（预算 2）  Point_Get(index:uk_norm_backfill_batch_date(effective_date))
+  [走索引] 批次：列表第一页（21 个）                     扫描    42 行（预算 42）  IndexRangeScan(index:uk_norm_backfill_batch_date(effective_date)) + TableRowIDScan()
+  [走索引] 批次：列表接着取                           扫描    42 行（预算 42）  IndexRangeScan(index:uk_norm_backfill_batch_date(effective_date)) + TableRowIDScan()
+  [走索引] 待回补项：一个批次的第一页（51 条）                扫描   102 行（预算 102）  IndexRangeScan(index:idx_norm_backfill_item_batch(batch_id, item_id)) + TableRowIDScan()
+  [走索引] 待回补项：一个批次接着取                       扫描   102 行（预算 102）  IndexRangeScan(index:idx_norm_backfill_item_batch(batch_id, item_id)) + TableRowIDScan()
+  [走索引] 待回补项：一张变更单生成的（4 条）                 扫描     8 行（预算 8）  IndexRangeScan(index:uk_norm_backfill_item_op(change_id, op_index, batch_id)) + TableRowIDScan()
+  [走索引] 待回补项：一个批次有几条（200 条）                扫描   200 行（预算 200）  IndexRangeScan(index:idx_norm_backfill_item_batch(batch_id, item_id))
+  [走索引] 字典版本号：取一种                          扫描     1 行（预算 1）  Point_Get(clustered index:PRIMARY(dict_type))
+  [走索引] 字典版本号：九种一起取                        扫描     9 行（预算 9）  Batch_Point_Get(clustered index:PRIMARY(dict_type))
+  [走索引] 字典版本号：一种的最近 20 条版本记录               扫描    20 行（预算 20）  TableRangeScan()
+  [耗时]   页面：变更记录一页（20 条）                    p50=1.9 ms  p95=2.8 ms（200 次，上限 200 ms）
+  [耗时]   页面：按状态筛一页（20 条）                    p50=2.2 ms  p95=4.0 ms（200 次，上限 200 ms）
+  [耗时]   页面：一张变更单的详情                        p50=0.9 ms  p95=1.3 ms（200 次，上限 200 ms）
+  [耗时]   页面：归一回补的概览                         p50=2.3 ms  p95=2.6 ms（100 次，上限 300 ms）
+  [耗时]   页面：一个批次的待回补项一页（50 条）               p50=2.7 ms  p95=4.9 ms（100 次，上限 300 ms）
+  [耗时]   页面：历次回补批次一页（20 个）                  p50=1.6 ms  p95=1.8 ms（100 次，上限 300 ms）
+  [耗时]   字典版本号：九种一起取                        p50=0.9 ms  p95=1.1 ms（200 次，上限 200 ms）
+  [耗时]   定时任务：一轮（没有到期的）                     p50=2.0 ms  p95=2.3 ms（50 次，上限 500 ms）
+  [耗时]   建草稿                                p50=4.0 ms  p95=4.8 ms（30 次，上限 1000 ms）
+  [耗时]   影响评估（四个改动入口是替身）                    p50=4.8 ms  p95=8.7 ms（25 次，上限 1000 ms）
+  [耗时]   提交                                 p50=6.5 ms  p95=8.2 ms（25 次，上限 1000 ms）
+  [耗时]   复核通过（生成待回补项、挂批次）                   p50=9.7 ms  p95=22.0 ms（25 次，上限 1000 ms）
+  [耗时]   到期生效（补日志标识、字典版本号加一）                p50=10.5 ms  p95=12.0 ms（25 次，上限 1000 ms）
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.221 s -- in com.sdp.masterdata.change.persistence.biz.MasterChangePlanIT
