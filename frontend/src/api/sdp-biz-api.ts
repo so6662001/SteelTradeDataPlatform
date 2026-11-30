@@ -1789,7 +1789,7 @@ export interface MillBrand {
   categoryCodes: string[]
   /** 登记在哪家企业名下（企业标识）；没有关联时是 null */
   ownerEnterpriseId: string | null
-  /** 归属企业的名称；没有关联时是 null。企业档案的名称查询还没有接上，接上以前已经关联的也是 null */
+  /** 归属企业的名称，取企业档案里的名称；没有关联、或者企业档案里没有这家企业时是 null */
   ownerName: string | null
   /** 归属依据（商标注册号或授权文件）；没有关联时是 null */
   ownerBasis: string | null

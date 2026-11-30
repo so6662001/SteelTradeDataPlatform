@@ -22,6 +22,11 @@ import com.sdp.ports.certification.EnterpriseCertificationPort;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 import org.springframework.dao.DuplicateKeyException;
@@ -62,6 +67,20 @@ public class EnterpriseProfileService {
 
     public Optional<EnterpriseProfile> find(long enterpriseId) {
         return enterprises.find(enterpriseId);
+    }
+
+    /**
+     * 这些企业叫什么：企业标识到名称，没有档案的不在结果里。只给显示用（例如品牌登记在哪家企业名下），
+     * 不检查权限，调用的一方负责只让可以看的人看。问多少家都可以，里面按 {@link JdbcEnterpriseStore#MAX_IDS} 家一批按主键取。
+     */
+    public Map<Long, String> namesOf(Collection<Long> enterpriseIds) {
+        List<Long> ids = enterpriseIds.stream().filter(Objects::nonNull).distinct().toList();
+        Map<Long, String> names = new HashMap<>();
+        for (int from = 0; from < ids.size(); from += JdbcEnterpriseStore.MAX_IDS) {
+            List<Long> batch = ids.subList(from, Math.min(ids.size(), from + JdbcEnterpriseStore.MAX_IDS));
+            enterprises.findByIds(batch).forEach(profile -> names.put(profile.enterpriseId(), profile.name()));
+        }
+        return names;
     }
 
     /** 没有档案报 3660。 */

@@ -32,6 +32,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -305,6 +306,27 @@ class EnterpriseProfileServiceIT {
         assertThat(service.require(enterpriseId).toString()).doesNotContain("测试企业")
                 .doesNotContain(EnterpriseTestKit.creditCode(enterpriseId)).contains(String.valueOf(enterpriseId));
         assertThat(buyers.findBuyerByPrincipal(enterpriseId).orElseThrow().toString()).doesNotContain("测试企业");
+    }
+
+    @Test
+    void 按一组企业标识取名称_没有档案的不在结果里_超过一批也取得全() {
+        long first = newCertified();
+        long second = newCertified();
+        as(operator(501), () -> {
+            service.grantUpstreamIdentity(first, null);
+            service.grantUpstreamIdentity(second, null);
+        });
+        List<Long> asked = new ArrayList<>(List.of(first, second, first));
+        for (long missing = 9_538_000L; missing < 9_538_000L + JdbcEnterpriseStore.MAX_IDS + 5; missing++) {
+            asked.add(missing);
+        }
+
+        Map<Long, String> names = service.namesOf(asked);
+
+        assertThat(names).containsOnlyKeys(first, second);
+        assertThat(names.get(first)).isEqualTo(service.require(first).name()).isNotBlank();
+        assertThat(names.get(second)).isEqualTo(service.require(second).name());
+        assertThat(service.namesOf(List.of())).isEmpty();
     }
 
     private long newCertified() {

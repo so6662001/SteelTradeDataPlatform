@@ -54,6 +54,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
@@ -61,12 +62,15 @@ import org.springframework.test.context.ContextConfiguration;
 /**
  * 运营后台材质牌号、生产厂家与品牌的接口，在真的应用上走：真的启动类和 application.yml、替身登录、
  * 业务库里迁移建好的正式表和初始数据（23 个牌号、“无品牌”），加上测试环境种子里的生产厂家和品牌（30-mill-brand.sql）。
- * 审计换成放在内存里的；归属企业的名称用测试里登记的一份清单回答。
+ * 审计换成放在内存里的；归属企业的名称用测试里登记的一份清单回答；企业的资格大类配成用主数据模块自带的放在内存里的清单
+ * （{@code sdp.masterdata.mill.qualification-source=memory}），用例里自己往里放。默认配置下这两样问企业模块的那条线
+ * 另有 {@link MaterialLookupWiringTest}、{@link QualificationScopeCategoryLookupTest}。
  *
  * <p>共用的测试环境里别的线也可能读这几张表，所以写进正式表的只有编码、名称以 IT-T-M1-03 开头的牌号、生产厂家和它名下的品牌，
  * 变更单号以 IT-T-M1-03 开头，提交人和企业标识在 O 线的 9593000 段；每个用例前后按这个开头清掉。初始数据和种子不动。
  */
-@SpringBootTest(classes = BizApiApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(classes = BizApiApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "sdp.masterdata.mill.qualification-source=memory")
 @ContextConfiguration(initializers = SdpTestEnvInitializer.class)
 @SdpIntegrationTest
 @Import({InMemoryAuditConfig.class, MaterialApiTest.TestBeans.class})
@@ -105,8 +109,9 @@ class MaterialApiTest {
             return new EventSink();
         }
 
-        /** 企业档案的名称查询还没有接上：这里登记一份只认测试企业的。 */
+        /** 测试企业在企业档案里没有行：这里登记一份只认测试企业的，盖过应用里问企业档案的那一个。 */
         @Bean
+        @Primary
         BrandOwnerNameLookup testBrandOwnerNames() {
             return ids -> ids.contains(OWNER) ? Map.of(OWNER, OWNER_NAME) : Map.of();
         }
@@ -426,7 +431,7 @@ class MaterialApiTest {
                     assertThat(e.getMessage()).contains("IT-T-M1-03-NOT-THERE").doesNotContain("HRB400E");
                 });
 
-        // 厂家资格（T-M1-08）接进来以前：默认的内存清单是空的，谁都没有资格大类
+        // 这个测试配的是放在内存里的清单，默认是空的：谁都没有资格大类
         assertThat(qualifications).isInstanceOf(InMemoryQualifiedCategoryLookup.class);
         assertThat(qualifications.qualifiedCategoryCodes(9_200_001L)).isEmpty();
         assertThat(brands.ownBrandIds(List.of(9_200_001L), "CONSTRUCTION_STEEL")).isEmpty();

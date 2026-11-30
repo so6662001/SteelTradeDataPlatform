@@ -39,14 +39,14 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 |---|---|---|---|
 | `sdp-common` | `com.sdp.common` | 统一响应、错误码、异常处理、请求追踪号、请求上下文、各应用共用的默认配置；交易库多数据源、批量写入、键集分页、雪花标识、字段加密 | 不依赖其他模块 |
 | `sdp-ports` | `com.sdp.ports` | 货袋子能力的九个端口（八项业务能力加身份）、本地替身、按配置选实现。用法见 [`sdp-ports/README.md`](sdp-ports/README.md) | common |
-| `sdp-masterdata` | `com.sdp.masterdata` | 主数据。现在有行政区划字典与同步、标准仓库与别名（见“地区与标准仓库”），品类树、品名、计量与换算、品名和材质的兼容性规则（见“品类树、品名与计量”）；规格维度、材质、品牌在后面的任务里 | common、ports |
+| `sdp-masterdata` | `com.sdp.masterdata` | 主数据。现在有行政区划字典与同步、标准仓库与别名（见“地区与标准仓库”），品类树、品名、计量与换算、品名和材质的兼容性规则（见“品类树、品名与计量”），统计维度、分段、标准取值表、规格归一和理论重量（见“统计维度、分段与取值表”），材质牌号、生产厂家与品牌（见“材质、生产厂家与品牌”） | common、ports |
 | `sdp-disclosure` | `com.sdp.disclosure` | 披露判定内核，纯函数（现在是空壳） | 不依赖其他模块，也不依赖 Spring 和数据库 |
 | `sdp-engine` | `com.sdp.engine` | 聚合引擎，事实库只有它能访问。现在有分析库的访问组件（查询、Stream Load 导入），引擎本身还没做 | common、ports、masterdata、disclosure |
 | `sdp-detail` | `com.sdp.detail` | 需要访问明细库的公共代码。现在只有企业数据密钥的存取（字段加密用）。只有能访问明细库的三个应用引用它 | common |
 | `sdp-audit` | `com.sdp.audit` | 审计组件的实现和审计库的访问代码。只有能用审计库的五个应用引用它，网关不引用。用法见下面“审计留痕” | common |
 | `sdp-notify` | `com.sdp.notify` | 通知组件的实现：发件箱、投递、站内信、外部通道的发送和重试、模板配置。业务代码发布通知用 `com.sdp.common.notify` 的接口，不引用这个模块。业务后台、数据处理、上游查询、下游业务四个应用引用它。用法见下面“通知组件” | common、ports |
 | `sdp-params` | `com.sdp.params` | 参数中心与双人复核的实现：变更单的状态机、到时间生效、带缓存的读取。别的模块读参数、登记可复核的变更类型用 `com.sdp.common.params` 的接口。六个应用都引用它。用法见下面“参数中心与双人复核” | common |
-| `sdp-enterprise` | `com.sdp.enterprise` | 企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并（见“企业与购买主体”），运营侧的企业状态管理（见“企业状态管理（运营侧）”），下游准入与入驻（见“下游准入与入驻”）。业务后台和下游业务服务引用它，下游业务服务只用准入这一部分 | common、ports |
+| `sdp-enterprise` | `com.sdp.enterprise` | 企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并（见“企业与购买主体”），运营侧的企业状态管理（见“企业状态管理（运营侧）”），下游准入与入驻（见“下游准入与入驻”），上架、画像与经营大类（见“上架、画像与经营大类”），厂家资格认证（见“厂家资格认证”）。业务后台、下游业务服务、上游查询服务引用它：下游业务服务只用准入和上架，上游查询服务只用厂家资格认证 | common、ports |
 | `sdp-datagen` | `com.sdp.datagen` | 测试数据生成器，命令行程序，不随应用部署，任何模块和应用都不引用它。见“测试数据生成器” | common、ports、masterdata、enterprise |
 | `sdp-test-support` | `com.sdp.testsupport` | 只在测试时用：架构规则、应用冒烟测试的公共部分、连测试环境的支持、大表 SQL 守卫 | common |
 
@@ -106,10 +106,10 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 | x6xx | 主数据与企业 | 20 至 39 | 品类树、品名与计量 | `CategoryErrorCode`，见“品类树、品名与计量” |
 | x6xx | 主数据与企业 | 40 至 59 | 下游准入与入驻 | `AdmissionErrorCode`，见“下游准入与入驻” |
 | x6xx | 主数据与企业 | 60 至 99 | 企业与购买主体 | `EnterpriseErrorCode`，60 至 80 见“企业与购买主体”，81 至 87 见“企业状态管理（运营侧）” |
-| x7xx | 主数据与企业（续） | 01 至 29 | 统计维度、分段与取值表（T-M1-02，开发中） | `DimensionErrorCode` |
-| x7xx | 主数据与企业（续） | 30 至 49 | 材质、生产厂家与品牌（T-M1-03，开发中） | `MaterialErrorCode` |
-| x7xx | 主数据与企业（续） | 50 至 69 | 厂家资格认证（T-M1-08，开发中） | `QualificationErrorCode` |
-| x7xx | 主数据与企业（续） | 70 至 89 | 上架、画像与经营大类（T-M1-11，开发中） | `ListingErrorCode` |
+| x7xx | 主数据与企业（续） | 01 至 29 | 统计维度、分段与取值表 | `DimensionErrorCode`（现在用到 01 至 20），见“统计维度、分段与取值表” |
+| x7xx | 主数据与企业（续） | 30 至 49 | 材质、生产厂家与品牌 | `MaterialErrorCode`（现在用到 30 至 42），见“材质、生产厂家与品牌” |
+| x7xx | 主数据与企业（续） | 50 至 69 | 厂家资格认证 | `QualificationErrorCode`（50 至 69），见“厂家资格认证” |
+| x7xx | 主数据与企业（续） | 70 至 89 | 上架、画像与经营大类 | `ListingErrorCode`（现在用到 70 至 87），见“上架、画像与经营大类” |
 
 别的模块新加错误码时，在所属业务域的子段里取一段没人用的后两位（没有合适的业务域就另起一个子段），并登记到这张表里。每个模块的错误码枚举都有测试检查不出自己的范围、不和别的编号撞。
 
@@ -2255,8 +2255,8 @@ public record CategoryAcceptance(String categoryCode, String name, boolean exist
 和相邻任务怎么接：
 
 - **品类树（T-M1-01）**：`DefaultMaterialDictionary` 同时是品类树要的 `MaterialGradeLookup`。有了它，保存兼容性规则（`SaveCompatRules`）时会核对牌号，材质字典里没有的、停用的牌号过不了校验。
-- **厂家资格（T-M1-08）**：“一家企业现在有效的资格大类”经 `QualifiedCategoryLookup` 问。主数据模块不能依赖企业模块，所以默认登记的是一个空的内存实现（`InMemoryQualifiedCategoryLookup`）：谁都没有资格大类，品牌关联不上企业，也没有任何本厂品牌。**资格那一边做出来以后，要在应用里登记一个真的 `QualifiedCategoryLookup`（适配器），默认的那个自动让开。**
-- **企业档案**：品牌列表里归属企业的名称经 `BrandOwnerNameLookup` 问（`namesOf(enterpriseIds)`）。应用里没有登记这个组件时名称一律是 `null`；`sdp-biz-api` 现在没有登记，要接到企业档案上。
+- **厂家资格（T-M1-08）**：“一家企业现在有效的资格大类”经 `QualifiedCategoryLookup` 问。主数据模块不能依赖企业模块，所以模块里默认登记的是一个空的内存实现（`InMemoryQualifiedCategoryLookup`）：谁都没有资格大类，品牌关联不上企业，也没有任何本厂品牌。`sdp-biz-api` 里已经接上了厂家资格认证（`com.sdp.app.biz.material.MaterialLookupConfiguration` 登记 `QualificationScopeCategoryLookup`，问 `QualificationScopeQueries.ownCategoriesOf`，只算这家企业自己的资格，每次现查）；配置项 `sdp.masterdata.mill.qualification-source` 配成 `memory` 时退回内存实现，只给测试用（`MaterialApiTest` 这样配）。别的应用要判断本厂品牌时照这个样子再接一次，并给它的账号加厂家资格表的只读授权。
+- **企业档案**：品牌列表里归属企业的名称经 `BrandOwnerNameLookup` 问（`namesOf(enterpriseIds)`）。`sdp-biz-api` 里已经接到企业档案上（同一个配置类，问 `EnterpriseProfileService.namesOf`，按主键分批取）；应用里没有登记这个组件时名称一律是 `null`。
 - **主数据变更流程（T-M1-05）**：见上一节。品牌列表里的“版本”现在是 `null`，等变更流程有了版本再给。
 - **字典接口与缓存（T-M1-06）**：从两个字典读；缓存失效听 `MaterialEvent`、`MillEvent`。
 - **上传校验、映射、披露**：材质、品牌归不到标准值时进不进待映射队列、非钢材品牌缺失时填“无品牌”（DQ-27）、“其他品牌”怎么合并（D-08），都是用的地方的事，这里只管字典。
@@ -2276,7 +2276,7 @@ public record CategoryAcceptance(String categoryCode, String name, boolean exist
 | `GET /api/biz/admin/mill-brands` | 品牌列表，带所属的生产厂家、别名、适用的大类、归属；可以按大类编码筛 |
 | `GET /api/biz/admin/material-change-logs` | 牌号、生产厂家、品牌的变更日志，从新到旧 |
 
-品牌列表里现在一律给 `null` 的两项：归属企业的名称（`ownerName`，等接企业档案）、版本（`version`，等主数据变更流程）。
+品牌列表里现在一律给 `null` 的一项：版本（`version`，等主数据变更流程）。归属企业的名称（`ownerName`）取企业档案里的名称，企业档案里没有这家企业时是 `null`。
 
 ### 错误码（x7xx 子段）
 

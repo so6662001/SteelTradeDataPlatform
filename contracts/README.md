@@ -5,8 +5,8 @@
 | 文件 | 应用 | 地址前缀 |
 |---|---|---|
 | `openapi/sdp-biz-api.yaml` | 业务后台服务 `sdp-biz-api` | `/api/biz/` |
-| `openapi/sdp-upstream-api.yaml`（有接口时再建） | 上游查询服务 `sdp-upstream-api` | `/api/upstream/` |
-| `openapi/sdp-downstream-api.yaml`（有接口时再建） | 下游服务 `sdp-downstream-api` | `/api/downstream/` |
+| `openapi/sdp-upstream-api.yaml` | 上游查询服务 `sdp-upstream-api` | `/api/upstream/` |
+| `openapi/sdp-downstream-api.yaml` | 下游服务 `sdp-downstream-api` | `/api/downstream/` |
 
 开放接口（ERP 上传）的规格以原型“接口文档”页为准，由网关的任务另建契约文件，走独立的域名，不在上表的前缀里。
 
