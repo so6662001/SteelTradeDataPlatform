@@ -68,6 +68,12 @@
             <artifactId>sdp-enterprise</artifactId>
         </dependency>
 
+        <!-- T-M2-01 应用、密钥与沙箱：运营在企业详情里看接入应用与密钥状态、停用启用；并行期到时让旧密钥失效也在这个应用里跑 -->
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-access</artifactId>
+        </dependency>
+
     </dependencies>
 
     <build>

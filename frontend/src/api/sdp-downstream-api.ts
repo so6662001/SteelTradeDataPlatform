@@ -555,7 +555,7 @@ export interface AccessAppRotateRequest {
 export interface AccessWhitelistRequest {
   /** 开不开白名单 */
   enabled: boolean
-  /** 单个 IPv4、IPv6 地址或网段（CIDR），最多 20 条 */
+  /** 单个 IPv4、IPv6 地址或网段（CIDR，主机位是零），最多 20 条 */
   entries: string[]
 }
 
@@ -833,7 +833,8 @@ export interface UpdateDownstreamAccessWhitelistParams {
  * 下游经销端 · 保存 IP 白名单。PUT /api/downstream/access/apps/{appId}/whitelist
  *
  * 开启或关闭 IP 白名单，并整份替换白名单的条目（DN-11）。条目可以是单个 IPv4、IPv6 地址，也可以是网段（CIDR），最多 20 条；
- * 返回的是规范写法（去掉重复、网段对齐到网络地址）。开启时至少要有一条；关闭时条目可以留着。保存后立即生效，已停用的应用也能改。
+ * 网段要写网络地址（主机位是零，例如 10.8.0.0/16），写成 10.8.3.7/16 这样的不收。返回的是规范写法（去掉前后的空白和重复的）。
+ * 开启时至少要有一条；关闭时条目可以留着。保存后立即生效，已停用的应用也能改。
  */
 export function updateDownstreamAccessWhitelist(params: UpdateDownstreamAccessWhitelistParams, body: AccessWhitelistRequest, options?: ApiCallOptions): Promise<AccessApp> {
   return request<AccessApp>(`/downstream/access/apps/${encodeURIComponent(String(params.appId))}/whitelist`, { ...options, method: 'PUT', operationId: 'updateDownstreamAccessWhitelist', pathParams: { appId: String(params.appId) }, body })

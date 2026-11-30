@@ -52,6 +52,12 @@
             <artifactId>sdp-enterprise</artifactId>
         </dependency>
 
+        <!-- T-M2-01 应用、密钥与沙箱：企业自己创建应用、轮换密钥、维护白名单、看调用日志，在 sdp-access 里 -->
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-access</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>

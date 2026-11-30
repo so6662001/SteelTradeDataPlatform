@@ -29,3 +29,9 @@ sdp:
   enterprise:
     qualification:
       expiry-check-interval: 1h
+
+  # 接入应用与密钥（T-M2-01）：并行期到了让旧密钥失效、把应用从“轮换中”改回“启用”，只在这个应用里跑，五分钟看一遍。
+  # 别的应用不配，就不跑。旧密钥能不能用不靠这个任务：验签时按密钥自己的失效时刻判断，这里只是把状态和密文收尾。
+  access:
+    rotation:
+      finish-interval: 5m

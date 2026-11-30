@@ -22,6 +22,19 @@ public record AccessAppView(AccessApp app, AccessSecret secret, LocalDateTime la
         return app.rotationEndsAt() == null ? null : lastDayBefore(app.rotationEndsAt());
     }
 
+    /**
+     * 打了码的应用标识，给平台运营看：开头四位和末四位，中间是圆点（原型 admin/enterprises.html 的写法）。
+     * 运营认是哪个应用靠来源系统，用不着完整的应用标识。
+     */
+    public String maskedAppKey() {
+        String appKey = app.appKey();
+        int shown = 4;
+        if (appKey.length() <= shown * 2) {
+            return "••••";
+        }
+        return appKey.substring(0, shown) + "••••" + appKey.substring(appKey.length() - shown);
+    }
+
     /** 页面上的密钥掩码用：环境的开头，后面由页面补圆点和末四位。 */
     public String secretPrefix() {
         return app.env().secretPrefix();

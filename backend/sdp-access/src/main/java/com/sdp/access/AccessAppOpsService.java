@@ -47,6 +47,11 @@ public class AccessAppOpsService {
         return support.views(apps.listAll(enterpriseId), secrets.activeAll(enterpriseId));
     }
 
+    /** 页面上“密钥状态”一列：正常、30 日内到期、已过有效期、已停用，按今天算。 */
+    public AccessSecretState secretStateOf(AccessAppView view) {
+        return AccessSecretState.of(view.app().status(), view.secretExpiresOn(), support.today());
+    }
+
     /** 停用一家企业的一个应用。 */
     public AccessAppView disable(long enterpriseId, long appId, String reason) {
         Permissions.require(Feature.OP_ENTERPRISES, AccessLevel.OPERATE);
