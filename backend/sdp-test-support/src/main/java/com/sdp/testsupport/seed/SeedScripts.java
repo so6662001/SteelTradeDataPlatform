@@ -1,15 +1,13 @@
 package com.sdp.testsupport.seed;
 
-import com.sdp.common.app.SdpDatabase;
 import com.sdp.testsupport.env.SdpTestEnv;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * 要读种子数据的集成测试，在读之前照种子脚本把缺的行补回来。
@@ -28,29 +26,28 @@ public final class SeedScripts {
     private SeedScripts() {
     }
 
-    /** 照脚本补缺的行。path 相对仓库根目录；用测试环境的管理员账号连业务库。 */
-    public static void ensure(String path) {
-        SdpTestEnv env = SdpTestEnv.get();
+    /**
+     * 照脚本补缺的行。path 相对仓库根目录；execute 拿到一条语句就执行它，要用测试环境的管理员账号连业务库。
+     *
+     * <p>这个模块跟着每个应用的测试一起上类路径，架构规则把它当正式代码查，所以这里不碰数据库，连接由测试自己给。
+     */
+    public static void ensure(String path, Consumer<String> execute) {
         String text;
         try {
-            text = Files.readString(env.repoRoot().resolve(path), StandardCharsets.UTF_8);
+            text = Files.readString(SdpTestEnv.get().repoRoot().resolve(path), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        String account = env.tidbAdminAccount();
-        try (Connection connection = DriverManager.getConnection(env.tidbUrl(SdpDatabase.BIZ), account,
-                env.tidbPassword(account)); Statement statement = connection.createStatement()) {
-            for (String sql : text.replaceAll("(?m)^\\s*--.*$", "").split(";")) {
-                if (sql.isBlank()) {
-                    continue;
-                }
-                if (!sql.trim().startsWith("INSERT IGNORE INTO ")) {
-                    throw new IllegalStateException(path + " 里有不是 INSERT IGNORE 的语句，不能拿来补种子行");
-                }
-                statement.executeUpdate(sql.trim());
+        List<String> statements = new ArrayList<>();
+        for (String sql : text.replaceAll("(?m)^\\s*--.*$", "").split(";")) {
+            if (sql.isBlank()) {
+                continue;
             }
-        } catch (SQLException e) {
-            throw new IllegalStateException("补种子行失败：" + path, e);
+            if (!sql.trim().startsWith("INSERT IGNORE INTO ")) {
+                throw new IllegalStateException(path + " 里有不是 INSERT IGNORE 的语句，不能拿来补种子行");
+            }
+            statements.add(sql.trim());
         }
+        statements.forEach(execute);
     }
 }

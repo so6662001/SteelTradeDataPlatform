@@ -108,7 +108,7 @@ class UpstreamQualificationApiTest {
         admin = new JdbcTemplate(new DriverManagerDataSource(env.tidbUrl(SdpDatabase.BIZ), env.tidbAdminAccount(),
                 env.tidbPassword(env.tidbAdminAccount())));
         client = new QualificationApiClient(port);
-        SeedScripts.ensure(SeedScripts.MILL_QUALIFICATION);
+        SeedScripts.ensure(SeedScripts.MILL_QUALIFICATION, sql -> admin.update(sql));
     }
 
     @BeforeEach

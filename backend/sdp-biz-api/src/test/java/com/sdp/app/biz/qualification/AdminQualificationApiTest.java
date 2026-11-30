@@ -658,7 +658,7 @@ class AdminQualificationApiTest {
 
     @Test
     void 会话里上游的资格状态_读的是资格表_表里变了会话跟着变() {
-        SeedScripts.ensure(SeedScripts.MILL_QUALIFICATION);
+        SeedScripts.ensure(SeedScripts.MILL_QUALIFICATION, sql -> admin.update(sql));
         JsonNode seeded = client.get("up_admin", "/api/biz/session").ok().data().get("upstream");
         assertThat(seeded.get("qualStatus").asText()).as("种子里这家已通过，资格大类是钢材").isEqualTo("ok");
         assertThat(seeded.get("hasSteelQual").asBoolean()).isTrue();
