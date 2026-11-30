@@ -198,7 +198,7 @@
                   <td><span v-if="b.clash" style="color:#d03050">已关联到 {{ b.clash }}</span><span v-else>{{ b.exist ? '已有记录，尚未关联' : '没有记录，通过后新建' }}</span></td>
                   <td class="c"><el-switch v-model="b.link" size="small" :disabled="ro || !!b.clash" /></td></tr></tbody>
               </table>
-              <div class="small muted" style="line-height:1.6">品牌在大类内识别。已关联到其他购买主体的品牌不能重复关联：关联错误会让一家厂家把别家的品牌看成本厂，属于披露事故，须先到<a href="master-category.html">主数据“钢厂与品牌”</a>核实归属。</div>
+              <div class="small muted" style="line-height:1.6">品牌在大类内识别。已关联到其他购买主体的品牌不能重复关联：关联错误会让一家厂家把别家的品牌看成本厂，属于披露事故，须先到<a href="master-category.html">主数据“生产厂家与品牌”</a>核实归属。</div>
             </el-form-item>
             <el-form-item label="关联企业">
               <el-select v-model="cur.reg.group" multiple filterable allow-create default-first-option :disabled="ro" style="width:100%" placeholder="同一集团内的其他企业，归并为一个购买主体"><el-option v-for="g in cur.groupOpts" :key="g" :label="g" :value="g" /></el-select>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>工作台 · 下游钢贸端 · 钢贸上下游数据平台</title>
+<title>工作台 · 下游经销端 · 钢贸上下游数据平台</title>
 <link rel="stylesheet" href="../assets/lib/element-plus.css">
 <link rel="stylesheet" href="../assets/css/app.css">
 <style>
@@ -272,7 +272,7 @@
   };
   const NS = STP.entNow().nsOnly, NE = STP.NS_ENT;
   const NS_STEPS = [
-    { key: 'cert', t: '企业认证', sub: '复用货袋子平台企业认证；准入条件与钢贸企业相同', state: 'done', date: '2026-08-06', dlg: 'cert' },
+    { key: 'cert', t: '企业认证', sub: '复用货袋子平台企业认证；准入条件与经营钢材的经销企业相同', state: 'done', date: '2026-08-06', dlg: 'cert' },
     { key: 'agree', t: '签署《数据授权协议》', sub: '明确数据权属、使用范围、聚合披露规则与撤回权利', state: 'done', date: '2026-08-06', dlg: 'agree' },
     { key: 'settings', t: '粒度设置', sub: 'SRC-HQ 行级；非钢材不接收价格，没有价格设置', state: 'done', date: '2026-08-07', href: 'upload-settings.html' },
     { key: 'key', t: '创建应用与密钥', sub: '1 个应用，密钥将于 2027-08-07 到期', state: 'done', date: '2026-08-07', href: 'api-access.html', tech: true },

@@ -1,0 +1,237 @@
+{
+ "browser": "chromium 157.0.8103.50",
+ "viewport": {
+  "width": 1440,
+  "height": 900
+ },
+ "pairs": 40,
+ "compared": 197402,
+ "rawDiffs": 1230,
+ "known": [
+  {
+   "id": "page-content",
+   "title": "页面内容：原型有完整的页面内容、标题下面的说明和右上角的按钮，工程现在是占位视图",
+   "ref": "T-M0-07 的交付范围；frontend/README.md“怎么新加页面”",
+   "diffs": 406
+  },
+  {
+   "id": "proto-header-tools",
+   "title": "页头里原型演示用的东西：价格闸口开关、示例厂家切换、示例企业切换、“原型导航”",
+   "ref": "AGENTS.md“原型里带‘原型’‘演示’‘模拟’字样的按钮是演示用的，不实现”；07 汇报 4.1 第 4 条",
+   "diffs": 117
+  },
+  {
+   "id": "footer-text",
+   "title": "页脚的文字：原型多了“高保真原型 · 页面数据均为模拟数据，企业名称均为虚构”",
+   "ref": "07 汇报 4.1 第 4 条",
+   "diffs": 40
+  },
+  {
+   "id": "unread-count",
+   "title": "消息铃铛上的数字：原型是写死的（运营后台 12，其他 3），工程取会话里的未读数，为 0 时不显示",
+   "ref": "07 汇报 4.1 第 6 条",
+   "diffs": 40
+  },
+  {
+   "id": "user-data",
+   "title": "页头用户区的姓名、角色、企业名称：原型是示例数据，工程是开发会话里的身份",
+   "ref": "AGENTS.md“原型里的企业名、数字、日期是示例数据，不要写死在代码里”",
+   "diffs": 616
+  },
+  {
+   "id": "watermark-text",
+   "title": "水印的文字：原型是示例企业名去掉“集团有限公司”加写死的账号和日期，工程取会话里的企业、账号和当天日期",
+   "ref": "07 汇报 4.1 第 7 条；OQ-021",
+   "diffs": 9
+  },
+  {
+   "id": "lock-card-demo-note",
+   "title": "资格拦截卡片最下面的一行“原型演示：资格状态在……切换。恢复为‘已通过’”",
+   "ref": "AGENTS.md 同上；07 汇报 4.1 第 4 条",
+   "diffs": 2
+  }
+ ],
+ "unexplained": [],
+ "pixelsWithAnyDifference": [
+  {
+   "page": "admin-workbench",
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 14,
+   "clearlyDiffering": 0,
+   "maxDelta": 15,
+   "total": 68544,
+   "box": "x 1049–1050，y 20–33",
+   "diffImage": "pixel-diff/admin-workbench.页头.png"
+  },
+  {
+   "page": "admin-enterprises",
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 14,
+   "clearlyDiffering": 0,
+   "maxDelta": 15,
+   "total": 68544,
+   "box": "x 1049–1050，y 20–33",
+   "diffImage": "pixel-diff/admin-enterprises.页头.png"
+  },
+  {
+   "page": "admin-qualification-review",
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 14,
+   "clearlyDiffering": 0,
+   "maxDelta": 15,
+   "total": 68544,
+   "box": "x 1049–1050，y 20–33",
+   "diffImage": "pixel-diff/admin-qualification-review.页头.png"
+  },
+  {
+   "page": "admin-scope",
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 14,
+   "clearlyDiffering": 0,
+   "maxDelta": 15,
+   "total": 68544,
+   "box": "x 1049–1050，y 20–33",
+   "diffImage": "pixel-diff/admin-scope.页头.png"
+  },
+  {
+   "page": "admin-ns-downstream",
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 14,
+   "clearlyDiffering": 0,
+   "maxDelta": 15,
+   "total": 68544,
+   "box": "x 1049–1050，y 20–33",
+   "diffImage": "pixel-diff/admin-ns-downstream.页头.png"
+  },
+  {
+   "page": "admin-pools",
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 14,
+   "clearlyDiffering": 0,
+   "maxDelta": 15,
+   "total": 68544,
+   "box": "x 1049–1050，y 20–33",
+   "diffImage": "pixel-diff/admin-pools.页头.png"
+  },
+  {
+   "page": "admin-master-category",
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 14,
+   "clearlyDiffering": 0,
+   "maxDelta": 15,
+   "total": 68544,
+   "box": "x 1049–1050，y 20–33",
+   "diffImage": "pixel-diff/admin-master-category.页头.png"
+  },
+  {
+   "page": "admin-master-region",
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 14,
+   "clearlyDiffering": 0,
+   "maxDelta": 15,
+   "total": 68544,
+   "box": "x 1049–1050，y 20–33",
+   "diffImage": "pixel-diff/admin-master-region.页头.png"
+  },
+  {
+   "page": "admin-quality",
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 14,
+   "clearlyDiffering": 0,
+   "maxDelta": 15,
+   "total": 68544,
+   "box": "x 1049–1050，y 20–33",
+   "diffImage": "pixel-diff/admin-quality.页头.png"
+  },
+  {
+   "page": "admin-grain-monitor",
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 14,
+   "clearlyDiffering": 0,
+   "maxDelta": 15,
+   "total": 68544,
+   "box": "x 1049–1050，y 20–33",
+   "diffImage": "pixel-diff/admin-grain-monitor.页头.png"
+  },
+  {
+   "page": "admin-privacy-params",
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 14,
+   "clearlyDiffering": 0,
+   "maxDelta": 15,
+   "total": 68544,
+   "box": "x 1049–1050，y 20–33",
+   "diffImage": "pixel-diff/admin-privacy-params.页头.png"
+  },
+  {
+   "page": "admin-price-control",
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 14,
+   "clearlyDiffering": 0,
+   "maxDelta": 15,
+   "total": 68544,
+   "box": "x 1049–1050，y 20–33",
+   "diffImage": "pixel-diff/admin-price-control.页头.png"
+  },
+  {
+   "page": "admin-billing",
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 14,
+   "clearlyDiffering": 0,
+   "maxDelta": 15,
+   "total": 68544,
+   "box": "x 1049–1050，y 20–33",
+   "diffImage": "pixel-diff/admin-billing.页头.png"
+  },
+  {
+   "page": "admin-referral-rewards",
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 14,
+   "clearlyDiffering": 0,
+   "maxDelta": 15,
+   "total": 68544,
+   "box": "x 1049–1050，y 20–33",
+   "diffImage": "pixel-diff/admin-referral-rewards.页头.png"
+  },
+  {
+   "page": "admin-audit",
+   "region": "页头",
+   "protoSize": "1224×56",
+   "projectSize": "1224×56",
+   "differing": 14,
+   "clearlyDiffering": 0,
+   "maxDelta": 15,
+   "total": 68544,
+   "box": "x 1049–1050，y 20–33",
+   "diffImage": "pixel-diff/admin-audit.页头.png"
+  }
+ ]
+}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>上传设置 · 下游钢贸端 · 钢贸上下游数据平台</title>
+<title>上传设置 · 下游经销端 · 钢贸上下游数据平台</title>
 <link rel="stylesheet" href="../assets/lib/element-plus.css">
 <link rel="stylesheet" href="../assets/css/app.css">
 <style>
@@ -93,7 +93,7 @@
     <div class="side-panel-title" style="margin-top:18px">日汇总的汇总键与统计维度<span class="level-tag" style="margin-left:8px">只对日汇总模式的来源系统有意义</span></div>
     <div class="grid c-3-2" style="margin-bottom:12px">
       <div>
-        <div class="tip-box small" style="margin-top:0"><b>汇总键</b> = 业务日期 + 仓库所在市 + 品名 + 材质 + 钢厂 + <b>该品名统计维度模板的维度</b> + 已上传的选填维度 + 价格口径（上传金额时）。同一汇总键下不得同时出现吨位和数量。缺少模板维度的汇总记录会被拒收（3008 汇总键不完整）。</div>
+        <div class="tip-box small" style="margin-top:0"><b>汇总键</b> = 业务日期 + 仓库所在市 + 品名 + 材质 + 生产厂家 + <b>该品名统计维度模板的维度</b> + 已上传的选填维度 + 价格口径（上传金额时）。同一汇总键下不得同时出现吨位和数量。缺少模板维度的汇总记录会被拒收（3008 汇总键不完整）。</div>
         <table class="plain-table mt8">
           <thead><tr><th>模板</th><th>汇总键中的模板维度</th><th>计量</th><th>本企业在传的品名</th></tr></thead>
           <tbody>
@@ -378,7 +378,7 @@
   const DEFAULT_SCOPE = { cats: ['建筑钢材', '热轧板卷'], prods: [], brands: ['东岳', '金江'], whs: [] };
   const NS = STP.entNow().nsOnly, NE = STP.NS_ENT;
   /* 只经营非钢材的企业：对比表里的吨位换为数量 */
-  const CMP_FIX = (rows) => (NS ? rows.map((r) => r.map((s) => s.replace(/单笔吨位上下限/g, '单笔数量上下限').replace(/吨位或数量/g, '数量').replace(/卖了多少吨或多少数量/g, '卖了多少数量').replace(/钢厂/g, '生产厂家或品牌'))) : rows);
+  const CMP_FIX = (rows) => (NS ? rows.map((r) => r.map((s) => s.replace(/单笔吨位上下限/g, '单笔数量上下限').replace(/吨位或数量/g, '数量').replace(/卖了多少吨或多少数量/g, '卖了多少数量').replace(/生产厂家/g, '生产厂家或品牌'))) : rows);
   STP.mount({
     data() {
       const on = STP.state.dnPrice === 'on';
@@ -399,7 +399,7 @@
         ],
         cmp: CMP_FIX([
           ['上传什么', '销售出库与退货的每一行单据（单据号可传脱敏值），接口为销售出库批量上传', '按业务日期和维度组合汇总后的净销量，每天一批完整数据，接口为销售日汇总上传'],
-          ['平台能看到什么', '单据行：单据号、行号、仓库、品名、材质、规格及该品类的统计维度、钢厂、吨位或数量。不含客户名称、业务员、成本', '只有汇总后的数量：某天、某仓库所在市、某品名规格（及该品类的统计维度）、某钢厂卖了多少吨或多少数量。看不到单据和单笔吨位，仓库可只报所在市'],
+          ['平台能看到什么', '单据行：单据号、行号、仓库、品名、材质、规格及该品类的统计维度、生产厂家、吨位或数量。不含客户名称、业务员、成本', '只有汇总后的数量：某天、某仓库所在市、某品名规格（及该品类的统计维度）、某生产厂家卖了多少吨或多少数量。看不到单据和单笔吨位，仓库可只报所在市'],
           ['可用的规则条件', '全部条件，ERP 端与平台双重执行', '“单笔吨位上下限”“按内部编码排除”只能在 ERP 端执行，其余条件双重执行'],
           ['自查能看到什么', '单据行，原始值与平台标准化后的值并列', '汇总记录及其来源批次，没有单据号'],
           ['更正方式', '单行更新、单行作废', '重传该业务日期的完整汇总批次，平台整批替换；不支持单条作废'],

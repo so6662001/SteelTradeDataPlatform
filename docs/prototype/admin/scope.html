@@ -42,7 +42,7 @@
   </template>
 
   <div class="grid c5">
-    <stat-card label="有可见范围的购买主体" :value="438" unit="家" icon="OfficeBuilding" tip="按集团归并后的购买主体。集团的可见范围是各成员企业资格大类的并集（推断，待确认 N-80）"><span>钢材 <b>394</b></span><span>非钢材 <b>31</b></span><span>两类 <b>13</b></span></stat-card>
+    <stat-card label="有可见范围的购买主体" :value="438" unit="家" icon="OfficeBuilding" tip="按集团归并后的购买主体。集团的可见范围是各成员企业资格大类的并集"><span>钢材 <b>394</b></span><span>非钢材 <b>31</b></span><span>两类 <b>13</b></span></stat-card>
     <stat-card label="待处理的范围变更" :value="todo" unit="项" icon="Switch"><span>待复核 <b>{{ count('待复核') }}</b></span><span>待生效 <b>{{ count('待生效') }}</b></span></stat-card>
     <stat-card label="范围外品类的请求" :value="outReq.reduce((a, r) => a + r.n, 0)" unit="次" icon="CircleClose" tip="近 7 日对资格大类之外的品类发起的查询、导出和接口请求。全部拒绝，不返回任何数据，也不提示该品类有没有数据"><span>涉及 <b>{{ outReq.length }}</b> 家厂家</span><span style="color:#18a058">全部已拒绝</span></stat-card>
     <stat-card label="反复增减大类的厂家" :value="flip.length" unit="家" icon="Refresh" tip="近 90 天内对同一大类增加又减少（或相反）2 次及以上的厂家。次数阈值是参数，没有数据支持"><span>近 90 天</span></stat-card>
@@ -88,7 +88,7 @@
                     </tr>
                   </tbody>
                 </table>
-                <div class="small muted mt8">数据池内企业 {{ row.pool }} 家。品类有效池 = 数据池内申报经营该大类的企业数；不足 {{ $PV.nMin }} 家的大类暂停提供聚合数据（推断，待确认 N-79）。{{ row.kind === '集团' ? '集团的可见范围是各成员资格大类的并集，成员解除关联时，它带来的大类随之移除（推断，待确认 N-80）。' : '' }}</div>
+                <div class="small muted mt8">数据池内企业 {{ row.pool }} 家。品类有效池 = 数据池内申报经营该大类的企业数；不足 {{ $PV.nMin }} 家的大类暂停提供聚合数据（推断，待确认 N-79）。{{ row.kind === '集团' ? '集团的可见范围是各成员资格大类的并集，成员解除关联时，它带来的大类随之移除。' : '' }}</div>
               </div>
             </template>
           </el-table-column>
@@ -148,7 +148,7 @@
           </el-table-column>
         </el-table>
         <div class="tip-box orange small mt12" style="line-height:1.8">
-          <b>到生效日，平台自动执行（UP-117）：</b>被移出的大类自生效日起不能查看，包括历史，不保留“只看历史”的入口；导出中心里含该大类的文件停止下载；定时发送和拉取接口不再包含该大类；保存的查询方案里涉及该大类的条件失效并提示。只因该大类进入数据池的企业，自下一个调整周期起移出，名额释放，厂家可以改分给名录里的其他企业。已经下载的文件平台收不回，按《数据服务协议》的使用限制约束。这些处理是推断，<b>待业务方确认（N-80）</b>。
+          <b>到生效日，平台自动执行（UP-117）：</b>被移出的大类自生效日起不能查看，包括历史，不保留“只看历史”的入口；导出中心里含该大类的文件停止下载；定时发送和拉取接口不再包含该大类；保存的查询方案里涉及该大类的条件失效并提示。只因该大类进入数据池的企业，自下一个调整周期起移出，名额释放，厂家可以改分给名录里的其他企业。已经下载的文件平台收不回，按《数据服务协议》的使用限制约束。这些处理是推断，<b>待业务方确认（N-80 的其余子问题）</b>。
         </div>
       </el-tab-pane>
 
@@ -260,7 +260,7 @@
           <ol class="steps-txt mt12">
             <li v-for="s in nwAff.steps" :key="s">{{ s }}</li>
           </ol>
-          <div class="tip-box red small mt8" v-if="nw.type === '撤销全部资格'">整体撤销：停止访问全部数据、名录和导出文件，数据池和名额冻结。在原订阅期内恢复资格的，恢复访问，订阅期不顺延（推断，待确认 N-80）。</div>
+          <div class="tip-box red small mt8" v-if="nw.type === '撤销全部资格'">整体撤销：停止访问全部数据、名录和导出文件，数据池和名额冻结。在原订阅期内恢复资格的，恢复访问，订阅期不顺延（推断，待确认 N-80 的其余子问题）。</div>
           <el-checkbox v-model="nw.ack" class="mt8">我已核对受影响的内容，清单随变更单保存并发给厂家的企业管理员</el-checkbox>
         </template>
       </div>

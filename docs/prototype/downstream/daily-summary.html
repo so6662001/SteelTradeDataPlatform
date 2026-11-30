@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>每日上传汇总 · 下游钢贸端 · 钢贸上下游数据平台</title>
+<title>每日上传汇总 · 下游经销端 · 钢贸上下游数据平台</title>
 <link rel="stylesheet" href="../assets/lib/element-plus.css">
 <link rel="stylesheet" href="../assets/css/app.css">
 <style>
@@ -170,7 +170,7 @@
         <tr v-for="g in nsGroup" :key="g.a + g.b"><td>{{ g.a }}</td><td class="muted">{{ g.b }}</td><td><span class="unit-pill ns">{{ g.unit }}</span></td><td class="r num">{{ $fmt(g.qty) }}</td><td class="r num">{{ g.pct }}%</td><td class="r num">{{ $fmt(g.stock) }}</td></tr>
       </tbody>
     </table>
-    <div class="small muted mt8">占比只在同一个数量单位内计算。按地区、按品牌的分组与钢贸企业相同，这里从略。</div>
+    <div class="small muted mt8">占比只在同一个数量单位内计算。按地区、按品牌的分组与经营钢材的经销企业相同，这里从略。</div>
   </div>
 
   <div class="card">
@@ -179,7 +179,7 @@
       <div class="mini"><div class="k">本月上传天数</div><div class="v num">16<small>天</small></div><div class="f">应上传 16 天，全部按时</div></div>
       <div class="mini" v-for="p in $nsEnt.prods" :key="p.name"><div class="k">入库销量合计 · {{ p.name }}</div><div class="v num">{{ $fmt(Math.round(p.qty * 15.4)) }}<small>{{ p.unit }}</small></div><div class="f">日均 {{ $fmt(Math.round(p.qty * 15.4 / 16)) }} {{ p.unit }}</div></div>
     </div>
-    <div class="small muted mt8">报送达标的规则与钢贸企业相同，“实际数据”里的量指数量；达标评定不分品类。</div>
+    <div class="small muted mt8">报送达标的规则与经营钢材的经销企业相同，“实际数据”里的量指数量；达标评定不分品类。</div>
   </div>
   </template>
   <template v-else>
@@ -263,7 +263,7 @@
           <div class="f"><template v-if="day.fail">失败率 {{ day.failRate }}%　<a href="javascript:;" @click="toCheck('校验失败')">查看失败明细 ›</a></template><template v-else>全部通过字段校验</template></div>
         </div>
         <div class="mini">
-          <div class="k">待映射条数<el-tooltip placement="top" content="品名、材质、钢厂或仓库暂时无法对应到平台标准值的数据。待映射数据不参与聚合，映射完成后自动回补"><el-icon><QuestionFilled /></el-icon></el-tooltip></div>
+          <div class="k">待映射条数<el-tooltip placement="top" content="品名、材质、生产厂家或仓库暂时无法对应到平台标准值的数据。待映射数据不参与聚合，映射完成后自动回补"><el-icon><QuestionFilled /></el-icon></el-tooltip></div>
           <div class="v num" :style="{color: day.pend ? '#d48806' : ''}">{{ day.pend }}<small>条</small></div>
           <div class="f"><template v-if="day.pend">映射后自动回补　<a href="javascript:;" @click="toCheck('待映射')">去处理 ›</a></template><template v-else>无待映射数据</template></div>
         </div>
@@ -828,7 +828,7 @@
         const g = this.day.groups, t = this.tab;
         if (t === 'cat') return { dim: '品名', sub: '大类', rows: g.cat, note: '品类为平台标准化后的品名。待映射的数据不在表内，映射完成后自动回补。' };
         if (t === 'wh') return { dim: '标准仓库', sub: '所在市 · 来源系统', rows: g.wh, note: '仓库为平台标准仓库。无锡惠山库的数据来自日汇总模式的 SRC-WX，其余来自行级模式的 SRC-HQ。' };
-        if (t === 'brand') return { dim: '品牌', sub: '钢厂标准名', rows: g.brand, note: '这里按本企业上传的全部品牌展示。对上游厂家：其本厂品牌实名展示，其余品牌合并为“其他品牌”，且只有聚合值。' };
+        if (t === 'brand') return { dim: '品牌', sub: '生产厂家标准名', rows: g.brand, note: '这里按本企业上传的全部品牌展示。对上游厂家：其本厂品牌实名展示，其余品牌合并为“其他品牌”，且只有聚合值。' };
         return this.regionMode === 'wh'
           ? { dim: '仓库所在地', sub: '所属省', rows: g.region, note: '销量默认按出库仓库所在地统计；库存按仓库所在地统计。' }
           : { dim: '流向地（收货地）', sub: '所属省', rows: g.dest, note: '流向地为选填字段，当日填报率 ' + ((1 - g.dest[g.dest.length - 1].sales / this.day.sales) * 100).toFixed(0) + '%（按销量），未填报的归入“未填报”；填报率计入质量评分。库存没有流向地口径。' };

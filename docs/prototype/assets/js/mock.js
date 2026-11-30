@@ -292,11 +292,26 @@
     }
     return dl.old[key] == null ? null : dl.old[key];
   };
+  /* 趋势图上的“历史数据回补”标注（UP-127、PV-134）：最近几次回补生效日落在哪个周期，就在那个周期标注；同一个周期已有标注的并排写。
+     x：横轴标签；ranges：各周期的起止日期；marks：已有的标注（如数据池的口径变更）。只标日期，不显示涉及的企业数、规格写法和格子 */
+  const backfillMarks = (x, ranges, marks) => {
+    const out = (marks || []).map((m) => Object.assign({}, m));
+    BACKFILL.history.forEach((h) => {
+      const i = ranges.findIndex((rg) => rg && rg[0] <= h && h <= rg[1]);
+      if (i < 0) return;
+      const m = out.find((o) => o.x === x[i]);
+      if (!m) out.push({ x: x[i], name: '历史数据回补', at: i }); else if (m.name.indexOf('历史数据回补') < 0) { m.name += '\n历史数据回补'; m.at = i; }
+    });
+    /* 相邻两个周期都有标注时文字会叠在一起：隔一个下移一行 */
+    out.filter((m) => m.at != null).sort((a, b) => a.at - b.at).forEach((m, j, a) => { if (j > 0 && m.at - a[j - 1].at === 1 && !a[j - 1].label && m.name.indexOf('\n') < 0) m.label = { offset: [0, 15] }; });
+    return out;
+  };
   /* 趋势序列（日、周、旬、月）：销量为周期内每日销量之和，期末库存为周期最后一天的日末库存 */
   const trendSeries = (K, seed, g, count) => {
     const dl = daily(K, seed);
     if (g === '日') {
-      return { x: dl.map((d) => d.label), sales: dl.map((d) => d.sales), yoy: dl.map((d) => yoyOn(K, seed, d.date)), stock: dl.map((d) => d.stock), marks: [{ x: '11-01', name: '口径变更' }], ranges: dl.map((d) => [d.key, d.key]) };
+      const x = dl.map((d) => d.label), ranges = dl.map((d) => [d.key, d.key]);
+      return { x, sales: dl.map((d) => d.sales), yoy: dl.map((d) => yoyOn(K, seed, d.date)), stock: dl.map((d) => d.stock), marks: backfillMarks(x, ranges, [{ x: '11-01', name: '口径变更' }]), ranges };
     }
     const n = count || 12, x = [], ranges = [];
     const D = (y, m, d) => new Date(y, m - 1, d);
@@ -308,7 +323,7 @@
     const yoy = ranges.map((rg) => yoyBetween(K, seed, rg[0], rg[1]));
     const stock = ranges.map((rg) => stockOn(K, seed, rg[1]));
     const marks = g === '月' ? [{ x: '2026-11', name: '口径变更' }, { x: '2026-08', name: '口径变更' }] : g === '旬' ? [{ x: '11 月上旬', name: '口径变更' }] : [{ x: x[n - 4], name: '口径变更' }];
-    return { x, sales, yoy, stock, marks, ranges };
+    return { x, sales, yoy, stock, marks: backfillMarks(x, ranges, marks), ranges };
   };
 
   /* 指标卡的环比、同比：全部由上面的每日序列算出，与趋势图一致 */
@@ -424,8 +439,19 @@
        不再有规格段、壁厚段、厚度段、宽度段这一层，也不再区分“规格段层级”和“实际取值层级”。
        规格的成员是主数据里的标准规格；主数据可以把几个规格设成一个规格合并组（如方矩管的 40*80/60*60），合并组在厂家端是一行。
        披露门槛不变：样本不足的格子并入同一行的“其他（合并披露）”，或这一行只显示合计；样本不足的规格并入“其他（合并披露）”一行。
-       各品名的规格和取值清单见下面的 FLAT。改为 [] 即回到 V0.10 的分段做法（上面各项重新起作用） */
+       各品名的规格和取值清单见下面的 FLAT。改为 [] 即回到 V0.10 的分段做法（上面各项重新起作用）
+     以下两项是业务方 2026-11-30 确认的防反推补充处理（N-86，需求文档 V0.13 的 PV-132、PV-133），数值和开关都是示例，改这里即可：
+     geoSup（PV-132 地区方向的追加屏蔽）：品名以下的格子，上级地区可见、有货的下级地区里有不可见的，并且这些不可见的下级合起来不满足披露条件
+       （最常见的是只有一个不可见）时，再把它在数值最小的可见下级地区里改为不单独显示，直到被隐藏的各下级合计满足条件，
+       使“上级 − 其余下级”只能得到两个或更多地区的合计。on 为 false 时不做这一步。
+     wholePeriod（PV-133、UP-126 整周期）：品名以下（规格级）的查询、看板、导出、定时发送，时间的起止只能落在整周期的边界上，不能选任意一天。
+       整周期取哪一级按大类配置，就是该品名“可组合的最细时间粒度”，取下面 d2Combo 的 time（起步值月，热轧板卷旬），调整 d2Combo 即同时调整；
+       units：整周期这一套互相嵌套的自然周期，从细到粗；控件里可以按配置的那一级和比它粗的各级选。不提供周（周与月不嵌套），不允许到日。
+       open：当期还没有结束的周期能不能选。false 为不能选，最晚到上一个已经结束的整周期（文档的写法，推断 N-89）；true 为可以选，截至最新可查日期。
+       on 为 false 时不限制起止日期。count 是时间选择器里各级列出多少个周期 */
   const DIM_OPT = {
+    geoSup: { on: true },
+    wholePeriod: { on: true, open: false, units: ['旬', '月', '季', '年'], count: { 旬: 18, 月: 24, 季: 8, 年: 3 } },
     flat: ['管材', '板材'],
     plateSecond: '宽度',
     keep2: ['管材'],
@@ -683,12 +709,13 @@
   /* 一组同父节点的成员做披露判定（PV-82）：
      全部满足则逐个披露；有不满足的，把它们与最小的可见成员合并为“其他（合并披露）”；
      合并后可单独展示的成员少于“上卷保留成员数”，或合并项仍不满足，则整组上卷到父节点（返回 rolled）。
-     成员：{ v, n }。结果写回成员的 state：'ok' 或 'merged' */
+     成员：{ v, n }。结果写回成员的 state：'ok' 或 'merged'。
+     成员带 sup 的（PV-132：这个格子在这个地区被追加屏蔽）当作样本不足的成员处理，页面上不区分 */
   const judge = (items, nParent, k, keep) => {
-    const bad = items.filter((x) => x.n < k);
+    const bad = items.filter((x) => x.n < k || x.sup);
     items.forEach((x) => { x.state = 'ok'; });
     if (!bad.length) return { rolled: false, other: null };
-    const vis = items.filter((x) => x.n >= k).sort((a, b) => a.v - b.v), grp = bad.slice();
+    const vis = items.filter((x) => x.n >= k && !x.sup).sort((a, b) => a.v - b.v), grp = bad.slice();
     if (vis.length) grp.push(vis.shift());
     while (Math.min(nParent, sumOf(grp.map((x) => x.n))) < k && vis.length) grp.push(vis.shift());
     const nO = Math.min(nParent, sumOf(grp.map((x) => x.n)));
@@ -716,6 +743,7 @@
   /* 按模板的固定路径生成披露结果。
      total、n：该品名在查询范围内的合计与贡献企业数；o.level：请求的层级（见 dimsOf 的 levels，缺省为最细；旧的 'x' 在没有单规格的品名上等同 'sx'）；
      o.segW：规格段的拆分权重（缺省为销量占比，库存传库存的占比）；o.nScale：地区、品牌筛选对企业数的缩放；o.seed：区分指标。
+     o.sup：{ '第一维度成员|第二维度成员': 1 }，这个地区范围内被追加屏蔽的格子（PV-132），当作样本不足的格子合并或上卷；只对第一维度一级和它与第二维度的交叉起作用。
      相同的范围和层级得到相同的划分（PV-87），看板、查询、导出取同一结果。
      管材的单规格层级（keepWall，PV-106）：“规格 × 壁厚段”格子的父节点是它所在的“规格段 × 壁厚段”格子。
      先算出上一级的结果，再在每个可见的父格子之下判定各规格：不足的规格与同一规格段、同一壁厚段下最小的可见规格合并，
@@ -740,7 +768,8 @@
       const r = { name: rowName, kind, total: v, n: rn, state: 'plain' };
       if (cross) {
         r.cells = cellsOf(rowName, v, rn, i, len);
-        stat.rowAll++; stat.cellAll += r.cells.length; stat.cellOk += r.cells.filter((c) => c.n >= k).length;
+        if (o.sup) r.cells.forEach((c) => { if (o.sup[rowName + '|' + c.name]) c.sup = true; });
+        stat.rowAll++; stat.cellAll += r.cells.length; stat.cellOk += r.cells.filter((c) => c.n >= k && !c.sup).length;
         const j = judge(r.cells, rn, k, keep);
         if (j.rolled) { r.state = 'rolled'; stat.rowRolled++; } else { r.state = 'cells'; r.other = j.other; stat.rowSplit++; }
       }
@@ -919,7 +948,7 @@
       });
     } else {
       /* 第一维度到段：各段作为同一父节点（品名）下的成员 */
-      const segs = d.d1.bands.map((b, i) => ({ name: b, v: segTot[i], n: segN[i], i }));
+      const segs = d.d1.bands.map((b, i) => ({ name: b, v: segTot[i], n: segN[i], i, sup: !!(o.sup && o.sup[b + '|']) }));
       const j = judge(segs, n, k, keep);
       if (j.rolled) return { d, unit: d.unit, level, levelName: '品名', prodRolled: true, groups: [], total, n, cols: [], stat: Object.assign(stat, { segRolled: stat.segAll }) };
       const rows = segs.filter((s) => s.state === 'ok').map((s) => mkRow(s.name, s.v, s.n, s.i, segs.length, 'seg'));
@@ -1037,9 +1066,16 @@
     const allD2 = !d.d2 || !d2s.length || d.d2.bands.every((b) => d2s.indexOf(b) >= 0);
     const v1s = d.d1.valOpen ? o.v1s || [] : [], v2s = d.pipeVal ? o.v2s || [] : [], w2s = !d.pipeVal && d.d2 && d.d2.valOpen && d.levels.some((l) => l.k === 'xv') ? o.v2s || [] : [];
     if (allSeg && allD2 && !v1s.length && !v2s.length && !w2s.length) return { v: total, n, picked: 0, miss: 0, whole: true };
-    const selSeg = allSeg ? d.d1.bands : d.d1.bands.filter((b) => segs.indexOf(b) >= 0), cells = [];
+    const selSeg = allSeg ? d.d1.bands : d.d1.bands.filter((b) => segs.indexOf(b) >= 0), cells = [], units = {};
     let picked = 0, miss = 0;
-    const done = () => { const ns = cells.map((c) => c.n), mx = ns.length ? Math.max.apply(null, ns) : 0; return { v: sumOf(cells.map((c) => c.v)), n: cells.length ? Math.min(n, mx + Math.round(0.35 * (sumOf(ns) - mx))) : 0, picked, miss, whole: false }; };
+    /* 每取一个格子登记一次（N-86 地区方向的追加屏蔽按格子逐个比较各地区）：key 为“第一维度成员|第二维度成员”；
+       c 为可见的格子，不可见时传 null。同一个 key 下可以有几个子格子（型材在规格段之下按规格取数时） */
+    const take = (key, c) => {
+      const u = units[key] || (units[key] = { key, v: 0, ns: [], ok: false, cnt: 0, miss: 0 });
+      picked++; u.cnt++;
+      if (c) { cells.push(c); u.v += c.v; u.ns.push(c.n); u.ok = true; } else { miss++; u.miss++; }
+    };
+    const done = () => { const ns = cells.map((c) => c.n), mx = ns.length ? Math.max.apply(null, ns) : 0; return { v: sumOf(cells.map((c) => c.v)), n: cells.length ? Math.min(n, mx + Math.round(0.35 * (sumOf(ns) - mx))) : 0, picked, miss, whole: false, units }; };
     /* 按实际取值设条件（UP-108、PV-116）：所选条件对应哪一层，就取哪一层可见的格子求和；各层之间不互相补差。
        管材选壁厚的具体数值：在“规格段 × 壁厚”上逐格取。
        板材：只选具体厚度，取“具体厚度”；具体厚度加宽度段，取交叉明细，未展开的行不计入；选了具体宽度，取具体规格（没有选厚度的按全部厚度） */
@@ -1053,7 +1089,7 @@
         thk.forEach((u) => {
           let row = null;
           if (!t.prodRolled) t.groups.forEach((g) => { if (!g.rolled) { const r = g.rows.find((x) => x.name === u && !x.merged); if (r) row = r; } });
-          byBand[bn].forEach((w) => { picked++; const c = row && row.state === 'cells' ? row.cells.find((x) => x.name === w) : null; if (c && c.state === 'ok') cells.push(c); else miss++; });
+          byBand[bn].forEach((w) => { const c = row && row.state === 'cells' ? row.cells.find((x) => x.name === w) : null; take(u + '|' + w, c && c.state === 'ok' ? c : null); });
         });
       });
       return done();
@@ -1062,7 +1098,7 @@
       const t = dimTree(name, total, n, Object.assign({}, o, { level: 'sv' }));
       selSeg.forEach((b) => {
         const c = t.prodRolled ? -1 : t.cols.indexOf(b);
-        v2s.forEach((u) => { picked++; let hit = null; if (c >= 0) t.groups.forEach((g) => { const r = g.rows.find((x) => x.name === u); if (r && r.cells[c].state === 'ok') hit = r.cells[c]; }); if (hit) cells.push(hit); else miss++; });
+        v2s.forEach((u) => { let hit = null; if (c >= 0) t.groups.forEach((g) => { const r = g.rows.find((x) => x.name === u); if (r && r.cells[c].state === 'ok') hit = r.cells[c]; }); take(b + '|' + u, hit); });
       });
       return done();
     }
@@ -1071,15 +1107,14 @@
       v1s.filter(inSeg).forEach((u) => {
         let row = null;
         if (!t.prodRolled) t.groups.forEach((g) => { if (!g.rolled) { const r = g.rows.find((x) => x.name === u && !x.merged); if (r) row = r; } });
-        if (!sel2) { picked++; if (row) cells.push({ v: row.total, n: row.n }); else miss++; return; }
-        sel2.forEach((b2) => { picked++; const c = row && row.state === 'cells' ? row.cells.find((x) => x.name === b2) : null; if (c && c.state === 'ok') cells.push(c); else miss++; });
+        if (!sel2) { take(u + '|', row ? { v: row.total, n: row.n } : null); return; }
+        sel2.forEach((b2) => { const c = row && row.state === 'cells' ? row.cells.find((x) => x.name === b2) : null; take(u + '|' + b2, c && c.state === 'ok' ? c : null); });
       });
       return done();
     }
     if (allD2) {
       const t = dimTree(name, total, n, Object.assign({}, o, { level: 'seg' }));
-      picked = selSeg.length;
-      selSeg.forEach((b) => { const r = t.prodRolled ? null : t.groups[0].rows.find((x) => x.name === b); if (r) cells.push({ v: r.total, n: r.n }); else miss++; });
+      selSeg.forEach((b) => { const r = t.prodRolled ? null : t.groups[0].rows.find((x) => x.name === b); take(b + '|', r ? { v: r.total, n: r.n } : null); });
     } else {
       const sel2 = d.d2.bands.filter((b) => d2s.indexOf(b) >= 0), xl = d.levels.find((l) => l.cross && l.tier === 'seg') || d.levels.find((l) => l.cross);
       const t = dimTree(name, total, n, Object.assign({}, o, { level: xl.k }));
@@ -1087,17 +1122,129 @@
         /* 规格段 × 第二维度段的可见格子。型材配置了单规格的品名，第二维度在单规格一级：成员是该规格段下的各规格 × 所选段，
            整行上卷、被合并的规格和不可见的格子都算未计入；规格段整段上卷时按所选段数计 */
         const rows = t.prodRolled ? [] : xl.tier === 'seg' ? t.groups[0].rows.filter((x) => x.name === b) : (t.groups.find((g) => g.seg === b && !g.rolled) || { rows: [] }).rows;
-        if (!rows.length) { picked += sel2.length; miss += sel2.length; return; }
+        if (!rows.length) { sel2.forEach((b2) => take(b + '|' + b2, null)); return; }
         rows.forEach((r) => sel2.forEach((b2) => {
           const c = r.state === 'cells' ? r.cells.find((x) => x.name === b2) : null;
-          picked++;
-          if (c && c.state === 'ok') cells.push({ v: c.v, n: c.n }); else miss++;
+          take(b + '|' + b2, c && c.state === 'ok' ? { v: c.v, n: c.n } : null);
         }));
       });
     }
-    const ns = cells.map((c) => c.n), mx = ns.length ? Math.max.apply(null, ns) : 0;
-    return { v: sumOf(cells.map((c) => c.v)), n: cells.length ? Math.min(n, mx + Math.round(0.35 * (sumOf(ns) - mx))) : 0, picked, miss, whole: false };
+    return done();
   };
+  /* 由 dimPick 登记的格子重新求和，skip 里的格子不计入（N-86 地区方向：被追加屏蔽的格子与样本不足的格子一样算“未计入”） */
+  const dimPickSum = (ps, n, skip) => {
+    const ns = []; let v = 0, picked = 0, miss = 0;
+    Object.keys(ps.units).forEach((k) => { const u = ps.units[k]; picked += u.cnt; if (!u.ok || (skip && skip[k])) { miss += u.cnt; return; } miss += u.miss; v += u.v; u.ns.forEach((x) => ns.push(x)); });
+    const mx = ns.length ? Math.max.apply(null, ns) : 0;
+    return { v, n: ns.length ? Math.min(n, mx + Math.round(0.35 * (sumOf(ns) - mx))) : 0, picked, miss, whole: false, units: ps.units };
+  };
+  /* 一个品名在一个范围内全部“第一维度成员”和“第一维度成员 × 第二维度成员”格子的可见情况，结构同 dimPick 的 units（PV-132 逐格比较上下级地区用） */
+  const dimCells = (name, total, n, o) => {
+    o = o || {};
+    const d = dimsOf(name), units = {};
+    const put = (key, c) => { units[key] = { key, v: c ? c.v : 0, ns: c ? [c.n] : [], ok: !!c, cnt: 1, miss: c ? 0 : 1 }; };
+    const t = dimTree(name, total, n, Object.assign({}, o, { level: 'seg' }));
+    d.d1.bands.forEach((b) => { const r = t.prodRolled ? null : t.groups[0].rows.find((x) => x.name === b); put(b + '|', r ? { v: r.total, n: r.n } : null); });
+    const xl = d.d2 ? d.levels.find((l) => l.cross && l.tier === 'seg') : null;
+    if (xl) {
+      const tx = dimTree(name, total, n, Object.assign({}, o, { level: xl.k }));
+      d.d1.bands.forEach((b) => {
+        const r = tx.prodRolled ? null : tx.groups[0].rows.find((x) => x.name === b);
+        d.d2.bands.forEach((b2) => { const c = r && r.state === 'cells' ? r.cells.find((x) => x.name === b2) : null; put(b + '|' + b2, c && c.state === 'ok' ? { v: c.v, n: c.n } : null); });
+      });
+    }
+    return { whole: false, units };
+  };
+  /* PV-132 地区方向的追加屏蔽（已确认 N-86）。parent：上级地区的取数结果；rows：[{ name, ps, raw }]，同一上级之下全部下级地区，
+     ps 是按披露规则取到的结果，raw 是不做披露判定时的结果（只在这里用来判断“有没有货”和估算被隐藏部分的企业数，不展示）。都是 dimPick 或 dimCells 的返回值。
+     一个格子在上级可见，有货的下级里有不可见的，并且这些不可见的下级不足两个、或合起来的企业数达不到 k 时：
+     把它在数值最小的可见下级里也标为不单独显示，仍不满足的继续隐藏下一个最小的，直到被隐藏的下级不少于两个并且合计达到 k。数值相同的取排在前面的地区，结果固定。
+     pre：{ 格子 key: 1 }，上级自己被追加屏蔽的格子，下级一律跟着不显示（PV-132 之 3）。
+     返回 { 地区名: { 格子 key: 1 } }。页面上不区分一个格子是样本不足还是被追加屏蔽。
+     示例数据没有单家企业的数，优势度门槛（PV-03）在这里不模拟 */
+  const geoExtra = (parent, rows, pre) => {
+    const out = {}, K = dimK(), mark = (nm, k) => { (out[nm] = out[nm] || {})[k] = 1; };
+    if (!DIM_OPT.geoSup.on || !parent || parent.whole) return out;
+    const nOfU = (u) => (u && u.ns.length ? Math.max.apply(null, u.ns) : 0);
+    Object.keys(parent.units).forEach((k) => {
+      const has = rows.filter((r) => r.ps && !r.ps.whole && r.ps.units[k]);
+      if (!parent.units[k].ok || (pre && pre[k])) { has.forEach((r) => { if (r.ps.units[k].ok) mark(r.name, k); }); return; }
+      const hid = has.filter((r) => !r.ps.units[k].ok && (!r.raw || (r.raw.units[k] && r.raw.units[k].v > 0)));
+      if (!hid.length) return;
+      const vis = has.map((r, i) => ({ r, i })).filter((x) => x.r.ps.units[k].ok).sort((a, b) => a.r.ps.units[k].v - b.r.ps.units[k].v || a.i - b.i);
+      let cnt = hid.length, nH = hid.reduce((s, r) => s + (r.raw ? nOfU(r.raw.units[k]) : 1), 0);
+      while ((cnt < 2 || nH < K) && vis.length) { const x = vis.shift().r; mark(x.name, k); cnt++; nH += nOfU(x.ps.units[k]); }
+    });
+    return out;
+  };
+  /* ---------------- PV-133、UP-126 整周期（已确认 N-86）：品名以下的查询，时间范围的起止只能落在整周期的边界上。
+     整周期取哪一级（level）按大类配置，取该品名可组合的最细时间粒度（d2Combo 的 time）；控件里可以按这一级和比它粗的各级选（units） */
+  const periodLevel = (name) => { const d = name ? dimsOf(name) : null; return (d ? d.combo : DIM_OPT.d2Combo.def).time; };
+  const periodUnits = (name) => { const u = DIM_OPT.wholePeriod.units, i = u.indexOf(periodLevel(name)); return u.slice(i < 0 ? 1 : i); };
+  const pDate = (s) => new Date(s + 'T00:00:00');
+  /* 某一天所在的整周期 [起, 止]。旬为每月 1 至 10 日、11 至 20 日、21 日至月末 */
+  const periodOf = (key, level) => {
+    const t = pDate(key), y = t.getFullYear(), m = t.getMonth(), dd = t.getDate();
+    if (level === '年') return [y + '-01-01', y + '-12-31'];
+    if (level === '季') { const q = Math.floor(m / 3); return [ymd(new Date(y, q * 3, 1)), ymd(new Date(y, q * 3 + 3, 0))]; }
+    if (level === '月') return [ymd(new Date(y, m, 1)), ymd(new Date(y, m + 1, 0))];
+    if (level === '旬') { const k = dd <= 10 ? 0 : dd <= 20 ? 1 : 2; return [ymd(new Date(y, m, k * 10 + 1)), ymd(k === 2 ? new Date(y, m + 1, 0) : new Date(y, m, k * 10 + 10))]; }
+    return [key, key];
+  };
+  const periodName = (rg, level) => {
+    const y = rg[0].slice(0, 4), m = +rg[0].slice(5, 7), dd = +rg[0].slice(8);
+    if (level === '年') return y + ' 年';
+    if (level === '季') return y + ' 年第 ' + (Math.floor((m - 1) / 3) + 1) + ' 季度';
+    if (level === '月') return y + '-' + rg[0].slice(5, 7);
+    if (level === '旬') return y + '-' + rg[0].slice(5, 7) + ' ' + (dd === 1 ? '上旬' : dd === 11 ? '中旬' : '下旬');
+    return rg[0];
+  };
+  const dayShift = (key, n) => { const t = pDate(key); t.setDate(t.getDate() + n); return ymd(t); };
+  /* 时间选择器里某一级的整周期清单，从早到晚。done：周期已经结束（最后一天不晚于最新可查日期）；
+     没有结束的周期只在 wholePeriod.open 为 true 时可选，止于最新可查日期；不可选的在控件里置灰，写“本期结束后可查” */
+  const periodList = (level) => {
+    const out = [], cnt = DIM_OPT.wholePeriod.count[level] || 12;
+    let rg = periodOf(DATA_DATE, level);
+    for (let i = 0; i < cnt; i++) {
+      const done = rg[1] <= DATA_DATE, can = done || DIM_OPT.wholePeriod.open;
+      out.unshift({ k: rg[0], from: rg[0], to: done ? rg[1] : DATA_DATE, end: rg[1], name: periodName(rg, level), done, can });
+      rg = periodOf(dayShift(rg[0], -1), level);
+    }
+    return out;
+  };
+  /* 最近 count 个可选的整周期合起来的起止日期 */
+  const lastWhole = (level, count) => { const ok = periodList(level).filter((p) => p.can), a = ok.slice(-(count || 1)); return [a[0].from, a[a.length - 1].to]; };
+  /* 最晚可选到哪一天：上一个已经结束的整周期的最后一天（open 为 true 时是最新可查日期） */
+  const lastEnd = (level) => { const p = periodOf(DATA_DATE, level); return DIM_OPT.wholePeriod.open || p[1] <= DATA_DATE ? DATA_DATE : dayShift(p[0], -1); };
+  /* 起止日期是不是落在整周期的边界上：起点是某个整周期的首日，终点是某个已经结束的整周期的末日，可以跨多个周期 */
+  const isWhole = (range, level) => {
+    if (!DIM_OPT.wholePeriod.on || level === '日') return true;
+    if (!range || !range[0] || !range[1] || range[0] > range[1]) return false;
+    const endOK = periodOf(range[1], level)[1] === range[1] ? range[1] <= DATA_DATE : DIM_OPT.wholePeriod.open && range[1] === DATA_DATE;
+    return periodOf(range[0], level)[0] === range[0] && endOK;
+  };
+  /* 一键对齐：取范围内所含的整周期（起点往后、终点往前收到周期的边界）；范围内不含任何一个整周期的返回 null，页面提示改选 */
+  const alignRange = (range, level) => {
+    if (isWhole(range, level)) return range.slice();
+    if (!range || !range[0] || !range[1]) return null;
+    const a = periodOf(range[0], level), from = a[0] === range[0] ? a[0] : dayShift(a[1], 1);
+    const cap = lastEnd(level), e = range[1] > cap ? cap : range[1], b = periodOf(e, level), to = b[1] === e || (DIM_OPT.wholePeriod.open && e === DATA_DATE) ? e : dayShift(b[0], -1);
+    return from <= to ? [from, to] : null;
+  };
+  /* 范围含几个整周期 */
+  const periodCount = (range, level) => { let c = 0, p = periodOf(range[0], level); while (p[0] <= range[1] && c < 400) { c++; p = periodOf(dayShift(p[1], 1), level); } return c; };
+  const rangeText = (range, level) => {
+    if (!isWhole(range, level)) return range[0] + ' 至 ' + range[1];
+    const a = periodName(periodOf(range[0], level), level), b = periodName(periodOf(range[1], level), level);
+    return a === b ? a : a + ' 至 ' + b;
+  };
+  /* ---------------- PV-134、MD-42 归一回补（已确认 N-87）：规格归一引起的历史回补不立即执行，统一在回补生效日生效。
+     生效日及以后的数据按新规则归一，不设条件；生效日之前的历史逐个历史格子判定，一个格子里本次待回补的数据涉及的企业数达到最小回补批量、
+     并满足优势度门槛的才回补，没有达到的留到下一个回补生效日，与新累计的一并重新判定；没有提前回补和强制回补。
+     cycle、day：回补生效周期（起步值每自然月一次，每月 1 日）；next：下一个回补生效日；minBatch：最小回补批量（起步值 10 家，不得小于 k）；
+     history：最近几次回补生效日，厂家端的趋势图在这些日期标注“历史数据回补”，说明里列出。数值都是示例，改这里即可 */
+  const BACKFILL = { cycle: '月', day: 1, next: '2026-12-01', minBatch: 10, history: ['2026-11-01', '2026-10-01', '2026-09-01'] };
+  const backfillAfter = (key) => { const t = pDate(key); return ymd(BACKFILL.cycle === '季' ? new Date(t.getFullYear(), t.getMonth() + 3, BACKFILL.day) : new Date(t.getFullYear(), t.getMonth() + 1, BACKFILL.day)); };
   /* 非钢材的每日销量、日末库存：沿用钢材每日序列的形状，按各品名“昨日”数值等比换算，看板、查询、导出取到同一个数 */
   const nsBetween = (name, from, to) => { const p = findProd(name).p; return Math.round(salesBetween(KPI, 'real', from, to) * p.sales / KPI.sales); };
   const nsStockOn = (name, key) => { const p = findProd(name).p; return Math.round(stockOn(KPI, 'real', key) * p.stock / KPI.stock); };
@@ -1212,5 +1359,5 @@
     allCats.length = 0; categories.concat(nonSteel).forEach((c) => allCats.push(c));
     SCOPE.on = !!names; SCOPE.names = names ? names.slice() : null;
   };
-  window.M = { SCOPE, applyScope, fullCats, SCALE_NS, REF, judge, DIM_OPT, FLAT, PIPE_DN, DN_TOL, DN_PRODS, SQ_BASE, SQ_GROUPS, SQ_PRODS, sqRows, sqCmp, reflat, parseSpec, flatRule, isFlat, otherOf, blankOf, SEG_TIER_TEXT, dimPick, expandStat, VAL_TBL, VAL_VER, VAL_OTHER, valGroups, bandRange, fmtVal, DIM_TPL, CAT_TPL, BAND_VER, DIM2, FINE, UNBANDED, KG_BANDS, SEC_DIM2, THEO_KG, kgRange, nonSteel, allCats, findProd, unitOf, dimsOf, dimTree, dimFlat, dimN, nsBetween, nsStockOn, nsKpi, TODAY, DATA_DATE, rngOf, hash, split, split2, stockTree, salesTree, brandStock, brandN, BRAND_SH, BRAND_F, yoyOn, yoyBetween, priceOf, priceRow, priceTrail, brandOff, specSales, matShare, provShares, DEST_COVER, daily, salesOn, salesBetween, stockOn, trendSeries, kpiOf, ymd, dayChg, periodChg, priceSample, priceCell, productOf, nOf, nReg, categories, provinces, allProvinceNames, POOL, KPI, BRAND, dailySeries, stockSeries, enterprises, SCALE, MILLS, CAT_ABBR, PRICING, tierOf };
+  window.M = { SCOPE, applyScope, fullCats, SCALE_NS, REF, judge, DIM_OPT, FLAT, PIPE_DN, DN_TOL, DN_PRODS, SQ_BASE, SQ_GROUPS, SQ_PRODS, sqRows, sqCmp, reflat, parseSpec, flatRule, isFlat, otherOf, blankOf, SEG_TIER_TEXT, dimPick, dimPickSum, dimCells, geoExtra, periodLevel, periodUnits, periodOf, periodList, lastWhole, isWhole, alignRange, periodCount, rangeText, BACKFILL, backfillAfter, backfillMarks, expandStat, VAL_TBL, VAL_VER, VAL_OTHER, valGroups, bandRange, fmtVal, DIM_TPL, CAT_TPL, BAND_VER, DIM2, FINE, UNBANDED, KG_BANDS, SEC_DIM2, THEO_KG, kgRange, nonSteel, allCats, findProd, unitOf, dimsOf, dimTree, dimFlat, dimN, nsBetween, nsStockOn, nsKpi, TODAY, DATA_DATE, rngOf, hash, split, split2, stockTree, salesTree, brandStock, brandN, BRAND_SH, BRAND_F, yoyOn, yoyBetween, priceOf, priceRow, priceTrail, brandOff, specSales, matShare, provShares, DEST_COVER, daily, salesOn, salesBetween, stockOn, trendSeries, kpiOf, ymd, dayChg, periodChg, priceSample, priceCell, productOf, nOf, nReg, categories, provinces, allProvinceNames, POOL, KPI, BRAND, dailySeries, stockSeries, enterprises, SCALE, MILLS, CAT_ABBR, PRICING, tierOf };
 })();

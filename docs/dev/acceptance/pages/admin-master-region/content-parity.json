@@ -1,0 +1,229 @@
+{
+ "page": "admin-master-region",
+ "browser": "chromium 157.0.8103.50",
+ "viewport": {
+  "width": 1440,
+  "height": 900
+ },
+ "parts": [
+  {
+   "scope": "page",
+   "title": "页面内容",
+   "elements": {
+    "proto": 337,
+    "project": 314
+   },
+   "compared": 17793,
+   "rawDiffs": 64,
+   "explained": 64,
+   "pixels": [
+    {
+     "region": "标题区",
+     "protoSize": "1184×72",
+     "projectSize": "1184×72",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 85248,
+     "box": null,
+     "diffImage": null
+    },
+    {
+     "region": "仓库映射待确认队列",
+     "protoSize": "1184×129",
+     "projectSize": "1184×129",
+     "differing": 127,
+     "clearlyDiffering": 0,
+     "maxDelta": 10,
+     "total": 152736,
+     "box": "x 27–1183，y 0–125",
+     "diffImage": "pixel-diff/04-mapping-queue.png"
+    },
+    {
+     "region": "上游自定义销售大区",
+     "protoSize": "702×345",
+     "projectSize": "702×345",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 242190,
+     "box": null,
+     "diffImage": null
+    },
+    {
+     "region": "地区口径说明",
+     "protoSize": "468×345",
+     "projectSize": "468×345",
+     "differing": 15,
+     "clearlyDiffering": 0,
+     "maxDelta": 2,
+     "total": 161460,
+     "box": "x 465–467，y 2–342",
+     "diffImage": "pixel-diff/06-notes.png"
+    },
+    {
+     "region": "变更日志",
+     "protoSize": "1184×239",
+     "projectSize": "1184×239",
+     "differing": 31,
+     "clearlyDiffering": 0,
+     "maxDelta": 2,
+     "total": 282976,
+     "box": "x 0–1183，y 3–236",
+     "diffImage": "pixel-diff/07-change-log.png"
+    }
+   ]
+  },
+  {
+   "scope": "dialog-new",
+   "title": "弹窗：新增标准仓库",
+   "elements": {
+    "proto": 34,
+    "project": 34
+   },
+   "compared": 1350,
+   "rawDiffs": 0,
+   "explained": 0,
+   "pixels": [
+    {
+     "region": "弹窗：新增标准仓库",
+     "protoSize": "560×423",
+     "projectSize": "560×423",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 236880,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  },
+  {
+   "scope": "dialog-edit",
+   "title": "弹窗：编辑标准仓库",
+   "elements": {
+    "proto": 40,
+    "project": 40
+   },
+   "compared": 1626,
+   "rawDiffs": 0,
+   "explained": 0,
+   "pixels": [
+    {
+     "region": "弹窗：编辑标准仓库",
+     "protoSize": "560×473",
+     "projectSize": "560×473",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 264880,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  },
+  {
+   "scope": "dialog-merge",
+   "title": "弹窗：合并重复仓库",
+   "elements": {
+    "proto": 41,
+    "project": 41
+   },
+   "compared": 1752,
+   "rawDiffs": 3,
+   "explained": 3,
+   "pixels": [
+    {
+     "region": "弹窗：合并重复仓库",
+     "protoSize": "640×510",
+     "projectSize": "640×510",
+     "differing": 22,
+     "clearlyDiffering": 0,
+     "maxDelta": 2,
+     "total": 326400,
+     "box": "x 197–235，y 276–294",
+     "diffImage": "pixel-diff/10-dialog-merge.png"
+    }
+   ]
+  }
+ ],
+ "known": [
+  {
+   "id": "demo-notes",
+   "title": "原型里说明“这是示例”的两句话：行政区划树下面的“原型展示 18 个省级行政区；区县只展开部分城市。”、指标卡“仓库映射待确认”脚注的“原型展示 8 项示例”",
+   "reason": "这两句是原型对自己的示例数据的说明，工程不做。树下面少了这一行，主卡片矮 22 像素，后面的区块跟着上移；指标卡的脚注工程写的是“企业的仓库映射上线后才有”（这个数现在没有接口）。",
+   "ref": "AGENTS.md“原型里带‘原型’‘演示’‘模拟’字样的是演示用的，不实现”；.cursor/rules/30-frontend-vue.mdc",
+   "explained": 6
+  },
+  {
+   "id": "queue-no-api",
+   "title": "仓库映射待确认队列：原型有 8 行示例和每行的“确认、新建标准仓库、改选”，工程的表是空的，写着“企业的仓库映射还没有上线……”",
+   "reason": "企业的仓库映射（企业上传的仓库原文怎么对到标准仓库）由 T-M2-09 做，现在没有接口，也没有数据。区块、表头、表下面的说明照原型画出来了，行和行上的操作等接口。表里没有行，这张卡片比原型矮，后面的区块跟着上移。",
+   "ref": "contracts/openapi/sdp-biz-api.yaml 里 WarehouseSummary.pendingMappingCount 的说明（“这一批没有，给 null”）；backend/README.md“地区与标准仓库”；T-M1-15 汇报“做不了的操作”",
+   "explained": 20
+  },
+  {
+   "id": "zones-no-api",
+   "title": "上游自定义销售大区：原型有 6 行示例，工程的表是空的，写着“上游的自定义销售大区还没有上线……”",
+   "reason": "销售大区由各上游在上游厂家端维护，那边的任务还没有做，现在没有接口。区块、表头、说明照原型画出来了。两张并排的卡片一样高，所以右边的“地区口径说明”也跟着矮。",
+   "ref": "docs/prototype/admin/master-region.html“由各上游维护，平台只读”；T-M1-15 汇报“做不了的操作”",
+   "explained": 15
+  },
+  {
+   "id": "region-warehouse-count",
+   "title": "地区详情里的“标准仓库数”：原型苏州市写 202 个，工程是 4 个",
+   "reason": "原型这个数是按企业数估出来的示例数，和它自己下面列出的仓库个数（4 个）对不上；工程显示接口给的这个地区实际的标准仓库个数，mock 里是按示例仓库数出来的。",
+   "ref": "AGENTS.md“原型里的企业名、数字、日期是示例数据，不要写死在代码里”；contracts 里 RegionDetail.warehouseCount",
+   "explained": 23
+  },
+  {
+   "id": "merge-null-counts",
+   "title": "合并弹窗的影响评估：原型“企业侧映射 11 条”“历史数据量 414 万行”，工程写“暂无”",
+   "reason": "这两个数要等企业的仓库映射和历史数据的统计做出来才有，接口现在给 null；页面写“暂无”，不写 0，也不编一个数。",
+   "ref": "OQ-078；contracts 里 WarehouseMergePreview.mappingCount、historyRowCount 的说明",
+   "explained": 2
+  },
+  {
+   "id": "merge-no-notice",
+   "title": "合并弹窗“企业侧可见变化”一行：原型是“企业自查页中仓库标准名称变更，已通知相关企业”，工程没有后半句",
+   "reason": "合并现在不给企业发通知（通知等消息中心和企业的仓库映射做出来以后再接），页面不写没有做的事。",
+   "ref": "OQ-075；backend/README.md“地区与标准仓库”",
+   "explained": 1
+  }
+ ],
+ "unexplained": [],
+ "notMeasured": [
+  {
+   "title": "示例数据的多少：原型的指标卡写的是示例数（34 个省级、3,862 个仓库、14,920 个别名），工程是接口给的数（mock 里是按示例数据数出来的：18、17、77）。指标卡的数值和脚注里的数只比样式，不比数字",
+   "ref": "AGENTS.md“原型里的数字是示例数据”"
+  },
+  {
+   "title": "接口现在给不出的数显示“暂无”或“—”：仓库映射率、仓库映射待确认的项数、销售大区的个数和它的两个脚注（原型是 98.1%、164、1,286、297、38）",
+   "ref": "OQ-078；contracts 里 WarehouseSummary 的说明"
+  },
+  {
+   "title": "行政区划树的顺序：原型按销量占比排（江苏在最前面），工程按行政区划代码排（接口的顺序）。原型打开时选中苏州市，工程打开时选中第一个省级；比对前在工程页面上点开江苏省、选中苏州市，两边才是同一个状态。工程的树是点开才向接口取下一级，没点开过的地级市前面都有展开箭头；原型里没有放区县示例的城市没有箭头",
+   "ref": "contracts 里 listRegions“按代码升序”；T-M1-15 汇报“自行决定的事项”"
+  },
+  {
+   "title": "标准仓库库里行的顺序：原型把疑似重复的仓库排在它像的那个仓库下面，工程按仓库编码排（接口的顺序）。比对按仓库名称对应每一行",
+   "ref": "contracts 里 listWarehouses 的排序说明"
+  },
+  {
+   "title": "新增仓库弹窗里“所在地区”的下拉面板：工程每一项前面有单选圆点（区县选填，要能停在地级市上），原型只能选到最末一级。面板收起来的时候两边一样",
+   "ref": "contracts 里 WarehouseCreateRequest.districtCode“选填”；T-M1-15 汇报“已知差异”"
+  },
+  {
+   "title": "“同步行政区划”“区划变更记录”两个弹窗：原型只有一句提示（$file），没有画弹窗，工程是自己设计的，没有可以对照的原型",
+   "ref": "docs/prototype/admin/master-region.html 里两个按钮的 @click；T-M1-15 汇报“自行决定的事项”"
+  },
+  {
+   "title": "只读角色（运营专员）看不到改数据的按钮和“操作”一列。原型没有角色的概念；比对用的是超级管理员，两边一样",
+   "ref": "docs/prd/01 第 3.4 节权限矩阵"
+  },
+  {
+   "title": "只在开发模式出现的两个面板（右下角“开发会话”、左下角“开发设置”）截图和比对时隐藏了",
+   "ref": "frontend/README.md“会话从哪里来”"
+  }
+ ]
+}

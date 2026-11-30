@@ -99,11 +99,13 @@
         <el-form-item label="计重"><el-radio-group v-model="f.weight"><el-radio-button label="全部" value="全部" /><el-radio-button label="理计" value="理计" /><el-radio-button label="磅计" value="磅计" /></el-radio-group></el-form-item>
         <el-form-item label="粒度">
           <el-radio-group v-model="f.grain">
-            <el-radio-button v-for="g in ['日','周','旬','月']" :key="g" :label="g" :value="g" :disabled="coarse && (g==='日' || g==='周')" />
+            <el-radio-button v-for="g in ['日','周','旬','月']" :key="g" :label="g" :value="g" :disabled="grainOff(g)" />
           </el-radio-group>
         </el-form-item>
       </el-form>
       <div class="small muted" style="margin-top:22px"><span class="dim-chip">{{ dim.tpl.name }}模板</span>统计维度：{{ dim.d1.name }}<template v-if="dim.d2"> + {{ dim.tplKey === '型材' ? dim.d2.segName + '（该品名固定）' : dim.d2.name }}（{{ canBand ? '选定' + dim.d1.segName + '后，见下方“按' + dim.d2.segName + '的均价”' : '已采集，暂不披露' }}）</template>。价格指标只对按吨位统计的钢材提供，非钢材暂不提供价格。</div>
+      <div v-if="specOn" class="small" style="margin-top:8px;padding:6px 8px;line-height:1.6;color:#1f5fbf;background:#f3f8ff;border:1px solid #d6e6fb;border-radius:4px"><b>已选定{{ f.band ? dim.d1.segName : '材质' }}，查到品名以下，时间范围只能选整周期：</b>{{ product.cat.name }}配置到{{ wLevel }}<span class="ex-tag" style="margin-left:4px">示例参数</span>，粒度最细到{{ wLevel }}，不提供日和周；指标卡和各表是上一个整{{ f.grain }}（{{ wholeText }}），当期没有结束，本期结束后可查。原因：规格级的格子细，相差一天的两个范围相减会得到单日的数。材质和{{ dim.d1.segName }}都选“全部”时不受这个限制。</div>
+      <div v-else-if="wholeOn" class="small muted" style="margin-top:6px"><el-icon style="vertical-align:-2px"><InfoFilled /></el-icon> 下方“地区 × {{ crossDim }} 均价”查到品名以下，按整周期给（{{ crossPeriod }}）；选定材质或{{ dim.d1.segName }}后，本页的时间范围都只能选整周期。</div>
       <div v-if="coarse" class="small muted" style="margin-top:6px"><el-icon style="vertical-align:-2px"><InfoFilled /></el-icon> {{ product.cat.name }}样本较稀疏，当前最细披露粒度为“地区到省、时间到旬”，日、周粒度与地级市下钻暂不提供。</div>
     </div>
 
@@ -138,6 +140,7 @@
         <div class="card-title"><span>量价联动<small>{{ title }} · {{ f.grain }}粒度</small></span>
           <span class="right"><el-checkbox v-model="showDays" size="small">叠加库存可销天数</el-checkbox><span class="legend-inline">均价线断开处为不予披露的周期</span></span></div>
         <ve-chart :option="trendOption" height="330px"></ve-chart>
+        <div class="small muted mt8"><span style="color:#7044c4">┆ 历史数据回补</span>：企业上传的规格写法经平台归一后，历史数据在该日集中回补（最近几次：{{ backfillDates }}）。回补生效日前后查到、导出的历史数据可能不同。</div>
       </div>
       <div class="card">
         <div class="card-title"><span>本厂品牌与其他品牌均价<small>其他品牌合并展示</small></span></div>
@@ -266,7 +269,9 @@
         this.f.material = this.canMaterial ? this.product.materials[0] : '';
         this.f.band = '';
         if (this.coarse) { if (this.f.grain === '日' || this.f.grain === '周') this.f.grain = '旬'; if (this.f.region.length > 1) this.f.region = [this.f.region[0]]; }
+        this.fixGrain();
       },
+      specOn() { this.fixGrain(); },
       'f.region'(v) { if (this.coarse && v && v.length > 1) { this.f.region = [v[0]]; this.$info('该品类暂不提供此粒度：地区最细到省'); } },
       open(v) { if (v && !this.agreed && !this.noSteel) this.termsDlg = true; },
     },
@@ -293,7 +298,16 @@
       canMaterial() { return this.product.cat.depth >= 'L3'; },
       canBand() { return this.product.cat.depth >= 'L4'; },
       coarse() { return this.product.cat.geo === '省'; },
-      periodName() { return { 日: '昨日', 周: '近 7 日', 旬: '上一旬', 月: '本月' }[this.f.grain]; },
+      periodName() { return this.specOn ? { 旬: '上一旬', 月: '上月' }[this.f.grain] || '上期' : { 日: '昨日', 周: '近 7 日', 旬: '上一旬', 月: '本月' }[this.f.grain]; },
+      /* 整周期（PV-133、UP-126，已确认 N-86）：选定了材质或规格（查到品名以下）时，时间只能按整周期，粒度最细到该大类配置的那一级，不提供周；
+         当期没有结束的周期不给，指标卡、分地区表、按第二维度的均价都取上一个整周期。“地区 × 规格”交叉表本身就在品名以下，始终按整周期 */
+      wholeOn() { return M.DIM_OPT.wholePeriod.on; },
+      backfillDates() { return M.BACKFILL.history.join('、'); },
+      specOn() { return this.wholeOn && !!(this.f.band || this.f.material); },
+      wLevel() { return M.periodLevel(this.f.product); },
+      wholeText() { return M.rangeText(M.lastWhole(this.f.grain, 1), this.f.grain); },
+      crossGrain() { return this.wholeOn && this.grainBad(this.f.grain) ? this.wLevel : this.f.grain; },
+      crossPeriod() { return this.wholeOn ? '上一个整' + this.crossGrain + ' ' + M.rangeText(M.lastWhole(this.crossGrain, 1), this.crossGrain) : this.f.grain + '粒度'; },
       title() { return [this.f.product, this.f.material, this.f.band, (this.f.region || []).slice(-1)[0], this.f.weight === '全部' ? '' : this.f.weight].filter(Boolean).join(' · '); },
       seed() { return JSON.stringify(this.f); },
       regionSel() {
@@ -315,8 +329,14 @@
       /* 有价样本偏少时，周末成交稀疏的日期达不到门槛 */
       thin() { return this.scale.pn < 16; },
       /* 各周期全口径销量与期末库存，与聚合看板趋势、多维查询同源 */
-      periods() { return M.trendSeries(M.KPI, 'real', this.f.grain); },
-      periodLabel() { const rg = this.periods.ranges.slice(-1)[0]; return { 日: '数据日期 ' + rg[1], 周: '近 7 日（' + rg[0].slice(5) + ' 至 ' + rg[1].slice(5) + '）', 旬: '最近完整一旬（' + this.periods.x.slice(-1)[0] + '）', 月: '本月（截至 ' + rg[1].slice(5) + '）' }[this.f.grain]; },
+      periods() {
+        const t = M.trendSeries(M.KPI, 'real', this.f.grain);
+        if (!this.specOn) return t;
+        /* 查到品名以下：只留已经结束的整周期（月粒度去掉“本月截至今日”那一期） */
+        const cap = M.lastWhole(this.f.grain, 1)[1], keep = t.ranges.map((rg) => rg[1] <= cap), pick = (a) => a.filter((_, i) => keep[i]), x = pick(t.x);
+        return { x, sales: pick(t.sales), yoy: pick(t.yoy), stock: pick(t.stock), ranges: pick(t.ranges), marks: t.marks.filter((m) => x.indexOf(m.x) >= 0) };
+      },
+      periodLabel() { const rg = this.periods.ranges.slice(-1)[0]; if (this.specOn) return '上一个整' + this.f.grain + '（' + this.wholeText + '，' + rg[0] + ' 至 ' + rg[1] + '）'; return { 日: '数据日期 ' + rg[1], 周: '近 7 日（' + rg[0].slice(5) + ' 至 ' + rg[1].slice(5) + '）', 旬: '最近完整一旬（' + this.periods.x.slice(-1)[0] + '）', 月: '本月（截至 ' + rg[1].slice(5) + '）' }[this.f.grain]; },
       /* 库存可销天数 = 该规格库存 ÷ 近 7 日日均销量，库存拆分与聚合看板相同；选了地区时按该地区库存与销量的占比折算 */
       daysNow() {
         const c = this.product.cat, pp = c.products.find((x) => x.name === this.f.product), rs = this.regionSel, tree = M.stockTree(M.KPI.stock, 'real');
@@ -369,7 +389,7 @@
         const series = [
           { name: '销量（全部样本）', type: 'bar', data: t.vol, yAxisIndex: 1, unit: '吨', color: '#c9d6e6', barMaxWidth: 14 },
           { name: '加权均价', data: t.price, unit: '元/吨', color: '#409eff', showSymbol: true, symbolSize: 5 }];
-        const o = chart.line({ x: t.x, yName: '均价（元/吨）', y2: '销量（吨）', smooth: false, series, grid: { top: 44 } });
+        const o = chart.line({ x: t.x, yName: '均价（元/吨）', y2: '销量（吨）', smooth: false, series, grid: { top: 44 }, marks: M.backfillMarks(this.periods.x, this.periods.ranges, []) });
         o.yAxis[1].scale = false;
         o.legend.left = 'center'; delete o.legend.right;
         if (this.showDays) {
@@ -406,15 +426,20 @@
       },
       otherD2() { return this.dim && this.dim.d2 ? M.otherOf(this.dim.d2.name) : ''; },
       crossDim() { return this.canBand ? this.dim.d1.segName : this.canMaterial ? '材质' : '细分'; },
-      crossTitle() { return [this.f.product, this.canBand ? this.f.material : '', this.f.weight === '全部' ? '' : this.f.weight, this.f.grain + '粒度'].filter(Boolean).join(' · '); },
+      crossTitle() { return [this.f.product, this.canBand ? this.f.material : '', this.f.weight === '全部' ? '' : this.f.weight, this.crossPeriod].filter(Boolean).join(' · '); },
       cross() {
         const cols = this.canBand ? this.product.bands : this.canMaterial ? this.product.materials : [];
-        const rows = M.provinces.slice(0, 9).map((pv) => ({ name: pv.name, cells: M.priceRow(this.f.product, Object.assign({}, this.opt, { prov: pv.name, city: '' })).map((c) => (c.show ? c.cell.price : null)) }));
+        const rows = M.provinces.slice(0, 9).map((pv) => ({ name: pv.name, cells: M.priceRow(this.f.product, Object.assign({}, this.opt, { prov: pv.name, city: '', grain: this.crossGrain })).map((c) => (c.show ? c.cell.price : null)) }));
         return { cols, rows };
       },
       crossMasked() { return this.cross.rows.reduce((a, r) => a + r.cells.filter((c) => c === null).length, 0); },
     },
+    created() { this.fixGrain(); },
     methods: {
+      /* 查到品名以下时的时间粒度：最细到整周期的那一级，不提供周 */
+      grainBad(g) { const order = ['日', '周', '旬', '月']; return g === '周' || order.indexOf(g) < order.indexOf(this.wLevel); },
+      grainOff(g) { return (this.coarse && (g === '日' || g === '周')) || (this.specOn && this.grainBad(g)); },
+      fixGrain() { if (this.specOn && this.grainBad(this.f.grain)) this.f.grain = this.wLevel; },
       depthText(d) { return d >= 'L4' ? '可到规格段' : d === 'L3' ? '可到材质' : '仅到品名'; },
       /* 某周期该条件下的销量：全国 → 省 → 市逐级拆分，下级合计等于上级 */
       volTree(total) {

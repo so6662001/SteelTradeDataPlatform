@@ -16,13 +16,24 @@
 .dim-box .el-form-item__label { color: #4a5568; }
 .miss-tag { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; font-size: 11px; line-height: 17px; color: #9a6400; background: #fff8eb; border: 1px solid #f3dfb8; white-space: nowrap; }
 .tier-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 10px; }
+.period-pick { display: flex; align-items: center; gap: 6px; width: 100%; }
+.period-pick .el-select { flex: 1; min-width: 0; }
+.period-unit { margin-bottom: 6px; }
+.period-warn { margin-top: 6px; padding: 6px 8px; font-size: 12px; line-height: 1.6; color: #8a5a00; background: #fff8e6; border: 1px solid #ffe2a8; border-radius: 4px; }
+.period-warn .el-button { margin-top: 4px; }
+.period-block { border: 1px solid #ffe2a8; background: #fffaf0; padding: 22px 24px; }
+.period-block .pb-title { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; color: #8a5a00; }
+.period-block .pb-text { margin-top: 10px; line-height: 1.8; color: #3d4757; }
+.period-block .pb-act { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.blocked > *:not(.period-block) { display: none !important; }
+.period-tip { margin-top: 6px; padding: 6px 8px; font-size: 12px; line-height: 1.6; color: #1f5fbf; background: #f3f8ff; border: 1px solid #d6e6fb; border-radius: 4px; }
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script type="text/x-template" id="page">
 <app-layout portal="upstream" active="query" title="多维查询" watermark
-  desc="按时间、地区、品类、品牌等维度自由组合查询销量与库存；品类可从大类下钻到品名，再到品名之下的规格：管材直接显示单一规格 × 实际壁厚（如 50*100 × 2.75、DN50 × 3.5），板材直接显示实际厚度 × 实际宽度（如 2.0 × 1250），不分规格段、壁厚段、厚度段、宽度段；型材显示规格段 × 公斤段或负差段，建材和其他品类显示规格段，可再下钻到规格。选定单一品名后可按规格、壁厚（厚度、宽度）设条件，条件在任何行维度下都生效。需要按段汇总的，导出后自行处理。钢材按吨、非钢材按数量，分表展示、不合计。所有结果均经聚合引擎做披露判定。">
+  desc="按时间、地区、品类、品牌等维度自由组合查询销量与库存；品类可从大类下钻到品名，再到品名之下的规格：管材直接显示单一规格 × 实际壁厚（如 50*100 × 2.75、DN50 × 3.5），板材直接显示实际厚度 × 实际宽度（如 2.0 × 1250），不分规格段、壁厚段、厚度段、宽度段；型材显示规格段 × 公斤段或负差段，建材和其他品类显示规格段，可再下钻到规格。选定单一品名后可按规格、壁厚（厚度、宽度）设条件，条件在任何行维度下都生效。需要按段汇总的，导出后自行处理。查到品名以下（规格级）时，时间范围只能选整周期（月、季、年，热轧板卷可到旬）。钢材按吨、非钢材按数量，分表展示、不合计。所有结果均经聚合引擎做披露判定。">
   <template #actions>
     <el-select v-model="scheme" style="width:230px" @change="loadScheme">
       <template #prefix><el-icon><Collection /></el-icon></template>
@@ -48,10 +59,26 @@
       <el-form label-position="top" size="small">
         <div class="side-panel-title" style="margin-top:0">时间</div>
         <el-form-item label="时间粒度">
-          <el-radio-group v-model="f.grain"><el-radio-button v-for="g in ['日','周','旬','月']" :key="g" :label="g" :value="g" /></el-radio-group>
+          <el-radio-group v-model="f.grain"><el-radio-button v-for="g in ['日','周','旬','月']" :key="g" :label="g" :value="g" :disabled="grainOff(g)" /></el-radio-group>
         </el-form-item>
-        <el-form-item label="统计区间（最新可查：2026-11-23）">
+        <el-form-item v-if="!fSpec" label="统计区间（最新可查：2026-11-23）">
           <el-date-picker v-model="f.range" type="daterange" value-format="YYYY-MM-DD" range-separator="至" style="width:100%" :clearable="false" />
+        </el-form-item>
+        <!-- 规格级查询的时间范围只能选整周期（UP-126、PV-133，已确认 N-86）：按周期选，没有按日的日历，不提供周；当期未结束的周期置灰 -->
+        <el-form-item v-else>
+          <template #label>统计区间（规格级查询只能选整周期）</template>
+          <el-radio-group v-model="pUnit" class="period-unit"><el-radio-button v-for="u in fUnits" :key="u" :label="'按' + u + '选'" :value="u" /></el-radio-group>
+          <div class="period-pick">
+            <el-select v-model="pFrom" placeholder="开始的周期"><el-option v-for="p in fPeriods" :key="p.k" :label="p.name" :value="p.from" :disabled="!p.can"><span>{{ p.name }}</span><span v-if="!p.can" class="small muted" style="float:right;margin-left:12px">本期结束后可查</span></el-option></el-select>
+            <span class="small muted">至</span>
+            <el-select v-model="pTo" placeholder="结束的周期"><el-option v-for="p in fPeriods" :key="p.k" :label="p.name" :value="p.to" :disabled="!p.can"><span>{{ p.name }}</span><span v-if="!p.can" class="small muted" style="float:right;margin-left:12px">本期结束后可查</span></el-option></el-select>
+          </div>
+          <div v-if="fWhole" class="small muted" style="line-height:1.5;margin-top:4px">{{ fRangeText }}：{{ f.range[0] }} 至 {{ f.range[1] }}，{{ fCount }} 个整{{ fLevel }}</div>
+          <div v-else class="period-warn"><b>规格级查询只能选整周期。</b>原来的起止 {{ f.range[0] }} 至 {{ f.range[1] }} 不是整{{ fLevel }}，这样不计算。
+            <template v-if="fFix">这段时间里所含的整{{ fLevel }}是 {{ fFixText }}。<br><el-button size="small" type="warning" plain @click="alignForm">一键对齐到 {{ fFixText }}</el-button></template>
+            <template v-else>这段时间里不含任何一个完整的{{ fLevel }}，请在上面改选，最晚可选到 {{ fLastText }}。</template>
+          </div>
+          <div class="period-tip"><b>为什么只能选整周期：</b>规格级的格子细，相差一天的两个范围相减会得到单日的数。<br>这次查询会查到<b>{{ fSpec }}</b>品名以下的层级，{{ fCatName }}配置到<b>{{ fLevel }}</b><span class="ex-tag" style="margin-left:4px">示例参数</span>，也可以按{{ fUnits.slice(1).join('、') }}选；没有按日的日历，不提供周。当期没有结束的周期置灰，本期结束后可查。范围跨多个整{{ fLevel }}时逐个{{ fLevel }}判定，有一个{{ fLevel }}不可见的格子在这个范围里不单独显示。<br>只查到大类、品名时不受这个限制，仍可任意起止。</div>
         </el-form-item>
 
         <div class="side-panel-title">筛选（仅支持层级选择与多选包含）</div>
@@ -158,7 +185,21 @@
     </div>
 
     <!-- 右侧：结果 -->
-    <div>
+    <div :class="{blocked: !!block}">
+      <!-- 下钻到品名以下、或加上品类维度条件时，原来的起止不是整周期的：不计算，提示并可一键对齐（UP-126 之 3） -->
+      <div v-if="block" class="card period-block">
+        <div class="pb-title"><el-icon><WarningFilled /></el-icon>规格级查询只能选整周期</div>
+        <div class="pb-text">这次查询会查到 <b>{{ block.name }}</b> 品名以下的层级，时间范围的起止只能落在整{{ block.level }}的边界上。原来的起止 <b>{{ block.range[0] }} 至 {{ block.range[1] }}</b> 不是整{{ block.level }}，没有计算。
+          <template v-if="block.fix"><br>这段时间里所含的整{{ block.level }}是 <b>{{ blockFixText }}</b>（{{ block.fix[0] }} 至 {{ block.fix[1] }}）。</template>
+          <template v-else><br>这段时间里不含任何一个完整的{{ block.level }}，请改选。当期没有结束的周期本期结束后可查，最晚可选到 <b>{{ blockLastText }}</b>。</template>
+        </div>
+        <div class="pb-act">
+          <el-button v-if="block.fix" type="primary" @click="alignRun(block.fix)">一键对齐到 {{ blockFixText }} 并查询</el-button>
+          <el-button v-else type="primary" @click="alignRun(blockLast)">改选 {{ blockLastText }} 并查询</el-button>
+          <el-button @click="block = null">返回原来的结果</el-button>
+        </div>
+        <div class="small muted mt12" style="line-height:1.7">原因：规格级的格子细，相差一天的两个范围相减会得到单日的数。保存的查询方案、导出、定时发送和拉取接口同样只能用整周期。品名一级和以上的查询不受限制，仍可任意起止。</div>
+      </div>
       <div class="cond-bar">
         <span class="cond-lb">当前条件</span>
         <span v-for="c in condChips" :key="c.k" class="cond-chip" :class="{none: c.none}">{{ c.k }}：<b v-if="c.on">{{ c.v }}</b><template v-else>{{ c.v }}</template></span>
@@ -169,6 +210,7 @@
             <template v-if="q.rowDim==='time' && res.missAll"><b style="color:#9a6400">所选项中有 {{ res.missAll }} 项因样本不足未计入</b>（各周期按同一披露层级计算）。</template>
             <template v-else-if="res.missRows">有 <b style="color:#9a6400">{{ res.missRows }}</b> 行存在未计入的项，见行内标注。</template>
           </template>
+          <template v-if="res.geoOn">分地区查看时，为了不让上下级地区相减得出样本不足的格子，个别地区的格子会一并不单独显示，同样算“未计入”。</template>
           <template v-if="comboInfo">{{ comboInfo.why }}时可组合到：地区到{{ comboInfo.geo }}、时间到{{ comboInfo.time }}（{{ comboInfo.who }}，<span class="ex-tag">示例参数</span>）。</template>
           条件随查询方案保存，并写入导出文件的查询条件说明。
         </div>
@@ -243,14 +285,14 @@
               <span class="vh-item"><span class="vh-lb">{{ valHint.ex.detail }}（交叉明细）</span>可展开 <b>{{ valHint.ex.open }}</b> / {{ valHint.ex.rows }} 行</span>
               <span v-if="valHint.ex.spec" class="vh-item"><span class="vh-lb">具体规格（{{ valHint.ex.spec.name }}）</span>已展开的格子中 <b>{{ valHint.ex.spec.open }}</b> / {{ valHint.ex.spec.cells }} 个可看到</span>
             </template>
-            <span v-if="valHint.low" class="vh-wide">当前范围内多数取值的样本不足。可以改选更大的地区范围或更长的时间：
+            <span v-if="valHint.low" class="vh-wide">当前范围内多数取值的样本不足。可以改选更大的地区范围{{ qSpec ? '（规格级的时间范围逐个整周期判定，放长时间不会多出可见的格子）' : '或更长的时间' }}：
               <el-button v-if="q.regions.length" size="small" @click="widen('region')">地区改为全国</el-button>
-              <el-button v-if="res.days < 90" size="small" @click="widen('time')">时间改为近 90 天</el-button>
+              <el-button v-if="res.days < 85 && !qSpec" size="small" @click="widen('time')">时间改为近 90 天</el-button>
               <el-button size="small" @click="setTier('seg')">切回按段查看</el-button>
             </span>
           </div>
           <template v-if="view==='table'">
-            <dim-table v-if="!flat || !dimTree.cols.length" :name="res.dim.name" :total="dimMetric==='stock' ? res.dim.stock : res.dim.sales" :n="res.dim.n" :n-scale="res.dim.nScale" :seg-w="dimMetric==='stock' ? res.dim.stockW : undefined"
+            <dim-table v-if="!flat || !dimTree.cols.length" :name="res.dim.name" :total="dimMetric==='stock' ? res.dim.stock : res.dim.sales" :n="res.dim.n" :n-scale="res.dim.nScale" :seg-w="dimMetric==='stock' ? res.dim.stockW : undefined" :sup="dimMetric==='stock' ? res.dim.supT : res.dim.supS"
               :metric="dimMetric==='stock' ? '期末库存' : '销量'" :level="dimView.level" :seg-only="dimView.segOnly" :pick="dimView.pick || ''" :seg-filter="cond ? cond.segs : []" :d2-filter="cond ? cond.d2s : []" :v1-filter="cond ? cond.v1s : []" :v2-filter="cond ? cond.v2s : []" :drill="dimView.tier==='seg' && hasVal && !valLock" @drill="drillSeg"></dim-table>
             <template v-else>
               <table class="plain-table">
@@ -298,6 +340,7 @@
             <el-table-column v-if="pOn('nPrice')" label="有价企业数" align="center" width="104"><template #default="{row}"><span v-if="row.total" class="muted">—</span><contrib-tag v-else :n="row.price===null ? 0 : row.nPrice" /></template></el-table-column>
           </el-table>
           <ve-chart v-if="view==='chart'" :option="chartOption" height="460px"></ve-chart>
+          <div v-if="view==='chart' && q.rowDim==='time'" class="small muted mt8"><span style="color:#7044c4">┆ 历史数据回补</span>：规格归一后的历史数据在该日集中回补（最近几次：{{ backfillDates }}）。回补生效日前后查到、导出的历史数据可能不同；不提供按回补前的口径查看。</div>
         </template>
 
         <!-- 交叉表 -->
@@ -347,10 +390,10 @@
             <td><b>{{ r.name }}</b></td><td class="c"><span class="unit-pill ns">{{ r.unit }}</span></td>
             <td class="r"><v-num :v="r.sales" /></td><td class="r"><v-num :v="r.avg" /></td><td class="r"><v-num :v="r.stock" /></td><td class="r"><v-num :v="r.days" :d="1" /></td>
             <td class="c"><contrib-tag :n="r.sales===null ? 0 : r.n" /></td>
-            <td><a href="javascript:;" @click="nsDrill = r.name; nsSeg = ''">下钻到规格段 ›</a><el-tooltip v-if="r.miss" placement="top" :content="'所选项中有 ' + r.miss + ' 项因样本不足未计入'"><span class="miss-tag">{{ r.miss }} 项未计入</span></el-tooltip></td>
+            <td><a href="javascript:;" @click="nsDrillTo(r.name)">下钻到规格段 ›</a><el-tooltip v-if="r.miss" placement="top" :content="'所选项中有 ' + r.miss + ' 项因样本不足未计入'"><span class="miss-tag">{{ r.miss }} 项未计入</span></el-tooltip></td>
           </tr></tbody>
         </table>
-        <div class="tip-box small mt12">非钢材按数量统计，每个品名一个标准数量单位（示例：个、套、片）。<b>不同数量单位之间不相加</b>，因此没有合计行，也没有占比；数量与钢材的吨位不换算、不合计。<template v-if="nsRes.brand">非钢材不区分钢厂品牌，品牌筛选对本表不生效。</template>非钢材暂不提供价格指标；地区最细到省。披露门槛与钢材相同，按数量分别判定贡献企业数与优势度。</div>
+        <div class="tip-box small mt12">非钢材按数量统计，每个品名一个标准数量单位（示例：个、套、片）。<b>不同数量单位之间不相加</b>，因此没有合计行，也没有占比；数量与钢材的吨位不换算、不合计。<template v-if="nsRes.brand">非钢材不区分生产厂家的品牌，品牌筛选对本表不生效。</template>非钢材暂不提供价格指标；地区最细到省。披露门槛与钢材相同，按数量分别判定贡献企业数与优势度。</div>
       </div>
     </div>
   </div>
@@ -406,13 +449,18 @@
         <div class="tip-box small mt12">{{ bandDim.name }}不分{{ bandDim.d1.name }}段、{{ bandDim.d2.name }}段：给到厂家的是最细的一层，每个{{ bandDim.d1.name }}、每个{{ bandDim.d2.name }}单独列出。需要按段汇总的，可以导出后自行处理。披露门槛不因此放宽：样本不足的格子并入同一行的“其他（合并披露）”，仍不足的这一行只显示合计。{{ bandDim.d2.name }}以单据记载的数值为准，与清单精确匹配，不做就近归并。清单由平台统一定义并带版本，调整前公告。</div>
       </template>
     </template>
+    <div class="tip-box small mt12" style="line-height:1.8">
+      <b>分地区查看：</b>为了不让上下级地区相减得出样本不足的格子，个别地区的格子会一并不单独显示，显示方式与样本不足的格子相同。<br>
+      <b>时间范围：</b>查到品名以下时只能选整周期（{{ bandDim ? wholeOf(bandDim.cat) : '月' }}，也可以选季、年），当期没有结束的周期本期结束后可查。<br>
+      <b>历史数据回补：</b>企业上传的规格写法经平台归一后，历史数据按周期集中回补，回补生效日在趋势图上标注“历史数据回补”。最近几次回补生效日：{{ backfillDates }}；下一次：{{ backfillNext }}。回补生效日前后查到、导出的历史数据可能不同，不提供按回补前的口径查看。
+    </div>
     <template #footer><el-button type="primary" @click="bandDlg=false">知道了</el-button></template>
   </el-dialog>
 
   <el-dialog v-model="exportDlg" title="导出查询结果" width="560px">
     <el-descriptions :column="1" border size="small">
       <el-descriptions-item label="导出范围">当前查询结果{{ dimView ? '（' + dimTree.levelName + (dimView.segOnly ? '，' + dimView.segOnly : '') + '）' : '，共 ' + res.rowCount + ' 行' }}</el-descriptions-item>
-      <el-descriptions-item label="查询条件说明">{{ condChips.map((c) => c.k + '：' + c.v).join('；') }}<div class="small muted">写入导出文件的“查询条件说明”页，含规格、壁厚等品类维度条件</div></el-descriptions-item>
+      <el-descriptions-item label="查询条件说明">{{ condChips.map((c) => c.k + '：' + c.v).join('；') }}<div class="small muted">写入导出文件的“查询条件说明”页，含规格、壁厚等品类维度条件<template v-if="qSpec">；规格级的结果写明“<b>时间范围按整周期</b>”（{{ qRangeText }}）</template>。文件首页另写明导出时间和最近一次回补生效日（{{ backfillLast }}）；回补生效日前后导出的历史数据可能不同，已导出的文件不变</div></el-descriptions-item>
       <el-descriptions-item label="工作表">{{ steelOff ? '非钢材（数量）' : nsRes ? '钢材（吨）、非钢材（数量）两个工作表，不合计' : '钢材（吨）' }}；含维度列、单位列、披露层级列（实际取值、具体规格、段、已上卷、未展开）；管材、板材每行是一个单一规格 × 实际壁厚（厚度 × 宽度），需要按段汇总的可在文件里自行处理</el-descriptions-item>
       <el-descriptions-item label="文件格式"><el-radio-group v-model="expFmt"><el-radio value="xlsx">Excel</el-radio><el-radio value="csv">CSV</el-radio></el-radio-group></el-descriptions-item>
       <el-descriptions-item label="今日导出配额">已用 3 / 20 次，已导出 1,286 / 200,000 行</el-descriptions-item>
@@ -425,25 +473,28 @@
   <el-dialog v-model="grainDlg" title="各品类可查粒度" width="900px">
     <div class="small muted" style="margin-bottom:10px">平台按品类分批完成主数据标准化。标准化越深、样本越密的品类，可查询的粒度越细；超出的粒度不展示数值，界面提示“该品类暂不提供此粒度”。</div>
     <table class="plain-table">
-      <thead><tr><th>大类</th><th>计量</th><th>统计维度模板</th><th>品类最细可查</th><th>地区最细</th><th>时间最细</th><th>品名</th></tr></thead>
+      <thead><tr><th>大类</th><th>计量</th><th>统计维度模板</th><th>品类最细可查</th><th>地区最细</th><th>时间最细</th><th>品名以下的整周期</th><th>品名</th></tr></thead>
       <tbody><tr v-for="c in cats" :key="c.name">
         <td><b>{{ c.name }}</b></td>
         <td><span class="unit-pill" :class="{ns: c.steel === false}">{{ c.steel === false ? '数量' : '吨' }}</span></td>
         <td class="small">{{ tplOf(c).name }}<div class="muted">{{ tplOf(c).dims.map((x) => x.name).join(' + ') }}</div></td>
         <td><span class="level-tag" :class="{lock: c.depth < 'L3'}">{{ c.depth >= 'L4' ? (isFlat(c.tpl) ? '单一规格' : '规格段层级') : c.depth === 'L3' ? '材质' : '品名' }}</span><div v-if="c.depth >= 'L4'" class="small muted">{{ segTierOf(c) }}</div></td>
         <td>{{ c.geo === '市' ? '地级市' : '省' }}</td><td>{{ c.time }}</td>
+        <td>{{ c.depth >= 'L3' ? '整' + wholeOf(c) : '—' }}</td>
         <td class="muted small">{{ c.products.map((p) => p.name).join('、') }}</td>
       </tr></tbody>
     </table>
-    <div class="small muted mt12">品名之下的一级按该大类的统计维度模板展示（{{ segTierText }}）。管材、板材不分段，直接给到单一规格和实际取值；型材、建材、其他品类先到规格段，配置了单规格的品名可以再下钻。标准化深度未到规格段的大类，模板维度已采集、暂不披露。粒度随标准化进度与样本量扩大而放开，由运营后台“全品类主数据工作台”统一配置，调整前公告。</div>
+    <div class="small muted mt12">品名之下的一级按该大类的统计维度模板展示（{{ segTierText }}）。管材、板材不分段，直接给到单一规格和实际取值；型材、建材、其他品类先到规格段，配置了单规格的品名可以再下钻。标准化深度未到规格段的大类，模板维度已采集、暂不披露。粒度随标准化进度与样本量扩大而放开，由运营后台“全品类主数据工作台”统一配置，调整前公告。<br>“时间最细”是查到大类、品名一级时的时间粒度，起止可以选任意一天。“品名以下的整周期”是查到品名以下（规格级）时起止日期要对齐的周期，也可以选更粗的季、年；不能到日，不提供周<span class="ex-tag" style="margin-left:4px">示例参数</span>。</div>
     <template #footer><el-button type="primary" @click="grainDlg=false">知道了</el-button></template>
   </el-dialog>
 
   <el-dialog v-model="saveDlg" title="保存查询方案" width="480px">
     <el-form label-width="96px">
       <el-form-item label="方案名称"><el-input v-model="saveName" /></el-form-item>
-      <el-form-item label="其他"><el-checkbox>设为看板卡片</el-checkbox><el-checkbox>每周一 8:30 发送到邮箱</el-checkbox></el-form-item>
+      <el-form-item label="其他"><el-checkbox>设为看板卡片</el-checkbox><el-checkbox v-if="!qSpec">每周一 8:30 发送到邮箱</el-checkbox><el-checkbox v-else v-model="sendOn">定时发送到邮箱</el-checkbox></el-form-item>
+      <el-form-item v-if="qSpec && sendOn" label="发送的时间范围"><el-select v-model="sendRel" style="width:100%"><el-option v-for="o in qSendOpts" :key="o" :label="o" :value="o" /></el-select></el-form-item>
     </el-form>
+    <div v-if="qSpec" class="period-tip" style="margin:0 0 8px">这个方案查到品名以下，保存的时间范围是整周期（{{ qRangeText }}）。定时发送的相对时间只能是“上一个整{{ qLevel }}”“最近 N 个整{{ qLevel }}”这一类，每个{{ qLevel }}结束后发一次；不提供按天、按周滚动的发送。</div>
     <div class="small muted">方案保存当前的筛选条件（含规格、壁厚等品类维度条件）、行列布局和下钻位置。定时发送的内容同样经过聚合引擎，屏蔽与修约规则和页面一致。</div>
     <template #footer><el-button @click="saveDlg=false">取消</el-button><el-button type="primary" :disabled="!saveName.trim()" @click="saveScheme">保存</el-button></template>
   </el-dialog>
@@ -472,6 +523,8 @@
   const jsCities = (names) => names.map((n) => ['江苏', n]);
   const provAll = (names) => [].concat.apply([], names.map((n) => M.provinces.find((p) => p.name === n).cities.map((c) => [n, c[0]])));
   const JZ = provAll(['江苏', '浙江']);
+  /* 规格级的查询方案只能用整周期（N-86 时间范围）：管材、型材、建材等按整月，热轧板卷按整旬。取最近的整周期，随 M.DIM_OPT 的配置变化 */
+  const LAST1 = M.lastWhole('月', 1), LAST6 = M.lastWhole('月', 6), XUN3 = M.lastWhole('旬', 3);
   const SCHEMES = {
     default: { t: '分省销量与库存（默认）', f: {} },
     east: { t: '华东重点城市 · 螺纹钢周报', f: { regions: jsCities(['苏州市', '无锡市', '南京市', '常州市', '宿迁市']).concat([['浙江', '杭州市'], ['浙江', '宁波市'], ['浙江', '金华市'], ['上海', '上海市']]), cats: [['建筑钢材', '螺纹钢']], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },
@@ -479,29 +532,32 @@
     spec: { t: '东岳品牌分规格动销', f: { rowDim: 'cat', brand: '本厂' } },
     /* p 为方案保存的下钻位置（大类、品名、规格段）；规格段层级带出的第二维度由品类模板决定（UP-105） */
     /* 管材、板材不分段（DIM_OPT.flat）：品名之下直接是单一规格 × 实际壁厚、实际厚度 × 实际宽度 */
-    pipe: { t: '焊管 规格 × 壁厚（管材 · 公称口径 × 实际壁厚）', f: { cats: [['管材', '焊管']], rowDim: 'cat' }, p: ['管材', '焊管'], v: { segMode: 'x' } },
-    square: { t: '方矩管 规格 × 壁厚（管材 · 如 50*100 × 2.75）', f: { cats: [['管材', '方矩管']], rowDim: 'cat', grain: '月', range: ['2026-11-01', '2026-11-23'] }, p: ['管材', '方矩管'], v: { segMode: 'x' } },
-    squareGalv: { t: '热镀锌方矩管 规格 × 壁厚（样本较少的示例）', f: { cats: [['管材', '热镀锌方矩管']], rowDim: 'cat', grain: '月', range: ['2026-11-01', '2026-11-23'] }, p: ['管材', '热镀锌方矩管'], v: { segMode: 'x' } },
-    pipeFold: { t: '焊管 各规格合计（收起壁厚）', f: { cats: [['管材', '焊管']], rowDim: 'cat' }, p: ['管材', '焊管'], v: { segMode: 'fold' } },
-    plate: { t: '热轧卷板 厚度 × 宽度（板材 · 如 2.0 × 1250）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'cat' }, p: ['热轧板卷', '热轧卷板'], v: { segMode: 'x' } },
-    plateJZ: { t: '江苏、浙江热轧卷板 厚度 × 宽度（范围小，合并较多）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'cat', grain: '月', range: ['2026-11-01', '2026-11-23'], regions: JZ }, p: ['热轧板卷', '热轧卷板'], v: { segMode: 'x' } },
+    pipe: { t: '焊管 规格 × 壁厚（管材 · 公称口径 × 实际壁厚）', f: { cats: [['管材', '焊管']], rowDim: 'cat', grain: '月', range: LAST1 }, p: ['管材', '焊管'], v: { segMode: 'x' } },
+    square: { t: '方矩管 规格 × 壁厚（管材 · 如 50*100 × 2.75）', f: { cats: [['管材', '方矩管']], rowDim: 'cat', grain: '月', range: LAST1 }, p: ['管材', '方矩管'], v: { segMode: 'x' } },
+    squareGalv: { t: '热镀锌方矩管 规格 × 壁厚（样本较少的示例）', f: { cats: [['管材', '热镀锌方矩管']], rowDim: 'cat', grain: '月', range: LAST1 }, p: ['管材', '热镀锌方矩管'], v: { segMode: 'x' } },
+    pipeFold: { t: '焊管 各规格合计（收起壁厚）', f: { cats: [['管材', '焊管']], rowDim: 'cat', grain: '月', range: LAST1 }, p: ['管材', '焊管'], v: { segMode: 'fold' } },
+    plate: { t: '热轧卷板 厚度 × 宽度（板材 · 如 2.0 × 1250）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'cat', grain: '旬', range: XUN3 }, p: ['热轧板卷', '热轧卷板'], v: { segMode: 'x' } },
+    plateJZ: { t: '江苏、浙江热轧卷板 厚度 × 宽度（范围小，合并较多）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'cat', grain: '月', range: LAST1, regions: JZ }, p: ['热轧板卷', '热轧卷板'], v: { segMode: 'x' } },
     /* 品类维度条件与其他行维度组合（UP-106、PV-107）：条件直接选单一规格、实际壁厚 */
-    pipeTime: { t: '焊管 · 壁厚 2.75、3.0、3.25 按月（条件 × 时间）', f: { cats: [['管材', '焊管']], rowDim: 'time', grain: '月', range: ['2026-06-01', '2026-11-23'], dimD2: ['2.75', '3.0', '3.25'], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },
-    pipeProv: { t: '分省焊管 · 壁厚 2.75、3.0（条件 × 地区，样本不足示例）', f: { cats: [['管材', '焊管']], rowDim: 'region', grain: '月', range: ['2026-11-01', '2026-11-23'], dimD2: ['2.75', '3.0'], metrics: ['sales', 'nSales', 'share', 'stock', 'days'] } },
-    squareTime: { t: '方矩管 · 40*80/60*60、50*100 × 壁厚 2.75 按月（条件 × 时间）', f: { cats: [['管材', '方矩管']], rowDim: 'time', grain: '月', range: ['2026-06-01', '2026-11-23'], dimSeg: ['40*80/60*60', '50*100'], dimD2: ['2.75'], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },
-    rebarProv: { t: '分省螺纹钢 · 规格段 Φ16–40（条件 × 地区）', f: { cats: [['建筑钢材', '螺纹钢']], rowDim: 'region', dimSeg: ['Φ16–25', 'Φ28–40'], metrics: ['sales', 'nSales', 'share', 'mom', 'stock', 'days'] } },
-    plateProv: { t: '分省热轧卷板 · 厚度 2.0、2.75 × 宽度 1250（条件 × 地区）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'region', grain: '月', range: ['2026-11-01', '2026-11-23'], dimSeg: ['2.0', '2.75'], dimD2: ['1250'], metrics: ['sales', 'nSales', 'share', 'stock', 'days'] } },
-    plateTime: { t: '热轧卷板 厚度 5.5、5.75 × 宽度 1500 按旬（条件 × 时间）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'time', grain: '旬', range: ['2026-09-01', '2026-11-23'], dimSeg: ['5.5', '5.75'], dimD2: ['1500'], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },
-    rebar: { t: '江苏螺纹钢分规格（建材 · 实际取值层级）', f: { cats: [['建筑钢材', '螺纹钢']], rowDim: 'cat', regions: [['江苏', '苏州市'], ['江苏', '无锡市'], ['江苏', '南京市'], ['江苏', '常州市'], ['江苏', '徐州市'], ['江苏', '南通市'], ['江苏', '扬州市'], ['江苏', '连云港市'], ['江苏', '宿迁市']] }, p: ['建筑钢材', '螺纹钢', 'Φ16–25'] },
+    pipeTime: { t: '焊管 · 壁厚 2.75、3.0、3.25 按月（条件 × 时间）', f: { cats: [['管材', '焊管']], rowDim: 'time', grain: '月', range: LAST6, dimD2: ['2.75', '3.0', '3.25'], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },
+    pipeProv: { t: '分省焊管 · 壁厚 2.75、3.0（条件 × 地区，样本不足示例）', f: { cats: [['管材', '焊管']], rowDim: 'region', grain: '月', range: LAST1, dimD2: ['2.75', '3.0'], metrics: ['sales', 'nSales', 'share', 'stock', 'days'] } },
+    /* 地区方向的追加屏蔽（N-86）：只选一个格子时最容易看清。这个格子全国可见，分省只有一个省样本不足，引擎再屏蔽数值最小的可见省份 */
+    pipeProv1: { t: '分省镀锌带方矩管 · 规格 20*40/30*30（条件 × 地区，追加屏蔽示例）', f: { cats: [['管材', '镀锌带方矩管']], rowDim: 'region', grain: '月', range: LAST1, dimSeg: ['20*40/30*30'], metrics: ['sales', 'nSales', 'share', 'stock', 'days'] } },
+    pipeOld: { t: '焊管 规格 × 壁厚 · 近 90 天（V0.13 之前保存的方案，起止不是整月）', f: { cats: [['管材', '焊管']], rowDim: 'cat', grain: '月', range: ['2026-08-26', '2026-11-23'] }, p: ['管材', '焊管'], v: { segMode: 'x' } },
+    squareTime: { t: '方矩管 · 40*80/60*60、50*100 × 壁厚 2.75 按月（条件 × 时间）', f: { cats: [['管材', '方矩管']], rowDim: 'time', grain: '月', range: LAST6, dimSeg: ['40*80/60*60', '50*100'], dimD2: ['2.75'], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },
+    rebarProv: { t: '分省螺纹钢 · 规格段 Φ16–40（条件 × 地区）', f: { cats: [['建筑钢材', '螺纹钢']], rowDim: 'region', grain: '月', range: LAST1, dimSeg: ['Φ16–25', 'Φ28–40'], metrics: ['sales', 'nSales', 'share', 'mom', 'stock', 'days'] } },
+    plateProv: { t: '分省热轧卷板 · 厚度 2.0、2.75 × 宽度 1250（条件 × 地区）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'region', grain: '月', range: LAST1, dimSeg: ['2.0', '2.75'], dimD2: ['1250'], metrics: ['sales', 'nSales', 'share', 'stock', 'days'] } },
+    plateTime: { t: '热轧卷板 厚度 5.5、5.75 × 宽度 1500 按旬（条件 × 时间）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'time', grain: '旬', range: ['2026-09-01', XUN3[1]], dimSeg: ['5.5', '5.75'], dimD2: ['1500'], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },
+    rebar: { t: '江苏螺纹钢分规格（建材 · 实际取值层级）', f: { cats: [['建筑钢材', '螺纹钢']], rowDim: 'cat', grain: '月', range: LAST1, regions: [['江苏', '苏州市'], ['江苏', '无锡市'], ['江苏', '南京市'], ['江苏', '常州市'], ['江苏', '徐州市'], ['江苏', '南通市'], ['江苏', '扬州市'], ['江苏', '连云港市'], ['江苏', '宿迁市']] }, p: ['建筑钢材', '螺纹钢', 'Φ16–25'] },
     /* 型材（UP-112）：规格段层级带出公斤段或负差段；实际取值层级为规格合计，可展开到段 */
-    angleSeg: { t: '角钢 规格段 × 公斤段（型材 · 规格段层级）', f: { cats: [['型钢', '角钢']], rowDim: 'cat' }, p: ['型钢', '角钢'], v: { tier: 'seg', segMode: 'x' } },
-    hbeamSeg: { t: 'H 型钢 规格段 × 负差段（型材 · 规格段层级）', f: { cats: [['型钢', 'H 型钢']], rowDim: 'cat' }, p: ['型钢', 'H 型钢'], v: { tier: 'seg', segMode: 'x' } },
-    hbeam: { t: 'H 型钢 规格 × 负差段（型材 · 实际取值层级，展开到段）', f: { cats: [['型钢', 'H 型钢']], rowDim: 'cat' }, p: ['型钢', 'H 型钢'], v: { tier: 'val', valMode: 'x' } },
-    angle: { t: '角钢 规格 × 公斤段（型材 · 实际取值层级，展开到段）', f: { cats: [['型钢', '角钢']], rowDim: 'cat' }, p: ['型钢', '角钢', (M.findProd('角钢') || { p: { bands: [''] } }).p.bands[0]], v: { tier: 'val', valMode: 'x' } },
-    mix: { t: '钢材 + 非钢材分表（螺纹钢与配套辅材）', f: { cats: [['建筑钢材', '螺纹钢'], ['配套辅材', '钢筋连接套筒'], ['配套辅材', '脚手架扣件'], ['配套辅材', '法兰']], rowDim: 'cat', metrics: ['sales', 'nSales', 'avg', 'stock', 'days'] } },
+    angleSeg: { t: '角钢 规格段 × 公斤段（型材 · 规格段层级）', f: { cats: [['型钢', '角钢']], rowDim: 'cat', grain: '月', range: LAST1 }, p: ['型钢', '角钢'], v: { tier: 'seg', segMode: 'x' } },
+    hbeamSeg: { t: 'H 型钢 规格段 × 负差段（型材 · 规格段层级）', f: { cats: [['型钢', 'H 型钢']], rowDim: 'cat', grain: '月', range: LAST1 }, p: ['型钢', 'H 型钢'], v: { tier: 'seg', segMode: 'x' } },
+    hbeam: { t: 'H 型钢 规格 × 负差段（型材 · 实际取值层级，展开到段）', f: { cats: [['型钢', 'H 型钢']], rowDim: 'cat', grain: '月', range: LAST1 }, p: ['型钢', 'H 型钢'], v: { tier: 'val', valMode: 'x' } },
+    angle: { t: '角钢 规格 × 公斤段（型材 · 实际取值层级，展开到段）', f: { cats: [['型钢', '角钢']], rowDim: 'cat', grain: '月', range: LAST1 }, p: ['型钢', '角钢', (M.findProd('角钢') || { p: { bands: [''] } }).p.bands[0]], v: { tier: 'val', valMode: 'x' } },
+    mix: { t: '钢材 + 非钢材分表（螺纹钢与配套辅材）', f: { cats: [['建筑钢材', '螺纹钢'], ['配套辅材', '钢筋连接套筒'], ['配套辅材', '脚手架扣件'], ['配套辅材', '法兰']], rowDim: 'cat', grain: '月', range: LAST1, metrics: ['sales', 'nSales', 'avg', 'stock', 'days'] } },
     /* 非钢材（按数量）：资格大类含非钢材的厂家才有 */
     nsProv: { t: '钢筋连接套筒、脚手架扣件分省（非钢材 · 按数量）', f: { cats: [['配套辅材', '钢筋连接套筒'], ['配套辅材', '脚手架扣件']], rowDim: 'region', metrics: ['sales', 'nSales', 'avg', 'stock', 'days'] } },
-    nsSpec: { t: '钢筋连接套筒分规格（非钢材 · 按数量）', f: { cats: [['配套辅材', '钢筋连接套筒']], rowDim: 'cat', metrics: ['sales', 'nSales', 'avg', 'stock', 'days'] } },
+    nsSpec: { t: '钢筋连接套筒分规格（非钢材 · 按数量）', f: { cats: [['配套辅材', '钢筋连接套筒']], rowDim: 'cat', grain: '月', range: LAST1, metrics: ['sales', 'nSales', 'avg', 'stock', 'days'] } },
     /* 可见范围减少后失效的方案（UP-117）：东岳 2026-11-21 起不再有“冷轧及涂镀”的资格，这个方案的品类条件失效 */
     cold: { t: '冷轧卷板分省月报', gone: '冷轧及涂镀', goneAt: '2026-11-21', only: ['steel', 'both'], f: { cats: [['冷轧及涂镀', '冷轧卷板']], grain: '月' } },
     price: { t: '分省螺纹钢量价', price: true, f: { cats: [['建筑钢材', '螺纹钢']], metrics: ['sales', 'nSales', 'avg', 'price', 'pchg', 'cover', 'nPrice'] } },
@@ -516,7 +572,7 @@
         /* 规格段层级、实际取值层级的展示状态。tierSel：品名一级默认看哪一层；segMode：规格段层级的第二维度按段（x）、按具体数值（v，管材）或收起（fold）；
            valMode：实际取值层级只看合计（sum）、展开到第二维度的段（x）或具体规格（xv，板材，valPick 为所选宽度段）；指标、是否平铺为行；非钢材的下钻位置 */
         dimMetric: 'sales', tierSel: 'seg', segMode: 'x', valMode: 'sum', valPick: '', flat: false, nsDrill: '', nsSeg: '',
-        exportDlg: false, saveDlg: false, agree: false, expFmt: 'xlsx', saveName: '华东螺纹钢周报', schemeVer: 0,
+        nsNext: '', pUnit: '', block: null, sendOn: false, sendRel: '', exportDlg: false, saveDlg: false, agree: false, expFmt: 'xlsx', saveName: '华东螺纹钢周报', schemeVer: 0,
         metricDefs: [
           { k: 'sales', t: '销量' }, { k: 'stock', t: '期末库存' }, { k: 'avg', t: '日均销量' }, { k: 'days', t: '可销天数' },
           { k: 'mom', t: '销量环比' }, { k: 'yoy', t: '销量同比' }, { k: 'share', t: '销量占比' }, { k: 'nSales', t: '销量企业数' },
@@ -527,6 +583,53 @@
     },
     computed: {
       singleProduct() { return this.f.cats.filter(isSteel).length === 1; },
+      /* 整周期（UP-126、PV-133，已确认 N-86）：查询用到品名以下的层级时（以它为行，或设了品类维度条件），时间范围的起止只能落在整周期的边界上。
+         fSpec 是按表单判断出的品名：设了品类维度条件，或以品类为行维度且只选了一个可以往下钻的品名（查询时直接落到品名以下）；
+         qSpec 是已生效的结果实际查到品名以下的那个品名。整周期取哪一级按品名所在大类的配置（M.periodLevel），控件里可以按这一级和更粗的各级选（M.periodUnits） */
+      fSpec() {
+        if (!M.DIM_OPT.wholePeriod.on) return '';
+        const f = this.f, fc = f.cats.filter(isSteel);
+        if (this.fCondOn) return this.fDim.name;
+        if (f.rowDim !== 'cat') return '';
+        if (fc.length === 1 && fc[0][1] && M.categories.find((x) => x.name === fc[0][0]).depth >= 'L3') return fc[0][1];
+        return f.cats.length === 1 && !fc.length && f.cats[0][1] ? f.cats[0][1] : '';
+      },
+      fSpecKey() { return this.fSpec ? this.fSpec + '|' + this.fLevel : ''; },
+      fLevel() { return M.periodLevel(this.fSpec); },
+      fCatName() { const d = this.fSpec ? M.dimsOf(this.fSpec) : null; return d && d.cat ? d.cat.name : '该大类'; },
+      fUnits() { return M.periodUnits(this.fSpec); },
+      fUnit() { return this.fUnits.indexOf(this.pUnit) >= 0 ? this.pUnit : this.fLevel; },
+      fPeriods() { return M.periodList(this.fUnit); },
+      fWhole() { return M.isWhole(this.f.range, this.fLevel); },
+      fFix() { return M.alignRange(this.f.range, this.fLevel); },
+      fFixText() { return this.fFix ? M.rangeText(this.fFix, this.fLevel) : ''; },
+      fRangeText() { return M.rangeText(this.f.range, this.fLevel); },
+      fCount() { return M.periodCount(this.f.range, this.fLevel); },
+      fLastText() { return M.rangeText(M.lastWhole(this.fLevel, 1), this.fLevel); },
+      /* 起、止各选一个周期。原来的起止不是整周期时两个下拉为空；先选了一头，另一头不是整周期或次序不对的，取同一个周期 */
+      pFrom: {
+        get() { const p = this.fWhole ? this.fPeriods.find((x) => x.can && x.from === this.f.range[0]) : null; return p ? p.from : ''; },
+        set(v) { const p = this.fPeriods.find((x) => x.from === v), to = this.f.range[1]; this.f.range = [v, to >= v && this.fPeriods.some((x) => x.can && x.to === to) ? to : p.to]; },
+      },
+      pTo: {
+        get() { const p = this.fWhole ? this.fPeriods.find((x) => x.can && x.to === this.f.range[1]) : null; return p ? p.to : ''; },
+        set(v) { const p = this.fPeriods.find((x) => x.to === v), from = this.f.range[0]; this.f.range = [from <= v && this.fPeriods.some((x) => x.can && x.from === from) ? from : p.from, v]; },
+      },
+      qSpec() {
+        if (!M.DIM_OPT.wholePeriod.on) return '';
+        if (this.cond) return this.cond.d.name;
+        if (this.q.rowDim === 'cat' && this.path.length >= 2) return this.path[1];
+        return this.nsView ? this.nsView.r.name : '';
+      },
+      qLevel() { return M.periodLevel(this.qSpec); },
+      qRangeText() { return M.rangeText(this.q.range, this.qLevel); },
+      qSendOpts() { const u = this.qLevel; return u === '旬' ? ['上一旬', '最近 3 个整旬', '上一个整月', '最近 3 个整月'] : ['上一个整' + u, '最近 3 个整' + u, '最近 6 个整' + u, '最近 12 个整' + u]; },
+      blockFixText() { return this.block && this.block.fix ? M.rangeText(this.block.fix, this.block.level) : ''; },
+      blockLast() { return this.block ? M.lastWhole(this.block.level, 1) : null; },
+      blockLastText() { return this.block ? M.rangeText(this.blockLast, this.block.level) : ''; },
+      backfillDates() { return M.BACKFILL.history.join('、'); },
+      backfillLast() { return M.BACKFILL.history[0]; },
+      backfillNext() { return M.BACKFILL.next; },
       /* 钢材与非钢材分开处理：qc 为所选的钢材品名，nsNames 为所选的非钢材品名 */
       qc() { return this.q.cats.filter(isSteel); },
       nsNames() {
@@ -587,7 +690,7 @@
       comboInfo() { return comboOf(this.cond); },
       condChips() {
         const q = this.q, a = [], d = this.qDim;
-        a.push({ k: '时间', v: this.res.range[0] + ' 至 ' + this.res.range[1] + '（' + q.grain + '）' });
+        a.push({ k: '时间', v: this.qSpec ? this.qRangeText + '（' + this.res.range[0] + ' 至 ' + this.res.range[1] + '，时间范围按整周期）' : this.res.range[0] + ' 至 ' + this.res.range[1] + '（' + q.grain + '）' });
         const pv = []; q.regions.forEach((r) => { if (pv.indexOf(r[0]) < 0) pv.push(r[0]); });
         a.push({ k: q.regionMode, v: pv.length ? pv.slice(0, 3).join('、') + (pv.length > 3 ? ' 等 ' + pv.length + ' 省' : '') + '（已选 ' + q.regions.length + ' 个地市）' : '全国' });
         const names = q.cats.map((c) => c[1] || c[0]);
@@ -716,7 +819,7 @@
         const all = d.d1.fine ? [].concat.apply([], d.d1.fine) : [], model = all.find((m) => M.THEO_KG[m]) || Object.keys(M.THEO_KG).find((m) => m.indexOf(d.name) >= 0);
         return model ? { model, w: M.THEO_KG[model], r: M.kgRange(model) } : null;
       },
-      dimTree() { const v = this.dimView, d = this.res.dim, st = this.dimMetric === 'stock'; return v ? M.dimTree(d.name, st ? d.stock : d.sales, d.n, { level: v.level, pick: v.pick || v.segOnly, nScale: d.nScale, segW: st ? d.stockW : undefined }) : null; },
+      dimTree() { const v = this.dimView, d = this.res.dim, st = this.dimMetric === 'stock'; return v ? M.dimTree(d.name, st ? d.stock : d.sales, d.n, { level: v.level, pick: v.pick || v.segOnly, nScale: d.nScale, segW: st ? d.stockW : undefined, sup: st ? d.supT : d.supS }) : null; },
       dimStatText() {
         const t = this.dimTree, s = t.stat, d = t.d;
         if (t.prodRolled) return '本次范围内只到品名';
@@ -832,7 +935,8 @@
         const r0 = q.range[0], r1 = q.range[1] > M.DATA_DATE ? M.DATA_DATE : q.range[1];
         const days = Math.max(1, Math.round((new Date(r1) - new Date(r0)) / 864e5) + 1);
         /* 统计区间越长，细格子里有成交的企业越多（示例数据的近似）：只影响品名以下各层的企业数，不改变品名的企业数 */
-        const tf = days >= 85 ? 1.3 : days >= 56 ? 1.15 : 1;
+        /* 范围越长、参与的企业越多（示例）。查到品名以下时不适用：范围跨多个整周期时逐个周期判定（PV-133 之 4），放长时间不会多出可见的格子 */
+        const tf = this.q.rowDim === 'cat' && this.path.length >= 2 && M.DIM_OPT.wholePeriod.on ? 1 : days >= 85 ? 1.3 : days >= 56 ? 1.15 : 1;
         const seed = JSON.stringify([q.range, q.regionMode, q.brand, q.cats]);
         const sum = (a) => a.reduce((x, y) => x + y, 0), pct = (a, b) => (b ? +((a / b - 1) * 100).toFixed(1) : null);
         const dest = q.regionMode === '流向地', own = q.brand === '本厂', branded = q.brand !== '全部';
@@ -862,10 +966,10 @@
           const cs = ST.cities(p), cw = SW.cities(p), ct = M.split(provSt[i], tree.cities(p));
           /* 按品牌查询时，企业数只计经销本厂品牌的企业；“其他品牌”= 全部 − 本厂，本厂不可披露的地区同样不披露，防止相减倒推 */
           const nn = (n) => (branded ? M.brandN(Math.round(n * nF), i) : Math.round(n * nF));
-          const cities = p.cities.map((c, j) => ({ name: c[0], n: nn(c[2]), sales: cs[j], salesWh: cw[j], st: ct[j] })).filter((c) => full || selMap[p.name].indexOf(c.name) >= 0);
+          const allC = p.cities.map((c, j) => ({ name: c[0], n: nn(c[2]), sales: cs[j], salesWh: cw[j], st: ct[j] })), cities = allC.filter((c) => full || selMap[p.name].indexOf(c.name) >= 0);
           if (!full) cities.forEach((c) => { if (c.n < PV.k) excluded.push(c.name); });
           const used = full ? cities : cities.filter((c) => c.n >= PV.k), us = (k) => sum(used.map((c) => c[k]));
-          return { name: p.name, pv: p, i, full, cities, sales: full ? ST.provs[i] : us('sales'), salesWh: full ? SW.provs[i] : us('salesWh'), st: full ? provSt[i] : us('st'), n: full ? nn(p.ent) : Math.min(nn(p.ent), us('n')), dom: branded && i === 9, child: !p.muni };
+          return { name: p.name, pv: p, i, full, cities, sales: full ? ST.provs[i] : us('sales'), salesWh: full ? SW.provs[i] : us('salesWh'), st: full ? provSt[i] : us('st'), n: full ? nn(p.ent) : Math.min(nn(p.ent), us('n')), nAll: nn(p.ent), allC, dom: branded && i === 9, child: !p.muni };
         }).filter((p) => p.full || p.cities.some((c) => c.n >= PV.k));
         /* 第二维度条件只能组合到省的大类：只选了部分地级市的省不计入 */
         const partialD2 = d2Lock ? provsAll.filter((p) => !p.full).map((p) => p.name) : [];
@@ -912,6 +1016,27 @@
               const byBand = s.c.depth >= 'L4', sd = M.dimsOf(s.p.name);
               dimName = byBand ? sd.levels.find((l) => l.k === 'seg').t : '材质';
               if (byBand) dimInfo = { name: s.p.name, sales: Math.round(pSales[j]), stock: Math.round(pStock[j]), n: nc(s.sh), nScale: regN * brN * tf, stockW: tree.leaf(s.c, s.p, s.p.bands, s.p.bandShare) };
+              /* PV-132 地区方向的追加屏蔽，用在规格表上：查询范围是一个整省或一个地级市时，把这个地区被追加屏蔽的格子交给披露判定，
+                 当作样本不足的格子合并或上卷（PV-132 之 3）。先处理全国与省，再处理省与市；省里不可见或被追加屏蔽的格子，市里一律不显示。
+                 范围是几个省、几个市拼起来的（自定义的销售大区）示例数据没有模拟 */
+              const sp = byBand && M.DIM_OPT.geoSup.on && regSel && provs.length === 1 ? provs[0] : null, sc = sp && !sp.full && sp.cities.length === 1 ? sp.cities[0] : null;
+              if (sp && (sp.full || sc)) {
+                const rs = pSales[j] / Math.max(1, gSales), rt = pStock[j] / Math.max(1, gStock), nB = M.nOf(s.sh) * brN, W = dimInfo.stockW;
+                const kid = (name, sales, stock, shr) => ({ name, sales: Math.round(sales * rs), stock: Math.round(stock * rt), n: Math.round(nB * Math.pow(shr, 0.4)), nScale: Math.pow(shr, 0.4) * brN * tf });
+                const cells = (x, st, raw) => M.dimCells(s.p.name, st ? x.stock : x.sales, x.n, Object.assign({ nScale: x.nScale }, st ? { segW: W, seed: 's' } : {}, raw ? { k: -1 } : {}));
+                const ext = (up, kids, st, pre) => M.geoExtra(cells(up, st), kids.map((x) => ({ name: x.name, ps: cells(x, st), raw: cells(x, st, true) })), pre);
+                const nat = kid('全国', ST.total, S0, 1), pk = M.provinces.map((p, i) => kid(p.name, ST.provs[i], provSt[i], p.share));
+                [false, true].forEach((st) => {
+                  let sup = ext(nat, pk, st)[sp.name] || {};
+                  if (sc) {
+                    const up = pk[sp.i], pu = cells(up, st), pre = Object.assign({}, sup);
+                    Object.keys(pu.units).forEach((k) => { if (!pu.units[k].ok) pre[k] = 1; });
+                    const ck = sp.pv.cities.map((c, jj) => kid(c[0], sp.allC[jj].sales, sp.allC[jj].st, sp.pv.share * c[1]));
+                    sup = Object.assign(pre, ext(up, ck, st, sup)[sc.name] || {});
+                  }
+                  dimInfo[st ? 'supT' : 'supS'] = sup;
+                });
+              }
               const names = byBand ? s.p.bands : s.p.materials, w = byBand ? s.p.bandShare : M.matShare(s.p);
               const lSales = M.split(pSales[j], w), lStock = M.split(pStock[j], tree.leaf(s.c, s.p, names, w));
               const prow = one ? M.priceRow(one.p.name, pOpt(onlyProv ? { prov: onlyProv } : {})) : [];
@@ -940,7 +1065,7 @@
             /* 每个周期的销量按同一棵拆分树取数，与聚合看板趋势、量价视图的销量柱一致 */
             const tp = M.salesTree(p.sales, q.regionMode, q.brand, sel).total;
             const r = mk(p.label, thinDay && narrow ? 3 : nAll, { sales: regSel ? tp * gSales / Math.max(1, ST.total) : tp, st: M.stockOn(K, 'real', p.to) * fT });
-            r.avg = Math.round(r.sales / p.len); r.avgWh = r.sales * whRatio / p.len; r.time = true;
+            r.avg = Math.round(r.sales / p.len); r.avgWh = r.sales * whRatio / p.len; r.time = true; r.from = p.from; r.to = p.to;
             r.mom = pct(p.sales, p.prev); r.yoy = pct(p.sales, p.yoy);
             if (cell) {
               const k = p.back, pn = branded ? Math.round(cell.pn * (own ? 0.42 : 0.66)) : cell.pn;
@@ -979,17 +1104,21 @@
            所选成员恰好是父节点的全部成员时按父节点整体计算（dimPick 返回 whole，不改动该行）。
            时间序列各周期用同一披露层级（PV-86）：按整个统计区间判定一次，各周期按同一组可见格子取数。
            下钻到规格段层级后，条件只收窄展示的行（PV-98） */
-        let condOn = false, missAll = 0, totalNote = '';
+        let condOn = false, missAll = 0, totalNote = '', geoOn = false, geoN = 0;
         if (cd) {
           const nm = cd.d.name, stW = tree.leaf(one.c, one.p, one.p.bands, one.p.bandShare), ck = cd.segs.join() + '|' + cd.d2s.join() + '|' + cd.v1s.join() + '|' + cd.v2s.join();
           const jit = (r) => 1 + ((hash(r.name + ck) % 50) - 25) / 1000;
           const hide = (r) => Object.assign(r, { sales: null, avg: null, stock: null, avgWh: 0, prev: 0, yb: 0, n: 0, nSales: 0, nStock: 0, mom: null, yoy: null, tip: '所选项在这一行样本不足，不予披露' });
           /* base：行本身是规格段时，按品名在所选范围内的合计与企业数取该规格段之下的可见格子；否则该行就是品名在这一行范围内的合计 */
-          const pickRow = (r, segs, base) => {
+          /* sup：这一行被追加屏蔽的格子（PV-132 地区方向），销量、库存分别判定；与样本不足的格子一样不计入，页面不区分 */
+          const pickRow = (r, segs, base, sup) => {
             if (r.sales === null) return;
-            const o = Object.assign({ segs, d2s: cd.d2s, v1s: cd.v1s, v2s: cd.v2s }, base ? { nScale: base.nScale } : {}), ps = M.dimPick(nm, base ? base.sales : r.sales, base ? base.n : r.n, o);
-            if (ps.whole) return;
-            const pt = r.stock === null ? { v: 0, n: 0 } : M.dimPick(nm, base ? base.stock : r.stock, base ? base.n : r.n, Object.assign({ segW: stW, seed: 's' }, o));
+            const o = Object.assign({ segs, d2s: cd.d2s, v1s: cd.v1s, v2s: cd.v2s }, base ? { nScale: base.nScale } : {}), nB = base ? base.n : r.n, ps0 = M.dimPick(nm, base ? base.sales : r.sales, nB, o);
+            if (ps0.whole) return;
+            const ps = sup && sup.s ? M.dimPickSum(ps0, nB, sup.s) : ps0;
+            let pt = r.stock === null ? { v: 0, n: 0 } : M.dimPick(nm, base ? base.stock : r.stock, nB, Object.assign({ segW: stW, seed: 's' }, o));
+            if (sup && sup.t && pt.units) pt = M.dimPickSum(pt, nB, sup.t);
+            if (sup && sup.s) geoN += Object.keys(sup.s).length;
             r.miss = ps.miss; r.picked = ps.picked;
             if (!ps.n) { hide(r); return; }
             const rr = ps.v / Math.max(1, r.sales), j = jit(r);
@@ -1013,8 +1142,32 @@
             }
           } else if (q.rowDim === 'cat' && path.length >= 2) {
             if (cd.segs.length) { rows = rows.filter((r) => (r.merged ? r.members.some((m) => cd.segs.indexOf(m) >= 0) : cd.segs.indexOf(r.name) >= 0)); totalNote = '全部' + cd.d.d1.segName + '，不随筛选变化'; }
-            if (cd.d2s.length && !cd.val) { condOn = true; totalNote = '所列各行之和'; rows.forEach((r) => { if (r.merged) hide(r); else pickRow(r, [r.name], dimInfo); }); }
-          } else { condOn = true; totalNote = '所列各行之和'; rows.forEach((r) => pickRow(r, cd.segs)); }
+            if (cd.d2s.length && !cd.val) { condOn = true; totalNote = '所列各行之和'; rows.forEach((r) => { if (r.merged) hide(r); else pickRow(r, [r.name], dimInfo, { s: dimInfo.supS, t: dimInfo.supT }); }); }
+          } else {
+            condOn = true; totalNote = '所列各行之和';
+            /* PV-132 地区方向的追加屏蔽（已确认 N-86）：按格子比较同一上级之下的全部下级地区（不受这次地区筛选的影响，筛选只收窄展示的行）。
+               某个格子在上级可见、有货的下级里有不可见的，并且这些不可见的下级合起来不满足披露条件时，再隐藏数值最小的可见下级地区的这个格子，
+               直到被隐藏的各下级合计满足条件。先处理全国与省，再处理省与市；省里被追加隐藏的格子，下面各市一律不显示。销量、库存分别处理 */
+            let ex = { s: {}, t: {} };
+            if (q.rowDim === 'region' && M.DIM_OPT.geoSup.on) {
+              const o = { segs: cd.segs, d2s: cd.d2s, v1s: cd.v1s, v2s: cd.v2s };
+              const pk = (x, st, raw) => M.dimPick(nm, st ? x.stock : x.sales, x.n, Object.assign({}, st ? { segW: stW, seed: 's' } : {}, o, raw ? { k: -1 } : {}));
+              const rnd = (x) => { x.sales = Math.round(x.sales); x.stock = Math.round(x.stock); return x; };
+              const kidsOf = (list) => disclose(list.map(rnd), ['sales', 'stock'], 'sales').rows;
+              const ext = (up, kids, st, pre) => M.geoExtra(pk(up, st), kids.map((x) => ({ name: x.name, ps: pk(x, st), raw: pk(x, st, true) })), pre);
+              const nat = rnd({ sales: ST.total, stock: S0, n: Math.round(M.nOf(one.sh) * brN) });
+              const pKids = kidsOf(M.provinces.map((p, i) => ({ name: p.name, n: branded ? M.brandN(Math.round(p.ent * nF), i) : Math.round(p.ent * nF), sales: ST.provs[i], stock: provSt[i], dom: branded && i === 9 })));
+              const lv1 = { s: ext(nat, pKids, false), t: ext(nat, pKids, true) };
+              if (path.length === 0) ex = lv1;
+              else {
+                const p = provs.find((x) => x.name === path[0]), up = rnd({ sales: ST.provs[p.i], stock: provSt[p.i], n: p.nAll });
+                const cKids = kidsOf(p.allC.map((c) => ({ name: c.name, n: c.n, sales: c.sales, stock: c.st, dom: p.dom })));
+                ex = { s: ext(up, cKids, false, lv1.s[p.name]), t: ext(up, cKids, true, lv1.t[p.name]) };
+              }
+              geoOn = true;
+            }
+            rows.forEach((r) => pickRow(r, cd.segs, null, r.merged && regSel ? null : { s: ex.s[r.name], t: ex.t[r.name] }));
+          }
           /* 设了品类维度条件时不提供价格类指标 */
           rows.forEach((r) => { r.price = null; r.pchg = null; r.cover = null; r.nPrice = 0; });
         }
@@ -1067,13 +1220,14 @@
         const isCross = cross.length > 0;
         const cellCount = isCross ? (cross.length - 1) * cols.length : rows.length * q.metrics.filter((m) => ['sales', 'stock', 'avg', 'days', 'mom', 'yoy', 'share', 'price', 'pchg'].indexOf(m) >= 0 && ((m !== 'price' && m !== 'pchg') || (one && this.priceOpen))).length;
         const maskCount = isCross ? cross.reduce((a, l) => a + l.cells.filter((c) => c.v === null).length, 0) : rows.reduce((a, r) => a + q.metrics.filter((m) => ['sales', 'stock', 'avg', 'days', 'mom', 'yoy', 'share', 'price', 'pchg'].indexOf(m) >= 0 && ((m !== 'price' && m !== 'pchg') || (one && this.priceOpen)) && r[m] === null).length, 0);
-        return { dim: dimInfo, partialD2, condOn, missAll, missRows: rows.filter((r) => r.miss).length, rows: out, dimName, days, range: [r0, r1], excluded, selCount: q.regions.length, cross, cols, rowCount: isCross ? cross.length - 1 : rows.length, cellCount: Math.max(1, cellCount), maskCount };
+        return { dim: dimInfo, partialD2, condOn, geoOn, geoN, missAll, missRows: rows.filter((r) => r.miss).length, rows: out, dimName, days, range: [r0, r1], excluded, selCount: q.regions.length, cross, cols, rowCount: isCross ? cross.length - 1 : rows.length, cellCount: Math.max(1, cellCount), maskCount };
       },
       chartOption() {
         const rows = this.res.rows.filter((r) => !r.total);
         const isTime = this.q.rowDim === 'time';
         const o = chart.line({
           x: rows.map((r) => (r.merged ? '其他(合并)' : r.name)), yName: '销量（吨）', y2: '期末库存（吨）',
+          marks: isTime ? M.backfillMarks(rows.map((r) => r.name), rows.map((r) => (r.from ? [r.from, r.to] : null)), []) : undefined,
           series: [{ name: '销量', type: 'bar', data: rows.map((r) => r.sales), unit: '吨', barMaxWidth: 26, itemStyle: { borderRadius: [3, 3, 0, 0] } }, { name: '期末库存', data: rows.map((r) => r.stock), yAxisIndex: 1, unit: '吨', color: '#ff7a45', showSymbol: true, smooth: isTime }],
         });
         o.xAxis.axisLabel = { color: '#6b7787', rotate: rows.length > 12 ? 40 : 0, interval: 0 };
@@ -1087,8 +1241,24 @@
         return o;
       },
     },
+    watch: {
+      /* 表单进入规格级，或换了品名使整周期的级别变了：时间粒度不细于整周期的那一级；起止日期不自动改，不是整周期的在控件下提示，可一键对齐 */
+      fSpecKey() { this.pUnit = ''; if (this.fSpec && this.grainOff(this.f.grain)) this.f.grain = this.fLevel; },
+    },
     methods: {
       on(k) { return this.q.metrics.indexOf(k) >= 0; },
+      /* 规格级查询的时间粒度：最细到整周期的那一级，不提供周（周与月不嵌套） */
+      grainBad(g, lv) { const order = ['日', '周', '旬', '月']; return g === '周' || order.indexOf(g) < order.indexOf(lv); },
+      grainOff(g) { return !!this.fSpec && this.grainBad(g, this.fLevel); },
+      wholeOf(c) { return c ? (M.DIM_OPT.d2Combo.byCat[c.name] || M.DIM_OPT.d2Combo.def).time : M.DIM_OPT.d2Combo.def.time; },
+      /* 一键对齐：表单里的起止改为范围内所含的整周期 */
+      alignForm() { if (this.fFix) this.f.range = this.fFix.slice(); },
+      /* 没有计算的那次查询：把起止改为整周期后照原样再查 */
+      alignRun(rg) { const b = this.block; this.f.range = rg.slice(); if (b.ns) this.nsNext = b.ns; this.block = null; this.run(b.p, b.view, b.keep); },
+      nsDrillTo(name) {
+        if (M.DIM_OPT.wholePeriod.on && !M.isWhole(this.q.range, M.periodLevel(name))) { this.f = JSON.parse(JSON.stringify(this.q)); this.nsNext = name; this.run(this.path.slice(), null, true); return; }
+        this.nsDrill = name; this.nsSeg = '';
+      },
       tplOf(c) { return M.DIM_TPL[c.tpl]; },
       pOn(k) { return this.priceOpen && this.singleProductQ && this.on(k); },
       rowCls({ row }) { return row.total ? 'total-row' : row.merged ? 'merged-row' : ''; },
@@ -1132,6 +1302,16 @@
           if (fc.length === 1 && fc[0][1] && M.categories.find((x) => x.name === fc[0][0]).depth >= 'L3') path = fc[0].slice(0, 2);
           if (f.cats.length === 1 && !fc.length) nsDrill = f.cats[0][1];
         }
+        /* 整周期（UP-126 之 3）：这次查询会查到品名以下（设了品类维度条件、落在或下钻到品名以下），起止不是整周期的不计算，
+           在结果区提示“规格级查询只能选整周期”，可一键对齐到范围内所含的整周期；范围内不含整周期的提示改选 */
+        if (this.nsNext) { nsDrill = this.nsNext; this.nsNext = ''; }
+        const spec = M.DIM_OPT.wholePeriod.on ? (condOn && d ? d.name : '') || (f.rowDim === 'cat' && path.length >= 2 ? path[1] : '') || nsDrill : '';
+        if (spec) {
+          const lv = M.periodLevel(spec);
+          if (!M.isWhole(f.range, lv)) { this.block = { name: spec, level: lv, range: f.range.slice(), fix: M.alignRange(f.range, lv), p: path, view, keep, ns: nsDrill }; this.loading = false; return; }
+          if (this.grainBad(f.grain, lv)) { f.grain = lv; if (f.rowDim === 'time') this.$info('规格级查询按时间展开最细到' + lv + '，已按' + lv + '查询'); }
+        }
+        this.block = null;
         if (!keep && path.length >= 2) this.land(path[1], view, f);
         setTimeout(() => { this.q = JSON.parse(JSON.stringify(f)); this.path = path; this.nsDrill = nsDrill; this.nsSeg = ''; this.loading = false; }, 500);
       },
@@ -1148,7 +1328,14 @@
         const out = this.f.cats.filter((c) => !M.findProd(c[1]));
         if (out.length) { this.f.cats = this.f.cats.filter((c) => M.findProd(c[1])); this.$info('方案里有 ' + out.length + ' 个品名不在贵厂的可见范围内，已从条件里去掉'); } this.flat = false; this.dimMetric = s.dimMetric || 'sales'; this.run(s.p ? s.p.slice() : null, s.v); },
       drillSeg(seg) { this.path = this.path.slice(0, 2).concat([seg]); },
-      drill(row) { if (this.path.length === 1) this.land(row.name); this.path = this.path.concat([row.name]); },
+      drill(row) {
+        if (this.path.length === 1) {
+          /* 从品名一级下钻到品名以下：起止不是整周期的不计算，由 run 给出提示和一键对齐（UP-126 之 3） */
+          if (this.q.rowDim === 'cat' && !M.isWhole(this.q.range, M.periodLevel(row.name))) { this.f = JSON.parse(JSON.stringify(this.q)); this.run(this.path.concat([row.name])); return; }
+          this.land(row.name);
+        }
+        this.path = this.path.concat([row.name]);
+      },
       setTier(v) {
         const d = this.tierD;
         if (v === 'seg') { this.tierSel = 'seg'; this.path = this.path.slice(0, 2); return; }

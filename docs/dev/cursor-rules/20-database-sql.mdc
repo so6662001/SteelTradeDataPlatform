@@ -42,7 +42,7 @@ alwaysApply: false
 - 大表用聚簇主键，以 `enterprise_id` 开头，后面是业务日期，再是行标识。
 - 写入量大的表，主键不用自增值、时间或雪花标识开头。确实只有单列主键的用 `AUTO_RANDOM`。
 - 分区表的主键和唯一键必须包含分区列。
-- 所有表结构变更走 Flyway 迁移脚本，按库分目录放在 `deploy/migration/tidb/{biz,audit,detail,pool}/`，文件名 `V数字__说明.sql`，不用可重复执行的 `R__` 脚本，不手工改库。一个迁移脚本只放一类变更；TiDB 的表结构变更不在事务里，写到一半失败不会回滚。已经执行过的脚本不改，要改就加新脚本。
+- 所有表结构变更走 Flyway 迁移脚本，按库分目录放在 `deploy/migration/tidb/{biz,audit,detail,pool}/`，文件名 `V数字__说明.sql`，不用可重复执行的 `R__` 脚本，不手工改库。一个迁移脚本只放一类变更；TiDB 的表结构变更不在事务里，写到一半失败不会回滚。已经执行过的脚本不改，要改就加新脚本。新脚本的版本号比这个库里已有的都大（业务库的分配记在 `deploy/migration/tidb/biz/VERSIONS.md`）。TiDB 不能在同一条 `ALTER TABLE` 里给刚加的列建索引，加列和建索引分成两个脚本。
 - 迁移只由一个地方执行：`deploy/migrate.sh migrate`（`deploy/env.sh` 的初始化步骤会调它，上线时是部署步骤），用 `sdp_migrator` 账号。应用的类路径上没有 Flyway，启动时不执行迁移，应用的账号也没有建表改表的权限。Flyway 在 TiDB 上挡不住两个进程同时迁移。
 - 应用账号需要的表级授权写在 `deploy/init/tidb/90-table-grants.sql`，只授业务确实需要的表和操作。`deploy/env.sh check` 会逐条对照。
 - 字符集明确写 `utf8mb4`；时间用 `DATETIME(3)`，不用 `TIMESTAMP`；金额、数量、吨位用 `DECIMAL`，不用浮点。

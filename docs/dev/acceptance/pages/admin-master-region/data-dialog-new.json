@@ -1,0 +1,32 @@
+{
+ "scope": "dialog-new",
+ "title": "弹窗：新增标准仓库",
+ "how": "点标题区的“新增标准仓库”。",
+ "screenshots": [
+  {
+   "block": "弹窗：新增标准仓库",
+   "proto": "screenshots/08-dialog-new.prototype.png",
+   "project": "screenshots/08-dialog-new.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 34,
+  "project": 34
+ },
+ "compared": 1350,
+ "diffs": [],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：新增标准仓库",
+   "protoSize": "560×423",
+   "projectSize": "560×423",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 236880,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

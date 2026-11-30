@@ -55,7 +55,7 @@
    * gate：上游价格功能闸口（运营后台控制，默认关闭）；dnPrice：下游示例企业的价格上传开关（默认关闭）；
    * ns：下游示例企业的无库存经营申报状态（off 未申报、wait 待核实、on 已生效），用于演示标记期间各页面的样子。
    * mfr：上游示例厂家（steel 钢材厂家、ns 非钢材厂家、both 两类都有），用于演示可见范围怎样随资格品类变化（V0.11，AUTH-13、UP-115）；
-   * ent：下游示例企业（steel 钢贸企业、ns 只经营非钢材的经销商），用于演示非钢材经销商的页面（V0.11，AUTH-14、DN-130）；
+   * ent：下游示例企业（steel 经营钢材的经销企业、ns 只经营非钢材的经销商），用于演示非钢材经销商的页面（V0.11，AUTH-14、DN-130）；
    * qual：上游示例厂家的资格状态（ok 已通过、none 未申请、wait 审核中、rejected 已驳回），未通过时只能看演示看板（AUTH-12）。
    * 同时写入 localStorage 与链接 hash，保证在各浏览器以 file:// 打开时都能跨页保持。 */
   const STATE_DEFAULT = { gate: 'closed', dnPrice: 'off', ns: 'off', mfr: 'steel', qual: 'ok', ent: 'steel' };
@@ -85,7 +85,7 @@
   /* ------------------------------------------------------------------ 上游示例厂家（V0.10 起；V0.11 按 N-72 的结论改为限定范围）
    * 资格品类按平台的大类登记，可以多个。厂家只能查看资格品类所在大类的数据（已确认 N-72，AUTH-13）：
    * 资格品类就是可见范围，由资格登记决定，不由页面上的筛选决定。
-   * prods：资格审核时逐个大类记录的自产品名（OP-25）；src：这项资格来自哪家成员企业，不写的来自购买主体本身（AUTH-13，集团并集是推断，N-80）。
+   * prods：资格审核时逐个大类记录的自产品名（OP-25）；src：这项资格来自哪家成员企业，不写的来自购买主体本身（AUTH-13，集团的范围取各成员的并集，已确认 N-80）。
    * 数据池里的企业、名额和订单等示例数据不随示例厂家切换，仍是东岳钢铁的那一份。企业名称均为虚构。 */
   const NS_CAT = '配套辅材';
   const STEEL_Q = ['建筑钢材', '热轧板卷', '中厚板', '管材', '型钢', '不锈钢'];
@@ -98,10 +98,10 @@
   const mfrNow = () => MFRS[state.mfr] || MFRS.steel;
 
   /* ------------------------------------------------------------------ 可见品类范围（V0.11，AUTH-13、UP-115 至 UP-117、PV-118、PV-119）
-   * SCOPE_OPT 是与待确认事项（N-79 至 N-81）有关的开关，业务方的结论不同时改这里即可，不用改各页面：
+   * SCOPE_OPT 是与待确认事项（N-79、N-80 的其余子问题、N-81）有关的开关，业务方的结论不同时改这里即可，不用改各页面：
    *   poolByCat：按资格大类分别判断品类有效池的最小规模（PV-119，推断，N-79）。关掉后只看在池企业总数；
    *   dirByDecl：名录只列申报经营本厂资格大类的企业（UP-116，推断，N-79）。关掉后名录不按经营大类收窄；
-   *   history：减少资格大类后是否保留“只看历史”的入口（PV-120，推断，N-80）。当前不保留；
+   *   history：减少资格大类后是否保留“只看历史”的入口（PV-120，推断，属于 N-80 没有确认的子问题）。当前不保留；
    *   catCounts：透明账本是否按大类显示订阅厂家数（DN-128，推断，N-81）。
    * scope 由 upstream-directory.js 在页面加载时按示例厂家算出（品类有效池的家数来自名录里企业的申报），并调用 M.applyScope 把品类树收窄。
    * eff：各资格大类的品类有效池 { name, n, min, short, ok, ns, src }；cats：当前提供数据的大类（资格大类里有效池满足最小规模的）。 */
@@ -120,7 +120,7 @@
    * 下游准入扩大到经营平台受理品类的贸易、经销企业，包括只经营非钢材的经销商（已确认 N-75）。
    * cats 是画像里申报的经营大类（可多选），main 是其中的主营。只经营非钢材的企业：按数量计量，不显示价格上传设置。企业名称均为虚构。 */
   const ENTS = {
-    steel: { k: 'steel', t: '钢贸企业', org: '苏州恒运钢铁贸易有限公司', short: '苏州恒运', cats: ['建筑钢材', '热轧板卷', NS_CAT], main: '建筑钢材', nsOnly: false, scale: '50–100 万吨', scaleNs: '500 万元以下', anon: '华东·建材·A0321', brands: ['东岳', '金江'], unit: '吨' },
+    steel: { k: 'steel', t: '钢材经销企业', org: '苏州恒运钢铁贸易有限公司', short: '苏州恒运', cats: ['建筑钢材', '热轧板卷', NS_CAT], main: '建筑钢材', nsOnly: false, scale: '50–100 万吨', scaleNs: '500 万元以下', anon: '华东·建材·A0321', brands: ['东岳', '金江'], unit: '吨' },
     ns: { k: 'ns', t: '非钢材经销商', org: '苏州固联建筑配件有限公司', short: '苏州固联', cats: [NS_CAT], main: NS_CAT, nsOnly: true, scale: '', scaleNs: '2000 万–1 亿元', anon: '华东·辅材·A0518', brands: ['华固'], unit: '个' },
   };
   const entNow = () => ENTS[state.ent] || ENTS.steel;
@@ -135,11 +135,11 @@
       { name: '法兰', unit: '片', rows: 26, qty: 1120, stock: 38600, brand: '无品牌', n: '5–9' },
     ],
     rows: 186, filt: 8, fail: 2, pend: 5,
-    /* 不必另做一套示例数据的页面：只经营非钢材的企业与钢贸企业在这一页没有差别 */
+    /* 不必另做一套示例数据的页面：只经营非钢材的企业与经营钢材的经销企业在这一页没有差别 */
     same: ['invite', 'pause-exit'],
     /* 已按非钢材企业另做内容的页面 */
     ready: ['home', 'visibility', 'upload-settings', 'api-access', 'ledger', 'daily-summary'],
-    /* 其余页面：示例数据仍是钢贸企业的，页面顶部说明这类企业在本页的差别 */
+    /* 其余页面：示例数据仍是经营钢材的经销企业的，页面顶部说明这类企业在本页的差别 */
     diff: {
       'api-docs': '接口和字段相同。非钢材行 quantity、quantityUnit 必填，weight 选填；material 选填；millName 填生产厂家或品牌，没有的填“无品牌”；价格和金额字段一律丢弃（PRICE_DROPPED）。',
       'data-check': '明细里的重量列是数量和数量单位，没有价格列；与吨位有关的校验（如单笔吨位上限）不适用，改用按品名配置的数量阈值；品名不在平台字典里的进待映射队列，不参与聚合。',
@@ -173,7 +173,7 @@
       ],
     },
     downstream: {
-      name: '下游钢贸端', color: '#18a058', org: '苏州恒运钢铁贸易有限公司', user: '陈海峰', role: '企业管理员', home: 'home.html',
+      name: '下游经销端', color: '#18a058', org: '苏州恒运钢铁贸易有限公司', user: '陈海峰', role: '企业管理员', home: 'home.html',
       menu: [
         { group: '总览', items: [
           { key: 'home', title: '工作台', icon: 'HomeFilled' } ] },
@@ -342,7 +342,7 @@
             <div class="small muted" style="margin-top:16px">原型演示：资格状态在“厂家资格认证”页右上角切换。<a href="javascript:;" @click="setState('qual', 'ok')">恢复为“已通过”</a></div>
           </div>
           <template v-else>
-            <div v-if="nsDiff" class="ns-diff"><el-icon><InfoFilled /></el-icon><div><b>当前示例企业只经营非钢材。</b>本页的示例数据仍是钢贸企业的，原型没有另做一套。对只经营非钢材的企业，本页的差别是：{{ nsDiff }}</div></div>
+            <div v-if="nsDiff" class="ns-diff"><el-icon><InfoFilled /></el-icon><div><b>当前示例企业只经营非钢材。</b>本页的示例数据仍是经营钢材的经销企业的，原型没有另做一套。对只经营非钢材的企业，本页的差别是：{{ nsDiff }}</div></div>
             <slot></slot>
           </template>
         </main>
@@ -393,11 +393,13 @@
       segW: Array, nScale: Number, segFilter: { type: Array, default: () => [] }, d2Filter: { type: Array, default: () => [] }, note: { type: Boolean, default: true }, compact: Boolean,
       segOnly: { type: String, default: '' }, drill: Boolean, pick: { type: String, default: '' },
       /* 按具体数值设的条件（UP-108）：v1Filter 第一维度的取值（板材的具体厚度），v2Filter 第二维度的取值（管材的具体壁厚、板材的具体宽度）。只收窄展示，不改变判定 */
-      v1Filter: { type: Array, default: () => [] }, v2Filter: { type: Array, default: () => [] } },
+      v1Filter: { type: Array, default: () => [] }, v2Filter: { type: Array, default: () => [] },
+      /* 这个地区范围内被追加屏蔽的格子（PV-132）：{ '第一维度成员|第二维度成员': 1 }，交给披露判定当作样本不足的格子处理，展示上不区分 */
+      sup: { type: Object, default: null } },
     emits: ['drill'],
     computed: {
       d() { return M.dimsOf(this.name); },
-      t() { return M.dimTree(this.name, this.total, this.n, { level: this.level, seed: this.seed, segW: this.segW, nScale: this.nScale, pick: this.pick || this.segOnly }); },
+      t() { return M.dimTree(this.name, this.total, this.n, { level: this.level, seed: this.seed, segW: this.segW, nScale: this.nScale, pick: this.pick || this.segOnly, sup: this.sup }); },
       grouped() { return this.t.groups.some((g) => g.seg); },
       /* 实际取值层级的三种表（M.dimTree 的 kind）：sv 管材“规格段 × 壁厚”，pxv 管材“规格 × 壁厚”（一次看一个规格段），bxv 板材“厚度 × 宽度”（一次看一个宽度段） */
       kind() { return this.t.prodRolled ? '' : this.t.kind || ''; },
@@ -678,7 +680,7 @@
         series: series.map((s, i) => Object.assign({
           type: 'line', smooth, symbol: 'circle', symbolSize: 4, showSymbol: x.length <= 16, connectNulls: false, lineStyle: { width: 2 },
           areaStyle: area && i === 0 ? { opacity: 0.08 } : undefined,
-          markLine: marks && i === 0 ? { symbol: 'none', silent: false, lineStyle: { color: '#9254de', type: 'dashed' }, label: { formatter: '{b}', color: '#7044c4', fontSize: 11 }, data: marks.map((m) => ({ xAxis: m.x, name: m.name })) } : undefined,
+          markLine: marks && i === 0 ? { symbol: 'none', silent: false, lineStyle: { color: '#9254de', type: 'dashed' }, label: { formatter: '{b}', color: '#7044c4', fontSize: 11 }, data: marks.map((m) => Object.assign({ xAxis: m.x, name: m.name }, m.label ? { label: m.label } : {})) } : undefined,
         }, s)),
       };
     },

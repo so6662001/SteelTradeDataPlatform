@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>已上传数据自查 · 下游钢贸端 · 钢贸上下游数据平台</title>
+<title>已上传数据自查 · 下游经销端 · 钢贸上下游数据平台</title>
 <link rel="stylesheet" href="../assets/lib/element-plus.css">
 <link rel="stylesheet" href="../assets/css/app.css">
 <style>
@@ -309,6 +309,28 @@
         <div class="tip-box blue small mt12">
           <b>待映射的数据不参与聚合</b>，也不计入每日汇总的“入库”；映射完成后自动回补，包括此前已上传的历史数据。置信度不低于 95% 的推荐已自动生效<span class="demo-param" style="margin:0 4px">示例参数，待业务方确定</span>，这里只列需要你确认的。映射率是数据质量评分的组成项。
         </div>
+
+        <!-- 规格归一与历史回补（DN-132 第 6 点、PV-134，V0.13）：已处理、还没有进入历史统计的行，显示“已归一，待集中回补”和计划的回补生效日，或“未达回补条件，暂不计入历史统计”；不显示还差几家 -->
+        <div class="card-title" id="norm" style="margin:22px 0 8px"><span>规格归一与历史回补<small>管材的规格写法由平台归一（不需要你映射）；下面是本企业此前上传、写法要由平台处理的行，按写法汇总</small></span></div>
+        <table class="plain-table">
+          <thead><tr><th style="width:80px">品名</th><th style="width:120px">你上传的规格写法</th><th style="width:150px">归一后的规格 × 壁厚</th><th style="width:190px">涉及的行（业务日期）</th><th style="width:250px">是否计入历史统计</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr v-for="n in normRows" :key="n.prod + n.raw">
+              <td>{{ n.prod }}</td><td><span class="raw-val">{{ n.raw }}</span></td>
+              <td><b v-if="n.to">{{ n.to }}</b><span v-else class="muted">平台处理中</span></td>
+              <td><span class="num">{{ n.cnt }}</span> 行，<span class="num">{{ $fmt(n.ton, 1) }}</span> 吨<div class="l2">{{ n.from }} 至 {{ n.to2 }}</div></td>
+              <td>
+                <template v-if="n.st === 'wait'"><el-tag size="small" type="primary" effect="light">已归一，待集中回补</el-tag><div class="small" style="margin-top:3px">计划的回补生效日 <b class="num">{{ n.eff }}</b></div></template>
+                <template v-else-if="n.st === 'miss'"><el-tag size="small" type="warning" effect="light">未达回补条件，暂不计入历史统计</el-tag><div class="small muted" style="margin-top:3px">以后的回补生效日会重新判定</div></template>
+                <template v-else><el-tag size="small" type="info" effect="light">待归一，暂不参与聚合</el-tag></template>
+              </td>
+              <td class="small muted">{{ n.note }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="tip-box blue small mt12">
+          <b>归一后的历史数据按周期集中回补。</b>平台处理一种规格写法之后，处理生效日及以后的业务日期按新规则归一并计入统计；之前已上传的历史数据不是处理一条回补一条，而是在回补生效日（{{ bf.cycle === '月' ? '每月 ' + bf.day + ' 日' : '每个周期的首日' }}，下一个 <b class="num">{{ bf.next }}</b>）集中回补，并且要达到平台公示的回补条件；没有达到的暂不计入历史统计，以后的回补生效日重新判定。这样做是为了不让厂家拿回补前后的两次导出相减，得出个别企业的数。回补条件见<a href="ledger.html">数据安全中心</a>的披露规则公示；这里不显示其他企业的情况。这部分数据不影响你的上传是否成功，也不需要你重新上传。
+        </div>
       </el-tab-pane>
     </el-tabs>
   </div>
@@ -344,7 +366,7 @@
           <tr><td>品名</td><td class="raw-val">{{ cur.raw.name }}</td><td><b v-if="cur.std.product">{{ cur.std.product }}</b><span v-else style="color:#b26a00">未对应标准值</span><span v-if="cur.std.cat" class="muted">（{{ cur.std.cat }}）</span></td><td class="muted">{{ cur.std.product ? '企业映射' : '待映射' }}</td></tr>
           <tr><td>材质</td><td class="raw-val">{{ cur.raw.mat }}</td><td>{{ cur.std.mat || '—' }}</td><td class="muted">{{ cur.std.mat ? '别名库自动匹配' : '待映射' }}</td></tr>
           <tr><td>规格</td><td class="raw-val">{{ cur.raw.spec }}</td><td>{{ cur.std.spec || '—' }}</td><td class="muted">{{ cur.std.spec ? '规格解析' : '待映射' }}</td></tr>
-          <tr><td>钢厂</td><td class="raw-val">{{ cur.raw.mill }}</td><td>{{ cur.std.mill }}</td><td class="muted">别名库自动匹配</td></tr>
+          <tr><td>生产厂家</td><td class="raw-val">{{ cur.raw.mill }}</td><td>{{ cur.std.mill }}</td><td class="muted">别名库自动匹配</td></tr>
           <tr><td>仓库</td><td class="raw-val">{{ cur.raw.wh }}</td><td>{{ cur.std.wh }} · {{ cur.std.city }}</td><td class="muted">企业映射</td></tr>
           <tr><td>流向地</td><td class="raw-val">{{ cur.dest ? cur.destCode : '未传' }}</td><td>{{ cur.dest || '未填报' }}</td><td class="muted">{{ cur.dest ? '行政区划代码' : '—' }}</td></tr>
         </tbody>
@@ -674,6 +696,14 @@
       return {
         src: 'HQ', tab: 'sales', f, sf: { date: D23, wh: '', product: '', mill: '' }, page: 1, spage: 1, pageSize: 15, loading: false, picked: [],
         arch: null,
+        /* 规格归一与历史回补（DN-132、PV-134，V0.13）。只显示本企业的行处在哪一种状态和回补生效日，不显示涉及几家企业、还差几家 */
+        bf: M.BACKFILL,
+        normRows: [
+          { prod: '焊管', raw: '60*3.5', to: 'DN50 × 3.5', cnt: 26, ton: 84.6, from: '2026-08-03', to2: '2026-11-20', st: 'wait', eff: M.BACKFILL.next, note: '平台已把外径写法 60 登记到 DN50。' + M.BACKFILL.next + ' 起的业务日期按新规则归一并计入统计；此前的这些行在回补生效日集中回补。' },
+          { prod: '方矩管', raw: '75*75*3.0', to: '75*75 × 3.0', cnt: 12, ton: 38.2, from: '2026-09-07', to2: '2026-11-18', st: 'wait', eff: M.BACKFILL.next, note: '平台已把 75*75 新增为标准规格。' + M.BACKFILL.next + ' 起的业务日期计入统计；此前的这些行在回补生效日集中回补。' },
+          { prod: '焊管', raw: '42*3.25', to: 'DN32 × 3.25', cnt: 9, ton: 21.3, from: '2026-06-10', to2: '2026-10-28', st: 'miss', eff: '', note: '平台已确认这种写法按外径处理。' + M.BACKFILL.history[0] + ' 起的业务日期已按新规则归一并计入统计；此前的这些行在 ' + M.BACKFILL.history[0] + ' 的回补中没有达到回补条件。' },
+          { prod: '镀锌管', raw: '108*4.0', to: '', cnt: 4, ton: 9.8, from: '2026-11-05', to2: '2026-11-19', st: 'todo', eff: '', note: '对照表里没有这种外径写法，已进入平台的待归一队列，处理前不参与聚合。可以在上传设置里声明本企业报的是公称口径还是外径。' },
+        ],
         rows: ROWS, pend: PEND.slice(), mapSel: [],
         bandVer: M.BAND_VER.ver,
         dimFill: [

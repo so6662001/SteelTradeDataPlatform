@@ -48,7 +48,7 @@
 
   <!-- 平台规模 -->
   <div class="grid c6">
-    <stat-card label="下游入驻企业" :value="21386" unit="家" icon="OfficeBuilding" tip="已完成板块准入并签署数据授权协议的下游钢贸企业"><span>已上架 <b>17,902</b></span><span>本月新增 <b class="up">+412</b></span></stat-card>
+    <stat-card label="下游入驻企业" :value="21386" unit="家" icon="OfficeBuilding" tip="已完成板块准入并签署数据授权协议的下游经销企业"><span>已上架 <b>17,902</b></span><span>本月新增 <b class="up">+412</b></span></stat-card>
     <stat-card label="近 30 日稳定上传" :value="15240" unit="家" icon="Upload" tip="近 30 日有效上传天数不少于 20 天的企业"><span>占入驻 <b>71.3%</b></span><span>较上月 <b class="up">+386</b></span></stat-card>
     <div class="stat">
       <div class="label">上游付费 / 入驻<el-tooltip content="按购买主体统计，同一集团的关联企业归并为一个购买主体" placement="top"><el-icon><QuestionFilled /></el-icon></el-tooltip></div>
@@ -193,7 +193,7 @@
   <el-dialog v-model="annDlg" title="发布平台公告" width="560px">
     <el-form label-width="96px">
       <el-form-item label="公告对象">
-        <el-radio-group v-model="ann.to"><el-radio value="全部">全部企业</el-radio><el-radio value="上游">上游厂家</el-radio><el-radio value="下游">下游钢贸</el-radio></el-radio-group>
+        <el-radio-group v-model="ann.to"><el-radio value="全部">全部企业</el-radio><el-radio value="上游">上游厂家</el-radio><el-radio value="下游">下游经销</el-radio></el-radio-group>
       </el-form-item>
       <el-form-item label="公告类型">
         <el-select v-model="ann.type" style="width:100%"><el-option v-for="t in ['规则与参数变更','功能上线','维护与发布延迟','主数据变更','带动奖励通知']" :key="t" :label="t" :value="t" /></el-select>
