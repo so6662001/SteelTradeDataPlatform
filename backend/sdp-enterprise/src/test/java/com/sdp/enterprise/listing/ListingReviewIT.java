@@ -304,7 +304,7 @@ class ListingReviewIT {
         assertThat(fx.published).containsExactly(change);
         NotificationRequest notice = fx.notifications.published().get(0);
         assertThat(notice.event()).isEqualTo(NotifyEvent.DN_ADMISSION_REVIEW_RESULT);
-        assertThat(notice.variables()).containsEntry("result", "不通过");
+        assertThat(notice.variables()).containsEntry("result", "驳回");
         assertThat(lastSuccess(AuditAction.LISTING_REVIEW).event().reason()).isEqualTo("所在地和营业执照不一致");
 
         // 企业看得到原因，可以再申请：未上架 → 待审核，画像是第 2 版
