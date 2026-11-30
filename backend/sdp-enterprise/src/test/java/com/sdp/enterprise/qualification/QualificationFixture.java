@@ -12,6 +12,7 @@ import com.sdp.enterprise.EnterpriseTestKit.TestClock;
 import com.sdp.enterprise.EnterpriseTestKit.TestIds;
 import com.sdp.enterprise.EnterpriseTime;
 import com.sdp.enterprise.buyer.BuyerQueries;
+import com.sdp.enterprise.buyer.BuyerService;
 import com.sdp.enterprise.persistence.biz.JdbcBuyerStore;
 import com.sdp.enterprise.persistence.biz.JdbcEnterpriseStore;
 import com.sdp.enterprise.qualification.FirstReviewCommand.BrandLink;
@@ -86,6 +87,8 @@ final class QualificationFixture {
     final JdbcQualificationApplicationStore applicationStore;
     final JdbcMaterialItemStore items;
     final JdbcBuyerStore buyerStore;
+    final BuyerQueries buyers;
+    final BuyerService buyerService;
     final EnterpriseProfileService profiles;
     final QualificationReader reader;
     final QualificationApplicationService applications;
@@ -110,8 +113,11 @@ final class QualificationFixture {
         applicationStore = new JdbcQualificationApplicationStore(db.app(), db.tables());
         items = new JdbcMaterialItemStore(db.app(), db.tables());
         buyerStore = new JdbcBuyerStore(db.app(), db.enterpriseTables());
-        profiles = new EnterpriseProfileService(new JdbcEnterpriseStore(db.app(), db.enterpriseTables()), buyerStore,
-                ids, captured, db.appTransaction(), port::get, clock);
+        JdbcEnterpriseStore enterpriseStore = new JdbcEnterpriseStore(db.app(), db.enterpriseTables());
+        profiles = new EnterpriseProfileService(enterpriseStore, buyerStore, ids, captured, db.appTransaction(),
+                port::get, clock);
+        buyers = new BuyerQueries(buyerStore);
+        buyerService = new BuyerService(buyerStore, enterpriseStore, ids, captured, db.appTransaction(), clock);
         QualificationNotifier notifier = new QualificationNotifier(notifications);
         Supplier<Optional<EnterpriseCertificationPort>> cert = port::get;
         Supplier<Optional<ObjectStoragePort>> files = storage::get;
@@ -124,7 +130,7 @@ final class QualificationFixture {
         expiry = new QualificationExpiryJob(qualifications, notifier, properties, ids, captured,
                 db.appTransaction(), clock);
         statistics = new QualificationStatistics(qualifications, applicationStore, categories, properties, clock);
-        scope = new QualificationScopeQueries(qualifications, new BuyerGroupLookup(new BuyerQueries(buyerStore)),
+        scope = new QualificationScopeQueries(qualifications, new BuyerGroupLookup(buyers),
                 clock);
         ownScope = new QualificationScopeQueries(qualifications,
                 new SdpQualificationAutoConfiguration.OwnEnterpriseGroupLookup(), clock);
