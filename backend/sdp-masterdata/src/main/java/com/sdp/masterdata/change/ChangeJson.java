@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.sdp.common.error.BizException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,6 +34,10 @@ public final class ChangeJson {
             .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
             .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS).build();
+
+    private static final String EFFECTIVE_DATE = "effectiveDate";
+    /** 只检查内容时用的占位日期。 */
+    private static final LocalDate PLACEHOLDER_DATE = LocalDate.of(2000, 1, 1);
 
     private record StoredOp(String kind, Map<String, Object> body) {
     }
@@ -85,7 +90,7 @@ public final class ChangeJson {
             throw invalid("一张变更单最多 " + MAX_OPS + " 个操作");
         }
         for (int i = 0; i < ops.size(); i++) {
-            toChange(ops.get(i), i, code -> 1L);
+            toChange(ops.get(i), i, code -> 1L, PLACEHOLDER_DATE);
         }
         writeOps(ops);
     }
@@ -95,10 +100,18 @@ public final class ChangeJson {
      *
      * @param index            第几个操作（从 0 起），报错时用
      * @param categoryIdByCode 按编码找大类的标识：用编码引用大类的两处在这里换成标识；找不到返回 null
+     * @param effectiveDate    变更单的生效日期：分段字典的新版本从这一天起，操作里不单独给
      */
-    public Object toChange(ChangeOp op, int index, Function<String, Long> categoryIdByCode) {
+    public Object toChange(ChangeOp op, int index, Function<String, Long> categoryIdByCode,
+            LocalDate effectiveDate) {
         Map<String, Object> body = new LinkedHashMap<>(op.body());
         body.values().removeIf(value -> value == null);
+        if (op.kind() == ChangeOpKind.BAND_PUBLISH) {
+            if (body.containsKey(EFFECTIVE_DATE)) {
+                throw invalid(where(op, index) + "不用给 " + EFFECTIVE_DATE + "：分段的新版本从变更单的生效日期起");
+            }
+            body.put(EFFECTIVE_DATE, effectiveDate.toString());
+        }
         if (op.kind() == ChangeOpKind.PRODUCT_CREATE) {
             resolve(body, ChangeOp.CATEGORY_CODE, "categoryId", index, categoryIdByCode);
         } else if (op.kind() == ChangeOpKind.PRODUCT_MOVE) {

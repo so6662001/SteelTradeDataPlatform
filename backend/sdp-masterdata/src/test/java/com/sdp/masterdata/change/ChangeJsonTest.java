@@ -20,6 +20,8 @@ import org.junit.jupiter.api.Test;
 
 class ChangeJsonTest {
 
+    private static final LocalDate DAY = LocalDate.of(2026, 12, 15);
+
     private final ChangeJson json = new ChangeJson();
 
     private static ChangeOp op(ChangeOpKind kind, Map<String, Object> body) {
@@ -55,7 +57,6 @@ class ChangeJsonTest {
         bands.put("productId", 700501L);
         bands.put("dimId", 71032L);
         bands.put("kind", "CUT");
-        bands.put("effectiveDate", "2026-12-15");
         bands.put("bands", List.of(Map.of("name", "薄壁"), Map.of("name", "厚壁", "lower", 3.5)));
         List<ChangeOp> ops = List.of(
                 op(ChangeOpKind.CATEGORY_CREATE, Map.of("code", "IT_T_M1_05_A", "name", "测试大类", "steel", true,
@@ -70,20 +71,20 @@ class ChangeJsonTest {
         assertThat(read).hasSize(4);
         assertThat(read.get(0).kind()).isEqualTo(ChangeOpKind.CATEGORY_CREATE);
 
-        CategoryChange.CreateCategory create = (CategoryChange.CreateCategory) json.toChange(read.get(0), 0, c -> null);
+        CategoryChange.CreateCategory create = (CategoryChange.CreateCategory) json.toChange(read.get(0), 0, c -> null, DAY);
         assertThat(create.code()).isEqualTo("IT_T_M1_05_A");
         assertThat(create.measureType()).isEqualTo(MeasureType.TONNAGE);
         assertThat(create.steel()).isTrue();
         assertThat(create.sortNo()).isNull();
-        CategoryChange.UpdateCategory update = (CategoryChange.UpdateCategory) json.toChange(read.get(1), 1, c -> null);
+        CategoryChange.UpdateCategory update = (CategoryChange.UpdateCategory) json.toChange(read.get(1), 1, c -> null, DAY);
         assertThat(update.categoryId()).isEqualTo(7005L);
         assertThat(update.status()).isEqualTo(CategoryStatus.DISABLED);
         DimensionChange.PublishBandScheme publish =
-                (DimensionChange.PublishBandScheme) json.toChange(read.get(2), 2, c -> null);
-        assertThat(publish.effectiveDate()).isEqualTo(LocalDate.of(2026, 12, 15));
+                (DimensionChange.PublishBandScheme) json.toChange(read.get(2), 2, c -> null, DAY);
+        assertThat(publish.effectiveDate()).as("变更单的生效日期").isEqualTo(DAY);
         assertThat(publish.bands()).hasSize(2);
         assertThat(publish.bands().get(1).lower()).isEqualByComparingTo(new BigDecimal("3.5"));
-        DimensionChange.AddAlias alias = (DimensionChange.AddAlias) json.toChange(read.get(3), 3, c -> null);
+        DimensionChange.AddAlias alias = (DimensionChange.AddAlias) json.toChange(read.get(3), 3, c -> null, DAY);
         assertThat(alias.fromPending()).isTrue();
     }
 
@@ -91,19 +92,19 @@ class ChangeJsonTest {
     void 新增品名和品名改归可以用编码引用同一张单里新建的大类() {
         ChangeOp move = op(ChangeOpKind.PRODUCT_MOVE, Map.of("productId", 13, "targetCategoryCode", "NEW_ONE"));
         CategoryChange.MoveProduct resolved = (CategoryChange.MoveProduct) json.toChange(move, 0,
-                code -> code.equals("NEW_ONE") ? 88L : null);
+                code -> code.equals("NEW_ONE") ? 88L : null, DAY);
         assertThat(resolved.targetCategoryId()).isEqualTo(88L);
 
         ChangeOp create = op(ChangeOpKind.PRODUCT_CREATE, Map.of("name", "新品名", "categoryCode", "NEW_ONE",
                 "templateCode", "PIPE"));
-        assertThat(((CategoryChange.CreateProduct) json.toChange(create, 0, code -> 88L)).categoryId()).isEqualTo(88L);
+        assertThat(((CategoryChange.CreateProduct) json.toChange(create, 0, code -> 88L, DAY)).categoryId()).isEqualTo(88L);
 
-        assertThatThrownBy(() -> json.toChange(move, 0, code -> null)).isInstanceOf(BizException.class)
+        assertThatThrownBy(() -> json.toChange(move, 0, code -> null, DAY)).isInstanceOf(BizException.class)
                 .hasMessageContaining("不存在");
-        assertThatThrownBy(() -> json.toChange(op(ChangeOpKind.PRODUCT_MOVE, Map.of("productId", 13)), 0, c -> 1L))
+        assertThatThrownBy(() -> json.toChange(op(ChangeOpKind.PRODUCT_MOVE, Map.of("productId", 13)), 0, c -> 1L, DAY))
                 .hasMessageContaining("targetCategoryId");
         assertThatThrownBy(() -> json.toChange(op(ChangeOpKind.PRODUCT_MOVE,
-                Map.of("productId", 13, "targetCategoryId", 1, "targetCategoryCode", "X")), 0, c -> 1L))
+                Map.of("productId", 13, "targetCategoryId", 1, "targetCategoryCode", "X")), 0, c -> 1L, DAY))
                 .hasMessageContaining("只能给一个");
     }
 
@@ -123,6 +124,19 @@ class ChangeJsonTest {
                 "字段不对");
         assertInvalid(List.of(op(ChangeOpKind.STD_VALUE_STATUS, Map.of("valueId", "abc", "enabled", true))),
                 "字段不对");
+        // 分段的新版本从变更单的生效日期起，操作里不许另给一个
+        assertInvalid(List.of(op(ChangeOpKind.BAND_PUBLISH, Map.of("productId", 1, "dimId", 2, "kind", "CUT",
+                "bands", List.of(Map.of("name", "全部")), "effectiveDate", "2026-12-15"))), "不用给 effectiveDate");
+    }
+
+    @Test
+    void 页面给的标识是文字的也认() {
+        DimensionChange.AddAlias alias = (DimensionChange.AddAlias) json.toChange(op(ChangeOpKind.ALIAS_ADD,
+                Map.of("valueId", "9007199254740993", "aliasText", "4分管", "enterpriseId", "0", "fromPending", true)),
+                0, c -> null, DAY);
+        assertThat(alias.valueId()).isEqualTo(9007199254740993L);
+        assertThat(alias.enterpriseId()).isZero();
+        assertThat(op(ChangeOpKind.ALIAS_ADD, Map.of("valueId", "700501")).longOf("valueId")).isEqualTo(700501L);
     }
 
     private void assertInvalid(List<ChangeOp> ops, String... fragments) {

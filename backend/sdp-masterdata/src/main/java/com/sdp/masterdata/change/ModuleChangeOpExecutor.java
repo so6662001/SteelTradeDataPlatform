@@ -81,7 +81,7 @@ public final class ModuleChangeOpExecutor implements ChangeOpExecutor {
         try {
             for (int i = 0; i < ops.size(); i++) {
                 ChangeOp op = ops.get(i);
-                Object change = json.toChange(op, i, categoryIdByCode);
+                Object change = json.toChange(op, i, categoryIdByCode, context.effectiveDate());
                 DimensionChangeLogEntry dimensionLog = null;
                 try {
                     if (change instanceof CategoryChange c) {

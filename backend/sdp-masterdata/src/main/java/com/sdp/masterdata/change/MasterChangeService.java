@@ -226,7 +226,7 @@ public class MasterChangeService {
                     MasterChangeErrorCode.EFFECTIVE_DATE_INVALID.message() + "：必填，不能早于今天");
         }
         // 评估以后主数据可能又变了：提交时重新评估，存下来的是提交这一刻的
-        Evaluation evaluation = evaluate(current);
+        Evaluation evaluation = evaluate(current, command.effectiveDate());
         MasterChangeImpact impact = evaluation.impact();
         Integer noticeDays = null;
         if (impact.permission() != null) {
@@ -342,10 +342,17 @@ public class MasterChangeService {
 
     /** 按现在的主数据把整张单试做一遍（做完回滚），得出影响评估。 */
     Evaluation evaluate(MasterChange change) {
+        return evaluate(change, change.effectiveDate());
+    }
+
+    /**
+     * @param effectiveDate 生效日期；还没有（草稿做影响评估）时为 null，试做按当天
+     */
+    Evaluation evaluate(MasterChange change, LocalDate effectiveDate) {
         List<ChangeOp> ops = opsOf(change);
         Permission permission = PermissionImpactRules.isPermissionChange(ops) ? permissionOf(ops) : null;
         OpContext context = new OpContext(change.changeNo(), change.submitterId(), change.submitterName(),
-                change.reason(), null, null);
+                change.reason(), null, null, effectiveDate == null ? clock.now().toLocalDate() : effectiveDate);
         List<OpResult> results = bizTransaction.execute(tx -> {
             tx.setRollbackOnly();
             return executor.execute(ops, context, true);

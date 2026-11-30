@@ -196,6 +196,7 @@ class MasterChangeServiceIT {
         FakeExecutor.Call trial = db.executor.calls.get(db.executor.calls.size() - 1);
         assertThat(trial.trial()).isTrue();
         assertThat(trial.inTransaction()).as("试做在事务里，做完回滚").isTrue();
+        assertThat(trial.context().effectiveDate()).as("还没有生效日期时试做按当天").isEqualTo(TODAY);
 
         assertThat(db.service.backToEdit(id, DRAFTER).status()).isEqualTo(MasterChangeStatus.DRAFT);
         db.service.assess(id, DRAFTER);
@@ -240,6 +241,10 @@ class MasterChangeServiceIT {
         assertThat(live.context().operatorId()).isEqualTo(DRAFTER.userId());
         assertThat(live.context().reason()).isEqualTo("集成测试：变更原因");
         assertThat(live.context().reviewedAt()).isEqualTo(approved.reviewedAt());
+        assertThat(live.context().effectiveDate()).isEqualTo(TODAY.plusDays(5));
+        assertThat(db.executor.calls.stream().filter(FakeExecutor.Call::trial).skip(2)
+                .map(call -> call.context().effectiveDate())).as("提交和复核时的试做按填的生效日期")
+                .containsOnly(TODAY.plusDays(5));
         assertThat(db.backfill.itemsOfChange(id).get(0).dimLogId()).isEqualTo(FakeExecutor.logIdOf(0));
         assertThat(db.activator.activateDue()).as("只生效一次").isZero();
 

@@ -1,5 +1,6 @@
 package com.sdp.masterdata.change;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -11,7 +12,8 @@ import java.time.LocalDateTime;
  * @param reason       变更原因
  * @param impact       影响的摘要
  * @param reviewedAt   复核通过的时间；试做时还没有，为 null
+ * @param effectiveDate 变更单的生效日期，分段字典的新版本从这一天起；还没提交、没有生效日期时试做用当天
  */
 public record OpContext(String changeNo, long operatorId, String operatorName, String reason, String impact,
-                        LocalDateTime reviewedAt) {
+                        LocalDateTime reviewedAt, LocalDate effectiveDate) {
 }

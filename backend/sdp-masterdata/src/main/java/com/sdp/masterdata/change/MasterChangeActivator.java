@@ -81,7 +81,8 @@ public class MasterChangeActivator {
         List<ChangeOp> ops = json.readOps(change.ops());
         MasterChangeImpact impact = json.readImpact(change.impact());
         OpContext context = new OpContext(change.changeNo(), change.submitterId(), change.submitterName(),
-                change.reason(), impact == null ? null : impact.history().detail(), change.reviewedAt());
+                change.reason(), impact == null ? null : impact.history().detail(), change.reviewedAt(),
+                change.effectiveDate());
         Set<DictType> dicts = EnumSet.noneOf(DictType.class);
         ops.forEach(op -> dicts.addAll(op.kind().dicts()));
         AuditEvent event = AuditEvent.of(AuditAction.MASTER_DATA_CHANGE)
