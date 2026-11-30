@@ -16,6 +16,12 @@ const PENDING: Record<string, string> = {}
 
 const contracts = mainContracts()
 
+/* 会话的结构只在业务后台的契约里；别的应用的契约文件原样不动 */
+const alteredSessionContracts = (change: Parameters<typeof alteredContracts>[1]): ReturnType<typeof alteredContracts> =>
+  alteredContracts(contracts, (d) => {
+    if (d.components.schemas.Session) change(d)
+  })
+
 describe('正式契约的 mock', () => {
   it('每个 mock 的示例请求和返回都符合契约', async () => {
     expect(await checkMocks(mocks, contracts)).toEqual([])
@@ -29,11 +35,11 @@ describe('正式契约的 mock', () => {
   })
 
   it('会话契约改了而 mock 没跟上会被查出来', async () => {
-    const more = await checkMocks(mocks, alteredContracts(contracts, (d) => { d.components.schemas.Session.properties.tenantName = { type: 'string' }; d.components.schemas.Session.required.push('tenantName') }))
+    const more = await checkMocks(mocks, alteredSessionContracts((d) => { d.components.schemas.Session.properties.tenantName = { type: 'string' }; d.components.schemas.Session.required.push('tenantName') }))
     expect(more.join('\n')).toContain('getSession「示例厂家（上游厂家端）」 的返回：响应 200.data.tenantName：契约里是必有的，现在没有')
-    const less = await checkMocks(mocks, alteredContracts(contracts, (d) => delete d.components.schemas.UpstreamContext.properties.priceGateOpen))
+    const less = await checkMocks(mocks, alteredSessionContracts((d) => delete d.components.schemas.UpstreamContext.properties.priceGateOpen))
     expect(less.join('\n')).toContain('data.upstream.priceGateOpen：契约里没有这个字段')
-    const body = await checkMocks(mocks, alteredContracts(contracts, (d) => (d.components.schemas.Portal.enum = ['upstream', 'downstream'])))
+    const body = await checkMocks(mocks, alteredSessionContracts((d) => (d.components.schemas.Portal.enum = ['upstream', 'downstream'])))
     expect(body.join('\n')).toContain('switchPortal「切到平台运营后台」 的示例请求：请求体.portal：值 "admin" 不在契约的枚举里')
   })
 })

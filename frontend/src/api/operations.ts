@@ -1,11 +1,12 @@
 /* 由契约生成，不要手改。
- * 来源：正式契约（contracts/openapi/sdp-biz-api.yaml）
+ * 来源：正式契约（contracts/openapi/sdp-biz-api.yaml、contracts/openapi/sdp-downstream-api.yaml）
  * 要改接口：先改契约，再在 frontend/ 下运行 pnpm gen:api。
  * 这里是全部操作的清单，mock 层和测试用；页面发请求用各应用文件里的请求方法。 */
 import type { Operations as SdpBizApi } from './sdp-biz-api'
+import type { Operations as SdpDownstreamApi } from './sdp-downstream-api'
 
 /** 每个操作的参数、请求体、成功时返回的 data，键是 operationId */
-export type OperationTypes = SdpBizApi
+export type OperationTypes = SdpBizApi & SdpDownstreamApi
 
 export type OperationId = keyof OperationTypes
 
@@ -61,4 +62,17 @@ export const OPERATIONS: { readonly [K in OperationId]: OperationMeta } = {
   getAdminEnterprise: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/enterprises/{enterpriseId}', status: 200, tags: [], summary: '平台运营后台 · 下游企业详情' },
   listAdminBuyers: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/buyers', status: 200, tags: [], summary: '平台运营后台 · 购买主体列表' },
   getAdminBuyer: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/buyers/{buyerId}', status: 200, tags: [], summary: '平台运营后台 · 购买主体详情' },
+  listAdminAdmissions: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/admissions', status: 200, tags: [], summary: '平台运营后台 · 下游准入申请列表' },
+  getAdminAdmission: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/admissions/{applicationId}', status: 200, tags: [], summary: '平台运营后台 · 下游准入申请详情' },
+  reviewAdminAdmission: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/admissions/{applicationId}/review', status: 200, tags: [], summary: '平台运营后台 · 审核下游准入申请' },
+  reopenAdminAdmission: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/admissions/{applicationId}/reopen', status: 200, tags: [], summary: '平台运营后台 · 把暂缓的准入申请放回待审核' },
+  notifyAdminAdmissionScopeOpened: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/admissions/{applicationId}/scope-notice', status: 200, tags: [], summary: '平台运营后台 · 通知一家登记意向的企业可以接入' },
+  notifyAdminAdmissionScopeOpenedByCategories: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/admission-scope-notices', status: 200, tags: [], summary: '平台运营后台 · 受理范围扩大后批量通知' },
+  getAdminEnterpriseOnboarding: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/enterprises/{enterpriseId}/onboarding', status: 200, tags: [], summary: '平台运营后台 · 一家下游企业的入驻进度和协议签署记录' },
+  listDownstreamAdmissionCategoryOptions: { app: 'sdp-downstream-api', method: 'GET', path: '/api/downstream/admission/category-options', status: 200, tags: [], summary: '下游钢贸端 · 准入申请可以申报的经营大类' },
+  getDownstreamAdmission: { app: 'sdp-downstream-api', method: 'GET', path: '/api/downstream/admission', status: 200, tags: [], summary: '下游钢贸端 · 本企业的准入申请' },
+  submitDownstreamAdmission: { app: 'sdp-downstream-api', method: 'POST', path: '/api/downstream/admission/submit', status: 200, tags: [], summary: '下游钢贸端 · 提交准入申请' },
+  getDownstreamAgreement: { app: 'sdp-downstream-api', method: 'GET', path: '/api/downstream/agreements/current', status: 200, tags: [], summary: '下游钢贸端 · 现行的协议和本企业的确认情况' },
+  confirmDownstreamAgreement: { app: 'sdp-downstream-api', method: 'POST', path: '/api/downstream/agreements/confirm', status: 200, tags: [], summary: '下游钢贸端 · 在线确认协议' },
+  getDownstreamOnboarding: { app: 'sdp-downstream-api', method: 'GET', path: '/api/downstream/onboarding', status: 200, tags: [], summary: '下游钢贸端 · 本企业的入驻进度' },
 }

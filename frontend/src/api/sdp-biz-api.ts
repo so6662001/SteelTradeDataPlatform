@@ -891,6 +891,207 @@ export interface BuyerDetail {
 }
 
 /**
+ * 下游准入申请的状态（PRD 04 的 SM-03）。PENDING 待审核，RETURNED 退回补充，APPROVED 已通过，
+ * INTENT 登记意向（经营大类全部不在受理范围内，暂不接入），DEFERRED 暂缓（企业类型还没有纳入）
+ */
+export type AdmissionStatus = 'PENDING' | 'RETURNED' | 'APPROVED' | 'INTENT' | 'DEFERRED'
+
+/**
+ * 企业申报的企业类型（AUTH-14）。TRADER 贸易、经销企业，PROCESSOR 加工企业，END_USER 终端用户。
+ * 本版只纳入贸易、经销企业
+ */
+export type AdmissionBusinessForm = 'TRADER' | 'PROCESSOR' | 'END_USER'
+
+/** 审核结论。APPROVE 通过，RETURN 退回补充，REGISTER_INTENT 登记意向，DEFER 暂缓 */
+export type AdmissionConclusion = 'APPROVE' | 'RETURN' | 'REGISTER_INTENT' | 'DEFER'
+
+/**
+ * 退回补充时要企业补充的内容。CERTIFICATION 货袋子企业认证，AGREEMENT 签署《数据授权协议》，
+ * CATEGORY_NOTE 经营大类的说明，OTHER 其他（写在说明里）
+ */
+export type AdmissionSupplementItem = 'CERTIFICATION' | 'AGREEMENT' | 'CATEGORY_NOTE' | 'OTHER'
+
+/** 协议的种类。DATA_AUTHORIZATION 数据授权协议 */
+export type AdmissionAgreementType = 'DATA_AUTHORIZATION'
+
+/**
+ * 入驻引导的步骤（DN-04）。REFERRAL_CONFIRM 确认带动关系（经厂家邀请入驻的才有），CERTIFICATION 企业认证，
+ * AGREEMENT 签署《数据授权协议》，UPLOAD_SETTINGS 粒度与价格设置，APP_KEY 创建应用与密钥，SANDBOX 沙箱联调，
+ * UPLOAD_RULES 设置上传条件规则，MAPPING 物料与仓库映射，FIRST_UPLOAD 首次上传
+ */
+export type AdmissionOnboardingStepCode = 'REFERRAL_CONFIRM' | 'CERTIFICATION' | 'AGREEMENT' | 'UPLOAD_SETTINGS' | 'APP_KEY' | 'SANDBOX' | 'UPLOAD_RULES' | 'MAPPING' | 'FIRST_UPLOAD'
+
+/** 一个入驻步骤的状态。TODO 未开始，DOING 进行中，DONE 已完成 */
+export type AdmissionOnboardingStepStatus = 'TODO' | 'DOING' | 'DONE'
+
+/** 申请里申报的一个经营大类，加上它现在在不在受理范围内 */
+export interface AdmissionCategory {
+  /** 大类编码 */
+  categoryCode: string
+  /** 大类名称；品类里已经没有这个编码时就是编码本身 */
+  name: string
+  /** 是不是钢材 */
+  steel: boolean
+  /** 现在在不在受理范围内（MD-16） */
+  accepted: boolean
+  /** 是不是主营大类 */
+  main: boolean
+}
+
+/** 一条协议签署记录（在线确认） */
+export interface AdmissionAgreementSigning {
+  signingId: string
+  agreementType: AdmissionAgreementType
+  /** 确认的是哪个版本 */
+  agreementVersion: string
+  /** 确认人的姓名 */
+  signerName: string
+  /** 确认的时间，服务端记的 */
+  signedAt: string
+  /** 确认的是不是现行版本 */
+  current: boolean
+}
+
+export interface AdmissionOnboardingStep {
+  stepCode: AdmissionOnboardingStepCode
+  /** 步骤的名称。只经营非钢材的企业“粒度与价格设置”一步显示为“粒度设置” */
+  title: string
+  status: AdmissionOnboardingStepStatus
+  /** 是不是技术步骤（可以交给接口对接员办） */
+  technical: boolean
+  startedAt?: string
+  completedAt?: string
+}
+
+/**
+ * 企业在货袋子的企业认证状态。NOT_SUBMITTED 没有提交认证，IN_REVIEW 审核中，CERTIFIED 已认证，
+ * INVALIDATED 已失效，UNKNOWN 查不到（货袋子没有这家企业，或者认证服务没有接入）
+ */
+export type AdmissionCertificationStatus = 'NOT_SUBMITTED' | 'IN_REVIEW' | 'CERTIFIED' | 'INVALIDATED' | 'UNKNOWN'
+
+/**
+ * 现在不能通过的原因。NO_ACCEPTED_CATEGORY 申报的经营大类都不在受理范围内，FORM_NOT_ADMITTED 企业类型没有纳入，
+ * NOT_CERTIFIED 企业认证没有通过，AGREEMENT_NOT_CONFIRMED 没有确认现行的《数据授权协议》
+ */
+export type AdmissionApproveBlocker = 'NO_ACCEPTED_CATEGORY' | 'FORM_NOT_ADMITTED' | 'NOT_CERTIFIED' | 'AGREEMENT_NOT_CONFIRMED'
+
+export interface AdmissionListItem {
+  applicationId: string
+  enterpriseId: string
+  /** 提交申请时企业在货袋子认证的名称 */
+  enterpriseName: string
+  status: AdmissionStatus
+  businessForm: AdmissionBusinessForm
+  /** 是不是只经营非钢材（申报的大类里没有钢材） */
+  nonSteelOnly: boolean
+  /** 最近一次提交申报的经营大类，主营的在最前 */
+  categories: AdmissionCategory[]
+  /** 所在地的行政区划代码 */
+  regionCode?: string
+  /** 规模档（钢材，按年销量）的档位编码 */
+  steelScaleTier?: string
+  /** 规模档（非钢材，按年销售额）的档位编码 */
+  nonSteelScaleTier?: string
+  source: EnterpriseSource
+  /** 最近一次提交时企业认证是不是已通过。现在的状态看详情 */
+  certifiedAtSubmit: boolean
+  /** 是不是已经确认了现行的《数据授权协议》 */
+  agreementConfirmed: boolean
+  /** 最近一次提交的时间 */
+  submittedAt: string
+  /** 一共提交了几次 */
+  submitCount: number
+  /** 提交申请的人的姓名（意向登记页签的联系人） */
+  contactName?: string
+  /** 最近一次审核的时间 */
+  reviewedAt?: string
+  /** 登记意向以后最近一次通知“可以接入”的时间 */
+  scopeNoticedAt?: string
+}
+
+export interface AdmissionListPage {
+  items: AdmissionListItem[]
+  /** 还有下一页时有值，下一次原样传回；没有下一页时不返回 */
+  nextCursor?: string
+}
+
+export interface AdmissionDetail {
+  applicationId: string
+  enterpriseId: string
+  enterpriseName: string
+  status: AdmissionStatus
+  businessForm: AdmissionBusinessForm
+  nonSteelOnly: boolean
+  /** 最近一次提交申报的经营大类，主营的在最前 */
+  categories: AdmissionCategory[]
+  regionCode?: string
+  steelScaleTier?: string
+  nonSteelScaleTier?: string
+  source: EnterpriseSource
+  certificationStatus: AdmissionCertificationStatus
+  /** 认证通过的时间 */
+  certifiedAt?: string
+  /** 是不是已经确认了现行的《数据授权协议》 */
+  agreementConfirmed: boolean
+  submittedAt: string
+  firstSubmittedAt: string
+  submitCount: number
+  /** 提交申请的人的姓名 */
+  contactName: string
+  conclusion?: AdmissionConclusion
+  /** 最近一次退回补充时要补充的内容 */
+  supplementItems?: AdmissionSupplementItem[]
+  /** 最近一次审核写的说明 */
+  reviewNote?: string
+  reviewedAt?: string
+  scopeNoticedAt?: string
+  /** 现在能下的结论；申请不在待审核时是空的 */
+  allowedConclusions: AdmissionConclusion[]
+  /** 现在不能通过的原因；可以通过或者申请不在待审核时是空的 */
+  approveBlockers: AdmissionApproveBlocker[]
+  /** 协议签署记录，新的在前 */
+  signings: AdmissionAgreementSigning[]
+}
+
+export interface AdmissionReviewRequest {
+  conclusion: AdmissionConclusion
+  /** 退回补充时必填，至少一项；别的结论不用 */
+  supplementItems?: AdmissionSupplementItem[]
+  /** 审核说明，可以不写；会留审计 */
+  note?: string
+}
+
+export interface AdmissionReopenRequest {
+  /** 依据（业务方确定纳入的结论） */
+  reason: string
+}
+
+export interface AdmissionScopeNoticeRequest {
+  /** 刚纳入受理范围的经营大类编码，1 到 50 个 */
+  categoryCodes: string[]
+}
+
+export interface AdmissionScopeNotice {
+  /** 这一次通知了多少家企业 */
+  noticedCount: number
+}
+
+/** 一家企业的入驻进度和协议签署记录 */
+export interface AdmissionOnboarding {
+  admissionStatus?: AdmissionStatus
+  /** 是不是只经营非钢材；还没有提交过申请时是 false */
+  nonSteelOnly: boolean
+  /** 已完成几步 */
+  doneCount: number
+  /** 一共几步 */
+  totalCount: number
+  /** 按引导的先后排 */
+  steps: AdmissionOnboardingStep[]
+  /** 协议签署记录，新的在前 */
+  signings: AdmissionAgreementSigning[]
+}
+
+/**
  * 取当前会话。GET /api/biz/session
  *
  * 返回当前登录的人在当前所在端的会话。会话只用来决定页面上显示什么（菜单、按钮、水印、拦截页），
@@ -1494,6 +1695,124 @@ export function getAdminBuyer(params: GetAdminBuyerParams, options?: ApiCallOpti
   return request<BuyerDetail>(`/biz/admin/buyers/${encodeURIComponent(String(params.buyerId))}`, { ...options, method: 'GET', operationId: 'getAdminBuyer', pathParams: { buyerId: String(params.buyerId) } })
 }
 
+/** listAdminAdmissions 的参数 */
+export interface ListAdminAdmissionsParams {
+  /** 只看这个状态的 */
+  status?: AdmissionStatus
+  /** 上一页返回的 nextCursor，原样传回；第一页不传 */
+  cursor?: string
+  /** 一页多少份，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 平台运营后台 · 下游准入申请列表。GET /api/biz/admin/admissions
+ *
+ * 下游准入申请（SM-03）的列表：PG-O05“准入审核”页签看全部或某个状态的，“意向登记”页签看 status=INTENT 的，
+ * PG-O02“待审核”页签的准入一类看 status=PENDING 的。只含申请内容，不含任何销量、库存、价格数值。
+ * 带状态时按最近一次提交的时间从新到旧；不带状态时按申请标识从大到小（新建的在前）。
+ * 只要 nextCursor 有值就还有下一页；换了筛选条件要从第一页重新取。
+ */
+export function listAdminAdmissions(params: ListAdminAdmissionsParams = {}, options?: ApiCallOptions): Promise<AdmissionListPage> {
+  return request<AdmissionListPage>('/biz/admin/admissions', { ...options, method: 'GET', operationId: 'listAdminAdmissions', query: { status: params.status, cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** getAdminAdmission 的参数 */
+export interface GetAdminAdmissionParams {
+  /** 要看的申请 */
+  applicationId: string
+}
+
+/**
+ * 平台运营后台 · 下游准入申请详情。GET /api/biz/admin/admissions/{applicationId}
+ *
+ * 一份准入申请的全部内容，加上审核要核对的几样：申报的每个经营大类在不在受理范围内、企业认证现在的状态、
+ * 协议签署记录、现在能下哪几种结论、为什么不能通过。
+ * 平台的人看一家企业的申请属于“动这家企业的数据”，每次查看留一条审计，被操作企业是申请企业。
+ */
+export function getAdminAdmission(params: GetAdminAdmissionParams, options?: ApiCallOptions): Promise<AdmissionDetail> {
+  return request<AdmissionDetail>(`/biz/admin/admissions/${encodeURIComponent(String(params.applicationId))}`, { ...options, method: 'GET', operationId: 'getAdminAdmission', pathParams: { applicationId: String(params.applicationId) } })
+}
+
+/** reviewAdminAdmission 的参数 */
+export interface ReviewAdminAdmissionParams {
+  /** 要审核的申请 */
+  applicationId: string
+}
+
+/**
+ * 平台运营后台 · 审核下游准入申请。POST /api/biz/admin/admissions/{applicationId}/review
+ *
+ * 对一份待审核的申请下结论（SM-03）：通过、退回补充、登记意向、暂缓。
+ * 通过：申报的经营大类至少有一个在受理范围内、企业类型已纳入、企业认证已通过、已确认现行的《数据授权协议》，
+ * 缺一样都不能通过；通过以后企业的板块状态进入“入驻中”，两件事要么都成要么都不成。
+ * 登记意向：只在申报的经营大类全部不在受理范围内时能选。
+ * 暂缓：只在企业类型还没有纳入（加工企业、终端用户）而且不是“全部不在受理范围内”时能选。
+ * 退回补充：任何待审核的申请都能选，须列出要补充的内容。
+ * 结论和说明留审计，并通知申请企业的企业管理员。
+ */
+export function reviewAdminAdmission(params: ReviewAdminAdmissionParams, body: AdmissionReviewRequest, options?: ApiCallOptions): Promise<AdmissionDetail> {
+  return request<AdmissionDetail>(`/biz/admin/admissions/${encodeURIComponent(String(params.applicationId))}/review`, { ...options, method: 'POST', operationId: 'reviewAdminAdmission', pathParams: { applicationId: String(params.applicationId) }, body })
+}
+
+/** reopenAdminAdmission 的参数 */
+export interface ReopenAdminAdmissionParams {
+  /** 要放回待审核的申请 */
+  applicationId: string
+}
+
+/**
+ * 平台运营后台 · 把暂缓的准入申请放回待审核。POST /api/biz/admin/admissions/{applicationId}/reopen
+ *
+ * 业务方确定纳入这类企业以后，把暂缓的申请放回待审核（SM-03 的“暂缓 → 待审核”）。须写明依据，留审计。
+ */
+export function reopenAdminAdmission(params: ReopenAdminAdmissionParams, body: AdmissionReopenRequest, options?: ApiCallOptions): Promise<AdmissionDetail> {
+  return request<AdmissionDetail>(`/biz/admin/admissions/${encodeURIComponent(String(params.applicationId))}/reopen`, { ...options, method: 'POST', operationId: 'reopenAdminAdmission', pathParams: { applicationId: String(params.applicationId) }, body })
+}
+
+/** notifyAdminAdmissionScopeOpened 的参数 */
+export interface NotifyAdminAdmissionScopeOpenedParams {
+  /** 登记意向的申请 */
+  applicationId: string
+}
+
+/**
+ * 平台运营后台 · 通知一家登记意向的企业可以接入。POST /api/biz/admin/admissions/{applicationId}/scope-notice
+ *
+ * 意向登记页签的“通知可以接入”：这家企业申报的经营大类里已经有在受理范围内的，通知它重新提交申请。
+ * 通知发给提交申请的人（PRD 08 第 8.2 节“受理范围扩大，可以接入”）。申请仍是登记意向，等企业重新提交。
+ * 同一天对同一份申请重复通知只送达一次。
+ */
+export function notifyAdminAdmissionScopeOpened(params: NotifyAdminAdmissionScopeOpenedParams, options?: ApiCallOptions): Promise<AdmissionScopeNotice> {
+  return request<AdmissionScopeNotice>(`/biz/admin/admissions/${encodeURIComponent(String(params.applicationId))}/scope-notice`, { ...options, method: 'POST', operationId: 'notifyAdminAdmissionScopeOpened', pathParams: { applicationId: String(params.applicationId) } })
+}
+
+/**
+ * 平台运营后台 · 受理范围扩大后批量通知。POST /api/biz/admin/admission-scope-notices
+ *
+ * 意向登记页签的“受理范围扩大后批量通知”：给出刚纳入受理范围的经营大类，通知登记意向时申报过其中任一个的企业。
+ * 给出的大类必须现在已经在受理范围内。返回通知了多少家。
+ */
+export function notifyAdminAdmissionScopeOpenedByCategories(body: AdmissionScopeNoticeRequest, options?: ApiCallOptions): Promise<AdmissionScopeNotice> {
+  return request<AdmissionScopeNotice>('/biz/admin/admission-scope-notices', { ...options, method: 'POST', operationId: 'notifyAdminAdmissionScopeOpenedByCategories', body })
+}
+
+/** getAdminEnterpriseOnboarding 的参数 */
+export interface GetAdminEnterpriseOnboardingParams {
+  /** 要看的企业 */
+  enterpriseId: string
+}
+
+/**
+ * 平台运营后台 · 一家下游企业的入驻进度和协议签署记录。GET /api/biz/admin/enterprises/{enterpriseId}/onboarding
+ *
+ * 企业详情里的“接入进度”和“协议签署记录”（US-O02）。还没有提交过准入申请的企业也能查，步骤都是未开始。
+ * 每次查看留一条审计，被操作企业是这家企业。
+ */
+export function getAdminEnterpriseOnboarding(params: GetAdminEnterpriseOnboardingParams, options?: ApiCallOptions): Promise<AdmissionOnboarding> {
+  return request<AdmissionOnboarding>(`/biz/admin/enterprises/${encodeURIComponent(String(params.enterpriseId))}/onboarding`, { ...options, method: 'GET', operationId: 'getAdminEnterpriseOnboarding', pathParams: { enterpriseId: String(params.enterpriseId) } })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   getSession: { params: undefined; body: undefined; data: Session }
@@ -1535,4 +1854,11 @@ export interface Operations {
   getAdminEnterprise: { params: GetAdminEnterpriseParams; body: undefined; data: EnterpriseDetail }
   listAdminBuyers: { params: ListAdminBuyersParams; body: undefined; data: BuyerListPage }
   getAdminBuyer: { params: GetAdminBuyerParams; body: undefined; data: BuyerDetail }
+  listAdminAdmissions: { params: ListAdminAdmissionsParams; body: undefined; data: AdmissionListPage }
+  getAdminAdmission: { params: GetAdminAdmissionParams; body: undefined; data: AdmissionDetail }
+  reviewAdminAdmission: { params: ReviewAdminAdmissionParams; body: AdmissionReviewRequest; data: AdmissionDetail }
+  reopenAdminAdmission: { params: ReopenAdminAdmissionParams; body: AdmissionReopenRequest; data: AdmissionDetail }
+  notifyAdminAdmissionScopeOpened: { params: NotifyAdminAdmissionScopeOpenedParams; body: undefined; data: AdmissionScopeNotice }
+  notifyAdminAdmissionScopeOpenedByCategories: { params: undefined; body: AdmissionScopeNoticeRequest; data: AdmissionScopeNotice }
+  getAdminEnterpriseOnboarding: { params: GetAdminEnterpriseOnboardingParams; body: undefined; data: AdmissionOnboarding }
 }
