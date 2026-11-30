@@ -42,3 +42,19 @@ GRANT SELECT ON sdp_biz.param_effective TO 'sdp_downstream'@'%';
 -- 只给网关查询这一张表（按企业标识的主键点查，表里只有状态、版本号和几个时间，没有企业名称和信用代码）；企业档案、状态变更事件、购买主体都不给。
 -- 改状态只发生在业务后台，sdp_biz 账号对业务库已有库级读写权限，不用再授。别的账号这一批还没有真的去读，先不授。
 GRANT SELECT ON sdp_biz.enterprise_downstream_status TO 'sdp_gateway'@'%';
+
+-- 下游准入与入驻（T-M1-10）：下游企业在下游钢贸端自己提交准入申请、确认协议、看入驻进度，这些读写发生在下游业务服务。
+-- 五张表都只按登录企业自己的企业标识读写（代码里企业标识只取登录态），各表只给用得到的操作，都不给删除：
+--   准入申请：查询、插入（第一次提交）、更新（退回补充或登记意向以后重新提交）；
+--   申报的经营大类：查询、插入（每次提交插入一组新的行，不改旧的）；
+--   协议版本：只查询（版本由平台登记）；
+--   协议签署记录：查询、插入（在线确认插入一行，不改不删）；
+--   入驻步骤进度：查询、插入（提交申请时“企业认证”一步开始、确认协议时“签署协议”一步完成，都是插入新行）。
+--     不给更新：把已经开始的步骤改成完成，现在只发生在业务后台（准入通过时）。以后别的入驻步骤要在下游业务服务里
+--     从“进行中”改到“已完成”时，由那个任务加 UPDATE。
+-- 审核、放回待审核、通知“可以接入”只发生在业务后台，sdp_biz 账号对业务库已有库级读写权限，不用再授。
+GRANT SELECT, INSERT, UPDATE ON sdp_biz.downstream_admission TO 'sdp_downstream'@'%';
+GRANT SELECT, INSERT ON sdp_biz.downstream_admission_category TO 'sdp_downstream'@'%';
+GRANT SELECT ON sdp_biz.agreement_version TO 'sdp_downstream'@'%';
+GRANT SELECT, INSERT ON sdp_biz.agreement_signing TO 'sdp_downstream'@'%';
+GRANT SELECT, INSERT ON sdp_biz.enterprise_onboarding_step TO 'sdp_downstream'@'%';
