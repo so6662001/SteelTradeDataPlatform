@@ -24,3 +24,8 @@ import { enterpriseOpsMocks } from './enterprise-ops'
 
 enterpriseOpsMocks(mocks)
 admissionMocks(mocks)
+
+/* T-M1-02 统计维度、分段与取值表 */
+import { masterDimensionMocks } from './master-dimension'
+
+masterDimensionMocks(mocks)
