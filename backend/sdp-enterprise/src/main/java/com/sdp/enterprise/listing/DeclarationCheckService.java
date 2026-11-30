@@ -32,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -197,7 +198,7 @@ public class DeclarationCheckService {
      */
     public Item remind(long enterpriseId, Collection<RemindChannel> channels, String message) {
         CurrentUser operator = Permissions.require(Feature.OP_NS_DOWNSTREAM, AccessLevel.OPERATE);
-        if (channels == null || channels.isEmpty() || channels.contains(null)) {
+        if (channels == null || channels.isEmpty() || channels.stream().anyMatch(Objects::isNull)) {
             throw new BizException(CommonErrorCode.REQUIRED_FIELD_MISSING, "请选择提醒方式");
         }
         List<RemindChannel> chosen = List.copyOf(new LinkedHashSet<>(channels));
