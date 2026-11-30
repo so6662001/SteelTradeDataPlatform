@@ -5,6 +5,7 @@ import static com.sdp.enterprise.EnterpriseTestKit.operator;
 import static com.sdp.enterprise.EnterpriseTestKit.upstreamAdmin;
 
 import com.sdp.common.context.CurrentUser;
+import com.sdp.common.id.IdGenerator;
 import com.sdp.enterprise.EnterpriseProfileService;
 import com.sdp.enterprise.EnterpriseTestKit.CapturingAudit;
 import com.sdp.enterprise.EnterpriseTestKit.FakeCertification;
@@ -81,7 +82,7 @@ final class QualificationFixture {
     final AtomicReference<Optional<ObjectStoragePort>> storage = new AtomicReference<>();
     final QualificationProperties properties = new QualificationProperties();
     final InMemoryQualificationCategoryLookup categories = InMemoryQualificationCategoryLookup.prototypeCatalog();
-    final TestIds ids = new TestIds();
+    final IdGenerator ids;
 
     final JdbcQualificationStore qualifications;
     final JdbcQualificationApplicationStore applicationStore;
@@ -102,7 +103,13 @@ final class QualificationFixture {
     private final QualificationItDb db;
 
     QualificationFixture(QualificationItDb db) {
+        this(db, new TestIds());
+    }
+
+    /** 标识自己给：要让写出来的行每次都一样的地方用（生成种子脚本）。 */
+    QualificationFixture(QualificationItDb db, IdGenerator ids) {
         this.db = db;
+        this.ids = ids;
         port.set(Optional.of(certification));
         try {
             storage.set(Optional.of(new StubObjectStoragePort(clock, Files.createTempDirectory("it-qual-storage"))));

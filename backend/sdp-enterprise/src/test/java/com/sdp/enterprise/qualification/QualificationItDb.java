@@ -16,8 +16,8 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 资格认证的集成测试用的业务库辅助：照正式的迁移脚本建一套 it_qual_ 开头的临时表（资格认证的九张，加上复核通过时
- * 要写的企业档案、购买主体这三张），用完删掉。被测的读写用应用的真实账号，临时表由迁移账号建和删。
+ * 资格认证的集成测试用的业务库辅助：照正式的迁移脚本建一套 it_qual_ 或 it_cls_ 开头的临时表（资格认证的九张，
+ * 加上复核通过时要写的企业档案、购买主体这三张），用完删掉。被测的读写用应用的真实账号，临时表由迁移账号建和删。
  */
 public final class QualificationItDb implements AutoCloseable {
 
@@ -52,8 +52,8 @@ public final class QualificationItDb implements AutoCloseable {
 
     private QualificationItDb(String prefix, SdpApp application) {
         EnterpriseItDb.ENV.requireUp();
-        if (!prefix.matches("it_qual_[a-z0-9]+_")) {
-            throw new IllegalArgumentException("临时表的前缀要是 it_qual_某某_ 的样子：" + prefix);
+        if (!prefix.matches("it_(qual|cls)_[a-z0-9]+_")) {
+            throw new IllegalArgumentException("临时表的前缀要是 it_qual_某某_ 或 it_cls_某某_ 的样子：" + prefix);
         }
         this.prefix = prefix;
         this.tables = QualificationTables.withPrefix(prefix);
