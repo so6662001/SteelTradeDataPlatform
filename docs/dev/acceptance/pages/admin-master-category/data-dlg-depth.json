@@ -1,0 +1,425 @@
+{
+ "scope": "dlg-depth",
+ "title": "弹窗：提升标准化深度",
+ "how": "点全品类总览里“冷轧及涂镀”一行的“提升深度”。",
+ "screenshots": [
+  {
+   "block": "弹窗：提升标准化深度",
+   "proto": "screenshots/21-dialog-depth.prototype.png",
+   "project": "screenshots/21-dialog-depth.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 44,
+  "project": 45
+ },
+ "compared": 2229,
+ "diffs": [
+  {
+   "key": "弹窗",
+   "prop": "高",
+   "proto": "549.28",
+   "project": "600.47",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/内容",
+   "prop": "高",
+   "proto": "429.28",
+   "project": "480.47",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1",
+   "prop": "位置 y",
+   "proto": "206",
+   "project": "205",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1",
+   "prop": "高",
+   "proto": "181",
+   "project": "161",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/表头[前置条件]",
+   "prop": "位置 y",
+   "proto": "206.5",
+   "project": "205.5",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/表头[当前情况]",
+   "prop": "位置 y",
+   "proto": "206.5",
+   "project": "205.5",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/表头[结果]",
+   "prop": "位置 y",
+   "proto": "206.5",
+   "project": "205.5",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[映射率达到该大类门槛]",
+   "prop": "高",
+   "proto": "37",
+   "project": "32",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[映射率达到该大类门槛]/第1格",
+   "prop": "高",
+   "proto": "37",
+   "project": "32",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[映射率达到该大类门槛]/第2格",
+   "prop": "文字",
+   "proto": "94.6%（门槛 92%，示例参数）",
+   "project": "94.6%",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[映射率达到该大类门槛]/第2格",
+   "prop": "高",
+   "proto": "37",
+   "project": "32",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[映射率达到该大类门槛]/第3格",
+   "prop": "文字",
+   "proto": "满足",
+   "project": "—",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[映射率达到该大类门槛]/第3格",
+   "prop": "高",
+   "proto": "37",
+   "project": "32",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[映射率达到该大类门槛]/第3格",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(122, 134, 153)",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[规格段字典与方案已通过品类评…]",
+   "prop": "高",
+   "proto": "37",
+   "project": "32",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[规格段字典与方案已通过品类评…]/第1格",
+   "prop": "高",
+   "proto": "37",
+   "project": "32",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[规格段字典与方案已通过品类评…]/第2格",
+   "prop": "文字",
+   "proto": "已评审（规格段方案 3 套）",
+   "project": "—",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[规格段字典与方案已通过品类评…]/第2格",
+   "prop": "高",
+   "proto": "37",
+   "project": "32",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[规格段字典与方案已通过品类评…]/第3格",
+   "prop": "文字",
+   "proto": "满足",
+   "project": "—",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[规格段字典与方案已通过品类评…]/第3格",
+   "prop": "高",
+   "proto": "37",
+   "project": "32",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[规格段字典与方案已通过品类评…]/第3格",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(122, 134, 153)",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[兼容性规则已配置]",
+   "prop": "高",
+   "proto": "37",
+   "project": "32",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[兼容性规则已配置]/第1格",
+   "prop": "高",
+   "proto": "37",
+   "project": "32",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[兼容性规则已配置]/第2格",
+   "prop": "文字",
+   "proto": "已配置 3 组",
+   "project": "—",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[兼容性规则已配置]/第2格",
+   "prop": "高",
+   "proto": "37",
+   "project": "32",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[兼容性规则已配置]/第3格",
+   "prop": "文字",
+   "proto": "满足",
+   "project": "—",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[兼容性规则已配置]/第3格",
+   "prop": "高",
+   "proto": "37",
+   "project": "32",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[兼容性规则已配置]/第3格",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(122, 134, 153)",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[待映射积压不超过 200 项]",
+   "prop": "高",
+   "proto": "37",
+   "project": "32",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[待映射积压不超过 200 项]/第1格",
+   "prop": "高",
+   "proto": "37",
+   "project": "32",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[待映射积压不超过 200 项]/第2格",
+   "prop": "高",
+   "proto": "37",
+   "project": "32",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[待映射积压不超过 200 项]/第3格",
+   "prop": "文字",
+   "proto": "满足",
+   "project": "—",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[待映射积压不超过 200 项]/第3格",
+   "prop": "高",
+   "proto": "37",
+   "project": "32",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[待映射积压不超过 200 项]/第3格",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(122, 134, 153)",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/说明[深度提升生效后，系统自动…]",
+   "prop": "位置 y",
+   "proto": "399",
+   "project": "378",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/影响[受影响企业数]",
+   "prop": "高",
+   "proto": "64",
+   "project": "63",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/影响[受影响企业数]/数",
+   "prop": "文字",
+   "proto": "2,946 家",
+   "project": "—",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/影响[受影响企业数]/数",
+   "prop": "高",
+   "proto": "22",
+   "project": "21",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/影响[需回补重算的历史数据量]",
+   "prop": "高",
+   "proto": "64",
+   "project": "63",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/影响[需回补重算的历史数据量]/数",
+   "prop": "文字",
+   "proto": "44,400 万行",
+   "project": "—",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/影响[需回补重算的历史数据量]/数",
+   "prop": "高",
+   "proto": "22",
+   "project": "21",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/影响[预计回补重算时长]",
+   "prop": "高",
+   "proto": "64",
+   "project": "63",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/影响[预计回补重算时长]/数",
+   "prop": "文字",
+   "proto": "约 5 小时",
+   "project": "—",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/影响[预计回补重算时长]/数",
+   "prop": "高",
+   "proto": "22",
+   "project": "21",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/全部文字",
+   "prop": "文字",
+   "proto": "L3 材质 L4 规格段 提升后，上游可在该大类下钻到规格段（仍受披露粒度配置与披露门槛约束） 受影响企业数 2,946 家 需回补重算的历史数据量 44,400 万行 预计回补重算时长 约 5 小时 前置条件 当前情况 结果 映射率达到该大类门槛 94.6%（门槛 92%，示例参数） 满足 规格段字典与方案已通过品类评审 已评审（规格段方案 3 套） 满足 兼容性规则已配置 已配置 3 组 满足 待映射积压不超过 200 项 148 项 满足 深度提升生效后，系统自动对历史数据回补并重算：按新的规格段字典重新映射历史明细，重算企业日粒度事实层与聚合结果；回补期间该大类维持原深度对外提供，完成后一次切换。提交后须另一人复核。",
+   "project": "L3 材质 L4 规格段 提升后，上游可在该大类下钻到规格段（仍受披露粒度配置与披露门槛约束） 受影响企业数 — 需回补重算的历史数据量 — 预计回补重算时长 — 前置条件 当前情况 结果 映射率达到该大类门槛 94.6% — 规格段字典与方案已通过品类评审 — — 兼容性规则已配置 — — 待映射积压不超过 200 项 148 项 — 深度提升生效后，系统自动对历史数据回补并重算：按新的规格段字典重新映射历史明细，重算企业日粒度事实层与聚合结果；回补期间该大类维持原深度对外提供，完成后一次切换。提交后须另一人复核。 受影响的企业数、要回补的数据量和前置条件的检查还没有接口，等“主数据变更流程”（T-M1-05）的影响评估。",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "底栏",
+   "prop": "位置 y",
+   "proto": "485.28",
+   "project": "536.47",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "底栏/按钮[取消]",
+   "prop": "位置 y",
+   "proto": "501.28",
+   "project": "552.47",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "底栏/按钮[提交复核]",
+   "prop": "位置 y",
+   "proto": "501.28",
+   "project": "552.47",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "底栏/按钮[提交复核]",
+   "prop": "backgroundColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "底栏/按钮[提交复核]",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "底栏/按钮[提交复核]",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "底栏/按钮[提交复核]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "底栏/按钮[提交复核]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "底栏/按钮[提交复核]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "底栏/按钮[提交复核]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "depth-check-no-api"
+  },
+  {
+   "key": "弹窗/说明[受影响的企业数、要回补的…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：提升标准化深度",
+   "protoSize": "620×550",
+   "projectSize": "620×550",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 341000,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

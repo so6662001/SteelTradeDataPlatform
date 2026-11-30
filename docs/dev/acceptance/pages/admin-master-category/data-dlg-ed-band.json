@@ -1,0 +1,208 @@
+{
+ "scope": "dlg-ed-band",
+ "title": "主数据编辑器：分段字典（数值段）",
+ "how": "点“分段字典”页签，品名选“碳结钢”，点“规格段”一行的“编辑分段点”。",
+ "screenshots": [
+  {
+   "block": "主数据编辑器：分段字典（数值段）",
+   "proto": "screenshots/30-editor-band-cuts.prototype.png",
+   "project": "screenshots/30-editor-band-cuts.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 65,
+  "project": 67
+ },
+ "compared": 2976,
+ "diffs": [
+  {
+   "key": "弹窗",
+   "prop": "高",
+   "proto": "513.63",
+   "project": "543.03",
+   "step": "band-first-open"
+  },
+  {
+   "key": "弹窗/内容",
+   "prop": "高",
+   "proto": "393.63",
+   "project": "423.03",
+   "step": "band-first-open"
+  },
+  {
+   "key": "弹窗/表1/行[首段]/第2格",
+   "prop": "文字",
+   "proto": "起点 〔16〕",
+   "project": "不设起点（开口）",
+   "step": "band-first-open"
+  },
+  {
+   "key": "弹窗/说明[变更类型：只改显示名称，…]",
+   "prop": "位置 y",
+   "proto": "430.44",
+   "project": "405.75",
+   "step": "band-first-open"
+  },
+  {
+   "key": "弹窗/横排[品名 碳结钢维度 规格段…]",
+   "prop": "文字",
+   "proto": "品名 碳结钢维度 规格段（第一维度，即规格段方案）当前版本 BD-2026.11：Φ16–50Φ55–120Φ130 以上",
+   "project": "品名 碳结钢维度 规格段（第一维度，即规格段方案）当前版本 V1：Φ16–50Φ55–120Φ130 以上",
+   "step": "band-version"
+  },
+  {
+   "key": "弹窗/行文[1Φ16–50大于等于 16，小…]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "band-first-open"
+  },
+  {
+   "key": "弹窗/行文[覆盖全部取值（末段开口，首段从 …]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "band-first-open"
+  },
+  {
+   "key": "弹窗/行文[显示名称不重复]",
+   "prop": "位置 y",
+   "proto": "397.75",
+   "project": "373.06",
+   "step": "band-first-open"
+  },
+  {
+   "key": "弹窗/全部文字",
+   "prop": "文字",
+   "proto": "编辑 影响评估 填写原因和生效日期，提交 品名 碳结钢 维度 规格段（第一维度，即规格段方案） 当前版本 BD-2026.11： Φ16–50 Φ55–120 Φ130 以上 序号 分段点 从这个点起的一段，显示名称 操作 首段 起点 1 删除 2 删除 新增分段点 按数值排序 恢复为当前版本 一行一个分段点。新增分段点是把一段拆成两段，删除分段点是把相邻两段合并；直接改数值是移动边界。显示名称留空时按分段点自动生成。 修改后的各段（实时） 1 Φ16–50 大于等于 16，小于 55 2 Φ55–120 大于等于 55，小于 130 3 Φ130 以上 大于等于 130 校验 分段点从小到大排列，没有重复 各段互不重叠 覆盖全部取值（末段开口，首段从 16 起，小于它的数据进入待映射） 显示名称不重复 变更类型：只改显示名称，分段点没有变化",
+   "project": "编辑 影响评估 填写原因和生效日期，提交 品名 碳结钢 维度 规格段（第一维度，即规格段方案） 当前版本 V1： Φ16–50 Φ55–120 Φ130 以上 序号 分段点 从这个点起的一段，显示名称 操作 首段 不设起点（开口） 1 删除 2 删除 新增分段点 按数值排序 恢复为当前版本 一行一个分段点。新增分段点是把一段拆成两段，删除分段点是把相邻两段合并；直接改数值是移动边界。显示名称留空时按分段点自动生成。 修改后的各段（实时） 1 Φ16–50 小于 55 2 Φ55–120 大于等于 55，小于 130 3 Φ130 以上 大于等于 130 校验 分段点从小到大排列，没有重复 各段互不重叠 覆盖全部取值（末段开口，首段开口） 显示名称不重复 变更类型：只改显示名称，分段点没有变化 保存草稿、影响评估、提交复核还没有接口，等“主数据变更流程”（T-M1-05）；这几步的页面由 T-M1-14 接上。",
+   "step": "band-first-open"
+  },
+  {
+   "key": "底栏",
+   "prop": "位置 y",
+   "proto": "449.63",
+   "project": "479.03",
+   "step": "band-first-open"
+  },
+  {
+   "key": "底栏/文字[尚未保存草稿]",
+   "prop": "位置 y",
+   "proto": "474.63",
+   "project": "504.03",
+   "step": "band-first-open"
+  },
+  {
+   "key": "底栏/按钮[放弃]",
+   "prop": "位置 y",
+   "proto": "465.63",
+   "project": "495.03",
+   "step": "band-first-open"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "位置 y",
+   "proto": "465.63",
+   "project": "495.03",
+   "step": "band-first-open"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "borderTopColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "borderRightColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[下一步：影响评估]",
+   "prop": "位置 y",
+   "proto": "465.63",
+   "project": "495.03",
+   "step": "band-first-open"
+  },
+  {
+   "key": "弹窗/说明[保存草稿、影响评估、提交…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/行文[1Φ16–50小于 55]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "band-first-open"
+  },
+  {
+   "key": "弹窗/行文[覆盖全部取值（末段开口，首段开口…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "band-first-open"
+  },
+  {
+   "key": "底栏/文字[还没有修改]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "主数据编辑器：分段字典（数值段）",
+   "protoSize": "940×514",
+   "projectSize": "940×514",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 483160,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

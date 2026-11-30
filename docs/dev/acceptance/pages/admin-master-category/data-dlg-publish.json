@@ -1,0 +1,257 @@
+{
+ "scope": "dlg-publish",
+ "title": "弹窗：发布字典版本",
+ "how": "点标题区的“发布字典版本”。",
+ "screenshots": [
+  {
+   "block": "弹窗：发布字典版本",
+   "proto": "screenshots/33-dialog-publish.prototype.png",
+   "project": "screenshots/33-dialog-publish.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 47,
+  "project": 48
+ },
+ "compared": 1991,
+ "diffs": [
+  {
+   "key": "弹窗",
+   "prop": "高",
+   "proto": "546.19",
+   "project": "568.28",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/内容",
+   "prop": "高",
+   "proto": "426.19",
+   "project": "448.28",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/说明[发布后 ERP 端可通过…]",
+   "prop": "文字",
+   "proto": "发布后 ERP 端可通过字典接口比对版本并拉取增量。发布不改变已生效的规则，只是把字典内容打成一个版本下发。",
+   "project": "发布后 ERP 端可通过字典接口比对版本并拉取增量。发布不改变已生效的规则，只是把字典内容打成一个版本下发。字典版本号、发布和导出字典还没有接口，等“主数据变更流程”（T-M1-05）和“字典接口与缓存”（T-M1-06），现在点“发布并下发”不会发布。",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/说明[发布后 ERP 端可通过…]",
+   "prop": "高",
+   "proto": "64.19",
+   "project": "86.28",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/说明[发布后 ERP 端可通过…]",
+   "prop": "backgroundColor",
+   "proto": "rgb(241, 247, 255)",
+   "project": "rgb(255, 248, 235)",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/说明[发布后 ERP 端可通过…]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(240, 160, 32)",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/输入[版本号]",
+   "prop": "文字",
+   "proto": "提示语：；取值：MD-2026.11.6；不可改：false",
+   "project": "提示语：；取值：；不可改：false",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/输入[版本说明]",
+   "prop": "文字",
+   "proto": "提示语：写给接口对接员看的变更摘要；取值：包含 2 项已生效的主数据变更，见变更日志。；不可改：false",
+   "project": "提示语：写给接口对接员看的变更摘要；取值：；不可改：false",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/属性[当前已发布]/名称",
+   "prop": "宽",
+   "proto": "161.09",
+   "project": "446.31",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/属性[当前已发布]/取值",
+   "prop": "文字",
+   "proto": "MD-2026.11.5（2026-11-25 10:20）",
+   "project": "—",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/属性[当前已发布]/取值",
+   "prop": "位置 x",
+   "proto": "177.59",
+   "project": "462.81",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/属性[当前已发布]/取值",
+   "prop": "宽",
+   "proto": "445.91",
+   "project": "160.69",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/属性[本次包含]/名称",
+   "prop": "宽",
+   "proto": "161.09",
+   "project": "446.31",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/属性[本次包含]/取值",
+   "prop": "文字",
+   "proto": "上次发布之后已生效的变更 2 项",
+   "project": "—",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/属性[本次包含]/取值",
+   "prop": "位置 x",
+   "proto": "177.59",
+   "project": "462.81",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/属性[本次包含]/取值",
+   "prop": "宽",
+   "proto": "445.91",
+   "project": "160.69",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/属性[不包含]/名称",
+   "prop": "宽",
+   "proto": "161.09",
+   "project": "446.31",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/属性[不包含]/取值",
+   "prop": "文字",
+   "proto": "草稿和待复核的变更 1 项",
+   "project": "—",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/属性[不包含]/取值",
+   "prop": "位置 x",
+   "proto": "177.59",
+   "project": "462.81",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/属性[不包含]/取值",
+   "prop": "宽",
+   "proto": "445.91",
+   "project": "160.69",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "弹窗/全部文字",
+   "prop": "文字",
+   "proto": "当前已发布 MD-2026.11.5（2026-11-25 10:20） 本次包含 上次发布之后已生效的变更 2 项 不包含 草稿和待复核的变更 1 项 版本号 下发时间 立即下发 指定日期 00:00 版本说明 通知 下游企业的接口对接员 上游厂家的企业管理员 运营内部 发布后 ERP 端可通过字典接口比对版本并拉取增量。发布不改变已生效的规则，只是把字典内容打成一个版本下发。",
+   "project": "当前已发布 — 本次包含 — 不包含 — 版本号 下发时间 立即下发 指定日期 00:00 版本说明 通知 下游企业的接口对接员 上游厂家的企业管理员 运营内部 发布后 ERP 端可通过字典接口比对版本并拉取增量。发布不改变已生效的规则，只是把字典内容打成一个版本下发。字典版本号、发布和导出字典还没有接口，等“主数据变更流程”（T-M1-05）和“字典接口与缓存”（T-M1-06），现在点“发布并下发”不会发布。",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "底栏",
+   "prop": "位置 y",
+   "proto": "482.19",
+   "project": "504.28",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "底栏/按钮[取消]",
+   "prop": "位置 y",
+   "proto": "498.19",
+   "project": "520.28",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "底栏/按钮[发布并下发]",
+   "prop": "位置 y",
+   "proto": "498.19",
+   "project": "520.28",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "底栏/按钮[发布并下发]",
+   "prop": "backgroundColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "底栏/按钮[发布并下发]",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "底栏/按钮[发布并下发]",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "底栏/按钮[发布并下发]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "底栏/按钮[发布并下发]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "底栏/按钮[发布并下发]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "底栏/按钮[发布并下发]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "publish-no-api"
+  },
+  {
+   "key": "底栏/文字[请填写：版本号、版本说明]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "publish-no-api"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：发布字典版本",
+   "protoSize": "640×547",
+   "projectSize": "640×547",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 350080,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

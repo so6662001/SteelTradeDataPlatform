@@ -1,0 +1,229 @@
+{
+ "scope": "dlg-ed-sec",
+ "title": "主数据编辑器：型材第二维度",
+ "how": "点“品名归属与计量单位”页签。原型：点“T 型钢”（新增品名，尚未配置）一行的“去配置”，再选“负差段”；工程：把“工字钢”的第二维度改选成“负差段”（mock 里没有尚未配置的品名；原型在表里改下拉框是直接提交，不开编辑器）。",
+ "screenshots": [
+  {
+   "block": "主数据编辑器：型材第二维度",
+   "proto": "screenshots/29-editor-second-dim.prototype.png",
+   "project": "screenshots/29-editor-second-dim.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 53,
+  "project": 55
+ },
+ "compared": 2284,
+ "diffs": [
+  {
+   "key": "弹窗",
+   "prop": "高",
+   "proto": "458.19",
+   "project": "512.28",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/标题",
+   "prop": "文字",
+   "proto": "编辑型材第二维度 · T 型钢",
+   "project": "编辑型材第二维度 · 工字钢",
+   "step": "second-dim-editor-entry"
+  },
+  {
+   "key": "弹窗/标题",
+   "prop": "宽",
+   "proto": "208.2",
+   "project": "212.19",
+   "step": "second-dim-editor-entry"
+  },
+  {
+   "key": "弹窗/内容",
+   "prop": "高",
+   "proto": "338.19",
+   "project": "392.28",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[品名]/文字[T 型钢]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "second-dim-editor-entry"
+  },
+  {
+   "key": "弹窗/全部文字",
+   "prop": "文字",
+   "proto": "编辑 影响评估 填写原因和生效日期，提交 品名 T 型钢 第二维度 公斤段 负差段 暂不配置（只披露到规格） 采用的分段 3% 以内 3%–5% 5%–8% 8% 以上 分段点在“分段字典”里维护，这里只选用哪一种 下游必填字段 negTolerancePct 一个品名只用一种，上游查询、看板、导出按这里的配置出列，不提供切换。公斤段与负差段互不嵌套：已有数据的品名改类型后，历史数据不按新类型重算。",
+   "project": "编辑 影响评估 填写原因和生效日期，提交 品名 工字钢 第二维度 公斤段 负差段 暂不配置（只披露到规格） 采用的分段 3% 以内 3%–5% 5%–8% 8% 以上 分段点在“分段字典”里维护，这里只选用哪一种 下游必填字段 negTolerancePct 一个品名只用一种，上游查询、看板、导出按这里的配置出列，不提供切换。公斤段与负差段互不嵌套：已有数据的品名改类型后，历史数据不按新类型重算。 保存草稿、影响评估、提交复核还没有接口，等“主数据变更流程”（T-M1-05）；这几步的页面由 T-M1-14 接上。",
+   "step": "second-dim-editor-entry"
+  },
+  {
+   "key": "底栏",
+   "prop": "位置 y",
+   "proto": "394.19",
+   "project": "448.28",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏/文字[尚未保存草稿]",
+   "prop": "位置 y",
+   "proto": "419.19",
+   "project": "473.28",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏/按钮[放弃]",
+   "prop": "位置 y",
+   "proto": "410.19",
+   "project": "464.28",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "位置 y",
+   "proto": "410.19",
+   "project": "464.28",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "borderTopColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "borderRightColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[下一步：影响评估]",
+   "prop": "位置 y",
+   "proto": "410.19",
+   "project": "464.28",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏/按钮[下一步：影响评估]",
+   "prop": "backgroundColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[下一步：影响评估]",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[下一步：影响评估]",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[下一步：影响评估]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[下一步：影响评估]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[下一步：影响评估]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[下一步：影响评估]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "弹窗/说明[保存草稿、影响评估、提交…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[品名]/文字[工字钢]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "second-dim-editor-entry"
+  },
+  {
+   "key": "底栏/文字[]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "主数据编辑器：型材第二维度",
+   "protoSize": "940×459",
+   "projectSize": "940×459",
+   "differing": 55,
+   "clearlyDiffering": 0,
+   "maxDelta": 6,
+   "total": 431460,
+   "box": "x 230–544，y 81–253",
+   "diffImage": "pixel-diff/29-editor-second-dim.png"
+  }
+ ]
+}

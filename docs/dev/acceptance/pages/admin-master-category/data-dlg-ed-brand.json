@@ -1,0 +1,222 @@
+{
+ "scope": "dlg-ed-brand",
+ "title": "主数据编辑器：生产厂家与品牌",
+ "how": "点生产厂家与品牌里“东岳钢铁”一行的“编辑”。",
+ "screenshots": [
+  {
+   "block": "主数据编辑器：生产厂家与品牌",
+   "proto": "screenshots/32-editor-brand.prototype.png",
+   "project": "screenshots/32-editor-brand.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 72,
+  "project": 75
+ },
+ "compared": 3389,
+ "diffs": [
+  {
+   "key": "弹窗",
+   "prop": "高",
+   "proto": "570.47",
+   "project": "643.75",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/内容",
+   "prop": "高",
+   "proto": "450.47",
+   "project": "523.75",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/说明[品牌与购买主体的关联错误…]",
+   "prop": "位置 y",
+   "proto": "464.38",
+   "project": "483.56",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/输入[所属的生产厂家]",
+   "prop": "文字",
+   "proto": "提示语：生产厂家的标准名，如 华固连接件制造；取值：东岳钢铁；不可改：false",
+   "project": "提示语：生产厂家的标准名；取值：东岳钢铁；不可改：false",
+   "step": "brand-mill-placeholder"
+  },
+  {
+   "key": "弹窗/输入[关联的购买主体]",
+   "prop": "文字",
+   "proto": "提示语：；取值：东岳钢铁集团有限公司；不可改：false",
+   "project": "提示语：；取值：东岳钢铁集团有限公司；不可改：true",
+   "step": "brand-owner-no-api"
+  },
+  {
+   "key": "弹窗/输入[归属依据]",
+   "prop": "位置 y",
+   "proto": "414.38",
+   "project": "433.56",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[关联的购买主体]",
+   "prop": "高",
+   "proto": "51.19",
+   "project": "70.38",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[关联的购买主体]/内容",
+   "prop": "高",
+   "proto": "51.19",
+   "project": "70.38",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[归属依据]",
+   "prop": "位置 y",
+   "proto": "414.38",
+   "project": "433.56",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[归属依据]/标签",
+   "prop": "位置 y",
+   "proto": "414.38",
+   "project": "433.56",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[归属依据]/内容",
+   "prop": "位置 y",
+   "proto": "414.38",
+   "project": "433.56",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/全部文字",
+   "prop": "文字",
+   "proto": "编辑 影响评估 填写原因和生效日期，提交 所属的生产厂家 品牌名称 已启用的品牌不能改名；改名请新增品牌并把旧名登记为别名 简称、别名 东岳钢铁 DY 东岳牌 加入 适用的大类 建筑钢材 热轧板卷 中厚板 品牌只在这些大类内识别和匹配；别的大类里同名的品牌是另一条记录。 关联的购买主体 东岳钢铁集团有限公司 关联后，该购买主体在上游厂家端把这个品牌看作“本厂品牌”。只能关联到已取得厂家资格的购买主体。 归属依据 品牌与购买主体的关联错误，会让一家厂家把别家的品牌看成本厂，属于披露事故。修改关联须核对商标注册或授权文件，并由另一人复核。",
+   "project": "编辑 影响评估 填写原因和生效日期，提交 所属的生产厂家 品牌名称 已启用的品牌不能改名；改名请新增品牌并把旧名登记为别名 简称、别名 东岳钢铁 DY 东岳牌 加入 适用的大类 建筑钢材 热轧板卷 中厚板 品牌只在这些大类内识别和匹配；别的大类里同名的品牌是另一条记录。 关联的购买主体 东岳钢铁集团有限公司 关联后，该购买主体在上游厂家端把这个品牌看作“本厂品牌”。只能关联到已取得厂家资格的购买主体。 可以关联的购买主体（已取得厂家资格的）还没有可供选择的接口，等“主数据变更流程”（T-M1-05）；现在只显示已经关联的。 归属依据 品牌与购买主体的关联错误，会让一家厂家把别家的品牌看成本厂，属于披露事故。修改关联须核对商标注册或授权文件，并由另一人复核。 保存草稿、影响评估、提交复核还没有接口，等“主数据变更流程”（T-M1-05）；这几步的页面由 T-M1-14 接上。",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏",
+   "prop": "位置 y",
+   "proto": "506.47",
+   "project": "579.75",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏/文字[尚未保存草稿]",
+   "prop": "位置 y",
+   "proto": "531.47",
+   "project": "604.75",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏/按钮[放弃]",
+   "prop": "位置 y",
+   "proto": "522.47",
+   "project": "595.75",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "位置 y",
+   "proto": "522.47",
+   "project": "595.75",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "borderTopColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "borderRightColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[下一步：影响评估]",
+   "prop": "位置 y",
+   "proto": "522.47",
+   "project": "595.75",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/说明[保存草稿、影响评估、提交…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[关联的购买主体]/文字[可以关联的购买主体（…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏/文字[还没有修改]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "主数据编辑器：生产厂家与品牌",
+   "protoSize": "940×571",
+   "projectSize": "940×571",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 536740,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

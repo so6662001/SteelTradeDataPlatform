@@ -1,0 +1,2455 @@
+{
+ "scope": "page",
+ "title": "页面：标题区、指标卡和七张卡片",
+ "how": "两边都是打开页面的样子（主数据维护里选中螺纹钢）。",
+ "screenshots": [
+  {
+   "block": "标题区",
+   "proto": "screenshots/01-page-head.prototype.png",
+   "project": "screenshots/01-page-head.project.png"
+  },
+  {
+   "block": "指标卡",
+   "proto": "screenshots/02-stat-cards.prototype.png",
+   "project": "screenshots/02-stat-cards.project.png"
+  },
+  {
+   "block": "全品类总览",
+   "proto": "screenshots/03-overview.prototype.png",
+   "project": "screenshots/03-overview.project.png"
+  },
+  {
+   "block": "统计维度模板、计量单位与分段字典（“统计维度模板”页签）",
+   "proto": "screenshots/04-dim-templates.prototype.png",
+   "project": "screenshots/04-dim-templates.project.png"
+  },
+  {
+   "block": "大类变更",
+   "proto": "screenshots/05-category-change.prototype.png",
+   "project": "screenshots/05-category-change.project.png"
+  },
+  {
+   "block": "品类受理范围",
+   "proto": "screenshots/06-scope.prototype.png",
+   "project": "screenshots/06-scope.project.png"
+  },
+  {
+   "block": "主数据维护（“材质（牌号）与别名库”页签）",
+   "proto": "screenshots/07-maintain-material.prototype.png",
+   "project": "screenshots/07-maintain-material.project.png"
+  },
+  {
+   "block": "生产厂家与品牌",
+   "proto": "screenshots/08-brand.prototype.png",
+   "project": "screenshots/08-brand.project.png"
+  },
+  {
+   "block": "主数据变更日志",
+   "proto": "screenshots/09-change-log.prototype.png",
+   "project": "screenshots/09-change-log.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 605,
+  "project": 625
+ },
+ "compared": 30325,
+ "diffs": [
+  {
+   "key": "标题区/说明",
+   "prop": "宽",
+   "proto": "686.66",
+   "project": "852.88",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "标题区/已发布",
+   "prop": "文字",
+   "proto": "已发布 MD-2026.11.5 · 2026-11-25 10:20",
+   "project": "已发布 —",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "标题区/已发布",
+   "prop": "位置 x",
+   "proto": "702.66",
+   "project": "868.88",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "标题区/已发布",
+   "prop": "宽",
+   "proto": "217.34",
+   "project": "51.13",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出字典]",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出字典]",
+   "prop": "borderTopColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出字典]",
+   "prop": "borderRightColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出字典]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出字典]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出字典]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出字典]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出字典]/图标",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出字典]/图标",
+   "prop": "borderTopColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出字典]/图标",
+   "prop": "borderRightColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出字典]/图标",
+   "prop": "borderBottomColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出字典]/图标",
+   "prop": "borderLeftColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出字典]/图标",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "dict-version-no-api"
+  },
+  {
+   "key": "指标卡[标准品类映射率]/数值",
+   "prop": "文字",
+   "proto": "96.3%",
+   "project": "—%",
+   "step": "stat-no-api"
+  },
+  {
+   "key": "指标卡[标准品类映射率]/脚注",
+   "prop": "文字",
+   "proto": "较上周 +0.4%",
+   "project": "较上周 —",
+   "step": "stat-no-api"
+  },
+  {
+   "key": "指标卡[待映射积压]/脚注",
+   "prop": "文字",
+   "proto": "高置信度可批量确认 11（示例）",
+   "project": "高置信度可批量确认 —",
+   "step": "stat-no-api"
+  },
+  {
+   "key": "指标卡[达到上线门槛的大类]/数值",
+   "prop": "文字",
+   "proto": "7/ 8 个",
+   "project": "—/ 8 个",
+   "step": "stat-no-api"
+  },
+  {
+   "key": "指标卡[字典规模：标准品名]/数值",
+   "prop": "文字",
+   "proto": "126个",
+   "project": "29个",
+   "step": "stat-dict-size"
+  },
+  {
+   "key": "指标卡[字典规模：标准品名]/脚注",
+   "prop": "文字",
+   "proto": "牌号 1,482别名 18,640规格段方案 41 套",
+   "project": "牌号 23别名 —规格段方案 — 套",
+   "step": "stat-dict-size"
+  },
+  {
+   "key": "指标卡[长尾归口“其他品名”占比]/数值",
+   "prop": "文字",
+   "proto": "2.1%",
+   "project": "—%",
+   "step": "stat-no-api"
+  },
+  {
+   "key": "全品类总览",
+   "prop": "位置 y",
+   "proto": "250.48",
+   "project": "299.27",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "全品类总览",
+   "prop": "高",
+   "proto": "599",
+   "project": "674",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "全品类总览/表1",
+   "prop": "高",
+   "proto": "493",
+   "project": "546",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "全品类总览/表1/行数",
+   "prop": "文字",
+   "proto": "8",
+   "project": "9",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "全品类总览/表1/行[建筑钢材]/第5格",
+   "prop": "文字",
+   "proto": "地级市 / 日 / 规格段",
+   "project": "—",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "全品类总览/表1/行[建筑钢材]/第9格",
+   "prop": "文字",
+   "proto": "达标门槛 95%",
+   "project": "—",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "全品类总览/表1/行[热轧板卷]/第5格",
+   "prop": "文字",
+   "proto": "地级市 / 日 / 规格段",
+   "project": "—",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "全品类总览/表1/行[热轧板卷]/第9格",
+   "prop": "文字",
+   "proto": "达标门槛 95%",
+   "project": "—",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "全品类总览/表1/行[中厚板]/第5格",
+   "prop": "文字",
+   "proto": "地级市 / 日 / 规格段",
+   "project": "—",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "全品类总览/表1/行[中厚板]/第9格",
+   "prop": "文字",
+   "proto": "达标门槛 95%",
+   "project": "—",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "全品类总览/表1/行[冷轧及涂镀]/第5格",
+   "prop": "文字",
+   "proto": "地级市 / 日 / 材质",
+   "project": "—",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "全品类总览/表1/行[冷轧及涂镀]/第9格",
+   "prop": "文字",
+   "proto": "达标门槛 92%",
+   "project": "—",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "全品类总览/表1/行[管材]/第5格",
+   "prop": "文字",
+   "proto": "地级市 / 日 / 规格段",
+   "project": "—",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "全品类总览/表1/行[管材]/第9格",
+   "prop": "文字",
+   "proto": "达标门槛 90%",
+   "project": "—",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "全品类总览/表1/行[型钢]/第5格",
+   "prop": "文字",
+   "proto": "地级市 / 日 / 规格段",
+   "project": "—",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "全品类总览/表1/行[型钢]/第9格",
+   "prop": "文字",
+   "proto": "达标门槛 92%",
+   "project": "—",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "全品类总览/表1/行[优特钢]/第5格",
+   "prop": "文字",
+   "proto": "省 / 旬 / 材质",
+   "project": "—",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "全品类总览/表1/行[优特钢]/第9格",
+   "prop": "文字",
+   "proto": "达标门槛 88%",
+   "project": "—",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "全品类总览/表1/行[不锈钢]/第5格",
+   "prop": "文字",
+   "proto": "省 / 旬 / 品名",
+   "project": "—",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "全品类总览/表1/行[不锈钢]/第9格",
+   "prop": "文字",
+   "proto": "未达标门槛 88%",
+   "project": "—",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "全品类总览/说明[规格层级的开放与该品类的…]",
+   "prop": "位置 y",
+   "proto": "554",
+   "project": "607",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "全品类总览/全部文字",
+   "prop": "文字",
+   "proto": "全品类总览每个大类一行；深度分级：L1 大类、L2 品名、L3 材质、L4 规格段、L5 单规格 L3 已达到 L4 未达到，不开放下钻 大类 当前标准化深度 统计维度模板 / 计量 目标深度 最细披露粒度（地区 / 时间 / 规格） 映射率 待映射积压 “其他品名”占比 上线门槛 操作 建筑钢材 L1L2L3L4L5 到规格段 建材吨 规格 L5 地级市 / 日 / 规格段 98.4% 38 项 0.4% 达标 门槛 95% 披露粒度 提升深度 拆分归口 热轧板卷 L1L2L3L4L5 到规格段 板材吨 厚度 + 宽度 L4 地级市 / 日 / 规格段 97.8% 64 项 0.9% 达标 门槛 95% 披露粒度 提升深度 拆分归口 中厚板 L1L2L3L4L5 到规格段 板材吨 厚度 + 宽度 L4 地级市 / 日 / 规格段 96.5% 92 项 2.6% 达标 门槛 95% 披露粒度 提升深度 拆分归口 冷轧及涂镀 L1L2L3L4L5 到材质 板材吨 厚度 + 宽度 · 采集中，未披露 L4 地级市 / 日 / 材质 94.6% 148 项 3.8% 达标 门槛 92% 披露粒度 提升深度 拆分归口 管材 L1L2L3L4L5 到规格段 管材吨 规格 + 壁厚 L4 地级市 / 日 / 规格段 92.1% 236 项 6.4% 达标 门槛 90% 披露粒度 提升深度 拆分归口 型钢 L1L2L3L4L5 到规格段 型材吨 规格 + 公斤段或负差段 L4 地级市 / 日 / 规格段 95.8% 87 项 2.9% 达标 门槛 92% 披露粒度 提升深度 拆分归口 优特钢 L1L2L3L4L5 到材质 其他品类吨 规格 · 采集中，未披露 L3 省 / 旬 / 材质 89.4% 342 项 8.7% 达标 门槛 88% 披露粒度 提升深度 拆分归口 不锈钢 L1L2L3L4L5 到品名 其他品类吨 规格 · 采集中，未披露 L3 省 / 旬 / 品名 87.2% 239 项 11.2% 未达标 门槛 88% 披露粒度 提升深度 拆分归口 规格层级的开放与该品类的标准化深度挂钩：未完成规格段标准化的品类不开放规格段下钻；上游下钻到未开放层级时提示“该品类暂不提供此粒度”。各大类上线时的深度为初步判断，以主数据评审为准。模板第二维度的段在该品类达到 L4 后开放；接口从上线起就按模板采集维度，未达 L4 的先采集、暂不披露，达到后自动回补。",
+   "project": "全品类总览每个大类一行；深度分级：L1 大类、L2 品名、L3 材质、L4 规格段、L5 单规格 L3 已达到 L4 未达到，不开放下钻 大类 当前标准化深度 统计维度模板 / 计量 目标深度 最细披露粒度（地区 / 时间 / 规格） 映射率 待映射积压 “其他品名”占比 上线门槛 操作 建筑钢材 L1L2L3L4L5 到规格段 建材吨 规格 L5 — 98.4% 38 项 0.4% — 披露粒度 提升深度 拆分归口 热轧板卷 L1L2L3L4L5 到规格段 板材吨 厚度 + 宽度 L4 — 97.8% 64 项 0.9% — 披露粒度 提升深度 拆分归口 中厚板 L1L2L3L4L5 到规格段 板材吨 厚度 + 宽度 L4 — 96.5% 92 项 2.6% — 披露粒度 提升深度 拆分归口 冷轧及涂镀 L1L2L3L4L5 到材质 板材吨 厚度 + 宽度 · 采集中，未披露 L4 — 94.6% 148 项 3.8% — 披露粒度 提升深度 拆分归口 管材 L1L2L3L4L5 到规格段 管材吨 规格 + 壁厚 L4 — 92.1% 236 项 6.4% — 披露粒度 提升深度 拆分归口 型钢 L1L2L3L4L5 到规格段 型材吨 规格 + 公斤段或负差段 L4 — 95.8% 87 项 2.9% — 披露粒度 提升深度 拆分归口 优特钢 L1L2L3L4L5 到材质 其他品类吨 规格 · 采集中，未披露 L3 — 89.4% 342 项 8.7% — 披露粒度 提升深度 拆分归口 不锈钢 L1L2L3L4L5 到品名 其他品类吨 规格 · 采集中，未披露 L3 — 87.2% 239 项 11.2% — 披露粒度 提升深度 拆分归口 配套辅材 L1L2L3L4L5 到规格段 其他品类数量 规格 L4 — — — — — 披露粒度 提升深度 拆分归口 规格层级的开放与该品类的标准化深度挂钩：未完成规格段标准化的品类不开放规格段下钻；上游下钻到未开放层级时提示“该品类暂不提供此粒度”。各大类上线时的深度为初步判断，以主数据评审为准。模板第二维度的段在该品类达到 L4 后开放；接口从上线起就按模板采集维度，未达 L4 的先采集、暂不披露，达到后自动回补。 最细披露粒度等“披露参数与分品类披露粒度”（T-M4-03）；映射率、待映射积压、“其他品名”占比等映射做出来以后才有；上线门槛还没有定参数。这几列现在没有接口的写“—”。",
+   "step": "overview-no-api"
+  },
+  {
+   "key": "统计维度",
+   "prop": "位置 y",
+   "proto": "863.48",
+   "project": "987.27",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "统计维度",
+   "prop": "高",
+   "proto": "765.5",
+   "project": "786.28",
+   "step": "template-path-note"
+  },
+  {
+   "key": "统计维度/表1",
+   "prop": "高",
+   "proto": "524.13",
+   "project": "522.91",
+   "step": "template-path-note"
+  },
+  {
+   "key": "统计维度/表1/表头[模板]",
+   "prop": "宽",
+   "proto": "85.45",
+   "project": "85.55",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/表头[维度定义（名称 · 取值类型 · 单位 · 接口字段）]",
+   "prop": "位置 x",
+   "proto": "104.95",
+   "project": "105.05",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/表头[披露层级路径（最细 → 最粗，格子不足时依次上卷）]",
+   "prop": "位置 x",
+   "proto": "390.67",
+   "project": "390.77",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/表头[归属的大类]",
+   "prop": "位置 x",
+   "proto": "717.44",
+   "project": "717.53",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/表头[归属的大类]",
+   "prop": "宽",
+   "proto": "191.95",
+   "project": "192.25",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/表头[计量类型]",
+   "prop": "位置 x",
+   "proto": "909.39",
+   "project": "909.78",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/表头[计量类型]",
+   "prop": "宽",
+   "proto": "92.64",
+   "project": "92.7",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/表头[版本]",
+   "prop": "位置 x",
+   "proto": "1002.03",
+   "project": "1002.48",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/表头[版本]",
+   "prop": "宽",
+   "proto": "99.75",
+   "project": "99.27",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/表头[操作]",
+   "prop": "位置 x",
+   "proto": "1101.78",
+   "project": "1101.75",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/表头[操作]",
+   "prop": "宽",
+   "proto": "62.72",
+   "project": "62.75",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[建材]/第1格",
+   "prop": "宽",
+   "proto": "85.45",
+   "project": "85.55",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[建材]/第4格",
+   "prop": "宽",
+   "proto": "191.95",
+   "project": "192.25",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[建材]/第5格",
+   "prop": "宽",
+   "proto": "92.64",
+   "project": "92.7",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[建材]/第6格",
+   "prop": "文字",
+   "proto": "DT-V12026-11-01 生效",
+   "project": "—",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[建材]/第6格",
+   "prop": "宽",
+   "proto": "99.75",
+   "project": "99.27",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[建材]/第7格",
+   "prop": "宽",
+   "proto": "62.72",
+   "project": "62.75",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[板材]",
+   "prop": "高",
+   "proto": "91",
+   "project": "89.78",
+   "step": "template-path-note"
+  },
+  {
+   "key": "统计维度/表1/行[板材]/第1格",
+   "prop": "宽",
+   "proto": "85.45",
+   "project": "85.55",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[板材]/第1格",
+   "prop": "高",
+   "proto": "91",
+   "project": "89.78",
+   "step": "template-path-note"
+  },
+  {
+   "key": "统计维度/表1/行[板材]/第2格",
+   "prop": "高",
+   "proto": "91",
+   "project": "89.78",
+   "step": "template-path-note"
+  },
+  {
+   "key": "统计维度/表1/行[板材]/第3格",
+   "prop": "文字",
+   "proto": "厚度 × 宽度 → 厚度（不分宽度） → 品名不分段（业务方 2026-11-26 反馈）：厂家直接看实际厚度 × 实际宽度，没有厚度段、宽度段一层；样本不足的宽度并入同一厚度的“其他（合并披露）”，仍不足的只显示这个厚度的合计。需求文档 V0.10 的 N-62 待修订",
+   "project": "厚度 × 宽度 → 厚度（不分宽度） → 品名不分段：厂家直接看实际厚度 × 实际宽度，没有厚度段、宽度段一层",
+   "step": "template-path-note"
+  },
+  {
+   "key": "统计维度/表1/行[板材]/第3格",
+   "prop": "高",
+   "proto": "91",
+   "project": "89.78",
+   "step": "template-path-note"
+  },
+  {
+   "key": "统计维度/表1/行[板材]/第4格",
+   "prop": "宽",
+   "proto": "191.95",
+   "project": "192.25",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[板材]/第4格",
+   "prop": "高",
+   "proto": "91",
+   "project": "89.78",
+   "step": "template-path-note"
+  },
+  {
+   "key": "统计维度/表1/行[板材]/第5格",
+   "prop": "宽",
+   "proto": "92.64",
+   "project": "92.7",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[板材]/第5格",
+   "prop": "高",
+   "proto": "91",
+   "project": "89.78",
+   "step": "template-path-note"
+  },
+  {
+   "key": "统计维度/表1/行[板材]/第6格",
+   "prop": "文字",
+   "proto": "DT-V12026-11-01 生效",
+   "project": "—",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[板材]/第6格",
+   "prop": "宽",
+   "proto": "99.75",
+   "project": "99.27",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[板材]/第6格",
+   "prop": "高",
+   "proto": "91",
+   "project": "89.78",
+   "step": "template-path-note"
+  },
+  {
+   "key": "统计维度/表1/行[板材]/第7格",
+   "prop": "宽",
+   "proto": "62.72",
+   "project": "62.75",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[板材]/第7格",
+   "prop": "高",
+   "proto": "91",
+   "project": "89.78",
+   "step": "template-path-note"
+  },
+  {
+   "key": "统计维度/表1/行[管材]/第1格",
+   "prop": "宽",
+   "proto": "85.45",
+   "project": "85.55",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[管材]/第3格",
+   "prop": "文字",
+   "proto": "规格 × 壁厚 → 规格（不分壁厚） → 品名不分段（业务方 2026-11-26 反馈）：厂家直接看单一规格 × 实际壁厚，没有规格段、壁厚段一层；规格的归一和合并组在“规格归一”页签维护。需求文档 V0.10 的 N-63 待修订",
+   "project": "规格 × 壁厚 → 规格（不分壁厚） → 品名不分段：厂家直接看单一规格 × 实际壁厚，没有规格段、壁厚段一层",
+   "step": "template-path-note"
+  },
+  {
+   "key": "统计维度/表1/行[管材]/第4格",
+   "prop": "宽",
+   "proto": "191.95",
+   "project": "192.25",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[管材]/第5格",
+   "prop": "宽",
+   "proto": "92.64",
+   "project": "92.7",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[管材]/第6格",
+   "prop": "文字",
+   "proto": "DT-V12026-11-01 生效",
+   "project": "—",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[管材]/第6格",
+   "prop": "宽",
+   "proto": "99.75",
+   "project": "99.27",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[管材]/第7格",
+   "prop": "宽",
+   "proto": "62.72",
+   "project": "62.75",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[型材]/第1格",
+   "prop": "宽",
+   "proto": "85.45",
+   "project": "85.55",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[型材]/第3格",
+   "prop": "文字",
+   "proto": "规格 × 段 → 【规格（不分段）、规格段 × 段】 → 规格段（型号系列） → 品名并存层级 【】内的两层并存，各自判定、各自披露（PV-113）。未开放取值或未到单规格的品名只用“规格段 × 段 → 规格段（型号系列） → 品名”",
+   "project": "规格 × 段 → 【规格（不分段）、规格段 × 段】 → 规格段（型号系列） → 品名并存层级 【】内的两层并存，各自判定、各自披露（PV-113）。",
+   "step": "template-path-note"
+  },
+  {
+   "key": "统计维度/表1/行[型材]/第4格",
+   "prop": "宽",
+   "proto": "191.95",
+   "project": "192.25",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[型材]/第5格",
+   "prop": "宽",
+   "proto": "92.64",
+   "project": "92.7",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[型材]/第6格",
+   "prop": "文字",
+   "proto": "DT-V12026-11-01 生效",
+   "project": "—",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[型材]/第6格",
+   "prop": "宽",
+   "proto": "99.75",
+   "project": "99.27",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[型材]/第7格",
+   "prop": "宽",
+   "proto": "62.72",
+   "project": "62.75",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[其他品类]/第1格",
+   "prop": "宽",
+   "proto": "85.45",
+   "project": "85.55",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[其他品类]/第4格",
+   "prop": "宽",
+   "proto": "191.95",
+   "project": "192.25",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[其他品类]/第5格",
+   "prop": "宽",
+   "proto": "92.64",
+   "project": "92.7",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[其他品类]/第6格",
+   "prop": "文字",
+   "proto": "DT-V12026-11-01 生效",
+   "project": "—",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[其他品类]/第6格",
+   "prop": "宽",
+   "proto": "99.75",
+   "project": "99.27",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/表1/行[其他品类]/第7格",
+   "prop": "宽",
+   "proto": "62.72",
+   "project": "62.75",
+   "step": "template-version"
+  },
+  {
+   "key": "统计维度/说明[模板决定三件事：下游接口…]",
+   "prop": "位置 y",
+   "proto": "640.13",
+   "project": "638.91",
+   "step": "template-path-note"
+  },
+  {
+   "key": "统计维度/全部文字",
+   "prop": "文字",
+   "proto": "统计维度模板、计量单位与分段字典决定各品类的销量、库存按什么维度统计、用什么单位；对上游的筛选项和表格列随之变化 分段数值为示例参数，须经品类业务人员评审 格子达标与上卷率监控 统计维度模板 品名归属与计量单位 分段字典 标准取值表 V0.8 品名披露粒度 V0.8 规格归一 新 模板 维度定义（名称 · 取值类型 · 单位 · 接口字段） 披露层级路径（最细 → 最粗，格子不足时依次上卷） 归属的大类 计量类型 版本 操作 建材 第一维度 规格 · 离散 · mm · diameter · 公称直径 · 必填 规格 → 规格段 → 品名 单维度模板，只有这一条路径 建筑钢材 吨位 DT-V1 2026-11-01 生效 编辑 板材 第一维度 厚度 · 连续 · mm · thickness · 必填 第二维度 宽度 · 连续 · mm · width · 必填 厚度 × 宽度 → 厚度（不分宽度） → 品名 不分段（业务方 2026-11-26 反馈）：厂家直接看实际厚度 × 实际宽度，没有厚度段、宽度段一层；样本不足的宽度并入同一厚度的“其他（合并披露）”，仍不足的只显示这个厚度的合计。需求文档 V0.10 的 N-62 待修订 热轧板卷、中厚板、冷轧及涂镀 吨位 DT-V1 2026-11-01 生效 编辑 管材 第一维度 规格 · 离散 · mm · outerDiameter / nominalSize · 外径或公称口径；方矩管为截面边长 · 必填 第二维度 壁厚 · 连续 · mm · wallThickness · 必填 规格 × 壁厚 → 规格（不分壁厚） → 品名 不分段（业务方 2026-11-26 反馈）：厂家直接看单一规格 × 实际壁厚，没有规格段、壁厚段一层；规格的归一和合并组在“规格归一”页签维护。需求文档 V0.10 的 N-63 待修订 管材 吨位 DT-V1 2026-11-01 生效 编辑 型材 第一维度 规格 · 离散 · sectionModel · 型号 · 必填 第二维度 公斤段或负差段 · 连续 · kg/m 或 % · unitWeightKg / negTolerancePct · 按品名固定其一，在主数据逐个品名配置 · 必填 规格 × 段 → 【规格（不分段）、规格段 × 段】 → 规格段（型号系列） → 品名 并存层级 【】内的两层并存，各自判定、各自披露（PV-113）。未开放取值或未到单规格的品名只用“规格段 × 段 → 规格段（型号系列） → 品名” 型钢 吨位 DT-V1 2026-11-01 生效 编辑 其他品类 第一维度 规格 · 离散 · spec · 必填 规格 → 规格段（如已定义） → 品名 单维度模板，只有这一条路径 优特钢、不锈钢、配套辅材 吨位 数量 DT-V1 2026-11-01 生效 编辑 模板决定三件事：下游接口按品名必填哪些维度（缺第一维度进待映射，缺第二维度归入“未分段”）；上游选定品类后出现哪些筛选项和表格列；格子不足时按什么顺序上卷。路径只能从系统列出的合法路径中选，每一步只把一个维度变粗；板材和型材的并存层级由系统给出，可以选用，不能自行配置其他互相交叉的层级。接口字段的键名和取值类型发布后不能改。型材的第二维度按品名固定为公斤段或负差段之一，在“品名归属与计量单位”页签里逐个品名配置。哪些品名开放到实际取值在“品名披露粒度”页签配置。不锈钢、优特钢暂归“其他品类”，是否按形态改归板材、管材模板待业务方确定。",
+   "project": "统计维度模板、计量单位与分段字典决定各品类的销量、库存按什么维度统计、用什么单位；对上游的筛选项和表格列随之变化 分段数值为示例参数，须经品类业务人员评审 格子达标与上卷率监控 统计维度模板 品名归属与计量单位 分段字典 标准取值表 V0.8 品名披露粒度 V0.8 规格归一 新 模板 维度定义（名称 · 取值类型 · 单位 · 接口字段） 披露层级路径（最细 → 最粗，格子不足时依次上卷） 归属的大类 计量类型 版本 操作 建材 第一维度 规格 · 离散 · mm · diameter · 公称直径 · 必填 规格 → 规格段 → 品名 单维度模板，只有这一条路径 建筑钢材 吨位 — 编辑 板材 第一维度 厚度 · 连续 · mm · thickness · 必填 第二维度 宽度 · 连续 · mm · width · 必填 厚度 × 宽度 → 厚度（不分宽度） → 品名 不分段：厂家直接看实际厚度 × 实际宽度，没有厚度段、宽度段一层 热轧板卷、中厚板、冷轧及涂镀 吨位 — 编辑 管材 第一维度 规格 · 离散 · mm · outerDiameter / nominalSize · 外径或公称口径；方矩管为截面边长 · 必填 第二维度 壁厚 · 连续 · mm · wallThickness · 必填 规格 × 壁厚 → 规格（不分壁厚） → 品名 不分段：厂家直接看单一规格 × 实际壁厚，没有规格段、壁厚段一层 管材 吨位 — 编辑 型材 第一维度 规格 · 离散 · sectionModel · 型号 · 必填 第二维度 公斤段或负差段 · 连续 · kg/m 或 % · unitWeightKg / negTolerancePct · 按品名固定其一，在主数据逐个品名配置 · 必填 规格 × 段 → 【规格（不分段）、规格段 × 段】 → 规格段（型号系列） → 品名 并存层级 【】内的两层并存，各自判定、各自披露（PV-113）。 型钢 吨位 — 编辑 其他品类 第一维度 规格 · 离散 · spec · 必填 规格 → 规格段（如已定义） → 品名 单维度模板，只有这一条路径 优特钢、不锈钢、配套辅材 吨位 数量 — 编辑 模板决定三件事：下游接口按品名必填哪些维度（缺第一维度进待映射，缺第二维度归入“未分段”）；上游选定品类后出现哪些筛选项和表格列；格子不足时按什么顺序上卷。路径只能从系统列出的合法路径中选，每一步只把一个维度变粗；板材和型材的并存层级由系统给出，可以选用，不能自行配置其他互相交叉的层级。接口字段的键名和取值类型发布后不能改。型材的第二维度按品名固定为公斤段或负差段之一，在“品名归属与计量单位”页签里逐个品名配置。哪些品名开放到实际取值在“品名披露粒度”页签配置。不锈钢、优特钢暂归“其他品类”，是否按形态改归板材、管材模板待业务方确定。 模板的版本和生效日期还没有接口（等“主数据变更流程”，T-M1-05），写“—”。",
+   "step": "template-path-note"
+  },
+  {
+   "key": "大类变更",
+   "prop": "位置 y",
+   "proto": "1642.98",
+   "project": "1787.55",
+   "step": "template-path-note"
+  },
+  {
+   "key": "大类变更",
+   "prop": "高",
+   "proto": "576.17",
+   "project": "590.17",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[建筑钢材]/第4格",
+   "prop": "文字",
+   "proto": "142 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[建筑钢材]/第4格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[建筑钢材]/第5格",
+   "prop": "文字",
+   "proto": "7,340 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[建筑钢材]/第5格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[建筑钢材]/第6格",
+   "prop": "文字",
+   "proto": "318 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[建筑钢材]/第6格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[建筑钢材]/第7格",
+   "prop": "文字",
+   "proto": "96 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[建筑钢材]/第7格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[热轧板卷]/第4格",
+   "prop": "文字",
+   "proto": "88 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[热轧板卷]/第4格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[热轧板卷]/第5格",
+   "prop": "文字",
+   "proto": "3,920 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[热轧板卷]/第5格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[热轧板卷]/第6格",
+   "prop": "文字",
+   "proto": "204 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[热轧板卷]/第6格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[热轧板卷]/第7格",
+   "prop": "文字",
+   "proto": "61 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[热轧板卷]/第7格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[中厚板]/第4格",
+   "prop": "文字",
+   "proto": "61 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[中厚板]/第4格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[中厚板]/第5格",
+   "prop": "文字",
+   "proto": "2,060 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[中厚板]/第5格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[中厚板]/第6格",
+   "prop": "文字",
+   "proto": "131 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[中厚板]/第6格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[中厚板]/第7格",
+   "prop": "文字",
+   "proto": "38 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[中厚板]/第7格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[冷轧及涂镀]/第4格",
+   "prop": "文字",
+   "proto": "47 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[冷轧及涂镀]/第4格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[冷轧及涂镀]/第5格",
+   "prop": "文字",
+   "proto": "1,880 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[冷轧及涂镀]/第5格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[冷轧及涂镀]/第6格",
+   "prop": "文字",
+   "proto": "97 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[冷轧及涂镀]/第6格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[冷轧及涂镀]/第7格",
+   "prop": "文字",
+   "proto": "29 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[冷轧及涂镀]/第7格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[管材]/第4格",
+   "prop": "文字",
+   "proto": "58 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[管材]/第4格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[管材]/第5格",
+   "prop": "文字",
+   "proto": "1,790 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[管材]/第5格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[管材]/第6格",
+   "prop": "文字",
+   "proto": "112 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[管材]/第6格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[管材]/第7格",
+   "prop": "文字",
+   "proto": "33 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[管材]/第7格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[型钢]/第4格",
+   "prop": "文字",
+   "proto": "52 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[型钢]/第4格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[型钢]/第5格",
+   "prop": "文字",
+   "proto": "1,640 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[型钢]/第5格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[型钢]/第6格",
+   "prop": "文字",
+   "proto": "104 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[型钢]/第6格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[型钢]/第7格",
+   "prop": "文字",
+   "proto": "30 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[型钢]/第7格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[优特钢]/第4格",
+   "prop": "文字",
+   "proto": "39 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[优特钢]/第4格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[优特钢]/第5格",
+   "prop": "文字",
+   "proto": "1,180 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[优特钢]/第5格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[优特钢]/第6格",
+   "prop": "文字",
+   "proto": "76 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[优特钢]/第6格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[优特钢]/第7格",
+   "prop": "文字",
+   "proto": "22 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[优特钢]/第7格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[不锈钢]/第4格",
+   "prop": "文字",
+   "proto": "25 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[不锈钢]/第4格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[不锈钢]/第5格",
+   "prop": "文字",
+   "proto": "620 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[不锈钢]/第5格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[不锈钢]/第6格",
+   "prop": "文字",
+   "proto": "41 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[不锈钢]/第6格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[不锈钢]/第7格",
+   "prop": "文字",
+   "proto": "12 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[不锈钢]/第7格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[配套辅材]/第4格",
+   "prop": "文字",
+   "proto": "44 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[配套辅材]/第4格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[配套辅材]/第5格",
+   "prop": "文字",
+   "proto": "1,260 家",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[配套辅材]/第5格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[配套辅材]/第6格",
+   "prop": "文字",
+   "proto": "63 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[配套辅材]/第6格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[配套辅材]/第7格",
+   "prop": "文字",
+   "proto": "17 个",
+   "project": "—",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/表1/行[配套辅材]/第7格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/说明[家数和文件数为示例。提交…]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "大类变更/全部文字",
+   "prop": "文字",
+   "proto": "大类变更大类是权限边界：厂家只能查看资格品类所在大类的数据，改大类就是改可见范围 品名调到另一个大类 拆分大类 合并大类 新增大类 新增、合并、拆分大类，或者把品名从一个大类调到另一个大类，都会改变厂家能看什么。所以这四类变更必须先做权限影响评估：列出受影响的厂家和它们的资格大类、受影响的下游企业和它们的申报、受影响的导出文件和定时任务；经另一人复核、设生效日期，并提前通知受影响的厂家和下游企业。厂家的资格大类按登记的自产品名迁移。非钢材大类按产品族划分，不把不相关的产品放进同一个大类。 大类 计量 品名数 以它为资格大类的厂家 申报经营它的下游企业 在用的导出文件 定时任务 待生效的变更 建筑钢材 吨 3 142 家 7,340 家 318 个 96 个 — 热轧板卷 吨 2 88 家 3,920 家 204 个 61 个 — 中厚板 吨 2 61 家 2,060 家 131 个 38 个 — 冷轧及涂镀 吨 3 47 家 1,880 家 97 个 29 个 — 管材 吨 6 58 家 1,790 家 112 个 33 个 — 型钢 吨 4 52 家 1,640 家 104 个 30 个 — 优特钢 吨 4 39 家 1,180 家 76 个 22 个 — 不锈钢 吨 2 25 家 620 家 41 个 12 个 — 配套辅材 数量 3 44 家 1,260 家 63 个 17 个 — 家数和文件数为示例。提交的大类变更出现在下面的“草稿与待复核的变更”里。",
+   "project": "大类变更大类是权限边界：厂家只能查看资格品类所在大类的数据，改大类就是改可见范围 品名调到另一个大类 拆分大类 合并大类 新增大类 新增、合并、拆分大类，或者把品名从一个大类调到另一个大类，都会改变厂家能看什么。所以这四类变更必须先做权限影响评估：列出受影响的厂家和它们的资格大类、受影响的下游企业和它们的申报、受影响的导出文件和定时任务；经另一人复核、设生效日期，并提前通知受影响的厂家和下游企业。厂家的资格大类按登记的自产品名迁移。非钢材大类按产品族划分，不把不相关的产品放进同一个大类。 大类 计量 品名数 以它为资格大类的厂家 申报经营它的下游企业 在用的导出文件 定时任务 待生效的变更 建筑钢材 吨 3 — — — — — 热轧板卷 吨 2 — — — — — 中厚板 吨 2 — — — — — 冷轧及涂镀 吨 3 — — — — — 管材 吨 6 — — — — — 型钢 吨 4 — — — — — 优特钢 吨 4 — — — — — 不锈钢 吨 2 — — — — — 配套辅材 数量 3 — — — — — 以它为资格大类的厂家、申报经营它的下游企业、在用的导出文件、定时任务、待生效的变更现在没有接口，写“—”，等“主数据变更流程”（T-M1-05）的权限影响评估。提交的大类变更出现在下面的“草稿与待复核的变更”里。",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "受理范围",
+   "prop": "位置 y",
+   "proto": "2233.16",
+   "project": "2391.72",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "受理范围",
+   "prop": "高",
+   "proto": "386.78",
+   "project": "534.81",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/说明[范围外商品拒收并提示：逐…]",
+   "prop": "文字",
+   "proto": "范围外商品拒收并提示：逐行返回 REJECTED，批次返回业务状态类错误码“商品不在受理范围内”。近 7 日范围外拒收 2.4 万行，涉及 318 家企业，主要为钢坯与废钢。受理边界为建议方案，待业务方确认。",
+   "project": "范围外商品拒收并提示：逐行返回 REJECTED，批次返回业务状态类错误码“商品不在受理范围内”。受理边界为建议方案，待业务方确认。",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/说明[范围外商品拒收并提示：逐…]",
+   "prop": "位置 y",
+   "proto": "283.5",
+   "project": "431.63",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/说明[范围外商品拒收并提示：逐…]",
+   "prop": "高",
+   "proto": "86.28",
+   "project": "64.19",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[受理]",
+   "prop": "高",
+   "proto": "220.5",
+   "project": "368.63",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[受理]/项[钢材成品：建筑钢材、热轧…]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[受理]/项[含不锈钢]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[受理]/项[暂时无法归类的钢材成品归…]",
+   "prop": "位置 y",
+   "proto": "150.06",
+   "project": "372.25",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[受理]/项[非钢材配套品类（按数量统…]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[不受理]",
+   "prop": "高",
+   "proto": "220.5",
+   "project": "368.63",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[不受理]/项[钢坯及原料：钢坯、生铁、…]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[不受理]/项[有色金属：铜、铝、锌等]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[不受理]/项[深加工件：钢结构件、紧固…]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/全部文字",
+   "prop": "文字",
+   "proto": "品类受理范围 边界待确认 维护范围 受理 钢材成品：建筑钢材、热轧板卷、中厚板、冷轧及涂镀、管材、型钢、优特钢 含不锈钢 暂时无法归类的钢材成品归入各大类“其他品名” 非钢材配套品类（按数量统计，不折算吨位）：配套辅材，目前为钢筋连接套筒、脚手架扣件、法兰 不受理 钢坯及原料：钢坯、生铁、废钢、铁合金、铁矿石、焦炭 有色金属：铜、铝、锌等 深加工件：钢结构件、紧固件、机加工件 范围外商品拒收并提示：逐行返回 REJECTED，批次返回业务状态类错误码“商品不在受理范围内”。近 7 日范围外拒收 2.4 万行，涉及 318 家企业，主要为钢坯与废钢。受理边界为建议方案，待业务方确认。",
+   "project": "品类受理范围 边界待确认 维护范围 受理 建筑钢材：螺纹钢、盘螺、高线 热轧板卷：热轧卷板、热轧带钢 中厚板：普碳中厚板、低合金中厚板 冷轧及涂镀：冷轧卷板、镀锌板卷、彩涂板卷 管材：焊管、镀锌管、无缝管、方矩管、镀锌带方矩管、热镀锌方矩管 型钢：H 型钢、工字钢、槽钢、角钢 优特钢：碳结钢、合结钢、轴承钢、齿轮钢 不锈钢：不锈钢冷轧卷板、不锈钢热轧卷板 配套辅材（非钢材，按数量统计，不折算吨位）：钢筋连接套筒、脚手架扣件、法兰 暂时无法归类的钢材成品归入各大类“其他品名” 不受理 品类树里没有不受理的大类 范围外商品拒收并提示：逐行返回 REJECTED，批次返回业务状态类错误码“商品不在受理范围内”。受理边界为建议方案，待业务方确认。 不受理的范围、范围外拒收的行数和企业数现在没有接口：品类树只给出每个大类在不在受理范围内。",
+   "step": "scope-text"
+  },
+  {
+   "key": "主数据维护",
+   "prop": "位置 y",
+   "proto": "2633.94",
+   "project": "2940.53",
+   "step": "scope-text"
+  },
+  {
+   "key": "主数据维护",
+   "prop": "高",
+   "proto": "480",
+   "project": "510",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "主数据维护/两栏",
+   "prop": "高",
+   "proto": "410",
+   "project": "440",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "主数据维护/全部文字",
+   "prop": "文字",
+   "proto": "主数据维护当前：建筑钢材 › 螺纹钢（建筑钢材当前深度 L4） 新增品名 建筑钢材 L4 螺纹钢 盘螺 高线 其他品名 长尾归口 热轧板卷 L4 中厚板 L4 冷轧及涂镀 L3 管材 L4 型钢 L4 优特钢 L3 不锈钢 L2 材质（牌号）与别名库 规格属性模板与规格段方案 兼容性规则 计量单位与理论重量换算 分品类质量规则集 标准牌号 钢种（归并） 别名（用于自动匹配） 国标 美标 日标 欧标 HRB400E 热轧带肋钢筋 400 级（抗震） 三级螺纹 抗震螺纹 HRB400 Ⅲ级抗震 400E 别名 HRB400E A615 Gr.60 SD390 B500B HRB500E 热轧带肋钢筋 500 级（抗震） 四级螺纹 HRB500 500E 别名 HRB500E A615 Gr.75 SD490 B500C 多标准牌号对照用于把国标、美标、日标、欧标的不同写法归并到统一钢种，为近似对应关系，以主数据评审为准。“—”表示无直接对应牌号。经确认的映射自动写入别名库。",
+   "project": "主数据维护当前：建筑钢材 › 螺纹钢（建筑钢材当前深度 L4） 新增品名 建筑钢材 L4 螺纹钢 盘螺 高线 其他品名 长尾归口 热轧板卷 L4 中厚板 L4 冷轧及涂镀 L3 管材 L4 型钢 L4 优特钢 L3 不锈钢 L2 配套辅材 L4 材质（牌号）与别名库 规格属性模板与规格段方案 兼容性规则 计量单位与理论重量换算 分品类质量规则集 标准牌号 钢种（归并） 别名（用于自动匹配） 国标 美标 日标 欧标 HRB400E 热轧带肋钢筋 400 级（抗震） 三级螺纹 抗震螺纹 HRB400 Ⅲ级抗震 400E 别名 HRB400E A615 Gr.60 SD390 B500B HRB500E 热轧带肋钢筋 500 级（抗震） 四级螺纹 HRB500 500E 别名 HRB500E A615 Gr.75 SD490 B500C 多标准牌号对照用于把国标、美标、日标、欧标的不同写法归并到统一钢种，为近似对应关系，以主数据评审为准。“—”表示无直接对应牌号。经确认的映射自动写入别名库。",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "主数据维护/树",
+   "prop": "高",
+   "proto": "378",
+   "project": "408",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "主数据维护/树/节点数",
+   "prop": "文字",
+   "proto": "12",
+   "project": "13",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "品牌",
+   "prop": "位置 y",
+   "proto": "3127.94",
+   "project": "3464.53",
+   "step": "scope-text"
+  },
+  {
+   "key": "品牌/说明[“本厂品牌”指登记在该购…]",
+   "prop": "文字",
+   "proto": "“本厂品牌”指登记在该购买主体名下的品牌，含归并的关联企业；一个厂家有多个品牌的都算本厂，合并展示。归属按品牌的所有权认定，以商标注册或授权文件为准，委托加工的货物归品牌方。品牌的识别和别名匹配在大类内进行，不同大类的同名品牌互不相干（如上表两个“鲁中”）。品牌与购买主体的关联在厂家资格审核时建立，变更须另一人复核。非钢材的货物没有品牌或 ERP 里没有记录的，映射到标准值“无品牌”，计入“其他品牌”。口径待业务方确认",
+   "project": "“本厂品牌”指登记在该购买主体名下的品牌，含归并的关联企业；一个厂家有多个品牌的都算本厂，合并展示。归属按品牌的所有权认定，以商标注册或授权文件为准，委托加工的货物归品牌方。品牌的识别和别名匹配在大类内进行，不同大类的同名品牌互不相干。品牌与购买主体的关联在厂家资格审核时建立，变更须另一人复核。非钢材的货物没有品牌或 ERP 里没有记录的，映射到标准值“无品牌”，计入“其他品牌”。口径待业务方确认",
+   "step": "brand-note"
+  },
+  {
+   "key": "品牌/全部文字",
+   "prop": "文字",
+   "proto": "生产厂家与品牌货物的生产厂家和品牌，用于识别各厂家的“本厂品牌”；已扩展到非钢材品类的生产厂家和品牌 全部大类 新增品牌 所属的生产厂家 品牌 简称、别名（用于自动匹配） 适用的大类 关联的购买主体 版本 操作 东岳钢铁 东岳 东岳钢铁 DY 东岳牌 建筑钢材热轧板卷中厚板 东岳钢铁集团有限公司 MB-2026.11 编辑 金江钢铁 金江 金江钢铁 JJ 建筑钢材热轧板卷 金江钢铁股份有限公司 MB-2026.11 编辑 太行钢铁 太行 太行钢铁 太钢行 建筑钢材型钢 未关联（厂家资格审核中） MB-2026.11 编辑 海川特钢 海川 海川特钢 优特钢 未关联（该厂家尚未入驻） MB-2026.11 编辑 华固连接件制造 华固 华固牌 HG 配套辅材 华固连接件制造有限公司 MB-2026.11 编辑 华固连接件制造 HG-LOCK HGLOCK HG 锁扣 配套辅材 华固连接件制造有限公司 MB-2026.11 编辑 鲁中管件集团 鲁中 鲁中管件 LZ 配套辅材 鲁中管件集团有限公司 MB-2026.11 编辑 鲁中钢铁 鲁中 鲁中钢铁 建筑钢材 未关联（该厂家尚未入驻；与配套辅材的“鲁中”不是同一个品牌） MB-2026.11 编辑 不对应具体厂家 无品牌 标准值 无 / 空 杂牌 散件 配套辅材 不关联，计入“其他品牌” MB-2026.11 编辑 “本厂品牌”指登记在该购买主体名下的品牌，含归并的关联企业；一个厂家有多个品牌的都算本厂，合并展示。归属按品牌的所有权认定，以商标注册或授权文件为准，委托加工的货物归品牌方。品牌的识别和别名匹配在大类内进行，不同大类的同名品牌互不相干（如上表两个“鲁中”）。品牌与购买主体的关联在厂家资格审核时建立，变更须另一人复核。非钢材的货物没有品牌或 ERP 里没有记录的，映射到标准值“无品牌”，计入“其他品牌”。口径待业务方确认",
+   "project": "生产厂家与品牌货物的生产厂家和品牌，用于识别各厂家的“本厂品牌”；已扩展到非钢材品类的生产厂家和品牌 全部大类 新增品牌 所属的生产厂家 品牌 简称、别名（用于自动匹配） 适用的大类 关联的购买主体 版本 操作 东岳钢铁 东岳 东岳钢铁 DY 东岳牌 建筑钢材热轧板卷中厚板 东岳钢铁集团有限公司 MB-2026.11 编辑 金江钢铁 金江 金江钢铁 JJ 建筑钢材热轧板卷 金江钢铁股份有限公司 MB-2026.11 编辑 太行钢铁 太行 太行钢铁 太钢行 建筑钢材型钢 未关联（厂家资格审核中） MB-2026.11 编辑 海川特钢 海川 海川特钢 优特钢 未关联（该厂家尚未入驻） MB-2026.11 编辑 华固连接件制造 华固 华固牌 HG 配套辅材 华固连接件制造有限公司 MB-2026.11 编辑 华固连接件制造 HG-LOCK HGLOCK HG 锁扣 配套辅材 华固连接件制造有限公司 MB-2026.11 编辑 鲁中管件集团 鲁中 鲁中管件 LZ 配套辅材 鲁中管件集团有限公司 MB-2026.11 编辑 鲁中钢铁 鲁中 鲁中钢铁 建筑钢材 未关联（该厂家尚未入驻；与配套辅材的“鲁中”不是同一个品牌） MB-2026.11 编辑 不对应具体厂家 无品牌 标准值 无 / 空 杂牌 散件 配套辅材 不关联，计入“其他品牌” MB-2026.11 编辑 “本厂品牌”指登记在该购买主体名下的品牌，含归并的关联企业；一个厂家有多个品牌的都算本厂，合并展示。归属按品牌的所有权认定，以商标注册或授权文件为准，委托加工的货物归品牌方。品牌的识别和别名匹配在大类内进行，不同大类的同名品牌互不相干。品牌与购买主体的关联在厂家资格审核时建立，变更须另一人复核。非钢材的货物没有品牌或 ERP 里没有记录的，映射到标准值“无品牌”，计入“其他品牌”。口径待业务方确认",
+   "step": "brand-note"
+  },
+  {
+   "key": "变更日志",
+   "prop": "位置 y",
+   "proto": "4496.72",
+   "project": "4107.41",
+   "step": "later-blocks"
+  },
+  {
+   "key": "变更日志",
+   "prop": "高",
+   "proto": "635.55",
+   "project": "616.52",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1",
+   "prop": "高",
+   "proto": "571.55",
+   "project": "530.52",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-01 02:…]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-01 02:…]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-01 02:…]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-01 02:…]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-01 02:…]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-01 02:…]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-01 02:…]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-01 02:…]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-26 11:…]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-26 11:…]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-26 11:…]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-26 11:…]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-26 11:…]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-26 11:…]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-26 11:…]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-26 11:…]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 10:…]/第3格",
+   "prop": "文字",
+   "proto": "管材 · 标准化深度",
+   "project": "管材",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 10:…]/第4格",
+   "prop": "文字",
+   "proto": "L3 材质 → L4 规格段；按统计维度模板启用“规格 × 壁厚段”（复核人 赵启明）",
+   "project": "标准化深度：L3 材质 → L4 规格段",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 10:…]/第6格",
+   "prop": "文字",
+   "proto": "MD-2026.11.5",
+   "project": "—",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]",
+   "prop": "高",
+   "proto": "109",
+   "project": "29.52",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第1格",
+   "prop": "高",
+   "proto": "109",
+   "project": "29.52",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第2格",
+   "prop": "高",
+   "proto": "109",
+   "project": "29.52",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第3格",
+   "prop": "文字",
+   "proto": "统计维度模板 · 分段字典",
+   "project": "配套辅材",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第3格",
+   "prop": "高",
+   "proto": "109",
+   "project": "29.52",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第4格",
+   "prop": "文字",
+   "proto": "启用模板 DT-V1 与分段字典 BD-2026.11（壁厚段、厚度段、宽度段、公斤段、负差段；型材第二维度按品名配置：H 型钢用负差段，工字钢、槽钢、角钢用公斤段；复核人 林若彤）；新增非钢材大类“配套辅材”，按数量统计",
+   "project": "新增非钢材大类“配套辅材”，按数量统计",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第4格",
+   "prop": "高",
+   "proto": "109",
+   "project": "29.52",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第5格",
+   "prop": "文字",
+   "proto": "全部品名；非钢材 486 家企业",
+   "project": "全部下游企业",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第5格",
+   "prop": "高",
+   "proto": "109",
+   "project": "29.52",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第6格",
+   "prop": "文字",
+   "proto": "MD-2026.11.4",
+   "project": "—",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第6格",
+   "prop": "高",
+   "proto": "109",
+   "project": "29.52",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第7格",
+   "prop": "高",
+   "proto": "109",
+   "project": "29.52",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-24 09:…]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-24 09:…]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-24 09:…]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-24 09:…]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-24 09:…]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-24 09:…]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-24 09:…]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-24 09:…]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-21 16:…]/第3格",
+   "prop": "文字",
+   "proto": "型钢 · 标准化深度",
+   "project": "型钢",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-21 16:…]/第4格",
+   "prop": "文字",
+   "proto": "L3 材质 → L4 规格段；启用 H 型钢、工字钢、槽钢、角钢规格段方案",
+   "project": "标准化深度：L3 材质 → L4 规格段",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-21 16:…]/第6格",
+   "prop": "文字",
+   "proto": "MD-2026.11.3",
+   "project": "—",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-19 11:…]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-19 11:…]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-19 11:…]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-19 11:…]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-19 11:…]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-19 11:…]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-19 11:…]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-19 11:…]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-18 09:…]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-18 09:…]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-18 09:…]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-18 09:…]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-18 09:…]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-18 09:…]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-18 09:…]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-18 09:…]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-15 14:…]/第3格",
+   "prop": "文字",
+   "proto": "优特钢 · 牌号对照",
+   "project": "牌号 · 优特钢 · 牌号对照",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-15 14:…]/第6格",
+   "prop": "文字",
+   "proto": "MD-2026.11.1",
+   "project": "—",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/全部文字",
+   "prop": "文字",
+   "proto": "主数据变更日志增删改、启停、版本号、生效时间全部留痕 时间 操作人 对象 变更内容 影响评估 字典版本 状态 2026-11-01 02:48 调度任务 归一回补批次 · 2026-11-01 执行归一回补：2 项中 1 项部分回补、1 项未回补（未达到最小回补批量的留到下一批）；发布前检查通过，已发布 焊管 DN40：2026-05 至 2026-10，全国和 6 个省；通知受影响的下游经销企业 16 家，更新厂家端说明里的回补生效日 — 已生效 2026-11-26 11:10 赵启明 统计维度模板 · 管材 披露层级路径调整为“规格 × 壁厚 → 规格（不分壁厚） → 品名”：格子不足时先把规格合并到规格段、保留壁厚，再去掉壁厚；多维查询的规格段层级带出壁厚段、厚度段带出宽度段（业务方已确认，N-63） 管材全部品名；预聚合增加“规格段 × 壁厚段”一层 — 待复核 2026-11-25 10:20 林若彤 管材 · 标准化深度 L3 材质 → L4 规格段；按统计维度模板启用“规格 × 壁厚段”（复核人 赵启明） 2,731 家企业，39,400 万行，回补 5 小时 MD-2026.11.5 已生效 2026-11-25 09:40 赵启明 统计维度模板 · 分段字典 启用模板 DT-V1 与分段字典 BD-2026.11（壁厚段、厚度段、宽度段、公斤段、负差段；型材第二维度按品名配置：H 型钢用负差段，工字钢、槽钢、角钢用公斤段；复核人 林若彤）；新增非钢材大类“配套辅材”，按数量统计 全部品名；非钢材 486 家企业 MD-2026.11.4 已生效 2026-11-24 09:26 赵启明 管材 · 披露粒度 最细地区：地级市 → 省 影响 438 个数据池中的 291 个 — 待复核 2026-11-21 16:40 赵启明 型钢 · 标准化深度 L3 材质 → L4 规格段；启用 H 型钢、工字钢、槽钢、角钢规格段方案 2,514 家企业，34,500 万行，回补 4 小时 MD-2026.11.3 已生效 2026-11-19 11:05 林若彤 中厚板 · 其他品名 拆分归口项：新增标准品名“低合金中厚板” 1,460 家企业，回补 20,700 万行 MD-2026.11.2 已生效 2026-11-18 09:12 赵启明 不锈钢、优特钢 · 披露粒度 最细地区到省、最细时间到旬（复核人 林若彤） 已提前 3 日向上游公告 — 已生效 2026-11-15 14:30 赵启明 优特钢 · 牌号对照 新增 86 组国标、美标、日标、欧标牌号对照，别名 412 个 映射率 +1.8 个百分点 MD-2026.11.1 已生效",
+   "project": "主数据变更日志增删改、启停、版本号、生效时间全部留痕 时间 操作人 对象 变更内容 影响评估 字典版本 状态 2026-11-27 15:20 林若彤 规格合并组 · 40*80/60*60 新建规格合并组“40*80/60*60” 方矩管、镀锌带方矩管、热镀锌方矩管在厂家端的行随之变化；历史数据默认不重算，趋势图标注口径变更 — 已生效 2026-11-27 10:05 林若彤 规格别名 · 二寸管 “二寸管”登记为 DN50 的别名 已经入库的待归一数据进入归一回补批次 — 已生效 2026-11-26 16:30 赵启明 规格归一 · 外径匹配容差 外径匹配容差由 ±1 mm 改为 ±0.5 mm 焊管、镀锌管的外径写法按新容差归一；已经入库的数据不移出 — 已生效 2026-11-25 10:20 林若彤 管材 标准化深度：L3 材质 → L4 规格段 2,731 家企业，39,400 万行，回补 5 小时 — 已生效 2026-11-25 09:40 赵启明 配套辅材 新增非钢材大类“配套辅材”，按数量统计 全部下游企业 — 已生效 2026-11-25 09:40 赵启明 分段字典 · 分段字典 BD-2026.11 启用模板 DT-V1 与分段字典 BD-2026.11（壁厚段、厚度段、宽度段、公斤段、负差段；型材第二维度按品名配置：H 型钢用负差段，工字钢、槽钢、角钢用公斤段；复核人 林若彤） 全部品名 — 已生效 2026-11-25 09:40 赵启明 品牌 · 华固 关联到企业 9300103，归属依据：商标注册证 第 1234567 号（示例） — — 已生效 2026-11-21 16:40 赵启明 型钢 标准化深度：L3 材质 → L4 规格段 2,514 家企业，34,500 万行，回补 4 小时 — 已生效 2026-11-15 14:30 赵启明 牌号 · 优特钢 · 牌号对照 新增 86 组国标、美标、日标、欧标牌号对照，别名 412 个 映射率 +1.8 个百分点 — 已生效 字典版本一列等“主数据变更流程”（T-M1-05）；这里只有已经生效的变更，草稿和待复核的在“草稿与待复核的变更”里。",
+   "step": "log-rows"
+  },
+  {
+   "key": "全品类总览/表1/行[配套辅材]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "全品类总览/表1/行[配套辅材]/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "全品类总览/表1/行[配套辅材]/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "全品类总览/表1/行[配套辅材]/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "全品类总览/表1/行[配套辅材]/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "全品类总览/表1/行[配套辅材]/第5格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "全品类总览/表1/行[配套辅材]/第6格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "全品类总览/表1/行[配套辅材]/第7格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "全品类总览/表1/行[配套辅材]/第8格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "全品类总览/表1/行[配套辅材]/第9格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "全品类总览/表1/行[配套辅材]/第10格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "全品类总览/说明[最细披露粒度等“披露参数…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "统计维度/说明[模板的版本和生效日期还没…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "大类变更/说明[以它为资格大类的厂家、申…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "category-change-no-api"
+  },
+  {
+   "key": "受理范围/说明[不受理的范围、范围外拒收…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "受理范围/范围[受理]/项[建筑钢材：螺纹钢、盘螺、…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[受理]/项[热轧板卷：热轧卷板、热轧…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[受理]/项[中厚板：普碳中厚板、低合…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[受理]/项[冷轧及涂镀：冷轧卷板、镀…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[受理]/项[管材：焊管、镀锌管、无缝…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[受理]/项[型钢：H 型钢、工字钢、…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[受理]/项[优特钢：碳结钢、合结钢、…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[受理]/项[不锈钢：不锈钢冷轧卷板、…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[受理]/项[配套辅材（非钢材，按数量…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "scope-text"
+  },
+  {
+   "key": "受理范围/范围[不受理]/项[品类树里没有不受理的大类]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "scope-text"
+  },
+  {
+   "key": "主数据维护/树/节点[配套辅材]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-27 15:…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-27 15:…]/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-27 15:…]/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-27 15:…]/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-27 15:…]/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-27 15:…]/第5格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-27 15:…]/第6格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-27 15:…]/第7格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-27 10:…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-27 10:…]/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-27 10:…]/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-27 10:…]/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-27 10:…]/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-27 10:…]/第5格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-27 10:…]/第6格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-27 10:…]/第7格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-26 16:…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-26 16:…]/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-26 16:…]/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-26 16:…]/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-26 16:…]/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-26 16:…]/第5格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-26 16:…]/第6格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-26 16:…]/第7格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]#2",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第1格#2",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第2格#2",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第3格#2",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第4格#2",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第5格#2",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第6格#2",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第7格#2",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]#3",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第1格#3",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第2格#3",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第3格#3",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第4格#3",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第5格#3",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第6格#3",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/表1/行[2026-11-25 09:…]/第7格#3",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "log-rows"
+  },
+  {
+   "key": "变更日志/说明[字典版本一列等“主数据变…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "标题区",
+   "protoSize": "1184×72",
+   "projectSize": "1184×72",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 85248,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "指标卡",
+   "protoSize": "1184×136",
+   "projectSize": "1184×136",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 161024,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "大类变更",
+   "protoSize": "1184×578",
+   "projectSize": "1184×578",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 684352,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "品类受理范围",
+   "protoSize": "585×387",
+   "projectSize": "585×387",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 226395,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "生产厂家与品牌",
+   "protoSize": "1184×510",
+   "projectSize": "1184×510",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 603840,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

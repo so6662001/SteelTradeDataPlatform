@@ -12,7 +12,9 @@
  * 和后端现在的行为对齐的地方：
  * - 只读。新增标准规格、建合并组、调容差、编辑分段点都要走主数据变更流程，这里没有改的操作。
  * - 品名标识、模板编码、维度标识和后端迁移脚本里的初始数据用同一套（品名标识的算法和品类树的 mock 一样）。
- * - 数值段只给名称，上下界给 null：原型只有段名，后端的分界是迁移脚本里另外定的。
+ * - 数值段的上下界：原型只有段名，这里照后端初始数据的口径从段名里的数字补出来（见 withBounds；T-M1-13 加的，
+ *   分段点编辑器要用）：分界点是除最小一段以外各段的起点，最小一段不设下界、最大一段不设上界；公斤段按比值存（97% 是 0.97）。
+ *   段名里没有数字的（按系列、型式归的段）上下界仍然是 null。
  * - 原型没有别名和候选取值的示例数据，这里各放一个，页面两种都要能显示（写在下面的 EXTRA_ 常量里）。
  * - 变更日志：原型那张表混着品类树、披露粒度的记录，属于这个接口的只有“启用分段字典”一条，照页面的脚本转写（PROTO_LOG）。
  *   合并组、别名、容差的记录在原型里是操作以后才生成的，没有现成的示例；这里照页面脚本生成内容的写法各编了一条
@@ -267,8 +269,22 @@ function noBands(): Pick<DimensionProductDim, 'bandKind' | 'bandVersionNo' | 'ba
   return { bandKind: null, bandVersionNo: null, bandEffectiveDate: null, bands: [] }
 }
 
+/** 给数值段补上下界（T-M1-13 加的）：口径和后端的初始数据一样，见文件头的说明。段名里有一个没有数字的就都不补 */
+function withBounds(kind: DimensionBandKind, bands: DimensionBand[]): DimensionBand[] {
+  if (kind === 'group' || bands.length < 2) return bands
+  const starts = bands.map((b) => Number((b.name.match(/\d+(?:\.\d+)?/) ?? [NaN])[0]) / (kind === 'ratio' ? 100 : 1))
+  if (starts.some((v) => Number.isNaN(v))) return bands
+  /* 从大到小排的（公斤段）先倒过来算 */
+  const order = bands.map((_, i) => i)
+  if (/以上/.test(bands[0].name)) order.reverse()
+  return bands.map((b, i) => {
+    const at = order.indexOf(i)
+    return { ...b, lower: at === 0 ? null : starts[i], upper: at === order.length - 1 ? null : starts[order[at + 1]] }
+  })
+}
+
 function withBands(kind: DimensionBandKind, bands: DimensionBand[]): Pick<DimensionProductDim, 'bandKind' | 'bandVersionNo' | 'bandEffectiveDate' | 'bands'> {
-  return { bandKind: kind, bandVersionNo: 1, bandEffectiveDate: proto<{ eff: string }>('M.BAND_VER').eff, bands }
+  return { bandKind: kind, bandVersionNo: 1, bandEffectiveDate: proto<{ eff: string }>('M.BAND_VER').eff, bands: withBounds(kind, bands) }
 }
 
 function productOf(productId: string): DimensionProduct {

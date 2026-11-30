@@ -1,0 +1,89 @@
+{
+ "scope": "dlg-np",
+ "title": "弹窗：新增标准品名",
+ "how": "点主数据维护卡片的“新增品名”（选中的品名是螺纹钢）。",
+ "screenshots": [
+  {
+   "block": "弹窗：新增标准品名",
+   "proto": "screenshots/25-dialog-new-product.prototype.png",
+   "project": "screenshots/25-dialog-new-product.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 42,
+  "project": 44
+ },
+ "compared": 2219,
+ "diffs": [
+  {
+   "key": "弹窗",
+   "prop": "高",
+   "proto": "596.19",
+   "project": "668.38",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/内容",
+   "prop": "高",
+   "proto": "476.19",
+   "project": "548.38",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/全部文字",
+   "prop": "文字",
+   "proto": "所属大类 建筑钢材 统计维度模板：建材 标准品名 别名 参照品名 选择同大类的一个品名 规格属性模板、分段方案先从参照品名复制，生效后可以在本页分别修改。 计量单位 吨（钢材按重量统计） 生效日期 不早于 2026-12-01，须提前经字典接口下发 新增原因 新增的品名不开放实际取值，披露只到段；生效前接口不接收该品名，企业报送的相关货物仍归入“其他品名”。历史数据不重算。",
+   "project": "所属大类 建筑钢材 统计维度模板：建材 标准品名 别名 参照品名 选择同大类的一个品名 规格属性模板、分段方案先从参照品名复制，生效后可以在本页分别修改。 计量单位 吨（钢材按重量统计） 生效日期 不早于 2026-12-01，须提前经字典接口下发 新增原因 新增的品名不开放实际取值，披露只到段；生效前接口不接收该品名，企业报送的相关货物仍归入“其他品名”。历史数据不重算。 保存草稿、影响评估、提交复核还没有接口，等“主数据变更流程”（T-M1-05）；这几步的页面由 T-M1-14 接上。",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏",
+   "prop": "位置 y",
+   "proto": "532.19",
+   "project": "604.38",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏/按钮[取消]",
+   "prop": "位置 y",
+   "proto": "548.19",
+   "project": "620.38",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏/按钮[提交复核]",
+   "prop": "位置 y",
+   "proto": "548.19",
+   "project": "620.38",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/说明[保存草稿、影响评估、提交…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏/文字[请填写标准品名]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：新增标准品名",
+   "protoSize": "600×597",
+   "projectSize": "600×597",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 358200,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}
