@@ -32,8 +32,9 @@ public final class BizGenDatabase implements AutoCloseable {
      * @param password  {@link #ACCOUNT} 的密码
      * @param threads   几个线程同时写；连接池比它多留一个连接给数行数用
      * @param batchRows 每批多少行
+     * @param tables    表名。正式运行用 {@link BizGenTables#DEFAULT}，集成测试用临时表
      */
-    public BizGenDatabase(String address, String password, int threads, int batchRows) {
+    public BizGenDatabase(String address, String password, int threads, int batchRows, BizGenTables tables) {
         SdpDataSourceSettings settings = new SdpDataSourceSettings();
         settings.setUrl("jdbc:mysql://" + address + "/" + SdpDatabase.BIZ.schema());
         settings.setUsername(ACCOUNT);
@@ -46,8 +47,8 @@ public final class BizGenDatabase implements AutoCloseable {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.setQueryTimeout((int) settings.getQueryTimeout().toSeconds());
         TransactionTemplate transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
-        this.store = new JdbcBizGenStore(jdbc, transaction, BizGenTables.DEFAULT, batchRows);
-        this.reference = new JdbcRegionSource(jdbc, BizGenTables.DEFAULT);
+        this.store = new JdbcBizGenStore(jdbc, transaction, tables, batchRows);
+        this.reference = new JdbcRegionSource(jdbc, tables);
     }
 
     public GenStore store() {

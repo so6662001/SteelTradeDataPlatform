@@ -10,6 +10,7 @@ import com.sdp.datagen.core.LoadOptions;
 import com.sdp.datagen.core.LoadRunner;
 import com.sdp.datagen.core.TableSpec;
 import com.sdp.datagen.persistence.biz.BizGenDatabase;
+import com.sdp.datagen.persistence.biz.BizGenTables;
 import com.sdp.datagen.scale.ScaleProfile;
 import com.sdp.datagen.scale.ScaleTier;
 import java.nio.file.Path;
@@ -79,10 +80,17 @@ public final class DatagenCli {
             "  " + ENV_CHECKPOINT + "      断点文件放哪，默认当前目录下的 " + DEFAULT_CHECKPOINT);
 
     private final Map<String, String> environment;
+    private final BizGenTables bizTables;
     private final List<DomainGenerator> generators = Domains.generators();
 
     DatagenCli(Map<String, String> environment) {
+        this(environment, BizGenTables.DEFAULT);
+    }
+
+    /** 表名可以换只是为了集成测试用临时表。 */
+    DatagenCli(Map<String, String> environment, BizGenTables bizTables) {
         this.environment = environment;
+        this.bizTables = bizTables;
     }
 
     public static void main(String[] args) {
@@ -278,7 +286,7 @@ public final class DatagenCli {
 
     private BizGenDatabase connect(LoadOptions options) {
         return new BizGenDatabase(require(ENV_TIDB_ADDRESS), require(ENV_BIZ_PASSWORD), options.threads(),
-                options.batchRows());
+                options.batchRows(), bizTables);
     }
 
     /** 每个库落库的那一半。现在只有业务库里有能造的表；明细库、数据池结果库、事实库的表做出来以后在这里接上。 */
