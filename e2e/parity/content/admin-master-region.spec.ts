@@ -116,6 +116,9 @@ async function compare(part: PartResult, proto: Page, project: Page, measureFn: 
     await settle(project)
     return { proto: await proto.evaluate(measureFn), project: await project.evaluate(measureFn) }
   }
+  /* 鼠标挪开，免得停在某一行、某个按钮上（悬停的底色不一样） */
+  for (const p of [proto, project]) await p.mouse.move(2, 2)
+  await proto.waitForTimeout(300)
   const m0 = await measure()
   const first = diffShell(m0.proto, m0.project)
   const original = new Map(first.diffs.map((d) => [diffId(d), d]))
