@@ -639,7 +639,7 @@ queryAuditRecorder.record(QueryAuditEntry.builder(QueryChannel.MULTIDIM_QUERY, c
 | 查询 `QUERY` | `DATA_QUERY`、`PRICE_QUERY`（上游的查询记在查询审计表，这两个动作留给不走查询审计的场合） |
 | 导出 `EXPORT` | `DATA_EXPORT`、`PRICE_EXPORT`、`AUDIT_EXPORT` |
 | 数据池变更 `POOL_CHANGE` | `POOL_CHANGE` |
-| 后台参数变更 `PARAM_CHANGE` | `PARAM_CHANGE`、`MASTER_DATA_CHANGE`（主数据变更）、`NOTIFY_TEMPLATE_CHANGE`（通知模板和通知通道的变更） |
+| 后台参数变更 `PARAM_CHANGE` | `PARAM_CHANGE`、`MASTER_DATA_CHANGE`（主数据变更）、`NOTIFY_TEMPLATE_CHANGE`（通知模板和通知通道的变更）、`INGEST_QUOTA_CHANGE`（下游企业限流配额的调整） |
 | 带动关系的建立与解除 `REFERRAL_RELATION` | `REFERRAL_ESTABLISH`、`REFERRAL_TERMINATE` |
 | 协议户名单的导入与导出 `ROSTER_TRANSFER` | `ROSTER_IMPORT`、`ROSTER_EXPORT` |
 | 可见范围变更 `VISIBLE_SCOPE_CHANGE` | `VISIBLE_SCOPE_CHANGE`、`BUYER_GROUPING_CHANGE`（集团归并关系的登记、复核、解除） |
@@ -1386,7 +1386,7 @@ PRD 08 第 8 节里和参数变更有关的两种通知已经接到通知组件�
 
 模块 `sdp-enterprise`（包 `com.sdp.enterprise`，T-M1-07）：企业板块档案和身份类型、下游企业的板块状态机（PRD 04 的 SM-04）和状态变更事件、购买主体和集团归并。数据库访问在 `com.sdp.enterprise.persistence.biz`，表在业务库 `sdp_biz`（迁移 V50 至 V54）。只依赖 `sdp-common`、`sdp-ports`；别的库模块不依赖它，只有应用引用它（现在只有 `sdp-biz-api`），两条都有架构规则。
 
-接口拒收、名额冻结、带动显示不在这个模块里做，由后面的任务订阅状态变更事件去做。暂停、恢复、关联企业登记这些操作的页面接口也不在这一批（T-M1-10、T-M1-12），这里只有服务。
+接口拒收、名额冻结、带动显示不在这个模块里做，由后面的任务订阅状态变更事件去做。运营侧暂停、恢复、办理退出、关联企业、限流配额的页面接口见“企业状态管理（运营侧）”一节（T-M1-12）；这里只有服务。
 
 ### 表
 
@@ -1428,11 +1428,11 @@ PRD 08 第 8 节里和参数变更有关的两种通知已经接到通知组件�
 
 - 从现在的状态出发没有这条转换报 3662；这一方不能触发这条转换报 1102。
 - 改状态是带条件的更新（`WHERE enterprise_id = ? AND status = ? AND status_version = ?`），几个请求同时改，只有一个成功，其余报 3663。
-- 运营暂停是 SM-04 的说明里保留的操作，效果和“已暂停”相同。运营恢复是开发时定的（运营暂停的总得有人能恢复）。运营“办理退出”PRD 列为待确认，不支持。
+- 运营暂停是 SM-04 的说明里保留的操作，效果和“已暂停”相同。运营恢复是开发时定的（运营暂停的总得有人能恢复）。运营可以给已经申请退出、冷静期已满的企业办结，见“企业状态管理（运营侧）”一节。
 - 冷静期的天数是配置项，默认 7 天。办结到期的退出有入口（`SectorStatusService.completeDueExits`，给调度任务用），**调度任务本身这一批没有接**。
 - 每次状态变化留一条审计（`ENTERPRISE_STATUS_CHANGE`），被操作企业填这家企业；运营写的依据进审计和事件表，不随事件发出去。
 
-入口都在 `SectorStatusService`：企业管理员的四个（`pauseByEnterpriseAdmin`、`resumeByEnterpriseAdmin`、`requestExitByEnterpriseAdmin`、`withdrawExitByEnterpriseAdmin`）只动登录的人自己的企业，企业标识取自登录态；运营的两个（`pauseByOperator`、`resumeByOperator`）要“企业管理、名录管理”的操作权限；内部的四个（`admit`、`markFirstValidReport`、`completeExit`、`completeDueExits`）给准入流程、报送处理和调度任务调用。
+入口都在 `SectorStatusService`：企业管理员的四个（`pauseByEnterpriseAdmin`、`resumeByEnterpriseAdmin`、`requestExitByEnterpriseAdmin`、`withdrawExitByEnterpriseAdmin`）只动登录的人自己的企业，企业标识取自登录态；运营的三个（`pauseByOperator`、`resumeByOperator`、`completeExitByOperator`）要“企业管理、名录管理”的操作权限；内部的四个（`admit`、`markFirstValidReport`、`completeExit`、`completeDueExits`）给准入流程、报送处理和调度任务调用。
 
 只要读一家企业现在的状态（例如网关决定收不收数据），用 `SectorStatusReader`：一次主键点查，只读，不需要审计。
 
