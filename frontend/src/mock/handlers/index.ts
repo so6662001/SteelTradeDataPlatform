@@ -3,6 +3,7 @@
 import { OPERATIONS, type OperationTypes } from '@/api/operations'
 import { createMockRegistry } from '../registry'
 import { adminEnterpriseMocks } from './admin-enterprises'
+import { masterCategoryMocks } from './master-category'
 import { masterRegionMocks } from './master-region'
 import { notifyMocks } from './notify'
 import { paramsMocks } from './params'
@@ -15,3 +16,4 @@ masterRegionMocks(mocks)
 notifyMocks(mocks)
 paramsMocks(mocks)
 adminEnterpriseMocks(mocks)
+masterCategoryMocks(mocks)
