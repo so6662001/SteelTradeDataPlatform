@@ -137,6 +137,10 @@ class ChangeJsonTest {
         assertThat(alias.valueId()).isEqualTo(9007199254740993L);
         assertThat(alias.enterpriseId()).isZero();
         assertThat(op(ChangeOpKind.ALIAS_ADD, Map.of("valueId", "700501")).longOf("valueId")).isEqualTo(700501L);
+        // 枚举按契约的小写写法给也认
+        CategoryChange.UpdateCategory update = (CategoryChange.UpdateCategory) json.toChange(
+                op(ChangeOpKind.CATEGORY_UPDATE, Map.of("categoryId", "7005", "status", "disabled")), 0, c -> null, DAY);
+        assertThat(update.status()).isEqualTo(CategoryStatus.DISABLED);
     }
 
     private void assertInvalid(List<ChangeOp> ops, String... fragments) {

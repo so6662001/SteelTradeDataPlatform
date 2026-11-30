@@ -61,6 +61,13 @@ class PermissionImpactRulesTest {
         assertThat(plan.disabled()).containsExactly("SECTION");
         assertThat(plan.affectedCodes(SHAPE)).containsExactly("PIPE", "SEAMLESS", "SECTION");
         assertThat(plan.existingCodes(SHAPE)).containsExactly("PIPE", "SECTION");
+
+        // 状态按契约的小写写法给、标识给成文字的，读出来一样
+        Plan lower = PermissionImpactRules.plan(SHAPE, List.of(
+                op(ChangeOpKind.CATEGORY_UPDATE, Map.of("categoryId", "2", "status", "disabled")),
+                op(ChangeOpKind.CATEGORY_UPDATE, Map.of("categoryId", "1", "status", "enabled"))));
+        assertThat(lower.disabled()).containsExactly("SECTION");
+        assertThat(lower.enabled()).containsExactly("PIPE");
     }
 
     @Test

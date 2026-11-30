@@ -92,7 +92,7 @@ public final class PermissionImpactRules {
                     String code = shape.categoryCodeById().get(op.longOf("categoryId"));
                     String status = op.textOf("status");
                     if (code != null && status != null) {
-                        (status.equals("ENABLED") ? enabled : disabled).add(code);
+                        (status.equalsIgnoreCase("ENABLED") ? enabled : disabled).add(code);
                     }
                 }
                 case PRODUCT_MOVE -> {
