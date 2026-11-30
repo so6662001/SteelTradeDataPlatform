@@ -3,3 +3,6 @@ com.sdp.enterprise.SdpEnterpriseAutoConfiguration
 
 com.sdp.enterprise.ops.persistence.biz.SdpEnterpriseOpsStoreAutoConfiguration
 com.sdp.enterprise.ops.SdpEnterpriseOpsAutoConfiguration
+
+com.sdp.enterprise.admission.persistence.biz.SdpAdmissionStoreAutoConfiguration
+com.sdp.enterprise.admission.SdpAdmissionAutoConfiguration

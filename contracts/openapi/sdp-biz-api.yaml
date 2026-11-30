@@ -2587,6 +2587,367 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  # ---- T-M1-10 下游准入与入驻（运营后台 PG-O02 待审核页签的“准入”、PG-O05 准入审核和意向登记页签）。
+  # 查看要“企业管理、名录管理”或“非钢材下游准入与申报核对”任一个的查看权限；审核、放回待审核、通知要任一个的操作权限 ----
+  /api/biz/admin/admissions:
+    get:
+      operationId: listAdminAdmissions
+      summary: 平台运营后台 · 下游准入申请列表
+      description: |
+        下游准入申请（SM-03）的列表：PG-O05“准入审核”页签看全部或某个状态的，“意向登记”页签看 status=INTENT 的，
+        PG-O02“待审核”页签的准入一类看 status=PENDING 的。只含申请内容，不含任何销量、库存、价格数值。
+        带状态时按最近一次提交的时间从新到旧；不带状态时按申请标识从大到小（新建的在前）。
+        只要 nextCursor 有值就还有下一页；换了筛选条件要从第一页重新取。
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: 只看这个状态的
+          schema:
+            $ref: '#/components/schemas/AdmissionStatus'
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor，原样传回；第一页不传
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少份，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdmissionListResponse'
+        '400':
+          description: 参数格式不对（2003，例如游标无效、状态不是合法取值、一页的大小超出范围）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/admissions/{applicationId}:
+    get:
+      operationId: getAdminAdmission
+      summary: 平台运营后台 · 下游准入申请详情
+      description: |
+        一份准入申请的全部内容，加上审核要核对的几样：申报的每个经营大类在不在受理范围内、企业认证现在的状态、
+        协议签署记录、现在能下哪几种结论、为什么不能通过。
+        平台的人看一家企业的申请属于“动这家企业的数据”，每次查看留一条审计，被操作企业是申请企业。
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          description: 要看的申请
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdmissionDetailResponse'
+        '400':
+          description: 申请标识不是数字（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这份申请（3640）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/admissions/{applicationId}/review:
+    post:
+      operationId: reviewAdminAdmission
+      summary: 平台运营后台 · 审核下游准入申请
+      description: |
+        对一份待审核的申请下结论（SM-03）：通过、退回补充、登记意向、暂缓。
+        通过：申报的经营大类至少有一个在受理范围内、企业类型已纳入、企业认证已通过、已确认现行的《数据授权协议》，
+        缺一样都不能通过；通过以后企业的板块状态进入“入驻中”，两件事要么都成要么都不成。
+        登记意向：只在申报的经营大类全部不在受理范围内时能选。
+        暂缓：只在企业类型还没有纳入（加工企业、终端用户）而且不是“全部不在受理范围内”时能选。
+        退回补充：任何待审核的申请都能选，须列出要补充的内容。
+        结论和说明留审计，并通知申请企业的企业管理员。
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          description: 要审核的申请
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdmissionReviewRequest'
+      responses:
+        '200':
+          description: 成功，返回审核以后的申请
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdmissionDetailResponse'
+        '400':
+          description: 参数不对（2002、2003）；退回补充没有列出要补充的内容（3651）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有操作权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这份申请（3640）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: |
+            申请不在待审核（3641）；刚被别的操作改过（3642）；不满足这个结论的条件（3645 没有在受理范围内的大类，
+            3646 企业类型没有纳入，3647 没有确认现行协议，3648 不该登记意向，3649 不该暂缓，3281 企业认证没有通过）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/admissions/{applicationId}/reopen:
+    post:
+      operationId: reopenAdminAdmission
+      summary: 平台运营后台 · 把暂缓的准入申请放回待审核
+      description: |
+        业务方确定纳入这类企业以后，把暂缓的申请放回待审核（SM-03 的“暂缓 → 待审核”）。须写明依据，留审计。
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          description: 要放回待审核的申请
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdmissionReopenRequest'
+      responses:
+        '200':
+          description: 成功，返回放回以后的申请
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdmissionDetailResponse'
+        '400':
+          description: 参数不对（2002、2003）；没有写依据（3652）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有操作权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这份申请（3640）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 申请不在暂缓（3641）；刚被别的操作改过（3642）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/admissions/{applicationId}/scope-notice:
+    post:
+      operationId: notifyAdminAdmissionScopeOpened
+      summary: 平台运营后台 · 通知一家登记意向的企业可以接入
+      description: |
+        意向登记页签的“通知可以接入”：这家企业申报的经营大类里已经有在受理范围内的，通知它重新提交申请。
+        通知发给提交申请的人（PRD 08 第 8.2 节“受理范围扩大，可以接入”）。申请仍是登记意向，等企业重新提交。
+        同一天对同一份申请重复通知只送达一次。
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          description: 登记意向的申请
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdmissionScopeNoticeResponse'
+        '400':
+          description: 申请标识不是数字（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有操作权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这份申请（3640）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 申请不在登记意向（3641）；申报的经营大类还都不在受理范围内（3650）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/admission-scope-notices:
+    post:
+      operationId: notifyAdminAdmissionScopeOpenedByCategories
+      summary: 平台运营后台 · 受理范围扩大后批量通知
+      description: |
+        意向登记页签的“受理范围扩大后批量通知”：给出刚纳入受理范围的经营大类，通知登记意向时申报过其中任一个的企业。
+        给出的大类必须现在已经在受理范围内。返回通知了多少家。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdmissionScopeNoticeRequest'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdmissionScopeNoticeResponse'
+        '400':
+          description: 参数不对（2002、2003）；给出的大类不存在或已停用（3643）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有操作权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 给出的大类里有还不在受理范围内的（3650）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/enterprises/{enterpriseId}/onboarding:
+    get:
+      operationId: getAdminEnterpriseOnboarding
+      summary: 平台运营后台 · 一家下游企业的入驻进度和协议签署记录
+      description: |
+        企业详情里的“接入进度”和“协议签署记录”（US-O02）。还没有提交过准入申请的企业也能查，步骤都是未开始。
+        每次查看留一条审计，被操作企业是这家企业。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 要看的企业
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdmissionOnboardingResponse'
+        '400':
+          description: 企业标识不是数字（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     Portal:
@@ -5147,3 +5508,390 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/EnterpriseOpsAffiliation'
+
+    # ---- T-M1-10 下游准入与入驻 ----
+    AdmissionStatus:
+      type: string
+      description: |
+        下游准入申请的状态（PRD 04 的 SM-03）。PENDING 待审核，RETURNED 退回补充，APPROVED 已通过，
+        INTENT 登记意向（经营大类全部不在受理范围内，暂不接入），DEFERRED 暂缓（企业类型还没有纳入）
+      enum: [PENDING, RETURNED, APPROVED, INTENT, DEFERRED]
+    AdmissionBusinessForm:
+      type: string
+      description: |
+        企业申报的企业类型（AUTH-14）。TRADER 贸易、经销企业，PROCESSOR 加工企业，END_USER 终端用户。
+        本版只纳入贸易、经销企业
+      enum: [TRADER, PROCESSOR, END_USER]
+    AdmissionConclusion:
+      type: string
+      description: 审核结论。APPROVE 通过，RETURN 退回补充，REGISTER_INTENT 登记意向，DEFER 暂缓
+      enum: [APPROVE, RETURN, REGISTER_INTENT, DEFER]
+    AdmissionSupplementItem:
+      type: string
+      description: |
+        退回补充时要企业补充的内容。CERTIFICATION 货袋子企业认证，AGREEMENT 签署《数据授权协议》，
+        CATEGORY_NOTE 经营大类的说明，OTHER 其他（写在说明里）
+      enum: [CERTIFICATION, AGREEMENT, CATEGORY_NOTE, OTHER]
+    AdmissionAgreementType:
+      type: string
+      description: 协议的种类。DATA_AUTHORIZATION 数据授权协议
+      enum: [DATA_AUTHORIZATION]
+    AdmissionOnboardingStepCode:
+      type: string
+      description: |
+        入驻引导的步骤（DN-04）。REFERRAL_CONFIRM 确认带动关系（经厂家邀请入驻的才有），CERTIFICATION 企业认证，
+        AGREEMENT 签署《数据授权协议》，UPLOAD_SETTINGS 粒度与价格设置，APP_KEY 创建应用与密钥，SANDBOX 沙箱联调，
+        UPLOAD_RULES 设置上传条件规则，MAPPING 物料与仓库映射，FIRST_UPLOAD 首次上传
+      enum: [REFERRAL_CONFIRM, CERTIFICATION, AGREEMENT, UPLOAD_SETTINGS, APP_KEY, SANDBOX, UPLOAD_RULES, MAPPING, FIRST_UPLOAD]
+    AdmissionOnboardingStepStatus:
+      type: string
+      description: 一个入驻步骤的状态。TODO 未开始，DOING 进行中，DONE 已完成
+      enum: [TODO, DOING, DONE]
+    AdmissionCategory:
+      type: object
+      description: 申请里申报的一个经营大类，加上它现在在不在受理范围内
+      required: [categoryCode, name, steel, accepted, main]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码
+        name:
+          type: string
+          description: 大类名称；品类里已经没有这个编码时就是编码本身
+        steel:
+          type: boolean
+          description: 是不是钢材
+        accepted:
+          type: boolean
+          description: 现在在不在受理范围内（MD-16）
+        main:
+          type: boolean
+          description: 是不是主营大类
+    AdmissionAgreementSigning:
+      type: object
+      description: 一条协议签署记录（在线确认）
+      required: [signingId, agreementType, agreementVersion, signerName, signedAt, current]
+      properties:
+        signingId:
+          type: string
+        agreementType:
+          $ref: '#/components/schemas/AdmissionAgreementType'
+        agreementVersion:
+          type: string
+          description: 确认的是哪个版本
+        signerName:
+          type: string
+          description: 确认人的姓名
+        signedAt:
+          type: string
+          format: date-time
+          description: 确认的时间，服务端记的
+        current:
+          type: boolean
+          description: 确认的是不是现行版本
+    AdmissionOnboardingStep:
+      type: object
+      required: [stepCode, title, status, technical]
+      properties:
+        stepCode:
+          $ref: '#/components/schemas/AdmissionOnboardingStepCode'
+        title:
+          type: string
+          description: 步骤的名称。只经营非钢材的企业“粒度与价格设置”一步显示为“粒度设置”
+        status:
+          $ref: '#/components/schemas/AdmissionOnboardingStepStatus'
+        technical:
+          type: boolean
+          description: 是不是技术步骤（可以交给接口对接员办）
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+    AdmissionCertificationStatus:
+      type: string
+      description: |
+        企业在货袋子的企业认证状态。NOT_SUBMITTED 没有提交认证，IN_REVIEW 审核中，CERTIFIED 已认证，
+        INVALIDATED 已失效，UNKNOWN 查不到（货袋子没有这家企业，或者认证服务没有接入）
+      enum: [NOT_SUBMITTED, IN_REVIEW, CERTIFIED, INVALIDATED, UNKNOWN]
+    AdmissionApproveBlocker:
+      type: string
+      description: |
+        现在不能通过的原因。NO_ACCEPTED_CATEGORY 申报的经营大类都不在受理范围内，FORM_NOT_ADMITTED 企业类型没有纳入，
+        NOT_CERTIFIED 企业认证没有通过，AGREEMENT_NOT_CONFIRMED 没有确认现行的《数据授权协议》
+      enum: [NO_ACCEPTED_CATEGORY, FORM_NOT_ADMITTED, NOT_CERTIFIED, AGREEMENT_NOT_CONFIRMED]
+    AdmissionListItem:
+      type: object
+      required: [applicationId, enterpriseId, enterpriseName, status, businessForm, nonSteelOnly, categories, source, certifiedAtSubmit, agreementConfirmed, submittedAt, submitCount]
+      properties:
+        applicationId:
+          type: string
+        enterpriseId:
+          type: string
+        enterpriseName:
+          type: string
+          description: 提交申请时企业在货袋子认证的名称
+        status:
+          $ref: '#/components/schemas/AdmissionStatus'
+        businessForm:
+          $ref: '#/components/schemas/AdmissionBusinessForm'
+        nonSteelOnly:
+          type: boolean
+          description: 是不是只经营非钢材（申报的大类里没有钢材）
+        categories:
+          type: array
+          description: 最近一次提交申报的经营大类，主营的在最前
+          items:
+            $ref: '#/components/schemas/AdmissionCategory'
+        regionCode:
+          type: string
+          description: 所在地的行政区划代码
+        steelScaleTier:
+          type: string
+          description: 规模档（钢材，按年销量）的档位编码
+        nonSteelScaleTier:
+          type: string
+          description: 规模档（非钢材，按年销售额）的档位编码
+        source:
+          $ref: '#/components/schemas/EnterpriseSource'
+        certifiedAtSubmit:
+          type: boolean
+          description: 最近一次提交时企业认证是不是已通过。现在的状态看详情
+        agreementConfirmed:
+          type: boolean
+          description: 是不是已经确认了现行的《数据授权协议》
+        submittedAt:
+          type: string
+          format: date-time
+          description: 最近一次提交的时间
+        submitCount:
+          type: integer
+          format: int32
+          description: 一共提交了几次
+        contactName:
+          type: string
+          description: 提交申请的人的姓名（意向登记页签的联系人）
+        reviewedAt:
+          type: string
+          format: date-time
+          description: 最近一次审核的时间
+        scopeNoticedAt:
+          type: string
+          format: date-time
+          description: 登记意向以后最近一次通知“可以接入”的时间
+    AdmissionListPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdmissionListItem'
+        nextCursor:
+          type: string
+          description: 还有下一页时有值，下一次原样传回；没有下一页时不返回
+    AdmissionListResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/AdmissionListPage'
+    AdmissionDetail:
+      type: object
+      required: [applicationId, enterpriseId, enterpriseName, status, businessForm, nonSteelOnly, categories, source, certificationStatus, agreementConfirmed, submittedAt, firstSubmittedAt, submitCount, contactName, allowedConclusions, approveBlockers, signings]
+      properties:
+        applicationId:
+          type: string
+        enterpriseId:
+          type: string
+        enterpriseName:
+          type: string
+        status:
+          $ref: '#/components/schemas/AdmissionStatus'
+        businessForm:
+          $ref: '#/components/schemas/AdmissionBusinessForm'
+        nonSteelOnly:
+          type: boolean
+        categories:
+          type: array
+          description: 最近一次提交申报的经营大类，主营的在最前
+          items:
+            $ref: '#/components/schemas/AdmissionCategory'
+        regionCode:
+          type: string
+        steelScaleTier:
+          type: string
+        nonSteelScaleTier:
+          type: string
+        source:
+          $ref: '#/components/schemas/EnterpriseSource'
+        certificationStatus:
+          $ref: '#/components/schemas/AdmissionCertificationStatus'
+        certifiedAt:
+          type: string
+          format: date-time
+          description: 认证通过的时间
+        agreementConfirmed:
+          type: boolean
+          description: 是不是已经确认了现行的《数据授权协议》
+        submittedAt:
+          type: string
+          format: date-time
+        firstSubmittedAt:
+          type: string
+          format: date-time
+        submitCount:
+          type: integer
+          format: int32
+        contactName:
+          type: string
+          description: 提交申请的人的姓名
+        conclusion:
+          $ref: '#/components/schemas/AdmissionConclusion'
+        supplementItems:
+          type: array
+          description: 最近一次退回补充时要补充的内容
+          items:
+            $ref: '#/components/schemas/AdmissionSupplementItem'
+        reviewNote:
+          type: string
+          description: 最近一次审核写的说明
+        reviewedAt:
+          type: string
+          format: date-time
+        scopeNoticedAt:
+          type: string
+          format: date-time
+        allowedConclusions:
+          type: array
+          description: 现在能下的结论；申请不在待审核时是空的
+          items:
+            $ref: '#/components/schemas/AdmissionConclusion'
+        approveBlockers:
+          type: array
+          description: 现在不能通过的原因；可以通过或者申请不在待审核时是空的
+          items:
+            $ref: '#/components/schemas/AdmissionApproveBlocker'
+        signings:
+          type: array
+          description: 协议签署记录，新的在前
+          items:
+            $ref: '#/components/schemas/AdmissionAgreementSigning'
+    AdmissionDetailResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/AdmissionDetail'
+    AdmissionReviewRequest:
+      type: object
+      required: [conclusion]
+      properties:
+        conclusion:
+          $ref: '#/components/schemas/AdmissionConclusion'
+        supplementItems:
+          type: array
+          description: 退回补充时必填，至少一项；别的结论不用
+          items:
+            $ref: '#/components/schemas/AdmissionSupplementItem'
+        note:
+          type: string
+          maxLength: 500
+          description: 审核说明，可以不写；会留审计
+    AdmissionReopenRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          description: 依据（业务方确定纳入的结论）
+    AdmissionScopeNoticeRequest:
+      type: object
+      required: [categoryCodes]
+      properties:
+        categoryCodes:
+          type: array
+          description: 刚纳入受理范围的经营大类编码，1 到 50 个
+          minItems: 1
+          maxItems: 50
+          items:
+            type: string
+            maxLength: 32
+    AdmissionScopeNotice:
+      type: object
+      required: [noticedCount]
+      properties:
+        noticedCount:
+          type: integer
+          format: int32
+          description: 这一次通知了多少家企业
+    AdmissionScopeNoticeResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/AdmissionScopeNotice'
+    AdmissionOnboarding:
+      type: object
+      description: 一家企业的入驻进度和协议签署记录
+      required: [nonSteelOnly, doneCount, totalCount, steps, signings]
+      properties:
+        admissionStatus:
+          $ref: '#/components/schemas/AdmissionStatus'
+        nonSteelOnly:
+          type: boolean
+          description: 是不是只经营非钢材；还没有提交过申请时是 false
+        doneCount:
+          type: integer
+          format: int32
+          description: 已完成几步
+        totalCount:
+          type: integer
+          format: int32
+          description: 一共几步
+        steps:
+          type: array
+          description: 按引导的先后排
+          items:
+            $ref: '#/components/schemas/AdmissionOnboardingStep'
+        signings:
+          type: array
+          description: 协议签署记录，新的在前
+          items:
+            $ref: '#/components/schemas/AdmissionAgreementSigning'
+    AdmissionOnboardingResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/AdmissionOnboarding'

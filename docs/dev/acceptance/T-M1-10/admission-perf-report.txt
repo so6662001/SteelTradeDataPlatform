@@ -1,0 +1,19 @@
+规模：3000 份准入申请
+造数据：准入申请 3000 行，申报的经营大类 6000 行，协议版本 1 行，协议签署记录 2850 行，入驻步骤 4800 行；一条语句最多 500 行，单连接顺序写；共 669 毫秒
+入驻步骤 一家企业的各步：TableRangeScan(table:it_adm_perf_enterprise_onboarding_step)；扫描 2 行（预算 10000）；返回 2 行；耗时中位数 2.3 毫秒，9 次里最慢 7.0 毫秒
+入驻步骤 一家企业的一步：Point_Get(table:it_adm_perf_enterprise_onboarding_step, clustered index:PRIMARY(enterprise_id, step_code))；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 1.1 毫秒，9 次里最慢 2.3 毫秒
+准入申请 按申请标识：Point_Get(table:it_adm_perf_downstream_admission)；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 2.0 毫秒，9 次里最慢 4.0 毫秒
+准入申请 按企业（企业看自己的申请、提交、看入驻进度读的都是这一条）：Point_Get(table:it_adm_perf_downstream_admission, index:uk_da_enterprise(enterprise_id))；扫描 2 行（预算 10000）；返回 1 行；耗时中位数 3.1 毫秒，9 次里最慢 4.1 毫秒
+准入申请 不筛 第一页 101 份：TableRangeScan(table:it_adm_perf_downstream_admission)；扫描 101 行（预算 10000）；返回 101 行；耗时中位数 5.3 毫秒，9 次里最慢 8.4 毫秒
+准入申请 不筛 翻到中间 101 份：TableRangeScan(table:it_adm_perf_downstream_admission)；扫描 101 行（预算 10000）；返回 101 行；耗时中位数 4.7 毫秒，9 次里最慢 6.4 毫秒
+申报的经营大类 一份申请最近一次提交的：TableRangeScan(table:it_adm_perf_downstream_admission_category)；扫描 2 行（预算 10000）；返回 2 行；耗时中位数 1.6 毫秒，9 次里最慢 2.7 毫秒
+申报的经营大类 一页 100 份申请最近一次提交的：TableRangeScan(table:it_adm_perf_downstream_admission_category)；扫描 200 行（预算 10000）；返回 200 行；耗时中位数 9.1 毫秒，9 次里最慢 10.3 毫秒
+协议 现行版本（版本表只有几行）：TableRangeScan(table:it_adm_perf_agreement_version)；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 1.6 毫秒，9 次里最慢 1.9 毫秒
+协议签署记录 一家企业对一个版本的（企业确认协议、运营通过准入时读）：Point_Get(table:it_adm_perf_agreement_signing, clustered index:PRIMARY(enterprise_id, agreement_type, agreement_version))；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 1.0 毫秒，9 次里最慢 2.0 毫秒
+协议签署记录 一页 100 家企业里谁确认了现行版本：Batch_Point_Get(table:it_adm_perf_agreement_signing, clustered index:PRIMARY(enterprise_id, agreement_type, agreement_version))；扫描 95 行（预算 10000）；返回 95 行；耗时中位数 5.7 毫秒，9 次里最慢 12.9 毫秒
+协议签署记录 一家企业的全部：TableRangeScan(table:it_adm_perf_agreement_signing)；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 1.9 毫秒，9 次里最慢 4.7 毫秒
+准入申请 按状态筛 待审核 第一页 101 份（待审核的共 600 份）：IndexRangeScan(table:it_adm_perf_downstream_admission, index:idx_da_status_submitted(status, submitted_at, application_id)) + TableRowIDScan(table:it_adm_perf_downstream_admission)；扫描 202 行（预算 10000）；返回 101 行；耗时中位数 4.2 毫秒，9 次里最慢 4.9 毫秒
+准入申请 按状态筛 待审核 从中间接着取 101 份：IndexRangeScan(table:it_adm_perf_downstream_admission, index:idx_da_status_submitted(status, submitted_at, application_id)) + TableRowIDScan(table:it_adm_perf_downstream_admission)；扫描 202 行（预算 10000）；返回 101 行；耗时中位数 4.1 毫秒，9 次里最慢 5.8 毫秒
+准入申请 找登记意向的企业 一批 200 份（通知“受理范围扩大”时一批一批找，共 300 份）：IndexRangeScan(table:it_adm_perf_downstream_admission, index:idx_da_status_submitted(status, submitted_at, application_id)) + TableRowIDScan(table:it_adm_perf_downstream_admission)；扫描 400 行（预算 10000）；返回 200 行；耗时中位数 4.8 毫秒，9 次里最慢 7.5 毫秒
+准入列表 待审核 一页 100 份：申请、申报的大类、协议确认情况三条查询：40 次，中位数 16.6 毫秒，P95 21.6 毫秒（上限 500）
+准入列表 不筛 翻到中间 一页 100 份：三条查询：40 次，中位数 12.1 毫秒，P95 21.2 毫秒（上限 500）

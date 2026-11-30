@@ -46,6 +46,12 @@
             <artifactId>sdp-params</artifactId>
         </dependency>
 
+        <!-- T-M1-10 下游准入与入驻：企业自己的准入申请、协议确认、入驻进度在 sdp-enterprise 的 admission 包里 -->
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-enterprise</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>

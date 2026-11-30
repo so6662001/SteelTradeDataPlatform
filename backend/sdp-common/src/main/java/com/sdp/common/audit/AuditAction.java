@@ -20,6 +20,9 @@ public enum AuditAction {
     DETAIL_ACCESS_AUTHORIZATION(AuditCategory.PERMISSION_CHANGE, "明细访问的授权、拒绝、回收"),
     ENTERPRISE_PROFILE_CHANGE(AuditCategory.PERMISSION_CHANGE, "企业板块档案的建立，身份类型、企业类型的变更"),
     ENTERPRISE_STATUS_CHANGE(AuditCategory.PERMISSION_CHANGE, "下游企业板块状态变更"),
+    ADMISSION_SUBMIT(AuditCategory.PERMISSION_CHANGE, "下游准入申请的提交"),
+    ADMISSION_REVIEW(AuditCategory.PERMISSION_CHANGE, "下游准入申请的审核"),
+    AGREEMENT_CONFIRM(AuditCategory.PERMISSION_CHANGE, "协议的在线确认"),
 
     UPLOAD_RULE_CHANGE(AuditCategory.RULE_CHANGE, "上传条件规则变更"),
     UPLOAD_SETTING_CHANGE(AuditCategory.RULE_CHANGE, "上传设置变更"),

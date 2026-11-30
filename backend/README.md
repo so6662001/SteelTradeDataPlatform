@@ -1795,6 +1795,156 @@ PG-O07 规定全部对象的编辑统一为“保存草稿 → 影响评估 → 
 - 集成测试连真的 TiDB，临时表以 `it_entops_` 开头（照迁移脚本建，跑完删掉）：`EnterpriseOpsServiceIT`（规则、留痕、事件、通知）、`EnterpriseOpsGrantsIT`（网关账号只能读配额表）、`EnterpriseOpsQueryPlanIT`（性能自检：配额点查、状态变更记录翻页的执行计划和耗时，结果写到 `sdp-enterprise/target/enterprise-ops-perf-report.txt`，造 1.4 万行）。
 - `sdp-biz-api` 的 `EnterpriseOpsApiTest`（开关打开）和 `EnterpriseOpsPauseSwitchApiTest`（默认配置，开关关着）把应用起起来走真的 HTTP，往正式表里写十几家企业（企业标识 9561001 至 9562003，在 L 线专用段 9560000 至 9569999 里），跑完删掉。
 
+## 下游准入与入驻
+
+T-M1-10。下游企业提交准入申请、运营审核，企业在线确认协议，入驻引导每一步的进度。代码在 `sdp-enterprise` 的 `com.sdp.enterprise.admission`（访问库的在它下面的 `persistence.biz`），自动配置是 `SdpAdmissionAutoConfiguration` 和 `SdpAdmissionStoreAutoConfiguration`。接口在两个应用里：运营的在 `sdp-biz-api` 的 `AdminAdmissionController`，企业自己的在 `sdp-downstream-api` 的 `DownstreamAdmissionController`。
+
+`sdp-downstream-api` 为了这几个接口引入了 `sdp-enterprise`（上面“模块”一节的表里写的“现在只有业务后台引用它”是 T-M1-07 时的情况）。企业模块的自动配置是整个带进来的，所以这个应用里也有板块状态、购买主体的服务，但没有接口用它们，这个应用的数据库账号对那些表也没有权限；带定时任务的只有状态事件补发，在这个应用的 `application.yml` 里关掉了，`DownstreamAdmissionWiringTest` 看着。以后往企业模块的自动配置里加带定时任务或启动时访问库的组件，要想到下游服务也会带上。
+
+### 表
+
+都在 `sdp_biz`，都不是大表（一家企业一份申请）。
+
+| 表 | 迁移 | 存什么 |
+|---|---|---|
+| `downstream_admission` | V80 | 准入申请，一家企业一份（`enterprise_id` 唯一）。重新提交改的是同一行，`submit_seq` 加一 |
+| `downstream_admission_category` | V81 | 每一次提交申报的经营大类，主键是（申请、第几次提交、大类编码）。历次申报都留着 |
+| `agreement_version` | V82 | 协议的版本。生效时间不晚于现在的里面最新的一个是“现行版本” |
+| `agreement_signing` | V83 | 企业对某个版本的确认：版本、确认人、时间。同一家企业对同一个版本只有一条 |
+| `enterprise_onboarding_step` | V84 | 企业的入驻步骤，办过的步骤才有行；没有行就是未开始 |
+
+表级授权（`deploy/init/tidb/90-table-grants.sql` 末尾）：`sdp_downstream` 对申请表能查、插、改，对大类、协议确认、入驻步骤能查、插，对协议版本只能查；都没有删除。业务后台服务用的是库级读写。
+
+协议版本没有登记的后台功能（不在这个任务里）。测试环境的种子在 `deploy/seed/tidb/20-agreement.sql`，放了一个《数据授权协议》V1.0，换了新环境要在迁移之后手工执行一次：
+
+```bash
+cd deploy && bash -c '. ./lib.sh; load_env; tidb_root sdp_biz < seed/tidb/20-agreement.sql'
+```
+
+### 准入状态机
+
+照 PRD 的 SM-03，在 `AdmissionStateMachine`，`AdmissionStateMachineTest` 对着 PRD 文本逐条核对，并把每个状态 × 转换 × 触发方穷举了一遍。
+
+| 从 | 到 | 谁 | 条件 |
+|---|---|---|---|
+| （没有申请） | 待审核 | 企业 | 提交 |
+| 待审核 | 已通过 | 运营 | 至少一个申报的大类在受理范围内（3645）、企业类型已纳入（3646）、企业认证通过（3281）、已确认现行的《数据授权协议》（3647） |
+| 待审核 | 退回补充 | 运营 | 要列出补充什么（3651） |
+| 待审核 | 登记意向 | 运营 | 申报的大类全部不在受理范围内，否则 3648 |
+| 待审核 | 暂缓 | 运营 | 企业类型没有纳入、而且不是“大类全部不受理”，否则 3649 |
+| 退回补充 | 待审核 | 企业 | 重新提交 |
+| 登记意向 | 待审核 | 企业 | 重新提交，这一次申报的大类里至少一个已经受理（3650） |
+| 暂缓 | 待审核 | 运营 | 放回待审核：要写依据（3652），这类企业现在已经纳入（3646） |
+
+别的转换一律 3641。同一份申请被两个人同时操作，后到的是 3642（按状态版本号比对后更新）。
+
+提交一律进待审核，登记意向和暂缓由运营下结论，不由系统在提交时自动分流〔自行决定：SM-03 这两条边的起点是“待审核”〕。通过时在同一个事务里把企业放进板块（`SectorStatusService.admit`，板块状态“入驻中”），并把“企业认证”一步标成完成。只经营非钢材的经销商走同一条流程：申请上 `non_steel_only` 是按申报的大类算出来的，不由企业填。
+
+### 受理范围从哪里问：AcceptedCategoryLookup
+
+这个模块不依赖品类主数据，申报的大类存不存在、是不是钢材、在不在受理范围内，都通过一个接口问：
+
+```java
+public interface AcceptedCategoryLookup {
+    Map<String, CategoryAcceptance> lookup(Collection<String> categoryCodes);   // 每个编码都有一项，没有的回 unknown
+    List<CategoryAcceptance> declarable();                                      // 申报时的可选项，顺序就是显示的顺序
+}
+public record CategoryAcceptance(String categoryCode, String name, boolean exists, boolean enabled,
+        boolean accepted, boolean steel)
+```
+
+应用里没有别的实现时用 `InMemoryAcceptedCategoryLookup.prototypeCatalog()`（照原型的 14 个大类：8 个钢材和“钢材配件”受理，另外 5 个非钢材不受理）。**品类主数据做好以后，在应用里登记一个 `AcceptedCategoryLookup` 类型的 Bean 就换掉了**（默认的那个是 `@ConditionalOnMissingBean`）。受理范围是每次现问的：申请存的只有大类编码，受理范围变了，看申请和审核时就按新的算。
+
+入驻来源（自主注册还是厂家邀请）同样通过 `AdmissionSourceLookup` 问，默认都当自主注册；邀请流程做好以后登记一个 Bean，或者在带动关系确认时调 `AdmissionApplicationService.recordSource(enterpriseId, source)`。
+
+### 受理范围扩大以后通知登记意向的企业
+
+`AdmissionReviewService` 有三个入口，都只发通知（`DN_ACCEPTANCE_SCOPE_OPENED`，发给登记的联系人）并记下通知时间，**申请状态不变**，等企业自己重新提交：
+
+- `onCategoriesAccepted(Collection<String> categoryCodes)`：内部入口，给“品类受理范围变更”的事件调用。操作主体必须是平台人员或系统任务（`AuditActors.runAs(AuditActor.system("…"), …)`）。给的大类品类里没有或已停用报 3643，其中有现在还不受理的报 3650——先改受理范围，再来通知。返回通知了几家。
+- `noticeScopeOpenedByCategories(categoryCodes)`：运营在后台手工触发，多一道操作权限。
+- `noticeScopeOpened(applicationId)`：只通知一家。
+
+### 入驻步骤由谁来标
+
+步骤在 `OnboardingStep`，先后就是枚举的顺序。状态不是人手工勾的，由办理那一步的业务动作调 `OnboardingProgressService` 的 `markStarted`、`markCompleted`、`reopen`（内部入口，权限由调用方负责；都是幂等的）。准入通过以前调后六步的会报 3656。
+
+| 步骤 | 已经接上的 | 还要谁来接 |
+|---|---|---|
+| `REFERRAL_CONFIRM` 确认带动关系 | 没有。有了行才显示这一步 | 邀请与带动关系（T-M6-02、T-M6-03） |
+| `CERTIFICATION` 企业认证 | 提交申请时开始，准入通过时完成 | — |
+| `AGREEMENT` 签署《数据授权协议》 | 在线确认协议时完成 | — |
+| `UPLOAD_SETTINGS` 粒度与价格设置 | 没有 | 上传设置与粒度（T-M2-03） |
+| `APP_KEY` 创建应用与密钥 | 没有 | 应用、密钥与沙箱（T-M2-01） |
+| `SANDBOX` 沙箱联调 | 没有 | 应用、密钥与沙箱（T-M2-01） |
+| `UPLOAD_RULES` 设置上传条件规则 | 没有 | 上传条件规则（T-M2-04） |
+| `MAPPING` 物料与仓库映射 | 没有 | 标准化与映射（T-M2-09）；又出现没处理的条目时调 `reopen` |
+| `FIRST_UPLOAD` 首次上传 | 没有 | 销售、库存上传（T-M2-06 至 T-M2-08）里第一次成功的那一次 |
+
+### 协议在线确认
+
+`AgreementService.confirm(type, version, acknowledged)`：只有企业管理员能做（`DN_AGREEMENT_SIGN`）；要主动勾选同意（3655）；确认的必须是现行版本（3654）；确认人取登录态、时间取服务器。同一个版本确认第二次返回原来那一条，不再写。协议出了新版本以后，企业对新版本显示“未确认”，旧的确认记录留着；已经通过准入的企业不会因此被拦住〔自行决定：PRD 没有写新版本要强制重签〕。
+
+### 页面接口
+
+| 接口 | 谁能用 |
+|---|---|
+| `GET /api/biz/admin/admissions`、`GET …/{applicationId}`、`GET /api/biz/admin/enterprises/{enterpriseId}/onboarding` | `OP_ENTERPRISES` 或 `OP_NS_DOWNSTREAM` 有查看权限的 |
+| `POST …/{applicationId}/review`、`…/reopen`、`…/scope-notice`、`POST /api/biz/admin/admission-scope-notices` | 这两项里任一项有操作权限的（运营、超级管理员） |
+| `GET /api/downstream/admission/category-options`、`GET /api/downstream/admission` | `DN_LISTING_PROFILE` 查看（企业管理员、数据管理员） |
+| `POST /api/downstream/admission/submit` | `DN_LISTING_PROFILE` 操作（企业管理员） |
+| `GET /api/downstream/agreements/current`、`POST /api/downstream/agreements/confirm` | `DN_AGREEMENT_SIGN`（企业管理员） |
+| `GET /api/downstream/onboarding` | `DN_WORKBENCH` 查看（下游四个角色） |
+
+企业一侧的接口不接受企业标识，企业和操作人只取登录态；企业名称取货袋子的企业认证，不由企业填。申请列表按状态筛时按最近提交时间从新到旧，不筛时按申请标识从大到小，都是键集分页。看申请详情、看企业入驻进度留痕（`DATA_QUERY`），提交、审核、确认协议各有审计动作（`ADMISSION_SUBMIT`、`ADMISSION_REVIEW`、`AGREEMENT_CONFIRM`）。
+
+通知用的都是 PRD 08 第 8 节已有的事件：进入待审核发 `OP_PENDING_REVIEW`，有了结论发 `DN_ADMISSION_REVIEW_RESULT`，受理范围扩大发 `DN_ACCEPTANCE_SCOPE_OPENED`。
+
+### 配置项
+
+| 配置项 | 默认 | 说明 |
+|---|---|---|
+| `sdp.enterprise.admission.admitted-forms` | `TRADER` | 已经纳入下游接入范围的企业类型。本版只有贸易、经销企业；业务方确定纳入加工企业、终端用户以后在这里加 |
+| `sdp.enterprise.status-event.redispatch-interval` | 30s | `sdp-downstream-api` 里配成了 0：这个应用引入企业模块只为用准入这一部分，它的账号读不了状态事件表，补发只在业务后台做 |
+
+提交申请和通过准入都要问企业认证端口（`sdp.ports.enterprise-certification.*`）；应用里没有接这个端口时报 5660。
+
+### 错误码
+
+占 **x6xx** 子段的后两位 40 至 59，在 `AdmissionErrorCode` 里，`AdmissionErrorCodeTest` 检查不撞号、不出段。3657、3658 没有用。
+
+| 编号 | HTTP 状态 | 提示语 |
+|---|---|---|
+| 3640 | 404 | 准入申请不存在 |
+| 3641 | 409 | 准入申请当前的状态不允许这个操作 |
+| 3642 | 409 | 准入申请刚刚被别的操作改过，请刷新后再试 |
+| 3643 | 400 | 申报的经营大类不存在或已停用 |
+| 3644 | 400 | 须从申报的经营大类里标出一个主营大类 |
+| 3645 | 409 | 申报的经营大类都不在受理范围内，不能通过 |
+| 3646 | 409 | 这类企业本版没有纳入接入范围 |
+| 3647 | 409 | 企业还没有确认现行的数据授权协议，不能通过 |
+| 3648 | 409 | 申报的经营大类里有在受理范围内的，不能登记意向 |
+| 3649 | 409 | 这份申请不符合暂缓的条件 |
+| 3650 | 409 | 申报的经营大类还都不在受理范围内 |
+| 3651 | 400 | 退回补充须列出需要补充的内容 |
+| 3652 | 400 | 须写明依据 |
+| 3653 | 409 | 协议还没有发布，暂时不能确认 |
+| 3654 | 409 | 协议已经更新，请阅读最新版本后再确认 |
+| 3655 | 400 | 须阅读并勾选同意后才能确认 |
+| 3656 | 409 | 准入通过以后才能办理这一步 |
+| 3659 | 400 | 规模档和申报的经营大类对不上 |
+
+企业认证没有通过用的是企业认证端口的 3281，企业认证服务没有接入用的是 5660，都不在这张表里。
+
+### 测试
+
+- 单元测试：状态机对照 PRD（`AdmissionStateMachineTest`）、申报和审核的规则（`AdmissionRulesTest`）、错误码、内存的受理范围清单、通知、入驻步骤。
+- 集成测试（类名以 `IT` 结尾）连真的 TiDB，用和正式表结构相同的临时表（`it_adm_` 开头，跑完删掉）。`AdmissionGrantsIT` 例外：它看的是正式表上各个应用账号的权限，往正式表里写企业 9553001 至 9553003 的几行，跑完删掉。
+- `sdp-biz-api` 的 `AdminAdmissionApiTest` 把应用起起来走真的 HTTP，往正式表里写六份申请（企业标识 9554001 至 9554006，名称以“接口测试准入”开头），跑完删掉。
+- `sdp-downstream-api` 的 `DownstreamAdmissionApiTest` 同样走真的 HTTP。替身登录的账号固定在两家种子企业上（9200011、9200021），所以它写的是这两家在准入五张表里的行——这两家在这些表里本来没有行，每个测试开头和全部结束时删干净（应用账号没有删除权限，用测试环境的管理员删）。`DownstreamAdmissionWiringTest` 看这个应用里企业模块接成了什么样。
+- 测试往正式表里写的测试企业标识都在 9550000 至 9559999 里。
+- **性能自检** `AdmissionQueryPlanIT`：在临时表上造 3000 份申请（连大类、确认、步骤共约 1.7 万行，一条语句最多写 500 行），看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/admission-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-10/`。按状态的列表指定了索引 `idx_da_status_submitted`；不筛状态的列表条件里写了 `application_id > 0`——只有“小于最大值”一个条件时优化器会把它当成全表扫描。
+
 ## 测试数据生成器
 
 `backend/sdp-datagen`（包 `com.sdp.datagen`）是给测试环境和压测造数据的命令行程序（T-M0-13）。它不是六个应用之一，不随应用部署：只依赖 `sdp-common`、`sdp-ports`、`sdp-masterdata`、`sdp-enterprise`，任何模块、任何应用都不许引用它（架构规则和 `DatagenArchitectureTest` 把着）。
