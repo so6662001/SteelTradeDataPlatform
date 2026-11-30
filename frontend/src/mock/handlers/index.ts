@@ -24,3 +24,8 @@ import { enterpriseOpsMocks } from './enterprise-ops'
 
 enterpriseOpsMocks(mocks)
 admissionMocks(mocks)
+
+/* T-M1-03 材质牌号、生产厂家与品牌 */
+import { masterMaterialMocks } from './master-material'
+
+masterMaterialMocks(mocks)
