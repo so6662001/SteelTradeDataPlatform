@@ -17,7 +17,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * 限流配额表的表级授权在共用环境里真的是这样：开放接入网关的账号只能读、不能写；上游、下游查询服务的账号读不了；
+ * 限流配额表的表级授权在共用环境里真的是这样：开放接入网关和下游业务服务的账号只能读、不能写；上游查询服务的账号读不了；
  * 业务后台的账号能读能写（它对业务库有库级权限）。用的是正式表（迁移 V90 建的），只读不写：
  * 试的那一家企业标识在 L 线专用段里，表里没有它的行。
  */
@@ -81,11 +81,23 @@ class EnterpriseOpsGrantsIT {
     }
 
     @Test
-    void 上游和下游查询服务的账号读不了限流配额() {
+    void 上游查询服务的账号读不了限流配额() {
         // 不能用 SELECT COUNT(*) 来试：这个版本的 TiDB 对不引用任何列的计数不检查表级权限
         String sql = "SELECT enterprise_id FROM " + QUOTA + " WHERE enterprise_id = ?";
         assertDenied("上游查询服务的账号不该能读限流配额", () -> upstream.queryForList(sql, NOBODY));
-        assertDenied("下游查询服务的账号不该能读限流配额", () -> downstream.queryForList(sql, NOBODY));
+    }
+
+    /** 下游经销端的“ERP 接口接入”页要显示本企业现在生效的配额（T-M2-01），所以下游业务服务的账号能读；调整只在业务后台。 */
+    @Test
+    void 下游业务服务的账号只能读限流配额_不能写不能改不能删() {
+        assertThat(new JdbcIngestQuotaStore(downstream).find(NOBODY)).isEmpty();
+        assertDenied("下游业务服务的账号不该能写限流配额", () -> downstream.update("INSERT INTO " + QUOTA
+                + " (enterprise_id, rate_per_minute, batch_max_rows, quota_version, created_at, updated_at) "
+                + "VALUES (?, 6000, 5000, 1, NOW(3), NOW(3))", NOBODY));
+        assertDenied("下游业务服务的账号不该能改限流配额", () -> downstream.update("UPDATE " + QUOTA
+                + " SET rate_per_minute = 6000 WHERE enterprise_id = ?", NOBODY));
+        assertDenied("下游业务服务的账号不该能删限流配额", () -> downstream.update("DELETE FROM " + QUOTA
+                + " WHERE enterprise_id = ?", NOBODY));
     }
 
     @Test
@@ -98,12 +110,13 @@ class EnterpriseOpsGrantsIT {
     }
 
     @Test
-    void 授权脚本里限流配额表只有一条授权_给网关只读() {
+    void 授权脚本里限流配额表只有两条授权_给网关和下游业务服务_都是只读() {
         List<String> grants = RepoFiles.read("deploy/init/tidb/90-table-grants.sql").lines()
                 .filter(line -> line.startsWith("GRANT"))
                 .filter(line -> line.contains(" sdp_biz.enterprise_ingest_quota "))
                 .toList();
 
-        assertThat(grants).containsExactly("GRANT SELECT ON sdp_biz.enterprise_ingest_quota TO 'sdp_gateway'@'%';");
+        assertThat(grants).containsExactly("GRANT SELECT ON sdp_biz.enterprise_ingest_quota TO 'sdp_gateway'@'%';",
+                "GRANT SELECT ON sdp_biz.enterprise_ingest_quota TO 'sdp_downstream'@'%';");
     }
 }

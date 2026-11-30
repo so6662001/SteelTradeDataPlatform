@@ -88,6 +88,7 @@ backend/            Maven 多模块
   sdp-notify/       通知组件的实现（发件箱、投递、站内信、外部通道的发送和重试、模板配置）。只依赖 sdp-common、sdp-ports；业务代码发布通知用 sdp-common 里的发布接口〔开发设计，T-M0-11〕
   sdp-params/       参数中心与双人复核的实现（变更单的状态机、到时间生效、带缓存的读取）。只依赖 sdp-common；别的模块读参数用 sdp-common 里的接口分品类披露粒度（各大类最细可查的地区、时间、规格层级和品名以下查询的整周期，T-M4-03）也在这里，值类型和只读的读取入口在 sdp-common〔开发设计，T-M0-12、T-M4-03〕
   sdp-enterprise/   企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并、运营侧的企业状态管理、下游准入与入驻、厂家资格认证、上架与画像。只依赖 sdp-common、sdp-ports；其他库模块不依赖它；业务后台、上游查询服务和下游业务服务引用它。它和 sdp-masterdata 互相不依赖，要用对方的数据时在自己的包里定一个小接口，由应用里的适配器接上〔开发设计，T-M1-07〕
+  sdp-access/       接入应用、密钥与沙箱：应用的状态机、密钥的生成和加密保存、IP 白名单、调用日志的写入入口和查询，给开放接入网关的只读入口（com.sdp.access.gateway）。只依赖 sdp-common、sdp-ports；其他库模块不依赖它；下游业务服务、业务后台引用它，网关到 T-M2-02 才引用〔开发设计，T-M2-01〕
   sdp-datagen/      测试数据生成器，命令行程序，不随应用部署。只依赖 sdp-common、sdp-ports、sdp-masterdata、sdp-enterprise；任何模块和应用都不引用它〔开发设计，T-M0-13〕
   ...               其余按 13.3 的模块
   sdp-open-gateway/ sdp-processor/ sdp-aggregator/ sdp-upstream-api/ sdp-downstream-api/ sdp-biz-api/
@@ -181,13 +182,16 @@ docs/               需求文档、PRD、原型、开发文档
 
 这些也都没有删除权限。上架审核、下架、匿名编号、申报核对，资格的初审、复核、暂停、撤销只发生在业务后台；匿名编号表、申报核对表没有给下游业务服务，企业档案、购买主体归并表没有给上游查询服务。
 
-2026-11-30 第五批新增的表级授权〔开发设计，待用户确认，见 open-questions.md 的 OQ-166、OQ-167〕，同样写在 `deploy/init/tidb/90-table-grants.sql`：
+2026-11-30 第五批新增的表级授权〔开发设计，待用户确认，见 open-questions.md 的 OQ-166、OQ-167、OQ-182〕，同样写在 `deploy/init/tidb/90-table-grants.sql`：
 
 | 表 | 账号 | 操作 | 为什么（任务） |
 |---|---|---|---|
 | `sdp_biz.buyer`、`buyer_member` | `sdp_upstream` | 只查询 | 厂家的可见范围按集团取并集：查登录企业在哪个购买主体里、这个购买主体有哪些已生效的成员。上一段说的“购买主体归并表没有给上游查询服务”以这里为准。表级授权读得到整张表，所以这个账号读得到所有购买主体的名称；代码里只用来定“算哪几家的资格大类”，不出现在接口的返回里（T-M1-08） |
 | `sdp_biz.md_brand` | `sdp_downstream` | 只查询 | 画像里的代理品牌：列出可选的品牌、核对、显示名称。生产厂家、品牌适用的大类、别名三张表不给（T-M1-11） |
 | `sdp_biz.buyer_member`、`mill_qualification`、`qualification_category` | `sdp_downstream` | 只查询 | 指定厂家时提示“这家厂家的资格大类和本企业的经营大类有没有重合”，按集团并集算。这个账号因此读得到厂家的资格状态和暂停、撤销的原因；代码里只算出有没有重合这一个是或否。资格的申请、申报、材料、审核记录各表不给（T-M1-11） |
+| `sdp_biz.access_app`、`access_app_secret` | `sdp_downstream` | 查询、插入、更新 | 经销企业在下游经销端自己建接入应用、轮换密钥、配 IP 白名单、停用和重新启用。密钥列是主密钥加密后的密文（T-M2-01） |
+| `sdp_biz.access_call_log` | `sdp_downstream` | 只查询 | 企业在页面上看自己的接口调用日志。写入方（网关或数据处理服务）由 T-M2-02 定，这一批没有给任何应用账号写权限（T-M2-01） |
+| `sdp_biz.enterprise_ingest_quota` | `sdp_downstream` | 只查询 | 下游经销端“ERP 接口接入”页显示本企业现在生效的限流配额。上面 T-M1-12 那一行原来只给网关；调整仍然只在业务后台（T-M2-01） |
 
 `sdp_aggregator` 对业务库本来就整库只读，上面的表它都读得到，不另授。按表授权意味着这些账号读得到整张表：四个应用读得到全部平台参数（不只是自己用的那几组）。
 

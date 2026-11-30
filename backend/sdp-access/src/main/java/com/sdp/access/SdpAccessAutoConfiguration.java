@@ -64,7 +64,7 @@ public class SdpAccessAutoConfiguration {
 
     /**
      * 应用里没有别的 {@link AccessQuotaLookup} 时，限流配额用平台默认值：参数“限流（每家企业每秒）”乘 60、“单次批量上限（行数）”。
-     * 读得到企业配额表的应用（业务后台服务）自己提供一个按企业读的实现。
+     * 给企业看配额的应用（下游业务服务）自己提供一个按企业读生效值的实现，不用这一个。
      */
     @Bean
     @ConditionalOnBean(ParamReader.class)

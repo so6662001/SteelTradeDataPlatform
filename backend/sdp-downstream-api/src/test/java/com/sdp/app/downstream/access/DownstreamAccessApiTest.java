@@ -8,6 +8,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.sdp.access.AccessCallLogWriter;
 import com.sdp.access.AccessCallRecord;
 import com.sdp.access.AccessEnv;
+import com.sdp.access.AccessQuota;
+import com.sdp.access.AccessQuotaLookup;
 import com.sdp.access.AccessTime;
 import com.sdp.access.persistence.biz.JdbcAccessCallLogStore;
 import com.sdp.app.downstream.DownstreamApiApplication;
@@ -15,6 +17,10 @@ import com.sdp.app.downstream.access.AccessApiClient.Reply;
 import com.sdp.common.app.SdpDatabase;
 import com.sdp.common.audit.AuditAction;
 import com.sdp.common.audit.AuditOutcome;
+import com.sdp.common.params.ParamReader;
+import com.sdp.enterprise.ops.IngestQuota;
+import com.sdp.enterprise.ops.IngestQuotaDefaults;
+import com.sdp.enterprise.ops.IngestQuotaReader;
 import com.sdp.testsupport.audit.InMemoryAuditConfig;
 import com.sdp.testsupport.audit.InMemoryAuditLogger;
 import com.sdp.testsupport.env.SdpIntegrationTest;
@@ -42,6 +48,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -51,7 +58,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 下游经销端“ERP 接口接入”的七个接口（按环境看应用、创建、轮换、白名单、停用、启用、调用日志），在真的应用上走真的 HTTP：
- * 真的启动类和 application.yml、替身登录、业务库里正式的表、这个应用自己的数据库账号（用的就是 T-M2-01 加的三条表级授权）。
+ * 真的启动类和 application.yml、替身登录、业务库里正式的表、这个应用自己的数据库账号（用的就是 T-M2-01 加的四条表级授权）。
  * 审计和通知是放在内存里的替身。
  *
  * <p>企业只能从登录态来，替身登录的账号又固定在两家种子企业上（dn_ 开头的在 9200011，dual_ 开头的在 9200021），
@@ -89,6 +96,12 @@ class DownstreamAccessApiTest {
 
     @Autowired
     private InMemoryAuditLogger audit;
+
+    @Autowired
+    private ParamReader params;
+
+    @Autowired
+    private ApplicationContext context;
 
     private JdbcTemplate admin;
     private AccessCallLogWriter logWriter;
@@ -455,6 +468,74 @@ class DownstreamAccessApiTest {
         assertThat(texts(list(ADMIN, "PROD").get("items"), "appId")).containsExactly(appId);
         assertThat(admin.queryForObject("SELECT status FROM access_app WHERE app_id = ?", String.class,
                 Long.valueOf(appId))).isEqualTo("ENABLED");
+    }
+
+    // ---------------------------------------------------------------- 限流配额
+
+    /**
+     * 配额表里这两家种子企业的行：先记下来，测完原样放回去（现在共用环境里没有它们的行，记下来是防着以后有）。
+     * 运营调配额的接口在业务后台，这里用管理员照它落库的样子直接写：没单独定的那一项是 NULL。
+     */
+    @Test
+    void 列表上的限流配额是这家企业现在生效的值_运营调过的用调过的_没调过的跟随平台默认值() {
+        String mine = " FROM enterprise_ingest_quota WHERE enterprise_id IN (?, ?)";
+        List<Map<String, Object>> before = admin.queryForList("SELECT enterprise_id, rate_per_minute, "
+                + "batch_max_rows, quota_version, created_at, updated_at" + mine, GENG, XIN);
+        IngestQuotaDefaults defaults = IngestQuotaDefaults.from(params.snapshot());
+        try {
+            admin.update("DELETE" + mine, GENG, XIN);
+            JsonNode untouched = list(ADMIN, "PROD").get("quota");
+            assertThat(fieldNames(untouched)).containsExactly("ratePerMinute", "batchMaxRows");
+            assertThat(untouched.get("ratePerMinute").asInt()).isEqualTo(defaults.ratePerMinute());
+            assertThat(untouched.get("batchMaxRows").asInt()).isEqualTo(defaults.batchMaxRows());
+
+            // 运营只调了每分钟调用上限：这一项用调过的值，单批行数还跟随平台默认值
+            admin.update("INSERT INTO enterprise_ingest_quota (enterprise_id, rate_per_minute, batch_max_rows, "
+                    + "quota_version, created_at, updated_at) VALUES (?, 3000, NULL, 1, NOW(3), NOW(3))", GENG);
+            JsonNode rateOnly = list(ADMIN, "PROD").get("quota");
+            assertThat(rateOnly.get("ratePerMinute").asInt()).isEqualTo(3000);
+            assertThat(rateOnly.get("batchMaxRows").asInt()).isEqualTo(defaults.batchMaxRows());
+
+            // 两项都调了，再读就是新值；配额按企业定，两个环境、能看这一页的三个角色看到的一样
+            admin.update("UPDATE enterprise_ingest_quota SET rate_per_minute = 600, batch_max_rows = 500, "
+                    + "quota_version = 2, updated_at = NOW(3) WHERE enterprise_id = ?", GENG);
+            for (String account : List.of(ADMIN, DATA, INTEGRATOR)) {
+                for (String env : List.of("PROD", "SANDBOX")) {
+                    JsonNode both = list(account, env).get("quota");
+                    assertThat(both.get("ratePerMinute").asInt()).as("%s %s", account, env).isEqualTo(600);
+                    assertThat(both.get("batchMaxRows").asInt()).as("%s %s", account, env).isEqualTo(500);
+                }
+            }
+
+            // 别的企业看到的还是它自己的（没调过，跟随默认值）；请求里带企业标识也没用，企业只取登录态
+            JsonNode other = client.get(OTHER_ENTERPRISE, APPS + "?env=PROD&enterpriseId=" + GENG).ok().get("quota");
+            assertThat(other.get("ratePerMinute").asInt()).isEqualTo(defaults.ratePerMinute());
+            assertThat(other.get("batchMaxRows").asInt()).isEqualTo(defaults.batchMaxRows());
+
+            // 运营把两项都改回跟随默认值（行还在，两项都是 NULL）
+            admin.update("UPDATE enterprise_ingest_quota SET rate_per_minute = NULL, batch_max_rows = NULL, "
+                    + "quota_version = 3, updated_at = NOW(3) WHERE enterprise_id = ?", GENG);
+            JsonNode followed = list(ADMIN, "PROD").get("quota");
+            assertThat(followed.get("ratePerMinute").asInt()).isEqualTo(defaults.ratePerMinute());
+            assertThat(followed.get("batchMaxRows").asInt()).isEqualTo(defaults.batchMaxRows());
+        } finally {
+            admin.update("DELETE" + mine, GENG, XIN);
+            for (Map<String, Object> row : before) {
+                admin.update("INSERT INTO enterprise_ingest_quota (enterprise_id, rate_per_minute, batch_max_rows, "
+                        + "quota_version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)", row.get("enterprise_id"),
+                        row.get("rate_per_minute"), row.get("batch_max_rows"), row.get("quota_version"),
+                        row.get("created_at"), row.get("updated_at"));
+            }
+        }
+    }
+
+    @Test
+    void 配额的适配器接的是企业模块的读取入口_不是模块里只给默认值的那一个() {
+        IngestQuota effective = context.getBean(IngestQuotaReader.class).quotaOf(GENG);
+        AccessQuota shown = context.getBean(AccessQuotaLookup.class).quotaOf(GENG);
+
+        assertThat(context.getBeansOfType(AccessQuotaLookup.class)).containsOnlyKeys("accessQuotaLookup");
+        assertThat(shown).isEqualTo(new AccessQuota(effective.ratePerMinute(), effective.batchMaxRows()));
     }
 
     // ---------------------------------------------------------------- 调用日志

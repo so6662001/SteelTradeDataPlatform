@@ -1771,7 +1771,7 @@ PG-O07 规定全部对象的编辑统一为“保存草稿 → 影响评估 → 
 - 运营能填的范围照原型的输入框：每分钟 60 至 6000 次，单批 500 至 5000 行（超出报 3682）；填的值正好等于默认值总是可以，存成空，以后跟随默认值。
 - 调整必须写原因（3665）；和现在存的一样报 3684；两个人同时改，后到的报 3683（按版本号带条件更新）。不走双人复核。
 - 留痕：审计动作 `INGEST_QUOTA_CHANGE`（归在“后台参数变更”），填被操作企业、原因、调整前后的两项取值和版本号。不另建日志表。
-- **给开放接入网关的读入口**：`IngestQuotaReader.quotaOf(enterpriseId)`，返回这家企业现在生效的两项取值和版本号（没有行时版本号是 0）。不查权限、不留痕。一次主键点查（约 0.6 毫秒），默认值来自参数读取器的缓存，不另外查库。网关的账号 `sdp_gateway` 对这张表有只读的表级授权（`deploy/init/tidb/90-table-grants.sql`）。网关真正按它限流是 M2 的事；到时候可以按 `quota_version` 做几秒的本地缓存。
+- **给开放接入网关的读入口**：`IngestQuotaReader.quotaOf(enterpriseId)`，返回这家企业现在生效的两项取值和版本号（没有行时版本号是 0）。不查权限、不留痕。一次主键点查（约 0.6 毫秒），默认值来自参数读取器的缓存，不另外查库。网关的账号 `sdp_gateway` 对这张表有只读的表级授权（`deploy/init/tidb/90-table-grants.sql`）。下游业务服务的账号 `sdp_downstream` 也有只读的表级授权（T-M2-01 加的，下游页面显示本企业现在生效的配额用同一个入口，待用户确认，OQ-182）。网关真正按它限流是 M2 的事；到时候可以按 `quota_version` 做几秒的本地缓存。
 
 ### 关联企业
 
@@ -2706,7 +2706,7 @@ T-M2-01。经销企业给自己的 ERP 建接入应用、拿密钥、轮换、�
 | `access_app_secret` | 一把密钥一行：属于哪个应用、第几把、状态（`ACTIVE` 现行、`RETIRING` 并行期里的旧密钥、`RETIRED` 已失效）、密文、末四位、有效期、并行期到什么时候 |
 | `access_call_log` | 接口调用日志，一次调用一行。按月分区的大表，登记在 `deploy/migration/tidb/partitions.conf`（提前建 3 个月的分区；留 2 个月，过期的分区只列出来，归档还是删由运维定；页面只让看近 30 天）。主键 `(enterprise_id, env, call_date, call_id)` |
 
-数据库账号：`sdp_biz` 对业务库本来就能读写；`sdp_downstream` 加了三条表级授权（`deploy/init/tidb/90-table-grants.sql` 末尾）：`access_app`、`access_app_secret` 能查、插、改，`access_call_log` 只能查。都不给删除。`sdp_gateway` 这一批没有加授权。`AccessGrantsIT` 用各个账号实际连库核对。
+数据库账号：`sdp_biz` 对业务库本来就能读写；`sdp_downstream` 加了四条表级授权（`deploy/init/tidb/90-table-grants.sql` 末尾）：`access_app`、`access_app_secret` 能查、插、改，`access_call_log` 只能查，另外 `enterprise_ingest_quota`（T-M1-12 的企业配额表）只能查，用来显示本企业生效的配额。都不给删除。`sdp_gateway` 这一批没有加授权。`AccessGrantsIT` 用各个账号实际连库核对三张表，配额表的在 `EnterpriseOpsGrantsIT`。
 
 ### 状态机
 
@@ -2741,7 +2741,7 @@ T-M2-01。经销企业给自己的 ERP 建接入应用、拿密钥、轮换、�
 
 ### 限流配额
 
-应用自己没有配额字段〔自行决定〕：PRD 08 的限流是按企业的，企业级配额已经有了（`enterprise_ingest_quota`，T-M1-12，运营在企业详情里调）。页面上显示的配额通过小接口 `AccessQuotaLookup` 取，默认实现用平台参数（每秒次数乘 60、单批行数）。**现在下游经销端页面显示的是平台默认值**：下游的数据库账号读不了企业配额表，运营给某家企业单独调过的，企业自己在页面上看到的还是默认值。要显示调整后的值，得给 `sdp_downstream` 加一条配额表的查询授权，并在下游应用里提供一个按企业读的 `AccessQuotaLookup`。限流的执行在网关。
+应用自己没有配额字段〔自行决定〕：PRD 08 的限流是按企业的，企业级配额已经有了（`enterprise_ingest_quota`，T-M1-12，运营在企业详情里调）。页面上显示的配额通过小接口 `AccessQuotaLookup` 取。下游经销端页面显示的是**这家企业现在生效的配额**：`sdp-downstream-api` 的 `AccessWiringConfiguration` 把它接到企业模块的 `IngestQuotaReader` 上，和运营在企业管理页看到的“生效值”是同一个读取入口，运营单独调过的那一项用调过的值，没调过的那一项跟随平台参数（每秒次数乘 60、单批行数）。为此给 `sdp_downstream` 加了配额表的查询授权（只读）。模块里的默认实现只给平台默认值，是给没有适配器的应用兜底的；给企业看配额的应用必须提供适配器。限流的执行在网关。
 
 ### 创建应用的前提
 
