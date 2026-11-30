@@ -22,3 +22,9 @@ sdp:
       url: jdbc:mysql://${SDP_TIDB_ADDRESS:127.0.0.1:4000}/sdp_detail
       username: sdp_downstream
       password: ${SDP_TIDB_PASSWORD:}
+
+  # 下游准入与入驻（T-M1-10）用到 sdp-enterprise 模块里企业自己的那部分（准入申请、协议确认、入驻进度）。
+  # 板块状态变更事件的补发只在业务后台做：这个应用的账号读不了事件表，这里关掉（0 是不补发）。
+  enterprise:
+    status-event:
+      redispatch-interval: 0
