@@ -36,6 +36,8 @@
         <module>sdp-params</module>
         <module>sdp-enterprise</module>
 
+        <module>sdp-datagen</module>
+
     </modules>
 
     <properties>
