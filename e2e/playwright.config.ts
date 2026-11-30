@@ -4,6 +4,7 @@
  * 两组都会自己起前端的开发服务器，用完关掉；并排比对另起一个只读的静态服务来打开原型。 */
 import { defineConfig } from '@playwright/test'
 import { FRONTEND_DIR, FRONTEND_PORT, FRONTEND_URL, PROTOTYPE_DIR, PROTOTYPE_PORT, PROTOTYPE_URL, browserLaunch } from './support/env'
+import { MOCK_PAGES } from './support/mock-pages'
 
 const ci = !!process.env.CI
 const browser = browserLaunch()
@@ -42,6 +43,8 @@ export default defineConfig({
       /* 开发模式才有本地的开发会话。端口被占用就直接报错，不换端口、不借用别人起的服务 */
       command: `pnpm exec vite --host 127.0.0.1 --port ${FRONTEND_PORT} --strictPort`,
       cwd: FRONTEND_DIR,
+      /* 后端应用没有起：已经做出来的页面走前端的 mock。要对着真实接口跑时自己给 VITE_MOCK（比如 off） */
+      env: { VITE_MOCK: process.env.VITE_MOCK ?? MOCK_PAGES.join(',') },
       url: FRONTEND_URL,
       reuseExistingServer: false,
       timeout: 120_000,
