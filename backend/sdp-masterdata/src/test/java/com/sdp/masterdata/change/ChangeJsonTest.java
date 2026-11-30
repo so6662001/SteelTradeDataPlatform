@@ -143,6 +143,21 @@ class ChangeJsonTest {
         assertThat(update.status()).isEqualTo(CategoryStatus.DISABLED);
     }
 
+    @Test
+    void 别名只对哪家企业_是不是处理待归一写法_可以不给_别的基本类型的字段不给就拒绝() {
+        DimensionChange.AddAlias alias = (DimensionChange.AddAlias) json.toChange(op(ChangeOpKind.ALIAS_ADD,
+                Map.of("valueId", "7200172", "aliasText", "4分管")), 0, c -> null, DAY);
+        assertThat(alias.enterpriseId()).as("不说只对哪家企业就是对全部企业").isZero();
+        assertThat(alias.fromPending()).isFalse();
+        DimensionChange.AddDnEntry entry = (DimensionChange.AddDnEntry) json.toChange(op(ChangeOpKind.DN_ENTRY_ADD,
+                Map.of("dnCode", "DN50", "kind", "od", "text", "60.3")), 0, c -> null, DAY);
+        assertThat(entry.fromPending()).isFalse();
+        // 不替页面猜的：启用还是停用、是不是钢材这类开关没给就是内容不对，不当成 false
+        assertInvalid(List.of(op(ChangeOpKind.STD_VALUE_STATUS, Map.of("valueId", 1))), "缺少 enabled");
+        assertInvalid(List.of(op(ChangeOpKind.CATEGORY_CREATE, Map.of("code", "X", "name", "某类", "measureType",
+                "TONNAGE", "accepted", true, "targetDepth", 3))), "缺少 steel");
+    }
+
     private void assertInvalid(List<ChangeOp> ops, String... fragments) {
         assertThatThrownBy(() -> json.validate(ops)).isInstanceOfSatisfying(BizException.class, e -> {
             assertThat(e.errorCode()).isEqualTo(MasterChangeErrorCode.CHANGE_INVALID);

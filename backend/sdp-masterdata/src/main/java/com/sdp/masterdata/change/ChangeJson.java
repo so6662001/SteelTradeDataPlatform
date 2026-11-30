@@ -125,6 +125,13 @@ public final class ChangeJson {
                 throw invalid(where(op, index) + "缺少 " + field);
             }
         }
+        // 两个可以不给的字段：别名不说只对哪家企业就是对全部企业；不说是不是处理待归一写法就按不是
+        if (op.kind() == ChangeOpKind.ALIAS_ADD) {
+            body.putIfAbsent("enterpriseId", 0L);
+        }
+        if (op.kind() == ChangeOpKind.ALIAS_ADD || op.kind() == ChangeOpKind.DN_ENTRY_ADD) {
+            body.putIfAbsent("fromPending", false);
+        }
         try {
             return mapper.convertValue(body, op.kind().changeClass());
         } catch (IllegalArgumentException e) {
