@@ -77,6 +77,11 @@ class SdpArchRulesTest {
                 List.of("EnterpriseUsesAudit", "EnterpriseUsesApp"));
         EXPECTED.put("模块依赖方向：其他库模块不依赖 enterprise（只有应用引用它）", List.of("EngineUsesEnterprise"));
 
+        EXPECTED.put("模块依赖方向：datagen 只能依赖 common、ports、masterdata、enterprise",
+                List.of("DatagenUsesEngine", "DatagenUsesApp", "DatagenUsesTestSupport"));
+        EXPECTED.put("测试数据生成器（datagen）不随应用部署，任何模块和应用都不能引用它",
+                List.of("BizUsesDatagen", "MasterdataUsesDatagen"));
+
     }
 
     @TestFactory

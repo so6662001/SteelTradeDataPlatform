@@ -106,6 +106,9 @@ public final class SdpArchRules {
         rules.add(enterpriseDependsOnlyOnCommonAndPorts());
         rules.add(otherLibrariesDoNotDependOnEnterprise());
 
+        rules.add(datagenDependsOnlyOnCommonPortsMasterdataEnterprise());
+        rules.add(nothingDependsOnDatagen());
+
         return rules;
     }
 
@@ -350,6 +353,46 @@ public final class SdpArchRules {
         return noClasses().that().resideInAnyPackage(libraryPackages())
                 .should().dependOnClassesThat().resideInAPackage(pkg("enterprise"))
                 .as("模块依赖方向：其他库模块不依赖 enterprise（只有应用引用它）")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * datagen 是测试数据生成器（T-M0-13）：给测试环境和压测造数据的命令行工具，不是六个应用之一，不随应用部署。
+     * 它用 masterdata、enterprise 的枚举、状态机、名称归一，造出来的行才和这两个模块自己写出来的一样；
+     * 别的库模块、应用、测试支持模块都不许引用。以后造别的域的数据要多依赖一个模块时，在这条规则里把它加进来。
+     */
+    private ArchRule datagenDependsOnlyOnCommonPortsMasterdataEnterprise() {
+        com.tngtech.archunit.base.DescribedPredicate<JavaClass> otherModule =
+                new com.tngtech.archunit.base.DescribedPredicate<>(
+                        "根包下 common、ports、masterdata、enterprise、datagen 以外的类") {
+                    @Override
+                    public boolean test(JavaClass target) {
+                        String name = target.getPackageName() + ".";
+                        if (!name.startsWith(root + ".")) {
+                            return false;
+                        }
+                        for (String allowed : List.of("common", "ports", "masterdata", "enterprise", "datagen")) {
+                            if (name.startsWith(root + "." + allowed + ".")) {
+                                return false;
+                            }
+                        }
+                        return true;
+                    }
+                };
+        return noClasses().that().resideInAPackage(pkg("datagen"))
+                .should().dependOnClassesThat(otherModule)
+                .as("模块依赖方向：datagen 只能依赖 common、ports、masterdata、enterprise")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * 造数工具绕过业务规则直接往表里成批地写假数据，还带着清理的语句。它只能作为单独的命令行程序运行：
+     * 任何库模块、任何应用都不许引用它，免得这些代码跟着应用进到线上。
+     */
+    private ArchRule nothingDependsOnDatagen() {
+        return noClasses().that().resideOutsideOfPackage(pkg("datagen"))
+                .should().dependOnClassesThat().resideInAPackage(pkg("datagen"))
+                .as("测试数据生成器（datagen）不随应用部署，任何模块和应用都不能引用它")
                 .allowEmptyShould(true);
     }
 }
