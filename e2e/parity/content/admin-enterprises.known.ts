@@ -152,7 +152,8 @@ const TABS: Scope[] = ['page', 'tab-up', 'tab-audit']
 export const KNOWN_DIFFERENCES: KnownDifference[] = [
   {
     id: 'waiting-notes',
-    scopes: ['page', 'drawer', 'dialog-buyer'],
+    /* 指标卡下面那一行在三个页签里都在；它的高度不是整数，不去掉的话下面的页签卡片落在半个像素上，按像素比会差一个像素 */
+    scopes: ['page', 'tab-up', 'tab-audit', 'drawer', 'dialog-buyer'],
     title: '工程多出来的几行小字说明：指标卡下面一行、详情抽屉里“认证信息”“自主申报画像”下面各一行、“状态管理”按钮下面几行、上游详情弹窗里属性表下面一行',
     reason: '这几行说明哪些数据位现在没有接口、等哪个任务（“等接口”的做法：区块照原型画，取值写“—”，旁边说明等什么）；“状态管理”下面那几行说明每个不可点的按钮为什么不可点和最近一次状态变化。原型没有这些话。多了这几行，后面的区块跟着下移。',
     ref: 'RULES-BATCH4“页面要而接口没有的数据，按‘等接口’处理”；.cursor/rules/30-frontend-vue.mdc；T-M1-19 汇报“自行决定的事项”',
