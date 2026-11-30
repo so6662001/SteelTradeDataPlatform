@@ -38,7 +38,14 @@ public final class JdbcAccessCallLogStore {
             + "request_id";
 
     private static final String MINE = " WHERE enterprise_id = ? AND env = ? AND call_date >= ? AND call_date <= ?";
-    private static final String AFTER = " AND (call_date, call_id) < (?, ?)";
+
+    /**
+     * 接着上一页最后一行往下翻时，先取“同一天里调用标识更小的”。
+     * 不写成 (call_date, call_id) &lt; (?, ?)：这个版本的 TiDB 对这种写法只会把日期收窄到那一天，
+     * 那一天里排在游标前面的行还是要读一遍再丢掉；一家企业一天可能有几万次调用，翻得越深读得越多。
+     * 拆成“那一天里接着读”和“更早的日子”两条，每一条都是从游标的位置直接往下读。
+     */
+    private static final String SAME_DAY = " WHERE enterprise_id = ? AND env = ? AND call_date = ? AND call_id < ?";
     private static final String NEWEST_FIRST = " ORDER BY call_date DESC, call_id DESC LIMIT ?";
 
     private static final RowMapper<AccessCallLog> MAPPER = (rs, rowNum) -> {
@@ -57,13 +64,13 @@ public final class JdbcAccessCallLogStore {
     private final JdbcTemplate jdbcTemplate;
     private final BatchWriter<Row> writer;
     private final String listSql;
-    private final String listAfterSql;
+    private final String listSameDaySql;
     private final String listByResultSql;
-    private final String listByResultAfterSql;
+    private final String listByResultSameDaySql;
     private final String listByAppSql;
-    private final String listByAppAfterSql;
+    private final String listByAppSameDaySql;
     private final String listByAppResultSql;
-    private final String listByAppResultAfterSql;
+    private final String listByAppResultSameDaySql;
     private final String lastCalledSql;
 
     public JdbcAccessCallLogStore(JdbcTemplate bizJdbcTemplate, TransactionOperations bizTransaction) {
@@ -78,15 +85,16 @@ public final class JdbcAccessCallLogStore {
                         "source_system", "called_at", "api", "batch_no", "row_count", "http_status", "result_code",
                         "result_message", "success", "hint_codes", "duration_ms", "request_id", "created_at")
                 .build(bizJdbcTemplate, bizTransaction, Row::values);
-        String select = "SELECT " + COLUMNS + " FROM " + log + MINE;
-        this.listSql = select + NEWEST_FIRST;
-        this.listAfterSql = select + AFTER + NEWEST_FIRST;
-        this.listByResultSql = select + " AND success = ?" + NEWEST_FIRST;
-        this.listByResultAfterSql = select + " AND success = ?" + AFTER + NEWEST_FIRST;
-        this.listByAppSql = select + " AND app_id = ?" + NEWEST_FIRST;
-        this.listByAppAfterSql = select + " AND app_id = ?" + AFTER + NEWEST_FIRST;
-        this.listByAppResultSql = select + " AND app_id = ? AND success = ?" + NEWEST_FIRST;
-        this.listByAppResultAfterSql = select + " AND app_id = ? AND success = ?" + AFTER + NEWEST_FIRST;
+        String range = "SELECT " + COLUMNS + " FROM " + log + MINE;
+        String sameDay = "SELECT " + COLUMNS + " FROM " + log + SAME_DAY;
+        this.listSql = range + NEWEST_FIRST;
+        this.listSameDaySql = sameDay + NEWEST_FIRST;
+        this.listByResultSql = range + " AND success = ?" + NEWEST_FIRST;
+        this.listByResultSameDaySql = sameDay + " AND success = ?" + NEWEST_FIRST;
+        this.listByAppSql = range + " AND app_id = ?" + NEWEST_FIRST;
+        this.listByAppSameDaySql = sameDay + " AND app_id = ?" + NEWEST_FIRST;
+        this.listByAppResultSql = range + " AND app_id = ? AND success = ?" + NEWEST_FIRST;
+        this.listByAppResultSameDaySql = sameDay + " AND app_id = ? AND success = ?" + NEWEST_FIRST;
         this.lastCalledSql = "SELECT called_at FROM " + log + " WHERE enterprise_id = ? AND app_id = ? "
                 + "AND call_date >= ? AND call_date <= ? ORDER BY call_date DESC, call_id DESC LIMIT 1";
     }
@@ -121,26 +129,52 @@ public final class JdbcAccessCallLogStore {
      */
     public List<AccessCallLog> list(long enterpriseId, AccessEnv env, LocalDate from, LocalDate to, Long appId,
             Boolean success, List<Object> after, int fetchSize) {
-        List<Object> args = new ArrayList<>(List.of(enterpriseId, env.name(), from, to));
+        if (after == null) {
+            return range(enterpriseId, env, from, to, appId, success, fetchSize);
+        }
+        LocalDate day = (LocalDate) after.get(0);
+        long callId = ((Number) after.get(1)).longValue();
+        if (day.isAfter(to)) {
+            // 游标比这次的日期范围还新（隔了一天接着翻）：从范围的头上读起
+            return range(enterpriseId, env, from, to, appId, success, fetchSize);
+        }
+        List<AccessCallLog> rows = new ArrayList<>();
+        if (!day.isBefore(from)) {
+            rows.addAll(query(appId, success, listSameDaySql, listByResultSameDaySql, listByAppSameDaySql,
+                    listByAppResultSameDaySql, List.of(enterpriseId, env.name(), day, callId), fetchSize));
+        }
+        LocalDate before = day.minusDays(1);
+        if (rows.size() < fetchSize && !before.isBefore(from)) {
+            rows.addAll(range(enterpriseId, env, from, before, appId, success, fetchSize - rows.size()));
+        }
+        return rows;
+    }
+
+    private List<AccessCallLog> range(long enterpriseId, AccessEnv env, LocalDate from, LocalDate to, Long appId,
+            Boolean success, int limit) {
+        return query(appId, success, listSql, listByResultSql, listByAppSql, listByAppResultSql,
+                List.of(enterpriseId, env.name(), from, to), limit);
+    }
+
+    private List<AccessCallLog> query(Long appId, Boolean success, String plain, String byResult, String byApp,
+            String byAppResult, List<Object> head, int limit) {
+        List<Object> args = new ArrayList<>(head);
         String sql;
         if (appId != null) {
             args.add(appId);
             if (success != null) {
                 args.add(success ? 1 : 0);
-                sql = after == null ? listByAppResultSql : listByAppResultAfterSql;
+                sql = byAppResult;
             } else {
-                sql = after == null ? listByAppSql : listByAppAfterSql;
+                sql = byApp;
             }
         } else if (success != null) {
             args.add(success ? 1 : 0);
-            sql = after == null ? listByResultSql : listByResultAfterSql;
+            sql = byResult;
         } else {
-            sql = after == null ? listSql : listAfterSql;
+            sql = plain;
         }
-        if (after != null) {
-            args.addAll(after);
-        }
-        args.add(fetchSize);
+        args.add(limit);
         return jdbcTemplate.query(sql, MAPPER, args.toArray());
     }
 
@@ -155,32 +189,32 @@ public final class JdbcAccessCallLogStore {
         return listSql;
     }
 
-    String listAfterSql() {
-        return listAfterSql;
+    String listSameDaySql() {
+        return listSameDaySql;
     }
 
     String listByResultSql() {
         return listByResultSql;
     }
 
-    String listByResultAfterSql() {
-        return listByResultAfterSql;
+    String listByResultSameDaySql() {
+        return listByResultSameDaySql;
     }
 
     String listByAppSql() {
         return listByAppSql;
     }
 
-    String listByAppAfterSql() {
-        return listByAppAfterSql;
+    String listByAppSameDaySql() {
+        return listByAppSameDaySql;
     }
 
     String listByAppResultSql() {
         return listByAppResultSql;
     }
 
-    String listByAppResultAfterSql() {
-        return listByAppResultAfterSql;
+    String listByAppResultSameDaySql() {
+        return listByAppResultSameDaySql;
     }
 
     String lastCalledSql() {
