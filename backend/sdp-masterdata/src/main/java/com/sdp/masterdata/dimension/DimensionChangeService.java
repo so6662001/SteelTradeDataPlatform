@@ -120,10 +120,14 @@ public class DimensionChangeService {
         Plan plan = plan(change);
         long logId = idGenerator.nextId();
         LogLine line = plan.log;
-        AuditEvent event = AuditEvent.of(AuditAction.MASTER_DATA_CHANGE).object(plan.auditType, plan.auditId)
-                .summary(plan.summary).reason(context.reason()).refNo(context.changeRef())
-                .before(plan.before).after(plan.after).build();
-        auditLogger.run(event, operation -> {
+        AuditEvent.Builder builder = AuditEvent.of(AuditAction.MASTER_DATA_CHANGE)
+                .object(plan.auditType, plan.auditId).summary(plan.summary).reason(context.reason())
+                .refNo(context.changeRef()).before(plan.before).after(plan.after);
+        if (line.enterpriseId != StdAlias.ALL_ENTERPRISES) {
+            // 只对一家企业起作用的写法：动的是这家企业的数据怎么归一，留痕里填被操作的企业
+            builder.targetEnterprise(line.enterpriseId);
+        }
+        auditLogger.run(builder.build(), operation -> {
             try {
                 bizTransaction.executeWithoutResult(tx -> {
                     plan.writes.accept(context);
@@ -754,8 +758,8 @@ public class DimensionChangeService {
     }
 
     private static AuditValues groupValues(MergeGroup group) {
-        return AuditValues.builder().platformParam("品名族", group.family().name()).putCodes("成员", group.members())
-                .build();
+        return AuditValues.builder().platformParam("品名族", group.family().name())
+                .platformParam("成员", String.join(",", group.members())).build();
     }
 
     // ---------------------------------------------------------------- 分段字典
@@ -828,7 +832,8 @@ public class DimensionChangeService {
         return AuditValues.builder().platformParam("品名", at.productName()).platformParam("维度", at.dim().name())
                 .platformParam("分段方式", scheme.kind().name())
                 .platformParam("版本", Integer.toString(scheme.versionNo())).put("生效日期", scheme.effectiveDate())
-                .putCodes("各段", scheme.bands().stream().map(BandScheme.Band::name).toList()).build();
+                .platformParam("各段", String.join(",", scheme.bands().stream().map(BandScheme.Band::name).toList()))
+                .build();
     }
 
     // ---------------------------------------------------------------- 理论重量
