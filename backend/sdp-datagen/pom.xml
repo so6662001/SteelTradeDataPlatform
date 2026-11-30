@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.sdp</groupId>
+        <artifactId>sdp-backend</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>sdp-datagen</artifactId>
+    <name>sdp-datagen</name>
+    <description>测试数据生成器：按 S、M、L 三档规模给测试环境和压测造数据的命令行工具，不是六个应用之一，不随应用部署</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-common</artifactId>
+        </dependency>
+        <!-- 用这两个模块的枚举、状态机、名称归一，造出来的行才和它们自己写出来的一样 -->
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-masterdata</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-enterprise</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-test-support</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- 打成一个能直接 java -jar 的包，deploy/datagen.sh 用它。程序本身不是 Spring Boot 应用，入口是普通的 main -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.sdp.datagen.DatagenCli</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
