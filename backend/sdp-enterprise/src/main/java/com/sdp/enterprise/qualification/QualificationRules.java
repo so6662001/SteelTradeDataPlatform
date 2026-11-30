@@ -34,7 +34,7 @@ import java.util.Set;
  *       逐个大类给出结论，至少登记一个，登记的大类有核实的自产品名；至少关联一个品牌，且它适用的大类里有登记的；
  *       有效期至晚于今天。</li>
  *   <li>复核（SM-01“待复核 → 已通过”的条件）：复核人不是初审人。</li>
- *   <li>驳回、要求补充、退回、暂停、恢复、撤销：写明依据。</li>
+ *   <li>初审和复核的每个结论、暂停、撤销：写明依据。恢复可以不写（SM-01 和原型都没有要求）。</li>
  * </ul>
  */
 public final class QualificationRules {
@@ -48,6 +48,7 @@ public final class QualificationRules {
     public static final int MAX_AFFILIATES = 20;
     public static final int MAX_AFFILIATE_LENGTH = 80;
     public static final int MAX_FILE_NAME_LENGTH = 200;
+    public static final int MAX_BASIS_LENGTH = EnterpriseText.MAX_LENGTH;
 
     private QualificationRules() {
     }
@@ -248,7 +249,7 @@ public final class QualificationRules {
         return names;
     }
 
-    /** 依据必填的地方：去掉首尾空白，空的报 3761。 */
+    /** 依据必填的地方：去掉首尾空白，空的报 3761；太长报 2003（{@link EnterpriseText#optional}）。 */
     public static String requireBasis(String basis) {
         String text = EnterpriseText.optional(basis);
         if (text == null) {

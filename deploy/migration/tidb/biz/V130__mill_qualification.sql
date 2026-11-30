@@ -2,6 +2,7 @@
 -- “未申请”没有行；第一次提交申请时建这一行，以后驳回后重新申请、到期复核、暂停、恢复、撤销改的都是这一行。
 -- 状态只通过带条件的更新改变（WHERE status = 原状态 AND status_version = 原版本号），并发时只有一个成功。
 -- 企业名称是提交时从货袋子企业认证带入的快照：资格通过之前企业在本板块还没有上游档案。
+-- 撤销要两个人：一人提出（记在 revoke_ 开头的五列里，状态不变），另一人确认以后才改成已撤销；状态一变这五列清空。
 -- 资格大类另存在 qualification_category 里；可见范围不存，由有效的资格大类现算。
 -- 不是大表：最多和申请过资格的厂家一样多。按主键、按企业（唯一键）点查；
 -- 运营按状态看列表走 idx_mq_status_id，不分状态走主键；看快到期的、到期任务按（状态，有效期至）取，走 idx_mq_status_valid。
@@ -20,6 +21,11 @@ CREATE TABLE mill_qualification (
     affiliates             VARCHAR(2000) NULL     COMMENT '通过时登记的集团关联企业名称，换行分开。只是标注，归并另走集团归并的登记和复核',
     current_application_id BIGINT        NOT NULL COMMENT '最近一份申请的标识',
     reminded_days          INT           NULL     COMMENT '这一个有效期里已经发过“即将到期”提醒的最小一档天数；有效期变了清空',
+    revoke_proposed_by     BIGINT        NULL     COMMENT '提出撤销、还在等另一人确认的人的用户标识；没有待确认的撤销为空',
+    revoke_proposed_name   VARCHAR(64)   NULL     COMMENT '提出撤销的人的姓名',
+    revoke_proposed_at     DATETIME(3)   NULL     COMMENT '提出撤销的时间',
+    revoke_reason_code     VARCHAR(32)   NULL     COMMENT '提出撤销时选的原因，取值同 reason_code',
+    revoke_basis           VARCHAR(500)  NULL     COMMENT '提出撤销时写的依据',
     status_changed_at      DATETIME(3)   NOT NULL COMMENT '最近一次状态变更的时间',
     created_at             DATETIME(3)   NOT NULL COMMENT '建立时间',
     updated_at             DATETIME(3)   NOT NULL COMMENT '最近一次修改的时间',

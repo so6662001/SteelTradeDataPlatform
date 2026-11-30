@@ -239,7 +239,7 @@ public class QualificationApplicationService {
         if (existing == null) {
             MillQualification created = new MillQualification(qualificationId, next.enterpriseId(),
                     cert.enterpriseName(), target, 1, false, false, null, null, null, null, List.of(),
-                    next.applicationId(), null, now, now);
+                    next.applicationId(), null, null, now, now);
             try {
                 qualifications.insert(created, now);
             } catch (DuplicateKeyException e) {
@@ -256,7 +256,8 @@ public class QualificationApplicationService {
                 existing.hasNonSteel(), existing.validFrom(), existing.validTo(),
                 renewal ? existing.reasonCode() : null, renewal ? existing.statusNote() : null,
                 existing.affiliates(), next.applicationId(), existing.remindedDays(),
-                renewal ? existing.statusChangedAt() : now, existing.createdAt());
+                renewal ? existing.revokeProposal() : null, renewal ? existing.statusChangedAt() : now,
+                existing.createdAt());
         if (!qualifications.update(existing, changed, now)) {
             throw new BizException(QualificationErrorCode.QUALIFICATION_STATUS_CONFLICT);
         }

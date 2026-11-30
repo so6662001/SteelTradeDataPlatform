@@ -1,6 +1,7 @@
 package com.sdp.enterprise.qualification.persistence.biz;
 
 import com.sdp.enterprise.qualification.MillQualification;
+import com.sdp.enterprise.qualification.MillQualification.RevokeProposal;
 import com.sdp.enterprise.qualification.QualificationActor;
 import com.sdp.enterprise.qualification.QualificationStatus;
 import com.sdp.enterprise.qualification.RecordStep;
@@ -36,7 +37,8 @@ public final class JdbcQualificationStore {
 
     static final String COLUMNS = "qualification_id, enterprise_id, enterprise_name, status, status_version, "
             + "has_steel, has_non_steel, valid_from, valid_to, reason_code, status_note, affiliates, "
-            + "current_application_id, reminded_days, status_changed_at, created_at";
+            + "current_application_id, reminded_days, revoke_proposed_by, revoke_proposed_name, "
+            + "revoke_proposed_at, revoke_reason_code, revoke_basis, status_changed_at, created_at";
 
     static final String CATEGORY_COLUMNS = "qualification_id, enterprise_id, category_code, steel, product_ids, "
             + "status, valid_from, valid_to, source_application_id";
@@ -56,6 +58,10 @@ public final class JdbcQualificationStore {
             rs.getString("reason_code") == null ? null : SuspendReason.valueOf(rs.getString("reason_code")),
             rs.getString("status_note"), QualificationColumns.lines(rs.getString("affiliates")),
             rs.getLong("current_application_id"), rs.getObject("reminded_days", Integer.class),
+            rs.getObject("revoke_proposed_by") == null ? null
+                    : new RevokeProposal(rs.getLong("revoke_proposed_by"), rs.getString("revoke_proposed_name"),
+                            rs.getObject("revoke_proposed_at", LocalDateTime.class),
+                            SuspendReason.valueOf(rs.getString("revoke_reason_code")), rs.getString("revoke_basis")),
             rs.getObject("status_changed_at", LocalDateTime.class), rs.getObject("created_at", LocalDateTime.class));
 
     static final RowMapper<RegisteredCategory> CATEGORY_MAPPER = (rs, rowNum) -> new RegisteredCategory(
@@ -110,12 +116,16 @@ public final class JdbcQualificationStore {
 
     /** 新建资格。这家企业已经有了，抛 DuplicateKeyException。 */
     public void insert(MillQualification row, LocalDateTime now) {
+        RevokeProposal proposal = row.revokeProposal();
         jdbc.update("INSERT INTO " + qualification + " (" + COLUMNS + ", updated_at) VALUES "
-                + "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                + "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 row.qualificationId(), row.enterpriseId(), row.enterpriseName(), row.status().name(),
                 row.statusVersion(), row.hasSteel() ? 1 : 0, row.hasNonSteel() ? 1 : 0, row.validFrom(),
                 row.validTo(), row.reasonCode() == null ? null : row.reasonCode().name(), row.statusNote(),
                 QualificationColumns.lines(row.affiliates()), row.currentApplicationId(), row.remindedDays(),
+                proposal == null ? null : proposal.proposedBy(), proposal == null ? null : proposal.proposedByName(),
+                proposal == null ? null : proposal.proposedAt(),
+                proposal == null ? null : proposal.reason().name(), proposal == null ? null : proposal.basis(),
                 row.statusChangedAt(), now, now);
     }
 
@@ -126,15 +136,20 @@ public final class JdbcQualificationStore {
      * @return 改到了没有
      */
     public boolean update(MillQualification expected, MillQualification next, LocalDateTime now) {
+        RevokeProposal proposal = next.revokeProposal();
         return jdbc.update("UPDATE " + qualification + " SET enterprise_name = ?, status = ?, "
                 + "status_version = status_version + 1, has_steel = ?, has_non_steel = ?, valid_from = ?, "
                 + "valid_to = ?, reason_code = ?, status_note = ?, affiliates = ?, current_application_id = ?, "
-                + "reminded_days = ?, status_changed_at = ?, updated_at = ? "
+                + "reminded_days = ?, revoke_proposed_by = ?, revoke_proposed_name = ?, revoke_proposed_at = ?, "
+                + "revoke_reason_code = ?, revoke_basis = ?, status_changed_at = ?, updated_at = ? "
                 + "WHERE qualification_id = ? AND status = ? AND status_version = ?",
                 next.enterpriseName(), next.status().name(), next.hasSteel() ? 1 : 0, next.hasNonSteel() ? 1 : 0,
                 next.validFrom(), next.validTo(), next.reasonCode() == null ? null : next.reasonCode().name(),
                 next.statusNote(), QualificationColumns.lines(next.affiliates()), next.currentApplicationId(),
-                next.remindedDays(), next.statusChangedAt(), now, expected.qualificationId(),
+                next.remindedDays(), proposal == null ? null : proposal.proposedBy(),
+                proposal == null ? null : proposal.proposedByName(), proposal == null ? null : proposal.proposedAt(),
+                proposal == null ? null : proposal.reason().name(), proposal == null ? null : proposal.basis(),
+                next.statusChangedAt(), now, expected.qualificationId(),
                 expected.status().name(), expected.statusVersion()) == 1;
     }
 
@@ -219,11 +234,12 @@ public final class JdbcQualificationStore {
         return found;
     }
 
-    /** 登记一个资格大类；已经有这一行就改成新的内容（重新登记、延续有效期）。有效期起只在新建时写。 */
+    /** 登记一个资格大类；已经有这一行就改成新的内容（重新登记、延续有效期）。 */
     public void registerCategory(RegisteredCategory row, LocalDateTime now) {
         jdbc.update("INSERT INTO " + category + " (" + CATEGORY_COLUMNS + ", created_at, updated_at) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE steel = VALUES(steel), "
-                + "product_ids = VALUES(product_ids), status = VALUES(status), valid_to = VALUES(valid_to), "
+                + "product_ids = VALUES(product_ids), status = VALUES(status), valid_from = VALUES(valid_from), "
+                + "valid_to = VALUES(valid_to), "
                 + "source_application_id = VALUES(source_application_id), updated_at = VALUES(updated_at)",
                 row.qualificationId(), row.enterpriseId(), row.categoryCode(), row.steel() ? 1 : 0,
                 QualificationColumns.ids(row.productIds()), CATEGORY_ACTIVE, row.validFrom(), row.validTo(),

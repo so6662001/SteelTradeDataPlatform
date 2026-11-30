@@ -110,6 +110,20 @@ public final class JdbcQualificationApplicationStore {
         return jdbc.query(findSql(), MAPPER, applicationId).stream().findFirst();
     }
 
+    /** 这些申请（一次最多 {@link #MAX_IDS} 份），按申请标识归好。 */
+    public Map<Long, QualificationApplication> findAll(Collection<Long> applicationIds) {
+        Map<Long, QualificationApplication> found = new HashMap<>();
+        if (applicationIds.isEmpty()) {
+            return found;
+        }
+        if (applicationIds.size() > MAX_IDS) {
+            throw new IllegalArgumentException("一次最多取 " + MAX_IDS + " 份申请");
+        }
+        jdbc.query(findAllSql(applicationIds.size()), MAPPER, applicationIds.toArray())
+                .forEach(row -> found.put(row.applicationId(), row));
+        return found;
+    }
+
     public void insert(QualificationApplication row, LocalDateTime now) {
         jdbc.update("INSERT INTO " + application + " (" + COLUMNS + ", created_at, updated_at) VALUES "
                 + "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -175,10 +189,11 @@ public final class JdbcQualificationApplicationStore {
         return jdbc.query(allPageSql(filter), MAPPER, args.toArray());
     }
 
-    /** 还没有结论的申请各状态有多少份、最早的一份是什么时候提交的。 */
+    /** 还没有结论的申请按状态和类型各有多少份、最早的一份是什么时候提交的。 */
     public List<OpenCount> countOpen() {
         return jdbc.query(countOpenSql(), (rs, rowNum) -> new OpenCount(
-                ApplicationStatus.valueOf(rs.getString("status")), rs.getLong("cnt"),
+                ApplicationStatus.valueOf(rs.getString("status")), ApplicationType.valueOf(rs.getString("type")),
+                rs.getLong("cnt"),
                 rs.getObject("earliest", LocalDateTime.class)));
     }
 
@@ -283,6 +298,17 @@ public final class JdbcQualificationApplicationStore {
         return jdbc.query(registeredElsewhereSql(nameKeys.size()), BRAND_MAPPER, args.toArray());
     }
 
+    /** 这些归一后的品牌名（一次最多 {@link #MAX_IDS} 个）现在登记着的行，不分是哪家厂家的。 */
+    public List<ApplicationBrand> registeredWithKeys(Collection<String> nameKeys) {
+        if (nameKeys.isEmpty()) {
+            return List.of();
+        }
+        if (nameKeys.size() > MAX_IDS) {
+            throw new IllegalArgumentException("一次最多查 " + MAX_IDS + " 个品牌名");
+        }
+        return jdbc.query(registeredWithKeysSql(nameKeys.size()), BRAND_MAPPER, nameKeys.toArray());
+    }
+
     /** 取消一家厂家现在登记的全部品牌（资格重新生效、被撤销时）。 */
     public void unregisterBrands(long enterpriseId, LocalDateTime now) {
         jdbc.update("UPDATE " + brand + " SET registered = 0, updated_at = ? WHERE enterprise_id = ? "
@@ -380,8 +406,9 @@ public final class JdbcQualificationApplicationStore {
     }
 
     String countOpenSql() {
-        return "SELECT " + statusIndexHint() + "status, COUNT(*) AS cnt, MIN(submitted_at) AS earliest FROM "
-                + application + " WHERE status IN ('PENDING_FIRST', 'SUPPLEMENT', 'PENDING_SECOND') GROUP BY status";
+        return "SELECT " + statusIndexHint() + "status, type, COUNT(*) AS cnt, MIN(submitted_at) AS earliest FROM "
+                + application + " WHERE status IN ('PENDING_FIRST', 'SUPPLEMENT', 'PENDING_SECOND')"
+                + " GROUP BY status, type";
     }
 
     String submittedSinceSql() {
@@ -423,6 +450,16 @@ public final class JdbcQualificationApplicationStore {
         return "SELECT /*+ USE_INDEX(" + brand + ", idx_qab_name) */ " + BRAND_COLUMNS + " FROM " + brand
                 + " WHERE name_key IN (" + QualificationColumns.marks(count) + ") AND registered = 1"
                 + " AND enterprise_id <> ?";
+    }
+
+    String registeredWithKeysSql(int count) {
+        return "SELECT /*+ USE_INDEX(" + brand + ", idx_qab_name) */ " + BRAND_COLUMNS + " FROM " + brand
+                + " WHERE name_key IN (" + QualificationColumns.marks(count) + ") AND registered = 1";
+    }
+
+    String findAllSql(int count) {
+        return "SELECT " + COLUMNS + " FROM " + application + " WHERE application_id IN ("
+                + QualificationColumns.marks(count) + ")";
     }
 
     String materialsSql(int count) {
@@ -486,7 +523,7 @@ public final class JdbcQualificationApplicationStore {
         }
     }
 
-    /** 某个还没有结论的状态有多少份申请、最早的一份是什么时候提交的。 */
-    public record OpenCount(ApplicationStatus status, long count, LocalDateTime earliest) {
+    /** 某个还没有结论的状态、某种类型有多少份申请、最早的一份是什么时候提交的。 */
+    public record OpenCount(ApplicationStatus status, ApplicationType type, long count, LocalDateTime earliest) {
     }
 }

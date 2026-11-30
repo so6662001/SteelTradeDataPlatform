@@ -16,8 +16,8 @@ public class QualificationProperties {
     /** 到期前几天各提醒一次（原型厂家端：到期前 60 天、30 天、7 天各提醒一次）。 */
     private List<Integer> expiryRemindDays = List.of(60, 30, 7);
 
-    /** 到期检查（发提醒、把过了有效期的资格改成已到期）隔多久跑一遍。0 是这个应用不跑。 */
-    private Duration expiryCheckInterval = Duration.ofHours(1);
+    /** 到期检查（发提醒、把过了有效期的资格改成已到期）隔多久跑一遍。0 是这个应用不跑；默认不跑，业务后台里打开。 */
+    private Duration expiryCheckInterval = Duration.ZERO;
 
     /** 一份证明材料最大多少字节。 */
     private long materialMaxBytes = 10L * 1024 * 1024;

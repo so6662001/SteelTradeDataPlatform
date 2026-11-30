@@ -3,9 +3,11 @@ package com.sdp.enterprise.qualification;
 import com.sdp.common.audit.AuditValues;
 import com.sdp.common.context.CurrentUser;
 import com.sdp.enterprise.EnterpriseTime;
+import com.sdp.enterprise.qualification.MillQualification.RevokeProposal;
 import com.sdp.enterprise.qualification.QualificationCategoryLookup.CategoryOption;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -63,6 +65,30 @@ final class QualificationSupport {
         return option == null ? code : option.name();
     }
 
+    /** 资格换了状态以后的样子：原因、依据、待确认的撤销按给的写，别的不变。 */
+    static MillQualification changed(MillQualification q, QualificationStatus status, SuspendReason reason,
+            String note, RevokeProposal proposal, LocalDateTime changedAt) {
+        return new MillQualification(q.qualificationId(), q.enterpriseId(), q.enterpriseName(), status,
+                q.statusVersion() + 1, q.hasSteel(), q.hasNonSteel(), q.validFrom(), q.validTo(), reason, note,
+                q.affiliates(), q.currentApplicationId(), q.remindedDays(), proposal, changedAt, q.createdAt());
+    }
+
+    /** 资格记上（或者清掉）待确认的撤销以后的样子：状态不变。 */
+    static MillQualification proposed(MillQualification q, RevokeProposal proposal) {
+        return new MillQualification(q.qualificationId(), q.enterpriseId(), q.enterpriseName(), q.status(),
+                q.statusVersion() + 1, q.hasSteel(), q.hasNonSteel(), q.validFrom(), q.validTo(), q.reasonCode(),
+                q.statusNote(), q.affiliates(), q.currentApplicationId(), q.remindedDays(), proposal,
+                q.statusChangedAt(), q.createdAt());
+    }
+
+    /** 资格换成新的一份申请以后的样子：状态不变。 */
+    static MillQualification withApplication(MillQualification q, long applicationId) {
+        return new MillQualification(q.qualificationId(), q.enterpriseId(), q.enterpriseName(), q.status(),
+                q.statusVersion() + 1, q.hasSteel(), q.hasNonSteel(), q.validFrom(), q.validTo(), q.reasonCode(),
+                q.statusNote(), q.affiliates(), applicationId, q.remindedDays(), q.revokeProposal(),
+                q.statusChangedAt(), q.createdAt());
+    }
+
     /** 留痕用的前后值：资格。 */
     static AuditValues values(MillQualification qualification) {
         if (qualification == null) {
@@ -78,6 +104,9 @@ final class QualificationSupport {
         }
         if (qualification.reasonCode() != null) {
             values.put("原因", qualification.reasonCode());
+        }
+        if (qualification.revokeProposal() != null) {
+            values.put("待确认的撤销", qualification.revokeProposal().reason());
         }
         return values.build();
     }

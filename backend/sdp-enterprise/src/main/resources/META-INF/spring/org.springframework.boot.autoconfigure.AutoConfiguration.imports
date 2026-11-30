@@ -6,3 +6,6 @@ com.sdp.enterprise.ops.SdpEnterpriseOpsAutoConfiguration
 
 com.sdp.enterprise.admission.persistence.biz.SdpAdmissionStoreAutoConfiguration
 com.sdp.enterprise.admission.SdpAdmissionAutoConfiguration
+
+com.sdp.enterprise.qualification.persistence.biz.SdpQualificationStoreAutoConfiguration
+com.sdp.enterprise.qualification.SdpQualificationAutoConfiguration

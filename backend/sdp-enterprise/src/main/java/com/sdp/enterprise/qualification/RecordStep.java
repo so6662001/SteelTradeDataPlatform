@@ -12,6 +12,8 @@ public enum RecordStep {
     SUSPEND("暂停"),
     RESUME("恢复"),
     EXPIRE("到期"),
+    REVOKE_PROPOSE("提出撤销"),
+    REVOKE_DECLINE("不同意撤销"),
     REVOKE("撤销");
 
     private final String label;
