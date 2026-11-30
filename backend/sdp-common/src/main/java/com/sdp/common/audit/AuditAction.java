@@ -40,6 +40,7 @@ public enum AuditAction {
     PARAM_CHANGE(AuditCategory.PARAM_CHANGE, "后台参数变更"),
     MASTER_DATA_CHANGE(AuditCategory.PARAM_CHANGE, "主数据变更"),
     NOTIFY_TEMPLATE_CHANGE(AuditCategory.PARAM_CHANGE, "通知模板和通知通道的变更"),
+    INGEST_QUOTA_CHANGE(AuditCategory.PARAM_CHANGE, "下游企业限流配额的调整"),
 
     REFERRAL_ESTABLISH(AuditCategory.REFERRAL_RELATION, "建立带动关系"),
     REFERRAL_TERMINATE(AuditCategory.REFERRAL_RELATION, "解除带动关系"),

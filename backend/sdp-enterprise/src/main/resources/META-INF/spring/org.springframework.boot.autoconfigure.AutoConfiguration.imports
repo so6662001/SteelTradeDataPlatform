@@ -1,2 +1,5 @@
 com.sdp.enterprise.persistence.biz.SdpEnterpriseStoreAutoConfiguration
 com.sdp.enterprise.SdpEnterpriseAutoConfiguration
+
+com.sdp.enterprise.ops.persistence.biz.SdpEnterpriseOpsStoreAutoConfiguration
+com.sdp.enterprise.ops.SdpEnterpriseOpsAutoConfiguration

@@ -123,6 +123,24 @@ public class SectorStatusService {
     }
 
     /**
+     * 运营办理退出（T-M1-12）：给已经申请退出、冷静期已满的企业办结，变成“已退出”。必须写依据，没写报 3665。
+     *
+     * <p>走的还是 SM-04 的“冷静期结束”这一条转换，条件不变：企业不在退出冷静期报 3662，冷静期没结束报 3667。
+     * 这条转换在状态机里的触发方是系统（冷静期结束这件事是时间到了，不是谁决定的），这里不改：运营只是在时间到了以后
+     * 动手办结，发出的事件和调度任务办结的一模一样。是运营办的、依据是什么，记在审计（操作人是登录的运营）
+     * 和状态变更事件的 actor_user_id、reason 两列里。运营不能替没有申请退出的企业发起退出。
+     */
+    public DownstreamStatus completeExitByOperator(long enterpriseId, String reason) {
+        CurrentUser operator = Permissions.require(Feature.OP_ENTERPRISES, AccessLevel.OPERATE);
+        if (EnterpriseText.optional(reason) == null) {
+            throw new BizException(EnterpriseErrorCode.OPERATOR_REASON_REQUIRED);
+        }
+        return change(enterpriseId,
+                SectorCommand.withReason(SectorTransition.COMPLETE_EXIT, StatusActorType.SYSTEM, reason),
+                operator.userId());
+    }
+
+    /**
      * 准入通过：企业进入板块，状态是“入驻中”。已退出的企业重新认证、签约、联调以后再进来也走这里。
      * 同一个事务里给企业建档（或者加上下游身份）。企业必须已经通过货袋子的企业认证，没有通过报 3281。
      *
