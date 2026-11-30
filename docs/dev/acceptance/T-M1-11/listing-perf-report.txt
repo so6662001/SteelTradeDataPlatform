@@ -1,0 +1,26 @@
+规模：2000 家企业
+造数据：上架 2000 行，指定厂家名单 400 行，匿名编号 3600 行，画像 2000 行，经营大类申报 4000 行，变更记录 4000 行，申报核对 400 行；一条语句最多 500 行，单连接顺序写；共 637 毫秒
+匿名编号 一家企业在一个购买主体那里的：Point_Get(table:it_lst_perf_listing_anonymous_code, clustered index:PRIMARY(enterprise_id, buyer_id))；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 0.8 毫秒，9 次里最慢 1.9 毫秒
+匿名编号 一家企业的一页（运营看）：TableRangeScan(table:it_lst_perf_listing_anonymous_code)；扫描 3 行（预算 10000）；返回 3 行；耗时中位数 2.1 毫秒，9 次里最慢 6.8 毫秒
+上架 一批 100 家企业的：40 次，中位数 3.4 毫秒，P95 6.2 毫秒（上限 500）
+画像 一批 100 家企业现行的和等审核的：40 次，中位数 3.9 毫秒，P95 6.6 毫秒（上限 500）
+经营大类申报 一批 100 家企业此刻生效的：40 次，中位数 3.8 毫秒，P95 5.1 毫秒（上限 500）
+匿名编号 一个购买主体下面 100 家企业的（补编号时查哪些还没有）：40 次，中位数 2.5 毫秒，P95 2.8 毫秒（上限 500）
+匿名编号 一家企业在 3 个购买主体那里的：40 次，中位数 1.1 毫秒，P95 1.4 毫秒（上限 500）
+指定厂家的名单 这个购买主体在不在一家企业的名单里：40 次，中位数 0.8 毫秒，P95 1.0 毫秒（上限 500）
+上架 按状态筛 待审核 第一页 101 家（待审核的共 400 家）：IndexRangeScan(table:it_lst_perf_listing, index:idx_listing_status(status, status_changed_at, enterprise_id)) + TableRowIDScan(table:it_lst_perf_listing)；扫描 202 行（预算 10000）；返回 101 行；耗时中位数 4.1 毫秒，9 次里最慢 5.2 毫秒
+上架 按状态筛 待审核 从中间接着取 101 家：IndexRangeScan(table:it_lst_perf_listing, index:idx_listing_status(status, status_changed_at, enterprise_id)) + TableRowIDScan(table:it_lst_perf_listing)；扫描 202 行（预算 10000）；返回 101 行；耗时中位数 4.7 毫秒，9 次里最慢 8.8 毫秒
+上架 按状态筛 已上架 第一页 101 家（已上架的共 1200 家，占六成）：IndexRangeScan(table:it_lst_perf_listing, index:idx_listing_status(status, status_changed_at, enterprise_id)) + TableRowIDScan(table:it_lst_perf_listing)；扫描 202 行（预算 10000）；返回 101 行；耗时中位数 3.3 毫秒，9 次里最慢 5.4 毫秒
+上架 分批扫 已上架 第一批 100 家：IndexRangeScan(table:it_lst_perf_listing, index:idx_listing_status(status, status_changed_at, enterprise_id)) + TableRowIDScan(table:it_lst_perf_listing)；扫描 200 行（预算 10000）；返回 100 行；耗时中位数 3.1 毫秒，9 次里最慢 3.4 毫秒
+上架 分批扫 已上架 从中间接着取 100 家：IndexRangeScan(table:it_lst_perf_listing, index:idx_listing_status(status, status_changed_at, enterprise_id)) + TableRowIDScan(table:it_lst_perf_listing)；扫描 200 行（预算 10000）；返回 100 行；耗时中位数 3.2 毫秒，9 次里最慢 4.0 毫秒
+上架 不筛 第一页 101 家：TableRangeScan(table:it_lst_perf_listing)；扫描 101 行（预算 10000）；返回 101 行；耗时中位数 2.4 毫秒，9 次里最慢 2.5 毫秒
+上架 不筛 翻到中间 101 家：TableRangeScan(table:it_lst_perf_listing)；扫描 101 行（预算 10000）；返回 101 行；耗时中位数 2.3 毫秒，9 次里最慢 7.3 毫秒
+上架 按企业（企业看自己的、每个写操作先读的都是这一条）：Point_Get(table:it_lst_perf_listing)；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 1.1 毫秒，9 次里最慢 1.8 毫秒
+指定厂家的名单 一家企业的：TableRangeScan(table:it_lst_perf_listing_target)；扫描 2 行（预算 10000）；返回 2 行；耗时中位数 0.9 毫秒，9 次里最慢 1.4 毫秒
+画像 一家企业的一版：Point_Get(table:it_lst_perf_listing_profile_version, clustered index:PRIMARY(enterprise_id, version))；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 1.0 毫秒，9 次里最慢 1.3 毫秒
+变更记录 一家企业的，新的在前，一页 21 条：TableRangeScan(table:it_lst_perf_listing_change_log)；扫描 2 行（预算 10000）；返回 2 行；耗时中位数 1.6 毫秒，9 次里最慢 2.2 毫秒
+经营大类申报 一家企业此刻生效的：TableRangeScan(table:it_lst_perf_listing_category_declaration)；扫描 2 行（预算 10000）；返回 2 行；耗时中位数 1.6 毫秒，9 次里最慢 2.1 毫秒
+申报核对 按企业：Point_Get(table:it_lst_perf_listing_declaration_check)；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 1.1 毫秒，9 次里最慢 1.3 毫秒
+申报核对 按状态筛 已提醒 一页 101 家（已提醒的共 200 家）：IndexRangeScan(table:it_lst_perf_listing_declaration_check, index:idx_ldc_status(status, enterprise_id)) + TableRowIDScan(table:it_lst_perf_listing_declaration_check)；扫描 202 行（预算 10000）；返回 101 行；耗时中位数 3.1 毫秒，9 次里最慢 3.3 毫秒
+申报核对 按状态筛 已提醒 翻到中间 101 家：IndexRangeScan(table:it_lst_perf_listing_declaration_check, index:idx_ldc_status(status, enterprise_id)) + TableRowIDScan(table:it_lst_perf_listing_declaration_check)；扫描 200 行（预算 10000）；返回 100 行；耗时中位数 5.8 毫秒，9 次里最慢 7.9 毫秒
+申报核对 不筛 第一页 101 家：TableRangeScan(table:it_lst_perf_listing_declaration_check)；扫描 101 行（预算 10000）；返回 101 行；耗时中位数 3.3 毫秒，9 次里最慢 7.0 毫秒
