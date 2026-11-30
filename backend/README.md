@@ -39,7 +39,7 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 |---|---|---|---|
 | `sdp-common` | `com.sdp.common` | 统一响应、错误码、异常处理、请求追踪号、请求上下文、各应用共用的默认配置；交易库多数据源、批量写入、键集分页、雪花标识、字段加密 | 不依赖其他模块 |
 | `sdp-ports` | `com.sdp.ports` | 货袋子能力的九个端口（八项业务能力加身份）、本地替身、按配置选实现。用法见 [`sdp-ports/README.md`](sdp-ports/README.md) | common |
-| `sdp-masterdata` | `com.sdp.masterdata` | 主数据。现在有行政区划字典与同步、标准仓库与别名（见“地区与标准仓库”）；品类、品名、材质、品牌在后面的任务里 | common、ports |
+| `sdp-masterdata` | `com.sdp.masterdata` | 主数据。现在有行政区划字典与同步、标准仓库与别名（见“地区与标准仓库”），品类树、品名、计量与换算、品名和材质的兼容性规则（见“品类树、品名与计量”）；规格维度、材质、品牌在后面的任务里 | common、ports |
 | `sdp-disclosure` | `com.sdp.disclosure` | 披露判定内核，纯函数（现在是空壳） | 不依赖其他模块，也不依赖 Spring 和数据库 |
 | `sdp-engine` | `com.sdp.engine` | 聚合引擎，事实库只有它能访问。现在有分析库的访问组件（查询、Stream Load 导入），引擎本身还没做 | common、ports、masterdata、disclosure |
 | `sdp-detail` | `com.sdp.detail` | 需要访问明细库的公共代码。现在只有企业数据密钥的存取（字段加密用）。只有能访问明细库的三个应用引用它 | common |
@@ -102,7 +102,8 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 | x5xx | 平台基础组件 | 01 至 29 | 通知组件 | `NotifyErrorCode`，见“通知组件” |
 | x5xx | 平台基础组件 | 30 至 59 | 参数中心与双人复核 | `ParamErrorCode`，见“参数中心与双人复核” |
 | x6xx | 主数据与企业 | 01 至 19 | 地区与标准仓库 | `RegionErrorCode`，见“地区与标准仓库” |
-| x6xx | 主数据与企业 | 60 至 99 | 企业与购买主体 | `EnterpriseErrorCode`，见“企业与购买主体” |
+| x6xx | 主数据与企业 | 20 至 39 | 品类树、品名与计量 | `CategoryErrorCode`，见“品类树、品名与计量” |
+| x6xx | 主数据与企业 | 60 至 99 | 企业与购买主体 | `EnterpriseErrorCode`，60 至 80 见“企业与购买主体”，81 至 87 见“企业状态管理（运营侧）” |
 
 别的模块新加错误码时，在所属业务域的子段里取一段没人用的后两位（没有合适的业务域就另起一个子段），并登记到这张表里。每个模块的错误码枚举都有测试检查不出自己的范围、不和别的编号撞。
 
