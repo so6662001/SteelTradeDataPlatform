@@ -1,0 +1,72 @@
+T-M1-01 交付前的完整构建和各项检查（2026-11-30，中断恢复之后重新跑的）
+
+一、后端完整构建
+命令：cd backend && export MAVEN_OPTS=-Xmx768m && flock /tmp/sdp-mvn.lock ./mvnw -B -o clean verify
+开始 03:20:04 UTC，结束 03:28:08 UTC，退出码 0，BUILD SUCCESS，18 个模块全部 SUCCESS
+开始时的提交是 4f0f518；构建进行中（sdp-masterdata 的测试已经跑完之后）改了 backend/README.md 的一处文字（f32fb26，只改了一个括号里的门类名称）。
+f32fb26 上又跑了一次读这个文件的测试，见第二部分。
+合计：199 个测试类，2661 个测试，失败 0，错误 0，跳过 0
+本任务的测试类，以及和本任务直接有关的守卫、契约、权限、架构测试：
+  RepoGuardTest                4 个，失败 0，错误 0，跳过 0
+  CategoryChangeServiceIT      32 个，失败 0，错误 0，跳过 0
+  CategoryDirectoryIT          5 个，失败 0，错误 0，跳过 0
+  CategoryPlanIT               5 个，失败 0，错误 0，跳过 0
+  CategoryErrorCodeTest        4 个，失败 0，错误 0，跳过 0
+  CategoryRulesTest            21 个，失败 0，错误 0，跳过 0
+  BizApiArchitectureTest       30 个，失败 0，错误 0，跳过 0
+  BizApiAccessTest             11 个，失败 0，错误 0，跳过 0
+  BizApiBoundaryTest           7 个，失败 0，错误 0，跳过 0
+  BizApiContractTest           1 个，失败 0，错误 0，跳过 0
+  CategoryApiTest              11 个，失败 0，错误 0，跳过 0
+各模块：
+  sdp-backend          SUCCESS
+  sdp-common           SUCCESS
+  sdp-ports            SUCCESS
+  sdp-test-support     SUCCESS
+  sdp-masterdata       SUCCESS
+  sdp-disclosure       SUCCESS
+  sdp-engine           SUCCESS
+  sdp-detail           SUCCESS
+  sdp-audit            SUCCESS
+  sdp-params           SUCCESS
+  sdp-open-gateway     SUCCESS
+  sdp-notify           SUCCESS
+  sdp-processor        SUCCESS
+  sdp-aggregator       SUCCESS
+  sdp-upstream-api     SUCCESS
+  sdp-downstream-api   SUCCESS
+  sdp-enterprise       SUCCESS
+  sdp-biz-api          SUCCESS
+
+这之前的一次完整构建（03:13 UTC，提交 d3c0786）失败：RepoGuardTest“后端代码里的SQL符合大表SQL纪律”报 21 处 SQL_DYNAMIC_TABLE，
+都在 JdbcCategoryStore.java（表名放在一个记录里再拼进 SQL，守卫看不出是哪张表）。改成守卫约定的写法（表名字段加 DEFAULT_ 常量），提交 4f0f518，没有动守卫。
+
+二、最终提交 f32fb26 上重跑读 backend/README.md 的测试和守卫
+命令：flock /tmp/sdp-mvn.lock ./mvnw -B -o -pl sdp-masterdata -am -Dtest='RepoGuardTest,CategoryErrorCodeTest' -Dsurefire.failIfNoSpecifiedTests=false verify
+结果：RepoGuardTest 4 个、CategoryErrorCodeTest 4 个，失败 0，错误 0，跳过 0，BUILD SUCCESS
+
+三、前端
+命令：cd frontend && flock /tmp/sdp-pnpm.lock pnpm check（退出码 0）
+  正式契约（contracts/openapi/）：1 个文件，43 个操作
+  夹具契约（contracts/fixtures/）：1 个文件，5 个操作
+  正式契约：1 个契约文件 → src/api/ 下 2 个文件
+  夹具契约：1 个契约文件 → tests/fixtures/api/ 下 2 个文件
+  Test Files  31 passed (31)
+  Tests  699 passed (699)
+  产物检查通过：不含开发会话，不含原型演示用的文字，不含 mock 和示例数据，会话来自后端接口，首屏脚本在预算内，页面按需加载。
+
+四、仓库和迁移
+scripts/check-repo.sh：58 项通过，全部通过（退出码 0）
+SDP_MIGRATE_PARALLEL=1 deploy/migrate.sh validate biz：sdp_biz：校验通过，已执行的脚本没有被改动（退出码 0）
+
+五、共用环境（只读核对）
+flyway_schema_history 里 V70 至 V78 是第 33 至 41 行，success 都是 1
+SHOW TABLES LIKE 'it\_cat\_%'：没有
+正式表行数：md_category 9、md_product 38、md_product_config 38、md_product_unit_conv 3、md_product_compat 47、md_category_change_log 0、md_dimension_template 5、md_dimension_template_dim 8
+编码以 IT_T_M1_01 开头的大类：0 行
+
+deploy/env.sh check：退出码 1，71 项通过，3 项没有通过，都不是本任务造成的，没有去修：
+  失败  库 sdp_biz 的迁移已执行到最新（脚本 35 个，历史表里的 条数/成功数 是 41/41）
+  失败  账号 sdp_gateway 的授权与授权脚本不一致。多出来或缺少的：> SELECT ON sdp_biz.enterprise_ingest_quota
+  失败  账号 sdp_downstream 的授权与授权脚本不一致。多出来或缺少的：> INSERT,SELECT ON sdp_biz.agreement_signing > INSERT,SELECT ON sdp_biz.downstream_admission_category > INSERT,SELECT ON sdp_biz.enterprise_onboarding_step > INSERT,SELECT,UPDATE ON sdp_biz.downstream_admission > SELECT ON sdp_biz.agreement_version
+第一项：本工作目录里只有自己的迁移脚本（35 个），共用库里还有别的线执行的版本（41 行）。后两项：别的线加的表级授权，本工作目录的授权脚本里没有。
