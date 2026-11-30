@@ -5,6 +5,8 @@ import static com.sdp.enterprise.EnterpriseTestKit.creditCode;
 import static com.sdp.enterprise.EnterpriseTestKit.downstreamAdmin;
 import static com.sdp.enterprise.EnterpriseTestKit.operator;
 
+import com.sdp.common.audit.AuditAction;
+import com.sdp.common.audit.AuditOutcome;
 import com.sdp.common.params.ParamReader;
 import com.sdp.enterprise.EnterpriseTestKit.CapturingAudit;
 import com.sdp.enterprise.EnterpriseTestKit.TestClock;
@@ -33,6 +35,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
@@ -90,6 +93,7 @@ final class ListingFixture {
     final AnonymousCodeService anonymousCodes;
     final ListingService service;
     final ListingReviewService reviews;
+    final DeclarationCheckService checkService;
 
     private final ListingItDb db;
     private final TestIds ids = new TestIds();
@@ -115,7 +119,7 @@ final class ListingFixture {
         anonymousCodes = new AnonymousCodeService(codes, listings, buyers, new Random(20261130L), clock);
         service = new ListingService(listings, declarations, admissions, statuses, buyers,
                 new ListingService.Lookups(categories, regions, brands, scaleBands,
-                        enterpriseId -> java.util.Optional.ofNullable(providesPrice.get()),
+                        enterpriseId -> Optional.ofNullable(providesPrice.get()),
                         (categoryCodes, buyerIds) -> {
                             Map<Long, Boolean> known = new LinkedHashMap<>();
                             buyerIds.forEach(buyerId -> {
@@ -128,6 +132,8 @@ final class ListingFixture {
                 views, notifier, events, ids, captured, db.appTransaction(), clock);
         reviews = new ListingReviewService(listings, declarations, enterprises, statuses, buyers, anonymousCodes,
                 poolCycles, views, notifier, events, ids, captured, db.appTransaction(), clock);
+        checkService = new DeclarationCheckService(checks, listings, enterprises, queries, categories, regions,
+                () -> params.get().get(), notifier, captured, db.appTransaction(), clock);
     }
 
     LocalDateTime now() {
@@ -160,13 +166,15 @@ final class ListingFixture {
     /** 写一份准入申请（状态直接给定）和它申报的大类。 */
     void admit(long enterpriseId, String status, String... codes) {
         LocalDateTime now = now();
+        boolean approved = "APPROVED".equals(status);
         long applicationId = enterpriseId + 100_000_000L;
         db.admin().update("INSERT INTO " + db.table("downstream_admission") + " (application_id, enterprise_id, "
                 + "enterprise_name, status, status_version, business_form, non_steel_only, source, "
                 + "certified_at_submit, submit_seq, submitted_by, submitted_by_name, first_submitted_at, submitted_at, "
-                + "created_at, updated_at) VALUES (?, ?, ?, ?, 1, 'TRADER', 0, 'SELF_REGISTERED', 1, 1, ?, '联系人', "
-                + "?, ?, ?, ?)", applicationId, enterpriseId, nameOf(enterpriseId), status, enterpriseId * 10 + 1, now,
-                now, now, now);
+                + "conclusion, reviewed_by, reviewed_at, created_at, updated_at) VALUES (?, ?, ?, ?, 1, 'TRADER', 0, "
+                + "'SELF_REGISTERED', 1, 1, ?, '联系人', ?, ?, ?, ?, ?, ?, ?)", applicationId, enterpriseId,
+                nameOf(enterpriseId), status, enterpriseId * 10 + 1, now, now, approved ? "APPROVE" : null,
+                approved ? 501L : null, approved ? now : null, now, now);
         for (int i = 0; i < codes.length; i++) {
             db.admin().update("INSERT INTO " + db.table("downstream_admission_category") + " (application_id, "
                     + "submit_seq, category_code, is_main, created_at) VALUES (?, 1, ?, ?, ?)", applicationId,
@@ -238,6 +246,11 @@ final class ListingFixture {
         apply(enterpriseId, ListingMode.REAL_NAME, null, steelProfile(codes));
         review(enterpriseId, ReviewConclusion.APPROVE, null);
         return enterpriseId;
+    }
+
+    /** 做成了的留痕有几条（一次操作在内存留痕里是“开始”“成功”两行，这里只数成功的）。 */
+    long succeeded(AuditAction action) {
+        return audit.of(action).stream().filter(row -> row.outcome() == AuditOutcome.SUCCESS).count();
     }
 
     Listing listing(long enterpriseId) {

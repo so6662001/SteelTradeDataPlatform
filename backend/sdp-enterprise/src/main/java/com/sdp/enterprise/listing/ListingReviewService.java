@@ -11,6 +11,7 @@ import com.sdp.common.auth.Feature;
 import com.sdp.common.auth.Permissions;
 import com.sdp.common.context.CurrentUser;
 import com.sdp.common.error.BizException;
+import com.sdp.common.error.CommonErrorCode;
 import com.sdp.common.id.IdGenerator;
 import com.sdp.common.paging.KeysetCursor;
 import com.sdp.common.paging.KeysetPage;
@@ -50,6 +51,9 @@ public class ListingReviewService {
 
     /** 列表一页最多多少家。 */
     public static final int MAX_PAGE_SIZE = ListingService.MAX_PAGE_SIZE;
+
+    /** 审核意见、下架原因最多多少个字。 */
+    public static final int MAX_NOTE_LENGTH = 500;
 
     /** 企业退出板块时自动下架，留痕里的任务名。 */
     static final String TASK_EXIT_DELIST = "listing-exit-delist";
@@ -177,7 +181,7 @@ public class ListingReviewService {
         Listing before = require(enterpriseId);
         ListingStatus target = ListingStateMachine.target(before.status(), conclusion.transition(),
                 ListingActor.OPERATOR);
-        String text = EnterpriseText.optional(note);
+        String text = note(note);
         if (conclusion == ReviewConclusion.REJECT && text == null) {
             throw new BizException(ListingErrorCode.LISTING_REASON_REQUIRED);
         }
@@ -241,7 +245,7 @@ public class ListingReviewService {
         CurrentUser operator = Permissions.require(Feature.OP_ENTERPRISES, AccessLevel.OPERATE);
         Listing before = require(enterpriseId);
         ListingStateMachine.target(before.status(), ListingTransition.DELIST, ListingActor.OPERATOR);
-        String text = EnterpriseText.optional(reason);
+        String text = note(reason);
         if (text == null) {
             throw new BizException(ListingErrorCode.LISTING_REASON_REQUIRED);
         }
@@ -345,6 +349,15 @@ public class ListingReviewService {
 
     private Listing require(long enterpriseId) {
         return listings.find(enterpriseId).orElseThrow(() -> new BizException(ListingErrorCode.LISTING_NOT_FOUND));
+    }
+
+    /** 审核意见、下架原因：去掉首尾空白，空的当没有填；最多 {@value #MAX_NOTE_LENGTH} 个字。 */
+    private static String note(String raw) {
+        String text = EnterpriseText.optional(raw);
+        if (text != null && text.length() > MAX_NOTE_LENGTH) {
+            throw new BizException(CommonErrorCode.INVALID_FIELD_FORMAT, "最多 " + MAX_NOTE_LENGTH + " 个字");
+        }
+        return text;
     }
 
     private static void requireChanged(boolean changed) {
