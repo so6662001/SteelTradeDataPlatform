@@ -1,0 +1,763 @@
+openapi: 3.1.0
+info:
+  title: sdp-upstream-api
+  version: 0.1.0
+  description: |
+    上游服务（sdp-upstream-api）的页面接口契约。先改这个文件，再改后端实现；前端的类型和请求方法由它生成。
+    约定见 contracts/README.md。
+
+paths:
+  # ---- T-M1-08 厂家资格认证（上游厂家端 PG-U10 厂家资格认证）。企业只看、只动自己的：企业和人都取自登录态 ----
+  /api/upstream/qualification:
+    get:
+      operationId: getUpstreamQualification
+      summary: 上游厂家端 · 本企业的厂家资格
+      description: |
+        本企业的厂家资格（SM-01）现在的样子：状态、有效期、登记的资格大类和品牌、最近一份申请和申报的内容、审核与变更记录。
+        没有申请过时 status 是 NONE。没有取得资格的企业也能调（资格认证不受资格前置的限制）。
+        要“厂家资格认证”的查看权限（上游五种角色都有）。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationMineResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/upstream/qualification/options:
+    get:
+      operationId: getUpstreamQualificationOptions
+      summary: 上游厂家端 · 申报厂家资格时的可选项
+      description: |
+        可以申报的资格大类和各自可以选的自产品名（UP-113），材料清单里启用的项，上传材料的大小上限和可以用的文件类型。
+        要“厂家资格认证”的查看权限。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationOptionsResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/upstream/qualification/materials:
+    post:
+      operationId: uploadUpstreamQualificationMaterial
+      summary: 上游厂家端 · 上传一份证明材料
+      description: |
+        上传一份证明材料，拿到材料标识，提交申请时指明它对应材料清单的哪一项。文件内容用 Base64 放在请求里。
+        只有企业管理员能上传。材料只有本企业和审核的运营能看。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QualificationMaterialUploadRequest'
+      responses:
+        '200':
+          description: 成功，返回材料标识
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationMaterialFileResponse'
+        '400':
+          description: 参数不对（2002、2003）；文件是空的、太大、类型不让传或者内容和类型对不上（3767）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 对象存储没有接入（5002）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/upstream/qualification/submit:
+    post:
+      operationId: submitUpstreamQualification
+      summary: 上游厂家端 · 提交厂家资格申请
+      description: |
+        提交本企业的资格申请，提交以后是“待初审”（SM-01）。只有企业管理员能提交。
+        能提交的时候：还没有申请过；运营要求补充（待补充）；被驳回、被撤销以后重新申请；运营发起了到期复核、等企业交材料。
+        待初审、待复核、已暂停的不能提交。资格大类至少申报一个，每个大类至少选一个自产品名；
+        材料清单里必传的项都要有材料；必须勾选承诺。企业名称取自货袋子的企业认证，不用填。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QualificationSubmitRequest'
+      responses:
+        '200':
+          description: 成功，返回提交以后的资格
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualificationMineResponse'
+        '400':
+          description: |
+            参数不对（2002、2003）；申报的大类不对（3755）；自产品名不对（3756）；证明材料不齐（3757）、
+            和材料清单对不上（3758）；品牌不对（3759）；没有勾选承诺（3760）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: |
+            现在的状态不能提交（3753）；刚被别的操作改过（3754）；已经有一份到期复核在审（3766）；
+            货袋子没有这家企业的认证资料（3281）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      description: 出错时的统一响应。code 不为 0，data 为空
+      required: [code, message, requestId]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          type: 'null'
+
+    # ---- T-M1-08 厂家资格认证 ----
+    QualificationStatus:
+      type: string
+      description: |
+        厂家资格的状态（PRD 04 的 SM-01）。NONE 未申请，PENDING_FIRST 待初审，SUPPLEMENT 待补充，PENDING_SECOND 待复核，
+        REJECTED 已驳回，APPROVED 已通过，SUSPENDED 已暂停，EXPIRED 已到期，REVOKED 已撤销
+      enum: [NONE, PENDING_FIRST, SUPPLEMENT, PENDING_SECOND, REJECTED, APPROVED, SUSPENDED, EXPIRED, REVOKED]
+    QualificationApplicationStatus:
+      type: string
+      description: |
+        一份申请（首次申请或到期复核）的状态。PENDING_FIRST 待初审，SUPPLEMENT 待补充，PENDING_SECOND 待复核，
+        APPROVED 已通过，REJECTED 已驳回
+      enum: [PENDING_FIRST, SUPPLEMENT, PENDING_SECOND, APPROVED, REJECTED]
+    QualificationApplicationType:
+      type: string
+      description: 申请的种类。FIRST 首次申请（含驳回、撤销后重新申请），RENEWAL 到期复核
+      enum: [FIRST, RENEWAL]
+    QualificationCategoryDecision:
+      type: string
+      description: 一个申报的大类的审核结论。REGISTER 登记，NOT_REGISTER 不登记
+      enum: [REGISTER, NOT_REGISTER]
+    QualificationMaterialVerdict:
+      type: string
+      description: 一份证明材料核对的结论。MATCHED 相符，UNMATCHED 不符
+      enum: [MATCHED, UNMATCHED]
+    QualificationBrandProofType:
+      type: string
+      description: |
+        品牌归属证明的种类。TRADEMARK_CERTIFICATE 商标注册证，TRADEMARK_LICENSE 商标授权文件，
+        QUALITY_CERTIFICATE 质量证明书或合格证样本
+      enum: [TRADEMARK_CERTIFICATE, TRADEMARK_LICENSE, QUALITY_CERTIFICATE]
+    QualificationMaterialScope:
+      type: string
+      description: |
+        材料清单的一项适用于哪些大类。ALL 全部品类（一份申请交一份），STEEL_EACH 钢材各大类（每个申报的钢材大类各交一份），
+        NON_STEEL_EACH 非钢材各大类
+      enum: [ALL, STEEL_EACH, NON_STEEL_EACH]
+    QualificationMaterialRequirement:
+      type: string
+      description: 材料清单的一项要不要交。REQUIRED 必传，ANY_OF_GROUP 同组任选其一
+      enum: [REQUIRED, ANY_OF_GROUP]
+    QualificationRecordStep:
+      type: string
+      description: |
+        审核与变更记录是哪一步。SUBMIT 提交，FIRST_REVIEW 初审，SECOND_REVIEW 复核，RENEWAL_START 发起到期复核，SUSPEND 暂停，
+        RESUME 恢复，EXPIRE 到期，REVOKE_PROPOSE 提出撤销，REVOKE_DECLINE 不同意撤销，REVOKE 撤销
+      enum: [SUBMIT, FIRST_REVIEW, SECOND_REVIEW, RENEWAL_START, SUSPEND, RESUME, EXPIRE, REVOKE_PROPOSE, REVOKE_DECLINE, REVOKE]
+    QualificationReviewResult:
+      type: string
+      description: 审核的结论。PASS 通过，REJECT 驳回，SUPPLEMENT 要求补充，RETURN 退回初审（只有复核能用）
+      enum: [PASS, REJECT, SUPPLEMENT, RETURN]
+    QualificationActor:
+      type: string
+      description: 这一步是谁做的。ENTERPRISE_ADMIN 企业管理员，OPERATOR 运营，SCHEDULER 调度任务
+      enum: [ENTERPRISE_ADMIN, OPERATOR, SCHEDULER]
+    QualificationSuspendReason:
+      type: string
+      description: |
+        暂停、撤销的原因。MATERIAL_EXPIRED 材料过期，PRODUCTION_STOPPED 已停产，FALSE_DECLARATION 申报不实，
+        SCOPE_CHANGED 经营范围变更不再生产，OTHER 其他
+      enum: [MATERIAL_EXPIRED, PRODUCTION_STOPPED, FALSE_DECLARATION, SCOPE_CHANGED, OTHER]
+    QualificationSubmitKind:
+      type: string
+      description: |
+        厂家现在按“提交”是在做什么。FIRST 第一次提交申请，SUPPLEMENT 补充以后重新提交，REAPPLY 驳回、撤销以后重新申请，
+        RENEWAL 提交到期复核的材料
+      enum: [FIRST, SUPPLEMENT, REAPPLY, RENEWAL]
+    QualificationProduct:
+      type: object
+      description: 一个品名
+      required: [productId, name, enabled]
+      properties:
+        productId:
+          type: string
+          description: 品名标识
+        name:
+          type: string
+          description: 品名；品类树里已经没有时就是标识本身
+        enabled:
+          type: boolean
+          description: 现在是不是启用
+    QualificationCategoryOption:
+      type: object
+      description: 可以申报的一个资格大类和它下面可以选的自产品名
+      required: [categoryCode, name, steel, accepted, products]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码
+        name:
+          type: string
+          description: 大类名称
+        steel:
+          type: boolean
+          description: 是不是钢材
+        accepted:
+          type: boolean
+          description: 现在在不在受理范围内
+        products:
+          type: array
+          description: 这个大类下的品名
+          items:
+            $ref: '#/components/schemas/QualificationProduct'
+    QualificationMaterialItem:
+      type: object
+      description: 材料清单的一项（按资格品类配置的证明材料）
+      required: [itemId, scope, name, checkPoint, requirement, enabled, sortNo, rowVersion]
+      properties:
+        itemId:
+          type: string
+          description: 清单项标识
+        scope:
+          $ref: '#/components/schemas/QualificationMaterialScope'
+        name:
+          type: string
+          description: 材料名称
+        checkPoint:
+          type: string
+          description: 审核要点；没有写是空串
+        requirement:
+          $ref: '#/components/schemas/QualificationMaterialRequirement'
+        groupName:
+          type: string
+          description: '“同组任选其一”的组名；同一个适用范围里组名相同的项交一份就行'
+        enabled:
+          type: boolean
+          description: 是不是启用
+        sortNo:
+          type: integer
+          format: int32
+          description: 排列的先后
+        rowVersion:
+          type: integer
+          format: int32
+          description: 行版本；修改时带回来，别人改过了就拒绝
+    QualificationRegisteredCategory:
+      type: object
+      description: 登记着的一个资格大类
+      required: [categoryCode, name, steel, products, validFrom, validTo]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码
+        name:
+          type: string
+          description: 大类名称；品类树里已经没有这个编码时就是编码本身
+        steel:
+          type: boolean
+          description: 是不是钢材
+        products:
+          type: array
+          description: 核实的自产品名
+          items:
+            $ref: '#/components/schemas/QualificationProduct'
+        validFrom:
+          type: string
+          format: date
+          description: 从哪天起有效
+        validTo:
+          type: string
+          format: date
+          description: 有效期至
+    QualificationDeclaredCategory:
+      type: object
+      description: 申请里申报的一个资格大类和审核的结论
+      required: [categoryCode, name, steel, accepted, declaredProducts, verifiedProducts]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码
+        name:
+          type: string
+          description: 大类名称；品类树里已经没有这个编码时就是编码本身
+        steel:
+          type: boolean
+          description: 是不是钢材
+        accepted:
+          type: boolean
+          description: 现在在不在受理范围内
+        declaredProducts:
+          type: array
+          description: 申报的自产品名
+          items:
+            $ref: '#/components/schemas/QualificationProduct'
+        decision:
+          $ref: '#/components/schemas/QualificationCategoryDecision'
+        verifiedProducts:
+          type: array
+          description: 初审核实的自产品名；还没有初审时是空的
+          items:
+            $ref: '#/components/schemas/QualificationProduct'
+    QualificationBrand:
+      type: object
+      description: 申报的一个自有品牌
+      required: [brandId, name, categoryCodes, proofType, aliases, registered]
+      properties:
+        brandId:
+          type: string
+          description: 品牌行标识
+        name:
+          type: string
+          description: 品牌名称
+        categoryCodes:
+          type: array
+          description: 适用的资格大类的编码
+          items:
+            type: string
+        proofType:
+          $ref: '#/components/schemas/QualificationBrandProofType'
+        aliases:
+          type: array
+          description: 品牌的别名、简称
+          items:
+            type: string
+        linkDecision:
+          type: boolean
+          description: 初审的结论：关联（true）还是不关联（false）；还没有初审时没有
+        registered:
+          type: boolean
+          description: 现在是不是登记在这家厂家名下
+    QualificationApplicationMaterial:
+      type: object
+      description: 申请里的一份证明材料
+      required: [materialId, fileName, contentType, sizeBytes, uploadedAt, itemId]
+      properties:
+        materialId:
+          type: string
+          description: 材料标识
+        fileName:
+          type: string
+          description: 文件名
+        contentType:
+          type: string
+          description: 文件类型
+        sizeBytes:
+          type: integer
+          format: int64
+          description: 大小，字节
+        uploadedAt:
+          type: string
+          format: date-time
+          description: 上传的时间
+        itemId:
+          type: string
+          description: 对应材料清单的哪一项
+        categoryCode:
+          type: string
+          description: 分大类的清单项对应哪个申报的大类
+        verdict:
+          $ref: '#/components/schemas/QualificationMaterialVerdict'
+    QualificationApplication:
+      type: object
+      description: 一份资格申请（首次申请或到期复核）连同最近一次提交申报的内容
+      required: [applicationId, applicationNo, type, status, hasSteel, hasNonSteel, submitSeq, submittedByName,
+        firstSubmittedAt, submittedAt, categories, brands, materials, affiliates]
+      properties:
+        applicationId:
+          type: string
+          description: 申请标识
+        applicationNo:
+          type: string
+          description: 申请编号
+        type:
+          $ref: '#/components/schemas/QualificationApplicationType'
+        status:
+          $ref: '#/components/schemas/QualificationApplicationStatus'
+        hasSteel:
+          type: boolean
+          description: 申报的大类里有没有钢材
+        hasNonSteel:
+          type: boolean
+          description: 申报的大类里有没有非钢材
+        submitSeq:
+          type: integer
+          format: int32
+          description: 这是第几次提交（补充以后重新提交加一）
+        submittedByName:
+          type: string
+          description: 最近一次提交的人
+        firstSubmittedAt:
+          type: string
+          format: date-time
+          description: 第一次提交的时间
+        submittedAt:
+          type: string
+          format: date-time
+          description: 最近一次提交的时间
+        categories:
+          type: array
+          description: 最近一次提交申报的资格大类
+          items:
+            $ref: '#/components/schemas/QualificationDeclaredCategory'
+        brands:
+          type: array
+          description: 最近一次提交申报的自有品牌
+          items:
+            $ref: '#/components/schemas/QualificationBrand'
+        materials:
+          type: array
+          description: 最近一次提交的证明材料
+          items:
+            $ref: '#/components/schemas/QualificationApplicationMaterial'
+        affiliates:
+          type: array
+          description: 申报的集团关联企业名称
+          items:
+            type: string
+        reviewNote:
+          type: string
+          description: 最近一次审核写的依据（驳回的理由、要补充的内容）
+        grantedValidTo:
+          type: string
+          format: date
+          description: 初审拟定、复核通过时生效的有效期至
+        decidedAt:
+          type: string
+          format: date-time
+          description: 有了结论（通过、驳回）的时间
+    QualificationRecord:
+      type: object
+      description: 一条审核与变更记录
+      required: [recordId, step, renewal, fromStatus, toStatus, actor, createdAt]
+      properties:
+        recordId:
+          type: string
+          description: 记录标识
+        step:
+          $ref: '#/components/schemas/QualificationRecordStep'
+        renewal:
+          type: boolean
+          description: 是不是到期复核里的一步
+        result:
+          $ref: '#/components/schemas/QualificationReviewResult'
+        fromStatus:
+          $ref: '#/components/schemas/QualificationStatus'
+        toStatus:
+          $ref: '#/components/schemas/QualificationStatus'
+        actor:
+          $ref: '#/components/schemas/QualificationActor'
+        reasonCode:
+          $ref: '#/components/schemas/QualificationSuspendReason'
+        basis:
+          type: string
+          description: 依据、理由
+        createdAt:
+          type: string
+          format: date-time
+          description: 时间
+    QualificationMine:
+      type: object
+      description: 本企业的厂家资格现在的样子
+      required: [status, canSubmit, hasSteel, hasNonSteel, remindDays, affiliates, categories, brands, records]
+      properties:
+        status:
+          $ref: '#/components/schemas/QualificationStatus'
+        canSubmit:
+          type: boolean
+          description: 按现在的状态企业管理员能不能提交
+        submitKind:
+          $ref: '#/components/schemas/QualificationSubmitKind'
+        qualificationId:
+          type: string
+          description: 资格标识；没有申请过时没有
+        hasSteel:
+          type: boolean
+          description: 登记的资格大类里有没有钢材
+        hasNonSteel:
+          type: boolean
+          description: 登记的资格大类里有没有非钢材
+        validFrom:
+          type: string
+          format: date
+          description: 资格从哪天起有效
+        validTo:
+          type: string
+          format: date
+          description: 有效期至
+        remainingDays:
+          type: integer
+          format: int64
+          description: 离有效期至还有几天，过了是负数；没有有效期时没有
+        remindDays:
+          type: array
+          description: 到期前几天各提醒一次
+          items:
+            type: integer
+            format: int32
+        reasonCode:
+          $ref: '#/components/schemas/QualificationSuspendReason'
+        statusNote:
+          type: string
+          description: 现在这个状态的说明（暂停、撤销的依据等）
+        affiliates:
+          type: array
+          description: 登记的集团关联企业名称
+          items:
+            type: string
+        categories:
+          type: array
+          description: 现在登记着的资格大类；没有通过过是空的
+          items:
+            $ref: '#/components/schemas/QualificationRegisteredCategory'
+        brands:
+          type: array
+          description: 现在登记的品牌
+          items:
+            $ref: '#/components/schemas/QualificationBrand'
+        application:
+          $ref: '#/components/schemas/QualificationApplication'
+        records:
+          type: array
+          description: 审核与变更记录，新的在前
+          items:
+            $ref: '#/components/schemas/QualificationRecord'
+    QualificationMineResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/QualificationMine'
+    QualificationOptions:
+      type: object
+      description: 申报时的可选项
+      required: [categories, items, materialMaxBytes, materialContentTypes]
+      properties:
+        categories:
+          type: array
+          description: 可以申报的资格大类
+          items:
+            $ref: '#/components/schemas/QualificationCategoryOption'
+        items:
+          type: array
+          description: 材料清单里启用的项
+          items:
+            $ref: '#/components/schemas/QualificationMaterialItem'
+        materialMaxBytes:
+          type: integer
+          format: int64
+          description: 一份材料最大多少字节
+        materialContentTypes:
+          type: array
+          description: 可以上传的文件类型
+          items:
+            type: string
+    QualificationOptionsResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/QualificationOptions'
+    QualificationMaterialFile:
+      type: object
+      description: 上传好的一份证明材料
+      required: [materialId, fileName, contentType, sizeBytes, uploadedAt]
+      properties:
+        materialId:
+          type: string
+          description: 材料标识，提交申请时用
+        fileName:
+          type: string
+          description: 文件名
+        contentType:
+          type: string
+          description: 文件类型
+        sizeBytes:
+          type: integer
+          format: int64
+          description: 大小，字节
+        uploadedAt:
+          type: string
+          format: date-time
+          description: 上传的时间
+    QualificationMaterialFileResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/QualificationMaterialFile'
+    QualificationMaterialUploadRequest:
+      type: object
+      description: 上传一份证明材料。文件内容用 Base64 放在请求里
+      required: [fileName, contentType, contentBase64]
+      properties:
+        fileName:
+          type: string
+          description: 文件名
+        contentType:
+          type: string
+          description: 文件类型，例如 application/pdf
+        contentBase64:
+          type: string
+          description: 文件内容的 Base64
+    QualificationSubmitCategory:
+      type: object
+      description: 申报的一个资格大类
+      required: [categoryCode]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码
+        productIds:
+          type: array
+          description: 自产品名的标识
+          items:
+            type: string
+    QualificationSubmitBrand:
+      type: object
+      description: 申报的一个自有品牌
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: 品牌名称
+        categoryCodes:
+          type: array
+          description: 适用的资格大类的编码
+          items:
+            type: string
+        proofType:
+          $ref: '#/components/schemas/QualificationBrandProofType'
+        aliases:
+          type: array
+          description: 别名、简称
+          items:
+            type: string
+    QualificationSubmitMaterial:
+      type: object
+      description: 一份证明材料用在哪里
+      required: [materialId, itemId]
+      properties:
+        materialId:
+          type: string
+          description: 上传时拿到的材料标识
+        itemId:
+          type: string
+          description: 对应材料清单的哪一项
+        categoryCode:
+          type: string
+          description: 分大类的清单项要指明是哪个申报的大类
+    QualificationSubmitRequest:
+      type: object
+      description: 提交资格申请（首次申请、补充、重新申请、到期复核都用它）
+      required: [categories, committed]
+      properties:
+        categories:
+          type: array
+          description: 申报的资格大类，至少一个
+          items:
+            $ref: '#/components/schemas/QualificationSubmitCategory'
+        brands:
+          type: array
+          description: 自有品牌
+          items:
+            $ref: '#/components/schemas/QualificationSubmitBrand'
+        materials:
+          type: array
+          description: 证明材料
+          items:
+            $ref: '#/components/schemas/QualificationSubmitMaterial'
+        affiliates:
+          type: array
+          description: 集团关联企业的名称，一家一项
+          items:
+            type: string
+        committed:
+          type: boolean
+          description: 有没有勾选承诺；没有勾选不能提交
