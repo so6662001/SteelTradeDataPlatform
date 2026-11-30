@@ -4745,6 +4745,202 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /api/biz/disclosure/granularity:
+    get:
+      operationId: listDisclosureGranularity
+      summary: 分品类披露粒度：各大类现行的配置
+      description: |
+        防反推参数页（PG-O11）“分品类披露粒度”一块：每个大类最细可查的地区、时间、规格层级，
+        品名以下层级可组合的最细地区，品名以下查询的整周期（就是品名以下层级可组合的最细时间粒度，PV-133）。
+        每个大类带现行的配置、和全平台参数合并以后实际起作用的粒度、标准化深度、在途的变更。
+        修改走参数中心的双人复核：用 submitDisclosureGranularityChange 提交，复核、驳回、撤回、生效前撤销和变更记录
+        用参数中心的操作（变更类型编码是 DISCLOSURE_GRANULARITY，对象键是大类编码）。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisclosureGranularityListResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有防反推参数的查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 披露粒度或全平台的披露参数读不到（5820、5530）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/disclosure/granularity/{categoryCode}/versions:
+    get:
+      operationId: listDisclosureGranularityVersions
+      summary: 分品类披露粒度：一个大类的历史版本
+      description: |
+        一个大类生效过的全部版本，新的在前；最后一条是起步值（版本号 0，没有对应的变更）。
+        生效以后的版本不能改，只能出新版本（SM-26）。
+      parameters:
+        - name: categoryCode
+          in: path
+          required: true
+          description: 大类编码
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisclosureGranularityVersionsResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有防反推参数的查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 大类不存在（3820）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/disclosure/granularity/{categoryCode}/at:
+    get:
+      operationId: getDisclosureGranularityAt
+      summary: 分品类披露粒度：某个时刻生效的是哪一版
+      description: |
+        一个大类在给定的时刻生效的版本。那个时刻还没有生效过任何变更的，是起步值（版本号 0）。
+        时刻不能晚于现在：待生效的变更可能被撤销，将来生效的是哪一版现在说不准。
+      parameters:
+        - name: categoryCode
+          in: path
+          required: true
+          description: 大类编码
+          schema:
+            type: string
+        - name: time
+          in: query
+          required: true
+          description: 要查的时刻，不能晚于现在
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisclosureGranularityAtResponse'
+        '400':
+          description: 时刻没有给、写法不对（2002、2003），或者晚于现在（2822）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有防反推参数的查看权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 大类不存在（3820）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/disclosure/granularity/{categoryCode}/changes:
+    post:
+      operationId: submitDisclosureGranularityChange
+      summary: 分品类披露粒度：提交一个大类的变更
+      description: |
+        提交一个大类披露粒度的变更，进入“待复核”，由另一个人复核通过后到生效时间生效（SM-26）。
+        一次给出这个大类的整份配置。服务端强制的规则：整周期只能是旬、月、季、年，不能配到日，不提供周；
+        品名以下可组合的地区、时间不能比这个大类品名一级的更细；规格层级不能超出这个大类的标准化深度；
+        不能比全平台的最细地区、时间粒度更细；停用的大类不能调整。
+        有任何一项变细的算放宽，至少提前 7 天公告并通知全部下游企业；只变粗的算收紧，可以不提前。
+        同一个大类同时只能有一条在途的变更。
+      parameters:
+        - name: categoryCode
+          in: path
+          required: true
+          description: 大类编码
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisclosureGranularitySubmitRequest'
+      responses:
+        '200':
+          description: 成功，返回新建的变更
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisclosureGranularityChangeResponse'
+        '400':
+          description: 必填缺失（2002）、格式错误（2003）、内容不对（2820）、整周期配到了日或周（2821）、生效时间不合要求（2531）、提前公告的天数不够（2532）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有修改防反推参数的权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 大类不存在（3820）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: |
+            大类已停用（3821）；品名以下比品名一级更细（3822）；规格层级超出标准化深度（3823）；比全平台的最细粒度更细（3824）；
+            这个大类已经有一条在途的变更（3531）；新的内容和现行的相同（3532）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 披露粒度或全平台的披露参数读不到（5820、5530）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     Portal:
@@ -10039,3 +10235,311 @@ components:
         basis:
           type: string
           description: 依据；不同意时必填
+
+    DisclosureRegionGrain:
+      type: string
+      description: 地区粒度。CITY 地级市，PROVINCE 省
+      enum: [CITY, PROVINCE]
+    DisclosureTimeGrain:
+      type: string
+      description: 品名一级的时间粒度。DAY 日，WEEK 周，TEN_DAY 旬，MONTH 月
+      enum: [DAY, WEEK, TEN_DAY, MONTH]
+    DisclosureSpecLevel:
+      type: string
+      description: |
+        最细可查的规格层级。PRODUCT 品名，MATERIAL 材质，SPEC_BAND 规格段（管材、板材不分段，指规格和实际取值）。
+        和标准化深度的 L2、L3、L4 对应（PV-63）
+      enum: [PRODUCT, MATERIAL, SPEC_BAND]
+    DisclosureWholePeriod:
+      type: string
+      description: |
+        品名以下查询的整周期，也就是品名以下层级可组合的最细时间粒度（PV-133）。TEN_DAY 旬，MONTH 月，QUARTER 季，YEAR 年。
+        不能配到日，不提供周
+      enum: [TEN_DAY, MONTH, QUARTER, YEAR]
+    DisclosureGranularityValue:
+      type: object
+      description: 一个大类的披露粒度，五项一起给
+      required: [finestRegion, finestTime, specLevel, subProductRegion, wholePeriod]
+      properties:
+        finestRegion:
+          $ref: '#/components/schemas/DisclosureRegionGrain'
+        finestTime:
+          $ref: '#/components/schemas/DisclosureTimeGrain'
+        specLevel:
+          $ref: '#/components/schemas/DisclosureSpecLevel'
+        subProductRegion:
+          $ref: '#/components/schemas/DisclosureRegionGrain'
+        wholePeriod:
+          $ref: '#/components/schemas/DisclosureWholePeriod'
+    DisclosureGranularityInFlight:
+      type: object
+      description: 一个大类在途的变更（待复核或待生效）
+      required: [changeId, changeNo, status, direction, value, valueLabel, submittedByMe]
+      properties:
+        changeId:
+          type: string
+          description: 变更标识，复核、撤回、撤销时用它调参数中心的操作
+        changeNo:
+          type: string
+          description: 申请编号
+        status:
+          $ref: '#/components/schemas/ParamChangeStatus'
+        direction:
+          $ref: '#/components/schemas/ParamChangeDirection'
+        value:
+          $ref: '#/components/schemas/DisclosureGranularityValue'
+        valueLabel:
+          type: string
+          description: 变更后的配置，显示用
+        effectiveAt:
+          type: string
+          format: date-time
+          description: 生效时间。复核通过后即生效的变更在复核之前没有
+        submittedByMe:
+          type: boolean
+          description: 是不是当前登录的人提交的。是的话页面上禁用复核并说明原因
+    DisclosureGranularityItem:
+      type: object
+      description: 一个大类现行的披露粒度
+      required: [categoryCode, categoryName, categoryEnabled, value, valueLabel, effective, specBandDrillOpen, versionNo, initial, canSubmit]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码
+        categoryName:
+          type: string
+          description: 大类名称
+        categoryEnabled:
+          type: boolean
+          description: 大类启用没有。停用的大类只能看，不能调整
+        depth:
+          type: integer
+          format: int32
+          description: 大类当前的标准化深度，2 到 5；大类下面没有启用的品名时没有
+        depthName:
+          type: string
+          description: 标准化深度的名称（品名、材质、规格段、单规格）
+        value:
+          $ref: '#/components/schemas/DisclosureGranularityValue'
+        valueLabel:
+          type: string
+          description: 现行的配置，显示用
+        effective:
+          $ref: '#/components/schemas/DisclosureGranularityValue'
+        specBandDrillOpen:
+          type: boolean
+          description: 规格段下钻开放没有：配置到了规格段，并且标准化深度达到了 L4
+        versionNo:
+          type: integer
+          format: int32
+          description: 现行的是第几个生效版本；0 是起步值，还没有生效过任何变更
+        initial:
+          type: boolean
+          description: 现行的是不是起步值。起步值是需求文档的推断（N-89），业务方还没有确认
+        effectiveFrom:
+          type: string
+          format: date-time
+          description: 现行版本实际生效的时间；起步值没有
+        inFlight:
+          $ref: '#/components/schemas/DisclosureGranularityInFlight'
+        canSubmit:
+          type: boolean
+          description: 当前登录的人现在能不能提交这个大类的变更：有修改权限、大类启用、没有在途的变更
+    DisclosureGranularityOption:
+      type: object
+      description: 一个可选的取值
+      required: [value, label]
+      properties:
+        value:
+          type: string
+          description: 取值
+        label:
+          type: string
+          description: 显示用的文字
+    DisclosureGranularityOptions:
+      type: object
+      description: 五项各自可选的取值，从细到粗
+      required: [finestRegion, finestTime, specLevel, subProductRegion, wholePeriod]
+      properties:
+        finestRegion:
+          type: array
+          items:
+            $ref: '#/components/schemas/DisclosureGranularityOption'
+        finestTime:
+          type: array
+          items:
+            $ref: '#/components/schemas/DisclosureGranularityOption'
+        specLevel:
+          type: array
+          items:
+            $ref: '#/components/schemas/DisclosureGranularityOption'
+        subProductRegion:
+          type: array
+          items:
+            $ref: '#/components/schemas/DisclosureGranularityOption'
+        wholePeriod:
+          type: array
+          items:
+            $ref: '#/components/schemas/DisclosureGranularityOption'
+    DisclosureGranularityList:
+      type: object
+      description: 各大类现行的披露粒度
+      required: [items, options, globalFinestRegion, globalFinestTime, loosenAnnounceMinDays, revision]
+      properties:
+        items:
+          type: array
+          description: 按品类树的顺序，停用的大类也在里面
+          items:
+            $ref: '#/components/schemas/DisclosureGranularityItem'
+        options:
+          $ref: '#/components/schemas/DisclosureGranularityOptions'
+        globalFinestRegion:
+          $ref: '#/components/schemas/DisclosureRegionGrain'
+        globalFinestTime:
+          $ref: '#/components/schemas/DisclosureTimeGrain'
+        loosenAnnounceMinDays:
+          type: integer
+          format: int32
+          description: 放宽的变更至少提前公告多少天
+        revision:
+          type: integer
+          format: int32
+          description: 这一套配置的修订号：各大类版本号之和，任何一个大类有新版本生效它就变大
+    DisclosureGranularityListResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/DisclosureGranularityList'
+    DisclosureGranularityVersion:
+      type: object
+      description: 一个大类披露粒度生效过的一个版本
+      required: [versionNo, value, valueLabel, initial]
+      properties:
+        versionNo:
+          type: integer
+          format: int32
+          description: 版本号；0 是起步值
+        value:
+          $ref: '#/components/schemas/DisclosureGranularityValue'
+        valueLabel:
+          type: string
+          description: 这一版的配置，显示用
+        initial:
+          type: boolean
+          description: 是不是起步值
+        effectiveFrom:
+          type: string
+          format: date-time
+          description: 这一版实际生效的时间；起步值没有
+        changeId:
+          type: string
+          description: 对应的变更标识；起步值没有
+        changeNo:
+          type: string
+          description: 对应的申请编号；起步值没有
+    DisclosureGranularityVersionsResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/DisclosureGranularityVersion'
+    DisclosureGranularityAt:
+      type: object
+      description: 一个大类在某个时刻生效的版本
+      required: [categoryCode, time, version]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码
+        time:
+          type: string
+          format: date-time
+          description: 查的是哪个时刻
+        version:
+          $ref: '#/components/schemas/DisclosureGranularityVersion'
+    DisclosureGranularityAtResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/DisclosureGranularityAt'
+    DisclosureGranularitySubmitRequest:
+      type: object
+      description: 提交一个大类披露粒度的变更。大类在地址里；谁提交的从登录态来
+      required: [value, reason, effectiveMode]
+      properties:
+        value:
+          $ref: '#/components/schemas/DisclosureGranularityValue'
+        reason:
+          type: string
+          description: 变更原因
+        effectiveMode:
+          $ref: '#/components/schemas/ParamEffectiveMode'
+        effectiveAt:
+          type: string
+          format: date-time
+          description: 生效时间。生效方式是 AT_TIME 时必填，必须晚于现在；ON_APPROVAL 时不填
+        announceDays:
+          type: integer
+          format: int32
+          description: 提前公告的天数；不填按最少的天数（放宽 7 天，收紧 0 天）。生效时间不能早于现在加这么多天
+    DisclosureGranularityChange:
+      type: object
+      description: 新建的变更。详情、复核、撤回、撤销用参数中心的操作
+      required: [changeId, changeNo, status, direction, announceDays]
+      properties:
+        changeId:
+          type: string
+          description: 变更标识
+        changeNo:
+          type: string
+          description: 申请编号
+        status:
+          $ref: '#/components/schemas/ParamChangeStatus'
+        direction:
+          $ref: '#/components/schemas/ParamChangeDirection'
+        effectiveAt:
+          type: string
+          format: date-time
+          description: 生效时间。复核通过后即生效的变更在复核之前没有
+        announceDays:
+          type: integer
+          format: int32
+          description: 提前公告的天数
+    DisclosureGranularityChangeResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/DisclosureGranularityChange'
