@@ -99,10 +99,10 @@ class PlatformParamsPrdTest {
                         .isTrue();
             }
         }
-        // PRD 这一节现在一共 68 行：54 行登记成了 58 个参数（有的行拆成两个），14 行没登记
+        // PRD 这一节现在一共 68 行：55 行登记成了 59 个参数（有的行拆成两个），13 行没登记
         assertThat(total).isEqualTo(68);
-        assertThat(PlatformParams.all()).hasSize(58);
-        assertThat(PlatformParams.unregistered()).hasSize(14);
+        assertThat(PlatformParams.all()).hasSize(59);
+        assertThat(PlatformParams.unregistered()).hasSize(13);
     }
 
     @Test
@@ -129,13 +129,16 @@ class PlatformParamsPrdTest {
     @Test
     void 登记的每一条_默认值就是PRD的建议值() {
         // 这几条的默认值不是原文里的数字本身，是换了单位以后的数：原文、换算写在这里
+        // 最后一条不是换单位：PRD 只写了“可配置”没有给值，默认值取自原型轮换弹窗的默认 7 天（T-M2-01）
         Map<String, String> converted = Map.of(
                 "price.reviewCycleMonths", "每季度",
                 "other.auditLogRetentionMonths", "建议业务审计日志 3 年",
-                "ingest.granularitySwitchPerMonth", "每月最多一次");
+                "ingest.granularitySwitchPerMonth", "每月最多一次",
+                "ingest.keyRotationParallelDays", "可配置");
         assertThat(PlatformParams.PRICE_REVIEW_CYCLE_MONTHS.defaultValue()).isEqualTo("3");
         assertThat(PlatformParams.OTHER_AUDIT_LOG_RETENTION_MONTHS.defaultValue()).isEqualTo("36");
         assertThat(PlatformParams.INGEST_GRANULARITY_SWITCH_PER_MONTH.defaultValue()).isEqualTo("1");
+        assertThat(PlatformParams.INGEST_KEY_ROTATION_PARALLEL_DAYS.defaultValue()).isEqualTo("7");
 
         for (ParamDefinition definition : PlatformParams.all()) {
             String text = definition.prdText();

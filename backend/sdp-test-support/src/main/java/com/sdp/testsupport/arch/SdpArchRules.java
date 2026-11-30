@@ -109,6 +109,9 @@ public final class SdpArchRules {
         rules.add(datagenDependsOnlyOnCommonPortsMasterdataEnterprise());
         rules.add(nothingDependsOnDatagen());
 
+        rules.add(accessDependsOnlyOnCommonAndPorts());
+        rules.add(onlyAppsDependOnAccess());
+
         return rules;
     }
 
@@ -382,6 +385,54 @@ public final class SdpArchRules {
         return noClasses().that().resideInAPackage(pkg("datagen"))
                 .should().dependOnClassesThat(otherModule)
                 .as("模块依赖方向：datagen 只能依赖 common、ports、masterdata、enterprise")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * access 是接入应用、密钥与沙箱的模块（T-M2-01）。开放接入网关以后也要引用它（验签、白名单），
+     * 所以它只能依赖 common、ports：一旦依赖了别的模块，网关的类路径上就会多出它不该有的东西（审计库、企业档案的访问代码）。
+     * 写成“除了这几个都不行”，以后新加的模块自动在禁止之列。
+     */
+    private ArchRule accessDependsOnlyOnCommonAndPorts() {
+        com.tngtech.archunit.base.DescribedPredicate<JavaClass> otherModule =
+                new com.tngtech.archunit.base.DescribedPredicate<>("根包下 common、ports、access 以外的类") {
+                    @Override
+                    public boolean test(JavaClass target) {
+                        String name = target.getPackageName() + ".";
+                        if (!name.startsWith(root + ".")) {
+                            return false;
+                        }
+                        for (String allowed : List.of("common", "ports", "access")) {
+                            if (name.startsWith(root + "." + allowed + ".")) {
+                                return false;
+                            }
+                        }
+                        return true;
+                    }
+                };
+        return noClasses().that().resideInAPackage(pkg("access"))
+                .should().dependOnClassesThat(otherModule)
+                .as("模块依赖方向：access 只能依赖 common、ports")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * access 里有密钥的加解密和应用的管理，只有应用引用它（下游业务服务、业务后台服务，以后还有开放接入网关）。
+     * 别的库模块要知道应用的事，由应用传进来，或者在应用里写适配器。
+     */
+    private ArchRule onlyAppsDependOnAccess() {
+        com.tngtech.archunit.base.DescribedPredicate<JavaClass> libraryOtherThanAccess =
+                new com.tngtech.archunit.base.DescribedPredicate<>("根包下应用和 access 以外的类") {
+                    @Override
+                    public boolean test(JavaClass source) {
+                        String name = source.getPackageName() + ".";
+                        return name.startsWith(root + ".") && !name.startsWith(root + ".app.")
+                                && !name.startsWith(root + ".access.");
+                    }
+                };
+        return noClasses().that(libraryOtherThanAccess)
+                .should().dependOnClassesThat().resideInAPackage(pkg("access"))
+                .as("模块依赖方向：其他库模块不依赖 access（只有应用引用它）")
                 .allowEmptyShould(true);
     }
 
