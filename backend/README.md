@@ -2586,7 +2586,7 @@ T-M4-03。两件事：一是核对全平台的披露参数（标量，登记在 
 
 生效时的写入：业务后台里参数中心的 `EffectiveStores` 被这里登记的一个顶替（`SdpDisclosureParamsAutoConfiguration`，排在参数中心的装配前面；参数中心默认的那一个标了“没有别人登记才装”），区别只是规则内容的存取外面包了一层 `GranularityRecordingStore`：这种类型的变更生效时，在参数中心生效的同一个事务里往 `disclosure_granularity_version` 加一行、把 `disclosure_granularity` 换成新的一版。两边一起成、一起不成（`DisclosureGranularityActivationIT` 有故意让它写不进去的测试）。不用领域事件抄写是因为事件可能丢：收紧的变更参数中心认为生效了而现行表还是旧的，等于放宽。
 
-通知：照参数中心的做法发 8.3“参数变更待复核”和 8.2“披露参数将调整”。PRD 08 第 8.1、8.2 节的“披露粒度将调整”“披露粒度已收紧”说的是品名的披露粒度（来源 MD-28），不是这张表，这里不发；领域事件 `ParamChangeEvent`（`paramType` 是 `DISCLOSURE_GRANULARITY`）是接入点。
+通知：照参数中心的做法发 8.3“参数变更待复核”和 8.2“披露参数将调整”（`DN_DISCLOSURE_PARAM_NOTICE`，全部下游企业的企业管理员）。PRD 08 第 8 节里另有两个名字相近的事件这里没有发：8.1“披露粒度或分段变更公告”（`UP_DISCLOSURE_GRAIN_NOTICE`，来源 MD-28，给上游的企业管理员、数据分析员）和 8.2“披露粒度将开放到更细”（`DN_DISCLOSURE_GRAIN_NOTICE`，来源 DN-52、MD-28）。前一个按统计维度一节的说法属于主数据变更流程，发给哪些厂家这里也定不了；后一个和“披露参数将调整”的接收人、时机相同，要改成它得在 `ParamNotifications` 里按变更类型分开发（那个类不归这个任务）。已登记待确认问题；领域事件 `ParamChangeEvent`（`paramType` 是 `DISCLOSURE_GRANULARITY`）是接入点。
 
 ### 给后面的任务用的读取入口
 
