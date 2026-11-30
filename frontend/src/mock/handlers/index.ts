@@ -44,3 +44,8 @@ listingMocks(mocks)
 import { qualificationMocks } from './qualification'
 
 qualificationMocks(mocks)
+
+/* T-M2-01 应用、密钥与沙箱（下游经销端的 ERP 接口接入、运营后台企业详情里的接入应用与密钥状态） */
+import { accessMocks } from './access'
+
+accessMocks(mocks)

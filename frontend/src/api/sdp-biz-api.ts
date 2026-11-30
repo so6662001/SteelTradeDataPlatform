@@ -2672,6 +2672,59 @@ export interface QualificationRevokeDecisionRequest {
   basis?: string
 }
 
+/** 环境。PROD 正式环境，SANDBOX 沙箱环境 */
+export type AccessOpsEnv = 'PROD' | 'SANDBOX'
+
+/** 应用的状态（PRD 04 的 SM-06）。ENABLED 启用，ROTATING 轮换中，DISABLED 已停用 */
+export type AccessOpsAppStatus = 'ENABLED' | 'ROTATING' | 'DISABLED'
+
+/** 谁停用的。ENTERPRISE 企业自己，OPERATOR 平台运营。平台只能重新启用平台停用的 */
+export type AccessOpsDisabledBy = 'ENTERPRISE' | 'OPERATOR'
+
+/**
+ * 页面上“密钥状态”一列。NORMAL 正常，EXPIRING_SOON 30 日内到期，EXPIRED 已过有效期（应用没停用，但密钥已经不能用），
+ * DISABLED 已停用
+ */
+export type AccessOpsSecretState = 'NORMAL' | 'EXPIRING_SOON' | 'EXPIRED' | 'DISABLED'
+
+/** 平台看到的一个应用。没有密钥的任何部分，应用标识是打了码的 */
+export interface AccessOpsApp {
+  /** 应用的标识，停用、启用用它 */
+  appId: string
+  env: AccessOpsEnv
+  /** 应用名称 */
+  name: string
+  /** 来源系统编码 */
+  sourceSystem: string
+  /** 来源系统的名称 */
+  sourceSystemName: string
+  /** 打了码的应用标识：开头四位和末四位，中间是圆点 */
+  appKeyMasked: string
+  status: AccessOpsAppStatus
+  /** 已停用时有 */
+  disabledBy?: AccessOpsDisabledBy
+  /** 平台现在能不能重新启用它（已停用，而且是平台停用的） */
+  canEnable: boolean
+  secretState: AccessOpsSecretState
+  /** 现行密钥有效期的最后一天 */
+  secretExpiresOn: string
+  /** 轮换中时有：新旧密钥并行到这一天结束 */
+  parallelUntil?: string
+  /** 近 30 天里最近一次调用的时间；没有调用过不返回 */
+  lastCalledAt?: string
+}
+
+export interface AccessOpsAppList {
+  /** 正式环境的在前，各自按来源系统编码排 */
+  items: AccessOpsApp[]
+}
+
+/** 停用、重新启用 */
+export interface AccessOpsReasonRequest {
+  /** 原因，必须写，最长 200 个字 */
+  reason: string
+}
+
 /**
  * 取当前会话。GET /api/biz/session
  *
@@ -4240,6 +4293,59 @@ export function updateAdminQualificationMaterialItem(params: UpdateAdminQualific
   return request<QualificationMaterialItem>(`/biz/admin/qualification-material-items/${encodeURIComponent(String(params.itemId))}`, { ...options, method: 'POST', operationId: 'updateAdminQualificationMaterialItem', pathParams: { itemId: String(params.itemId) }, body })
 }
 
+/** listEnterpriseAccessApps 的参数 */
+export interface ListEnterpriseAccessAppsParams {
+  /** 被查看的企业 */
+  enterpriseId: string
+}
+
+/**
+ * 平台运营后台 · 下游企业的接入应用与密钥状态。GET /api/biz/admin/enterprises/{enterpriseId}/access-apps
+ *
+ * 一家下游企业在正式环境和沙箱环境里的全部应用和密钥的状态（OP-02、US-O02），正式环境的在前，各自按来源系统编码排。
+ * 平台只能看状态、停用和启用：这里没有密钥，应用标识也只给打了码的样子；平台不能替企业创建应用、轮换密钥、改白名单。
+ * 查看会留一条痕。要“企业管理、名录管理”的查看权限。企业没有应用时 items 是空的。
+ */
+export function listEnterpriseAccessApps(params: ListEnterpriseAccessAppsParams, options?: ApiCallOptions): Promise<AccessOpsAppList> {
+  return request<AccessOpsAppList>(`/biz/admin/enterprises/${encodeURIComponent(String(params.enterpriseId))}/access-apps`, { ...options, method: 'GET', operationId: 'listEnterpriseAccessApps', pathParams: { enterpriseId: String(params.enterpriseId) } })
+}
+
+/** disableEnterpriseAccessApp 的参数 */
+export interface DisableEnterpriseAccessAppParams {
+  /** 被操作的企业 */
+  enterpriseId: string
+  /** 应用的标识 */
+  appId: string
+}
+
+/**
+ * 平台运营后台 · 停用企业的应用。POST /api/biz/admin/enterprises/{enterpriseId}/access-apps/{appId}/disable
+ *
+ * 停用一家下游企业的一个应用：密钥立即失效，这个来源系统的上传被拒绝（SM-06 的“停用”）。必须写原因，留痕。
+ * 平台停用的应用企业自己启用不了，要平台重新启用。
+ */
+export function disableEnterpriseAccessApp(params: DisableEnterpriseAccessAppParams, body: AccessOpsReasonRequest, options?: ApiCallOptions): Promise<AccessOpsApp> {
+  return request<AccessOpsApp>(`/biz/admin/enterprises/${encodeURIComponent(String(params.enterpriseId))}/access-apps/${encodeURIComponent(String(params.appId))}/disable`, { ...options, method: 'POST', operationId: 'disableEnterpriseAccessApp', pathParams: { enterpriseId: String(params.enterpriseId), appId: String(params.appId) }, body })
+}
+
+/** enableEnterpriseAccessApp 的参数 */
+export interface EnableEnterpriseAccessAppParams {
+  /** 被操作的企业 */
+  enterpriseId: string
+  /** 应用的标识 */
+  appId: string
+}
+
+/**
+ * 平台运营后台 · 重新启用企业的应用。POST /api/biz/admin/enterprises/{enterpriseId}/access-apps/{appId}/enable
+ *
+ * 把平台停用的应用重新启用，原来的密钥接着用（SM-06 的“重新启用”）。必须写原因，留痕。
+ * 企业自己停用的应用平台不替它启用。
+ */
+export function enableEnterpriseAccessApp(params: EnableEnterpriseAccessAppParams, body: AccessOpsReasonRequest, options?: ApiCallOptions): Promise<AccessOpsApp> {
+  return request<AccessOpsApp>(`/biz/admin/enterprises/${encodeURIComponent(String(params.enterpriseId))}/access-apps/${encodeURIComponent(String(params.appId))}/enable`, { ...options, method: 'POST', operationId: 'enableEnterpriseAccessApp', pathParams: { enterpriseId: String(params.enterpriseId), appId: String(params.appId) }, body })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   getSession: { params: undefined; body: undefined; data: Session }
@@ -4339,4 +4445,7 @@ export interface Operations {
   listAdminQualificationMaterialItems: { params: undefined; body: undefined; data: QualificationMaterialItemList }
   createAdminQualificationMaterialItem: { params: undefined; body: QualificationMaterialItemRequest; data: QualificationMaterialItem }
   updateAdminQualificationMaterialItem: { params: UpdateAdminQualificationMaterialItemParams; body: QualificationMaterialItemRequest; data: QualificationMaterialItem }
+  listEnterpriseAccessApps: { params: ListEnterpriseAccessAppsParams; body: undefined; data: AccessOpsAppList }
+  disableEnterpriseAccessApp: { params: DisableEnterpriseAccessAppParams; body: AccessOpsReasonRequest; data: AccessOpsApp }
+  enableEnterpriseAccessApp: { params: EnableEnterpriseAccessAppParams; body: AccessOpsReasonRequest; data: AccessOpsApp }
 }
