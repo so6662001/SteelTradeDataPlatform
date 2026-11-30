@@ -1,0 +1,27 @@
+/* 原型 docs/prototype/admin/enterprises.html 页面自带的样式，原样搬过来（无库存经营页签和上架审核用的两段等那两块做的时候再搬）。
+ * 页面和它的抽屉、弹窗各是一个组件，都用 <style scoped src> 引这一份。 */
+.ent-name b { font-weight: 600; }
+.ent-name span { display: block; font-size: 12px; color: var(--stp-sub); margin-top: 2px; }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.sec-title { font-size: 14px; font-weight: 600; margin: 20px 0 10px; display: flex; align-items: center; justify-content: space-between; }
+.sec-title:first-child { margin-top: 0; }
+.sec-title::before { content: ""; width: 3px; height: 14px; background: var(--el-color-primary); border-radius: 2px; margin-right: 8px; }
+.sec-title > span:first-child { flex: 1; }
+.lock-block { border: 1px dashed #c3cad5; border-radius: 6px; padding: 16px; background: repeating-linear-gradient(135deg, #f7f8fa 0 8px, #f1f3f6 8px 16px); display: flex; gap: 14px; align-items: flex-start; }
+.lock-block .ic { width: 40px; height: 40px; border-radius: 8px; background: #fff; border: 1px solid var(--stp-border); display: flex; align-items: center; justify-content: center; font-size: 20px; color: #8a94a3; flex-shrink: 0; }
+.lock-block h4 { margin: 0 0 4px; font-size: 14px; }
+.lock-block p { margin: 0 0 10px; font-size: 13px; color: #5b6778; line-height: 1.7; }
+.prog-steps { display: flex; gap: 3px; margin-bottom: 3px; }
+.prog-steps i { flex: 1; height: 5px; border-radius: 2px; background: #e4e8ee; }
+.prog-steps i.on { background: #18a058; }
+
+/* 以下是原型没有的 */
+/* 现在没有数据的表：空状态里是一段说明，按正常的行距排，不要 Element Plus 给单行文字用的 60px 行高 */
+.note-table :deep(.el-table__empty-text) { width: auto; max-width: 80%; line-height: 1.7; padding: 12px 0; }
+/* 列表下面“加载更多”那一行 */
+.more-row { display: flex; justify-content: center; margin-top: 12px; }
+/* 企业详情里接入进度的各个步骤 */
+.onboard-steps { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: #5b6778; }
+
+/* 抽屉里的内容还在取的时候，“加载中”要有地方转 */
+.ent-drawer { min-height: 160px; }

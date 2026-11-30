@@ -1,0 +1,2144 @@
+{
+ "scope": "page",
+ "title": "页面：标题区、指标卡、下游企业页签",
+ "how": "两边都是打开页面的样子（“下游企业”页签，前 10 家）。",
+ "screenshots": [
+  {
+   "block": "标题区",
+   "proto": "screenshots/01-page-head.prototype.png",
+   "project": "screenshots/01-page-head.project.png"
+  },
+  {
+   "block": "指标卡",
+   "proto": "screenshots/02-stat-cards.prototype.png",
+   "project": "screenshots/02-stat-cards.project.png"
+  },
+  {
+   "block": "页签栏和“下游企业”页签",
+   "proto": "screenshots/03-tab-downstream.prototype.png",
+   "project": "screenshots/03-tab-downstream.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 337,
+  "project": 318
+ },
+ "compared": 18017,
+ "diffs": [
+  {
+   "key": "标题区/按钮[导出企业清单]",
+   "prop": "位置 x",
+   "proto": "902.42",
+   "project": "910.2",
+   "step": "audit-counts"
+  },
+  {
+   "key": "标题区/按钮[导出企业清单]",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "export-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出企业清单]",
+   "prop": "borderTopColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "export-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出企业清单]",
+   "prop": "borderRightColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "export-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出企业清单]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "export-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出企业清单]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "export-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出企业清单]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "export-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出企业清单]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "export-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出企业清单]/图标",
+   "prop": "位置 x",
+   "proto": "918.42",
+   "project": "926.2",
+   "step": "audit-counts"
+  },
+  {
+   "key": "标题区/按钮[导出企业清单]/图标",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "export-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出企业清单]/图标",
+   "prop": "borderTopColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "export-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出企业清单]/图标",
+   "prop": "borderRightColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "export-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出企业清单]/图标",
+   "prop": "borderBottomColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "export-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出企业清单]/图标",
+   "prop": "borderLeftColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "export-no-api"
+  },
+  {
+   "key": "标题区/按钮[导出企业清单]/图标",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "export-no-api"
+  },
+  {
+   "key": "标题区/按钮[待审核]",
+   "prop": "文字",
+   "proto": "待审核（18）",
+   "project": "待审核（4）",
+   "step": "audit-counts"
+  },
+  {
+   "key": "标题区/按钮[待审核]",
+   "prop": "位置 x",
+   "proto": "1052.42",
+   "project": "1060.2",
+   "step": "audit-counts"
+  },
+  {
+   "key": "标题区/按钮[待审核]",
+   "prop": "宽",
+   "proto": "131.58",
+   "project": "123.8",
+   "step": "audit-counts"
+  },
+  {
+   "key": "标题区/按钮[待审核]/图标",
+   "prop": "位置 x",
+   "proto": "1068.42",
+   "project": "1076.2",
+   "step": "audit-counts"
+  },
+  {
+   "key": "指标卡[下游入驻企业]/数值",
+   "prop": "文字",
+   "proto": "21,386家",
+   "project": "—家",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[下游入驻企业]/单位",
+   "prop": "位置 x",
+   "proto": "100.53",
+   "project": "47",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[下游入驻企业]/脚注[已上架]",
+   "prop": "文字",
+   "proto": "已上架 17,902",
+   "project": "已上架 —",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[下游入驻企业]/脚注[已上架]",
+   "prop": "宽",
+   "proto": "75.17",
+   "project": "51.13",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[下游入驻企业]/脚注[厂家带动]",
+   "prop": "文字",
+   "proto": "厂家带动 14,870",
+   "project": "厂家带动 —",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[下游入驻企业]/脚注[厂家带动]",
+   "prop": "位置 x",
+   "proto": "106.17",
+   "project": "82.13",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[下游入驻企业]/脚注[厂家带动]",
+   "prop": "宽",
+   "proto": "87.17",
+   "project": "63.13",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上架方式分布]/数值",
+   "prop": "文字",
+   "proto": "实名 10,384家",
+   "project": "实名 —家",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上架方式分布]/单位",
+   "prop": "位置 x",
+   "proto": "117.06",
+   "project": "80.02",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上架方式分布]/脚注[匿名带编号]",
+   "prop": "文字",
+   "proto": "匿名带编号 6,906",
+   "project": "匿名带编号 —",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上架方式分布]/脚注[匿名带编号]",
+   "prop": "宽",
+   "proto": "92.56",
+   "project": "75.13",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上架方式分布]/脚注[指定厂家可见]",
+   "prop": "文字",
+   "proto": "指定厂家可见 612",
+   "project": "指定厂家可见 —",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上架方式分布]/脚注[指定厂家可见]",
+   "prop": "位置 x",
+   "proto": "17",
+   "project": "106.13",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上架方式分布]/脚注[指定厂家可见]",
+   "prop": "位置 y",
+   "proto": "106.59",
+   "project": "78.59",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上架方式分布]/脚注[指定厂家可见]",
+   "prop": "宽",
+   "proto": "94.95",
+   "project": "87.13",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上架方式分布]/脚注[不上架]",
+   "prop": "文字",
+   "proto": "不上架 3,484",
+   "project": "不上架 —",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上架方式分布]/脚注[不上架]",
+   "prop": "位置 x",
+   "proto": "125.95",
+   "project": "17",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上架方式分布]/脚注[不上架]",
+   "prop": "宽",
+   "proto": "68.56",
+   "project": "51.13",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[板块状态：暂停 / 退出]/数值",
+   "prop": "文字",
+   "proto": "486家暂停",
+   "project": "—家暂停",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[板块状态：暂停 / 退出]/单位",
+   "prop": "位置 x",
+   "proto": "64.39",
+   "project": "47",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[板块状态：暂停 / 退出]/脚注[退出流程中]",
+   "prop": "文字",
+   "proto": "退出流程中 37",
+   "project": "退出流程中 —",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[板块状态：暂停 / 退出]/脚注[退出流程中]",
+   "prop": "宽",
+   "proto": "76.34",
+   "project": "75.13",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[板块状态：暂停 / 退出]/脚注[本月已退出]",
+   "prop": "文字",
+   "proto": "本月已退出 12",
+   "project": "本月已退出 —",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[板块状态：暂停 / 退出]/脚注[本月已退出]",
+   "prop": "位置 x",
+   "proto": "107.34",
+   "project": "106.13",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[板块状态：暂停 / 退出]/脚注[本月已退出]",
+   "prop": "宽",
+   "proto": "76.34",
+   "project": "75.13",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上游购买主体]/数值",
+   "prop": "文字",
+   "proto": "512家",
+   "project": "—家",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上游购买主体]/单位",
+   "prop": "位置 x",
+   "proto": "64.39",
+   "project": "47",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上游购买主体]/脚注[付费]",
+   "prop": "文字",
+   "proto": "付费 438",
+   "project": "付费 —",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上游购买主体]/脚注[付费]",
+   "prop": "宽",
+   "proto": "46.95",
+   "project": "39.13",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上游购买主体]/脚注[涉及法人]",
+   "prop": "文字",
+   "proto": "涉及法人 1,264",
+   "project": "涉及法人 —",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上游购买主体]/脚注[涉及法人]",
+   "prop": "位置 x",
+   "proto": "77.95",
+   "project": "70.13",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[上游购买主体]/脚注[涉及法人]",
+   "prop": "宽",
+   "proto": "80.56",
+   "project": "63.13",
+   "step": "no-api-numbers"
+  },
+  {
+   "key": "指标卡[待审核]/数值",
+   "prop": "文字",
+   "proto": "18项",
+   "project": "4项",
+   "step": "audit-counts"
+  },
+  {
+   "key": "指标卡[待审核]/单位",
+   "prop": "位置 x",
+   "proto": "49.92",
+   "project": "35.47",
+   "step": "audit-counts"
+  },
+  {
+   "key": "指标卡[待审核]/脚注",
+   "prop": "高",
+   "proto": "14",
+   "project": "42",
+   "step": "audit-counts"
+  },
+  {
+   "key": "指标卡[待审核]/脚注[准入]",
+   "prop": "文字",
+   "proto": "准入 6",
+   "project": "准入 4",
+   "step": "audit-counts"
+  },
+  {
+   "key": "指标卡[待审核]/脚注[身份]",
+   "prop": "文字",
+   "proto": "身份 3",
+   "project": "身份 —",
+   "step": "audit-counts"
+  },
+  {
+   "key": "指标卡[待审核]/脚注[身份]",
+   "prop": "宽",
+   "proto": "33.73",
+   "project": "39.13",
+   "step": "audit-counts"
+  },
+  {
+   "key": "指标卡[待审核]/脚注[画像]",
+   "prop": "文字",
+   "proto": "画像 4",
+   "project": "画像 —",
+   "step": "audit-counts"
+  },
+  {
+   "key": "指标卡[待审核]/脚注[画像]",
+   "prop": "位置 x",
+   "proto": "112.47",
+   "project": "117.86",
+   "step": "audit-counts"
+  },
+  {
+   "key": "指标卡[待审核]/脚注[画像]",
+   "prop": "宽",
+   "proto": "33.73",
+   "project": "39.13",
+   "step": "audit-counts"
+  },
+  {
+   "key": "指标卡[待审核]/脚注[上架]",
+   "prop": "文字",
+   "proto": "上架 5",
+   "project": "上架 —",
+   "step": "audit-counts"
+  },
+  {
+   "key": "指标卡[待审核]/脚注[上架]",
+   "prop": "位置 x",
+   "proto": "160.2",
+   "project": "17",
+   "step": "audit-counts"
+  },
+  {
+   "key": "指标卡[待审核]/脚注[上架]",
+   "prop": "位置 y",
+   "proto": "77.89",
+   "project": "105.89",
+   "step": "audit-counts"
+  },
+  {
+   "key": "指标卡[待审核]/脚注[上架]",
+   "prop": "宽",
+   "proto": "33.73",
+   "project": "39.13",
+   "step": "audit-counts"
+  },
+  {
+   "key": "页签卡片",
+   "prop": "位置 y",
+   "proto": "230.39",
+   "project": "279.17",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "页签卡片",
+   "prop": "高",
+   "proto": "836",
+   "project": "764",
+   "step": "list-foot-text"
+  },
+  {
+   "key": "页签[待审核]",
+   "prop": "宽",
+   "proto": "109.22",
+   "project": "102.61",
+   "step": "audit-counts"
+  },
+  {
+   "key": "页签[待审核]/角标",
+   "prop": "文字",
+   "proto": "18",
+   "project": "4",
+   "step": "audit-counts"
+  },
+  {
+   "key": "页签[待审核]/角标",
+   "prop": "宽",
+   "proto": "27.22",
+   "project": "20.61",
+   "step": "audit-counts"
+  },
+  {
+   "key": "页签[无库存经营]",
+   "prop": "位置 x",
+   "proto": "300.22",
+   "project": "293.61",
+   "step": "audit-counts"
+  },
+  {
+   "key": "页签[无库存经营]",
+   "prop": "宽",
+   "proto": "110.61",
+   "project": "90",
+   "step": "no-stock-later"
+  },
+  {
+   "key": "页签[无库存经营]/角标",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "no-stock-later"
+  },
+  {
+   "key": "筛选栏/搜索框",
+   "prop": "文字",
+   "proto": "企业名称 / 企业编号 / 匿名编号",
+   "project": "企业名称 / 企业编号",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[所在省份]/框",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[所在省份]/框",
+   "prop": "backgroundColor",
+   "proto": "rgb(255, 255, 255)",
+   "project": "rgb(245, 247, 250)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[所在省份]/框",
+   "prop": "borderTopColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[所在省份]/框",
+   "prop": "borderRightColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[所在省份]/框",
+   "prop": "borderBottomColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[所在省份]/框",
+   "prop": "borderLeftColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[所在省份]/框",
+   "prop": "boxShadow",
+   "proto": "rgb(220, 223, 230) 0px 0px 0px 1px inset",
+   "project": "rgb(228, 231, 237) 0px 0px 0px 1px inset",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[所在省份]/框",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[所在省份]/不可用",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上架方式]/框",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上架方式]/框",
+   "prop": "backgroundColor",
+   "proto": "rgb(255, 255, 255)",
+   "project": "rgb(245, 247, 250)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上架方式]/框",
+   "prop": "borderTopColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上架方式]/框",
+   "prop": "borderRightColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上架方式]/框",
+   "prop": "borderBottomColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上架方式]/框",
+   "prop": "borderLeftColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上架方式]/框",
+   "prop": "boxShadow",
+   "proto": "rgb(220, 223, 230) 0px 0px 0px 1px inset",
+   "project": "rgb(228, 231, 237) 0px 0px 0px 1px inset",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上架方式]/框",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上架方式]/不可用",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[质量评级]/框",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[质量评级]/框",
+   "prop": "backgroundColor",
+   "proto": "rgb(255, 255, 255)",
+   "project": "rgb(245, 247, 250)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[质量评级]/框",
+   "prop": "borderTopColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[质量评级]/框",
+   "prop": "borderRightColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[质量评级]/框",
+   "prop": "borderBottomColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[质量评级]/框",
+   "prop": "borderLeftColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[质量评级]/框",
+   "prop": "boxShadow",
+   "proto": "rgb(220, 223, 230) 0px 0px 0px 1px inset",
+   "project": "rgb(228, 231, 237) 0px 0px 0px 1px inset",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[质量评级]/框",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[质量评级]/不可用",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上传粒度]/框",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上传粒度]/框",
+   "prop": "backgroundColor",
+   "proto": "rgb(255, 255, 255)",
+   "project": "rgb(245, 247, 250)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上传粒度]/框",
+   "prop": "borderTopColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上传粒度]/框",
+   "prop": "borderRightColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上传粒度]/框",
+   "prop": "borderBottomColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上传粒度]/框",
+   "prop": "borderLeftColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上传粒度]/框",
+   "prop": "boxShadow",
+   "proto": "rgb(220, 223, 230) 0px 0px 0px 1px inset",
+   "project": "rgb(228, 231, 237) 0px 0px 0px 1px inset",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上传粒度]/框",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[上传粒度]/不可用",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[价格上传]/框",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[价格上传]/框",
+   "prop": "backgroundColor",
+   "proto": "rgb(255, 255, 255)",
+   "project": "rgb(245, 247, 250)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[价格上传]/框",
+   "prop": "borderTopColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[价格上传]/框",
+   "prop": "borderRightColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[价格上传]/框",
+   "prop": "borderBottomColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[价格上传]/框",
+   "prop": "borderLeftColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(168, 171, 178)",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[价格上传]/框",
+   "prop": "boxShadow",
+   "proto": "rgb(220, 223, 230) 0px 0px 0px 1px inset",
+   "project": "rgb(228, 231, 237) 0px 0px 0px 1px inset",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[价格上传]/框",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "筛选栏/下拉[价格上传]/不可用",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "filters-no-api"
+  },
+  {
+   "key": "企业表",
+   "prop": "高",
+   "proto": "629",
+   "project": "539",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/表",
+   "prop": "高",
+   "proto": "629",
+   "project": "539",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[苏州恒运钢铁贸易有限公司]/第1格",
+   "prop": "文字",
+   "proto": "苏州恒运钢铁贸易有限公司E100000 · 编号 华东·建材·A0321",
+   "project": "苏州恒运钢铁贸易有限公司E100000 · 编号 —",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[苏州恒运钢铁贸易有限公司]/第2格",
+   "prop": "文字",
+   "proto": "江苏 · 苏州",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[苏州恒运钢铁贸易有限公司]/第3格",
+   "prop": "文字",
+   "proto": "实名",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[苏州恒运钢铁贸易有限公司]/第3格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[苏州恒运钢铁贸易有限公司]/第5格",
+   "prop": "文字",
+   "proto": "正式上传中",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[苏州恒运钢铁贸易有限公司]/第6格",
+   "prop": "文字",
+   "proto": "混用",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[苏州恒运钢铁贸易有限公司]/第7格",
+   "prop": "文字",
+   "proto": "未开启",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[苏州恒运钢铁贸易有限公司]/第8格",
+   "prop": "文字",
+   "proto": "A",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[苏州恒运钢铁贸易有限公司]/第8格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[苏州恒运钢铁贸易有限公司]/第10格",
+   "prop": "文字",
+   "proto": "2025-09-19厂家带动 · 东岳钢铁",
+   "project": "2025-09-05厂家带动",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第1格",
+   "prop": "文字",
+   "proto": "扬州启航物贸有限公司E100001 · 编号 华东·综合·A3772",
+   "project": "扬州启航物贸有限公司E100001 · 编号 —",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第1格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第2格",
+   "prop": "文字",
+   "proto": "江苏 · 扬州",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第2格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第3格",
+   "prop": "文字",
+   "proto": "匿名带编号",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第3格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第3格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第4格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第5格",
+   "prop": "文字",
+   "proto": "正式上传中",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第5格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第6格",
+   "prop": "文字",
+   "proto": "行级",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第6格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第7格",
+   "prop": "文字",
+   "proto": "未开启",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第7格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第8格",
+   "prop": "文字",
+   "proto": "A",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第8格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第8格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第9格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第10格",
+   "prop": "文字",
+   "proto": "2025-10-21厂家带动 · 南粤钢铁钢铁",
+   "project": "2025-10-21厂家带动",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第10格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/第11格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第1格",
+   "prop": "文字",
+   "proto": "临沂裕丰物资有限公司E100002 · 编号 华东·中板·A1873",
+   "project": "临沂裕丰物资有限公司E100002 · 编号 —",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第1格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第2格",
+   "prop": "文字",
+   "proto": "山东 · 临沂",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第2格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第3格",
+   "prop": "文字",
+   "proto": "实名",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第3格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第3格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第4格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第5格",
+   "prop": "文字",
+   "proto": "正式上传中",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第5格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第6格",
+   "prop": "文字",
+   "proto": "行级",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第6格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第7格",
+   "prop": "文字",
+   "proto": "未开启",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第7格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第8格",
+   "prop": "文字",
+   "proto": "B",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第8格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第8格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第9格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第10格",
+   "prop": "文字",
+   "proto": "2025-07-27厂家带动 · 金江钢铁钢铁",
+   "project": "2025-07-27厂家带动",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第10格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/第11格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第1格",
+   "prop": "文字",
+   "proto": "上海双赢实业有限公司E100003 · 编号 华东·中板·A9611",
+   "project": "上海双赢实业有限公司E100003 · 编号 —",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第1格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第2格",
+   "prop": "文字",
+   "proto": "上海 · 上海",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第2格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第3格",
+   "prop": "文字",
+   "proto": "匿名带编号",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第3格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第3格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第4格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第5格",
+   "prop": "文字",
+   "proto": "正式上传中",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第5格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第6格",
+   "prop": "文字",
+   "proto": "行级",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第6格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第7格",
+   "prop": "文字",
+   "proto": "未开启",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第7格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第8格",
+   "prop": "文字",
+   "proto": "A",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第8格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第8格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第9格",
+   "prop": "文字",
+   "proto": "昆仑钢铁集团",
+   "project": "昆仑钢铁",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第9格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第10格",
+   "prop": "文字",
+   "proto": "2025-06-07厂家带动 · 昆仑钢铁钢铁",
+   "project": "2025-06-07厂家带动",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第10格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/第11格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[武汉志诚钢铁贸易有限公司]/第1格",
+   "prop": "文字",
+   "proto": "武汉志诚钢铁贸易有限公司E100004 · 编号 华中·优特·A2894",
+   "project": "武汉志诚钢铁贸易有限公司E100004 · 编号 —",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[武汉志诚钢铁贸易有限公司]/第2格",
+   "prop": "文字",
+   "proto": "湖北 · 武汉",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[武汉志诚钢铁贸易有限公司]/第3格",
+   "prop": "文字",
+   "proto": "不上架",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[武汉志诚钢铁贸易有限公司]/第3格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[武汉志诚钢铁贸易有限公司]/第5格",
+   "prop": "文字",
+   "proto": "正式上传中",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[武汉志诚钢铁贸易有限公司]/第6格",
+   "prop": "文字",
+   "proto": "行级",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[武汉志诚钢铁贸易有限公司]/第7格",
+   "prop": "文字",
+   "proto": "未开启",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[武汉志诚钢铁贸易有限公司]/第8格",
+   "prop": "文字",
+   "proto": "A",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[武汉志诚钢铁贸易有限公司]/第8格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第1格",
+   "prop": "文字",
+   "proto": "洛阳汇通物贸有限公司E100005 · 编号 华中·建材·A3617",
+   "project": "洛阳汇通物贸有限公司E100005 · 编号 —",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第1格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第2格",
+   "prop": "文字",
+   "proto": "河南 · 洛阳",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第2格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第3格",
+   "prop": "文字",
+   "proto": "实名",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第3格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第3格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第4格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第5格",
+   "prop": "文字",
+   "proto": "正式上传中",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第5格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第6格",
+   "prop": "文字",
+   "proto": "日汇总",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第6格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第7格",
+   "prop": "文字",
+   "proto": "未开启",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第7格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第8格",
+   "prop": "文字",
+   "proto": "B",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第8格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第8格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第9格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第10格",
+   "prop": "文字",
+   "proto": "2026-05-07一级代理带动 · 杭州华昌",
+   "project": "2026-05-07一级代理带动",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第10格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/第11格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[长沙泰和钢铁有限公司]/第1格",
+   "prop": "文字",
+   "proto": "长沙泰和钢铁有限公司E100006 · 编号 华中·综合·A9493",
+   "project": "长沙泰和钢铁有限公司E100006 · 编号 —",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[长沙泰和钢铁有限公司]/第2格",
+   "prop": "文字",
+   "proto": "湖南 · 长沙",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[长沙泰和钢铁有限公司]/第3格",
+   "prop": "文字",
+   "proto": "匿名带编号",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[长沙泰和钢铁有限公司]/第3格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[长沙泰和钢铁有限公司]/第5格",
+   "prop": "文字",
+   "proto": "正式上传中",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[长沙泰和钢铁有限公司]/第6格",
+   "prop": "文字",
+   "proto": "混用",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[长沙泰和钢铁有限公司]/第7格",
+   "prop": "文字",
+   "proto": "未开启",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[长沙泰和钢铁有限公司]/第8格",
+   "prop": "文字",
+   "proto": "A",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[长沙泰和钢铁有限公司]/第8格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[长沙泰和钢铁有限公司]/第9格",
+   "prop": "文字",
+   "proto": "南粤钢铁集团",
+   "project": "南粤钢铁",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[唐山海纳实业有限公司]/第1格",
+   "prop": "文字",
+   "proto": "唐山海纳实业有限公司E100007 · 编号 华北·中板·A5266",
+   "project": "唐山海纳实业有限公司E100007 · 编号 —",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[唐山海纳实业有限公司]/第2格",
+   "prop": "文字",
+   "proto": "河北 · 唐山",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[唐山海纳实业有限公司]/第3格",
+   "prop": "文字",
+   "proto": "实名",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[唐山海纳实业有限公司]/第3格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[唐山海纳实业有限公司]/第5格",
+   "prop": "文字",
+   "proto": "正式上传中",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[唐山海纳实业有限公司]/第6格",
+   "prop": "文字",
+   "proto": "行级",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[唐山海纳实业有限公司]/第7格",
+   "prop": "文字",
+   "proto": "未开启",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[唐山海纳实业有限公司]/第8格",
+   "prop": "文字",
+   "proto": "A",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[唐山海纳实业有限公司]/第8格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[天津志诚实业有限公司]/第1格",
+   "prop": "文字",
+   "proto": "天津志诚实业有限公司E100008 · 编号 华北·不锈·A1523",
+   "project": "天津志诚实业有限公司E100008 · 编号 —",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[天津志诚实业有限公司]/第2格",
+   "prop": "文字",
+   "proto": "天津 · 天津",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[天津志诚实业有限公司]/第3格",
+   "prop": "文字",
+   "proto": "实名",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[天津志诚实业有限公司]/第3格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[天津志诚实业有限公司]/第5格",
+   "prop": "文字",
+   "proto": "正式上传中",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[天津志诚实业有限公司]/第6格",
+   "prop": "文字",
+   "proto": "混用",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[天津志诚实业有限公司]/第7格",
+   "prop": "文字",
+   "proto": "未开启",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[天津志诚实业有限公司]/第8格",
+   "prop": "文字",
+   "proto": "B",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[天津志诚实业有限公司]/第8格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第1格",
+   "prop": "文字",
+   "proto": "上海博远物贸有限公司E100009 · 编号 华东·建材·A9649",
+   "project": "上海博远物贸有限公司E100009 · 编号 —",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第1格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第2格",
+   "prop": "文字",
+   "proto": "上海 · 上海",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第2格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第3格",
+   "prop": "文字",
+   "proto": "实名",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第3格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第3格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第4格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第5格",
+   "prop": "文字",
+   "proto": "正式上传中",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第5格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第6格",
+   "prop": "文字",
+   "proto": "日汇总",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第6格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第7格",
+   "prop": "文字",
+   "proto": "未开启",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第7格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第8格",
+   "prop": "文字",
+   "proto": "B",
+   "project": "—",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第8格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第8格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "dn-no-api-columns"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第9格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第10格",
+   "prop": "文字",
+   "proto": "2025-10-14厂家带动 · 东岳钢铁钢铁",
+   "project": "2025-10-14厂家带动",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第10格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/第11格",
+   "prop": "高",
+   "proto": "69",
+   "project": "51",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[扬州启航物贸有限公司]/更多的箭头",
+   "prop": "位置 y",
+   "proto": "106.73",
+   "project": "97.73",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[临沂裕丰物资有限公司]/更多的箭头",
+   "prop": "位置 y",
+   "proto": "175.73",
+   "project": "148.73",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海双赢实业有限公司]/更多的箭头",
+   "prop": "位置 y",
+   "proto": "244.73",
+   "project": "199.73",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[武汉志诚钢铁贸易有限公司]/更多的箭头",
+   "prop": "位置 y",
+   "proto": "304.73",
+   "project": "250.73",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[洛阳汇通物贸有限公司]/更多的箭头",
+   "prop": "位置 y",
+   "proto": "364.73",
+   "project": "301.73",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[长沙泰和钢铁有限公司]/更多的箭头",
+   "prop": "位置 y",
+   "proto": "424.73",
+   "project": "352.73",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[唐山海纳实业有限公司]/更多的箭头",
+   "prop": "位置 y",
+   "proto": "475.73",
+   "project": "403.73",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[天津志诚实业有限公司]/更多的箭头",
+   "prop": "位置 y",
+   "proto": "526.73",
+   "project": "454.73",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "企业表/行[上海博远物贸有限公司]/更多的箭头",
+   "prop": "位置 y",
+   "proto": "586.73",
+   "project": "505.73",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "表下一行",
+   "prop": "位置 y",
+   "proto": "795",
+   "project": "705",
+   "step": "dn-sample-data"
+  },
+  {
+   "key": "表下一行",
+   "prop": "高",
+   "proto": "24",
+   "project": "42",
+   "step": "list-foot-text"
+  },
+  {
+   "key": "表下一行/说明",
+   "prop": "文字",
+   "proto": "全平台下游企业 21,386 家；原型展示其中 60 家示例，当前筛选命中 60 家。列表只含状态、入驻来源与质量评级，不含任何销量、库存、价格数值。",
+   "project": "已列出 10 家，后面还有；企业名称按开头匹配。所在地、上架方式和匿名编号等“上架、画像与经营大类”（T-M1-11）；上传粒度等“上传设置与粒度”（T-M2-03），价格上传等“价格上传与字段丢弃”（T-M2-05）；质量评级等“质量评分与断传监控”（T-M2-15）；接入进度在企业详情里看；带动方等“带动关系”（T-M6-03）。这几列和对应的筛选现在没有接口，显示“—”。列表只含状态、入驻来源与质量评级，不含任何销量、库存、价格数值。",
+   "step": "list-foot-text"
+  },
+  {
+   "key": "表下一行/说明",
+   "prop": "位置 y",
+   "proto": "5",
+   "project": "0",
+   "step": "keyset-paging"
+  },
+  {
+   "key": "表下一行/说明",
+   "prop": "宽",
+   "proto": "789.19",
+   "project": "1062",
+   "step": "list-foot-text"
+  },
+  {
+   "key": "表下一行/说明",
+   "prop": "高",
+   "proto": "14",
+   "project": "42",
+   "step": "list-foot-text"
+  },
+  {
+   "key": "表下一行/页码",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "keyset-paging"
+  },
+  {
+   "key": "指标卡下面的说明",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "表下一行/加载更多",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "keyset-paging"
+  },
+  {
+   "key": "表下一行/加载更多/不可点",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "keyset-paging"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "标题区",
+   "protoSize": "1184×51",
+   "projectSize": "1184×51",
+   "differing": 28,
+   "clearlyDiffering": 0,
+   "maxDelta": 1,
+   "total": 60384,
+   "box": "x 903–1183，y 0–30",
+   "diffImage": "pixel-diff/01-page-head.png"
+  },
+  {
+   "region": "指标卡",
+   "protoSize": "1184×137",
+   "projectSize": "1184×137",
+   "differing": 7,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 162208,
+   "box": "x 1182–1183，y 3–6",
+   "diffImage": "pixel-diff/02-stat-cards.png"
+  },
+  {
+   "region": "页签栏和“下游企业”页签",
+   "protoSize": "1184×855",
+   "projectSize": "1184×855",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 1012320,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

@@ -1,0 +1,1734 @@
+{
+ "scope": "tab-audit",
+ "title": "“待审核”页签",
+ "how": "两边都点“待审核”页签（审核类型停在“全部”）。",
+ "screenshots": [
+  {
+   "block": "“待审核”页签",
+   "proto": "screenshots/05-tab-audit.prototype.png",
+   "project": "screenshots/05-tab-audit.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 233,
+  "project": 77
+ },
+ "compared": 4431,
+ "diffs": [
+  {
+   "key": "审核类型[全部]",
+   "prop": "文字",
+   "proto": "全部（18）",
+   "project": "全部（4）",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[全部]",
+   "prop": "宽",
+   "proto": "101.42",
+   "project": "93.72",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[全部]/按钮面",
+   "prop": "宽",
+   "proto": "101.42",
+   "project": "93.72",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[准入审核]",
+   "prop": "文字",
+   "proto": "准入审核（6）",
+   "project": "准入审核（4）",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[准入审核]",
+   "prop": "位置 x",
+   "proto": "101.42",
+   "project": "93.72",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[准入审核]/按钮面",
+   "prop": "位置 x",
+   "proto": "101.42",
+   "project": "93.72",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[身份类型认定]",
+   "prop": "文字",
+   "proto": "身份类型认定（3）",
+   "project": "身份类型认定（—）",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[身份类型认定]",
+   "prop": "位置 x",
+   "proto": "223.14",
+   "project": "215.44",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[身份类型认定]",
+   "prop": "宽",
+   "proto": "149.72",
+   "project": "156",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[身份类型认定]/按钮面",
+   "prop": "位置 x",
+   "proto": "223.14",
+   "project": "215.44",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[身份类型认定]/按钮面",
+   "prop": "宽",
+   "proto": "149.72",
+   "project": "156",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[画像审核]",
+   "prop": "文字",
+   "proto": "画像审核（4）",
+   "project": "画像审核（—）",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[画像审核]",
+   "prop": "位置 x",
+   "proto": "372.86",
+   "project": "371.44",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[画像审核]",
+   "prop": "宽",
+   "proto": "121.72",
+   "project": "128",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[画像审核]/按钮面",
+   "prop": "位置 x",
+   "proto": "372.86",
+   "project": "371.44",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[画像审核]/按钮面",
+   "prop": "宽",
+   "proto": "121.72",
+   "project": "128",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[上架审核]",
+   "prop": "文字",
+   "proto": "上架审核（5）",
+   "project": "上架审核（—）",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[上架审核]",
+   "prop": "位置 x",
+   "proto": "494.58",
+   "project": "499.44",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[上架审核]",
+   "prop": "宽",
+   "proto": "121.72",
+   "project": "128",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[上架审核]/按钮面",
+   "prop": "位置 x",
+   "proto": "494.58",
+   "project": "499.44",
+   "step": "audit-counts"
+  },
+  {
+   "key": "审核类型[上架审核]/按钮面",
+   "prop": "宽",
+   "proto": "121.72",
+   "project": "128",
+   "step": "audit-counts"
+  },
+  {
+   "key": "待审核表",
+   "prop": "高",
+   "proto": "864.55",
+   "project": "225",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/表",
+   "prop": "高",
+   "proto": "864.55",
+   "project": "225",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行数",
+   "prop": "文字",
+   "proto": "18",
+   "project": "4",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第1格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第2格",
+   "prop": "文字",
+   "proto": "长沙鑫盛钢铁贸易有限公司",
+   "project": "潍坊兴盛金属材料有限公司",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第2格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第3格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第4格",
+   "prop": "文字",
+   "proto": "申请开通数据板块",
+   "project": "申请开通数据板块；主营建筑钢材；另申报配套辅材",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第4格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第5格",
+   "prop": "文字",
+   "proto": "厂家带动东岳钢铁集团有限公司 · 邀请码 DY2026A",
+   "project": "自主注册",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第5格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第5格/标签",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(144, 147, 153)",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第5格/标签",
+   "prop": "borderTopColor",
+   "proto": "rgb(160, 207, 255)",
+   "project": "rgb(200, 201, 204)",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第5格/标签",
+   "prop": "borderRightColor",
+   "proto": "rgb(160, 207, 255)",
+   "project": "rgb(200, 201, 204)",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第5格/标签",
+   "prop": "borderBottomColor",
+   "proto": "rgb(160, 207, 255)",
+   "project": "rgb(200, 201, 204)",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第5格/标签",
+   "prop": "borderLeftColor",
+   "proto": "rgb(160, 207, 255)",
+   "project": "rgb(200, 201, 204)",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 09:12",
+   "project": "2026-11-24 09:30",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第6格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第7格",
+   "prop": "文字",
+   "proto": "5 小时",
+   "project": "153 小时",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第7格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第1行]/第8格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第2行]/第2格",
+   "prop": "文字",
+   "proto": "兰州广源物资有限公司",
+   "project": "南京鼎力实业有限公司",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第2行]/第4格",
+   "prop": "文字",
+   "proto": "申请开通数据板块；定向邀约（甘肃 · 建筑钢材）",
+   "project": "申请开通数据板块；主营配套辅材；另申报五金工具",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第2行]/第5格",
+   "prop": "文字",
+   "proto": "平台运营邀请",
+   "project": "自主注册",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第2行]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 08:40",
+   "project": "2026-11-23 09:30",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第2行]/第7格",
+   "prop": "文字",
+   "proto": "6 小时",
+   "project": "177 小时",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第1格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第2格",
+   "prop": "文字",
+   "proto": "南昌永泰金属材料有限公司",
+   "project": "南京广源金属材料有限公司",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第2格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第3格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第4格",
+   "prop": "文字",
+   "proto": "申请开通数据板块",
+   "project": "申请开通数据板块；主营水泥；另申报砂石",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第4格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第5格",
+   "prop": "文字",
+   "proto": "一级代理带动南昌天润实业有限公司 · 邀请链接",
+   "project": "自主注册",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第5格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第5格/标签",
+   "prop": "color",
+   "proto": "rgb(103, 194, 58)",
+   "project": "rgb(144, 147, 153)",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第5格/标签",
+   "prop": "borderTopColor",
+   "proto": "rgb(179, 225, 157)",
+   "project": "rgb(200, 201, 204)",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第5格/标签",
+   "prop": "borderRightColor",
+   "proto": "rgb(179, 225, 157)",
+   "project": "rgb(200, 201, 204)",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第5格/标签",
+   "prop": "borderBottomColor",
+   "proto": "rgb(179, 225, 157)",
+   "project": "rgb(200, 201, 204)",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第5格/标签",
+   "prop": "borderLeftColor",
+   "proto": "rgb(179, 225, 157)",
+   "project": "rgb(200, 201, 204)",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-23 17:26",
+   "project": "2026-11-22 09:30",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第6格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第7格",
+   "prop": "文字",
+   "proto": "21 小时",
+   "project": "201 小时",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第7格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第3行]/第8格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第1格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第2格",
+   "prop": "文字",
+   "proto": "沈阳宏达钢铁有限公司",
+   "project": "成都裕丰实业有限公司",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第2格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第3格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第4格",
+   "prop": "文字",
+   "proto": "申请开通数据板块",
+   "project": "申请开通数据板块；主营中厚板；加工企业",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第4格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第5格",
+   "prop": "文字",
+   "proto": "厂家带动金江钢铁股份有限公司 · 邀请链接",
+   "project": "自主注册",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第5格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第5格/标签",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(144, 147, 153)",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第5格/标签",
+   "prop": "borderTopColor",
+   "proto": "rgb(160, 207, 255)",
+   "project": "rgb(200, 201, 204)",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第5格/标签",
+   "prop": "borderRightColor",
+   "proto": "rgb(160, 207, 255)",
+   "project": "rgb(200, 201, 204)",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第5格/标签",
+   "prop": "borderBottomColor",
+   "proto": "rgb(160, 207, 255)",
+   "project": "rgb(200, 201, 204)",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第5格/标签",
+   "prop": "borderLeftColor",
+   "proto": "rgb(160, 207, 255)",
+   "project": "rgb(200, 201, 204)",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-23 15:02",
+   "project": "2026-11-21 09:30",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第6格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第7格",
+   "prop": "文字",
+   "proto": "23 小时",
+   "project": "225 小时",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第7格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第4行]/第8格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "49",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第5行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第5行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第5行]/第1格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第5行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第5行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第5行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第5行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第5行]/第5格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第5行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第5行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第5行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第5行]/第8格/按钮[审核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第6行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第6行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第6行]/第1格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第6行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第6行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第6行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第6行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第6行]/第5格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第6行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第6行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第6行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第6行]/第8格/按钮[审核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第7行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第7行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第7行]/第1格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第7行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第7行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第7行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第7行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第7行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第7行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第7行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第7行]/第8格/按钮[审核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第8行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第8行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第8行]/第1格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第8行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第8行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第8行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第8行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第8行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第8行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第8行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第8行]/第8格/按钮[审核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第9行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第9行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第9行]/第1格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第9行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第9行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第9行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第9行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第9行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第9行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第9行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第9行]/第8格/按钮[审核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第10行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第10行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第10行]/第1格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第10行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第10行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第10行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第10行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第10行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第10行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第10行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第10行]/第8格/按钮[审核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第11行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第11行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第11行]/第1格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第11行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第11行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第11行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第11行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第11行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第11行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第11行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第11行]/第8格/按钮[审核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第12行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第12行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第12行]/第1格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第12行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第12行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第12行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第12行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第12行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第12行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第12行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第12行]/第8格/按钮[审核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第13行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第13行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第13行]/第1格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第13行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第13行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第13行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第13行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第13行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第13行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第13行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第13行]/第8格/按钮[审核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第14行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第14行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第14行]/第1格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第14行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第14行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第14行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第14行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第14行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第14行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第14行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第14行]/第8格/按钮[审核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第15行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第15行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第15行]/第1格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第15行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第15行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第15行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第15行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第15行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第15行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第15行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第15行]/第8格/按钮[审核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第16行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第16行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第16行]/第1格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第16行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第16行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第16行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第16行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第16行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第16行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第16行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第16行]/第8格/按钮[审核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第17行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第17行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第17行]/第1格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第17行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第17行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第17行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第17行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第17行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第17行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第17行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第17行]/第8格/按钮[审核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第18行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第18行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第18行]/第1格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第18行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第18行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第18行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第18行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第18行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第18行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第18行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "待审核表/行[第18行]/第8格/按钮[审核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "audit-rows"
+  },
+  {
+   "key": "表下一行",
+   "prop": "位置 y",
+   "proto": "918.55",
+   "project": "279",
+   "step": "audit-rows"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "“待审核”页签",
+   "protoSize": "1184×197",
+   "projectSize": "1184×197",
+   "differing": 38,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 233248,
+   "box": "x 0–1183，y 0–193",
+   "diffImage": "pixel-diff/05-tab-audit.png"
+  }
+ ]
+}

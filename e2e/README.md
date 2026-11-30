@@ -187,6 +187,18 @@ DELETE FROM md_warehouse WHERE name LIKE 'E2E-T-M1-15-%' AND city_code = '460300
 
 审计库里每次登录、每次变更各有记录，审计只能追加，删不了。
 
+`live/enterprises.live.spec.ts`（企业管理）。后端没有“新建一家企业”的接口，它用到的四家测试企业（名称以 `E2E-T-M1-19-` 开头，
+企业标识 9596001 至 9596004）要先用脚本直接写进业务库，跑完删掉；用例会改这几家的状态、配额、关联关系和准入申请，
+所以每跑一次之前都要重新写一遍：
+
+```bash
+e2e/live/enterprises.live.sh seed     # 先删再写，用应用自己的账号 sdp_biz，只动企业标识 9596000 至 9599999 的行
+cd e2e && E2E_LIVE=http://127.0.0.1:19081 pnpm exec playwright test --project=live enterprises
+e2e/live/enterprises.live.sh clean    # 删干净；e2e/live/enterprises.live.sh count 看还剩几行
+```
+
+两个页面的联调用例互不相干，可以只跑一个（命令末尾带文件名里的词）；不带就是两个都跑，这时也要先 seed。
+
 ## 以后要改的地方
 
 - **登录**：现在靠开发会话。身份桩的登录页接进来以后，`support/fixtures.ts` 里的 `signInAs` 要改成走登录页，用例本身不用动。

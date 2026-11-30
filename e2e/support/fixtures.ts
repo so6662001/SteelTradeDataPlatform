@@ -9,6 +9,10 @@ import { devState, type DevState, type Identity } from './registry'
 /** 开发会话在 localStorage 里的键，见 frontend/src/session/dev/dev-source.ts 的 DEV_SESSION_KEY */
 const DEV_SESSION_KEY = 'stp-dev-session'
 
+/** 前端 mock 的会话在 localStorage 里的键，见 frontend/src/mock/session-state.ts 的 MOCK_SESSION_KEY。
+ * 有的页面的 mock 和后端一样按“谁在调”回答（不是这个端的人给 1102），所以 mock 的会话要和开发会话是同一个端 */
+const MOCK_SESSION_KEY = 'stp-mock-session'
+
 /* 已知缺的文件：前端工程还没有站点图标，浏览器自己去取 /favicon.ico 会得到 404。补上图标以后把这一项删掉。 */
 const KNOWN_MISSING = ['/favicon.ico']
 
@@ -50,12 +54,13 @@ export const test = base.extend<{ shell: Shell; pageProblems: string[] }>({
     await use({
       async signInAs(id) {
         await page.addInitScript(
-          ([key, state]) => {
+          ([key, state, mockKey, mockState]) => {
             if (window.sessionStorage.getItem('e2e-seeded')) return
             window.sessionStorage.setItem('e2e-seeded', '1')
             window.localStorage.setItem(key, state)
+            window.localStorage.setItem(mockKey, mockState)
           },
-          [DEV_SESSION_KEY, JSON.stringify(devState(id))] as const,
+          [DEV_SESSION_KEY, JSON.stringify(devState(id)), MOCK_SESSION_KEY, JSON.stringify({ loggedIn: id !== null, portal: id?.portal ?? 'upstream' })] as const,
         )
       },
       async sidebar() {

@@ -1,0 +1,1027 @@
+{
+ "scope": "tab-up",
+ "title": "“上游企业”页签",
+ "how": "两边都点“上游企业”页签。",
+ "screenshots": [
+  {
+   "block": "“上游企业”页签",
+   "proto": "screenshots/04-tab-upstream.prototype.png",
+   "project": "screenshots/04-tab-upstream.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 227,
+  "project": 170
+ },
+ "compared": 10166,
+ "diffs": [
+  {
+   "key": "购买主体表",
+   "prop": "高",
+   "proto": "773",
+   "project": "590",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/表",
+   "prop": "高",
+   "proto": "773",
+   "project": "590",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行数",
+   "prop": "文字",
+   "proto": "14",
+   "project": "11",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第1行]",
+   "prop": "高",
+   "proto": "81",
+   "project": "51",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第1行]/第1格",
+   "prop": "文字",
+   "proto": "东岳钢铁集团有限公司U20001 · 生产厂家",
+   "project": "东岳钢铁集团有限公司U20001 · 关联集团",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第1行]/第1格",
+   "prop": "高",
+   "proto": "81",
+   "project": "51",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第1行]/第2格",
+   "prop": "文字",
+   "proto": "建筑钢材热轧板卷中厚板管材型钢不锈钢",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第1行]/第2格",
+   "prop": "高",
+   "proto": "81",
+   "project": "51",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第1行]/第3格",
+   "prop": "高",
+   "proto": "81",
+   "project": "51",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第1行]/第4格",
+   "prop": "文字",
+   "proto": "200",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第1行]/第4格",
+   "prop": "高",
+   "proto": "81",
+   "project": "51",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第1行]/第5格",
+   "prop": "文字",
+   "proto": "186",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第1行]/第5格",
+   "prop": "高",
+   "proto": "81",
+   "project": "51",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第1行]/第6格",
+   "prop": "文字",
+   "proto": "2027-03-31",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第1行]/第6格",
+   "prop": "高",
+   "proto": "81",
+   "project": "51",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第1行]/第7格",
+   "prop": "文字",
+   "proto": "订阅中",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第1行]/第7格",
+   "prop": "高",
+   "proto": "81",
+   "project": "51",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第1行]/第7格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第1行]/第8格",
+   "prop": "高",
+   "proto": "81",
+   "project": "51",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第2行]/第1格",
+   "prop": "文字",
+   "proto": "金江钢铁股份有限公司U20002 · 生产厂家",
+   "project": "金江钢铁U20002 · 单一企业",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第2行]/第2格",
+   "prop": "文字",
+   "proto": "建筑钢材型钢",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第2行]/第3格",
+   "prop": "文字",
+   "proto": "6 家",
+   "project": "1 家",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第2行]/第4格",
+   "prop": "文字",
+   "proto": "500",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第2行]/第5格",
+   "prop": "文字",
+   "proto": "478",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第2行]/第6格",
+   "prop": "文字",
+   "proto": "2027-01-31",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第2行]/第7格",
+   "prop": "文字",
+   "proto": "订阅中",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第2行]/第7格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第3行]/第1格",
+   "prop": "文字",
+   "proto": "海川特钢有限公司U20003 · 生产厂家",
+   "project": "海川特钢U20003 · 单一企业",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第3行]/第2格",
+   "prop": "文字",
+   "proto": "优特钢",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第3行]/第3格",
+   "prop": "文字",
+   "proto": "2 家",
+   "project": "1 家",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第3行]/第4格",
+   "prop": "文字",
+   "proto": "60",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第3行]/第5格",
+   "prop": "文字",
+   "proto": "60",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第3行]/第6格",
+   "prop": "文字",
+   "proto": "2027-06-30",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第3行]/第7格",
+   "prop": "文字",
+   "proto": "订阅中",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第3行]/第7格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第4行]/第1格",
+   "prop": "文字",
+   "proto": "云岭钢铁集团有限公司U20004 · 生产厂家",
+   "project": "云岭钢铁U20004 · 单一企业",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第4行]/第2格",
+   "prop": "文字",
+   "proto": "管材",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第4行]/第3格",
+   "prop": "文字",
+   "proto": "3 家",
+   "project": "1 家",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第4行]/第4格",
+   "prop": "文字",
+   "proto": "150",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第4行]/第5格",
+   "prop": "文字",
+   "proto": "142",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第4行]/第6格",
+   "prop": "文字",
+   "proto": "2027-08-31",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第4行]/第7格",
+   "prop": "文字",
+   "proto": "订阅中",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第4行]/第7格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第5行]/第1格",
+   "prop": "文字",
+   "proto": "北辰钢铁有限责任公司U20005 · 生产厂家",
+   "project": "北辰钢铁U20005 · 关联集团",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第5行]/第2格",
+   "prop": "文字",
+   "proto": "建筑钢材热轧板卷",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第5行]/第3格",
+   "prop": "文字",
+   "proto": "5 家",
+   "project": "2 家",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第5行]/第4格",
+   "prop": "文字",
+   "proto": "1,200",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第5行]/第5格",
+   "prop": "文字",
+   "proto": "1,168",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第5行]/第6格",
+   "prop": "文字",
+   "proto": "2027-02-28",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第5行]/第7格",
+   "prop": "文字",
+   "proto": "订阅中",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第5行]/第7格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第6行]/第1格",
+   "prop": "文字",
+   "proto": "瀚阳钢铁集团有限公司U20006 · 生产厂家",
+   "project": "瀚阳钢铁U20006 · 单一企业",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第6行]/第2格",
+   "prop": "文字",
+   "proto": "建筑钢材型钢",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第6行]/第3格",
+   "prop": "文字",
+   "proto": "2 家",
+   "project": "1 家",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第6行]/第4格",
+   "prop": "文字",
+   "proto": "80",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第6行]/第5格",
+   "prop": "文字",
+   "proto": "76",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第6行]/第6格",
+   "prop": "文字",
+   "proto": "2027-04-30",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第6行]/第7格",
+   "prop": "文字",
+   "proto": "订阅中",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第6行]/第7格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第7行]/第1格",
+   "prop": "文字",
+   "proto": "昆仑钢铁股份有限公司U20007 · 生产厂家",
+   "project": "昆仑钢铁U20007 · 关联集团",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第7行]/第2格",
+   "prop": "文字",
+   "proto": "中厚板热轧板卷",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第7行]/第3格",
+   "prop": "文字",
+   "proto": "3 家",
+   "project": "2 家",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第7行]/第4格",
+   "prop": "文字",
+   "proto": "250",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第7行]/第5格",
+   "prop": "文字",
+   "proto": "241",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第7行]/第6格",
+   "prop": "文字",
+   "proto": "2027-10-31",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第7行]/第7格",
+   "prop": "文字",
+   "proto": "订阅中",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第7行]/第7格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第8行]/第1格",
+   "prop": "文字",
+   "proto": "南粤钢铁有限公司U20008 · 生产厂家",
+   "project": "南粤钢铁U20008 · 关联集团",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第8行]/第2格",
+   "prop": "文字",
+   "proto": "管材",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第8行]/第3格",
+   "prop": "文字",
+   "proto": "4 家",
+   "project": "3 家",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第8行]/第4格",
+   "prop": "文字",
+   "proto": "100",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第8行]/第5格",
+   "prop": "文字",
+   "proto": "96",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第8行]/第6格",
+   "prop": "文字",
+   "proto": "2027-05-31",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第8行]/第7格",
+   "prop": "文字",
+   "proto": "退款中",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第8行]/第7格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第9行]/第1格",
+   "prop": "文字",
+   "proto": "中洲钢铁集团有限公司U20009 · 生产厂家",
+   "project": "中洲钢铁U20009 · 关联集团",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第9行]/第2格",
+   "prop": "文字",
+   "proto": "建筑钢材热轧板卷",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第9行]/第3格",
+   "prop": "文字",
+   "proto": "1 家",
+   "project": "2 家",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第9行]/第4格",
+   "prop": "文字",
+   "proto": "20",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第9行]/第5格",
+   "prop": "文字",
+   "proto": "有效 17 家，低于 20 20",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第9行]/第5格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第9行]/第6格",
+   "prop": "文字",
+   "proto": "2027-08-31",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第9行]/第7格",
+   "prop": "文字",
+   "proto": "订阅中",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第9行]/第7格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第10行]/第1格",
+   "prop": "文字",
+   "proto": "汉江钢铁有限公司U20010 · 生产厂家",
+   "project": "汉江钢铁U20010 · 单一企业",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第10行]/第2格",
+   "prop": "文字",
+   "proto": "建筑钢材型钢",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第10行]/第3格",
+   "prop": "文字",
+   "proto": "2 家",
+   "project": "1 家",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第10行]/第7格",
+   "prop": "文字",
+   "proto": "已认证未购买",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第10行]/第7格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第11行]/第1格",
+   "prop": "文字",
+   "proto": "渤海钢铁股份有限公司U20011 · 生产厂家",
+   "project": "华固连接件制造有限公司U20011 · 单一企业",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第11行]/第2格",
+   "prop": "文字",
+   "proto": "中厚板热轧板卷",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第11行]/第3格",
+   "prop": "文字",
+   "proto": "2 家",
+   "project": "1 家",
+   "step": "up-sample-data"
+  },
+  {
+   "key": "购买主体表/行[第11行]/第7格",
+   "prop": "文字",
+   "proto": "已认证未购买",
+   "project": "—",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第11行]/第7格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "购买主体表/行[第12行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第12行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第12行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第12行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第12行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第12行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第12行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第12行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第12行]/第7格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第12行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第12行]/第8格/按钮[详情]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第12行]/第8格/按钮[数据池]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第12行]/第8格/按钮[订单]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第13行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第13行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第13行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第13行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第13行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第13行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第13行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第13行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第13行]/第7格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第13行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第13行]/第8格/按钮[详情]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第13行]/第8格/按钮[数据池]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第13行]/第8格/按钮[订单]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第14行]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第14行]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第14行]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第14行]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第14行]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第14行]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第14行]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第14行]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第14行]/第7格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第14行]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第14行]/第8格/按钮[详情]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第14行]/第8格/按钮[数据池]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第14行]/第8格/按钮[订单]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第12行]/名称",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第12行]/编号一行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第13行]/名称",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第13行]/编号一行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第14行]/名称",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "购买主体表/行[第14行]/编号一行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "up-sample-rows"
+  },
+  {
+   "key": "表下一行",
+   "prop": "位置 y",
+   "proto": "863",
+   "project": "680",
+   "step": "up-no-api-columns"
+  },
+  {
+   "key": "表下一行/说明",
+   "prop": "文字",
+   "proto": "全平台上游购买主体 512 家（付费 438 家）；原型展示 14 家示例。",
+   "project": "已列出 11 个购买主体。资格品类等“厂家资格认证”（T-M1-08）；已购名额、数据池家数、订阅到期、状态等 M3 的名额、数据池、订单（T-M3-03、T-M3-06、T-M3-07）。这几列现在没有接口，显示“—”。",
+   "step": "list-foot-text"
+  },
+  {
+   "key": "表下一行/说明",
+   "prop": "宽",
+   "proto": "359.58",
+   "project": "1119.63",
+   "step": "list-foot-text"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "“上游企业”页签",
+   "protoSize": "1184×810",
+   "projectSize": "1184×810",
+   "differing": 15,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 959040,
+   "box": "x 0–1183，y 2–5",
+   "diffImage": "pixel-diff/04-tab-upstream.png"
+  }
+ ]
+}

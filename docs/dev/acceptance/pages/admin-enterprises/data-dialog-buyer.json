@@ -1,0 +1,250 @@
+{
+ "scope": "dialog-buyer",
+ "title": "弹窗：上游购买主体详情",
+ "how": "点“上游企业”页签，再点“东岳钢铁集团有限公司”的名称。",
+ "screenshots": [
+  {
+   "block": "弹窗：上游购买主体详情",
+   "proto": "screenshots/08-dialog-buyer.prototype.png",
+   "project": "screenshots/08-dialog-buyer.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 50,
+  "project": 51
+ },
+ "compared": 2773,
+ "diffs": [
+  {
+   "key": "弹窗/水平居中",
+   "prop": "高",
+   "proto": "493.19",
+   "project": "529.19",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗",
+   "prop": "高",
+   "proto": "493.19",
+   "project": "529.19",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/内容",
+   "prop": "高",
+   "proto": "373.19",
+   "project": "409.19",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "属性/属性[购买主体编号]/名称",
+   "prop": "宽",
+   "proto": "175.67",
+   "project": "160.3",
+   "step": "buyer-values"
+  },
+  {
+   "key": "属性/属性[购买主体编号]/取值",
+   "prop": "宽",
+   "proto": "152.67",
+   "project": "103.98",
+   "step": "buyer-values"
+  },
+  {
+   "key": "属性/属性[身份类型]/名称",
+   "prop": "宽",
+   "proto": "151.44",
+   "project": "138.19",
+   "step": "buyer-values"
+  },
+  {
+   "key": "属性/属性[身份类型]/取值",
+   "prop": "文字",
+   "proto": "生产厂家",
+   "project": "上游（关联集团）",
+   "step": "buyer-values"
+  },
+  {
+   "key": "属性/属性[身份类型]/取值",
+   "prop": "宽",
+   "proto": "127.22",
+   "project": "204.53",
+   "step": "buyer-values"
+  },
+  {
+   "key": "属性/属性[已购名额]/名称",
+   "prop": "宽",
+   "proto": "175.67",
+   "project": "160.3",
+   "step": "buyer-values"
+  },
+  {
+   "key": "属性/属性[已购名额]/取值",
+   "prop": "文字",
+   "proto": "200 个",
+   "project": "—",
+   "step": "buyer-values"
+  },
+  {
+   "key": "属性/属性[已购名额]/取值",
+   "prop": "宽",
+   "proto": "152.67",
+   "project": "103.98",
+   "step": "buyer-values"
+  },
+  {
+   "key": "属性/属性[数据池家数]/名称",
+   "prop": "宽",
+   "proto": "151.44",
+   "project": "138.19",
+   "step": "buyer-values"
+  },
+  {
+   "key": "属性/属性[数据池家数]/取值",
+   "prop": "文字",
+   "proto": "186 家",
+   "project": "—",
+   "step": "buyer-values"
+  },
+  {
+   "key": "属性/属性[数据池家数]/取值",
+   "prop": "宽",
+   "proto": "127.22",
+   "project": "204.53",
+   "step": "buyer-values"
+  },
+  {
+   "key": "属性/属性[订阅到期]/名称",
+   "prop": "宽",
+   "proto": "175.67",
+   "project": "160.3",
+   "step": "buyer-values"
+  },
+  {
+   "key": "属性/属性[订阅到期]/取值",
+   "prop": "文字",
+   "proto": "2027-03-31",
+   "project": "—",
+   "step": "buyer-values"
+  },
+  {
+   "key": "属性/属性[订阅到期]/取值",
+   "prop": "宽",
+   "proto": "152.67",
+   "project": "103.98",
+   "step": "buyer-values"
+  },
+  {
+   "key": "属性/属性[状态]/名称",
+   "prop": "宽",
+   "proto": "151.44",
+   "project": "138.19",
+   "step": "buyer-values"
+  },
+  {
+   "key": "属性/属性[状态]/取值",
+   "prop": "文字",
+   "proto": "订阅中",
+   "project": "—",
+   "step": "buyer-values"
+  },
+  {
+   "key": "属性/属性[状态]/取值",
+   "prop": "宽",
+   "proto": "127.22",
+   "project": "204.53",
+   "step": "buyer-values"
+  },
+  {
+   "key": "小节[集团归并的关联企业]",
+   "prop": "位置 y",
+   "proto": "183",
+   "project": "219",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "小节[集团归并的关联企业]/标题",
+   "prop": "位置 y",
+   "proto": "187",
+   "project": "223",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "小节[集团归并的关联企业]/按钮[新增关联企业]",
+   "prop": "位置 y",
+   "proto": "183",
+   "project": "219",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "小节[集团归并的关联企业]/按钮[新增关联企业]/图标",
+   "prop": "位置 y",
+   "proto": "189",
+   "project": "225",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "成员表/位置",
+   "prop": "位置 y",
+   "proto": "217",
+   "project": "253",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "成员表/行[第2行]/第4格",
+   "prop": "文字",
+   "proto": "已生效",
+   "project": "已生效 解除",
+   "step": "buyer-remove-link"
+  },
+  {
+   "key": "成员表/行[第3行]/第4格",
+   "prop": "文字",
+   "proto": "已生效",
+   "project": "已生效 解除",
+   "step": "buyer-remove-link"
+  },
+  {
+   "key": "提示1",
+   "prop": "位置 y",
+   "proto": "365",
+   "project": "401",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏",
+   "prop": "位置 y",
+   "proto": "429.19",
+   "project": "465.19",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "底栏/按钮[关闭]",
+   "prop": "位置 y",
+   "proto": "445.19",
+   "project": "481.19",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "小字1",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：上游购买主体详情",
+   "protoSize": "640×494",
+   "projectSize": "640×494",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 316160,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

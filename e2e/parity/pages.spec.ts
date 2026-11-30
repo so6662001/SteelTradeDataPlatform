@@ -178,7 +178,14 @@ for (const pair of PAIRS) {
       hasSteelQual: true,
       qualStatus: locked ? 'none' : 'ok',
     })
-    await project.addInitScript(([s]) => window.localStorage.setItem('stp-dev-session', s), [JSON.stringify(state)] as const)
+    await project.addInitScript(
+      ([s, portal]) => {
+        window.localStorage.setItem('stp-dev-session', s)
+        /* 做出来的页面走前端的 mock；有的 mock 按“谁在调”回答，mock 的会话要和开发会话是同一个端 */
+        window.localStorage.setItem('stp-mock-session', JSON.stringify({ loggedIn: true, portal }))
+      },
+      [JSON.stringify(state), pair.portal] as const,
+    )
     const projectPath = pagePath(pair.portal, pair.key)
     await project.goto(projectPath, { waitUntil: 'networkidle' })
     await expect(project.locator('.stp-shell')).toBeVisible()
