@@ -199,7 +199,7 @@ function toTicket(): void {
         <div v-else class="tip-box orange small">企业资料没有取到。<ElButton link type="primary" @click="load">重新加载</ElButton></div>
         <div class="small muted mt8">所在地、匿名编号等“上架、画像与经营大类”（T-M1-11）；带动方等“带动关系”（T-M6-03）；企业管理员和成员角色现在没有接口。</div>
 
-        <div v-if="detail && (detail.source === 'MILL_REFERRED' || detail.source === 'AGENT_REFERRED')" class="tip-box blue small mt8">{{ detail.source === 'MILL_REFERRED' ? '带动关系由该企业的企业管理员确认后成立。带动厂家只能看到该企业是否已接入（及报送中断、已暂停、已退出）和各达标周期是达标还是未达标，看不到及时率数值和任何经营数据，也看不到具体哪天报了。' : '一级代理邀请下级经销商为二期功能：代理只能看到对方是否已接入，厂家只能看到二级经销商的汇总户数。' }}是否计入带动奖励见 <RouterLink to="/admin/referral-rewards">带动奖励规则 › 带动关系与有效带动户</RouterLink>。</div>
+        <div v-if="detail && (detail.source === 'MILL_REFERRAL' || detail.source === 'AGENT_REFERRAL')" class="tip-box blue small mt8">{{ detail.source === 'MILL_REFERRAL' ? '带动关系由该企业的企业管理员确认后成立。带动厂家只能看到该企业是否已接入（及报送中断、已暂停、已退出）和各达标周期是达标还是未达标，看不到及时率数值和任何经营数据，也看不到具体哪天报了。' : '一级代理邀请下级经销商为二期功能：代理只能看到对方是否已接入，厂家只能看到二级经销商的汇总户数。' }}是否计入带动奖励见 <RouterLink to="/admin/referral-rewards">带动奖励规则 › 带动关系与有效带动户</RouterLink>。</div>
 
         <div class="sec-title"><span>协议签署记录</span></div>
         <ElTable :data="onboarding ? onboarding.signings : []" size="small" border>
