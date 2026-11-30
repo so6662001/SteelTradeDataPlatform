@@ -891,6 +891,167 @@ export interface BuyerDetail {
 }
 
 /**
+ * 运营对一家下游企业的板块状态能做的操作。PAUSE 暂停板块服务（正常变成已暂停），
+ * RESUME 恢复为正常（运营暂停的才能由运营恢复），
+ * COMPLETE_EXIT 办理退出（企业已申请退出、冷静期已满，办结为已退出）
+ */
+export type EnterpriseOpsStatusAction = 'PAUSE' | 'RESUME' | 'COMPLETE_EXIT'
+
+/**
+ * 板块状态的一次转换（PRD 04 的 SM-04）。ADMIT 准入通过，FIRST_VALID_REPORT 首次有效报送，PAUSE 暂停，RESUME 恢复，
+ * REQUEST_EXIT 申请退出，WITHDRAW_EXIT 冷静期内撤回，COMPLETE_EXIT 退出完成，READMIT 重新入驻
+ */
+export type EnterpriseOpsStatusTransition = 'ADMIT' | 'FIRST_VALID_REPORT' | 'PAUSE' | 'RESUME' | 'REQUEST_EXIT' | 'WITHDRAW_EXIT' | 'COMPLETE_EXIT' | 'READMIT'
+
+/** 这次状态变化是谁操作的。ENTERPRISE 企业管理员，OPERATOR 运营，SYSTEM 系统自动（首次有效报送、冷静期结束等） */
+export type EnterpriseOpsStatusChangeActor = 'ENTERPRISE' | 'OPERATOR' | 'SYSTEM'
+
+/** 关联企业在购买主体里是什么。AFFILIATED_TRADER 关联贸易公司，AFFILIATED_MILL 关联生产企业 */
+export type EnterpriseOpsAffiliateRole = 'AFFILIATED_TRADER' | 'AFFILIATED_MILL'
+
+/** 关联关系的状态。PENDING_REVIEW 已登记、待另一人复核，ACTIVE 已生效，REJECTED 复核不通过，REMOVED 已解除或已撤回 */
+export type EnterpriseOpsAffiliationStatus = 'PENDING_REVIEW' | 'ACTIVE' | 'REJECTED' | 'REMOVED'
+
+/** 一家下游企业现在的板块状态，和运营现在能做的操作 */
+export interface EnterpriseOpsStatus {
+  sectorStatus: EnterpriseSectorStatus
+  /** 状态版本号，每变一次加 1 */
+  statusVersion: number
+  statusChangedAt: string
+  pausedBy?: EnterpriseStatusActor
+  /** 申请退出的时间，只在退出冷静期和已退出时有 */
+  exitRequestedAt?: string
+  /** 冷静期结束的时间，只在退出冷静期和已退出时有 */
+  coolingOffEndsAt?: string
+  /** 运营现在能做的操作，页面按它决定按钮能不能点。提交时服务端还会再判断一遍 */
+  availableActions: EnterpriseOpsStatusAction[]
+  /** “运营暂停板块服务”有没有启用。没启用时 availableActions 里不会有 PAUSE */
+  operatorPauseEnabled: boolean
+}
+
+/** 一家下游企业的限流配额：现在的取值、平台默认值、运营能填的范围 */
+export interface EnterpriseOpsQuota {
+  /** 每分钟调用上限（次），现在生效的值 */
+  ratePerMinute: number
+  /** 单批最大行数，现在生效的值 */
+  batchMaxRows: number
+  /** 每分钟调用上限是不是运营单独定的；不是就是跟随平台默认值 */
+  rateCustomized: boolean
+  /** 单批最大行数是不是运营单独定的；不是就是跟随平台默认值 */
+  batchCustomized: boolean
+  /** 平台默认的每分钟调用上限（参数中心“限流：每秒次数”乘 60） */
+  defaultRatePerMinute: number
+  /** 平台默认的单批最大行数（参数中心“单次批量上限：行数”） */
+  defaultBatchMaxRows: number
+  minRatePerMinute: number
+  maxRatePerMinute: number
+  minBatchMaxRows: number
+  maxBatchMaxRows: number
+  /** 配额的版本号：从来没有调整过是 0，每调整一次加 1 */
+  quotaVersion: number
+  /** 最近一次调整的时间；从来没有调整过的没有 */
+  updatedAt?: string
+}
+
+/** 一条关联关系（集团归并关系）：一家关联企业登记在一个购买主体下 */
+export interface EnterpriseOpsAffiliation {
+  /** 关联关系的标识 */
+  memberId: string
+  buyerId: string
+  buyerName: string
+  /** 被登记为关联企业的那家企业 */
+  enterpriseId: string
+  enterpriseName: string
+  role: EnterpriseOpsAffiliateRole
+  basis: BuyerAffiliationBasis
+  status: EnterpriseOpsAffiliationStatus
+  /** 登记时写的说明 */
+  note?: string
+  /** 登记时间 */
+  registeredAt: string
+  /** 是不是现在登录的这个人登记的。是的话他不能复核，只能撤回 */
+  registeredBySelf: boolean
+  /** 复核时间；还没有复核的没有 */
+  reviewedAt?: string
+  /** 解除或撤回的时间；没有解除的没有 */
+  endedAt?: string
+  /** 解除或复核不通过的依据 */
+  endReason?: string
+}
+
+export interface EnterpriseOpsPanel {
+  enterpriseId: string
+  name: string
+  status: EnterpriseOpsStatus
+  quota: EnterpriseOpsQuota
+  affiliation?: EnterpriseOpsAffiliation
+}
+
+/** 板块状态的一次变化 */
+export interface EnterpriseOpsStatusChange {
+  /** 变化以后的状态版本号 */
+  statusVersion: number
+  transition: EnterpriseOpsStatusTransition
+  fromStatus?: EnterpriseSectorStatus
+  toStatus: EnterpriseSectorStatus
+  actor: EnterpriseOpsStatusChangeActor
+  /** 操作的那个人的用户标识；系统自动的没有 */
+  actorUserId?: string
+  /** 运营写的依据；企业管理员和系统的没有 */
+  reason?: string
+  occurredAt: string
+}
+
+export interface EnterpriseOpsStatusChangePage {
+  items: EnterpriseOpsStatusChange[]
+  /** 还有下一页时有，取下一页时原样传回 */
+  nextCursor?: string
+}
+
+export interface EnterpriseOpsStatusRequest {
+  /** 依据，必须写。记入审计和这家企业的状态变更记录 */
+  reason: string
+}
+
+export interface EnterpriseOpsQuotaRequest {
+  /** 每分钟调用上限（次） */
+  ratePerMinute: number
+  /** 单批最大行数 */
+  batchMaxRows: number
+  /** 调整原因，必须写。记入审计 */
+  reason: string
+}
+
+export interface EnterpriseOpsAffiliationRequest {
+  /** 它所属集团（厂家）本部企业的全称，要和企业档案上的名称完全一样 */
+  groupEnterpriseName: string
+  basis: BuyerAffiliationBasis
+  /** 说明 */
+  note?: string
+}
+
+export interface EnterpriseOpsAffiliateRequest {
+  /** 关联企业的营业执照全称，要和企业档案上的名称完全一样 */
+  enterpriseName: string
+  /** 关联企业的统一社会信用代码，18 位 */
+  creditCode: string
+  relation: EnterpriseOpsAffiliateRole
+  basis: BuyerAffiliationBasis
+  /** 说明 */
+  note?: string
+}
+
+export interface EnterpriseOpsAffiliationRejectRequest {
+  /** 复核不通过的依据，必须写 */
+  reason: string
+}
+
+export interface EnterpriseOpsAffiliationRemoveRequest {
+  /** 解除的依据。解除已生效的关系必须写；撤回待复核的登记可以不写 */
+  reason?: string
+}
+
+/**
  * 取当前会话。GET /api/biz/session
  *
  * 返回当前登录的人在当前所在端的会话。会话只用来决定页面上显示什么（菜单、按钮、水印、拦截页），
@@ -1494,6 +1655,191 @@ export function getAdminBuyer(params: GetAdminBuyerParams, options?: ApiCallOpti
   return request<BuyerDetail>(`/biz/admin/buyers/${encodeURIComponent(String(params.buyerId))}`, { ...options, method: 'GET', operationId: 'getAdminBuyer', pathParams: { buyerId: String(params.buyerId) } })
 }
 
+/** getEnterpriseOpsPanel 的参数 */
+export interface GetEnterpriseOpsPanelParams {
+  /** 要看的企业 */
+  enterpriseId: string
+}
+
+/**
+ * 平台运营后台 · 下游企业的状态管理、限流配额和关联企业。GET /api/biz/admin/enterprises/{enterpriseId}/ops
+ *
+ * 企业管理页（PG-O02）下游企业详情里运营能操作的三块（T-M1-12）：状态管理（现在的板块状态、现在能做哪些操作）、
+ * 限流配额（现在的取值、平台默认值、能填的范围）、关联企业维护（这家企业没结束的关联关系）。
+ * 只有平台运营、超级管理员能看。每次查看留一条审计，被操作企业是这家企业。
+ */
+export function getEnterpriseOpsPanel(params: GetEnterpriseOpsPanelParams, options?: ApiCallOptions): Promise<EnterpriseOpsPanel> {
+  return request<EnterpriseOpsPanel>(`/biz/admin/enterprises/${encodeURIComponent(String(params.enterpriseId))}/ops`, { ...options, method: 'GET', operationId: 'getEnterpriseOpsPanel', pathParams: { enterpriseId: String(params.enterpriseId) } })
+}
+
+/** listEnterpriseOpsStatusChanges 的参数 */
+export interface ListEnterpriseOpsStatusChangesParams {
+  /** 要看的企业 */
+  enterpriseId: string
+  /** 上一页返回的 nextCursor，原样传回；第一页不传 */
+  cursor?: string
+  /** 一页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 平台运营后台 · 下游企业的板块状态变更记录。GET /api/biz/admin/enterprises/{enterpriseId}/status-changes
+ *
+ * 一家下游企业板块状态的每一次变化，新的在前：从什么状态到什么状态、是谁发起的（企业管理员、运营、系统）、
+ * 运营写的依据、时间。运营暂停、恢复、办理退出都看得出是运营操作的。
+ */
+export function listEnterpriseOpsStatusChanges(params: ListEnterpriseOpsStatusChangesParams, options?: ApiCallOptions): Promise<EnterpriseOpsStatusChangePage> {
+  return request<EnterpriseOpsStatusChangePage>(`/biz/admin/enterprises/${encodeURIComponent(String(params.enterpriseId))}/status-changes`, { ...options, method: 'GET', operationId: 'listEnterpriseOpsStatusChanges', pathParams: { enterpriseId: String(params.enterpriseId) }, query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** pauseEnterpriseOpsSector 的参数 */
+export interface PauseEnterpriseOpsSectorParams {
+  /** 被操作的企业 */
+  enterpriseId: string
+}
+
+/**
+ * 平台运营后台 · 暂停板块服务。POST /api/biz/admin/enterprises/{enterpriseId}/sector-status/pause
+ *
+ * 运营暂停一家“正常”的下游企业的板块服务（SM-04 的说明、PRD 09 第 6.4 节第 1 条）。必须写依据，留痕。
+ * 暂停后的效果和企业自己暂停相同：接口拒收，订阅它的名额冻结，带动厂家看到“已暂停”。
+ * 运营暂停的只能由运营恢复，企业管理员恢复不了。
+ * 这个操作有开关，默认不启用（PRD：触发情形、复核和达标的算法定下来之前不建议启用）；没启用时报 3681。
+ */
+export function pauseEnterpriseOpsSector(params: PauseEnterpriseOpsSectorParams, body: EnterpriseOpsStatusRequest, options?: ApiCallOptions): Promise<EnterpriseOpsStatus> {
+  return request<EnterpriseOpsStatus>(`/biz/admin/enterprises/${encodeURIComponent(String(params.enterpriseId))}/sector-status/pause`, { ...options, method: 'POST', operationId: 'pauseEnterpriseOpsSector', pathParams: { enterpriseId: String(params.enterpriseId) }, body })
+}
+
+/** resumeEnterpriseOpsSector 的参数 */
+export interface ResumeEnterpriseOpsSectorParams {
+  /** 被操作的企业 */
+  enterpriseId: string
+}
+
+/**
+ * 平台运营后台 · 恢复为正常。POST /api/biz/admin/enterprises/{enterpriseId}/sector-status/resume
+ *
+ * 运营把自己暂停的企业恢复为正常。必须写依据，留痕。企业管理员自己暂停的不能由运营恢复（3666）。
+ * 不受“运营暂停”开关的影响：开关关掉以前暂停的企业照样能恢复。
+ */
+export function resumeEnterpriseOpsSector(params: ResumeEnterpriseOpsSectorParams, body: EnterpriseOpsStatusRequest, options?: ApiCallOptions): Promise<EnterpriseOpsStatus> {
+  return request<EnterpriseOpsStatus>(`/biz/admin/enterprises/${encodeURIComponent(String(params.enterpriseId))}/sector-status/resume`, { ...options, method: 'POST', operationId: 'resumeEnterpriseOpsSector', pathParams: { enterpriseId: String(params.enterpriseId) }, body })
+}
+
+/** completeEnterpriseOpsExit 的参数 */
+export interface CompleteEnterpriseOpsExitParams {
+  /** 被操作的企业 */
+  enterpriseId: string
+}
+
+/**
+ * 平台运营后台 · 办理退出。POST /api/biz/admin/enterprises/{enterpriseId}/sector-status/complete-exit
+ *
+ * 给已经申请退出、冷静期已满的企业办结退出（原型：此操作需企业已完成退出流程）。必须写依据，留痕。
+ * 效果和冷静期结束后系统自动办结相同：名额释放，带动厂家看到“已退出”。
+ * 运营不能替没有申请退出的企业发起退出（3662），也不能在冷静期结束之前办结（3667）；
+ * 办结以后不能撤回，企业要重新认证、签约、联调才能再进来。
+ */
+export function completeEnterpriseOpsExit(params: CompleteEnterpriseOpsExitParams, body: EnterpriseOpsStatusRequest, options?: ApiCallOptions): Promise<EnterpriseOpsStatus> {
+  return request<EnterpriseOpsStatus>(`/biz/admin/enterprises/${encodeURIComponent(String(params.enterpriseId))}/sector-status/complete-exit`, { ...options, method: 'POST', operationId: 'completeEnterpriseOpsExit', pathParams: { enterpriseId: String(params.enterpriseId) }, body })
+}
+
+/** adjustEnterpriseOpsQuota 的参数 */
+export interface AdjustEnterpriseOpsQuotaParams {
+  /** 被操作的企业 */
+  enterpriseId: string
+}
+
+/**
+ * 平台运营后台 · 调整限流配额。PUT /api/biz/admin/enterprises/{enterpriseId}/ingest-quota
+ *
+ * 调整一家下游企业的限流配额（OP-03）：每分钟调用上限、单批最大行数。必须写调整原因，立即生效，留痕。
+ * 填的值和平台默认值相同，就是让这一项跟随默认值（以后默认值变了它跟着变）。
+ * 能填的范围见 getEnterpriseOpsPanel 返回的上下限。两项都和现在的一样时报 3684。
+ */
+export function adjustEnterpriseOpsQuota(params: AdjustEnterpriseOpsQuotaParams, body: EnterpriseOpsQuotaRequest, options?: ApiCallOptions): Promise<EnterpriseOpsQuota> {
+  return request<EnterpriseOpsQuota>(`/biz/admin/enterprises/${encodeURIComponent(String(params.enterpriseId))}/ingest-quota`, { ...options, method: 'PUT', operationId: 'adjustEnterpriseOpsQuota', pathParams: { enterpriseId: String(params.enterpriseId) }, body })
+}
+
+/** registerEnterpriseOpsAffiliation 的参数 */
+export interface RegisterEnterpriseOpsAffiliationParams {
+  /** 被登记为关联企业的下游企业 */
+  enterpriseId: string
+}
+
+/**
+ * 平台运营后台 · 给一家下游企业登记关联关系。POST /api/biz/admin/enterprises/{enterpriseId}/affiliation
+ *
+ * 企业管理页下游企业详情里的“登记关联关系”：填它所属集团（厂家）的企业全称，把这家下游企业登记为那个购买主体的关联贸易公司。
+ * 登记以后是待复核，另一个人复核通过才生效；生效以后名录里标注“关联企业”。留痕，被操作企业是这家下游企业。
+ */
+export function registerEnterpriseOpsAffiliation(params: RegisterEnterpriseOpsAffiliationParams, body: EnterpriseOpsAffiliationRequest, options?: ApiCallOptions): Promise<EnterpriseOpsAffiliation> {
+  return request<EnterpriseOpsAffiliation>(`/biz/admin/enterprises/${encodeURIComponent(String(params.enterpriseId))}/affiliation`, { ...options, method: 'POST', operationId: 'registerEnterpriseOpsAffiliation', pathParams: { enterpriseId: String(params.enterpriseId) }, body })
+}
+
+/** registerEnterpriseOpsAffiliate 的参数 */
+export interface RegisterEnterpriseOpsAffiliateParams {
+  /** 登记到哪个购买主体下 */
+  buyerId: string
+}
+
+/**
+ * 平台运营后台 · 给一个购买主体新增关联企业。POST /api/biz/admin/buyers/{buyerId}/affiliates
+ *
+ * 企业管理页上游企业详情里的“新增关联企业”：填关联企业的全称和统一社会信用代码、角色、关联依据、说明。
+ * 登记以后是待复核，另一个人复核通过才按同一购买主体归并。关联企业要已经在本板块建档（3660）。
+ * 留痕，被操作企业是被登记的那家关联企业。
+ */
+export function registerEnterpriseOpsAffiliate(params: RegisterEnterpriseOpsAffiliateParams, body: EnterpriseOpsAffiliateRequest, options?: ApiCallOptions): Promise<EnterpriseOpsAffiliation> {
+  return request<EnterpriseOpsAffiliation>(`/biz/admin/buyers/${encodeURIComponent(String(params.buyerId))}/affiliates`, { ...options, method: 'POST', operationId: 'registerEnterpriseOpsAffiliate', pathParams: { buyerId: String(params.buyerId) }, body })
+}
+
+/** confirmEnterpriseOpsAffiliation 的参数 */
+export interface ConfirmEnterpriseOpsAffiliationParams {
+  /** 关联关系的标识 */
+  memberId: string
+}
+
+/**
+ * 平台运营后台 · 复核通过关联企业登记。POST /api/biz/admin/affiliations/{memberId}/confirm
+ *
+ * 另一个人复核通过，归并生效。复核人不能是登记人（3677）。留痕。
+ */
+export function confirmEnterpriseOpsAffiliation(params: ConfirmEnterpriseOpsAffiliationParams, options?: ApiCallOptions): Promise<EnterpriseOpsAffiliation> {
+  return request<EnterpriseOpsAffiliation>(`/biz/admin/affiliations/${encodeURIComponent(String(params.memberId))}/confirm`, { ...options, method: 'POST', operationId: 'confirmEnterpriseOpsAffiliation', pathParams: { memberId: String(params.memberId) } })
+}
+
+/** rejectEnterpriseOpsAffiliation 的参数 */
+export interface RejectEnterpriseOpsAffiliationParams {
+  /** 关联关系的标识 */
+  memberId: string
+}
+
+/**
+ * 平台运营后台 · 复核不通过关联企业登记。POST /api/biz/admin/affiliations/{memberId}/reject
+ *
+ * 另一个人复核不通过，必须写依据。复核人不能是登记人（3677）。留痕。
+ */
+export function rejectEnterpriseOpsAffiliation(params: RejectEnterpriseOpsAffiliationParams, body: EnterpriseOpsAffiliationRejectRequest, options?: ApiCallOptions): Promise<EnterpriseOpsAffiliation> {
+  return request<EnterpriseOpsAffiliation>(`/biz/admin/affiliations/${encodeURIComponent(String(params.memberId))}/reject`, { ...options, method: 'POST', operationId: 'rejectEnterpriseOpsAffiliation', pathParams: { memberId: String(params.memberId) }, body })
+}
+
+/** removeEnterpriseOpsAffiliation 的参数 */
+export interface RemoveEnterpriseOpsAffiliationParams {
+  /** 关联关系的标识 */
+  memberId: string
+}
+
+/**
+ * 平台运营后台 · 解除关联关系。POST /api/biz/admin/affiliations/{memberId}/remove
+ *
+ * 解除一条关联关系；还在待复核的，就是撤回这条登记。解除已生效的必须写依据（3665），撤回待复核的可以不写。
+ * 解除已生效的归并以后，购买主体没有别的已生效关联企业了就变回单一企业，被归并企业自己的购买主体恢复。留痕。
+ */
+export function removeEnterpriseOpsAffiliation(params: RemoveEnterpriseOpsAffiliationParams, body: EnterpriseOpsAffiliationRemoveRequest, options?: ApiCallOptions): Promise<EnterpriseOpsAffiliation> {
+  return request<EnterpriseOpsAffiliation>(`/biz/admin/affiliations/${encodeURIComponent(String(params.memberId))}/remove`, { ...options, method: 'POST', operationId: 'removeEnterpriseOpsAffiliation', pathParams: { memberId: String(params.memberId) }, body })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   getSession: { params: undefined; body: undefined; data: Session }
@@ -1535,4 +1881,15 @@ export interface Operations {
   getAdminEnterprise: { params: GetAdminEnterpriseParams; body: undefined; data: EnterpriseDetail }
   listAdminBuyers: { params: ListAdminBuyersParams; body: undefined; data: BuyerListPage }
   getAdminBuyer: { params: GetAdminBuyerParams; body: undefined; data: BuyerDetail }
+  getEnterpriseOpsPanel: { params: GetEnterpriseOpsPanelParams; body: undefined; data: EnterpriseOpsPanel }
+  listEnterpriseOpsStatusChanges: { params: ListEnterpriseOpsStatusChangesParams; body: undefined; data: EnterpriseOpsStatusChangePage }
+  pauseEnterpriseOpsSector: { params: PauseEnterpriseOpsSectorParams; body: EnterpriseOpsStatusRequest; data: EnterpriseOpsStatus }
+  resumeEnterpriseOpsSector: { params: ResumeEnterpriseOpsSectorParams; body: EnterpriseOpsStatusRequest; data: EnterpriseOpsStatus }
+  completeEnterpriseOpsExit: { params: CompleteEnterpriseOpsExitParams; body: EnterpriseOpsStatusRequest; data: EnterpriseOpsStatus }
+  adjustEnterpriseOpsQuota: { params: AdjustEnterpriseOpsQuotaParams; body: EnterpriseOpsQuotaRequest; data: EnterpriseOpsQuota }
+  registerEnterpriseOpsAffiliation: { params: RegisterEnterpriseOpsAffiliationParams; body: EnterpriseOpsAffiliationRequest; data: EnterpriseOpsAffiliation }
+  registerEnterpriseOpsAffiliate: { params: RegisterEnterpriseOpsAffiliateParams; body: EnterpriseOpsAffiliateRequest; data: EnterpriseOpsAffiliation }
+  confirmEnterpriseOpsAffiliation: { params: ConfirmEnterpriseOpsAffiliationParams; body: undefined; data: EnterpriseOpsAffiliation }
+  rejectEnterpriseOpsAffiliation: { params: RejectEnterpriseOpsAffiliationParams; body: EnterpriseOpsAffiliationRejectRequest; data: EnterpriseOpsAffiliation }
+  removeEnterpriseOpsAffiliation: { params: RemoveEnterpriseOpsAffiliationParams; body: EnterpriseOpsAffiliationRemoveRequest; data: EnterpriseOpsAffiliation }
 }

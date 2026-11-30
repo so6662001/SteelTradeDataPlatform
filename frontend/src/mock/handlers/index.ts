@@ -15,3 +15,8 @@ masterRegionMocks(mocks)
 notifyMocks(mocks)
 paramsMocks(mocks)
 adminEnterpriseMocks(mocks)
+
+/* T-M1-12 企业状态管理（运营侧） */
+import { enterpriseOpsMocks } from './enterprise-ops'
+
+enterpriseOpsMocks(mocks)
