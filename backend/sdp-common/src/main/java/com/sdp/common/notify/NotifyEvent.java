@@ -128,7 +128,8 @@ public enum NotifyEvent {
 
     DN_ADMISSION_REVIEW_RESULT(downstream("准入、上架、画像审核结果", "审核完成", "企业管理员", "OP-01、OP-02")
             .roles(Role.DN_ADMIN).page("PG-D01")
-            .variables(word("item", "审核的事项", "准入", "上架", "画像"), word("result", "审核结果", "通过", "驳回", "要求补充"))
+            .variables(word("item", "审核的事项", "准入", "上架", "画像"),
+                    word("result", "审核结果", "通过", "驳回", "要求补充", "登记意向", "暂缓"))
             .template("{item}审核结果：{result}", "贵司的{item}审核有了结果：{result}。请到“工作台”页面查看。")),
 
     DN_DAILY_SUMMARY(downstream("每日汇总推送", "每日固定时间", "按推送设置", "DN-44")
