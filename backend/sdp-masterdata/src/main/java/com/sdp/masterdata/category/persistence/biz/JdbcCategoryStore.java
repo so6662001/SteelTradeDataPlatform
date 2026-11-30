@@ -63,8 +63,26 @@ public class JdbcCategoryStore {
     private static final RowMapper<UnitConversion> CONVERSION = (rs, rowNum) -> new UnitConversion(
             rs.getString("upload_unit"), rs.getBigDecimal("factor").stripTrailingZeros());
 
+    /*
+     * 正式的表名。下面的表名字段（category、product……）因为测试要换成临时表才做成了字段；
+     * 大表 SQL 纪律的守卫检查按“DEFAULT_ 加字段名的大写”找到这里的常量，照正式的表名来看每一条语句。
+     */
+    static final String DEFAULT_CATEGORY = "md_category";
+    static final String DEFAULT_PRODUCT = "md_product";
+    static final String DEFAULT_CONFIG = "md_product_config";
+    static final String DEFAULT_CONVERSION = "md_product_unit_conv";
+    static final String DEFAULT_COMPAT = "md_product_compat";
+    static final String DEFAULT_TEMPLATE = "md_dimension_template";
+    static final String DEFAULT_DIM = "md_dimension_template_dim";
+
     private final JdbcTemplate jdbc;
-    private final Names t;
+    private final String category;
+    private final String product;
+    private final String config;
+    private final String conversion;
+    private final String compat;
+    private final String template;
+    private final String dim;
 
     /**
      * 七张表的名字。可以换，只是为了测试时用临时表，不动正式的表。
@@ -72,8 +90,8 @@ public class JdbcCategoryStore {
     public record Names(String category, String product, String config, String conversion, String compat,
                         String template, String templateDim) {
 
-        public static final Names DEFAULT = new Names("md_category", "md_product", "md_product_config",
-                "md_product_unit_conv", "md_product_compat", "md_dimension_template", "md_dimension_template_dim");
+        public static final Names DEFAULT = new Names(DEFAULT_CATEGORY, DEFAULT_PRODUCT, DEFAULT_CONFIG,
+                DEFAULT_CONVERSION, DEFAULT_COMPAT, DEFAULT_TEMPLATE, DEFAULT_DIM);
 
         public Names {
             Tables.checked(category);
@@ -92,7 +110,13 @@ public class JdbcCategoryStore {
 
     public JdbcCategoryStore(JdbcTemplate bizJdbcTemplate, Names names) {
         this.jdbc = bizJdbcTemplate;
-        this.t = names;
+        this.category = names.category();
+        this.product = names.product();
+        this.config = names.config();
+        this.conversion = names.conversion();
+        this.compat = names.compat();
+        this.template = names.template();
+        this.dim = names.templateDim();
     }
 
     // ---------------------------------------------------------------- 大类
@@ -126,7 +150,7 @@ public class JdbcCategoryStore {
 
     /** 新增一个大类。编码或名称重复时由唯一键拦下。要在调用方的事务里。 */
     public void insertCategory(Category row, long operatorId) {
-        jdbc.update("INSERT INTO " + t.category + " (category_id, category_code, name, steel, measure_type, accepted, "
+        jdbc.update("INSERT INTO " + category + " (category_id, category_code, name, steel, measure_type, accepted, "
                 + "target_depth, sort_no, status, row_version, created_by, created_at, updated_by, updated_at) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, NOW(3), ?, NOW(3))", row.categoryId(), row.code(),
                 row.name(), row.steel(), row.measureType().name(), row.accepted(), row.targetDepth(), row.sortNo(),
@@ -140,7 +164,7 @@ public class JdbcCategoryStore {
      * @return 改到了没有
      */
     public boolean updateCategory(Category next, int expectedVersion, long operatorId) {
-        return jdbc.update("UPDATE " + t.category + " SET name = ?, accepted = ?, target_depth = ?, sort_no = ?, "
+        return jdbc.update("UPDATE " + category + " SET name = ?, accepted = ?, target_depth = ?, sort_no = ?, "
                 + "status = ?, row_version = row_version + 1, updated_by = ?, updated_at = NOW(3) "
                 + "WHERE category_id = ? AND row_version = ?", next.name(), next.accepted(), next.targetDepth(),
                 next.sortNo(), next.status().name(), operatorId, next.categoryId(), expectedVersion) == 1;
@@ -181,14 +205,15 @@ public class JdbcCategoryStore {
 
     /** 新增一个品名和它的配置。品名重复时由唯一键拦下。要在调用方的事务里。 */
     public void insertProduct(Product row, long operatorId) {
-        jdbc.update("INSERT INTO " + t.product + " (product_id, category_id, name, name_key, template_id, "
+        jdbc.update("INSERT INTO " + product + " (product_id, category_id, name, name_key, template_id, "
                 + "std_quantity_unit, dim2_type, kg_basis, long_tail, sort_no, status, row_version, created_by, "
-                + "created_at, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, NOW(3), ?, NOW(3))",
+                + "created_at, updated_by, updated_at) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, NOW(3), ?, NOW(3))",
                 row.productId(), row.categoryId(), row.name(),
                 row.longTail() ? longTailKey(row.categoryId()) : row.name(), row.templateId(), row.quantityUnit(),
                 name(row.dim2Type()), name(row.kgBasis()), row.longTail(), row.sortNo(), row.status().name(),
                 operatorId, operatorId);
-        jdbc.update("INSERT INTO " + t.config + " (product_id, std_depth, updated_by, updated_at) "
+        jdbc.update("INSERT INTO " + config + " (product_id, std_depth, updated_by, updated_at) "
                 + "VALUES (?, ?, ?, NOW(3))", row.productId(), row.depth(), operatorId);
     }
 
@@ -199,7 +224,7 @@ public class JdbcCategoryStore {
      * @return 改到了没有
      */
     public boolean updateProduct(Product next, int expectedVersion, long operatorId) {
-        int updated = jdbc.update("UPDATE " + t.product + " SET category_id = ?, name = ?, name_key = ?, "
+        int updated = jdbc.update("UPDATE " + product + " SET category_id = ?, name = ?, name_key = ?, "
                 + "template_id = ?, std_quantity_unit = ?, dim2_type = ?, kg_basis = ?, sort_no = ?, status = ?, "
                 + "row_version = row_version + 1, updated_by = ?, updated_at = NOW(3) "
                 + "WHERE product_id = ? AND row_version = ? AND long_tail = 0", next.categoryId(), next.name(),
@@ -208,7 +233,7 @@ public class JdbcCategoryStore {
         if (updated != 1) {
             return false;
         }
-        jdbc.update("UPDATE " + t.config + " SET std_depth = ?, updated_by = ?, updated_at = NOW(3) "
+        jdbc.update("UPDATE " + config + " SET std_depth = ?, updated_by = ?, updated_at = NOW(3) "
                 + "WHERE product_id = ? AND std_depth <> ?", next.depth(), operatorId, next.productId(), next.depth());
         return true;
     }
@@ -225,10 +250,10 @@ public class JdbcCategoryStore {
 
     /** 把一个品名的换算关系整个换掉。要在调用方的事务里。 */
     public void replaceConversions(long productId, List<UnitConversion> conversions, List<Long> ids, long operatorId) {
-        jdbc.update("DELETE FROM " + t.conversion + " WHERE product_id = ?", productId);
+        jdbc.update("DELETE FROM " + conversion + " WHERE product_id = ?", productId);
         for (int i = 0; i < conversions.size(); i++) {
             UnitConversion c = conversions.get(i);
-            jdbc.update("INSERT INTO " + t.conversion + " (conv_id, product_id, upload_unit, factor, created_by, "
+            jdbc.update("INSERT INTO " + conversion + " (conv_id, product_id, upload_unit, factor, created_by, "
                     + "created_at) VALUES (?, ?, ?, ?, ?, NOW(3))", ids.get(i), productId, c.uploadUnit(), c.factor(),
                     operatorId);
         }
@@ -249,8 +274,8 @@ public class JdbcCategoryStore {
 
     /** 把一个品名的兼容性规则整个换掉。要在调用方的事务里。 */
     public void replaceCompatRules(long productId, List<CompatRule> rules, long operatorId) {
-        jdbc.update("DELETE FROM " + t.compat + " WHERE product_id = ?", productId);
-        jdbc.batchUpdate("INSERT INTO " + t.compat + " (compat_id, product_id, material_code, verdict, spec_range, "
+        jdbc.update("DELETE FROM " + compat + " WHERE product_id = ?", productId);
+        jdbc.batchUpdate("INSERT INTO " + compat + " (compat_id, product_id, material_code, verdict, spec_range, "
                 + "handling, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW(3))", rules, IN_CHUNK,
                 (ps, rule) -> {
                     ps.setLong(1, rule.compatId());
@@ -270,7 +295,7 @@ public class JdbcCategoryStore {
      * @return 改到了没有
      */
     public boolean touchProduct(long productId, int expectedVersion, long operatorId) {
-        return jdbc.update("UPDATE " + t.product + " SET row_version = row_version + 1, updated_by = ?, "
+        return jdbc.update("UPDATE " + product + " SET row_version = row_version + 1, updated_by = ?, "
                 + "updated_at = NOW(3) WHERE product_id = ? AND row_version = ?", operatorId, productId,
                 expectedVersion) == 1;
     }
@@ -330,67 +355,67 @@ public class JdbcCategoryStore {
 
     /** 标识都是正数：写成主键上的范围，是“把这张表读一遍”，但不是没有条件的全表扫描。下面几条“全部”同理。 */
     String allCategoriesSql() {
-        return "SELECT " + CATEGORY_COLUMNS + " FROM " + t.category + " WHERE category_id > 0";
+        return "SELECT " + CATEGORY_COLUMNS + " FROM " + category + " WHERE category_id > 0";
     }
 
     String findCategorySql() {
-        return "SELECT " + CATEGORY_COLUMNS + " FROM " + t.category + " WHERE category_id = ?";
+        return "SELECT " + CATEGORY_COLUMNS + " FROM " + category + " WHERE category_id = ?";
     }
 
     String findCategoriesByCodesSql(int count) {
-        return "SELECT " + CATEGORY_COLUMNS + " FROM " + t.category + " WHERE category_code IN ("
+        return "SELECT " + CATEGORY_COLUMNS + " FROM " + category + " WHERE category_code IN ("
                 + Tables.marks(count) + ")";
     }
 
     String findCategoryByNameSql() {
-        return "SELECT " + CATEGORY_COLUMNS + " FROM " + t.category + " WHERE name = ?";
+        return "SELECT " + CATEGORY_COLUMNS + " FROM " + category + " WHERE name = ?";
     }
 
     String allProductsSql() {
-        return "SELECT " + PRODUCT_COLUMNS + " FROM " + t.product + " WHERE product_id > 0";
+        return "SELECT " + PRODUCT_COLUMNS + " FROM " + product + " WHERE product_id > 0";
     }
 
     String allConfigsSql() {
-        return "SELECT product_id, std_depth FROM " + t.config + " WHERE product_id > 0";
+        return "SELECT product_id, std_depth FROM " + config + " WHERE product_id > 0";
     }
 
     String configsSql(int count) {
-        return "SELECT product_id, std_depth FROM " + t.config + " WHERE product_id IN (" + Tables.marks(count) + ")";
+        return "SELECT product_id, std_depth FROM " + config + " WHERE product_id IN (" + Tables.marks(count) + ")";
     }
 
     String findProductSql() {
-        return "SELECT " + PRODUCT_COLUMNS + " FROM " + t.product + " WHERE product_id = ?";
+        return "SELECT " + PRODUCT_COLUMNS + " FROM " + product + " WHERE product_id = ?";
     }
 
     String productsOfSql() {
         // 表小的时候优化器按代价算宁可扫全表；指明用“大类 + 排序号”的索引
-        return "SELECT /*+ USE_INDEX(" + t.product + ", idx_md_product_category) */ " + PRODUCT_COLUMNS + " FROM "
-                + t.product + " WHERE category_id = ? ORDER BY sort_no, product_id";
+        return "SELECT /*+ USE_INDEX(" + product + ", idx_md_product_category) */ " + PRODUCT_COLUMNS + " FROM "
+                + product + " WHERE category_id = ? ORDER BY sort_no, product_id";
     }
 
     String findProductByNameKeySql() {
-        return "SELECT " + PRODUCT_COLUMNS + " FROM " + t.product + " WHERE name_key = ?";
+        return "SELECT " + PRODUCT_COLUMNS + " FROM " + product + " WHERE name_key = ?";
     }
 
     String conversionsOfSql() {
-        return "SELECT upload_unit, factor FROM " + t.conversion + " WHERE product_id = ?";
+        return "SELECT upload_unit, factor FROM " + conversion + " WHERE product_id = ?";
     }
 
     String compatRulesOfSql() {
-        return "SELECT " + COMPAT_COLUMNS + " FROM " + t.compat + " WHERE product_id = ?";
+        return "SELECT " + COMPAT_COLUMNS + " FROM " + compat + " WHERE product_id = ?";
     }
 
     String compatRulesOfMaterialSql() {
-        return "SELECT " + COMPAT_COLUMNS + " FROM " + t.compat + " WHERE product_id = ? AND material_code = ?";
+        return "SELECT " + COMPAT_COLUMNS + " FROM " + compat + " WHERE product_id = ? AND material_code = ?";
     }
 
     String allTemplatesSql() {
-        return "SELECT template_id, template_code, name, allows_quantity, sort_no FROM " + t.template
+        return "SELECT template_id, template_code, name, allows_quantity, sort_no FROM " + template
                 + " WHERE template_id > 0";
     }
 
     String allTemplateDimsSql() {
         return "SELECT dim_id, template_id, seq, dim_code, name, value_kind, unit, api_field, required, note FROM "
-                + t.templateDim + " WHERE dim_id > 0";
+                + dim + " WHERE dim_id > 0";
     }
 }
