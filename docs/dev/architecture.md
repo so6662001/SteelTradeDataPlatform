@@ -80,14 +80,14 @@ cursor:
 backend/            Maven 多模块
   sdp-common/       统一响应、错误码、审计、企业上下文
   sdp-ports/        货袋子适配端口和本地替身
-  sdp-masterdata/   主数据
+  sdp-masterdata/   主数据：品类树、品名与计量，地区与标准仓库，统计维度、分段与取值表（含规格归一和理论重量），材质、生产厂家与品牌。只依赖 sdp-common、sdp-ports〔开发设计，T-M1-01 至 T-M1-04〕
   sdp-disclosure/   披露判定内核（纯函数，不依赖数据库）
   sdp-engine/       聚合引擎：查询执行器、合并上卷、范围过滤、分析库的存储实现
   sdp-detail/       明细库的公共访问代码（现在只有企业数据密钥的存取）。只依赖 sdp-common；只有能用明细库的应用引用它，引擎不引用〔开发设计，T-M0-04〕
   sdp-audit/        审计库的公共访问代码和审计组件的实现。只依赖 sdp-common；只有能用审计库的五个应用引用它，网关不引用〔开发设计，T-M0-10〕
   sdp-notify/       通知组件的实现（发件箱、投递、站内信、外部通道的发送和重试、模板配置）。只依赖 sdp-common、sdp-ports；业务代码发布通知用 sdp-common 里的发布接口〔开发设计，T-M0-11〕
   sdp-params/       参数中心与双人复核的实现（变更单的状态机、到时间生效、带缓存的读取）。只依赖 sdp-common；别的模块读参数用 sdp-common 里的接口〔开发设计，T-M0-12〕
-  sdp-enterprise/   企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并、运营侧的企业状态管理、下游准入与入驻。只依赖 sdp-common、sdp-ports；其他库模块不依赖它；业务后台和下游业务服务引用它〔开发设计，T-M1-07〕
+  sdp-enterprise/   企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并、运营侧的企业状态管理、下游准入与入驻、厂家资格认证、上架与画像。只依赖 sdp-common、sdp-ports；其他库模块不依赖它；业务后台、上游查询服务和下游业务服务引用它。它和 sdp-masterdata 互相不依赖，要用对方的数据时在自己的包里定一个小接口，由应用里的适配器接上〔开发设计，T-M1-07〕
   sdp-datagen/      测试数据生成器，命令行程序，不随应用部署。只依赖 sdp-common、sdp-ports、sdp-masterdata、sdp-enterprise；任何模块和应用都不引用它〔开发设计，T-M0-13〕
   ...               其余按 13.3 的模块
   sdp-open-gateway/ sdp-processor/ sdp-aggregator/ sdp-upstream-api/ sdp-downstream-api/ sdp-biz-api/
@@ -165,6 +165,21 @@ docs/               需求文档、PRD、原型、开发文档
 | `sdp_biz.md_category` | `sdp_downstream` | 只查询 | 申报经营大类时问品类树有哪些大类、在不在受理范围内。平台自己维护的主数据（T-M1-01、T-M1-10） |
 
 这些都没有删除权限。审核、放回待审核、调整配额只发生在业务后台。
+
+2026-11-30 第四批新增的表级授权〔开发设计，待用户确认，见 open-questions.md 的 OQ-152、OQ-153、OQ-165〕，同样写在 `deploy/init/tidb/90-table-grants.sql`：
+
+| 表 | 账号 | 操作 | 为什么（任务） |
+|---|---|---|---|
+| `sdp_biz.listing`、`listing_target`、`listing_profile_version`、`listing_category_declaration` | `sdp_downstream` | 查询、插入、更新 | 下游企业在下游经销端自己申请上架、换上架方式、改画像和经营大类（T-M1-11） |
+| `sdp_biz.listing_change_log` | `sdp_downstream` | 查询、插入 | 上架的变更记录，只加不改（T-M1-11） |
+| `sdp_biz.listing_scale_band` | `sdp_downstream` | 只查询 | 非钢材规模档的分界值，平台定的（T-M1-11） |
+| `sdp_biz.enterprise_downstream_status`、`sdp_biz.buyer`、`sdp_biz.md_region` | `sdp_downstream` | 只查询 | 申请上架要看企业是不是在退出；“只对指定厂家可见”要列出厂家、核对名单；画像的所在地要列省市（T-M1-11） |
+| `sdp_biz.mill_qualification`、`qualification_application` | `sdp_upstream` | 查询、插入、更新 | 厂家在上游厂家端自己申请资格、补充材料后重新提交；上游查询服务的每个接口都要先看这家企业有没有有效资格（T-M1-08） |
+| `sdp_biz.qualification_application_category`、`qualification_application_brand`、`qualification_material`、`qualification_application_material`、`qualification_review` | `sdp_upstream` | 查询、插入 | 申报的大类和品牌、上传的材料、申请用到的材料、企业提交时记的那一条记录，只加不改（T-M1-08） |
+| `sdp_biz.qualification_category`、`qualification_material_item` | `sdp_upstream` | 只查询 | 这家企业登记的资格大类、平台配的材料清单（T-M1-08） |
+| `sdp_biz.md_category`、`md_product`、`md_product_config`、`md_dimension_template`、`md_dimension_template_dim` | `sdp_upstream` | 只查询 | 申报时要列出可以申报的大类和品名，来源是品类树（T-M1-01、T-M1-08） |
+
+这些也都没有删除权限。上架审核、下架、匿名编号、申报核对，资格的初审、复核、暂停、撤销只发生在业务后台；匿名编号表、申报核对表没有给下游业务服务，企业档案、购买主体归并表没有给上游查询服务。
 
 `sdp_aggregator` 对业务库本来就整库只读，上面的表它都读得到，不另授。按表授权意味着这些账号读得到整张表：四个应用读得到全部平台参数（不只是自己用的那几组）。
 
