@@ -31,6 +31,11 @@ import org.springframework.jdbc.core.RowMapper;
  */
 public final class JdbcScopeChangeStore {
 
+    /** 正式的表名。字段 change、category、record 只在集成测试里换成 it_scp_ 开头的临时表。 */
+    public static final String DEFAULT_CHANGE = "scope_change";
+    public static final String DEFAULT_CATEGORY = "scope_change_category";
+    public static final String DEFAULT_RECORD = "scope_change_record";
+
     /** 一次按标识取最多多少张，调用方要多取就分批。 */
     public static final int MAX_IDS = 200;
 

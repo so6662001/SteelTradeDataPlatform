@@ -11,8 +11,9 @@ package com.sdp.enterprise.scope.persistence.biz;
  */
 public record ScopeTables(String change, String category, String record, String outRequest) {
 
-    public static final ScopeTables DEFAULT = new ScopeTables("scope_change", "scope_change_category",
-            "scope_change_record", "scope_out_request_daily");
+    public static final ScopeTables DEFAULT = new ScopeTables(JdbcScopeChangeStore.DEFAULT_CHANGE,
+            JdbcScopeChangeStore.DEFAULT_CATEGORY, JdbcScopeChangeStore.DEFAULT_RECORD,
+            JdbcScopeOutRequestStore.DEFAULT_TABLE);
 
     public ScopeTables {
         for (String table : new String[] {change, category, record, outRequest}) {

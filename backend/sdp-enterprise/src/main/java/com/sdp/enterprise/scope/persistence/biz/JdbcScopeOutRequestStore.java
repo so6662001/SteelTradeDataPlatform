@@ -10,6 +10,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
  */
 public final class JdbcScopeOutRequestStore {
 
+    /** 正式的表名。字段 table 只在集成测试里换成 it_scp_ 开头的临时表。 */
+    public static final String DEFAULT_TABLE = "scope_out_request_daily";
+
     private final JdbcTemplate jdbc;
     private final String table;
 
