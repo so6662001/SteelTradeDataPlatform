@@ -305,9 +305,10 @@ test.describe('防反推参数 · 真实接口', () => {
       const item = list.items.find((i) => i.code === code)
       expect(item, `后端应该返回参数 ${code}`).toBeTruthy()
       await expect(paramRow(page, name).locator('.p-val'), name).toHaveText(item!.valueLabel)
+      /* 运营对这一页的参数只能看（接口里别的页面的参数，运营有的能提交，不归这一页） */
+      expect(item!.canSubmit, `运营不应该能提交 ${code}`).toBe(false)
     }
-    /* 运营只能看：接口给的 canSubmit 都是否，23 行的“修改”和“两项一起改”都点不了 */
-    expect(list.items.some((i) => i.canSubmit)).toBe(false)
+    /* 23 行的“修改”和“两项一起改”都点不了 */
     const edits = page.locator('#pane-params').getByRole('button', { name: '修改' })
     await expect(edits).toHaveCount(23)
     for (let i = 0; i < 23; i++) await expect(edits.nth(i)).toBeDisabled()
@@ -407,9 +408,12 @@ test.describe('防反推参数 · 真实接口', () => {
     expect(pending.map((c) => c.changeId)).toEqual([change.changeId])
     const now = await param(page, K_PRICE)
     expect([now.value, now.usingDefault, now.inFlight?.status]).toEqual([before.value, before.usingDefault, 'PENDING_EFFECTIVE'])
+    await tab(page, '参数配置').click()
     await expect(paramRow(page, '价格单元格最小有价企业数').locator('.p-val')).toHaveText(before.valueLabel)
     await expect(paramRow(page, '价格单元格最小有价企业数')).toContainText(`${FAR} 起改为 ${change.afterLabel}`)
+    /* 待生效的时候这一项不能再提交：“修改”点不了，鼠标停上去说明原因 */
     await expect(paramRow(page, '价格单元格最小有价企业数').getByRole('button', { name: '修改' })).toBeDisabled()
+    await expect(paramRow(page, '价格单元格最小有价企业数').getByRole('button', { name: '修改' })).toHaveAttribute('title', '这项参数已有一条在途的变更，处理完才能再提交')
 
     await tab(page, '变更历史').click()
     const row = rowWith(page, 'history', reason)
@@ -490,9 +494,11 @@ test.describe('防反推参数 · 真实接口', () => {
     const kNow = list.items.find((i) => i.code === K)!
     const batchNow = list.items.find((i) => i.code === BATCH)!
     expect([kNow.value, batchNow.value]).toEqual([k.value, batch.value])
+    await tab(page, '参数配置').click()
     await expect(paramRow(page, '单元格最小贡献企业数')).toContainText(`${FAR} 起改为 ${lead.afterLabel}`)
     await expect(paramRow(page, '最小回补批量')).toContainText(`${FAR} 起改为 ${partner.afterLabel}`)
-    await tab(page, '参数配置').click()
+    await expect(paramRow(page, '单元格最小贡献企业数').getByRole('button', { name: '修改' })).toBeDisabled()
+    await expect(paramRow(page, '最小回补批量').getByRole('button', { name: '修改' })).toBeDisabled()
     await page.getByRole('button', { name: '两项一起改：k 和最小回补批量' }).click()
     await expect(lastMessage(page)).toHaveText('k 或最小回补批量有变更已复核、待生效，生效或撤销以后才能再提交')
 
