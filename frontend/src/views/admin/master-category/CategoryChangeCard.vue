@@ -1,12 +1,21 @@
 <script setup lang="ts">
 /* 大类变更：每个大类的计量和品名数，以及四种变更的入口（品名调到另一个大类、拆分、合并、新增）。
- * 各大类关联的厂家数、下游企业数、导出文件数、定时任务数和待生效的变更现在没有接口，写“—”。 */
+ * 各大类关联的厂家数、下游企业数、导出文件数、定时任务数现在没有接口，写“—”。
+ * “待生效的变更”一列取还没有生效的大类变更单（按变更单所属的大类）：待复核的和复核通过、等生效日期的。 */
 import { Plus, Sort } from '@element-plus/icons-vue'
 import { ElButton, ElIcon, vLoading } from 'element-plus'
+import type { Category } from '@/api/sdp-biz-api'
 import { useMasterCategory, type CategoryChangeType } from './store'
 import { NO_DATA, WAITING, categoryUnit } from './text'
 
 const store = useMasterCategory()
+
+/** 一个大类名下在途的大类变更，照原型的写法：“待复核：……”“某日 生效：……” */
+function pendingOf(c: Category): string[] {
+  return store.changes.value
+    .filter((p) => p.permissionChange && p.categoryCode === c.categoryCode && (p.status === 'in_review' || p.status === 'pending_effective'))
+    .map((p) => (p.status === 'in_review' ? `待复核：${p.content}` : `${p.effectiveDate ?? ''} 生效：${p.content}`))
+}
 
 function open(type: CategoryChangeType): void {
   store.categoryChange.type = type
@@ -34,7 +43,7 @@ function open(type: CategoryChangeType): void {
           <td class="r num muted">{{ NO_DATA }}</td>
           <td class="r num muted">{{ NO_DATA }}</td>
           <td class="r num muted">{{ NO_DATA }}</td>
-          <td class="small"><span class="muted">—</span></td>
+          <td class="small"><template v-if="pendingOf(c).length"><div v-for="t in pendingOf(c)" :key="t" style="color:#b26a00">{{ t }}</div></template><span v-else class="muted">—</span></td>
         </tr>
         <tr v-if="!store.categories.value.length && !store.loading.value"><td colspan="8" class="muted" style="text-align:center"><template v-if="store.failed.value">加载失败　<ElButton link type="primary" @click="store.load()">重试</ElButton></template><template v-else>还没有大类</template></td></tr>
       </tbody>

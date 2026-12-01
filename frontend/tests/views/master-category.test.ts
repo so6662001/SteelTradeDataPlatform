@@ -1,6 +1,7 @@
 /* PG-O07 全品类主数据工作台（T-M1-13 的部分）：标题区、指标卡、全品类总览、统计维度模板、品名归属与计量单位、分段字典、
  * 大类变更、品类受理范围、主数据维护、生产厂家与品牌、变更日志，各个编辑弹窗的表单和校验，
- * 以及只读角色、加载中、出错、空数据几种状态。留给 T-M1-14 的页签和区块只看它们在不在、写没写明等谁。
+ * 以及只读角色、加载中、出错、空数据几种状态。
+ * T-M1-14 接上的部分（变更单、编辑器第二三步、规格归一、取值表、披露粒度、回补批次）在 master-category.*.test.ts 几个文件里。
  * 接口走前端的 mock（和开发时开 mock 走的是同一条路），mock 的示例数据是原型页面上的那些。 */
 import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { ElConfigProvider, ElDialog, ElMessage, ElMessageBox, ElSelect } from 'element-plus'
@@ -11,6 +12,8 @@ import { closeOp } from '@/components/op-dialog'
 import type { RoleCode } from '@/config/roles'
 import { mocks } from '@/mock/handlers'
 import { resetMasterCategoryMock } from '@/mock/handlers/master-category'
+import { resetDisclosureMocks } from '@/mock/handlers/disclosure'
+import { resetMasterChangeMock } from '@/mock/handlers/master-change'
 import { resetMasterDimensionMock } from '@/mock/handlers/master-dimension'
 import { resetMasterMaterialMock } from '@/mock/handlers/master-material'
 import { writeMockSession } from '@/mock/session-state'
@@ -22,6 +25,7 @@ import BandEditor from '@/views/admin/master-category/BandEditor.vue'
 import EditorDialog from '@/views/admin/master-category/EditorDialog.vue'
 import { WAITING, dateAfter } from '@/views/admin/master-category/text'
 import { makeApp, resetApp, sessionOf } from '../helpers/app'
+import { box as messageBox, until } from './master-category.kit'
 
 /** 发出去的请求：操作标识、路径和查询参数 */
 const calls: { id: string; query: Record<string, unknown>; path: Record<string, unknown> }[] = []
@@ -40,6 +44,8 @@ function ok(data: unknown): Response {
 
 beforeEach(() => {
   resetMasterCategoryMock()
+  resetMasterChangeMock()
+  resetDisclosureMocks()
   resetMasterDimensionMock()
   resetMasterMaterialMock()
   writeMockSession({ loggedIn: true, portal: 'admin' })
@@ -76,8 +82,6 @@ async function settle(times = 8): Promise<void> {
     await new Promise((r) => setTimeout(r, 0))
   }
 }
-
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
 async function open(roles: RoleCode[] = ['OP_MASTER']): Promise<VueWrapper> {
   const app = await makeApp(sessionOf('admin', { roles }), '/admin/master-category')
@@ -272,12 +276,12 @@ describe('全品类主数据工作台：全品类总览', () => {
     expect(headers(overview())).toEqual(['大类', '当前标准化深度', '统计维度模板 / 计量', '目标深度', '最细披露粒度（地区 / 时间 / 规格）', '映射率', '待映射积压', '“其他品名”占比', '上线门槛', '操作'])
     const body = rows(overview())
     expect(body.map((r) => r[0])).toEqual(['建筑钢材', '热轧板卷', '中厚板', '冷轧及涂镀', '管材', '型钢', '优特钢', '不锈钢', '配套辅材'])
-    expect(body[0]).toEqual(['建筑钢材', 'L1L2L3L4L5到规格段', '建材吨规格', 'L5', '—', '98.4%', '38 项', '0.4%', '—', '披露粒度提升深度拆分归口'])
+    expect(body[0]).toEqual(['建筑钢材', 'L1L2L3L4L5到规格段', '建材吨规格', 'L5', '地级市 / 日 / 规格段', '98.4%', '38 项', '0.4%', '—', '披露粒度提升深度拆分归口'])
     /* 深度没到 L4 的：模板的维度先采集、暂不披露 */
     expect(body[3].slice(0, 4)).toEqual(['冷轧及涂镀', 'L1L2L3L4L5到材质', '板材吨厚度 + 宽度 · 采集中，未披露', 'L4'])
     expect(body[5][2]).toBe('型材吨规格 + 公斤段或负差段')
     /* 非钢材大类：按数量；映射率、积压、占比接口给的是空，写“—” */
-    expect(body[8]).toEqual(['配套辅材', 'L1L2L3L4L5到规格段', '其他品类数量规格', 'L4', '—', '—', '—', '—', '—', '披露粒度提升深度拆分归口'])
+    expect(body[8]).toEqual(['配套辅材', 'L1L2L3L4L5到规格段', '其他品类数量规格', 'L4', '省 / 日 / 规格段', '—', '—', '—', '—', '披露粒度提升深度拆分归口'])
   })
 
   it('深度的小标签：达到的是实的，没达到的是灰的', async () => {
@@ -298,24 +302,7 @@ describe('全品类主数据工作台：全品类总览', () => {
     expect(text(overview().querySelector('.tbl-foot + .small'))).toBe(WAITING.overview)
   })
 
-  it('配置披露粒度：三项现值没有接口，都空着；高于当前深度的规格层级不可选；提交点不了', async () => {
-    await open()
-    await click(button('披露粒度', rowOf(overview(), '冷轧及涂镀')))
-    const dlg = dialog()
-    expect(text(dlg.querySelector('.el-dialog__title'))).toBe('配置披露粒度 · 冷轧及涂镀')
-    expect(all('.el-form-item__label', dlg).map((l) => text(l))).toEqual(['最细地区', '最细时间', '最细规格层级', '变更原因'])
-    const radios = all<HTMLInputElement>('.el-radio-button input', dlg)
-    expect(all('.el-radio-button', dlg).map((r) => text(r))).toEqual(['地级市', '省', '日', '旬', '月', '品名', '材质', '规格段', '单规格'])
-    expect(radios.some((r) => r.checked)).toBe(false)
-    /* 冷轧及涂镀现在到 L3：规格段、单规格不可选 */
-    expect(radios.slice(5).map((r) => r.disabled)).toEqual([false, false, true, true])
-    expect(text(dlg)).toContain('受标准化深度约束：冷轧及涂镀当前为 L3，高于该深度的层级不可选。单规格仅在满足披露门槛时展示。')
-    expect(text(one('[data-role="waiting"]', dlg))).toBe(`${WAITING.grain}现在的披露粒度这里看不到，三项先空着。`)
-    expect(button('提交复核', dlg).disabled).toBe(true)
-
-    await click(button('取消', dlg))
-    expect(openTitles()).toEqual([])
-  })
+  /* “配置披露粒度”弹窗和“最细披露粒度”一列接上了分品类披露粒度（T-M4-03），用例在 master-category.grain.test.ts */
 
   it('提升标准化深度：从当前深度到下一级；影响和前置条件的结果等接口，接口里有的现值写出来', async () => {
     await open()
@@ -377,17 +364,12 @@ describe('全品类主数据工作台：全品类总览', () => {
 describe('全品类主数据工作台：统计维度模板、计量单位与分段字典', () => {
   const dim = (): HTMLElement => block('dim')
 
-  it('六个页签；后三个留给 T-M1-14，里面各是一段说明', async () => {
+  it('六个页签；没点开后三个以前不取它们的数', async () => {
     await open()
     expect(text(dim().querySelector('.card-title > span'))).toBe('统计维度模板、计量单位与分段字典决定各品类的销量、库存按什么维度统计、用什么单位；对上游的筛选项和表格列随之变化')
     expect(tabLabels(dim())).toEqual(['统计维度模板', '品名归属与计量单位', '分段字典', '标准取值表V0.8', '品名披露粒度V0.8', '规格归一新'])
-    for (const [name, note] of [['val', WAITING.valueTable], ['open', WAITING.openGrain], ['norm', WAITING.norm]] as const) {
-      await switchTab(dim(), name)
-      expect(text(one(`[data-role="waiting-${name}"]`, dim()))).toBe(note)
-      expect(one(`[data-role="waiting-${name}"]`, dim()).className).toContain('tip-box blue')
-    }
-    /* 这三个页签不发请求 */
-    expect(calls.some((c) => c.id === 'getDimensionNormRules' || c.id === 'tryDimensionSpec')).toBe(false)
+    /* 后三个页签的内容在 master-category.values.test.ts、master-category.norm.test.ts；没点开以前不发它们的请求 */
+    expect(calls.some((c) => c.id === 'getDimensionNormRules' || c.id === 'tryDimensionNorm' || c.id === 'getNormBackfillOverview')).toBe(false)
   })
 
   it('统计维度模板：五个模板，维度定义、披露层级路径、归属的大类、计量类型；版本没有接口写“—”', async () => {
@@ -544,6 +526,8 @@ describe('全品类主数据工作台：统计维度模板、计量单位与分�
     await open(['OP_SUPER'])
     expect(button('格子达标与上卷率监控', dim()).disabled).toBe(false)
     await click(button('格子达标与上卷率监控', dim()))
+    /* 那个页面是点了才加载的，加载要多久看机器忙不忙 */
+    await until(() => router?.currentRoute.value.path !== '/admin/master-category', '跳转', 15000)
     expect(router?.currentRoute.value.path).toBe('/admin/grain-monitor')
   })
 })
@@ -572,7 +556,7 @@ describe('全品类主数据工作台：大类变更和品类受理范围', () =
     expect(text(card.querySelector('table + .small'))).toBe(`${WAITING.categoryStats}提交的大类变更出现在下面的“草稿与待复核的变更”里。`)
   })
 
-  it('品名调到另一个大类：填好变更内容以前右边提示先填；填好以后右边写明权限影响评估在等接口；提交点不了', async () => {
+  it('品名调到另一个大类：填好变更内容以前右边提示先填；填好以后右边出权限影响评估；核对并勾选以后才能提交', async () => {
     await open()
     await click(button('品名调到另一个大类', block('catchg')))
     const dlg = dialog()
@@ -583,20 +567,25 @@ describe('全品类主数据工作台：大类变更和品类受理范围', () =
     /* 生效日期默认留出 30 天通知期 */
     expect(one<HTMLInputElement>('.el-date-editor input', dlg).value).toBe(dateAfter(30))
     expect(text(dlg)).toContain('已留出 30 天通知期')
-    /* 受影响的厂家和下游企业必须通知，不能取消 */
-    expect(all<HTMLInputElement>('.el-checkbox input', dlg).map((c) => [c.checked, c.disabled])).toEqual([[true, true], [true, true], [false, false]])
+    /* 受影响的厂家和下游企业必须通知，不能取消；“全部厂家公告”没有接口，勾不了并写明 */
+    expect(all<HTMLInputElement>('.el-checkbox input', dlg).map((c) => [c.checked, c.disabled])).toEqual([[true, true], [true, true], [false, true]])
+    expect(all<HTMLElement>('.el-checkbox', dlg)[2].title).toBe(WAITING.notifyAll)
     expect(text(dlg.querySelector('.tip-box.blue'))).toContain('迁移规则：厂家的资格大类按登记的自产品名迁移。')
 
     const cascader = wrapper!.findAllComponents({ name: 'ElCascader' }).find((c) => dlg.contains(c.element))!
     cascader.vm.$emit('update:modelValue', ['7005', '700504'])
     await settle()
     await choose('cc-to', '7006')
+    /* 评估是后端做的：页面建一张草稿去评估，结果出来以前不能提交 */
+    await until(() => !!dlg.querySelector('[data-table="perm-objects"]'), '权限影响评估')
     expect(dlg.querySelector('.empty-block')).toBeNull()
-    expect(text(one('[data-role="waiting"]', dlg))).toContain(WAITING.categoryImpact)
     expect(text(one('[data-role="block"]', dlg))).toBe('请填写变更原因')
     await type(one('textarea', dlg), '方矩管按型材管理')
-    expect(text(one('[data-role="block"]', dlg))).toBe('')
+    expect(text(one('[data-role="block"]', dlg))).toBe('请核对权限影响评估并勾选确认')
     expect(button('提交复核', dlg).disabled).toBe(true)
+    await click(one('[data-role="ack"] input', dlg))
+    expect(text(one('[data-role="block"]', dlg))).toBe('')
+    expect(button('提交复核', dlg).disabled).toBe(false)
   })
 
   it('拆分大类：不能把全部品名都拆出去；合并大类要选两个并起名；新增大类只要名称', async () => {
@@ -684,7 +673,7 @@ describe('全品类主数据工作台：大类变更和品类受理范围', () =
     expect(all('li', cols[1]).map((li) => text(li))).toEqual(['不锈钢：不锈钢冷轧卷板、不锈钢热轧卷板'])
   })
 
-  it('维护品类受理范围：两栏的初始内容是品类树里受理和不受理的大类；改了并填了原因才算填好，提交点不了', async () => {
+  it('维护品类受理范围：两栏的初始内容是品类树里受理和不受理的大类；改了并填了原因才算填好', async () => {
     await open()
     await click(button('维护范围', block('scope')))
     const dlg = dialog()
@@ -700,22 +689,22 @@ describe('全品类主数据工作台：大类变更和品类受理范围', () =
     /* 只多了空行、行尾空格不算修改 */
     await type(no, '  \n')
     expect(text(one('[data-role="block"]', dlg))).toBe('还没有修改')
+    /* 接口只能调整品类树里已有的大类受理不受理 */
     await type(no, '废钢')
+    expect(text(one('[data-role="block"]', dlg))).toBe('品类树里没有“废钢”这个大类；新增大类请用“大类变更”')
+    await type(no, '不锈钢')
+    expect(text(one('[data-role="block"]', dlg))).toBe('“不锈钢”两栏里都有')
+    await type(yes, yes.value.replace('\n不锈钢', ''))
     expect(text(one('[data-role="block"]', dlg))).toBe('请填写调整原因')
     await type(all<HTMLTextAreaElement>('textarea', dlg)[2], '业务方确认')
     expect(text(one('[data-role="block"]', dlg))).toBe('')
-    expect(text(one('[data-role="waiting"]', dlg))).toBe(WAITING.submit)
-    expect(button('提交复核', dlg).disabled).toBe(true)
+    expect(button('提交复核', dlg).disabled).toBe(false)
   })
 
-  it('留给 T-M1-14 的两块：草稿与待复核的变更、待映射队列，各是一段说明', async () => {
+  it('“草稿与待复核的变更”“待映射队列”两块的标题', async () => {
     await open()
     expect(text(block('pend').querySelector('.card-title'))).toBe('草稿与待复核的变更保存草稿 → 影响评估 → 提交 → 另一人复核 → 到生效日期生效；提交前可修改和放弃，复核前可撤回')
-    expect(text(one('[data-role="waiting-pend"]'))).toBe(WAITING.pending)
-    expect(text(block('queue').querySelector('.card-title'))).toBe('待映射队列按大类分组；待映射数据不参与聚合，确认后写入别名库并自动回补')
-    expect(text(one('[data-role="waiting-queue"]'))).toBe(WAITING.queue)
-    expect(block('pend').querySelectorAll('button, table')).toHaveLength(0)
-    expect(block('queue').querySelectorAll('button, table')).toHaveLength(0)
+    expect(text(block('queue').querySelector('.card-title > span'))).toBe('待映射队列按大类分组；待映射数据不参与聚合，确认后写入别名库并自动回补')
   })
 })
 
@@ -778,7 +767,7 @@ describe('全品类主数据工作台：主数据维护', () => {
     const table = one('[data-table="material"]', maintain())
     const before = rows(table)[0][2]
     await click(button('别名', all('.el-table__body tr.el-table__row', table)[0]))
-    const box = one('.el-message-box')
+    const box = messageBox()
     expect(text(box.querySelector('.el-message-box__title'))).toBe('添加别名')
     expect(text(box.querySelector('.el-message-box__message'))).toBe('为标准牌号 HRB400E 添加别名')
     await type(one('input', box), 'HRB400抗震')
@@ -876,7 +865,7 @@ describe('全品类主数据工作台：主数据维护', () => {
     expect(rows(table).map((r) => r[0])).toEqual(['HRB400E', 'HRB500E'])
   })
 
-  it('新增标准品名：所属大类默认是选中品名的大类；必填项、重名逐个提示；提交点不了', async () => {
+  it('新增标准品名：所属大类默认是选中品名的大类；必填项、重名逐个提示；别名没有接口，填不了', async () => {
     await open()
     await click(button('新增品名', maintain()))
     const dlg = dialog()
@@ -885,6 +874,7 @@ describe('全品类主数据工作台：主数据维护', () => {
     expect(text(dlg)).toContain('统计维度模板：建材')
     expect(text(dlg)).toContain('吨（钢材按重量统计）')
     expect(text(dlg)).toContain(`不早于 ${dateAfter(7)}，须提前经字典接口下发`)
+    expect(one<HTMLInputElement>('.el-date-editor input', dlg).value).toBe(dateAfter(7))
     const block = (): string => text(one('[data-role="block"]', dlg))
     expect(block()).toBe('请填写标准品名')
 
@@ -901,8 +891,10 @@ describe('全品类主数据工作台：主数据维护', () => {
     expect(block()).toBe('请填写新增原因')
     await type(one('textarea', dlg), '待映射里出现的企业多')
     expect(block()).toBe('')
-    expect(text(one('[data-role="waiting"]', dlg))).toBe(WAITING.submit)
-    expect(button('提交复核', dlg).disabled).toBe(true)
+    expect(button('提交复核', dlg).disabled).toBe(false)
+    const alias = one<HTMLInputElement>('input[placeholder^="选填，多个用顿号分隔"]', dlg)
+    expect(alias.disabled).toBe(true)
+    expect(text(one('[data-role="wait-note"]', dlg))).toBe(WAITING.productAlias)
   })
 
   it('新增标准品名：换成非钢材大类，计量单位随参照品名，参照品名清空重选', async () => {
@@ -1059,12 +1051,12 @@ describe('全品类主数据工作台：主数据编辑器', () => {
     return dialog()
   }
 
-  it('三步里现在只有第一步；底部“保存草稿”“下一步：影响评估”点不了，写明在等接口', async () => {
+  it('三步：编辑、影响评估、提交；没有修改以前底部“保存草稿”“下一步：影响评估”点不了', async () => {
     await open()
     const dlg = await openTemplate('板材')
     expect(text(dlg.querySelector('.el-dialog__title'))).toBe('编辑统计维度模板 · 板材')
     expect(all('.el-step__title', dlg).map((s) => text(s))).toEqual(['编辑', '影响评估', '填写原因和生效日期，提交'])
-    expect(text(one('[data-role="waiting"]', dlg))).toBe(WAITING.submit)
+    expect(text(one('[data-role="waiting"]', dlg))).toBe(WAITING.template)
     expect(text(dlg.querySelector('.el-dialog__footer'))).toContain('尚未保存草稿')
     expect(all('.el-dialog__footer button', dlg).map((b) => [text(b), (b as HTMLButtonElement).disabled])).toEqual([['放弃', false], ['保存草稿', true], ['下一步：影响评估', true]])
     expect(blockText()).toBe('还没有修改')
@@ -1114,12 +1106,12 @@ describe('全品类主数据工作台：主数据编辑器', () => {
     dlg = await openTemplate('板材')
     await type(one('input[data-role="tpl-name"]', dlg), '板带')
     await click(button('放弃', dlg))
-    const box = one('.el-message-box')
+    const box = messageBox()
     expect(text(box.querySelector('.el-message-box__title'))).toBe('放弃本次修改？')
     await click(button('再想想', box))
     expect(openTitles()).toEqual(['编辑统计维度模板 · 板材'])
     await click(button('放弃', dlg))
-    await click(button('放弃', one('.el-message-box')))
+    await click(button('放弃', messageBox()))
     expect(openTitles()).toEqual([])
 
     /* 再打开是接口里的内容，上次改的不留 */
@@ -1222,7 +1214,7 @@ describe('全品类主数据工作台：主数据编辑器', () => {
     expect(blockText()).toBe('')
     /* 选的和现在一样：不打开编辑器 */
     await click(button('放弃', dialog()))
-    await click(button('放弃', one('.el-message-box')))
+    await click(button('放弃', messageBox()))
     selects[2].vm.$emit('change', 'per_meter')
     await settle()
     expect(openTitles()).toEqual([])
@@ -1475,12 +1467,12 @@ describe('全品类主数据工作台：主数据编辑器', () => {
     expect(blockText()).toBe('')
   })
 
-  it('编辑器从头到尾不发写请求', async () => {
+  it('没有保存草稿就放弃：不发写请求', async () => {
     await open()
     const dlg = await openTemplate('板材')
     await type(one('input[data-role="tpl-name"]', dlg), '板带')
     await click(button('放弃', dlg))
-    await click(button('放弃', one('.el-message-box')))
+    await click(button('放弃', messageBox()))
     expect(calls.every((c) => /^(list|get)/.test(c.id))).toBe(true)
   })
 })
@@ -1538,7 +1530,7 @@ describe('全品类主数据工作台：只读角色和几种状态', () => {
     expect(block('brand').querySelector('.el-loading-mask')).not.toBeNull()
     expect(block('logs').querySelector('.el-loading-mask')).not.toBeNull()
     expect(statCards()[1].value).toBe('—项')
-    await sleep(700)
+    await until(() => !block('overview').querySelector('.el-loading-mask'), '数据回来', 15000)
     await settle()
     expect(block('overview').querySelector('.el-loading-mask')).toBeNull()
     expect(rows(block('overview'))).toHaveLength(9)

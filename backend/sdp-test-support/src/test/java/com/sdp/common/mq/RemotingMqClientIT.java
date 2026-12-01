@@ -21,19 +21,21 @@ import org.junit.jupiter.api.Test;
  * 同一个保序键落在同一个队列并且按顺序取到、大消息压缩后原样取回、同一个消费组两个实例不会各取一遍、
  * 主题不存在和连不上时报错而不是悄悄丢。
  *
- * <p>主题是 IT_GW_MQ_ 开头的，消费组是 GID_IT_GW_MQ_ 开头的，跑完都删掉。
+ * <p>主题是 IT_GW_MQ_ 开头的，消费组是 GID_IT_GW_MQ_ 开头的，后面都接着这个测试进程的记号
+ * （{@link ItMq#topicName}），每次运行的名字不同，跑完都删掉。名字不能写死：消息服务异常重启以后会把删掉的主题里的
+ * 旧消息恢复出来，建同名主题就会取到前几次运行发的消息。
  */
 @SdpIntegrationTest
 class RemotingMqClientIT {
 
-    private static final String TOPIC = "IT_GW_MQ_BASIC";
-    private static final String ORDER_TOPIC = "IT_GW_MQ_ORDER";
-    private static final String SHARED_TOPIC = "IT_GW_MQ_SHARED";
-    private static final String GROUP = "GID_IT_GW_MQ_A";
-    private static final String OTHER_GROUP = "GID_IT_GW_MQ_B";
-    private static final String ORDER_GROUP = "GID_IT_GW_MQ_ORDER";
-    private static final String BIG_GROUP = "GID_IT_GW_MQ_BIG";
-    private static final String SHARED_GROUP = "GID_IT_GW_MQ_SHARED";
+    private static final String TOPIC = ItMq.topicName("IT_GW_MQ_BASIC");
+    private static final String ORDER_TOPIC = ItMq.topicName("IT_GW_MQ_ORDER");
+    private static final String SHARED_TOPIC = ItMq.topicName("IT_GW_MQ_SHARED");
+    private static final String GROUP = ItMq.groupName("GID_IT_GW_MQ_A");
+    private static final String OTHER_GROUP = ItMq.groupName("GID_IT_GW_MQ_B");
+    private static final String ORDER_GROUP = ItMq.groupName("GID_IT_GW_MQ_ORDER");
+    private static final String BIG_GROUP = ItMq.groupName("GID_IT_GW_MQ_BIG");
+    private static final String SHARED_GROUP = ItMq.groupName("GID_IT_GW_MQ_SHARED");
     private static final Duration IDLE = Duration.ofMillis(200);
 
     private static ItMq mq;
@@ -42,7 +44,6 @@ class RemotingMqClientIT {
     @BeforeAll
     static void prepare() {
         mq = ItMq.connect();
-        cleanup();
         mq.createTopic(TOPIC, 4);
         mq.createTopic(ORDER_TOPIC, 4);
         mq.createTopic(SHARED_TOPIC, 2);
@@ -141,8 +142,8 @@ class RemotingMqClientIT {
                 .as("提交以后不应当再取到").isEmpty();
 
         // 另一个消费组有自己的位置，照样取得到
-        List<MqDelivery> other = batchWithKey(client, TOPIC, "GID_IT_GW_MQ_A", key);
-        client.commit("GID_IT_GW_MQ_A", other);
+        List<MqDelivery> other = batchWithKey(client, TOPIC, GROUP, key);
+        client.commit(GROUP, other);
     }
 
     @Test

@@ -187,6 +187,19 @@ GRANT SELECT ON sdp_biz.access_app TO 'sdp_gateway'@'%';
 GRANT SELECT ON sdp_biz.access_app_secret TO 'sdp_gateway'@'%';
 GRANT INSERT ON sdp_biz.access_call_log TO 'sdp_processor'@'%';
 
+-- 可见范围变更（T-M1-09，SM-02）：厂家在上游厂家端自己提交“减少资格大类”“增加资格大类”的变更单、撤回、看自己的变更单，
+-- 这些读写发生在上游查询服务。三张表都只按登录企业自己的企业标识读写（代码里企业标识只取登录态），各表只给用得到的操作，都不给删除：
+--   变更单：查询、插入（提交时建一张）、更新（撤回，是带原状态条件的更新）；
+--   变更单的大类：查询、插入（提交时每个大类一行）、更新（撤回时把“这家企业的这个大类正被没办完的变更单占着”的标记放开）；
+--   操作记录：查询、插入（提交、撤回各记一条），不改不删。
+-- 增加资格大类时建的“资格变更”申请写的是厂家资格认证的那几张表，上面 T-M1-08 的授权已经够用，没有再加。
+-- 复核、运营发起的减少、到生效日执行、监控只发生在业务后台，sdp_biz 账号对业务库已有库级读写权限，不用再授。
+-- 范围外请求的日计数表（scope_out_request_daily）现在没有哪个应用往里写，谁都没授；等上游查询、导出、开放接口接上记录入口时，
+-- 由接入的任务给各自的账号加这张表的插入、更新。
+GRANT SELECT, INSERT, UPDATE ON sdp_biz.scope_change TO 'sdp_upstream'@'%';
+GRANT SELECT, INSERT, UPDATE ON sdp_biz.scope_change_category TO 'sdp_upstream'@'%';
+GRANT SELECT, INSERT ON sdp_biz.scope_change_record TO 'sdp_upstream'@'%';
+
 -- 字典下发接进开放接入网关（T-M1-06 第二步）：ERP 调 GET /openapi/v1/dicts/{type} 拉九种字典，网关要读字典用到的 23 张主数据表。
 --   只给查询：代码里只有 sdp-masterdata 的 JdbcDictSourceStore 读（整张小表一次读出来，装配好以后放缓存），
 --   网关自己的代码只能用字典查询的入口（架构规则管着）。网关对业务库仍然只读：不给插入、更新、删除。

@@ -10,23 +10,38 @@
   }
  ],
  "elements": {
-  "proto": 44,
-  "project": 44
+  "proto": 45,
+  "project": 45
  },
- "compared": 1971,
- "diffs": [],
+ "compared": 1977,
+ "diffs": [
+  {
+   "key": "弹窗/选项[全部厂家公告]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "cc-notify-all"
+  },
+  {
+   "key": "弹窗/选项[全部厂家公告]/不可选",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "cc-notify-all"
+  }
+ ],
  "late": [],
  "pixels": [
   {
    "region": "弹窗：大类变更（品名调到另一个大类）",
    "protoSize": "900×524",
    "projectSize": "900×524",
-   "differing": 0,
+   "differing": 4,
    "clearlyDiffering": 0,
-   "maxDelta": 0,
+   "maxDelta": 2,
    "total": 471600,
-   "box": null,
-   "diffImage": null
+   "box": "x 122–123，y 246–247",
+   "diffImage": "pixel-diff/23-dialog-category-change.png"
   }
  ]
 }

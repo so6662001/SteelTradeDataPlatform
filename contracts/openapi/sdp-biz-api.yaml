@@ -5809,6 +5809,534 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  # ---- T-M1-09 可见范围变更（平台运营后台 PG-O04 可见范围管理） ----
+  /api/biz/admin/scope/overview:
+    get:
+      operationId: getAdminScopeOverview
+      summary: 平台运营后台 · 可见范围管理的指标卡
+      description: |
+        待处理的范围变更各有几张、近 7 日范围外品类的请求、反复增减资格大类的厂家数、品类有效池不足的厂家数。
+        要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeOverviewResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/scope/buyers:
+    get:
+      operationId: listAdminScopeBuyers
+      summary: 平台运营后台 · 各购买主体的可见范围
+      description: |
+        有效的购买主体一页：可见范围（各成员企业有效资格大类的并集）和每个大类的来源（哪家成员企业的哪份资格申请），加上还在办的变更带来的“申请中”“待移除”。范围由资格登记得出，这里只看，改只能走变更单。
+        要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor；不给是第一页
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，1 到 50，不给是 20（每个购买主体都要另查成员和资格，一页给得少）
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeBuyerPageResponse'
+        '400':
+          description: 参数不对（2002、2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/scope/changes:
+    get:
+      operationId: listAdminScopeChanges
+      summary: 平台运营后台 · 范围变更单的列表
+      description: |
+        变更单一页，新的在前。可以按购买主体名称、类型、状态筛。
+        要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+      parameters:
+        - name: keyword
+          in: query
+          required: false
+          description: 购买主体或企业名称里含这几个字
+          schema:
+            type: string
+            maxLength: 100
+        - name: type
+          in: query
+          required: false
+          description: 只看这种类型
+          schema:
+            $ref: '#/components/schemas/ScopeChangeType'
+        - name: status
+          in: query
+          required: false
+          description: 只看这个状态
+          schema:
+            $ref: '#/components/schemas/ScopeChangeStatus'
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor；不给是第一页
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，1 到 100，不给是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeAdminPageResponse'
+        '400':
+          description: 参数不对（2002、2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/scope/changes/{changeId}:
+    get:
+      operationId: getAdminScopeChange
+      summary: 平台运营后台 · 一张范围变更单
+      description: |
+        变更单的内容、受影响的内容和它的操作记录。
+        要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+      parameters:
+        - name: changeId
+          in: path
+          required: true
+          description: 变更单标识
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeAdminDetailResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这张变更单（3910）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/scope/enterprises/{enterpriseId}/reduce-preview:
+    post:
+      operationId: previewAdminScopeReduce
+      summary: 平台运营后台 · 发起减少以前看受影响的内容
+      description: |
+        运营发起减少资格大类以前，按选的企业和大类算受影响的内容（OP-26）。只算不存。
+        要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 被变更可见范围的厂家（资格登记在它名下的那家成员企业）
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScopeChangeReducePreviewRequest'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeImpactPreviewResponse'
+        '400':
+          description: 参数不对（2002、2003）；大类不是这家企业现在有效的资格大类，或者选重了（3913）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 这家企业没有厂家资格（3918）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 选的大类减完一个不剩（3914）；这个大类已经有一张没有办完的变更单（3916）；这家企业的厂家资格现在不是有效的，或者它没有归到哪个购买主体（3923）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/scope/enterprises/{enterpriseId}/reduce:
+    post:
+      operationId: submitAdminScopeReduce
+      summary: 平台运营后台 · 发起减少资格大类的范围变更
+      description: |
+        运营发起（年度复核不通过、该大类已停产等）。提交以后是“待复核”（SM-02），须由另一人复核；复核以前发起人可以撤回。
+        要写原因和生效日期（不早于今天），并确认已经核对受影响的内容。不能移出全部大类。这家企业的厂家资格现在要是有效的。留痕，记被操作的企业。
+        要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 被变更可见范围的厂家（资格登记在它名下的那家成员企业）
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScopeChangeAdminReduceRequest'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeAdminDetailResponse'
+        '400':
+          description: 参数不对（2002、2003）；大类不是这家企业现在有效的资格大类，或者选重了（3913）；没有确认受影响的内容（3915）；生效日期早于今天（3920）；原因是空白的（3924）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 这家企业没有厂家资格（3918）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 不能移出全部资格大类（3914）；这个大类已经有一张没有办完的变更单（3916）；这家企业的厂家资格现在不是有效的，或者它没有归到哪个购买主体（3923）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/scope/changes/{changeId}/review:
+    post:
+      operationId: reviewAdminScopeChange
+      summary: 平台运营后台 · 复核范围变更
+      description: |
+        复核通过（SM-02“待复核 → 待生效”）或驳回（“待复核 → 已驳回”）。复核人不能是发起人。通过时确定生效日：不给就用发起时填的；增加的变更单都没有填时是当天。驳回要写原因。通过以后通知厂家的企业管理员；生效日已经到了的当场执行。留痕，记被操作的企业。
+        要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+      parameters:
+        - name: changeId
+          in: path
+          required: true
+          description: 变更单标识
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScopeChangeReviewRequest'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeAdminDetailResponse'
+        '400':
+          description: 参数不对（2002、2003）；驳回没有写原因（3922）；生效日期早于今天或者没有定（3920）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这张变更单（3910）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的状态不能复核（3911）；复核人就是发起人（3921）；状态刚被别人改过（3912）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/scope/changes/{changeId}/withdraw:
+    post:
+      operationId: withdrawAdminScopeChange
+      summary: 平台运营后台 · 发起人撤回范围变更
+      description: |
+        发起的运营在复核以前撤回自己发起的变更单（SM-02“待复核 → 已撤回”）。厂家发起的由厂家自己撤回。留痕。
+        要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+      parameters:
+        - name: changeId
+          in: path
+          required: true
+          description: 变更单标识
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeAdminDetailResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这张变更单（3910）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的状态不能撤回（3911）；不是发起人（3919）；状态刚被别人改过（3912）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/scope/records:
+    get:
+      operationId: listAdminScopeChangeRecords
+      summary: 平台运营后台 · 范围变更的操作记录
+      description: |
+        全部变更单的提交、资格审核结论、复核、撤回、执行记录，新的在前。
+        要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor；不给是第一页
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，1 到 100，不给是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeRecordPageResponse'
+        '400':
+          description: 参数不对（2002、2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/scope/monitor/out-of-scope-requests:
+    get:
+      operationId: listAdminScopeOutOfScopeRequests
+      summary: 平台运营后台 · 监控：对范围外品类的请求
+      description: |
+        近 7 日厂家账号对资格大类之外的品类发起的请求（OP-26），按账号、大类、入口合计，最近的在前，最多 200 条。这些请求都已经被拒绝，没有数据返回。
+        要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeOutOfScopeResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/scope/monitor/frequent-changes:
+    get:
+      operationId: listAdminScopeFrequentChanges
+      summary: 平台运营后台 · 监控：短期内反复增减资格大类的厂家
+      description: |
+        近若干天内（默认 90 天）对同一个大类已执行的增加、减少达到若干次（默认 2 次）的厂家和它的变更轨迹（OP-26）。
+        要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeFrequentResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/scope/monitor/low-pools:
+    get:
+      operationId: listAdminScopeLowPools
+      summary: 平台运营后台 · 监控：品类有效池不足的厂家
+      description: |
+        数据池里申报经营某个资格大类的企业不到最小规模的购买主体和大类（OP-26、PV-119）。数据池做出来以前没有来源：available 是 false，items 是空的。
+        要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeLowPoolResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     Portal:
@@ -10095,8 +10623,8 @@ components:
       enum: [PENDING_FIRST, SUPPLEMENT, PENDING_SECOND, APPROVED, REJECTED]
     QualificationApplicationType:
       type: string
-      description: 申请的种类。FIRST 首次申请（含驳回、撤销后重新申请），RENEWAL 到期复核
-      enum: [FIRST, RENEWAL]
+      description: 申请的种类。FIRST 首次申请（含驳回、撤销后重新申请），RENEWAL 到期复核，CHANGE 资格变更（增加资格大类，随可见范围变更单走）
+      enum: [FIRST, RENEWAL, CHANGE]
     QualificationCategoryDecision:
       type: string
       description: 一个申报的大类的审核结论。REGISTER 登记，NOT_REGISTER 不登记
@@ -12483,3 +13011,766 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/NormBackfillItemPage'
+
+    # ---- T-M1-09 可见范围变更（平台运营后台 PG-O04 可见范围管理） ----
+    ScopeChangeStatus:
+      type: string
+      description: 可见范围变更单的状态（PRD 04 的 SM-02）。PENDING_QUALIFICATION 待资格审核，PENDING_REVIEW 待复核，PENDING_EFFECTIVE 待生效，EXECUTED 已执行，REJECTED 已驳回，WITHDRAWN 已撤回
+      enum: [PENDING_QUALIFICATION, PENDING_REVIEW, PENDING_EFFECTIVE, EXECUTED, REJECTED, WITHDRAWN]
+    ScopeChangeType:
+      type: string
+      description: 变更类型。ADD 增加资格大类，REDUCE 减少资格大类
+      enum: [ADD, REDUCE]
+    ScopeChangeOrigin:
+      type: string
+      description: 谁发起的。MILL 厂家的企业管理员，OPERATOR 平台运营
+      enum: [MILL, OPERATOR]
+    ScopeChangeImpact:
+      type: object
+      description: 受影响的内容（UP-117、OP-26）。数字按提交时的情况统计，随变更单保存；available 是 false 时四个数都是 null：数据池、导出、定时任务、查询方案的来源还没有接入
+      required: [available, poolEnterprises, exportFiles, scheduledTasks, queryPlans]
+      properties:
+        available:
+          type: boolean
+          description: 四个数有没有来源
+        poolEnterprises:
+          type: [integer, 'null']
+          format: int32
+          description: 只因这些大类进入数据池的企业数
+        exportFiles:
+          type: [integer, 'null']
+          format: int32
+          description: 内容含这些大类的导出文件数
+        scheduledTasks:
+          type: [integer, 'null']
+          format: int32
+          description: 含这些大类的定时发送和拉取任务数
+        queryPlans:
+          type: [integer, 'null']
+          format: int32
+          description: 涉及这些大类的查询方案数
+    ScopeChangeCategory:
+      type: object
+      description: 变更单涉及的一个资格大类
+      required: [categoryCode, categoryName, steel, productIds, productNames]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码
+        categoryName:
+          type: string
+          description: 大类名称
+        steel:
+          type: boolean
+          description: 是不是钢材
+        productIds:
+          type: array
+          description: 自产的品名的标识。增加：资格审核通过以前是申报的，通过以后是核实的；减少：现在登记着的
+          items:
+            type: string
+        productNames:
+          type: array
+          description: 自产的品名的名称，和 productIds 一一对应
+          items:
+            type: string
+        impact:
+          $ref: '#/components/schemas/ScopeChangeImpact'
+    ScopeChangeRecordAction:
+      type: string
+      description: 做了什么。SUBMIT 发起，QUALIFICATION_PASS 资格审核通过，QUALIFICATION_REJECT 资格审核不通过，REVIEW_APPROVE 复核通过，REVIEW_REJECT 复核驳回，WITHDRAW 发起人撤回，EXECUTE 到生效日执行
+      enum: [SUBMIT, QUALIFICATION_PASS, QUALIFICATION_REJECT, REVIEW_APPROVE, REVIEW_REJECT, WITHDRAW, EXECUTE]
+    ScopeChangeRecord:
+      type: object
+      description: 一条操作记录
+      required: [recordId, changeId, changeNo, buyerName, enterpriseName, action, toStatus, operatorName, createdAt]
+      properties:
+        recordId:
+          type: string
+          description: 记录标识
+        changeId:
+          type: string
+          description: 变更单标识
+        changeNo:
+          type: string
+          description: 变更单编号
+        buyerName:
+          type: string
+          description: 购买主体
+        enterpriseName:
+          type: string
+          description: 资格登记在哪家企业名下
+        action:
+          $ref: '#/components/schemas/ScopeChangeRecordAction'
+        toStatus:
+          $ref: '#/components/schemas/ScopeChangeStatus'
+        operatorName:
+          type: string
+          description: 操作人；调度任务做的是“系统”
+        note:
+          type: string
+          description: 原因、依据、执行的结果
+        createdAt:
+          type: string
+          description: 时间
+          format: date-time
+    ScopeChangeAdminItem:
+      type: object
+      description: 列表里的一张范围变更单
+      required: [changeId, changeNo, type, origin, status, buyerId, buyerName, enterpriseId, enterpriseName, categories, submittedAt, submittedByName, reviewable, withdrawable]
+      properties:
+        changeId:
+          type: string
+          description: 变更单标识
+        changeNo:
+          type: string
+          description: 变更单编号
+        type:
+          $ref: '#/components/schemas/ScopeChangeType'
+        origin:
+          $ref: '#/components/schemas/ScopeChangeOrigin'
+        status:
+          $ref: '#/components/schemas/ScopeChangeStatus'
+        buyerId:
+          type: string
+          description: 购买主体标识
+        buyerName:
+          type: string
+          description: 购买主体
+        enterpriseId:
+          type: string
+          description: 资格登记在哪家成员企业名下
+        enterpriseName:
+          type: string
+          description: 那家企业的名称
+        categories:
+          type: array
+          description: 涉及的资格大类
+          items:
+            $ref: '#/components/schemas/ScopeChangeCategory'
+        reason:
+          type: string
+          description: 发起时写的原因
+        impact:
+          $ref: '#/components/schemas/ScopeChangeImpact'
+        effectiveDate:
+          type: string
+          description: 生效日；还没有定的不带
+          format: date
+        applicationId:
+          type: string
+          description: 增加的变更单：对应的“资格变更”申请
+        applicationNo:
+          type: string
+          description: 那份申请的编号
+        submittedAt:
+          type: string
+          description: 发起的时间
+          format: date-time
+        submittedByName:
+          type: string
+          description: 发起的人
+        reviewerName:
+          type: string
+          description: 复核的人
+        reviewedAt:
+          type: string
+          description: 复核的时间
+          format: date-time
+        reviewNote:
+          type: string
+          description: 驳回的原因；资格审核不通过时是审核的依据
+        executedAt:
+          type: string
+          description: 执行的时间
+          format: date-time
+        reviewable:
+          type: boolean
+          description: 现在登录的人能不能复核（在待复核，他不是发起人，有操作权限）
+        withdrawable:
+          type: boolean
+          description: 现在登录的人能不能撤回（在待复核，他是发起人）
+    ScopeChangeAdminPage:
+      type: object
+      description: 范围变更单的一页
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          description: 这一页
+          items:
+            $ref: '#/components/schemas/ScopeChangeAdminItem'
+        nextCursor:
+          type: [string, 'null']
+          description: 下一页的游标；没有下一页是 null
+    ScopeChangeAdminPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ScopeChangeAdminPage'
+    ScopeChangeAdminDetail:
+      type: object
+      description: 一张范围变更单和它的操作记录
+      required: [changeId, changeNo, type, origin, status, buyerId, buyerName, enterpriseId, enterpriseName, categories, submittedAt, submittedByName, reviewable, withdrawable, records]
+      properties:
+        changeId:
+          type: string
+          description: 变更单标识
+        changeNo:
+          type: string
+          description: 变更单编号
+        type:
+          $ref: '#/components/schemas/ScopeChangeType'
+        origin:
+          $ref: '#/components/schemas/ScopeChangeOrigin'
+        status:
+          $ref: '#/components/schemas/ScopeChangeStatus'
+        buyerId:
+          type: string
+          description: 购买主体标识
+        buyerName:
+          type: string
+          description: 购买主体
+        enterpriseId:
+          type: string
+          description: 资格登记在哪家成员企业名下
+        enterpriseName:
+          type: string
+          description: 那家企业的名称
+        categories:
+          type: array
+          description: 涉及的资格大类
+          items:
+            $ref: '#/components/schemas/ScopeChangeCategory'
+        reason:
+          type: string
+          description: 发起时写的原因
+        impact:
+          $ref: '#/components/schemas/ScopeChangeImpact'
+        effectiveDate:
+          type: string
+          description: 生效日；还没有定的不带
+          format: date
+        applicationId:
+          type: string
+          description: 增加的变更单：对应的“资格变更”申请
+        applicationNo:
+          type: string
+          description: 那份申请的编号
+        submittedAt:
+          type: string
+          description: 发起的时间
+          format: date-time
+        submittedByName:
+          type: string
+          description: 发起的人
+        reviewerName:
+          type: string
+          description: 复核的人
+        reviewedAt:
+          type: string
+          description: 复核的时间
+          format: date-time
+        reviewNote:
+          type: string
+          description: 驳回的原因；资格审核不通过时是审核的依据
+        executedAt:
+          type: string
+          description: 执行的时间
+          format: date-time
+        reviewable:
+          type: boolean
+          description: 现在登录的人能不能复核（在待复核，他不是发起人，有操作权限）
+        withdrawable:
+          type: boolean
+          description: 现在登录的人能不能撤回（在待复核，他是发起人）
+        records:
+          type: array
+          description: 这张变更单的操作记录，早的在前
+          items:
+            $ref: '#/components/schemas/ScopeChangeRecord'
+    ScopeChangeAdminDetailResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ScopeChangeAdminDetail'
+    ScopeChangeRecordPage:
+      type: object
+      description: 操作记录的一页
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          description: 这一页
+          items:
+            $ref: '#/components/schemas/ScopeChangeRecord'
+        nextCursor:
+          type: [string, 'null']
+          description: 下一页的游标；没有下一页是 null
+    ScopeChangeRecordPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ScopeChangeRecordPage'
+    ScopeChangeReducePreviewRequest:
+      type: object
+      description: 要移出哪些资格大类
+      required: [categoryCodes]
+      properties:
+        categoryCodes:
+          type: array
+          description: 要移出的大类的编码
+          items:
+            type: string
+            maxLength: 64
+          minItems: 1
+          maxItems: 30
+    ScopeChangeImpactPreview:
+      type: object
+      description: 减少资格大类受影响的内容
+      required: [categories, total]
+      properties:
+        categories:
+          type: array
+          description: 逐个大类，各带自己的 impact
+          items:
+            $ref: '#/components/schemas/ScopeChangeCategory'
+        total:
+          $ref: '#/components/schemas/ScopeChangeImpact'
+    ScopeChangeImpactPreviewResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ScopeChangeImpactPreview'
+    ScopeChangeAdminReduceRequest:
+      type: object
+      description: 运营发起的减少资格大类
+      required: [categoryCodes, reason, effectiveDate, impactConfirmed]
+      properties:
+        categoryCodes:
+          type: array
+          description: 要移出的大类的编码
+          items:
+            type: string
+            maxLength: 64
+          minItems: 1
+          maxItems: 30
+        reason:
+          type: string
+          description: 原因，如“年度复核不通过”“该大类已停产”
+          maxLength: 500
+        effectiveDate:
+          type: string
+          description: 生效日期，不早于今天；复核的人可以改
+          format: date
+        impactConfirmed:
+          type: boolean
+          description: 已经核对受影响的内容；不是 true 不能提交
+    ScopeChangeReviewRequest:
+      type: object
+      description: 复核的结论
+      required: [approve]
+      properties:
+        approve:
+          type: boolean
+          description: true 复核通过，false 驳回
+        effectiveDate:
+          type: string
+          description: 通过时定的生效日，不早于今天；不给就用发起时填的
+          format: date
+        note:
+          type: string
+          description: 驳回的原因（驳回必填）；通过时的说明
+          maxLength: 500
+    ScopeChangeOverview:
+      type: object
+      description: 可见范围管理的指标卡
+      required: [pendingQualification, pendingReview, pendingEffective, outOfScopeRequests, outOfScopeEnterprises, frequentChangeEnterprises, lowPoolAvailable, lowPoolBuyers]
+      properties:
+        pendingQualification:
+          type: integer
+          format: int32
+          description: 待资格审核的变更单
+        pendingReview:
+          type: integer
+          format: int32
+          description: 待复核的变更单
+        pendingEffective:
+          type: integer
+          format: int32
+          description: 待生效的变更单
+        outOfScopeRequests:
+          type: integer
+          format: int32
+          description: 近 7 日范围外品类的请求次数
+        outOfScopeEnterprises:
+          type: integer
+          format: int32
+          description: 近 7 日发起过范围外请求的厂家数
+        frequentChangeEnterprises:
+          type: integer
+          format: int32
+          description: 反复增减资格大类的厂家数
+        lowPoolAvailable:
+          type: boolean
+          description: 品类有效池有没有来源（数据池做出来以前是 false）
+        lowPoolBuyers:
+          type: [integer, 'null']
+          format: int32
+          description: 品类有效池不足的购买主体数；没有来源是 null
+    ScopeChangeOverviewResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ScopeChangeOverview'
+    ScopeChangeBuyerType:
+      type: string
+      description: 购买主体的种类。SINGLE 单一企业，GROUP 关联集团
+      enum: [SINGLE, GROUP]
+    ScopeChangeCategoryState:
+      type: string
+      description: 这个大类在范围里的情况。EFFECTIVE 生效中，APPLYING 申请中（还不在范围里），PENDING_REMOVAL 已定移除、等生效日
+      enum: [EFFECTIVE, APPLYING, PENDING_REMOVAL]
+    ScopeChangeSourceKind:
+      type: string
+      description: 资格来自谁。SELF 本部企业，GROUP_MEMBER 集团成员
+      enum: [SELF, GROUP_MEMBER]
+    ScopeChangeBuyerCategory:
+      type: object
+      description: 购买主体可见范围里的一个资格大类和它的来源
+      required: [categoryCode, categoryName, steel, sourceEnterpriseId, sourceEnterpriseName, sourceKind, productIds, productNames, state, categoryPool]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码
+        categoryName:
+          type: string
+          description: 大类名称
+        steel:
+          type: boolean
+          description: 是不是钢材
+        sourceEnterpriseId:
+          type: string
+          description: 资格登记在哪家成员企业名下
+        sourceEnterpriseName:
+          type: string
+          description: 那家企业的名称
+        sourceKind:
+          $ref: '#/components/schemas/ScopeChangeSourceKind'
+        applicationNo:
+          type: string
+          description: 登记这个大类的那份资格申请的编号；申请中的是在审的那一份
+        productIds:
+          type: array
+          description: 核实的自产品名
+          items:
+            type: string
+        productNames:
+          type: array
+          description: 品名的名称
+          items:
+            type: string
+        validFrom:
+          type: string
+          description: 范围生效日；申请中的不带
+          format: date
+        validTo:
+          type: string
+          description: 资格有效期至；申请中的不带
+          format: date
+        state:
+          $ref: '#/components/schemas/ScopeChangeCategoryState'
+        pendingChangeId:
+          type: string
+          description: 申请中、待移除：是哪张变更单
+        pendingEffectiveDate:
+          type: string
+          description: 待移除：哪天生效
+          format: date
+        categoryPool:
+          type: [integer, 'null']
+          format: int32
+          description: 品类有效池的家数；没有来源是 null
+    ScopeChangeBuyerScope:
+      type: object
+      description: 一个购买主体的可见范围
+      required: [buyerId, buyerName, buyerType, memberCount, categories, poolEnterprises, pendingChanges]
+      properties:
+        buyerId:
+          type: string
+          description: 购买主体标识
+        buyerName:
+          type: string
+          description: 购买主体
+        buyerType:
+          $ref: '#/components/schemas/ScopeChangeBuyerType'
+        memberCount:
+          type: integer
+          format: int32
+          description: 成员企业数，含本部
+        categories:
+          type: array
+          description: 可见范围里的大类，加上申请中的；同一个大类几家成员都有的各一行
+          items:
+            $ref: '#/components/schemas/ScopeChangeBuyerCategory'
+        poolEnterprises:
+          type: [integer, 'null']
+          format: int32
+          description: 数据池内企业数；没有来源是 null
+        pendingChanges:
+          type: integer
+          format: int32
+          description: 还没有办完的变更单数
+    ScopeChangeBuyerPage:
+      type: object
+      description: 购买主体的一页
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          description: 这一页
+          items:
+            $ref: '#/components/schemas/ScopeChangeBuyerScope'
+        nextCursor:
+          type: [string, 'null']
+          description: 下一页的游标；没有下一页是 null
+    ScopeChangeBuyerPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ScopeChangeBuyerPage'
+    ScopeChangeOutOfScopeItem:
+      type: object
+      description: 近 7 日一个账号对一个范围外大类的请求
+      required: [enterpriseId, enterpriseName, account, categoryCode, categoryName, entry, count, lastAt]
+      properties:
+        enterpriseId:
+          type: string
+          description: 被变更可见范围的厂家（资格登记在它名下的那家成员企业）
+        enterpriseName:
+          type: string
+          description: 厂家名称
+        account:
+          type: string
+          description: 账号：人是姓名，接口应用是应用标识
+        categoryCode:
+          type: string
+          description: 请求的大类
+        categoryName:
+          type: string
+          description: 大类名称
+        entry:
+          type: string
+          description: 入口，如“数据拉取接口”“保存的查询方案”
+        count:
+          type: integer
+          format: int32
+          description: 近 7 日的次数
+        lastAt:
+          type: string
+          description: 最近一次
+          format: date-time
+    ScopeChangeOutOfScope:
+      type: object
+      description: 对范围外品类的请求
+      required: [windowDays, items]
+      properties:
+        windowDays:
+          type: integer
+          format: int32
+          description: 统计近几天
+        items:
+          type: array
+          description: 最近的在前
+          items:
+            $ref: '#/components/schemas/ScopeChangeOutOfScopeItem'
+    ScopeChangeOutOfScopeResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ScopeChangeOutOfScope'
+    ScopeChangeFrequentStep:
+      type: object
+      description: 轨迹里的一步
+      required: [changeNo, type, executedOn]
+      properties:
+        changeNo:
+          type: string
+          description: 变更单编号
+        type:
+          $ref: '#/components/schemas/ScopeChangeType'
+        executedOn:
+          type: string
+          description: 哪天执行的
+          format: date
+    ScopeChangeFrequentItem:
+      type: object
+      description: 反复增减同一个大类的厂家
+      required: [enterpriseId, enterpriseName, categoryCode, categoryName, steps, exportFiles]
+      properties:
+        enterpriseId:
+          type: string
+          description: 被变更可见范围的厂家（资格登记在它名下的那家成员企业）
+        enterpriseName:
+          type: string
+          description: 厂家名称
+        categoryCode:
+          type: string
+          description: 大类编码
+        categoryName:
+          type: string
+          description: 大类名称
+        steps:
+          type: array
+          description: 窗口里已执行的增减，早的在前
+          items:
+            $ref: '#/components/schemas/ScopeChangeFrequentStep'
+        exportFiles:
+          type: [integer, 'null']
+          format: int32
+          description: 期间的导出文件数；导出做出来以前是 null
+    ScopeChangeFrequent:
+      type: object
+      description: 短期内反复增减资格大类的厂家
+      required: [windowDays, threshold, items]
+      properties:
+        windowDays:
+          type: integer
+          format: int32
+          description: 看近多少天
+        threshold:
+          type: integer
+          format: int32
+          description: 增减达到几次算
+        items:
+          type: array
+          description: 厂家和大类
+          items:
+            $ref: '#/components/schemas/ScopeChangeFrequentItem'
+    ScopeChangeFrequentResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ScopeChangeFrequent'
+    ScopeChangeLowPoolItem:
+      type: object
+      description: 品类有效池不足的一个购买主体和大类
+      required: [buyerId, buyerName, categoryCode, categoryName, poolEnterprises, categoryPool, shortfall, directoryCandidates]
+      properties:
+        buyerId:
+          type: string
+          description: 购买主体标识
+        buyerName:
+          type: string
+          description: 购买主体
+        categoryCode:
+          type: string
+          description: 资格大类
+        categoryName:
+          type: string
+          description: 大类名称
+        poolEnterprises:
+          type: integer
+          format: int32
+          description: 数据池内企业数
+        categoryPool:
+          type: integer
+          format: int32
+          description: 品类有效池的家数
+        shortfall:
+          type: integer
+          format: int32
+          description: 离最小规模还差几家
+        directoryCandidates:
+          type: integer
+          format: int32
+          description: 名录里申报经营这个大类、可以选入的企业数
+    ScopeChangeLowPool:
+      type: object
+      description: 品类有效池不足的厂家
+      required: [available, items]
+      properties:
+        available:
+          type: boolean
+          description: 有没有来源
+        items:
+          type: array
+          description: 购买主体和大类
+          items:
+            $ref: '#/components/schemas/ScopeChangeLowPoolItem'
+    ScopeChangeLowPoolResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ScopeChangeLowPool'
