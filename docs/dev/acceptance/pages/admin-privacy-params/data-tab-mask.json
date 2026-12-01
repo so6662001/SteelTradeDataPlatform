@@ -1,0 +1,1083 @@
+{
+ "scope": "tab-mask",
+ "title": "页签：屏蔽率监控",
+ "how": "两边都点“屏蔽率监控”页签。",
+ "screenshots": [
+  {
+   "block": "页签：屏蔽率监控",
+   "proto": "screenshots/07-tab-mask.prototype.png",
+   "project": "screenshots/07-tab-mask.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 136,
+  "project": 52
+ },
+ "compared": 2710,
+ "diffs": [
+  {
+   "key": "页签卡片",
+   "prop": "位置 y",
+   "proto": "243.28",
+   "project": "250.88",
+   "step": "stat-note"
+  },
+  {
+   "key": "页签卡片",
+   "prop": "高",
+   "proto": "692",
+   "project": "645.75",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "页签内容/高度",
+   "prop": "文字",
+   "proto": "607",
+   "project": "561",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/第2排",
+   "prop": "高",
+   "proto": "269",
+   "project": "222.75",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合",
+   "prop": "高",
+   "proto": "269",
+   "project": "222.75",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/说明",
+   "prop": "高",
+   "proto": "269",
+   "project": "222.75",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "fontSize",
+   "proto": "14px",
+   "project": "13px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "lineHeight",
+   "proto": "normal",
+   "project": "22.1px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "textAlign",
+   "proto": "start",
+   "project": "center",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "paddingRight",
+   "proto": "0px",
+   "project": "24px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "paddingLeft",
+   "proto": "0px",
+   "project": "24px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "borderTopWidth",
+   "proto": "0px",
+   "project": "1px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "borderRightWidth",
+   "proto": "0px",
+   "project": "1px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "borderBottomWidth",
+   "proto": "0px",
+   "project": "1px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "borderLeftWidth",
+   "proto": "0px",
+   "project": "1px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "borderTopStyle",
+   "proto": "none",
+   "project": "dashed",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "borderRightStyle",
+   "proto": "none",
+   "project": "dashed",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "borderBottomStyle",
+   "proto": "none",
+   "project": "dashed",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "borderLeftStyle",
+   "proto": "none",
+   "project": "dashed",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "borderTopColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(230, 233, 239)",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "borderRightColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(230, 233, 239)",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "borderBottomColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(230, 233, 239)",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "borderLeftColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(230, 233, 239)",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "borderTopLeftRadius",
+   "proto": "0px",
+   "project": "6px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "borderTopRightRadius",
+   "proto": "0px",
+   "project": "6px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "borderBottomRightRadius",
+   "proto": "0px",
+   "project": "6px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "borderBottomLeftRadius",
+   "proto": "0px",
+   "project": "6px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "display",
+   "proto": "block",
+   "project": "flex",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "position",
+   "proto": "relative",
+   "project": "static",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "alignItems",
+   "proto": "normal",
+   "project": "center",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图",
+   "prop": "justifyContent",
+   "proto": "normal",
+   "project": "center",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/按大类/图/画的是",
+   "prop": "文字",
+   "proto": "图",
+   "project": "说明：屏蔽率的统计（按大类、按周的趋势、按“地区 × 大类”）还没有接口，也还没有任务认领；有了以后这里按原型画两张图和一张表。",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "fontSize",
+   "proto": "14px",
+   "project": "13px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "lineHeight",
+   "proto": "normal",
+   "project": "22.1px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "textAlign",
+   "proto": "start",
+   "project": "center",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "paddingRight",
+   "proto": "0px",
+   "project": "24px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "paddingLeft",
+   "proto": "0px",
+   "project": "24px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "borderTopWidth",
+   "proto": "0px",
+   "project": "1px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "borderRightWidth",
+   "proto": "0px",
+   "project": "1px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "borderBottomWidth",
+   "proto": "0px",
+   "project": "1px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "borderLeftWidth",
+   "proto": "0px",
+   "project": "1px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "borderTopStyle",
+   "proto": "none",
+   "project": "dashed",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "borderRightStyle",
+   "proto": "none",
+   "project": "dashed",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "borderBottomStyle",
+   "proto": "none",
+   "project": "dashed",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "borderLeftStyle",
+   "proto": "none",
+   "project": "dashed",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "borderTopColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(230, 233, 239)",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "borderRightColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(230, 233, 239)",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "borderBottomColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(230, 233, 239)",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "borderLeftColor",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(230, 233, 239)",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "borderTopLeftRadius",
+   "proto": "0px",
+   "project": "6px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "borderTopRightRadius",
+   "proto": "0px",
+   "project": "6px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "borderBottomRightRadius",
+   "proto": "0px",
+   "project": "6px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "borderBottomLeftRadius",
+   "proto": "0px",
+   "project": "6px",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "display",
+   "proto": "block",
+   "project": "flex",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "position",
+   "proto": "relative",
+   "project": "static",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "alignItems",
+   "proto": "normal",
+   "project": "center",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图",
+   "prop": "justifyContent",
+   "proto": "normal",
+   "project": "center",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/趋势/图/画的是",
+   "prop": "文字",
+   "proto": "图",
+   "project": "说明：屏蔽率的统计（按大类、按周的趋势、按“地区 × 大类”）还没有接口，也还没有任务认领；有了以后这里按原型画两张图和一张表。",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/表格",
+   "prop": "高",
+   "proto": "243",
+   "project": "97.19",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行数",
+   "prop": "文字",
+   "proto": "6",
+   "project": "0",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[甘肃]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[甘肃]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[甘肃]/第1格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[甘肃]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[甘肃]/第2格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[甘肃]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[甘肃]/第3格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[甘肃]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[甘肃]/第4格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[甘肃]/第4格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[甘肃]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[甘肃]/第5格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[甘肃]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[甘肃]/第6格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[重庆]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[重庆]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[重庆]/第1格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[重庆]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[重庆]/第2格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[重庆]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[重庆]/第3格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[重庆]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[重庆]/第4格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[重庆]/第4格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[重庆]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[重庆]/第5格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[重庆]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[重庆]/第6格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[江西]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[江西]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[江西]/第1格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[江西]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[江西]/第2格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[江西]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[江西]/第3格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[江西]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[江西]/第4格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[江西]/第4格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[江西]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[江西]/第5格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[江西]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[江西]/第6格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[辽宁]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[辽宁]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[辽宁]/第1格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[辽宁]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[辽宁]/第2格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[辽宁]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[辽宁]/第3格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[辽宁]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[辽宁]/第4格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[辽宁]/第4格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[辽宁]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[辽宁]/第5格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[辽宁]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[辽宁]/第6格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[陕西]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[陕西]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[陕西]/第1格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[陕西]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[陕西]/第2格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[陕西]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[陕西]/第3格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[陕西]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[陕西]/第4格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[陕西]/第4格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[陕西]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[陕西]/第5格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[陕西]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[陕西]/第6格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[湖南]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[湖南]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[湖南]/第1格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[湖南]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[湖南]/第2格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[湖南]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[湖南]/第3格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[湖南]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[湖南]/第4格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[湖南]/第4格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[湖南]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[湖南]/第5格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[湖南]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/行[湖南]/第6格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/说明/内容",
+   "prop": "文字",
+   "proto": "屏蔽率 = 被屏蔽单元格数 ÷ 查询命中单元格数，只统计单元格个数，不含任何企业的销量、库存、价格数值。 屏蔽率偏高说明该位置样本稀疏。处理方向依次是：定向招募该地区、品类的下游企业；在购买前的池可用性预估中向上游说明；把该品类的披露粒度调粗（如地区到省、时间到旬），见全品类主数据工作台。不应通过降低 k 或放宽优势度来压低屏蔽率。 价格指标屏蔽率高于量指标是预期结果：k_价（8 家）高于 k（5 家），且只有已开启价格上传的企业参与。上游价格功能闸口当前未开放，价格指标屏蔽率为引擎预演结果，上游不可见。",
+   "project": "屏蔽率 = 被屏蔽单元格数 ÷ 查询命中单元格数，只统计单元格个数，不含任何企业的销量、库存、价格数值。 屏蔽率偏高说明该位置样本稀疏。处理方向依次是：定向招募该地区、品类的下游企业；在购买前的池可用性预估中向上游说明；把该品类的披露粒度调粗（如地区到省、时间到旬），见全品类主数据工作台。不应通过降低 k 或放宽优势度来压低屏蔽率。 价格指标屏蔽率高于量指标是预期结果：k_价（8 家）高于 k（5 家），且只有已开启价格上传的企业参与。",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/说明/内容",
+   "prop": "高",
+   "proto": "218.84",
+   "project": "196.75",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/说明/内容/加粗[未开放]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "mask-no-api"
+  },
+  {
+   "key": "屏蔽率/组合/空表",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "mask-no-api"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "页签：屏蔽率监控",
+   "protoSize": "1184×647",
+   "projectSize": "1184×647",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 766048,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

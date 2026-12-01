@@ -1,0 +1,138 @@
+{
+ "scope": "dialog-notice",
+ "title": "弹窗：参数变更公告预览",
+ "how": "点标题区的“参数变更公告预览”（看的是第一条待复核的变更）。",
+ "screenshots": [
+  {
+   "block": "弹窗：参数变更公告预览",
+   "proto": "screenshots/10-dialog-notice.prototype.png",
+   "project": "screenshots/10-dialog-notice.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 34,
+  "project": 34
+ },
+ "compared": 1477,
+ "diffs": [
+  {
+   "key": "属性[发送对象]/名称",
+   "prop": "宽",
+   "proto": "67",
+   "project": "69.67",
+   "step": "downstream-count"
+  },
+  {
+   "key": "属性[发送对象]/取值",
+   "prop": "文字",
+   "proto": "全部已入驻下游企业（21,386 家）的企业管理员",
+   "project": "全部已入驻下游企业（— 家）的企业管理员",
+   "step": "downstream-count"
+  },
+  {
+   "key": "属性[发送对象]/取值",
+   "prop": "位置 x",
+   "proto": "83.5",
+   "project": "86.17",
+   "step": "downstream-count"
+  },
+  {
+   "key": "属性[发送对象]/取值",
+   "prop": "宽",
+   "proto": "287.33",
+   "project": "272.19",
+   "step": "downstream-count"
+  },
+  {
+   "key": "属性[发送渠道]/名称",
+   "prop": "位置 x",
+   "proto": "370.83",
+   "project": "358.36",
+   "step": "downstream-count"
+  },
+  {
+   "key": "属性[发送渠道]/名称",
+   "prop": "宽",
+   "proto": "67",
+   "project": "69.67",
+   "step": "downstream-count"
+  },
+  {
+   "key": "属性[发送渠道]/取值",
+   "prop": "位置 x",
+   "proto": "437.83",
+   "project": "428.03",
+   "step": "downstream-count"
+  },
+  {
+   "key": "属性[发送渠道]/取值",
+   "prop": "宽",
+   "proto": "245.67",
+   "project": "255.47",
+   "step": "downstream-count"
+  },
+  {
+   "key": "属性[发送时间]/名称",
+   "prop": "宽",
+   "proto": "67",
+   "project": "69.67",
+   "step": "downstream-count"
+  },
+  {
+   "key": "属性[发送时间]/取值",
+   "prop": "位置 x",
+   "proto": "83.5",
+   "project": "86.17",
+   "step": "downstream-count"
+  },
+  {
+   "key": "属性[发送时间]/取值",
+   "prop": "宽",
+   "proto": "287.33",
+   "project": "272.19",
+   "step": "downstream-count"
+  },
+  {
+   "key": "属性[发送条件]/名称",
+   "prop": "位置 x",
+   "proto": "370.83",
+   "project": "358.36",
+   "step": "downstream-count"
+  },
+  {
+   "key": "属性[发送条件]/名称",
+   "prop": "宽",
+   "proto": "67",
+   "project": "69.67",
+   "step": "downstream-count"
+  },
+  {
+   "key": "属性[发送条件]/取值",
+   "prop": "位置 x",
+   "proto": "437.83",
+   "project": "428.03",
+   "step": "downstream-count"
+  },
+  {
+   "key": "属性[发送条件]/取值",
+   "prop": "宽",
+   "proto": "245.67",
+   "project": "255.47",
+   "step": "downstream-count"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：参数变更公告预览",
+   "protoSize": "700×638",
+   "projectSize": "700×638",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 446600,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}
