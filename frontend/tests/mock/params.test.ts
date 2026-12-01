@@ -56,7 +56,7 @@ describe('参数中心的 mock 用的是原型页面的示例数据', () => {
 
   it('待复核的变更、变更记录、当前操作人、参数版本和原型页面脚本里的一字不差', () => {
     expect(PROTO_PENDING).toEqual(evaluate(`[${section(/pending: \[\n([\s\S]*?)\],\n\s*history: \[/)}]`))
-    expect(PROTO_HISTORY).toEqual(evaluate(`[${section(/history: \[\n([\s\S]*?)\],\n\s*dlg:/)}]`))
+    expect(PROTO_HISTORY).toEqual(evaluate(`[${section(/history: \[\n([\s\S]*?)\],\n\s*both:/)}]`))
     expect(PROTO_ME).toBe(section(/\bme: '([^']+)'/))
     expect(PROTO_VERSION).toBe(Number(section(/\bver: (\d+)/)))
   })

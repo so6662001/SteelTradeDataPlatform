@@ -9,6 +9,7 @@ import com.sdp.access.AccessItDb;
 import com.sdp.access.RepoFiles;
 import com.sdp.access.persistence.biz.AccessTables;
 import com.sdp.access.persistence.biz.JdbcAccessAppStore;
+import com.sdp.access.setting.persistence.biz.JdbcSpecWritingStore;
 import com.sdp.access.setting.persistence.biz.JdbcUploadGrainSwitchStore;
 import com.sdp.common.app.SdpApp;
 import com.sdp.testsupport.env.SdpTestEnv;
@@ -22,7 +23,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 上传设置的集成测试用的业务库辅助：照正式的迁移脚本建 it_ups_ 开头的临时表（粒度切换表，和它要读的应用表），用完删掉。
+ * 上传设置的集成测试用的业务库辅助：照正式的迁移脚本建 it_ups_ 开头的临时表（粒度切换表、规格写法声明表，和要读的应用表），用完删掉。
  * 被测的读写用业务后台服务的真实账号（它对业务库有库级读写权限，临时表也读写得了），连接参数和应用里的一样（时间按东八区）。
  * 临时表由迁移账号建和删。下游业务服务账号的表级授权另有 UploadSettingGrantsIT 在正式表上核对。
  */
@@ -34,6 +35,7 @@ public final class UploadSettingItDb implements AutoCloseable {
     static {
         SCRIPTS.put(JdbcAccessAppStore.DEFAULT_APP, "V170__access_app.sql");
         SCRIPTS.put(JdbcUploadGrainSwitchStore.DEFAULT_TABLE, "V230__upload_grain_switch.sql");
+        SCRIPTS.put(JdbcSpecWritingStore.DEFAULT_TABLE, "V231__spec_writing_declaration.sql");
     }
 
     private final String prefix;
@@ -56,7 +58,7 @@ public final class UploadSettingItDb implements AutoCloseable {
         this.appTransaction = new TransactionTemplate(new DataSourceTransactionManager(appDataSource));
     }
 
-    /** 建一套两张临时表。prefix 例如 it_ups_svc_。 */
+    /** 建一套临时表。prefix 例如 it_ups_svc_。 */
     public static UploadSettingItDb create(String prefix) {
         UploadSettingItDb db = new UploadSettingItDb(prefix);
         SCRIPTS.forEach((table, script) -> {
@@ -83,6 +85,15 @@ public final class UploadSettingItDb implements AutoCloseable {
 
     public JdbcUploadGrainSwitchStore switchStore() {
         return new JdbcUploadGrainSwitchStore(app, switchTable());
+    }
+
+    /** 规格写法声明的临时表的名字。 */
+    public String specWritingTable() {
+        return prefix + JdbcSpecWritingStore.DEFAULT_TABLE;
+    }
+
+    public JdbcSpecWritingStore specWritingStore() {
+        return new JdbcSpecWritingStore(app, specWritingTable());
     }
 
     /** 读应用的临时表。密钥、调用日志两张表没有建，这个存取对象也用不到它们。 */
@@ -112,7 +123,7 @@ public final class UploadSettingItDb implements AutoCloseable {
         return appTransaction;
     }
 
-    /** 清空两张临时表。 */
+    /** 清空这一套临时表。 */
     public void truncate() {
         SCRIPTS.keySet().forEach(table -> admin.execute("TRUNCATE TABLE " + SdpTestEnv.requireItName(prefix + table)));
     }

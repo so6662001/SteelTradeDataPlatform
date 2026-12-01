@@ -199,3 +199,15 @@ GRANT INSERT ON sdp_biz.access_call_log TO 'sdp_processor'@'%';
 GRANT SELECT, INSERT, UPDATE ON sdp_biz.scope_change TO 'sdp_upstream'@'%';
 GRANT SELECT, INSERT, UPDATE ON sdp_biz.scope_change_category TO 'sdp_upstream'@'%';
 GRANT SELECT, INSERT ON sdp_biz.scope_change_record TO 'sdp_upstream'@'%';
+
+-- 上传设置查询接进开放接入网关（T-M2-03 第二步）：ERP 调 GET /openapi/v1/settings 查这个应用对应的来源系统现在的上传粒度、
+-- 生效业务日期、还没有生效的切换。网关要读粒度切换表；来源系统取自接入应用表，网关对它的查询权限 T-M2-02 已经给了。
+-- 只给查询：代码里只有 sdp-access 的 UploadSettingGatewayReader 经查询服务读（按验签通过的应用的企业、环境、来源系统查）。
+-- 网关对业务库仍然只读：不给插入、更新、删除。
+GRANT SELECT ON sdp_biz.upload_grain_switch TO 'sdp_gateway'@'%';
+
+-- 规格写法声明（T-M2-03 第二步，PRD V1.3 的 US-D36）：经销企业在“上传设置”页声明焊管、镀锌管只写数值的规格报的是什么。
+-- 下游业务服务要读写声明表 spec_writing_declaration（迁移 V231）：查询（看现在的声明、变更记录）、插入（改声明，一次变更一行）。
+-- 不给更新、删除：旧的变更记录不改不删。上游查询服务、开放接入网关都不给：声明不对上游披露，也不出现在开放接口里。
+-- 数据处理服务以后做规格归一（T-M2-09）要读这张表时，由那个任务加它的查询授权。
+GRANT SELECT, INSERT ON sdp_biz.spec_writing_declaration TO 'sdp_downstream'@'%';
