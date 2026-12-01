@@ -28,6 +28,12 @@ const PROTO_FILE = 'docs/prototype/downstream/api-access.html'
 const PROJECT_PATH = pagePath('downstream', 'api-access')
 
 test.use({ trace: 'off', screenshot: 'off' })
+/* 用例失败时 Playwright 在收尾时会把页面快照写进 test-results（error-context.md，关掉截图和录像也照写）。
+ * 这里有开着“请保存密钥”窗口的用例（密钥是 mock 和原型现编的）：失败了先把两边页面上的东西清空，快照里什么都没有。 */
+test.afterEach(async ({ context }, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return
+  for (const p of context.pages()) await p.evaluate(() => document.body.replaceChildren()).catch(() => {})
+})
 
 interface PixelRow {
   region: string

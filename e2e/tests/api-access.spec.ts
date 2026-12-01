@@ -50,10 +50,17 @@ async function inBrowserStorage(page: Page, needle: string): Promise<boolean> {
   }, needle)
 }
 
-/** “请保存密钥”窗口里完整的密钥。样子不对只说不对：密钥不进断言的期望值和报错文字（先比成真假再断言），mock 现编的也照这个规矩 */
+/** “请保存密钥”窗口里完整的密钥：读走的同时把页面上那一格换成占位的字。
+ * 用例失败时 Playwright 会把当时的页面快照写进 test-results（error-context.md，关掉截图和录像也照写）；读走就换掉，
+ * 后面不管在哪一步失败，快照里都没有它。样子不对也只说不对：密钥不进断言的期望值和报错文字（先比成真假再断言）。
+ * mock 的密钥是现编的，也照这个规矩，和联调用例（live/api-access.live.spec.ts）一个写法。 */
 async function readSecret(full: Locator): Promise<string> {
+  const text = await full.evaluate((el) => {
+    const shown = (el.textContent ?? '').trim()
+    el.textContent = '（用例已读走）'
+    return shown
+  })
   await expect(full).toBeVisible()
-  const text = ((await full.textContent()) ?? '').trim()
   expect(/^sk_live_[0-9a-f]{32}$/.test(text), '窗口里的密钥应该是 sk_live_ 加 32 位十六进制').toBe(true)
   return text
 }
@@ -61,6 +68,10 @@ async function readSecret(full: Locator): Promise<string> {
 /* 这个文件里有会把密钥完整显示在页面上的用例。虽然 mock 的密钥是现编的，出错时也不留页面截图和操作录像，
  * 免得养成“密钥进了截图”的习惯；出错了看报错里的断言和行号。 */
 test.use({ trace: 'off', screenshot: 'off' })
+/* 收尾时 Playwright 给失败的用例再留的那一份整页快照：先把页面上的东西清空（不跳转，免得多出不相干的报错） */
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status !== testInfo.expectedStatus) await page.evaluate(() => document.body.replaceChildren()).catch(() => {})
+})
 
 test.describe('ERP 接口接入 · 接口对接员', () => {
   test('页面的区块齐全：环境条、应用管理、联调状态清单、接口文档中心、接入约定速查、在线调试和签名校验工具、接口调用日志', async ({ page, shell }) => {
@@ -129,6 +140,8 @@ test.describe('ERP 接口接入 · 接口对接员', () => {
     await secretDlg.locator('.el-checkbox').click()
     await done.click()
     await expect(secretDlg).toBeHidden()
+    /* 放密钥的那一格整个没有了（读走时换掉的只是它里面的字） */
+    await expect(page.locator('[data-role="secret-full"]')).toHaveCount(0)
 
     await expect(appRows(page)).toHaveCount(3)
     await expect(appRow(page, '上海分公司上传')).toContainText(`sk_live_••••••••${secret.slice(-4)}`)
@@ -161,6 +174,8 @@ test.describe('ERP 接口接入 · 接口对接员', () => {
     await secretDlg.locator('.el-checkbox').click()
     await secretDlg.getByRole('button', { name: '完成' }).click()
     await expect(secretDlg).toBeHidden()
+    /* 放密钥的那一格整个没有了（读走时换掉的只是它里面的字） */
+    await expect(page.locator('[data-role="secret-full"]')).toHaveCount(0)
 
     const row = appRow(page, '总部 ERP 上传')
     await expect(row).toContainText(`sk_live_••••••••${secret.slice(-4)}`)

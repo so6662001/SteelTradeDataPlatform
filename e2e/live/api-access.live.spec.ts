@@ -11,7 +11,7 @@
  * 调用日志是开放接入网关写的，网关还没有，所以联调里日志是空的：看的就是“空着并写明没有记录”。
  *
  * 密钥：这里拿到的是后端真的生成的密钥。只在内存里比对，任何断言都不把它放进期望值或报错文字里（比对结果先变成真假再断言），
- * 不留截图和操作录像。 */
+ * 不留截图和操作录像；从窗口里读走的同时把页面上那一格换成占位的字，用例失败时 Playwright 写的页面快照里也没有它。 */
 import { test as base, type Locator, type Page } from '@playwright/test'
 import { expect, expectPath } from '../support/fixtures'
 import { pagePath } from '../support/registry'
@@ -31,7 +31,7 @@ const test = base.extend<{ expected: string[]; watch: void }>({
     await use([])
   },
   watch: [
-    async ({ page, expected }, use) => {
+    async ({ page, expected }, use, testInfo) => {
       const problems: string[] = []
       page.on('pageerror', (e) => problems.push(`页面脚本报错：${e.message}`))
       page.on('console', (m) => {
@@ -45,6 +45,8 @@ const test = base.extend<{ expected: string[]; watch: void }>({
         if (r.failure()?.errorText !== 'net::ERR_ABORTED') problems.push(`请求没有发出去：${r.url()} ${r.failure()?.errorText}`)
       })
       await use()
+      /* 用例失败时 Playwright 在收尾时还会给页面留一份整页快照：先把页面上的东西清空，快照里什么都没有 */
+      if (testInfo.status !== testInfo.expectedStatus) await page.evaluate(() => document.body.replaceChildren()).catch(() => {})
       expect(problems, '除了登记过的，页面上不应该有脚本报错、控制台 error 或失败的请求').toEqual(expected)
     },
     { auto: true },
@@ -127,10 +129,16 @@ async function choose(page: Page, select: Locator, label: string | RegExp): Prom
   await page.locator('.el-select-dropdown:visible .el-select-dropdown__item').filter({ hasText: label }).click()
 }
 
-/** “请保存密钥”窗口里完整的密钥。样子不对只说不对，不把它写进报错 */
+/** “请保存密钥”窗口里完整的密钥：读走的同时把页面上那一格换成占位的字。
+ * 用例失败时 Playwright 会把当时的页面快照写进 test-results（error-context.md，关掉截图和录像也照写）；
+ * 读走就换掉，后面不管在哪一步失败，快照里都没有它。样子不对也只说不对，不把它写进报错。 */
 async function readSecret(dlg: Locator, prefix: string): Promise<string> {
+  const text = await dlg.locator('[data-role="secret-full"]').evaluate((el) => {
+    const shown = (el.textContent ?? '').trim()
+    el.textContent = '（用例已读走）'
+    return shown
+  })
   await expect(dlg).toBeVisible()
-  const text = ((await dlg.locator('[data-role="secret-full"]').textContent()) ?? '').trim()
   expect(new RegExp(`^${prefix}[0-9a-f]{32}$`).test(text), `窗口里的密钥应该是 ${prefix} 加 32 位十六进制`).toBe(true)
   return text
 }
@@ -143,6 +151,8 @@ async function confirmSavedAndCheckGone(page: Page, dlg: Locator, secret: string
   await dlg.locator('.el-checkbox').click()
   await done.click()
   await expect(dlg).toBeHidden()
+  /* 放密钥的那一格整个没有了（上面读走时换掉的只是它里面的字），页面别处也没有 */
+  await expect(page.locator('[data-role="secret-full"]')).toHaveCount(0)
   expect((await page.content()).includes(secret), '关窗以后页面上不应该再有完整的密钥').toBe(false)
   const stored = await page.evaluate((s) => {
     const dump = (st: Storage): string => Array.from({ length: st.length }, (_, i) => `${st.key(i)}=${st.getItem(st.key(i)!)}`).join('\n')
