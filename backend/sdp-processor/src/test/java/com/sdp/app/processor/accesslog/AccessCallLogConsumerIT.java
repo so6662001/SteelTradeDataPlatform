@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -55,8 +56,15 @@ class AccessCallLogConsumerIT {
     private static HikariDataSource dataSource;
     private static JdbcTemplate admin;
 
+    private static AccessCallLogConsumer started;
+
     @Autowired
     private AccessCallLogConsumer consumer;
+
+    @BeforeEach
+    void remember() {
+        started = consumer;
+    }
 
     @BeforeAll
     static void prepare() {
@@ -80,9 +88,16 @@ class AccessCallLogConsumerIT {
         deleteOwnRows();
     }
 
+    /**
+     * 先把被测应用里收消息的线程停掉再删主题和消费组：应用要到整个测试进程结束才关，
+     * 线程还在取的话，消费组刚删掉又会被它登记回来，留在共用的消息服务上。
+     */
     @AfterAll
     static void cleanUp() {
         try {
+            if (started != null) {
+                started.stop();
+            }
             if (admin != null) {
                 deleteOwnRows();
                 assertThat(ownRows()).as("测试企业的调用日志删干净了").isZero();
@@ -95,9 +110,14 @@ class AccessCallLogConsumerIT {
                 sender.close();
             }
             if (mq != null) {
-                mq.deleteTopic(TOPIC);
-                mq.deleteGroup(GROUP);
-                mq.close();
+                try {
+                    mq.deleteTopic(TOPIC);
+                    mq.deleteGroup(GROUP);
+                    assertThat(mq.topics()).as("测试主题删掉了").doesNotContain(TOPIC);
+                    assertThat(mq.groups()).as("测试消费组删掉了").doesNotContain(GROUP);
+                } finally {
+                    mq.close();
+                }
             }
         }
     }
