@@ -5854,12 +5854,12 @@ paths:
         - name: pageSize
           in: query
           required: false
-          description: 一页多少条，1 到 100，不给是 20
+          description: 一页多少条，1 到 50，不给是 20（每个购买主体都要另查成员和资格，一页给得少）
           schema:
             type: integer
             format: int32
             minimum: 1
-            maximum: 100
+            maximum: 50
       responses:
         '200':
           description: 成功
@@ -6020,59 +6020,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ScopeChangeImpactPreviewResponse'
         '400':
-          description: 参数不对（2002、2003）；大类不是这家企业现在有效的资格大类（3913）
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          description: 没有登录（1101）
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: 没有权限（1102）
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: 这家企业没有厂家资格（3918）
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-  /api/biz/admin/scope/enterprises/{enterpriseId}/reduce:
-    post:
-      operationId: submitAdminScopeReduce
-      summary: 平台运营后台 · 发起减少资格大类的范围变更
-      description: |
-        运营发起（年度复核不通过、该大类已停产等）。提交以后是“待复核”（SM-02），须由另一人复核；复核以前发起人可以撤回。
-        要写原因和生效日期（不早于今天），并确认已经核对受影响的内容。不能移出全部大类。留痕，记被操作的企业。
-        要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
-      parameters:
-        - name: enterpriseId
-          in: path
-          required: true
-          description: 被变更可见范围的厂家（资格登记在它名下的那家成员企业）
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ScopeChangeAdminReduceRequest'
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ScopeChangeAdminDetailResponse'
-        '400':
-          description: 参数不对（2002、2003）；大类不是这家企业现在有效的资格大类（3913）；没有确认受影响的内容（3915）；生效日期早于今天（3920）
+          description: 参数不对（2002、2003）；大类不是这家企业现在有效的资格大类，或者选重了（3913）
           content:
             application/json:
               schema:
@@ -6096,7 +6044,65 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: 不能移出全部资格大类（3914）；这个大类已经有一张没有办完的变更单（3916）
+          description: 选的大类减完一个不剩（3914）；这个大类已经有一张没有办完的变更单（3916）；这家企业的厂家资格现在不是有效的，或者它没有归到哪个购买主体（3923）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/admin/scope/enterprises/{enterpriseId}/reduce:
+    post:
+      operationId: submitAdminScopeReduce
+      summary: 平台运营后台 · 发起减少资格大类的范围变更
+      description: |
+        运营发起（年度复核不通过、该大类已停产等）。提交以后是“待复核”（SM-02），须由另一人复核；复核以前发起人可以撤回。
+        要写原因和生效日期（不早于今天），并确认已经核对受影响的内容。不能移出全部大类。这家企业的厂家资格现在要是有效的。留痕，记被操作的企业。
+        要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          description: 被变更可见范围的厂家（资格登记在它名下的那家成员企业）
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScopeChangeAdminReduceRequest'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeAdminDetailResponse'
+        '400':
+          description: 参数不对（2002、2003）；大类不是这家企业现在有效的资格大类，或者选重了（3913）；没有确认受影响的内容（3915）；生效日期早于今天（3920）；原因是空白的（3924）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 这家企业没有厂家资格（3918）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 不能移出全部资格大类（3914）；这个大类已经有一张没有办完的变更单（3916）；这家企业的厂家资格现在不是有效的，或者它没有归到哪个购买主体（3923）
           content:
             application/json:
               schema:
@@ -13287,7 +13293,7 @@ components:
           description: 现在登录的人能不能撤回（在待复核，他是发起人）
         records:
           type: array
-          description: 这张变更单的操作记录，新的在前
+          description: 这张变更单的操作记录，早的在前
           items:
             $ref: '#/components/schemas/ScopeChangeRecord'
     ScopeChangeAdminDetailResponse:

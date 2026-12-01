@@ -3496,7 +3496,7 @@ export interface ScopeChangeAdminDetail {
   reviewable: boolean
   /** 现在登录的人能不能撤回（在待复核，他是发起人） */
   withdrawable: boolean
-  /** 这张变更单的操作记录，新的在前 */
+  /** 这张变更单的操作记录，早的在前 */
   records: ScopeChangeRecord[]
 }
 
@@ -5647,7 +5647,7 @@ export function getAdminScopeOverview(options?: ApiCallOptions): Promise<ScopeCh
 export interface ListAdminScopeBuyersParams {
   /** 上一页返回的 nextCursor；不给是第一页 */
   cursor?: string
-  /** 一页多少条，1 到 100，不给是 20 */
+  /** 一页多少条，1 到 50，不给是 20（每个购买主体都要另查成员和资格，一页给得少） */
   pageSize?: number
 }
 
@@ -5727,7 +5727,7 @@ export interface SubmitAdminScopeReduceParams {
  * 平台运营后台 · 发起减少资格大类的范围变更。POST /api/biz/admin/scope/enterprises/{enterpriseId}/reduce
  *
  * 运营发起（年度复核不通过、该大类已停产等）。提交以后是“待复核”（SM-02），须由另一人复核；复核以前发起人可以撤回。
- * 要写原因和生效日期（不早于今天），并确认已经核对受影响的内容。不能移出全部大类。留痕，记被操作的企业。
+ * 要写原因和生效日期（不早于今天），并确认已经核对受影响的内容。不能移出全部大类。这家企业的厂家资格现在要是有效的。留痕，记被操作的企业。
  * 要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
  */
 export function submitAdminScopeReduce(params: SubmitAdminScopeReduceParams, body: ScopeChangeAdminReduceRequest, options?: ApiCallOptions): Promise<ScopeChangeAdminDetail> {
