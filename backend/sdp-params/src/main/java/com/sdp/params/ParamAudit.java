@@ -11,6 +11,9 @@ import com.sdp.common.params.ReviewableChangeType;
  */
 final class ParamAudit {
 
+    /** “两项一起改”的变更单编号在前后值里的名字。 */
+    static final String PAIR_NO = "pairChangeNo";
+
     private ParamAudit() {
     }
 
@@ -36,6 +39,16 @@ final class ParamAudit {
     /** 提交、生效时记的变更后内容。 */
     static AuditValues after(ReviewableChangeType type, ParamChange change, ParamChangeStatus status,
             Integer versionNo) {
+        return after(type, change, status, versionNo, null);
+    }
+
+    /**
+     * 同上，多记一项变更单编号：“两项一起改”的两条变更各记各的，靠这一项认出是同一张变更单。
+     *
+     * @param pairNo 变更单编号（主的一条的申请编号）；还不知道、或者不是两项一起改时为 null
+     */
+    static AuditValues after(ReviewableChangeType type, ParamChange change, ParamChangeStatus status,
+            Integer versionNo, String pairNo) {
         AuditValues.Builder values = AuditValues.builder();
         if (type.auditValues()) {
             values.platformParam("content", change.afterValue());
@@ -48,11 +61,19 @@ final class ParamAudit {
         if (versionNo != null) {
             values.put("versionNo", versionNo);
         }
+        if (pairNo != null) {
+            values.put(PAIR_NO, pairNo);
+        }
         return values.build();
     }
 
     /** 只改状态的动作（复核、驳回、撤回、撤销）记的前后值。 */
     static AuditValues status(ParamChangeStatus status) {
         return AuditValues.builder().put("status", status).build();
+    }
+
+    /** “两项一起改”里只改状态的动作记的变更后的值：状态和变更单编号。 */
+    static AuditValues status(ParamChangeStatus status, String pairNo) {
+        return AuditValues.builder().put("status", status).put(PAIR_NO, pairNo).build();
     }
 }
