@@ -25,7 +25,7 @@ import BandEditor from '@/views/admin/master-category/BandEditor.vue'
 import EditorDialog from '@/views/admin/master-category/EditorDialog.vue'
 import { WAITING, dateAfter } from '@/views/admin/master-category/text'
 import { makeApp, resetApp, sessionOf } from '../helpers/app'
-import { until } from './master-category.kit'
+import { box as messageBox, until } from './master-category.kit'
 
 /** 发出去的请求：操作标识、路径和查询参数 */
 const calls: { id: string; query: Record<string, unknown>; path: Record<string, unknown> }[] = []
@@ -82,8 +82,6 @@ async function settle(times = 8): Promise<void> {
     await new Promise((r) => setTimeout(r, 0))
   }
 }
-
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
 async function open(roles: RoleCode[] = ['OP_MASTER']): Promise<VueWrapper> {
   const app = await makeApp(sessionOf('admin', { roles }), '/admin/master-category')
@@ -528,6 +526,8 @@ describe('全品类主数据工作台：统计维度模板、计量单位与分�
     await open(['OP_SUPER'])
     expect(button('格子达标与上卷率监控', dim()).disabled).toBe(false)
     await click(button('格子达标与上卷率监控', dim()))
+    /* 那个页面是点了才加载的，加载要多久看机器忙不忙 */
+    await until(() => router?.currentRoute.value.path !== '/admin/master-category', '跳转', 15000)
     expect(router?.currentRoute.value.path).toBe('/admin/grain-monitor')
   })
 })
@@ -767,7 +767,7 @@ describe('全品类主数据工作台：主数据维护', () => {
     const table = one('[data-table="material"]', maintain())
     const before = rows(table)[0][2]
     await click(button('别名', all('.el-table__body tr.el-table__row', table)[0]))
-    const box = one('.el-message-box')
+    const box = messageBox()
     expect(text(box.querySelector('.el-message-box__title'))).toBe('添加别名')
     expect(text(box.querySelector('.el-message-box__message'))).toBe('为标准牌号 HRB400E 添加别名')
     await type(one('input', box), 'HRB400抗震')
@@ -1106,12 +1106,12 @@ describe('全品类主数据工作台：主数据编辑器', () => {
     dlg = await openTemplate('板材')
     await type(one('input[data-role="tpl-name"]', dlg), '板带')
     await click(button('放弃', dlg))
-    const box = one('.el-message-box')
+    const box = messageBox()
     expect(text(box.querySelector('.el-message-box__title'))).toBe('放弃本次修改？')
     await click(button('再想想', box))
     expect(openTitles()).toEqual(['编辑统计维度模板 · 板材'])
     await click(button('放弃', dlg))
-    await click(button('放弃', one('.el-message-box')))
+    await click(button('放弃', messageBox()))
     expect(openTitles()).toEqual([])
 
     /* 再打开是接口里的内容，上次改的不留 */
@@ -1214,7 +1214,7 @@ describe('全品类主数据工作台：主数据编辑器', () => {
     expect(blockText()).toBe('')
     /* 选的和现在一样：不打开编辑器 */
     await click(button('放弃', dialog()))
-    await click(button('放弃', one('.el-message-box')))
+    await click(button('放弃', messageBox()))
     selects[2].vm.$emit('change', 'per_meter')
     await settle()
     expect(openTitles()).toEqual([])
@@ -1472,7 +1472,7 @@ describe('全品类主数据工作台：主数据编辑器', () => {
     const dlg = await openTemplate('板材')
     await type(one('input[data-role="tpl-name"]', dlg), '板带')
     await click(button('放弃', dlg))
-    await click(button('放弃', one('.el-message-box')))
+    await click(button('放弃', messageBox()))
     expect(calls.every((c) => /^(list|get)/.test(c.id))).toBe(true)
   })
 })
@@ -1530,7 +1530,7 @@ describe('全品类主数据工作台：只读角色和几种状态', () => {
     expect(block('brand').querySelector('.el-loading-mask')).not.toBeNull()
     expect(block('logs').querySelector('.el-loading-mask')).not.toBeNull()
     expect(statCards()[1].value).toBe('—项')
-    await sleep(700)
+    await until(() => !block('overview').querySelector('.el-loading-mask'), '数据回来', 15000)
     await settle()
     expect(block('overview').querySelector('.el-loading-mask')).toBeNull()
     expect(rows(block('overview'))).toHaveLength(9)
