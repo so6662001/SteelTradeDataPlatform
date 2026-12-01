@@ -15,8 +15,8 @@ export type QualificationStatus = 'NONE' | 'PENDING_FIRST' | 'SUPPLEMENT' | 'PEN
  */
 export type QualificationApplicationStatus = 'PENDING_FIRST' | 'SUPPLEMENT' | 'PENDING_SECOND' | 'APPROVED' | 'REJECTED'
 
-/** 申请的种类。FIRST 首次申请（含驳回、撤销后重新申请），RENEWAL 到期复核 */
-export type QualificationApplicationType = 'FIRST' | 'RENEWAL'
+/** 申请的种类。FIRST 首次申请（含驳回、撤销后重新申请），RENEWAL 到期复核，CHANGE 资格变更（增加资格大类，随可见范围变更单走） */
+export type QualificationApplicationType = 'FIRST' | 'RENEWAL' | 'CHANGE'
 
 /** 一个申报的大类的审核结论。REGISTER 登记，NOT_REGISTER 不登记 */
 export type QualificationCategoryDecision = 'REGISTER' | 'NOT_REGISTER'
@@ -343,6 +343,135 @@ export interface QualificationSubmitRequest {
   committed: boolean
 }
 
+/** 可见范围变更单的状态（PRD 04 的 SM-02）。PENDING_QUALIFICATION 待资格审核，PENDING_REVIEW 待复核，PENDING_EFFECTIVE 待生效，EXECUTED 已执行，REJECTED 已驳回，WITHDRAWN 已撤回 */
+export type ScopeChangeStatus = 'PENDING_QUALIFICATION' | 'PENDING_REVIEW' | 'PENDING_EFFECTIVE' | 'EXECUTED' | 'REJECTED' | 'WITHDRAWN'
+
+/** 变更类型。ADD 增加资格大类，REDUCE 减少资格大类 */
+export type ScopeChangeType = 'ADD' | 'REDUCE'
+
+/** 谁发起的。MILL 厂家的企业管理员，OPERATOR 平台运营 */
+export type ScopeChangeOrigin = 'MILL' | 'OPERATOR'
+
+/** 受影响的内容（UP-117、OP-26）。数字按提交时的情况统计，随变更单保存；available 是 false 时四个数都是 null：数据池、导出、定时任务、查询方案的来源还没有接入 */
+export interface ScopeChangeImpact {
+  /** 四个数有没有来源 */
+  available: boolean
+  /** 只因这些大类进入数据池的企业数 */
+  poolEnterprises: number | null
+  /** 内容含这些大类的导出文件数 */
+  exportFiles: number | null
+  /** 含这些大类的定时发送和拉取任务数 */
+  scheduledTasks: number | null
+  /** 涉及这些大类的查询方案数 */
+  queryPlans: number | null
+}
+
+/** 变更单涉及的一个资格大类 */
+export interface ScopeChangeCategory {
+  /** 大类编码 */
+  categoryCode: string
+  /** 大类名称 */
+  categoryName: string
+  /** 是不是钢材 */
+  steel: boolean
+  /** 自产的品名的标识。增加：资格审核通过以前是申报的，通过以后是核实的；减少：现在登记着的 */
+  productIds: string[]
+  /** 自产的品名的名称，和 productIds 一一对应 */
+  productNames: string[]
+  impact?: ScopeChangeImpact
+}
+
+/** 一张可见范围变更单（厂家看到的样子） */
+export interface ScopeChangeView {
+  /** 变更单标识 */
+  changeId: string
+  /** 给人看的变更单编号 */
+  changeNo: string
+  type: ScopeChangeType
+  origin: ScopeChangeOrigin
+  status: ScopeChangeStatus
+  /** 涉及的资格大类 */
+  categories: ScopeChangeCategory[]
+  /** 发起时写的原因；没有写的不带 */
+  reason?: string
+  impact?: ScopeChangeImpact
+  /** 生效日；还没有定的不带 */
+  effectiveDate?: string
+  /** 增加的变更单：对应的“资格变更”申请的编号 */
+  applicationNo?: string
+  /** 发起的时间 */
+  submittedAt: string
+  /** 发起的人；运营发起的不带 */
+  submittedByName?: string
+  /** 复核的时间 */
+  reviewedAt?: string
+  /** 驳回的原因 */
+  reviewNote?: string
+  /** 执行的时间 */
+  executedAt?: string
+  /** 现在能不能由本企业撤回（本企业发起、在待复核） */
+  withdrawable: boolean
+}
+
+/** 本企业的变更单 */
+export interface ScopeChangeMine {
+  /** 新的在前，最多 50 张 */
+  items: ScopeChangeView[]
+}
+
+/** 要去掉哪些资格大类 */
+export interface ScopeChangeReducePreviewRequest {
+  /** 要去掉的大类的编码 */
+  categoryCodes: string[]
+}
+
+/** 减少资格大类受影响的内容 */
+export interface ScopeChangeImpactPreview {
+  /** 逐个大类，各带自己的 impact */
+  categories: ScopeChangeCategory[]
+  total: ScopeChangeImpact
+}
+
+/** 减少资格大类的变更 */
+export interface ScopeChangeReduceRequest {
+  /** 要去掉的大类的编码 */
+  categoryCodes: string[]
+  /** 原因，如“冷轧产线已停产” */
+  reason?: string
+  /** 已经看过受影响的内容并确认；不是 true 不能提交 */
+  impactConfirmed: boolean
+}
+
+/** 要增加的一个资格大类 */
+export interface ScopeChangeAddCategory {
+  /** 大类编码 */
+  categoryCode: string
+  /** 这个大类里本厂自己生产的品名 */
+  productIds: string[]
+}
+
+/** 一份自产证明用在哪里 */
+export interface ScopeChangeAddMaterial {
+  /** 上传材料时拿到的材料标识 */
+  materialId: string
+  /** 对应材料清单的哪一项（分大类的项） */
+  itemId: string
+  /** 证明的是哪个要增加的大类 */
+  categoryCode: string
+}
+
+/** 增加资格大类的申请 */
+export interface ScopeChangeAddRequest {
+  /** 要增加的大类，不能是已经登记着的 */
+  categories: ScopeChangeAddCategory[]
+  /** 各大类的自产证明 */
+  materials: ScopeChangeAddMaterial[]
+  /** 说明 */
+  reason?: string
+  /** 承诺内容和材料真实有效；不是 true 不能提交 */
+  committed: boolean
+}
+
 /**
  * 上游厂家端 · 本企业的厂家资格。GET /api/upstream/qualification
  *
@@ -386,10 +515,69 @@ export function submitUpstreamQualification(body: QualificationSubmitRequest, op
   return request<QualificationMine>('/upstream/qualification/submit', { ...options, method: 'POST', operationId: 'submitUpstreamQualification', body })
 }
 
+/**
+ * 上游厂家端 · 本企业的资格品类变更。GET /api/upstream/scope-changes
+ *
+ * 本企业提交过的增加、减少资格大类的变更单（SM-02），新的在前，最多 50 张。企业取自登录态。
+ * 要“厂家资格认证”的查看权限。这一组五个接口都要本企业现在有有效的厂家资格，没有时报 3750。
+ */
+export function listUpstreamScopeChanges(options?: ApiCallOptions): Promise<ScopeChangeMine> {
+  return request<ScopeChangeMine>('/upstream/scope-changes', { ...options, method: 'GET', operationId: 'listUpstreamScopeChanges' })
+}
+
+/**
+ * 上游厂家端 · 减少资格大类之前看受影响的内容。POST /api/upstream/scope-changes/reduce-preview
+ *
+ * 提交减少资格大类的变更之前，先看受影响的内容（UP-117）：逐个大类给出只因它入池的企业数、含它的导出文件数、定时任务数、查询方案数。只算不存。只有企业管理员能调。
+ */
+export function previewUpstreamScopeReduce(body: ScopeChangeReducePreviewRequest, options?: ApiCallOptions): Promise<ScopeChangeImpactPreview> {
+  return request<ScopeChangeImpactPreview>('/upstream/scope-changes/reduce-preview', { ...options, method: 'POST', operationId: 'previewUpstreamScopeReduce', body })
+}
+
+/**
+ * 上游厂家端 · 提交减少资格大类的变更。POST /api/upstream/scope-changes/reduce
+ *
+ * 提交以后变更单是“待复核”（SM-02），由平台运营复核并确定生效日；生效以前按原来的资格继续使用。
+ * 提交以前必须先看过受影响的内容并确认（impactConfirmed 为 true）。不能把资格大类全部去掉。只有企业管理员能提交。
+ */
+export function submitUpstreamScopeReduce(body: ScopeChangeReduceRequest, options?: ApiCallOptions): Promise<ScopeChangeView> {
+  return request<ScopeChangeView>('/upstream/scope-changes/reduce', { ...options, method: 'POST', operationId: 'submitUpstreamScopeReduce', body })
+}
+
+/**
+ * 上游厂家端 · 申请增加资格大类。POST /api/upstream/scope-changes/add
+ *
+ * 申请增加资格大类（UP-113、UP-117）：逐个大类选自产的品名、交自产证明（先用上传材料的接口拿到材料标识）。
+ * 提交以后变更单是“待资格审核”（SM-02），同时生成一份“资格变更”的资格申请，由平台运营初审、复核；资格审核通过以后变更单进入“待复核”，复核通过并到生效日以后新大类才可以查看。只有企业管理员能提交。
+ */
+export function submitUpstreamScopeAdd(body: ScopeChangeAddRequest, options?: ApiCallOptions): Promise<ScopeChangeView> {
+  return request<ScopeChangeView>('/upstream/scope-changes/add', { ...options, method: 'POST', operationId: 'submitUpstreamScopeAdd', body })
+}
+
+/** withdrawUpstreamScopeChange 的参数 */
+export interface WithdrawUpstreamScopeChangeParams {
+  /** 变更单标识 */
+  changeId: string
+}
+
+/**
+ * 上游厂家端 · 撤回变更。POST /api/upstream/scope-changes/{changeId}/withdraw
+ *
+ * 发起的企业在复核以前撤回变更单（SM-02“待复核 → 已撤回”），资格保持不变。只有企业管理员能撤回，只能撤回本企业自己发起的；待资格审核、待生效的不能撤回。
+ */
+export function withdrawUpstreamScopeChange(params: WithdrawUpstreamScopeChangeParams, options?: ApiCallOptions): Promise<ScopeChangeView> {
+  return request<ScopeChangeView>(`/upstream/scope-changes/${encodeURIComponent(String(params.changeId))}/withdraw`, { ...options, method: 'POST', operationId: 'withdrawUpstreamScopeChange', pathParams: { changeId: String(params.changeId) } })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   getUpstreamQualification: { params: undefined; body: undefined; data: QualificationMine }
   getUpstreamQualificationOptions: { params: undefined; body: undefined; data: QualificationOptions }
   uploadUpstreamQualificationMaterial: { params: undefined; body: QualificationMaterialUploadRequest; data: QualificationMaterialFile }
   submitUpstreamQualification: { params: undefined; body: QualificationSubmitRequest; data: QualificationMine }
+  listUpstreamScopeChanges: { params: undefined; body: undefined; data: ScopeChangeMine }
+  previewUpstreamScopeReduce: { params: undefined; body: ScopeChangeReducePreviewRequest; data: ScopeChangeImpactPreview }
+  submitUpstreamScopeReduce: { params: undefined; body: ScopeChangeReduceRequest; data: ScopeChangeView }
+  submitUpstreamScopeAdd: { params: undefined; body: ScopeChangeAddRequest; data: ScopeChangeView }
+  withdrawUpstreamScopeChange: { params: WithdrawUpstreamScopeChangeParams; body: undefined; data: ScopeChangeView }
 }

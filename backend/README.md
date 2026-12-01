@@ -46,7 +46,7 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 | `sdp-audit` | `com.sdp.audit` | 审计组件的实现和审计库的访问代码。只有能用审计库的五个应用引用它，网关不引用。用法见下面“审计留痕” | common |
 | `sdp-notify` | `com.sdp.notify` | 通知组件的实现：发件箱、投递、站内信、外部通道的发送和重试、模板配置。业务代码发布通知用 `com.sdp.common.notify` 的接口，不引用这个模块。业务后台、数据处理、上游查询、下游业务四个应用引用它。用法见下面“通知组件” | common、ports |
 | `sdp-params` | `com.sdp.params` | 参数中心与双人复核的实现：变更单的状态机、到时间生效、带缓存的读取。别的模块读参数、登记可复核的变更类型用 `com.sdp.common.params` 的接口。六个应用都引用它。用法见下面“参数中心与双人复核”。分品类披露粒度（包 `com.sdp.params.disclosure`，T-M4-03）也在这个模块里，见“披露参数与分品类披露粒度” | common |
-| `sdp-enterprise` | `com.sdp.enterprise` | 企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并（见“企业与购买主体”），运营侧的企业状态管理（见“企业状态管理（运营侧）”），下游准入与入驻（见“下游准入与入驻”），上架、画像与经营大类（见“上架、画像与经营大类”），厂家资格认证（见“厂家资格认证”）。业务后台、下游业务服务、上游查询服务引用它：下游业务服务只用准入和上架，上游查询服务只用厂家资格认证 | common、ports |
+| `sdp-enterprise` | `com.sdp.enterprise` | 企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并（见“企业与购买主体”），运营侧的企业状态管理（见“企业状态管理（运营侧）”），下游准入与入驻（见“下游准入与入驻”），上架、画像与经营大类（见“上架、画像与经营大类”），厂家资格认证（见“厂家资格认证”），可见范围变更（包 `com.sdp.enterprise.scope`，见“可见范围变更”）。业务后台、下游业务服务、上游查询服务引用它：下游业务服务只用准入和上架，上游查询服务只用厂家资格认证和可见范围变更 | common、ports |
 | `sdp-access` | `com.sdp.access` | 接入应用、密钥与沙箱：应用的状态机、密钥的生成和加密保存、IP 白名单、调用日志的写入入口和查询，给开放接入网关的只读入口（`com.sdp.access.gateway`）。下游业务服务、业务后台服务引用它，开放接入网关以后也引用。见“接入应用、密钥与沙箱” | common、ports |
 | `sdp-datagen` | `com.sdp.datagen` | 测试数据生成器，命令行程序，不随应用部署，任何模块和应用都不引用它。见“测试数据生成器” | common、ports、masterdata、enterprise |
 | `sdp-test-support` | `com.sdp.testsupport` | 只在测试时用：架构规则、应用冒烟测试的公共部分、连测试环境的支持、大表 SQL 守卫 | common |
@@ -117,7 +117,7 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 | x8xx | 主数据变更、披露参数与接入 | 40 至 69 | 接入应用、密钥与沙箱 | `AccessErrorCode`（现在用到 3840 至 3856、5840），见“接入应用、密钥与沙箱” |
 | x8xx | 主数据变更、披露参数与接入 | 70 至 99 | 没有分出去 | 空着 |
 | x9xx | 字典、范围变更、网关与上传设置 | 01 至 09 | 字典接口与缓存，现在用到 2901、2902、2903、3901 | `DictErrorCode`；对外由网关换成 2003、3007，见“字典接口与缓存” |
-| x9xx | 字典、范围变更、网关与上传设置 | 10 至 29 | 可见范围变更（开发中） | `ScopeChangeErrorCode` |
+| x9xx | 字典、范围变更、网关与上传设置 | 10 至 29 | 可见范围变更，现在用到 3910 至 3924 | `ScopeChangeErrorCode`，见“可见范围变更” |
 | x9xx | 字典、范围变更、网关与上传设置 | 30 至 39 | 开放接入网关内部用的（只进日志），现在用到 5930 至 5934 | `GatewayErrorCode`；开放接口对外的错误码是原型定的 x0xx（`OpenErrorCode`），不在这一段，见“开放接入网关” |
 | x9xx | 字典、范围变更、网关与上传设置 | 40 至 59 | 上传设置与粒度，现在用到 3940 至 3949 | `UploadSettingErrorCode` |
 | x9xx | 字典、范围变更、网关与上传设置 | 60 至 99 | 没有分出去 | 空着 |
@@ -3532,6 +3532,77 @@ Redis 里的内容类型或版本对不上、读不懂的不认，读库以后�
 - `MasterChangeModuleOpsIT` 里加的一条：二十八种操作各真的生效一遍，内容变了的字典版本号一定变，缓存听到真的事件以后就是新内容。
 - 没有测的：网关的接口（还没有）；Redis 集群、哨兵、TLS；多个 JVM 进程（“两个实例”是一个进程里两套缓存加两条 Redis 连接）；生产量级下的耗时。
 - 测试用的企业标识在 9625000 至 9629999 里。
+
+## 可见范围变更
+
+T-M1-09。已经有资格的厂家增加、减少资格大类的变更单（PRD 04 的 SM-02）、到生效日执行、执行以后发“范围变更”事件、范围异常的监控数据。代码在 `sdp-enterprise` 的 `com.sdp.enterprise.scope`（访问库的在它下面的 `persistence.biz`），自动配置是 `SdpScopeAutoConfiguration` 和 `SdpScopeStoreAutoConfiguration`。接口在两个应用里：厂家的五个在 `sdp-upstream-api` 的 `UpstreamScopeChangeController`（`com.sdp.app.upstream.scope`），运营的十二个在 `sdp-biz-api` 的 `AdminScopeController`（`com.sdp.app.biz.scope`）。
+
+这里说的是“厂家增减资格大类”。品类树自己的大类、品名变更是主数据变更流程（T-M1-05），不是一回事。
+
+### 表
+
+迁移脚本 V210 至 V214，四张新表，都在 `sdp_biz`；V214 只给 `qualification_application.type` 的列注释补上新的取值。
+
+| 表 | 放什么 |
+|---|---|
+| `scope_change` | 一张变更单：哪家企业、增加还是减少、谁发起的、状态、生效日、复核人；增加的带着对应的资格申请 |
+| `scope_change_category` | 变更单涉及的大类、自产品名、发起时算的受影响内容。`open_enterprise_id` 在变更单没办完时等于企业标识，办完置空，和大类一起做唯一键：同一家企业的同一个大类同时只能有一张没办完的变更单 |
+| `scope_change_record` | 操作记录，只增不改 |
+| `scope_out_request_daily` | 对范围外品类的请求，按天、企业、账号、大类、入口合计 |
+
+### 状态机
+
+严格按 SM-02，六个状态：待资格审核、待复核、待生效、已执行、已驳回、已撤回。八条转换写在 `ScopeChangeTransition` 里，起点、终点、谁能做都对着 PRD 原文有单元测试（`ScopeChangeStateMachineTest`）；不在表里的一律报 3911。改状态都是带原状态和版本号条件的更新，没改到报 3912。
+
+- 减少：厂家自己提交（要先确认看过受影响的内容，3915）或者运营发起（要写原因 3924、填生效日 3920），直接进待复核。不能把有效的资格大类减到一个不剩（3914，要全部移出走撤销资格）。
+- 增加：厂家提交时在同一个事务里生成一份“资格变更”的资格申请（`ApplicationType.CHANGE`，只含要增加的大类和各大类的自产证明），变更单进待资格审核。运营在厂家资格审核里照常初审、另一人复核；结论出来时 `QualificationReviewService` 经 `QualificationChangeReviewHook` 告诉这边：通过进待复核，不通过进已驳回。这种申请不改资格的状态和有效期，不支持“要求补充”。
+- 复核：复核人不能是发起人（3921），没有接通用的复核流程，模块里自己强制。通过时定生效日（减少的用发起时填的或者复核时改的，增加的不填就是当天），进待生效；生效日已经到了的当场执行。驳回要写原因（3922）。
+- 撤回：只在待复核时，谁发起的谁撤（3919）；运营发起的只有发起的那个人能撤。
+- 执行（`ScopeChangeExecutor`）：到生效日把大类登记进资格（增加）或者从资格里移出（减少），同一个事务里改变更单的状态、记操作记录；提交以后通知厂家、发事件。资格暂停期间到了生效日也照常执行：登记的大类照变更单改，恢复以后看到的是变更后的范围（有效的可见范围本来就要求资格是已通过的，暂停期间看不到任何大类）。新加的大类有效期跟着资格现在的有效期走。一张没执行成（例如资格刚被别的操作改了）整张回滚，下一轮再试。
+- 调度：`sdp.enterprise.scope.execute-interval` 大于 0 的应用里 `ScopeChangeExecuteScheduler` 按这个间隔把到了生效日的待生效变更单执行掉，一批 100 张，一轮里一批一批取到没有为止。只有 `sdp-biz-api` 配了（5 分钟）；别的应用不配，就不跑。
+
+### 范围变更事件
+
+执行的事务提交以后，在执行的线程里同步发 `VisibleScopeChanged`（购买主体、企业、变更单、增加还是减少、涉及的大类、生效日、执行以后这个购买主体的可见范围），经 Spring 的事件发布。订阅方出错只记日志，不重发。给后面的任务用：统计引擎的预聚合和缓存、导出文件和定时任务、查询方案、数据池（PRD 04 的联动表）。**这一批没有订阅方。** 订阅方要最新的范围问 `QualificationScopeQueries`，不要把事件里的当成现在的。
+
+`QualificationScopeQueries` 读的是登记的资格大类，执行以后它读到的跟着变，执行以前不变（`ScopeChangeLifecycleIT`、`AdminScopeApiTest` 里有测试）。
+
+### 受影响的内容、品类有效池从哪里来
+
+减少之前要给发起的人看“只因这个大类入池的企业数、含这个大类的导出文件、定时任务、查询方案”，这四个数由 `ScopeImpactLookup` 给；监控里的“品类有效池不足”由 `CategoryPoolLookup` 给。数据池、导出、查询方案都还没有做，两个应用里用的都是默认实现：如实回答“没有来源”，接口里 `available` 是 `false`、数是 `null`，不编数。后面的任务做出来以后各提供一个实现的 Bean 换掉默认的。
+
+### 范围异常的监控
+
+三项，都在 `ScopeChangeQueries` 里，运营后台的三个 `monitor` 接口和指标卡读它：
+
+- 对范围外品类的请求：近 N 天（`out-of-scope-window-days`，默认 7，含今天）记下的次数，按企业、账号、大类、入口合计。记录的入口是 `ScopeOutOfScopeRecorder.record(...)`：一天里同一个键第一次出现时通知安全审计员（`OP_SECURITY_REVIEW_PENDING`），以后只加次数。**现在没有调用方**——上游查询、导出、拉取接口做的时候，在挡住范围外请求的地方调它；调它的应用的数据库账号要有 `scope_out_request_daily` 的插入、更新权限（现在只有业务后台有）。
+- 短期内反复增减资格大类：近 N 天（`frequent-window-days`，默认 90，含今天，按生效日算）里同一家厂家的同一个大类，已执行的增加和减少合起来达到 M 次（`frequent-threshold`，默认 2）。
+- 品类有效池不足：见上一节，现在没有来源。
+
+### 通知和审计
+
+- 通知（PRD 08 第 8 节）：厂家提交减少、运营发起减少、资格审核通过进待复核时通知运营有新的复核（`OP_PENDING_REVIEW`）；复核通过、到生效日执行时通知厂家的企业管理员（`UP_SCOPE_CHANGE_PROGRESS`）；范围外请求通知安全审计员（`OP_SECURITY_REVIEW_PENDING`）。没有加新的通知事件。
+- 审计：提交、发起、复核、撤回、执行都留 `VISIBLE_SCOPE_CHANGE`；平台的人动的，填被操作的企业。留痕写不进去时操作不生效。
+
+### 权限和数据库账号
+
+厂家的接口用 `UP_QUALIFICATION`（企业管理员能操作，别的角色只读），并且受资格前置的限制（没有有效资格报 3750，没有标 `@QualificationExempt`）；运营的接口用 `OP_VISIBLE_SCOPE`（运营、超级管理员能操作，安全审计员只读）。没有加新的权限点。
+
+上游查询服务的账号 `sdp_upstream` 对 `scope_change`、`scope_change_category` 有查询、插入、更新，对 `scope_change_record` 有查询、插入（`deploy/init/tidb/90-table-grants.sql`）；都不能删除。
+
+### 错误码
+
+`ScopeChangeErrorCode`，3910 至 3924：3910 没有这张变更单；3911 状态不允许；3912 并发时没改到；3913 选的不是现在有效的资格大类（或者选重了）；3914 减完一个不剩；3915 没有确认受影响的内容；3916 这个大类已经有一张没办完的；3917 要增加的已经登记着；3918 这家企业没有厂家资格；3919 不是发起的一方；3920 生效日不对；3921 复核人就是发起人；3922 驳回没写原因；3923 资格现在不是有效的；3924 没写原因。
+
+### 测试
+
+```bash
+cd backend && export MAVEN_OPTS=-Xmx768m
+./mvnw -B -o test -pl sdp-enterprise -am -Dtest='Scope*Test,Scope*IT' -Dsurefire.failIfNoSpecifiedTests=false
+./mvnw -B -o test -pl sdp-biz-api,sdp-upstream-api -am -Dtest='AdminScopeApiTest,UpstreamScopeChangeApiTest' -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+模块里的集成测试用 `it_scp_` 开头的临时表（照迁移脚本建），不动正式的表。两个接口测试写正式的表：运营的用 9630201 起的几家企业；厂家的因为替身登录的账号固定在种子企业上，写的是 9200001 名下的变更单和“资格变更”的申请，用完按标识删掉，种子脚本写的行不动。
 
 ## 测试数据生成器
 
