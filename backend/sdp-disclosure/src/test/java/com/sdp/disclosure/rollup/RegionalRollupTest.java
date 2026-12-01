@@ -555,6 +555,68 @@ class RegionalRollupTest {
         assertThat(passes(hebeiXAndY)).isFalse();
     }
 
+    @Test
+    void knownGap_regionWithTwoParents_nationMinusSalesRegionMinusVisibleProvince_revealsAHiddenProvince() {
+        // 这一条记的是逐对检查挡不住的另一种减法（OQ-298），不是想要的结果。
+        // 江苏、山东既直属全国、又属于华东。每一对上下级单独看都满足要求（下面先断言这一点），
+        // 但 全国 − 华东 − 河北 正好是天津，它只有 2 家企业。
+        // 把关系列成一棵树（全国 → 华东、河北、天津；华东 → 江苏、山东）就挡得住，
+        // 见 salesRegionMadeOfWholeProvinces_listedAsATree_isSafeAcrossBothLevels。哪天两个上级的列法也补上了，
+        // 这一条的最后几行断言要反过来
+        Map<String, RollupNode> provinces = fourProvinces();
+        Map<String, RollupNode> trees = nationOf(provinces);
+        trees.put(EAST, RollupNode.combine(List.of(provinces.get(JIANGSU), provinces.get(SHANDONG))));
+        RegionHierarchy hierarchy = RegionHierarchy.of(Map.of(
+                NATION, List.of(TIANJIN, HEBEI, JIANGSU, SHANDONG),
+                EAST, List.of(JIANGSU, SHANDONG)));
+        assertThat(hierarchy.isTree()).isFalse();
+        RegionalResult result = RegionalRollup.resolve(hierarchy, trees, params());
+
+        RollupInvariants.assertRegionsAreSafe(hierarchy, result, params());
+        assertThat(result.isStandalone(TIANJIN, CELL)).isFalse();
+
+        // 只用发布出来的数做减法
+        BigDecimal derived = published(result, NATION, CELL)
+                .subtract(published(result, EAST, CELL))
+                .subtract(published(result, HEBEI, CELL));
+        CellContributions tianjinCell = provinces.get(TIANJIN).children().get(1).children().get(2).contributions();
+        assertThat(derived).isEqualByComparingTo(total(tianjinCell)).isEqualByComparingTo("60");
+        assertThat(passes(tianjinCell)).isFalse();
+    }
+
+    @Test
+    void knownGap_sameProvincesUnderTwoListings_hideDifferentProvinces_andTheDifferenceRevealsAHiddenOne() {
+        // 这一条记的是“把销售大区列成树”带来的另一种减法（OQ-298），不是想要的结果。
+        // 同一批数据，没有大区时（全国 → 四个省）陪着天津隐藏的是江苏；有了华东（全国 → 华东、河北、天津）
+        // 陪着隐藏的是河北。两种列法各自都满足要求，但一家厂家改一次大区的划分（或者两家划分不同的厂家
+        // 把数凑在一起），拿第一种列法里的河北、第二种列法里的江苏和山东去减全国，正好是天津
+        Map<String, RollupNode> provinces = fourProvinces();
+        Map<String, RollupNode> flatTrees = nationOf(provinces);
+        RegionHierarchy flat = nationOver(TIANJIN, HEBEI, JIANGSU, SHANDONG);
+        RegionalResult withoutSalesRegion = RegionalRollup.resolve(flat, flatTrees, params());
+        RollupInvariants.assertRegionsAreSafe(flat, withoutSalesRegion, params());
+
+        Map<String, RollupNode> treeTrees = nationOf(provinces);
+        treeTrees.put(EAST, RollupNode.combine(List.of(provinces.get(JIANGSU), provinces.get(SHANDONG))));
+        RegionHierarchy tree = RegionHierarchy.of(Map.of(
+                NATION, List.of(EAST, HEBEI, TIANJIN),
+                EAST, List.of(JIANGSU, SHANDONG)));
+        RegionalResult withSalesRegion = RegionalRollup.resolve(tree, treeTrees, params());
+        RollupInvariants.assertRegionsAreSafe(tree, withSalesRegion, params());
+
+        assertThat(withoutSalesRegion.isStandalone(TIANJIN, CELL)).isFalse();
+        assertThat(withSalesRegion.isStandalone(TIANJIN, CELL)).isFalse();
+
+        // 只用两种列法下发布出来的数做减法
+        BigDecimal derived = published(withoutSalesRegion, NATION, CELL)
+                .subtract(published(withoutSalesRegion, HEBEI, CELL))
+                .subtract(published(withSalesRegion, JIANGSU, CELL))
+                .subtract(published(withSalesRegion, SHANDONG, CELL));
+        CellContributions tianjinCell = provinces.get(TIANJIN).children().get(1).children().get(2).contributions();
+        assertThat(derived).isEqualByComparingTo(total(tianjinCell)).isEqualByComparingTo("60");
+        assertThat(passes(tianjinCell)).isFalse();
+    }
+
     /** 一个规格 DN50，六个壁厚：V1、V2 各省都明显满足门槛，X、Y、Z、W 由入参给。 */
     private static RollupNode walls(int firstEnterprise, CellContributions x, CellContributions y,
                                     CellContributions z, CellContributions w) {
