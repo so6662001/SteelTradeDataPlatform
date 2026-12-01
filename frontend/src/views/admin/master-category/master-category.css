@@ -1,4 +1,4 @@
-/* 原型 docs/prototype/admin/master-category.html 页面自带的样式，原样搬过来（规格归一、待映射队列、归一回补批次用的几段等 T-M1-14 做的时候再搬）。
+/* 原型 docs/prototype/admin/master-category.html 页面自带的样式，原样搬过来。
  * 页面和它的卡片、弹窗各是一个组件，都用 <style scoped src> 引这一份；带 :deep 的是要管到 Element Plus 组件里面的。 */
 .lv-row .level-tag { margin: 0 3px 0 0; padding: 0 5px; }
 .md-wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -6,15 +6,25 @@
 .np-list { margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--stp-border); border-radius: 6px; }
 .np-item { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; font-size: 13px; }
 .md-tree :deep(.el-tree-node__content) { height: 30px; }
+.norm-res { margin-top: 10px; padding: 10px 14px; border: 1px solid #b7e2c8; background: #f3fbf6; border-radius: 6px; font-size: 13px; }
+.norm-res.warn { border-color: #f1d9a6; background: #fffaf0; }
+.norm-res.bad { border-color: #f3c2c2; background: #fff6f6; }
+.norm-big { font-size: 18px; margin-left: 4px; }
+.norm-steps { margin: 8px 0 0 18px; padding: 0; color: #4a5568; font-size: 12.5px; line-height: 1.8; }
 .md-tree .node { display: flex; align-items: center; justify-content: space-between; flex: 1; min-width: 0; font-size: 13px; padding-right: 6px; }
 .md-tree .node .other { color: var(--stp-sub); }
 .scope-col h4 { margin: 0 0 8px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
 .scope-col ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.9; color: #4a5568; }
 .alias-tags :deep(.el-tag) { margin: 0 4px 4px 0; }
+.pend-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px dashed var(--stp-border); font-size: 13px; }
+.pend-item:last-child { border-bottom: none; }
+.pend-item .bd { flex: 1; min-width: 0; line-height: 1.6; }
+.pend-item .bd span { display: block; color: var(--stp-sub); font-size: 12px; }
 .impact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
 .impact div { border: 1px solid var(--stp-border); border-radius: 6px; padding: 10px 12px; }
 .impact span { font-size: 12px; color: var(--stp-sub); }
 .impact b { display: block; font-size: 18px; margin-top: 4px; }
+.conf { display: inline-block; min-width: 44px; text-align: right; font-weight: 600; }
 .ed-table td { padding: 5px 8px; vertical-align: middle; }
 .ed-table tr.bad td { background: #fff3f3; }
 .ed-table tr.add td { background: #f4fbf4; }
@@ -33,6 +43,11 @@
 .cc-grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
 .cc-grid .sec-title { font-weight: 600; font-size: 14px; margin: 14px 0 8px; }
 .cc-grid .sec-title small { font-weight: 400; color: #8a94a3; margin-left: 8px; font-size: 12px; }
+.bf-stat { border: 1px solid #e3e8ef; border-radius: 6px; padding: 10px 12px; background: #fafbfd; }
+.bf-stat > span { display: block; font-size: 12px; color: #6b7686; }
+.bf-stat > b { display: block; font-size: 16px; margin: 4px 0 2px; color: #1f2d3d; }
+.bf-stat > i { display: block; font-style: normal; font-size: 12px; color: #8a94a3; line-height: 1.5; }
+.bf-run td { background: #f5f7fa; }
 
 /* 以下是原型没有的 */
 /* 现在没有数据的表：空状态里是一段说明，按正常的行距排，不要 Element Plus 给单行文字用的 60px 行高 */

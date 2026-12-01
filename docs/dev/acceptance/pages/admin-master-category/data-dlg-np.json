@@ -10,55 +10,209 @@
   }
  ],
  "elements": {
-  "proto": 42,
-  "project": 44
+  "proto": 43,
+  "project": 45
  },
- "compared": 2219,
+ "compared": 2225,
  "diffs": [
   {
    "key": "弹窗",
    "prop": "高",
    "proto": "596.19",
-   "project": "668.38",
+   "project": "660.19",
    "step": "waiting-notes"
   },
   {
    "key": "弹窗/内容",
    "prop": "高",
    "proto": "476.19",
-   "project": "548.38",
+   "project": "540.19",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/说明[新增的品名不开放实际取值…]",
+   "prop": "位置 y",
+   "proto": "468",
+   "project": "532",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/输入[别名]",
+   "prop": "文字",
+   "proto": "提示语：选填，多个用顿号分隔；用于自动匹配企业 ERP 里的写法；取值：；不可改：false",
+   "project": "提示语：选填，多个用顿号分隔；用于自动匹配企业 ERP 里的写法；取值：；不可改：true",
+   "step": "np-alias"
+  },
+  {
+   "key": "弹窗/输入[别名]",
+   "prop": "cursor",
+   "proto": "auto",
+   "project": "not-allowed",
+   "step": "np-alias"
+  },
+  {
+   "key": "弹窗/输入[参照品名]",
+   "prop": "位置 y",
+   "proto": "216",
+   "project": "280",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/输入[生效日期]",
+   "prop": "位置 y",
+   "proto": "348",
+   "project": "412",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/输入[新增原因]",
+   "prop": "位置 y",
+   "proto": "398",
+   "project": "462",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[别名]",
+   "prop": "高",
+   "proto": "32",
+   "project": "96",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[别名]/内容",
+   "prop": "高",
+   "proto": "32",
+   "project": "96",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[参照品名]",
+   "prop": "位置 y",
+   "proto": "216",
+   "project": "280",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[参照品名]/标签",
+   "prop": "位置 y",
+   "proto": "216",
+   "project": "280",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[参照品名]/内容",
+   "prop": "位置 y",
+   "proto": "216",
+   "project": "280",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[参照品名]/文字[规格属性模板、分段方…]",
+   "prop": "位置 y",
+   "proto": "248",
+   "project": "312",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[计量单位]",
+   "prop": "位置 y",
+   "proto": "298",
+   "project": "362",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[计量单位]/标签",
+   "prop": "位置 y",
+   "proto": "298",
+   "project": "362",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[计量单位]/内容",
+   "prop": "位置 y",
+   "proto": "298",
+   "project": "362",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[生效日期]",
+   "prop": "位置 y",
+   "proto": "348",
+   "project": "412",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[生效日期]/标签",
+   "prop": "位置 y",
+   "proto": "348",
+   "project": "412",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[生效日期]/内容",
+   "prop": "位置 y",
+   "proto": "348",
+   "project": "412",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[生效日期]/文字[不早于 2026-1…]",
+   "prop": "位置 y",
+   "proto": "348",
+   "project": "412",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[新增原因]",
+   "prop": "位置 y",
+   "proto": "398",
+   "project": "462",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[新增原因]/标签",
+   "prop": "位置 y",
+   "proto": "398",
+   "project": "462",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[新增原因]/内容",
+   "prop": "位置 y",
+   "proto": "398",
+   "project": "462",
    "step": "waiting-notes"
   },
   {
    "key": "弹窗/全部文字",
    "prop": "文字",
    "proto": "所属大类 建筑钢材 统计维度模板：建材 标准品名 别名 参照品名 选择同大类的一个品名 规格属性模板、分段方案先从参照品名复制，生效后可以在本页分别修改。 计量单位 吨（钢材按重量统计） 生效日期 不早于 2026-12-01，须提前经字典接口下发 新增原因 新增的品名不开放实际取值，披露只到段；生效前接口不接收该品名，企业报送的相关货物仍归入“其他品名”。历史数据不重算。",
-   "project": "所属大类 建筑钢材 统计维度模板：建材 标准品名 别名 参照品名 选择同大类的一个品名 规格属性模板、分段方案先从参照品名复制，生效后可以在本页分别修改。 计量单位 吨（钢材按重量统计） 生效日期 不早于 2026-12-01，须提前经字典接口下发 新增原因 新增的品名不开放实际取值，披露只到段；生效前接口不接收该品名，企业报送的相关货物仍归入“其他品名”。历史数据不重算。 保存草稿、影响评估、提交复核还没有接口，等“主数据变更流程”（T-M1-05）；这几步的页面由 T-M1-14 接上。",
+   "project": "所属大类 建筑钢材 统计维度模板：建材 标准品名 别名 品名的别名还没有接口：主数据变更流程的操作里没有登记品名别名的，这一栏现在填不了。 参照品名 选择同大类的一个品名 规格属性模板、分段方案先从参照品名复制，生效后可以在本页分别修改。 计量单位 吨（钢材按重量统计） 生效日期 不早于 2026-12-01，须提前经字典接口下发 新增原因 新增的品名不开放实际取值，披露只到段；生效前接口不接收该品名，企业报送的相关货物仍归入“其他品名”。历史数据不重算。",
    "step": "waiting-notes"
   },
   {
    "key": "底栏",
    "prop": "位置 y",
    "proto": "532.19",
-   "project": "604.38",
+   "project": "596.19",
    "step": "waiting-notes"
   },
   {
    "key": "底栏/按钮[取消]",
    "prop": "位置 y",
    "proto": "548.19",
-   "project": "620.38",
+   "project": "612.19",
    "step": "waiting-notes"
   },
   {
    "key": "底栏/按钮[提交复核]",
    "prop": "位置 y",
    "proto": "548.19",
-   "project": "620.38",
+   "project": "612.19",
    "step": "waiting-notes"
   },
   {
-   "key": "弹窗/说明[保存草稿、影响评估、提交…]",
+   "key": "弹窗/表单[别名]/文字[品名的别名还没有接口…]",
    "prop": "存在",
    "proto": "没有",
    "project": "有",

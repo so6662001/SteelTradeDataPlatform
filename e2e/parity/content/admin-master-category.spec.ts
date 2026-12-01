@@ -1,11 +1,12 @@
-/* PG-O07 全品类主数据工作台（T-M1-13 做的部分）：页面内容与原型（docs/prototype/admin/master-category.html）的并排比对。
+/* PG-O07 全品类主数据工作台（T-M1-13、T-M1-14）：页面内容与原型（docs/prototype/admin/master-category.html）的并排比对。
  * 外壳（侧栏、页头、标题、页脚）由 ../pages.spec.ts 比，这里比内容区和弹窗：
  *   1. 逐区块、逐页签、逐弹窗原样各截一张图（原型、工程），留作对照；
  *   2. 量两边每个元素的文字、位置、尺寸和计算样式，逐项对比（admin-master-category.measure.ts）；
  *   3. 把已知的、有意的差异一条一条抹平，看每一条造成了哪些不同（admin-master-category.known.ts）；
  *   4. 全部抹平以后还剩下的是没有解释的差异；这时把内容应该一模一样的区块和弹窗按像素再比一遍。
  * 没有解释的差异必须和 OPEN_DIFFERENCES 里登记的一模一样，否则不通过。
- * 留给 T-M1-14 的页签和区块（标准取值表、品名披露粒度、规格归一、草稿与待复核的变更、待映射队列）只截图，不比。
+ * T-M1-14 做的三个页签（标准取值表、品名披露粒度、规格归一）和两个区块（草稿与待复核的变更、待映射队列）同样逐元素比；
+ * T-M1-14 做的几个弹窗和编辑器的第二、三步没有放进比对（哪些、为什么、在哪里看，见 known.ts 的 NOT_MEASURED）。
  *
  * 结果写到 <PARITY_OUT>/admin-master-category/（默认 e2e/out/parity/admin-master-category/）。
  * 留作验收证据的那一份：
@@ -54,7 +55,7 @@ interface PartResult {
 }
 
 const results: PartResult[] = []
-const shotsOnly: { title: string; proto: string | null; project: string }[] = []
+const shotsOnly: { title: string; proto: string | null; project: string | null }[] = []
 let browserName = ''
 
 mkdirSync(join(OUT, 'screenshots'), { recursive: true })
@@ -167,6 +168,11 @@ async function compare(part: PartResult, proto: Page, project: Page): Promise<vo
   part.compared = first.compared
   part.diffs = first.diffs.map((d) => ({ ...d, step: remaining.has(diffId(d)) ? null : (explained.get(diffId(d)) ?? '（被别的差异带出来的，抹平过程中消失）') }))
   part.late = current.filter((d) => !original.has(diffId(d)))
+  if (process.env.PARITY_DEBUG) {
+    /* 抹平以后还剩下的不同，取值是抹平以后的（清单里写的是原样的取值），查原因用 */
+    mkdirSync(join(OUT, 'debug'), { recursive: true })
+    writeFileSync(join(OUT, `debug/remaining-${part.scope}.json`), JSON.stringify(current, null, 1) + '\n')
+  }
   /* 量得出来才算数 */
   expect(m0.proto.length, '原型量到的元素个数').toBeGreaterThan(10)
   expect(m0.project.length, '工程量到的元素个数').toBeGreaterThan(10)
@@ -210,11 +216,11 @@ const save = (part: PartResult): void => {
 
 test.describe.configure({ mode: 'serial' })
 
-test('页面内容：标题区、指标卡和七张卡片（打开页面的样子）', async ({ context, page: project, browser }) => {
+test('页面内容：标题区、指标卡和九张卡片（打开页面的样子）', async ({ context, page: project, browser }) => {
   test.setTimeout(240_000)
   browserName = `${browser.browserType().name()} ${browser.version()}`
   const proto = await openBoth(context, project)
-  const part = newPart('page', '页面：标题区、指标卡和七张卡片', '两边都是打开页面的样子（主数据维护里选中螺纹钢）。')
+  const part = newPart('page', '页面：标题区、指标卡和九张卡片', '两边都是打开页面的样子（主数据维护里选中螺纹钢）。')
   const blocks: [string, string, (p: Page) => Locator][] = [
     ['标题区', '01-page-head', (p) => p.locator('.stp-content .stp-page-head')],
     ['指标卡', '02-stat-cards', (p) => p.locator('.stp-content > .grid.c5')],
@@ -225,6 +231,8 @@ test('页面内容：标题区、指标卡和七张卡片（打开页面的样�
     ['主数据维护（“材质（牌号）与别名库”页签）', '07-maintain-material', (p) => card(p, MAINTAIN)],
     ['生产厂家与品牌', '08-brand', (p) => card(p, BRAND)],
     ['主数据变更日志', '09-change-log', (p) => card(p, LOGS)],
+    ['草稿与待复核的变更', '43-pending', (p) => card(p, PEND)],
+    ['待映射队列', '44-queue', (p) => card(p, QUEUE)],
   ]
   for (const [block, file, of] of blocks) await shoot(part, block, file, of(proto), of(project))
   await compare(part, proto, project)
@@ -261,6 +269,43 @@ const TABS: { scope: Scope; title: string; file: string; how: string; block: str
       await expect(card(p, DIM).locator('#pane-band table.plain-table > tbody > tr')).toHaveCount(2)
     },
     pixels: true,
+  },
+  {
+    scope: 'dim-val',
+    title: '“标准取值表”页签',
+    file: '40-dim-value-table',
+    how: '两边都点“标准取值表”页签。',
+    block: DIM,
+    open: async (p) => {
+      await card(p, DIM).locator('#tab-val').click()
+      await expect(card(p, DIM).locator('#pane-val table.plain-table').first().locator('> tbody > tr')).toHaveCount(20)
+    },
+    pixels: false,
+  },
+  {
+    scope: 'dim-open',
+    title: '“品名披露粒度”页签',
+    file: '41-dim-open-grain',
+    how: '两边都点“品名披露粒度”页签。',
+    block: DIM,
+    open: async (p) => {
+      await card(p, DIM).locator('#tab-open').click()
+      await expect(card(p, DIM).locator('#pane-open table.plain-table > tbody > tr').first()).toBeVisible()
+    },
+    pixels: false,
+  },
+  {
+    scope: 'dim-norm',
+    title: '“规格归一”页签（含归一回补批次）',
+    file: '42-dim-norm',
+    how: '两边都点“规格归一”页签（“试一试”里是默认的方矩管和 100*50*2.75）。',
+    block: DIM,
+    open: async (p) => {
+      await card(p, DIM).locator('#tab-norm').click()
+      await expect(card(p, DIM).locator('#pane-norm .norm-res')).toBeVisible()
+      await expect(card(p, DIM).locator('#pane-norm .bf-stat')).toHaveCount(3)
+    },
+    pixels: false,
   },
   {
     scope: 'mt-spec',
@@ -501,30 +546,6 @@ for (const d of DIALOGS) {
   })
 }
 
-test('只截图留档的：留给 T-M1-14 的三个页签和两个区块', async ({ context, page: project }) => {
-  test.setTimeout(150_000)
-  const proto = await openBoth(context, project)
-  const both = async (title: string, file: string, of: (p: Page) => Locator): Promise<void> => {
-    await snap(of(proto), join(OUT, `screenshots/${file}.prototype.png`))
-    await snap(of(project), join(OUT, `screenshots/${file}.project.png`))
-    shotsOnly.push({ title, proto: `screenshots/${file}.prototype.png`, project: `screenshots/${file}.project.png` })
-  }
-  for (const [tab, label, file] of [
-    ['val', '“标准取值表”页签', '40-later-value-table'],
-    ['open', '“品名披露粒度”页签', '41-later-open-grain'],
-    ['norm', '“规格归一”页签（含归一回补批次）', '42-later-norm'],
-  ] as const) {
-    for (const p of [proto, project]) {
-      await card(p, DIM).locator(`#tab-${tab}`).click()
-      await p.waitForTimeout(500)
-    }
-    await both(`${label}：原型是完整的内容，工程这一批只有一段说明（T-M1-14 做）`, file, (p) => card(p, DIM))
-  }
-  await both('“草稿与待复核的变更”：原型有示例行和“继续编辑、提交、撤回、复核”，工程这一批只有一段说明（T-M1-14 做）', '43-later-pending', (p) => card(p, PEND))
-  await both('“待映射队列”：原型有示例行和“确认、改选”，工程这一批只有一段说明（T-M1-14 做）', '44-later-queue', (p) => card(p, QUEUE))
-
-})
-
 interface Unexplained {
   where: string
   key: string
@@ -559,7 +580,7 @@ function render(unexplained: Unexplained[]): string {
   const raw = results.reduce((n, r) => n + r.diffs.length, 0)
   const explained = results.reduce((n, r) => n + r.diffs.filter((d) => d.step !== null).length, 0)
 
-  w('# PG-O07 全品类主数据工作台（T-M1-13 做的部分）：页面内容与原型的并排比对', '')
+  w('# PG-O07 全品类主数据工作台（T-M1-13、T-M1-14）：页面内容与原型的并排比对', '')
   w('这份清单由 `e2e/parity/content/admin-master-category.spec.ts` 生成，不要手改。重新生成：', '')
   w('```bash', 'cd e2e && PARITY_OUT=../docs/dev/acceptance/pages pnpm exec playwright test --project=parity-content parity/content/admin-master-category.spec.ts', '```', '')
   w(`- 原型：\`${PROTO_FILE}\`；工程：\`${PROJECT_PATH}\`（开发服务器，接口走前端的 mock；mock 的示例数据是各个后端任务按契约写的，和原型的示例不全一样）`)
@@ -567,7 +588,7 @@ function render(unexplained: Unexplained[]): string {
   w(`- 位置和尺寸相差超过 ${RECT_TOLERANCE} 像素算不同；位置是相对于所在区块（弹窗）左上角的`)
   w(`- 原型的“今天”是写死的 ${PROTO_TODAY}，比对时把工程页面的时钟拨到同一天（弹窗里生效日期的默认值、最早日期从今天算）`)
   w('- 外壳（侧栏、页头、标题、页脚）不在这里比，见同目录上一级的 `shell-parity.md`')
-  w('- 留给 T-M1-14 的三个页签（标准取值表、品名披露粒度、规格归一）和两个区块（草稿与待复核的变更、待映射队列）只截图，不比', '')
+  w('- T-M1-14 做的三个页签（标准取值表、品名披露粒度、规格归一和归一回补批次）和两个区块（草稿与待复核的变更、待映射队列）同样逐元素比；没有放进比对的见最后一节', '')
 
   w('## 结论', '')
   w('| 比的部分 | 量到的元素（原型 / 工程） | 比了多少项 | 原样比不同的 | 已知差异解释掉的 | 没有解释的 |', '| --- | --- | --- | --- | --- | --- |')
