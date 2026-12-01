@@ -193,7 +193,7 @@ docs/               需求文档、PRD、原型、开发文档
 | `sdp_biz.access_call_log` | `sdp_downstream` | 只查询 | 企业在页面上看自己的接口调用日志。写入方（网关或数据处理服务）由 T-M2-02 定，这一批没有给任何应用账号写权限（T-M2-01） |
 | `sdp_biz.enterprise_ingest_quota` | `sdp_downstream` | 只查询 | 下游经销端“ERP 接口接入”页显示本企业现在生效的限流配额。上面 T-M1-12 那一行原来只给网关；调整仍然只在业务后台（T-M2-01） |
 
-2026-12-01 第六批新增的表级授权〔开发设计，待用户确认，见 open-questions.md 的 OQ-215、OQ-226、OQ-244、OQ-265、OQ-266、OQ-276〕，同样写在 `deploy/init/tidb/90-table-grants.sql`：
+2026-12-01 第六批新增的表级授权〔开发设计；用户 2026-12-01 已确认这六组（“全部确认，按现在的授权继续”），见 open-questions.md 的 OQ-215、OQ-226、OQ-244、OQ-265、OQ-266、OQ-276；更早的授权和第七批新增的授权不在这次确认里〕，同样写在 `deploy/init/tidb/90-table-grants.sql`：
 
 | 表 | 账号 | 操作 | 为什么（任务） |
 |---|---|---|---|
