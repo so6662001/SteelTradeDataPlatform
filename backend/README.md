@@ -3024,6 +3024,114 @@ T-M1-05。品类树、统计维度（标准规格清单、标准取值表、对�
     生效日期填的是后天（大类变更是今天加公示期再加一天）、定时任务关着。
 - 测试用的企业标识在 9605000 至 9609999 里。
 
+## 披露判定内核
+
+`backend/sdp-disclosure`（包 `com.sdp.disclosure`）是披露判定的纯函数库（T-M4-04）：给它一个单元格里各家企业的贡献和一套门槛，它说这个格子能不能披露、能披露的话给上游看什么。它不连数据库、不读参数中心、不记日志、不依赖别的模块，同样的输入永远得到同样的输出。合并上卷（T-M4-05）、查询执行器（T-M4-07）、价格聚合（T-M4-08）、归一回补（T-M4-10）都调它，判定的口径只在这里写一遍。
+
+### 怎么调
+
+入口是 `DisclosureKernel` 的静态方法。引擎的正常流程分步调，中间插进它自己的步骤：
+
+```java
+DisclosureParams params = …;                                  // 从参数中心读出来填，见下面的对应表
+
+PoolVerdict pool = DisclosureKernel.judgePool(有效企业数, params);   // 第 3、5 步：不少于 N_min
+CellContributions sales = CellContributions.of(Measure.salesTonnage(), 各企业的销量);   // 第 6 步第一级的结果
+CellStats stats = DisclosureKernel.aggregate(sales);           // 第 6 步第二级：合计、贡献企业数、最大值、前两大之和
+Verdict verdict = DisclosureKernel.judge(stats, params);       // 第 7 步
+// 第 8、9、9a 步由引擎做：用 CellContributions.combine(…)、a.minus(b) 得到新格子的贡献，再回到 aggregate、judge
+Verdict days = DisclosureKernel.judgeDerived(List.of(库存的结果, 销量的结果));   // 第 10 步
+// 第 11 步由引擎做
+CellDisclosure shown = DisclosureKernel.present(stats, 最后的结果, params);     // 第 12 步
+```
+
+只有一个格子、不用合并时，`DisclosureKernel.disclose(sales, params)` 一次做完第 6、7、12 步。
+
+### 入参
+
+- `EnterpriseContribution(enterpriseId, amount)`：一家企业在一个格子、一个度量上的净贡献，`BigDecimal`。可以是负数（退货冲红）。
+- `Measure`：度量。销量、库存量、有价销量（`MeasureKind`）各算各的；吨位和数量各算各的，不同的数量单位也各算各的（`Metering`）。
+- `CellContributions`：一个格子在一个度量上的全部贡献。建的时候同一家企业的多行先相加，净额为零的企业去掉。`combine` 把几个格子按企业相加（合并、上卷、“其他（合并披露）”用），`minus` 按企业相减（上级地区减去可见下级、回补前后的差用）；度量不同的合不到一起，会报错。
+- `DisclosureParams`：全部门槛。**内核里没有默认值**，门槛只能来自参数中心；取值讲不通（k 小于 2、k 大于 N_min、k_价小于 k、优势度 1 大于优势度 2、优势度不在 1 到 100 之间、吨位修约不是整数吨、区间表不是升序）当场报错，不出任何结果。
+
+`DisclosureParams` 的九个字段和参数中心登记的九个参数一一对应，类型就是 `ParamSnapshot` 取出来的类型，照着填：
+
+| 字段 | 参数编码（`DisclosureParams.ParamCodes`） | `PlatformParams` 的常量 | 怎么取 | 默认值 |
+|---|---|---|---|---|
+| `nMin` | `disclosure.nMin` | `DISCLOSURE_N_MIN` | `intValue` | 20 |
+| `k` | `disclosure.k` | `DISCLOSURE_K` | `intValue` | 5 |
+| `dominance1Percent` | `disclosure.dominance1` | `DISCLOSURE_DOMINANCE_1` | `intValue` | 50 |
+| `dominance2Percent` | `disclosure.dominance2` | `DISCLOSURE_DOMINANCE_2` | `intValue` | 80 |
+| `tonnageRounding` | `disclosure.tonnageRounding` | `DISCLOSURE_TONNAGE_ROUNDING` | `choice`（选项的编码 `"1"`、`"10"`、`"100"`） | `"1"` |
+| `contributorBands` | `disclosure.contributorBands` | `DISCLOSURE_CONTRIBUTOR_BANDS` | `intList`（各区间的下界） | 5、10、20、50 |
+| `kPrice` | `price.kPrice` | `PRICE_K` | `intValue` | 8 |
+| `priceDominance1Percent` | `price.dominance1` | `PRICE_DOMINANCE_1` | `intValue` | 50 |
+| `priceDominance2Percent` | `price.dominance2` | `PRICE_DOMINANCE_2` | `intValue` | 80 |
+
+```java
+ParamSnapshot s = paramReader.snapshot();
+DisclosureParams params = new DisclosureParams(
+        s.intValue(PlatformParams.DISCLOSURE_N_MIN), s.intValue(PlatformParams.DISCLOSURE_K),
+        s.intValue(PlatformParams.DISCLOSURE_DOMINANCE_1), s.intValue(PlatformParams.DISCLOSURE_DOMINANCE_2),
+        s.choice(PlatformParams.DISCLOSURE_TONNAGE_ROUNDING), s.intList(PlatformParams.DISCLOSURE_CONTRIBUTOR_BANDS),
+        s.intValue(PlatformParams.PRICE_K),
+        s.intValue(PlatformParams.PRICE_DOMINANCE_1), s.intValue(PlatformParams.PRICE_DOMINANCE_2));
+```
+
+一次查询从头到尾用同一份快照填出来的同一个 `DisclosureParams`。内核不能依赖 `sdp-common`，这张表靠 `ParamCodesMatchPlatformParamsTest` 核对：它读 `PlatformParams.java` 的源文件，编码、类型、默认值有一样对不上就红。
+
+别的参数不在这里：最细时间和地区粒度、整周期是查询形态校验的事（T-M4-06）；最小回补批量（`disclosure.minBackfillBatch`）由回补（T-M4-10）自己读了填进 `CellThresholds`；价格修约（`price.rounding`）、其他品牌构成、覆盖率区间由价格聚合（T-M4-08）自己读，取整可以用 `RoundingRule.ofStep(选项的编码)`。数量的取整精度按品名配置，没有登记成参数，由调用方给 `RoundingRule`。
+
+### 出参
+
+- `PoolVerdict(sufficient, shortfall)`：池够不够 N_min，不够时差几家（池里有几家是厂家自己选的，可以告诉它）。
+- `CellStats`：四个精确的量。**只在引擎内部和预聚合的存储里用**，不放进给上游的响应、导出、日志、审计；`toString` 不带数值。它没有“两份合成一份”的方法，合并以后的格子只能回到 `CellContributions.combine` 重新聚合。预聚合存下来的四个量可以直接建成 `CellStats` 再判，建的时候会检查四个量互相对不对得上。
+- `Verdict`：`DISCLOSABLE` 或 `SUPPRESSED`，没有原因、没有差几家。
+- `CellDisclosure`：给上游看的样子，只有两种。`Shown(value, contributorBand)` 是取整以后的数和企业数区间（区间可能没有）；`Masked` 什么都不带——没有数值、没有企业数、没有原因，样本不足、占比过高、被后面的步骤改成不单独显示，出来的是同一个对象，分不出来。
+
+### 判定顺序和 PRD 08 第 1.1 节的对照
+
+| 步骤 | PRD 写的 | 归谁 | 内核里是什么 |
+|---|---|---|---|
+| 1 | 身份与订阅 | 查询执行器的入口（T-M4-07），订阅和资格在 M3 | 没有 |
+| 2 | 查询形态 | T-M4-06 | 没有 |
+| 3 | 数据池不少于 N_min | 按业务日期数当日生效的成员归 T-M4-07 | `judgePool`：只做“不少于 N_min”的比较 |
+| 4 | 可见范围 | T-M4-06 | 没有 |
+| 5 | 品类有效池不少于 N_min | 数各大类有效池的家数归 T-M4-06 | `judgePool`，同第 3 步 |
+| 6 | 两级聚合 | 第一级（在分析库里取“单元格 + 企业”）归 T-M4-07 | `aggregate`：第二级 |
+| 7 | 门槛判定 | 内核 | `judge`（量，用 k）、`judgePrice`（价格，用 k_价）、`judgeAgainst`（给定门槛） |
+| 8 | 合并与上卷 | T-M4-05（走哪条路径、合哪几个格子） | `CellContributions.combine`，合完回到第 6、7 步 |
+| 9 | 补充屏蔽 | T-M4-05 | 同上；“合计可见”“最小的可见项”由引擎看 |
+| 9a | 地区方向的追加屏蔽 | T-M4-05 | `CellContributions.minus` 得到差值的贡献，差值照样用 `judge` 判 |
+| 10 | 比率类指标 | 算比率的数归引擎（T-M4-05、T-M4-07） | `judgeDerived`：任一操作数屏蔽则屏蔽。只判不算 |
+| 11 | 时间序列用同一层级 | T-M4-05、T-M4-07 | 没有 |
+| 12 | 展示处理 | 内核 | `present`（取整、企业数区间）、`presentContributorBand`（只给区间） |
+| 13 | 留痕 | 查询审计（T-M4-11） | 没有。内核不记任何东西 |
+
+顺序由调用方保证；内核把得住的只有两处：`present` 出数之前会按门槛再判一次，调用方说“可以披露”而聚合结果过不了门槛的照样屏蔽——后面的步骤只能把格子从“可以披露”改成“不披露”，改不回来；`judgePrice` 要传进量的最后结果，量被屏蔽的格子价格一并屏蔽。
+
+### 判定的口径
+
+- 贡献企业数小于 k 屏蔽，等于 k 就过（PV-02）。贡献企业数只数净额不为零的企业。
+- 最大一家占比大于优势度 1、或前两家合计占比大于优势度 2 屏蔽，正好等于就过（PV-03）。用乘法比（最大值 × 100 和 合计 × 优势度），不做除法，没有精度损失；判定用没取整的数。
+- 销量和库存各调一次，互不影响（PV-05）；吨位和数量也是（PV-89）。
+- 价格（PV-50 至 PV-53）：`judgePrice` 用有价销量的贡献、k_价和两个价格优势度，量被屏蔽则价格屏蔽；价格被屏蔽不改量的结果。有价销量的合计不披露，`present` 遇到它会报错，只能用 `presentContributorBand` 给有价企业数的区间。均价怎么算、其他品牌、覆盖率、闸口都归 T-M4-08。
+- 取整只在展示时做，取到单位的整数倍，正好在中间的四舍五入。PRD 只写了“取整到 1 吨”，四舍五入是这里定的。
+- 企业数只给区间（UP-51）。区间和门槛凑在一起会露出精确家数时（比如 k 调到 9 而第一档还是 5–9，能露出来的格子落在这一档的只可能是 9 家），**整张表都不给区间**，数值照给：只对那一档不给的话，“没有区间”本身就说明了家数。
+- 有负数贡献时 PRD 没有写，取严的一边：净额为负的企业算贡献企业；合计不是正数的格子屏蔽；最大一家、前两家按绝对值取，占比的分母是合计。没有负数时和 PRD 的写法完全一样；有负数时，内核放行的格子按“分子分母都带符号”“分子分母都按绝对值”两种读法也都放行，反过来不一定（穷举测试里逐个比过）。
+- 没有数据的格子（没有企业、或者全是零）按屏蔽处理，不显示 0。
+
+### 测试
+
+都是单元测试，不用数据库，`./mvnw -o -pl sdp-disclosure -am test` 十来秒跑完。
+
+- `ThresholdBoundaryTest`、`NegativeContributionTest`、`MeasureSeparationTest`、`PriceJudgmentTest`、`PresentationTest`：每个门槛的两侧和各种特殊情形。
+- `ExhaustiveJudgmentTest`：0 到 6 家企业、每家从八个数里取一个的全部 299,593 种输入，各判 75 组门槛，和测试里另写的一份参考实现逐个比。参考实现用整数、先排序再取前两个、照 PRD 的句子一句一句判，和内核不共用代码。带负数的一组还检查内核不比另外两种读法宽。
+- `RoundingRuleTest`、`ContributorBandsTest`：同样有穷举对照。
+- `CellContributionsTest`：合并、相减以后重新聚合。
+- `UsS06AcceptanceTest`：US-S06 的验收标准和附录 C 的反推用例里落在内核的部分。
+- `ParamCodesMatchPlatformParamsTest`：上面那张对应表。
+
 ## 测试数据生成器
 
 `backend/sdp-datagen`（包 `com.sdp.datagen`）是给测试环境和压测造数据的命令行程序（T-M0-13）。它不是六个应用之一，不随应用部署：只依赖 `sdp-common`、`sdp-ports`、`sdp-masterdata`、`sdp-enterprise`，任何模块、任何应用都不许引用它（架构规则和 `DatagenArchitectureTest` 把着）。
