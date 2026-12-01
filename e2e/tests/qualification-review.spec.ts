@@ -373,15 +373,17 @@ test.describe('厂家资格审核 · 到期复核与资格状态', () => {
 })
 
 test.describe('厂家资格审核 · 统计和材料清单', () => {
-  test('按资格品类统计：每个大类一行加两行小计，没有接口的一列写“—”', async ({ page, shell }) => {
+  test('按资格品类统计：每个大类一行加两行小计、一行合计，没有接口的写“—”', async ({ page, shell }) => {
     await openPage(page, shell)
     await tab(page, 'stat').click()
     const statPane = pane(page, 'stat')
     await expect(statPane.locator('.plain-table th')).toHaveText(['资格品类', '计量', '申请量', '通过', '驳回', '在审', '通过率', '平均在审时长', '取得资格的厂家', '驳回的主要原因'])
-    await expect(statPane.locator('.plain-table tbody tr')).toHaveCount(11)
+    await expect(statPane.locator('.plain-table tbody tr')).toHaveCount(12)
     await expect(statPane.locator('.plain-table tbody tr').nth(5).locator('td')).toHaveText(['型钢', '吨位', '2', '1', '1', '0', '50.0%', '7.5 小时', '1', '—'])
-    await expect(statPane.locator('.plain-table tbody tr.total td:first-child')).toHaveText(['钢材小计', '非钢材小计'])
+    await expect(statPane.locator('.plain-table tbody tr.total td:first-child')).toHaveText(['钢材小计', '非钢材小计', '合计'])
+    await expect(statPane.locator('.plain-table tbody tr').last().locator('td')).toHaveText(['合计', '', '—', '—', '—', '—', '—', '—', '—', '—'])
     await expect(statPane).toContainText('“驳回的主要原因”现在没有接口')
+    await expect(statPane).toContainText('“合计”一行（按申请份数去重）现在没有接口')
   })
 
   test('材料清单配置：停用、编辑、增加', async ({ page, shell }) => {
