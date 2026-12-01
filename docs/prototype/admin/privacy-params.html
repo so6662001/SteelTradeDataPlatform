@@ -155,21 +155,25 @@
             </template>
           </el-table-column>
         </el-table>
-        <div class="tip-box blue small mt12">复核通过后，变更按设定的生效时间进入聚合引擎的下一发布批次；需要提前公告的变更，系统在生效日前按提前天数向全部下游企业发送通知，并更新下游端“披露规则公示”。复核通过即视为参数发生变更，<b>须重新执行反推测试用例集并全部通过</b>。复核通过、还没到生效时间的变更列在“待生效变更”里，可以做生效前撤销。</div>
+        <div class="tip-box blue small mt12">复核通过后，变更按设定的生效时间进入聚合引擎的下一发布批次；需要提前公告的变更，系统在“生效日减提前天数”那天向全部下游企业发送通知，并更新下游端“披露规则公示”。<el-tag size="small" type="warning" style="margin:0 4px">待确认</el-tag>复核通过时如果已经过了这一天，公告怎么发，尚未确认。复核通过即视为参数发生变更，<b>须重新执行反推测试用例集并全部通过</b>。复核通过、还没到生效时间的变更列在“待生效变更”里，可以做生效前撤销。</div>
       </el-tab-pane>
 
-      <!-- ============ 待生效变更（SM-26 的“待生效”；需求 V0.17 的 21.17：待生效期间该参数不能再提交新变更，要先做生效前撤销；一起改的变更单整单撤销）
+      <!-- ============ 待生效变更（SM-26 的“待生效”和“撤销待复核”；需求 V0.17 的 21.17、V0.18 的 21.18：待生效期间该参数不能再提交新变更，要先做生效前撤销；一起改的变更单整单撤销）
            业务方 2026-12-01 13:37 UTC 确认：撤销由申请撤销的人以外的另一人复核通过才算，复核前变更仍按原定时间生效；已发过公告的撤销后通知下游原公告作废，没发过的不通知。
-           仍待确认：撤销申请待复核时到了生效时间后怎么收尾；谁能申请撤销、撤销的复核人能否是原变更的提交人或复核人 ============ -->
+           业务方 2026-12-01 13:55 UTC 确认：提前公告到“生效日减提前天数”那天才发出，在此之前撤销的算没发过公告；撤销申请待复核时到了生效时间，自动关闭并记入审计，不通知下游；
+           有参数修改权限的运营人员都可以发起生效前撤销；撤销的复核人只要不是申请撤销的人本人即可；提前公告天数上限 60 天。
+           仍待确认（N-95）：撤销被驳回以后怎样、申请人能不能撤回撤销申请。页面照文档记的“现在的做法”画，不提供撤回撤销申请 ============ -->
       <el-tab-pane name="queue">
         <template #label>待生效变更<el-badge v-if="queue.length" :value="queue.length" type="warning" style="margin-left:6px" /></template>
         <div class="tip-box blue small mb12">
           这里是已经复核通过、还没到生效时间的变更。<b>待生效期间，变更涉及的参数不能再提交新变更</b>，单项修改和一起改都会拦住；要改，先做<b>生效前撤销</b>，撤销后再重新提交。<br>
           一起改的变更单是一个申请编号，<b>只能整单撤销</b>，不能只撤其中一项。撤销后参数保持现行值，变更记为“已撤回”，写入变更历史。<br>
-          生效前撤销须填写原因，并由<b>申请撤销的人以外的另一人</b>复核通过才算撤销；复核前变更仍按原定时间生效。撤销后，<b>已经发过公告的</b>通知全部下游，说明原公告作废；<b>没发过公告的不通知</b>。
+          生效前撤销由<b>有参数修改权限的运营人员</b>发起，须填写原因，并由<b>申请撤销的人以外的另一人</b>复核通过才算撤销；复核人只要不是申请撤销的人本人即可，没有别的限制。复核前变更仍按原定时间生效。<br>
+          撤销申请还在待复核时到了生效时间：变更照常生效，这张撤销申请<b>自动关闭并记入审计，不通知下游</b>。<br>
+          提前公告到“生效日减提前天数”那天才发出，在此之前撤销的算没发过公告。撤销后，<b>已经发过公告的</b>通知全部下游，说明原公告作废；<b>没发过公告的不通知</b>。
         </div>
         <div class="tip-box orange small mb12">
-          <el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>以下两处业务方尚未确认，页面不写结论。一、撤销申请还在待复核时到了生效时间，变更照常生效，这张撤销申请之后怎么收尾。二、谁能申请撤销，撤销的复核人能不能是原变更的提交人或复核人；页面暂不限制，只要求复核人不是申请撤销的人。
+          <el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>撤销申请被驳回以后怎样、申请人能不能撤回撤销申请，业务方尚未确认（需求 N-95）。页面照文档记的现在的做法画，不当成定稿：驳回后变更回到待生效、可以再次申请，不提供撤回。
         </div>
         <el-table :data="queue" border size="small">
           <template #empty><el-empty description="暂无待生效的参数变更" :image-size="70" /></template>
@@ -200,7 +204,6 @@
               <el-button v-if="!row.revoke" link type="danger" @click="openRevoke(row)">生效前撤销</el-button>
               <template v-else-if="row.revoke.by===me">
                 <el-tooltip content="申请撤销的人不能复核自己的撤销申请，请切换为另一位复核人" placement="top"><span><el-button link type="primary" disabled>通过撤销</el-button></span></el-tooltip>
-                <el-button link type="info" @click="cancelRevoke(row)">撤回撤销申请</el-button>
               </template>
               <template v-else>
                 <el-button link type="success" @click="approveRevoke(row)">通过撤销</el-button>
@@ -209,7 +212,7 @@
             </template>
           </el-table-column>
         </el-table>
-        <div class="small muted mt8">当前操作人：<b style="color:#1f2d3d">{{ me }}</b>（{{ roleOf(me) }}）。可在页面右上角切换为另一位复核人。到了生效时间，变更自动生效并移出这个列表。</div>
+        <div class="small muted mt8">当前操作人：<b style="color:#1f2d3d">{{ me }}</b>（{{ roleOf(me) }}）。可在页面右上角切换为另一位复核人。到了生效时间，变更自动生效并移出这个列表；撤销申请还在待复核的，自动关闭并记入审计，不通知下游。生效前撤销由有参数修改权限的运营人员发起；原型不演示权限区分，可切换的四位操作人都按有这项权限演示。</div>
       </el-tab-pane>
 
       <!-- ============ 变更历史 ============ -->
@@ -341,7 +344,7 @@
           <span style="margin:0 8px 0 12px">向全部下游企业提前</span>
           <el-input-number v-model="form.days" :min="formDir==='放宽' ? 7 : 1" :max="60" :disabled="!form.notice" size="small" style="width:110px" />
           <span style="margin-left:8px">天公告</span>
-          <div class="small muted" style="width:100%">{{ formDir==='放宽' ? '放宽类最少 7 天，不能关闭' : '默认 7 天，天数由运营填写，最少 1 天' }}。天数上限待确认，页面暂为 60 天。</div>
+          <div class="small muted" style="width:100%">{{ formDir==='放宽' ? '放宽类最少 7 天，不能关闭' : '默认 7 天，天数由运营填写，最少 1 天，不填按 7 天' }}，最多 60 天。</div>
         </el-form-item>
         <el-form-item v-if="!form.notice" label="不公告的原因" required><el-input v-model="form.noNoticeReason" placeholder="关闭提前公告须填写原因，如监管要求、紧急收紧" /><div class="small muted" style="width:100%">只要求非空。有没有字数或固定选项的要求，待确认。</div></el-form-item>
         <el-form-item label="生效时间" required>
@@ -398,7 +401,7 @@
         <span style="margin:0 8px 0 12px">向全部下游企业提前</span>
         <el-input-number v-model="form.days" :min="1" :max="60" :disabled="!form.notice" size="small" style="width:110px" />
         <span style="margin-left:8px">天公告</span>
-        <div class="small muted" style="width:100%">默认 7 天，天数由运营填写，最少 1 天。天数上限待确认，页面暂为 60 天。</div>
+        <div class="small muted" style="width:100%">默认 7 天，天数由运营填写，最少 1 天，不填按 7 天，最多 60 天。</div>
       </el-form-item>
       <el-form-item v-if="!form.notice" label="不公告的原因" required><el-input v-model="form.noNoticeReason" placeholder="关闭提前公告须填写原因，如监管要求、紧急收紧" /><div class="small muted" style="width:100%">只要求非空。有没有字数或固定选项的要求，待确认。</div></el-form-item>
       <el-form-item label="生效时间" required>
@@ -419,7 +422,7 @@
     </template>
   </el-dialog>
 
-  <!-- 生效前撤销：整张变更单撤销，原因必填，另一人复核通过才算；已发过公告的撤销后通知下游原公告作废，没发过的不通知（业务方 2026-12-01 13:37 UTC 确认） -->
+  <!-- 生效前撤销：有参数修改权限的运营人员发起，整张变更单撤销，原因必填，另一人复核通过才算；已发过公告的撤销后通知下游原公告作废，没发过的不通知；公告到“生效日减提前天数”那天才发出（业务方 2026-12-01 13:37、13:55 UTC 确认） -->
   <el-dialog v-model="rv.show" title="生效前撤销" width="620px">
     <template v-if="rv.row">
       <el-descriptions :column="2" border size="small" class="mb12">
@@ -434,9 +437,9 @@
       <el-form label-width="110px">
         <el-form-item label="撤销原因" required><el-input v-model="rv.reason" type="textarea" :rows="2" placeholder="请说明为什么在生效前撤销" /></el-form-item>
       </el-form>
-      <div class="tip-box blue small mb12">撤销须由<b>另一位</b>平台人员（申请撤销的人以外）复核通过才算撤销；<b>复核前变更仍按原定时间生效</b>。撤销后，变更涉及的参数保持现行值，这张变更单记为“已撤回”；之后可以重新提交新的变更，照常走提交、复核、公告。</div>
+      <div class="tip-box blue small mb12">撤销须由<b>另一位</b>平台人员（申请撤销的人以外）复核通过才算撤销；<b>复核前变更仍按原定时间生效</b>；到了生效时间还没复核的，变更照常生效，这张撤销申请自动关闭并记入审计，不通知下游。撤销后，变更涉及的参数保持现行值，这张变更单记为“已撤回”；之后可以重新提交新的变更，照常走提交、复核、公告。</div>
       <div v-if="noticeSent(rv.row)" class="tip-box small">这张变更单的公告已于 {{ noticeDate(rv.row) }} 发出。撤销后，系统通知全部 21,386 家下游企业，说明<b>原公告作废</b>。</div>
-      <div v-else class="tip-box small">这张变更单<b>还没有发过公告</b>，撤销后不通知下游<template v-if="rv.row.notice">，原定 {{ noticeDate(rv.row) }} 的公告不再发出</template>。</div>
+      <div v-else class="tip-box small">这张变更单<b>还没有发过公告</b><template v-if="rv.row.notice">（公告到生效日减提前天数那天，即 {{ noticeDate(rv.row) }} 才发出）</template>，撤销后不通知下游<template v-if="rv.row.notice">，原定的公告不再发出</template>。</div>
     </template>
     <template #footer>
       <el-button @click="rv.show=false">取消</el-button>
@@ -624,7 +627,7 @@
         return '调整';
       },
       noticeDate(r) { return r.effMode === 'now' ? '2026-11-24' : STP.addDays(r.eff, -r.days); },
-      /* 公告发过没有：开着提前公告，且发送日不晚于今天 */
+      /* 公告发过没有：开着提前公告，且发出日（生效日减提前天数）不晚于今天；在此之前撤销的算没发过公告（业务方 2026-12-01 13:55 UTC 确认） */
       noticeSent(r) { return !!r.notice && this.noticeDate(r) <= M.TODAY; },
       openEdit(p) {
         const busy = this.busyMsg(p);
@@ -660,6 +663,7 @@
         if (p.id === 'nMin' && f.v < kMax.v) return warn('最小数据池企业数不得低于 k（' + kMax.text + '）');
         if ((p.id === 'dom1' && f.v > val('dom2')) || (p.id === 'dom2' && f.v < val('dom1'))) return warn('优势度 1 不得高于优势度 2');
         if ((p.id === 'pDom1' && f.v > val('pDom2')) || (p.id === 'pDom2' && f.v < val('pDom1'))) return warn('价格优势度 1 不得高于价格优势度 2');
+        if (f.notice && !f.days) f.days = 7;
         if (f.notice && f.effMode === 'now') f.effMode = 'date';
         if (f.effMode === 'date' && f.eff < STP.addDays(M.TODAY, f.notice ? f.days : 1)) return warn(f.notice ? '生效日期须不早于 ' + STP.addDays(M.TODAY, f.days) + '（今天起满 ' + f.days + ' 天公告期）' : '生效日期须晚于今天');
         const row = Object.assign(this.draft(), { id: 'CHG-20261124-0' + (this.pending.length + this.history.filter((h) => h.id.indexOf('20261124') > 0).length + 1), by: this.me, t: nowStr() });
@@ -714,6 +718,7 @@
         if (busy) return warn(busy);
         if (!f.reason.trim()) return warn('请填写变更原因');
         if (!f.notice && !(f.noNoticeReason || '').trim()) return warn('关闭提前公告须填写原因');
+        if (f.notice && !f.days) f.days = 7;
         if (f.notice && f.effMode === 'now') f.effMode = 'date';
         if (f.effMode === 'date' && f.eff < STP.addDays(M.TODAY, f.notice ? f.days : 1)) return warn(f.notice ? '生效日期须不早于 ' + STP.addDays(M.TODAY, f.days) + '（今天起满 ' + f.days + ' 天公告期）' : '生效日期须晚于今天');
         const row = Object.assign(this.bothDraft(), { id: 'CHG-20261124-0' + (this.pending.length + this.history.filter((h) => h.id.indexOf('20261124') > 0).length + 1), by: this.me, t: nowStr() });
@@ -750,20 +755,20 @@
         this.$demo('已撤回申请');
       },
       /* 生效前撤销（SM-26：待生效 → 已撤回）。整张变更单撤销；由申请撤销的人以外的另一人复核通过才算，复核前变更仍按原定时间生效；
-         已发过公告的撤销后通知下游原公告作废，没发过的不通知（业务方 2026-12-01 13:37 UTC 确认） */
+         已发过公告的撤销后通知下游原公告作废，没发过的不通知（业务方 2026-12-01 13:37 UTC 确认）。
+         13:55 UTC 确认：有参数修改权限的运营人员都可以发起；复核人只要不是申请撤销的人本人；撤销待复核时到了生效时间，撤销申请自动关闭并记入审计，不通知下游 */
       openRevoke(row) { this.rv = { show: true, row, reason: '' }; },
       submitRevoke() {
         const r = this.rv;
         if (!r.reason.trim()) return ElementPlus.ElMessage({ message: '请填写撤销原因', type: 'warning' });
         r.row.revoke = { by: this.me, t: nowStr(), reason: r.reason.trim() }; r.row.revokeNote = '';
         r.show = false; this.tab = 'queue';
-        this.$demo('已提交撤销申请，等待另一位平台人员复核。复核通过前，原变更仍按原定时间生效。');
+        this.$demo('已提交撤销申请，等待另一位平台人员复核。复核通过前，原变更仍按原定时间生效；到了生效时间还没复核的，这张撤销申请自动关闭并记入审计。');
       },
-      cancelRevoke(row) { row.revoke = null; this.$demo('已撤回撤销申请，变更仍按原定时间生效'); },
       rejectRevoke(row) {
         ElementPlus.ElMessageBox.prompt('请填写驳回意见（申请撤销的人可见）', '驳回撤销申请', { confirmButtonText: '确认驳回', cancelButtonText: '取消', inputPlaceholder: '驳回意见', inputValidator: (v) => !!(v && v.trim()) || '请填写驳回意见' }).then(({ value }) => {
           row.revokeNote = row.revoke.by + ' 的撤销申请被 ' + this.me + ' 驳回：' + value; row.revoke = null;
-          this.$demo('已驳回撤销申请，变更仍按原定时间生效');
+          this.$demo('已驳回撤销申请，变更回到待生效，仍按原定时间生效；可以再次申请撤销');
         }).catch(() => {});
       },
       approveRevoke(row) {
