@@ -105,6 +105,18 @@ public class ParamController {
         return ApiResponse.ok(ParamChangeDetailDto.of(service.submit(request.toCommand())));
     }
 
+    /**
+     * 两项一起改：一张变更单同时调大格子阈值 k 和最小回补批量。返回主的那一条变更（k），它的 pair 里是另一条。
+     * 之后的复核、驳回、撤回、撤销用已有的四个操作，对两条里哪一条的标识做都是两条一起。
+     */
+    @RequireLogin
+    @PostMapping("/api/biz/param-change-pairs")
+    @Operation(operationId = "submitParamPairChange", summary = "提交两项一起改的变更单")
+    public ApiResponse<ParamChangeDetailDto> submitParamPairChange(
+            @Valid @RequestBody ParamPairSubmitRequest request) {
+        return ApiResponse.ok(ParamChangeDetailDto.of(service.submitPair(request.toCommand())));
+    }
+
     @RequireLogin
     @GetMapping("/api/biz/param-changes/{changeId}")
     @Operation(operationId = "getParamChange", summary = "一条变更的详情")
