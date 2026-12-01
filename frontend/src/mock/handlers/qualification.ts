@@ -263,6 +263,11 @@ const reset = (mine: QualificationStatus | null = null): void => {
   mineOverride = mine
 }
 
+/** 测试用：示例数据回到初始的样子 */
+export function resetQualificationMock(): void {
+  reset()
+}
+
 // ---------------------------------------------------------------- 造数据用的小函数
 
 const nextId = (base: bigint): string => String(base + BigInt(++data().seq))
