@@ -493,12 +493,16 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
       await copyFromProto(
         proto,
         project,
+        pick(`return ${BRAND_ROWS}.flatMap((tr, i) => [[i + '#1', tr.children[0]], [i + '#2', tr.children[1]]]).filter(([, el]) => el)`),
+      )
+      /* 下拉框里选上了东西以后，放标签的那一块自己的类名也变（往左靠 8 像素），连类名一起搬 */
+      await copyFromProto(
+        proto,
+        project,
         pick(`const form = dialog ? dialog.querySelector('.rv .el-form') : null
           const items = form ? Array.from(form.querySelectorAll(':scope > .el-form-item')) : []
-          return [
-            ...${BRAND_ROWS}.flatMap((tr, i) => [[i + '#1', tr.children[0]], [i + '#2', tr.children[1]]]),
-            ['关联企业', items[1] && items[1].querySelector('.el-select__selection')],
-          ].filter(([, el]) => el)`),
+          return [['关联企业', items[1] && items[1].querySelector('.el-select__selection')]].filter(([, el]) => el)`),
+        true,
       )
       const read = `(() => { ${PAGE_HELPERS}
         const form = dialog ? dialog.querySelector('.rv .el-form') : null
