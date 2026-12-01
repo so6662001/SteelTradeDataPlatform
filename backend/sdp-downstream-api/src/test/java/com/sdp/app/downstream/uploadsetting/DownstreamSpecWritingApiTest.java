@@ -337,6 +337,9 @@ class DownstreamSpecWritingApiTest {
     }
 
     // ---------------------------------------------------------------- 身份和权限
+    // 照权限矩阵里“规格写法声明”这一行（Feature.DN_SPEC_WRITING，PRD 01 第 3.4 节；暂定做法，待确认）：
+    // 企业管理员（dn_admin）能改，数据管理员（dn_data）、接口对接员（dn_integrator）只能看，只读成员（dn_readonly）进不来。
+    // 接口声明的是不是这一行，由 DownstreamSpecWritingPermissionTest 直接看控制器上的标注。
 
     @Test
     void 没登录_三个接口都是_401() {

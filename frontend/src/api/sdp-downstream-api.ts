@@ -1119,7 +1119,7 @@ export interface ListDownstreamUploadSettingSpecWritingsParams {
  * 本企业在一个环境里对焊管、镀锌管规格写法的声明（DN-131，PRD V1.3 的 US-D36，PG-D05 的“规格写法声明”）：
  * 只写数值的规格报的是公称口径还是外径。焊管、镀锌管各一条，焊管在前；没有声明过的是自动识别，没有生效时间。
  * 暂定做法，待确认（需求文档 N-91）：按企业加品名、不分来源系统；正式、沙箱各设各的。
- * 要“上传粒度”的查看权限（企业管理员、数据管理员、接口对接员；和上传粒度相同，暂定）。
+ * 要“规格写法声明”的查看权限（企业管理员、数据管理员、接口对接员；和上传粒度相同，暂定）。
  */
 export function listDownstreamUploadSettingSpecWritings(params: ListDownstreamUploadSettingSpecWritingsParams, options?: ApiCallOptions): Promise<UploadSettingSpecWritingList> {
   return request<UploadSettingSpecWritingList>('/downstream/upload-settings/spec-writing', { ...options, method: 'GET', operationId: 'listDownstreamUploadSettingSpecWritings', query: { env: params.env } })
@@ -1139,7 +1139,7 @@ export interface ListDownstreamUploadSettingSpecWritingChangesParams {
  * 下游经销端 · 规格写法声明的变更记录。GET /api/downstream/upload-settings/spec-writing/changes
  *
  * 本企业改过的规格写法声明，新的在前（US-D36 第 7 条“每次变更留痕”）。一次变更一条，两个品名一起设的是两条。
- * 不写环境时两个环境的都返回。只要 nextCursor 有值就还有下一页。要“上传粒度”的查看权限。
+ * 不写环境时两个环境的都返回。只要 nextCursor 有值就还有下一页。要“规格写法声明”的查看权限。
  */
 export function listDownstreamUploadSettingSpecWritingChanges(params: ListDownstreamUploadSettingSpecWritingChangesParams = {}, options?: ApiCallOptions): Promise<UploadSettingSpecWritingChangePage> {
   return request<UploadSettingSpecWritingChangePage>('/downstream/upload-settings/spec-writing/changes', { ...options, method: 'GET', operationId: 'listDownstreamUploadSettingSpecWritingChanges', query: { env: params.env, cursor: params.cursor, pageSize: params.pageSize } })

@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 规则和留痕都在 sdp-access 的 com.sdp.access.setting.SpecWritingService 里，这里只做转换。
  *
  * <p>权限是暂定做法（需求文档 N-91 第（3）问，待确认）：企业管理员能改，数据管理员、接口对接员只能看，只读成员进不来，
- * 和上传粒度相同，所以借用“上传粒度”的权限点。同样的检查在模块的服务里还有一遍。
+ * 和上传粒度相同；用权限矩阵里“规格写法声明”这一行（Feature.DN_SPEC_WRITING）。同样的检查在模块的服务里还有一遍。
  * 页面不在这一步（T-M2-23）；声明不出现在给 ERP 的开放接口里（N-93 待确认）。
  */
 @RestController
@@ -47,7 +47,7 @@ public class DownstreamSpecWritingController {
         this.declarations = declarations;
     }
 
-    @RequirePermission(feature = Feature.DN_UPLOAD_GRAIN, level = AccessLevel.READ)
+    @RequirePermission(feature = Feature.DN_SPEC_WRITING, level = AccessLevel.READ)
     @GetMapping("/api/downstream/upload-settings/spec-writing")
     @Operation(operationId = "listDownstreamUploadSettingSpecWritings",
             summary = "下游经销端 · 焊管、镀锌管现在的规格写法声明")
@@ -55,7 +55,7 @@ public class DownstreamSpecWritingController {
         return ApiResponse.ok(SpecWritingListView.of(declarations.overview(env)));
     }
 
-    @RequirePermission(feature = Feature.DN_UPLOAD_GRAIN, level = AccessLevel.READ)
+    @RequirePermission(feature = Feature.DN_SPEC_WRITING, level = AccessLevel.READ)
     @GetMapping("/api/downstream/upload-settings/spec-writing/changes")
     @Operation(operationId = "listDownstreamUploadSettingSpecWritingChanges",
             summary = "下游经销端 · 规格写法声明的变更记录")
@@ -66,7 +66,7 @@ public class DownstreamSpecWritingController {
                 declarations.page(env, cursor, pageSize == null ? DEFAULT_PAGE_SIZE : pageSize)));
     }
 
-    @RequirePermission(feature = Feature.DN_UPLOAD_GRAIN, level = AccessLevel.OPERATE)
+    @RequirePermission(feature = Feature.DN_SPEC_WRITING, level = AccessLevel.OPERATE)
     @PostMapping("/api/downstream/upload-settings/spec-writing/changes")
     @Operation(operationId = "changeDownstreamUploadSettingSpecWriting", summary = "下游经销端 · 修改规格写法声明")
     public ApiResponse<SpecWritingListView> change(@Valid @RequestBody SpecWritingChangeRequest request) {

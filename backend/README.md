@@ -3243,7 +3243,7 @@ UploadGrainTimeline timeline = reader.timeline(enterpriseId, env, sourceSystem);
 
 1. 按企业加品名设置，焊管、镀锌管各一条，不分来源系统；可以两个品名一起设。
 2. 正式环境、沙箱环境各设各的。
-3. 企业管理员能改，数据管理员、接口对接员只能看，只读成员看不到——和上传粒度相同，所以借用上传粒度的权限点 `Feature.DN_UPLOAD_GRAIN`，没有新加权限点。
+3. 企业管理员能改，数据管理员、接口对接员只能看，只读成员看不到——和上传粒度相同。用的是权限矩阵里单独的一行“规格写法声明”（`Feature.DN_SPEC_WRITING`，PRD 01 第 3.4 节；这一行是主分支加的，`RolePermissionsMatrixTest` 守着），控制器三处、`SpecWritingService` 三处都用它，不和上传粒度共用。
 4. 保存即生效；“之后上传”按**平台收到这批数据的时间**和声明的生效时间比，不按业务日期。
 
 存法：迁移脚本 V231，一张表 `spec_writing_declaration`，只插入：一家企业在一个环境里对一个品名的一次变更一行（第几次变更、原声明、新声明、生效时间、操作人），旧行不改不删；没有行就是自动识别。

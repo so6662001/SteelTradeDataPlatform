@@ -45,8 +45,8 @@ import org.springframework.transaction.support.TransactionOperations;
  * <ol>
  *   <li>按企业加品名设置，焊管、镀锌管各一条，不分来源系统；可以两个品名一起设；</li>
  *   <li>正式环境、沙箱环境各设各的，沙箱的声明只影响沙箱的数据；</li>
- *   <li>企业管理员能改，数据管理员、接口对接员只能看，只读成员看不到——和上传粒度相同，
- *       所以借用“上传粒度”的权限点，没有新加权限点；</li>
+ *   <li>企业管理员能改，数据管理员、接口对接员只能看，只读成员看不到——和上传粒度相同。
+ *       用的是权限矩阵里“规格写法声明”这一行（{@code Feature.DN_SPEC_WRITING}，PRD 01 第 3.4 节），不和上传粒度共用一行；</li>
  *   <li>保存即生效；“之后上传”按平台收到这批数据的时间和声明的生效时间比，不按业务日期。</li>
  * </ol>
  *
@@ -91,7 +91,7 @@ public class SpecWritingService {
 
     /** 登录企业在一个环境里现在的声明。 */
     public Overview overview(AccessEnv env) {
-        long enterpriseId = enterpriseOf(Permissions.require(Feature.DN_UPLOAD_GRAIN, AccessLevel.READ));
+        long enterpriseId = enterpriseOf(Permissions.require(Feature.DN_SPEC_WRITING, AccessLevel.READ));
         if (env == null) {
             throw new BizException(UploadSettingErrorCode.UPLOAD_SETTING_REQUEST_INVALID);
         }
@@ -106,7 +106,7 @@ public class SpecWritingService {
      * @return 改完以后这个环境里现在的声明
      */
     public Overview change(AccessEnv env, Collection<Long> productIds, SpecWriting writing) {
-        CurrentUser user = Permissions.require(Feature.DN_UPLOAD_GRAIN, AccessLevel.OPERATE);
+        CurrentUser user = Permissions.require(Feature.DN_SPEC_WRITING, AccessLevel.OPERATE);
         long enterpriseId = enterpriseOf(user);
         if (env == null || writing == null || productIds == null || productIds.isEmpty()
                 || productIds.stream().anyMatch(each -> each == null)) {
@@ -173,7 +173,7 @@ public class SpecWritingService {
      * @param cursor 上一页给的游标；第一页为 null
      */
     public KeysetPage<SpecWritingDeclaration> page(AccessEnv env, String cursor, int pageSize) {
-        long enterpriseId = enterpriseOf(Permissions.require(Feature.DN_UPLOAD_GRAIN, AccessLevel.READ));
+        long enterpriseId = enterpriseOf(Permissions.require(Feature.DN_SPEC_WRITING, AccessLevel.READ));
         if (pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
             throw new BizException(UploadSettingErrorCode.UPLOAD_SETTING_REQUEST_INVALID);
         }

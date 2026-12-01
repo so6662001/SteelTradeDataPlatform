@@ -20,7 +20,11 @@ import com.sdp.access.setting.persistence.biz.JdbcSpecWritingStore;
 import com.sdp.common.audit.AuditAction;
 import com.sdp.common.audit.AuditActorType;
 import com.sdp.common.audit.AuditOutcome;
+import com.sdp.common.auth.AccessLevel;
+import com.sdp.common.auth.Feature;
+import com.sdp.common.auth.FeatureAction;
 import com.sdp.common.auth.Role;
+import com.sdp.common.auth.RolePermissions;
 import com.sdp.common.context.CurrentUser;
 import com.sdp.common.context.PortalSide;
 import com.sdp.common.error.BizException;
@@ -28,6 +32,8 @@ import com.sdp.common.error.CommonErrorCode;
 import com.sdp.common.paging.KeysetPage;
 import com.sdp.testsupport.audit.InMemoryAuditLogger;
 import com.sdp.testsupport.env.SdpIntegrationTest;
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -36,6 +42,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -366,9 +373,30 @@ class SpecWritingServiceIT {
 
     // ------------------------------------------------------------------ 权限
 
+    /**
+     * 照权限矩阵里“规格写法声明”这一行（Feature.DN_SPEC_WRITING，PRD 01 第 3.4 节）：
+     * 企业管理员能操作，数据管理员、接口对接员只读，只读成员不可见。暂定做法，待确认（N-91 第（3）问）。
+     */
     @Test
-    void 只有企业管理员能改_数据管理员和接口对接员只能看_只读成员和别的端的人进不来() {
-        change(E1, AccessEnv.PROD, SpecWriting.NOMINAL, WELDED);
+    void 权限照规格写法声明这一行_企业管理员能改_数据管理员和接口对接员只能看_只读成员和别的端的人进不来() {
+        // 这个测试写死的期望和权限矩阵里的这一行对得上：矩阵改了，这里先红，提醒跟着改
+        assertThat(RolePermissions.rolesOf(PortalSide.DOWNSTREAM)).containsExactlyInAnyOrder(Role.DN_ADMIN,
+                Role.DN_DATA, Role.DN_INTEGRATOR, Role.DN_READONLY);
+        assertThat(canRead(Role.DN_ADMIN) && canOperate(Role.DN_ADMIN)).as("企业管理员：操作").isTrue();
+        for (Role readOnly : List.of(Role.DN_DATA, Role.DN_INTEGRATOR)) {
+            assertThat(canRead(readOnly)).as(readOnly + "：能看").isTrue();
+            assertThat(canOperate(readOnly)).as(readOnly + "：不能改").isFalse();
+        }
+        assertThat(canRead(Role.DN_READONLY) || canOperate(Role.DN_READONLY)).as("只读成员：不可见").isFalse();
+
+        // 企业管理员：能看、能改
+        as(downstream(E1, Role.DN_ADMIN), () -> {
+            service.change(AccessEnv.PROD, List.of(WELDED), SpecWriting.NOMINAL);
+            assertThat(of(service.overview(AccessEnv.PROD), SpecWritingProduct.WELDED_PIPE).writing())
+                    .isEqualTo(SpecWriting.NOMINAL);
+            assertThat(service.page(AccessEnv.PROD, null, 20).items()).hasSize(1);
+        });
+        // 数据管理员、接口对接员：能看，不能改
         for (Role role : List.of(Role.DN_DATA, Role.DN_INTEGRATOR)) {
             as(downstream(E1, role), () -> {
                 assertThat(of(service.overview(AccessEnv.PROD), SpecWritingProduct.WELDED_PIPE).writing())
@@ -378,6 +406,7 @@ class SpecWritingServiceIT {
                         CommonErrorCode.FORBIDDEN);
             });
         }
+        // 只读成员、平台的人、上游厂家端的人：看不到也改不了
         CurrentUser upstream = new CurrentUser(9_640_791L, E1, PortalSide.UPSTREAM, Set.of(Role.UP_ADMIN.code()),
                 "up-admin", "厂家管理员");
         for (CurrentUser nobody : List.of(downstream(E1, Role.DN_READONLY), operator(9_640_792L), upstream)) {
@@ -392,6 +421,29 @@ class SpecWritingServiceIT {
         assertError(() -> service.change(AccessEnv.PROD, List.of(GALVANIZED), SpecWriting.NOMINAL),
                 CommonErrorCode.UNAUTHENTICATED);
         assertThat(rows()).isEqualTo(1);
+    }
+
+    private static boolean canRead(Role role) {
+        return RolePermissions.permits(List.of(role), Feature.DN_SPEC_WRITING, AccessLevel.READ, FeatureAction.ANY);
+    }
+
+    private static boolean canOperate(Role role) {
+        return RolePermissions.permits(List.of(role), Feature.DN_SPEC_WRITING, AccessLevel.OPERATE,
+                FeatureAction.ANY);
+    }
+
+    /**
+     * 两行权限现在一模一样，光看谁能进谁不能进分不出服务用的是哪一行，所以直接看编译出来的类：
+     * 服务里引用到的权限点只有“规格写法声明”这一个，没有借用“上传粒度”那一行。
+     */
+    @Test
+    void 服务里的权限检查只用规格写法声明这一行_不借用上传粒度那一行() {
+        JavaClass compiled = new ClassFileImporter().importClass(SpecWritingService.class);
+        Set<String> features = new TreeSet<>();
+        compiled.getFieldAccessesFromSelf().stream()
+                .filter(access -> access.getTargetOwner().isEquivalentTo(Feature.class))
+                .forEach(access -> features.add(access.getTarget().getName()));
+        assertThat(features).containsExactly(Feature.DN_SPEC_WRITING.name());
     }
 
     // ------------------------------------------------------------------ 并发、时间
