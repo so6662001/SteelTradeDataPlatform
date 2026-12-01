@@ -70,7 +70,7 @@ public final class RolePermissions {
         row(DN_API_DOCS,              O, O, O, O);
         row(DN_UPLOAD_RULES,          O, O, R, X);
         row(DN_UPLOAD_GRAIN,          O, R, R, X);
-        row(DN_SPEC_WRITING,          O, R, R, X);
+        row(DN_SPEC_WRITING,          O, O, R, X);
         row(DN_PRICE_UPLOAD,          O, X, X, X);
         row(DN_DAILY_SUMMARY,         O, O, X, R);
         row(DN_DATA_CHECK,            O, O, X, X);
