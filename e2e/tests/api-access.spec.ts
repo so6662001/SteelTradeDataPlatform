@@ -50,6 +50,10 @@ async function inBrowserStorage(page: Page, needle: string): Promise<boolean> {
   }, needle)
 }
 
+/* 这个文件里有会把密钥完整显示在页面上的用例。虽然 mock 的密钥是现编的，出错时也不留页面截图和操作录像，
+ * 免得养成“密钥进了截图”的习惯；出错了看报错里的断言和行号。 */
+test.use({ trace: 'off', screenshot: 'off' })
+
 test.describe('ERP 接口接入 · 接口对接员', () => {
   test('页面的区块齐全：环境条、应用管理、联调状态清单、接口文档中心、接入约定速查、在线调试和签名校验工具、接口调用日志', async ({ page, shell }) => {
     await openPage(page, shell, 'DN_INTEGRATOR')
@@ -73,7 +77,7 @@ test.describe('ERP 接口接入 · 接口对接员', () => {
     await expect(block(page, 'logs').locator('.el-table__header th')).toHaveText(['调用时间', '来源系统', '接口', '批次号', '条数', '结果', '提示', '耗时'])
     await expect(logRows(page)).toHaveCount(13)
     /* 只有技术信息：整页没有吨位、金额这类业务数值的列 */
-    await expect(page.locator('.stp-content .el-table__header')).not.toContainText(/吨|金额|单价|销量/)
+    expect((await page.locator('.stp-content .el-table__header').allTextContents()).join(' ')).not.toMatch(/吨|金额|单价|销量/)
   })
 
   test('切换环境：应用、调用日志、提示都换成沙箱环境的', async ({ page, shell }) => {
@@ -276,7 +280,7 @@ test.describe('ERP 接口接入 · 接口对接员', () => {
     /* 能选接口，看这个接口要带哪些请求头 */
     await choose(page, debug.locator('.el-select').first(), 'GET /ping')
     await expect(debug.locator('.hdr-table tr').first()).toContainText('GET —/ping')
-    await expect(debug.locator('.tip-box')).toHaveText('该接口为 GET 请求，无请求体。')
+    await expect(debug.locator('.tip-box').first()).toHaveText('该接口为 GET 请求，无请求体。')
 
     await expect(block(page, 'checklist').locator('.el-table__body tr.el-table__row').first().locator('td')).toHaveText(['连通性与鉴权', 'GET /ping', '—', '—'])
     await expect(block(page, 'checklist').locator('[data-role="waiting"]')).toContainText('还没有')
