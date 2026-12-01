@@ -1,0 +1,583 @@
+{
+ "scope": "sandbox",
+ "title": "沙箱环境",
+ "how": "两边都在环境条上点“沙箱环境”。",
+ "screenshots": [
+  {
+   "block": "环境条",
+   "proto": "screenshots/11-sandbox-env-bar.prototype.png",
+   "project": "screenshots/11-sandbox-env-bar.project.png"
+  },
+  {
+   "block": "应用管理",
+   "proto": "screenshots/12-sandbox-apps.prototype.png",
+   "project": "screenshots/12-sandbox-apps.project.png"
+  },
+  {
+   "block": "接口调用日志",
+   "proto": "screenshots/13-sandbox-call-logs.prototype.png",
+   "project": "screenshots/13-sandbox-call-logs.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 198,
+  "project": 198
+ },
+ "compared": 10475,
+ "diffs": [
+  {
+   "key": "环境条/接口地址",
+   "prop": "宽",
+   "proto": "472.66",
+   "project": "76.59",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/接口地址/地址",
+   "prop": "文字",
+   "proto": "https://sandbox-openapi.huodaizi-data.example/openapi/v1",
+   "project": "—",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/接口地址/地址",
+   "prop": "宽",
+   "proto": "417.27",
+   "project": "21.2",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/复制",
+   "prop": "位置 x",
+   "proto": "691.66",
+   "project": "295.59",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/复制",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/复制",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/复制/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/复制/图标",
+   "prop": "位置 x",
+   "proto": "694.66",
+   "project": "298.59",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/复制/图标",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/复制/图标",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/复制/图标",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/复制/图标",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/复制/图标",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/复制/图标",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/协议和版本",
+   "prop": "文字",
+   "proto": "TLS 1.2 及以上 · REST · JSON · UTF-8 · 当前接口版本 v1.1",
+   "project": "TLS 1.2 及以上 · REST · JSON · UTF-8 · 当前接口版本 —",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/协议和版本",
+   "prop": "位置 x",
+   "proto": "873",
+   "project": "883.19",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/协议和版本",
+   "prop": "宽",
+   "proto": "296",
+   "project": "285.81",
+   "step": "address-no-api"
+  },
+  {
+   "key": "环境条/协议和版本",
+   "prop": "marginLeft",
+   "proto": "123.344px",
+   "project": "529.594px",
+   "step": "address-no-api"
+  },
+  {
+   "key": "应用管理/表头[应用 / 来源系统]",
+   "prop": "宽",
+   "proto": "187",
+   "project": "166",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/表头[应用 / 来源系统]/字",
+   "prop": "宽",
+   "proto": "186",
+   "project": "165",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/表头[应用标识 AppKey]",
+   "prop": "位置 x",
+   "proto": "206",
+   "project": "185",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/表头[应用标识 AppKey]/字",
+   "prop": "位置 x",
+   "proto": "206",
+   "project": "185",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/表头[密钥]",
+   "prop": "位置 x",
+   "proto": "356",
+   "project": "335",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/表头[密钥]",
+   "prop": "宽",
+   "proto": "197",
+   "project": "190",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/表头[密钥]/字",
+   "prop": "位置 x",
+   "proto": "356",
+   "project": "335",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/表头[密钥]/字",
+   "prop": "宽",
+   "proto": "196",
+   "project": "189",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/表头[状态]",
+   "prop": "位置 x",
+   "proto": "553",
+   "project": "525",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/表头[状态]/字",
+   "prop": "位置 x",
+   "proto": "553",
+   "project": "525",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/表头[IP 白名单]",
+   "prop": "位置 x",
+   "proto": "625",
+   "project": "597",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/表头[IP 白名单]/字",
+   "prop": "位置 x",
+   "proto": "625",
+   "project": "597",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/表头[限流]",
+   "prop": "位置 x",
+   "proto": "747",
+   "project": "719",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/表头[限流]",
+   "prop": "宽",
+   "proto": "82",
+   "project": "110",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/表头[限流]/字",
+   "prop": "位置 x",
+   "proto": "747",
+   "project": "719",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/表头[限流]/字",
+   "prop": "宽",
+   "proto": "81",
+   "project": "109",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[总部 ERP 联调]/第1格",
+   "prop": "宽",
+   "proto": "187",
+   "project": "166",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[总部 ERP 联调]/第2格",
+   "prop": "位置 x",
+   "proto": "206",
+   "project": "185",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[总部 ERP 联调]/第3格",
+   "prop": "位置 x",
+   "proto": "356",
+   "project": "335",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[总部 ERP 联调]/第3格",
+   "prop": "宽",
+   "proto": "197",
+   "project": "190",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[总部 ERP 联调]/第4格",
+   "prop": "位置 x",
+   "proto": "553",
+   "project": "525",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[总部 ERP 联调]/第5格",
+   "prop": "位置 x",
+   "proto": "625",
+   "project": "597",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[总部 ERP 联调]/第6格",
+   "prop": "文字",
+   "proto": "20 次/秒",
+   "project": "1,200 次/分钟",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[总部 ERP 联调]/第6格",
+   "prop": "位置 x",
+   "proto": "747",
+   "project": "719",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[总部 ERP 联调]/第6格",
+   "prop": "宽",
+   "proto": "82",
+   "project": "110",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[总部 ERP 联调]/来源系统",
+   "prop": "宽",
+   "proto": "162",
+   "project": "141",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[总部 ERP 联调]/到期",
+   "prop": "宽",
+   "proto": "172",
+   "project": "165",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[无锡分公司联调]/第1格",
+   "prop": "文字",
+   "proto": "无锡分公司联调SRC-WX 无锡分公司进销存 · 日汇总模式",
+   "project": "无锡分公司联调SRC-WX 无锡分公司进销存 · 行级模式",
+   "step": "grain-from-upload-setting"
+  },
+  {
+   "key": "应用管理/行[无锡分公司联调]/第1格",
+   "prop": "宽",
+   "proto": "187",
+   "project": "166",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[无锡分公司联调]/第2格",
+   "prop": "位置 x",
+   "proto": "206",
+   "project": "185",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[无锡分公司联调]/第3格",
+   "prop": "位置 x",
+   "proto": "356",
+   "project": "335",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[无锡分公司联调]/第3格",
+   "prop": "宽",
+   "proto": "197",
+   "project": "190",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[无锡分公司联调]/第4格",
+   "prop": "位置 x",
+   "proto": "553",
+   "project": "525",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[无锡分公司联调]/第5格",
+   "prop": "位置 x",
+   "proto": "625",
+   "project": "597",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[无锡分公司联调]/第6格",
+   "prop": "文字",
+   "proto": "20 次/秒",
+   "project": "1,200 次/分钟",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[无锡分公司联调]/第6格",
+   "prop": "位置 x",
+   "proto": "747",
+   "project": "719",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[无锡分公司联调]/第6格",
+   "prop": "宽",
+   "proto": "82",
+   "project": "110",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[无锡分公司联调]/来源系统",
+   "prop": "宽",
+   "proto": "162",
+   "project": "141",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "应用管理/行[无锡分公司联调]/到期",
+   "prop": "宽",
+   "proto": "172",
+   "project": "165",
+   "step": "quota-per-minute"
+  },
+  {
+   "key": "调用日志",
+   "prop": "位置 y",
+   "proto": "1676.3",
+   "project": "1664.3",
+   "step": "debug-no-api"
+  },
+  {
+   "key": "调用日志/第2行/批次号",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(96, 98, 102)",
+   "step": "batch-no-api"
+  },
+  {
+   "key": "调用日志/第2行/批次号",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(96, 98, 102)",
+   "step": "batch-no-api"
+  },
+  {
+   "key": "调用日志/第2行/批次号",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(96, 98, 102)",
+   "step": "batch-no-api"
+  },
+  {
+   "key": "调用日志/第2行/批次号",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(96, 98, 102)",
+   "step": "batch-no-api"
+  },
+  {
+   "key": "调用日志/第2行/批次号",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(96, 98, 102)",
+   "step": "batch-no-api"
+  },
+  {
+   "key": "调用日志/第2行/批次号",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "auto",
+   "step": "batch-no-api"
+  },
+  {
+   "key": "调用日志/第2行/批次号/能点开",
+   "prop": "文字",
+   "proto": "true",
+   "project": "false",
+   "step": "batch-no-api"
+  },
+  {
+   "key": "调用日志/第3行/批次号",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(96, 98, 102)",
+   "step": "batch-no-api"
+  },
+  {
+   "key": "调用日志/第3行/批次号",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(96, 98, 102)",
+   "step": "batch-no-api"
+  },
+  {
+   "key": "调用日志/第3行/批次号",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(96, 98, 102)",
+   "step": "batch-no-api"
+  },
+  {
+   "key": "调用日志/第3行/批次号",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(96, 98, 102)",
+   "step": "batch-no-api"
+  },
+  {
+   "key": "调用日志/第3行/批次号",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(96, 98, 102)",
+   "step": "batch-no-api"
+  },
+  {
+   "key": "调用日志/第3行/批次号",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "auto",
+   "step": "batch-no-api"
+  },
+  {
+   "key": "调用日志/第3行/批次号/能点开",
+   "prop": "文字",
+   "proto": "true",
+   "project": "false",
+   "step": "batch-no-api"
+  },
+  {
+   "key": "调用日志/表下说明[1]",
+   "prop": "文字",
+   "proto": "共 5 条 · 点击批次号查看逐行处理结果统计",
+   "project": "共 5 条 · 批次的逐行处理结果还没有接口，批次号暂时不能点开",
+   "step": "batch-no-api"
+  },
+  {
+   "key": "调用日志/表下说明[1]",
+   "prop": "宽",
+   "proto": "226.3",
+   "project": "334.3",
+   "step": "batch-no-api"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "环境条",
+   "protoSize": "1184×107",
+   "projectSize": "1184×107",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 126688,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "应用管理",
+   "protoSize": "1184×290",
+   "projectSize": "1184×290",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 343360,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "接口调用日志",
+   "protoSize": "1184×276",
+   "projectSize": "1184×276",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 326784,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

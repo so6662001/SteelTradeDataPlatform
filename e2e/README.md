@@ -212,6 +212,21 @@ e2e/live/qualification-review.live.sh clean            # 删干净；count 看�
 
 没有走的一步：“复核通过，资格生效”。测试环境没接企业认证，后端在这一步报 5660；走下去还会建企业档案、购买主体、名录匿名编号，共用库里收拾不干净。
 
+`live/api-access.live.spec.ts`（ERP 接口接入，下游经销端）。这一页的接口在 `sdp-downstream-api` 上，会话和替身登录页在 `sdp-biz-api` 上，
+所以要起两个应用；没有设 `DEV_PROXY_DOWNSTREAM` 时这一组整个跳过。预置数据写在种子企业 9200011 上（名称以 `E2E-T-M2-20-` 开头的应用、
+申请标识 9680000011 的准入），清理用应用账号 `sdp_biz`：
+
+```bash
+# 另起一个 sdp-downstream-api（例如 19089），sdp-biz-api 照第 1 步起（例如 19090，定时任务都关）
+e2e/live/api-access.live.sh seed      # 每跑一次之前都要重新执行
+cd e2e && E2E_LIVE=http://127.0.0.1:19090 DEV_PROXY_DOWNSTREAM=http://127.0.0.1:19089 pnpm exec playwright test --project=live api-access
+e2e/live/api-access.live.sh clean     # 删干净；count 看还剩几行
+```
+
+这一页的用例拿到的是后端真的生成的密钥：只在内存里比对，不留截图和录像；从窗口里读走的同时把页面上那一格换成占位的字。
+Playwright 给失败用例写的 `test-results/<用例>/error-context.md` 带页面快照，关掉截图、录像、trace 也照写，
+别的页面的用例如果把敏感的字显示在页面上要自己照这个办法处理（OQ-319）。
+
 几个页面的联调用例互不相干，可以只跑一个（命令末尾带文件名里的词）；不带就是都跑，这时也要先把各自的 seed 都执行一遍。
 
 `live/master-category.live.spec.ts`（全品类主数据工作台，T-M1-13、T-M1-14）。不用先准备数据。只读的部分期望值是用同一个登录态直接问后端得到的，
