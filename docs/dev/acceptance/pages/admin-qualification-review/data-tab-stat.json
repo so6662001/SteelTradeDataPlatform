@@ -1,0 +1,1895 @@
+{
+ "scope": "tab-stat",
+ "title": "“按资格品类统计”页签",
+ "how": "两边都点“按资格品类统计”页签。",
+ "screenshots": [
+  {
+   "block": "“按资格品类统计”页签",
+   "proto": "screenshots/07-tab-stats.prototype.png",
+   "project": "screenshots/07-tab-stats.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 181,
+  "project": 193
+ },
+ "compared": 9221,
+ "diffs": [
+  {
+   "key": "页签卡片",
+   "prop": "位置 y",
+   "proto": "326.48",
+   "project": "298.48",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "页签卡片",
+   "prop": "高",
+   "proto": "615",
+   "project": "623",
+   "step": "stat-foot-text"
+  },
+  {
+   "key": "页签[资格申请]/角标",
+   "prop": "文字",
+   "proto": "5",
+   "project": "4",
+   "step": "badge-count"
+  },
+  {
+   "key": "上面的说明",
+   "prop": "高",
+   "proto": "20",
+   "project": "14",
+   "step": "stat-sample-mark"
+  },
+  {
+   "key": "上面的说明/示例数据的标记",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-sample-mark"
+  },
+  {
+   "key": "统计表",
+   "prop": "位置 y",
+   "proto": "96",
+   "project": "90",
+   "step": "stat-sample-mark"
+  },
+  {
+   "key": "统计表/表头[资格品类]",
+   "prop": "宽",
+   "proto": "117.22",
+   "project": "133.77",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/表头[计量]",
+   "prop": "宽",
+   "proto": "83.14",
+   "project": "94.88",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/表头[申请量]",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "93.33",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/表头[通过]",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/表头[驳回]",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/表头[在审]",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/表头[通过率]",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "101.25",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/表头[平均在审时长]",
+   "prop": "宽",
+   "proto": "134.94",
+   "project": "153.98",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/表头[驳回的主要原因]",
+   "prop": "宽",
+   "proto": "453.95",
+   "project": "174.31",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第1行/第1格",
+   "prop": "宽",
+   "proto": "117.22",
+   "project": "133.77",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第1行/第2格",
+   "prop": "宽",
+   "proto": "83.14",
+   "project": "94.88",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第1行/第3格",
+   "prop": "文字",
+   "proto": "37",
+   "project": "2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第1行/第3格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "93.33",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第1行/第4格",
+   "prop": "文字",
+   "proto": "32",
+   "project": "1",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第1行/第4格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第1行/第5格",
+   "prop": "文字",
+   "proto": "2",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第1行/第5格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第1行/第6格",
+   "prop": "文字",
+   "proto": "3",
+   "project": "1",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第1行/第6格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第1行/第7格",
+   "prop": "文字",
+   "proto": "94.1%",
+   "project": "100.0%",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第1行/第7格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "101.25",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第1行/第8格",
+   "prop": "文字",
+   "proto": "38 小时",
+   "project": "7.5 小时",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第1行/第8格",
+   "prop": "宽",
+   "proto": "134.94",
+   "project": "153.98",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第1行/第9格",
+   "prop": "文字",
+   "proto": "经营范围以销售为主",
+   "project": "1",
+   "step": "stat-reject-reasons"
+  },
+  {
+   "key": "统计表/第1行/第9格",
+   "prop": "宽",
+   "proto": "453.95",
+   "project": "174.2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第1行/第9格",
+   "prop": "color",
+   "proto": "rgb(122, 134, 153)",
+   "project": "rgb(31, 45, 61)",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第1行/第9格",
+   "prop": "fontFamily",
+   "proto": "\"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "project": "\"DIN Alternate\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第1行/第9格",
+   "prop": "fontSize",
+   "proto": "12px",
+   "project": "13px",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第1行/第9格",
+   "prop": "textAlign",
+   "proto": "left",
+   "project": "right",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第2行/第1格",
+   "prop": "宽",
+   "proto": "117.22",
+   "project": "133.77",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第2行/第2格",
+   "prop": "宽",
+   "proto": "83.14",
+   "project": "94.88",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第2行/第3格",
+   "prop": "文字",
+   "proto": "22",
+   "project": "3",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第2行/第3格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "93.33",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第2行/第4格",
+   "prop": "文字",
+   "proto": "20",
+   "project": "2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第2行/第4格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第2行/第5格",
+   "prop": "文字",
+   "proto": "1",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第2行/第5格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第2行/第6格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第2行/第7格",
+   "prop": "文字",
+   "proto": "95.2%",
+   "project": "100.0%",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第2行/第7格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "101.25",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第2行/第8格",
+   "prop": "文字",
+   "proto": "41 小时",
+   "project": "7.5 小时",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第2行/第8格",
+   "prop": "宽",
+   "proto": "134.94",
+   "project": "153.98",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第2行/第9格",
+   "prop": "文字",
+   "proto": "—",
+   "project": "2",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第2行/第9格",
+   "prop": "宽",
+   "proto": "453.95",
+   "project": "174.2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第2行/第9格",
+   "prop": "color",
+   "proto": "rgb(122, 134, 153)",
+   "project": "rgb(31, 45, 61)",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第2行/第9格",
+   "prop": "fontFamily",
+   "proto": "\"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "project": "\"DIN Alternate\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第2行/第9格",
+   "prop": "fontSize",
+   "proto": "12px",
+   "project": "13px",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第2行/第9格",
+   "prop": "textAlign",
+   "proto": "left",
+   "project": "right",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第3行/第1格",
+   "prop": "宽",
+   "proto": "117.22",
+   "project": "133.77",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第3行/第2格",
+   "prop": "宽",
+   "proto": "83.14",
+   "project": "94.88",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第3行/第3格",
+   "prop": "文字",
+   "proto": "17",
+   "project": "3",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第3行/第3格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "93.33",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第3行/第4格",
+   "prop": "文字",
+   "proto": "15",
+   "project": "1",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第3行/第4格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第3行/第5格",
+   "prop": "文字",
+   "proto": "1",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第3行/第5格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第3行/第6格",
+   "prop": "文字",
+   "proto": "1",
+   "project": "2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第3行/第6格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第3行/第7格",
+   "prop": "文字",
+   "proto": "93.8%",
+   "project": "100.0%",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第3行/第7格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "101.25",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第3行/第8格",
+   "prop": "文字",
+   "proto": "40 小时",
+   "project": "7.5 小时",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第3行/第8格",
+   "prop": "宽",
+   "proto": "134.94",
+   "project": "153.98",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第3行/第9格",
+   "prop": "文字",
+   "proto": "—",
+   "project": "1",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第3行/第9格",
+   "prop": "宽",
+   "proto": "453.95",
+   "project": "174.2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第3行/第9格",
+   "prop": "color",
+   "proto": "rgb(122, 134, 153)",
+   "project": "rgb(31, 45, 61)",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第3行/第9格",
+   "prop": "fontFamily",
+   "proto": "\"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "project": "\"DIN Alternate\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第3行/第9格",
+   "prop": "fontSize",
+   "proto": "12px",
+   "project": "13px",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第3行/第9格",
+   "prop": "textAlign",
+   "proto": "left",
+   "project": "right",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第4行/第1格",
+   "prop": "宽",
+   "proto": "117.22",
+   "project": "133.77",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第4行/第2格",
+   "prop": "宽",
+   "proto": "83.14",
+   "project": "94.88",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第4行/第3格",
+   "prop": "文字",
+   "proto": "12",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第4行/第3格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "93.33",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第4行/第4格",
+   "prop": "文字",
+   "proto": "11",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第4行/第4格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第4行/第5格",
+   "prop": "文字",
+   "proto": "1",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第4行/第5格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第4行/第6格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第4行/第7格",
+   "prop": "文字",
+   "proto": "91.7%",
+   "project": "—",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第4行/第7格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "101.25",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第4行/第8格",
+   "prop": "文字",
+   "proto": "44 小时",
+   "project": "—",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第4行/第8格",
+   "prop": "宽",
+   "proto": "134.94",
+   "project": "153.98",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第4行/第9格",
+   "prop": "文字",
+   "proto": "—",
+   "project": "0",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第4行/第9格",
+   "prop": "宽",
+   "proto": "453.95",
+   "project": "174.2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第4行/第9格",
+   "prop": "color",
+   "proto": "rgb(122, 134, 153)",
+   "project": "rgb(31, 45, 61)",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第4行/第9格",
+   "prop": "fontFamily",
+   "proto": "\"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "project": "\"DIN Alternate\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第4行/第9格",
+   "prop": "fontSize",
+   "proto": "12px",
+   "project": "13px",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第4行/第9格",
+   "prop": "textAlign",
+   "proto": "left",
+   "project": "right",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第5行/第1格",
+   "prop": "宽",
+   "proto": "117.22",
+   "project": "133.77",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第5行/第2格",
+   "prop": "宽",
+   "proto": "83.14",
+   "project": "94.88",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第5行/第3格",
+   "prop": "文字",
+   "proto": "19",
+   "project": "3",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第5行/第3格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "93.33",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第5行/第4格",
+   "prop": "文字",
+   "proto": "16",
+   "project": "2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第5行/第4格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第5行/第5格",
+   "prop": "文字",
+   "proto": "2",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第5行/第5格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第5行/第6格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第5行/第7格",
+   "prop": "文字",
+   "proto": "88.9%",
+   "project": "100.0%",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第5行/第7格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "101.25",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第5行/第8格",
+   "prop": "文字",
+   "proto": "46 小时",
+   "project": "7.5 小时",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第5行/第8格",
+   "prop": "宽",
+   "proto": "134.94",
+   "project": "153.98",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第5行/第9格",
+   "prop": "文字",
+   "proto": "加工配送企业，无生产场所",
+   "project": "1",
+   "step": "stat-reject-reasons"
+  },
+  {
+   "key": "统计表/第5行/第9格",
+   "prop": "宽",
+   "proto": "453.95",
+   "project": "174.2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第5行/第9格",
+   "prop": "color",
+   "proto": "rgb(122, 134, 153)",
+   "project": "rgb(31, 45, 61)",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第5行/第9格",
+   "prop": "fontFamily",
+   "proto": "\"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "project": "\"DIN Alternate\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第5行/第9格",
+   "prop": "fontSize",
+   "proto": "12px",
+   "project": "13px",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第5行/第9格",
+   "prop": "textAlign",
+   "proto": "left",
+   "project": "right",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第6行/第1格",
+   "prop": "宽",
+   "proto": "117.22",
+   "project": "133.77",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第6行/第2格",
+   "prop": "宽",
+   "proto": "83.14",
+   "project": "94.88",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第6行/第3格",
+   "prop": "文字",
+   "proto": "16",
+   "project": "2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第6行/第3格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "93.33",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第6行/第4格",
+   "prop": "文字",
+   "proto": "13",
+   "project": "1",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第6行/第4格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第6行/第5格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第6行/第6格",
+   "prop": "文字",
+   "proto": "2",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第6行/第6格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第6行/第7格",
+   "prop": "文字",
+   "proto": "92.9%",
+   "project": "50.0%",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第6行/第7格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "101.25",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第6行/第8格",
+   "prop": "文字",
+   "proto": "43 小时",
+   "project": "7.5 小时",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第6行/第8格",
+   "prop": "宽",
+   "proto": "134.94",
+   "project": "153.98",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第6行/第9格",
+   "prop": "文字",
+   "proto": "—",
+   "project": "1",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第6行/第9格",
+   "prop": "宽",
+   "proto": "453.95",
+   "project": "174.2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第6行/第9格",
+   "prop": "color",
+   "proto": "rgb(122, 134, 153)",
+   "project": "rgb(31, 45, 61)",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第6行/第9格",
+   "prop": "fontFamily",
+   "proto": "\"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "project": "\"DIN Alternate\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第6行/第9格",
+   "prop": "fontSize",
+   "proto": "12px",
+   "project": "13px",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第6行/第9格",
+   "prop": "textAlign",
+   "proto": "left",
+   "project": "right",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第7行/第1格",
+   "prop": "宽",
+   "proto": "117.22",
+   "project": "133.77",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第7行/第2格",
+   "prop": "宽",
+   "proto": "83.14",
+   "project": "94.88",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第7行/第3格",
+   "prop": "文字",
+   "proto": "9",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第7行/第3格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "93.33",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第7行/第4格",
+   "prop": "文字",
+   "proto": "8",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第7行/第4格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第7行/第5格",
+   "prop": "文字",
+   "proto": "1",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第7行/第5格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第7行/第6格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第7行/第7格",
+   "prop": "文字",
+   "proto": "88.9%",
+   "project": "—",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第7行/第7格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "101.25",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第7行/第8格",
+   "prop": "文字",
+   "proto": "52 小时",
+   "project": "—",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第7行/第8格",
+   "prop": "宽",
+   "proto": "134.94",
+   "project": "153.98",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第7行/第9格",
+   "prop": "文字",
+   "proto": "品牌归属材料不全",
+   "project": "0",
+   "step": "stat-reject-reasons"
+  },
+  {
+   "key": "统计表/第7行/第9格",
+   "prop": "宽",
+   "proto": "453.95",
+   "project": "174.2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第7行/第9格",
+   "prop": "color",
+   "proto": "rgb(122, 134, 153)",
+   "project": "rgb(31, 45, 61)",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第7行/第9格",
+   "prop": "fontFamily",
+   "proto": "\"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "project": "\"DIN Alternate\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第7行/第9格",
+   "prop": "fontSize",
+   "proto": "12px",
+   "project": "13px",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第7行/第9格",
+   "prop": "textAlign",
+   "proto": "left",
+   "project": "right",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第8行/第1格",
+   "prop": "宽",
+   "proto": "117.22",
+   "project": "133.77",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第8行/第2格",
+   "prop": "宽",
+   "proto": "83.14",
+   "project": "94.88",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第8行/第3格",
+   "prop": "文字",
+   "proto": "8",
+   "project": "2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第8行/第3格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "93.33",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第8行/第4格",
+   "prop": "文字",
+   "proto": "6",
+   "project": "2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第8行/第4格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第8行/第5格",
+   "prop": "文字",
+   "proto": "1",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第8行/第5格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第8行/第6格",
+   "prop": "文字",
+   "proto": "1",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第8行/第6格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第8行/第7格",
+   "prop": "文字",
+   "proto": "85.7%",
+   "project": "100.0%",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第8行/第7格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "101.25",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第8行/第8格",
+   "prop": "文字",
+   "proto": "55 小时",
+   "project": "7.5 小时",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第8行/第8格",
+   "prop": "宽",
+   "proto": "134.94",
+   "project": "153.98",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第8行/第9格",
+   "prop": "文字",
+   "proto": "品牌归属材料不全",
+   "project": "2",
+   "step": "stat-reject-reasons"
+  },
+  {
+   "key": "统计表/第8行/第9格",
+   "prop": "宽",
+   "proto": "453.95",
+   "project": "174.2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第8行/第9格",
+   "prop": "color",
+   "proto": "rgb(122, 134, 153)",
+   "project": "rgb(31, 45, 61)",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第8行/第9格",
+   "prop": "fontFamily",
+   "proto": "\"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "project": "\"DIN Alternate\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第8行/第9格",
+   "prop": "fontSize",
+   "proto": "12px",
+   "project": "13px",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第8行/第9格",
+   "prop": "textAlign",
+   "proto": "left",
+   "project": "right",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第9行/第1格",
+   "prop": "宽",
+   "proto": "117.22",
+   "project": "133.77",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第9行/第2格",
+   "prop": "宽",
+   "proto": "83.14",
+   "project": "94.88",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第9行/第3格",
+   "prop": "文字",
+   "proto": "30",
+   "project": "2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第9行/第3格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "93.33",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第9行/第4格",
+   "prop": "文字",
+   "proto": "19",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第9行/第4格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第9行/第5格",
+   "prop": "文字",
+   "proto": "8",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第9行/第5格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第9行/第6格",
+   "prop": "文字",
+   "proto": "3",
+   "project": "2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第9行/第6格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第9行/第7格",
+   "prop": "文字",
+   "proto": "70.4%",
+   "project": "—",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第9行/第7格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "101.25",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第9行/第8格",
+   "prop": "文字",
+   "proto": "57 小时",
+   "project": "—",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第9行/第8格",
+   "prop": "宽",
+   "proto": "134.94",
+   "project": "153.98",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第9行/第9格",
+   "prop": "文字",
+   "proto": "只做贸易；没有生产场所的品牌方；品牌已关联到其他主体",
+   "project": "0",
+   "step": "stat-reject-reasons"
+  },
+  {
+   "key": "统计表/第9行/第9格",
+   "prop": "宽",
+   "proto": "453.95",
+   "project": "174.2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第9行/第9格",
+   "prop": "color",
+   "proto": "rgb(122, 134, 153)",
+   "project": "rgb(31, 45, 61)",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第9行/第9格",
+   "prop": "fontFamily",
+   "proto": "\"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "project": "\"DIN Alternate\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第9行/第9格",
+   "prop": "fontSize",
+   "proto": "12px",
+   "project": "13px",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第9行/第9格",
+   "prop": "textAlign",
+   "proto": "left",
+   "project": "right",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第10行/第1格",
+   "prop": "宽",
+   "proto": "117.22",
+   "project": "133.77",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第10行/第2格",
+   "prop": "宽",
+   "proto": "83.14",
+   "project": "94.88",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第10行/第3格",
+   "prop": "文字",
+   "proto": "99",
+   "project": "9",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第10行/第3格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "93.33",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第10行/第4格",
+   "prop": "文字",
+   "proto": "88",
+   "project": "4",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第10行/第4格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第10行/第5格",
+   "prop": "文字",
+   "proto": "8",
+   "project": "1",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第10行/第5格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第10行/第6格",
+   "prop": "文字",
+   "proto": "3",
+   "project": "4",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第10行/第6格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第10行/第7格",
+   "prop": "文字",
+   "proto": "91.7%",
+   "project": "80.0%",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第10行/第7格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "101.25",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第10行/第8格",
+   "prop": "文字",
+   "proto": "42 小时",
+   "project": "7.5 小时",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第10行/第8格",
+   "prop": "宽",
+   "proto": "134.94",
+   "project": "153.98",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第10行/第9格",
+   "prop": "文字",
+   "proto": "",
+   "project": "3",
+   "step": "stat-reject-reasons"
+  },
+  {
+   "key": "统计表/第10行/第9格",
+   "prop": "宽",
+   "proto": "453.95",
+   "project": "174.2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第10行/第9格",
+   "prop": "color",
+   "proto": "rgb(122, 134, 153)",
+   "project": "rgb(31, 45, 61)",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第10行/第9格",
+   "prop": "fontFamily",
+   "proto": "\"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "project": "\"DIN Alternate\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第10行/第9格",
+   "prop": "fontSize",
+   "proto": "12px",
+   "project": "13px",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第10行/第9格",
+   "prop": "textAlign",
+   "proto": "left",
+   "project": "right",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第11行/第1格",
+   "prop": "宽",
+   "proto": "117.22",
+   "project": "133.77",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第11行/第2格",
+   "prop": "宽",
+   "proto": "83.14",
+   "project": "94.88",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第11行/第3格",
+   "prop": "文字",
+   "proto": "30",
+   "project": "2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第11行/第3格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "93.33",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第11行/第4格",
+   "prop": "文字",
+   "proto": "19",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第11行/第4格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第11行/第5格",
+   "prop": "文字",
+   "proto": "8",
+   "project": "0",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第11行/第5格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第11行/第6格",
+   "prop": "文字",
+   "proto": "3",
+   "project": "2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第11行/第6格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第11行/第7格",
+   "prop": "文字",
+   "proto": "70.4%",
+   "project": "—",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第11行/第7格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "101.25",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第11行/第8格",
+   "prop": "文字",
+   "proto": "57 小时",
+   "project": "—",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第11行/第8格",
+   "prop": "宽",
+   "proto": "134.94",
+   "project": "153.98",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第11行/第9格",
+   "prop": "文字",
+   "proto": "",
+   "project": "0",
+   "step": "stat-reject-reasons"
+  },
+  {
+   "key": "统计表/第11行/第9格",
+   "prop": "宽",
+   "proto": "453.95",
+   "project": "174.2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第11行/第9格",
+   "prop": "color",
+   "proto": "rgb(122, 134, 153)",
+   "project": "rgb(31, 45, 61)",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第11行/第9格",
+   "prop": "fontFamily",
+   "proto": "\"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "project": "\"DIN Alternate\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第11行/第9格",
+   "prop": "fontSize",
+   "proto": "12px",
+   "project": "13px",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第11行/第9格",
+   "prop": "textAlign",
+   "proto": "left",
+   "project": "right",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第12行/第1格",
+   "prop": "宽",
+   "proto": "117.22",
+   "project": "133.77",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第12行/第2格",
+   "prop": "宽",
+   "proto": "83.14",
+   "project": "94.88",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第12行/第3格",
+   "prop": "文字",
+   "proto": "126",
+   "project": "—",
+   "step": "stat-grand-total"
+  },
+  {
+   "key": "统计表/第12行/第3格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "93.33",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第12行/第4格",
+   "prop": "文字",
+   "proto": "105",
+   "project": "—",
+   "step": "stat-grand-total"
+  },
+  {
+   "key": "统计表/第12行/第4格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第12行/第5格",
+   "prop": "文字",
+   "proto": "16",
+   "project": "—",
+   "step": "stat-grand-total"
+  },
+  {
+   "key": "统计表/第12行/第5格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第12行/第6格",
+   "prop": "文字",
+   "proto": "5",
+   "project": "—",
+   "step": "stat-grand-total"
+  },
+  {
+   "key": "统计表/第12行/第6格",
+   "prop": "宽",
+   "proto": "64.06",
+   "project": "73.09",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第12行/第7格",
+   "prop": "文字",
+   "proto": "86.8%",
+   "project": "—",
+   "step": "stat-grand-total"
+  },
+  {
+   "key": "统计表/第12行/第7格",
+   "prop": "宽",
+   "proto": "81.78",
+   "project": "101.25",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第12行/第8格",
+   "prop": "文字",
+   "proto": "45 小时",
+   "project": "—",
+   "step": "stat-grand-total"
+  },
+  {
+   "key": "统计表/第12行/第8格",
+   "prop": "宽",
+   "proto": "134.94",
+   "project": "153.98",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第12行/第9格",
+   "prop": "文字",
+   "proto": "按申请份数去重",
+   "project": "—",
+   "step": "stat-grand-total"
+  },
+  {
+   "key": "统计表/第12行/第9格",
+   "prop": "宽",
+   "proto": "453.95",
+   "project": "174.2",
+   "step": "stat-sample-numbers"
+  },
+  {
+   "key": "统计表/第12行/第9格",
+   "prop": "color",
+   "proto": "rgb(122, 134, 153)",
+   "project": "rgb(31, 45, 61)",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第12行/第9格",
+   "prop": "fontFamily",
+   "proto": "\"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "project": "\"DIN Alternate\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第12行/第9格",
+   "prop": "fontSize",
+   "proto": "12px",
+   "project": "13px",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第12行/第9格",
+   "prop": "textAlign",
+   "proto": "left",
+   "project": "right",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "下面的说明",
+   "prop": "位置 y",
+   "proto": "584",
+   "project": "578",
+   "step": "stat-sample-mark"
+  },
+  {
+   "key": "下面的说明",
+   "prop": "高",
+   "proto": "14",
+   "project": "28",
+   "step": "stat-foot-text"
+  },
+  {
+   "key": "下面的说明/文字",
+   "prop": "文字",
+   "proto": "“钢材小计”“非钢材小计”按申请份数去重后统计，所以不等于各品类之和。非钢材品类的驳回率偏高，多为只做贸易的企业或没有生产场所的品牌方申请。",
+   "project": "“钢材小计”“非钢材小计”按申请份数去重后统计，所以不等于各品类之和。“取得资格的厂家”是现在资格有效、登记了这个大类的厂家数。“驳回的主要原因”现在没有接口（驳回的依据是自由填写的，没有归类）；“合计”一行（按申请份数去重）现在没有接口，近期的通过率和平均在审时长看上面的指标卡。",
+   "step": "stat-foot-text"
+  },
+  {
+   "key": "统计表/表头[取得资格的厂家]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第1行/第10格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第2行/第10格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第3行/第10格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第4行/第10格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第5行/第10格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第6行/第10格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第7行/第10格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第8行/第10格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第9行/第10格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第10行/第10格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第11行/第10格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "stat-qualified-column"
+  },
+  {
+   "key": "统计表/第12行/第10格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "stat-qualified-column"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "“按资格品类统计”页签",
+   "protoSize": "1184×624",
+   "projectSize": "1184×624",
+   "differing": 28,
+   "clearlyDiffering": 0,
+   "maxDelta": 4,
+   "total": 738816,
+   "box": "x 2–1181，y 0–41",
+   "diffImage": "pixel-diff/07-tab-stats.png"
+  }
+ ]
+}

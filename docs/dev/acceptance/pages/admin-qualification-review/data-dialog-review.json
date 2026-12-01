@@ -1,0 +1,754 @@
+{
+ "scope": "dialog-review",
+ "title": "弹窗：初审",
+ "how": "点一份非钢材的首次申请的“初审”（原型：冀南紧固件制造有限公司；工程：南京凯达供应链管理有限公司）。两边都是刚打开、什么都没填的样子。",
+ "screenshots": [
+  {
+   "block": "弹窗：初审",
+   "proto": "screenshots/09-dialog-first-review.prototype.png",
+   "project": "screenshots/09-dialog-first-review.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 225,
+  "project": 230
+ },
+ "compared": 10242,
+ "diffs": [
+  {
+   "key": "弹窗/水平居中",
+   "prop": "高",
+   "proto": "1035.34",
+   "project": "1058.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "弹窗",
+   "prop": "高",
+   "proto": "1035.34",
+   "project": "1058.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "弹窗/标题",
+   "prop": "文字",
+   "proto": "初审 · 冀南紧固件制造有限公司",
+   "project": "初审 · 南京凯达供应链管理有限公司",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "弹窗/标题",
+   "prop": "宽",
+   "proto": "248.19",
+   "project": "284.19",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "弹窗/内容",
+   "prop": "高",
+   "proto": "915.34",
+   "project": "938.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "两栏",
+   "prop": "高",
+   "proto": "905.34",
+   "project": "928.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "左栏",
+   "prop": "高",
+   "proto": "905.34",
+   "project": "928.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[申报内容]/小字",
+   "prop": "文字",
+   "proto": "QA-20261124-006 · 首次申请 · 2026-11-24 09:12 提交",
+   "project": "QA202611230002 · 首次申请 · 2026-11-23 09:30 提交",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/小字",
+   "prop": "宽",
+   "proto": "284.02",
+   "project": "282.89",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性表/位置",
+   "prop": "高",
+   "proto": "193",
+   "project": "294",
+   "step": "certification-row"
+  },
+  {
+   "key": "小节[申报内容]/属性表",
+   "prop": "高",
+   "proto": "193",
+   "project": "294",
+   "step": "certification-row"
+  },
+  {
+   "key": "小节[申报内容]/属性[申请企业]/名称",
+   "prop": "宽",
+   "proto": "203.31",
+   "project": "93.89",
+   "step": "made-by-category"
+  },
+  {
+   "key": "小节[申报内容]/属性[申请企业]/取值",
+   "prop": "文字",
+   "proto": "冀南紧固件制造有限公司",
+   "project": "南京凯达供应链管理有限公司",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[申请企业]/取值",
+   "prop": "宽",
+   "proto": "335.2",
+   "project": "444.63",
+   "step": "made-by-category"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的资格品类]/名称",
+   "prop": "宽",
+   "proto": "203.31",
+   "project": "93.89",
+   "step": "made-by-category"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的资格品类]/名称",
+   "prop": "高",
+   "proto": "32",
+   "project": "55",
+   "step": "license-scope-no-api"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的资格品类]/取值",
+   "prop": "宽",
+   "proto": "335.2",
+   "project": "444.63",
+   "step": "made-by-category"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的资格品类]/取值",
+   "prop": "高",
+   "proto": "32",
+   "project": "55",
+   "step": "license-scope-no-api"
+  },
+  {
+   "key": "小节[申报内容]/属性[自产的货物]/名称",
+   "prop": "宽",
+   "proto": "203.31",
+   "project": "93.89",
+   "step": "made-by-category"
+  },
+  {
+   "key": "小节[申报内容]/属性[自产的货物]/取值",
+   "prop": "文字",
+   "proto": "钢筋连接套筒、脚手架扣件",
+   "project": "配套辅材：钢筋连接套筒、脚手架扣件",
+   "step": "made-by-category"
+  },
+  {
+   "key": "小节[申报内容]/属性[自产的货物]/取值",
+   "prop": "宽",
+   "proto": "335.2",
+   "project": "444.63",
+   "step": "made-by-category"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的品牌]/名称",
+   "prop": "宽",
+   "proto": "203.31",
+   "project": "93.89",
+   "step": "made-by-category"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的品牌]/取值",
+   "prop": "文字",
+   "proto": "冀固（配套辅材）",
+   "project": "南京（配套辅材）",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的品牌]/取值",
+   "prop": "宽",
+   "proto": "335.2",
+   "project": "444.63",
+   "step": "made-by-category"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的关联企业]/名称",
+   "prop": "宽",
+   "proto": "203.31",
+   "project": "93.89",
+   "step": "made-by-category"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的关联企业]/名称",
+   "prop": "高",
+   "proto": "32",
+   "project": "55",
+   "step": "license-scope-no-api"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的关联企业]/取值",
+   "prop": "宽",
+   "proto": "335.2",
+   "project": "444.63",
+   "step": "made-by-category"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的关联企业]/取值",
+   "prop": "高",
+   "proto": "32",
+   "project": "55",
+   "step": "license-scope-no-api"
+  },
+  {
+   "key": "小节[申报内容]/属性[营业执照经营范围]/名称",
+   "prop": "宽",
+   "proto": "203.31",
+   "project": "93.89",
+   "step": "made-by-category"
+  },
+  {
+   "key": "小节[申报内容]/属性[营业执照经营范围]/名称",
+   "prop": "高",
+   "proto": "32",
+   "project": "55",
+   "step": "license-scope-no-api"
+  },
+  {
+   "key": "小节[申报内容]/属性[营业执照经营范围]/取值",
+   "prop": "文字",
+   "proto": "紧固件、建筑五金的制造与销售",
+   "project": "—营业执照经营范围现在没有接口（企业认证的资料在货袋子平台），审核时请在企业认证里核对",
+   "step": "license-scope-no-api"
+  },
+  {
+   "key": "小节[申报内容]/属性[营业执照经营范围]/取值",
+   "prop": "宽",
+   "proto": "335.2",
+   "project": "444.63",
+   "step": "made-by-category"
+  },
+  {
+   "key": "小节[申报内容]/属性[营业执照经营范围]/取值",
+   "prop": "高",
+   "proto": "32",
+   "project": "55",
+   "step": "license-scope-no-api"
+  },
+  {
+   "key": "小节[证明材料]",
+   "prop": "位置 y",
+   "proto": "233",
+   "project": "334",
+   "step": "certification-row"
+  },
+  {
+   "key": "小节[证明材料]/小字",
+   "prop": "位置 y",
+   "proto": "234",
+   "project": "335",
+   "step": "certification-row"
+  },
+  {
+   "key": "小节[证明材料]/材料1",
+   "prop": "位置 y",
+   "proto": "257",
+   "project": "358",
+   "step": "certification-row"
+  },
+  {
+   "key": "小节[证明材料]/材料2",
+   "prop": "位置 y",
+   "proto": "299",
+   "project": "400",
+   "step": "certification-row"
+  },
+  {
+   "key": "小节[证明材料]/材料2",
+   "prop": "高",
+   "proto": "42",
+   "project": "56",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料2/说明",
+   "prop": "文字",
+   "proto": "排污许可证.pdf · 登记的生产经营场所与申报的品类相符",
+   "project": "排污许可证.pdf · 生产能力的证明；登记的生产经营场所与申报的品类相符",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料2/说明",
+   "prop": "高",
+   "proto": "14",
+   "project": "28",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料2/查看",
+   "prop": "位置 y",
+   "proto": "11.5",
+   "project": "18.5",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论",
+   "prop": "位置 y",
+   "proto": "9.5",
+   "project": "16.5",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料3",
+   "prop": "位置 y",
+   "proto": "341",
+   "project": "456",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料3/说明",
+   "prop": "文字",
+   "proto": "商标注册证.pdf · 品牌归本企业所有或被授权使用",
+   "project": "商标注册证.pdf · 自有品牌的证明；每个品牌一份",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料4",
+   "prop": "位置 y",
+   "proto": "383",
+   "project": "498",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料4",
+   "prop": "高",
+   "proto": "42",
+   "project": "55",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料4",
+   "prop": "borderBottomWidth",
+   "proto": "1px",
+   "project": "0px",
+   "step": "demo-view-note"
+  },
+  {
+   "key": "小节[证明材料]/材料4",
+   "prop": "borderBottomStyle",
+   "proto": "dashed",
+   "project": "none",
+   "step": "demo-view-note"
+  },
+  {
+   "key": "小节[证明材料]/材料4",
+   "prop": "borderBottomColor",
+   "proto": "rgb(237, 240, 244)",
+   "project": "rgb(96, 98, 102)",
+   "step": "demo-view-note"
+  },
+  {
+   "key": "小节[证明材料]/材料4/名称",
+   "prop": "文字",
+   "proto": "非钢材：产品检验报告或型式检验报告",
+   "project": "产品检验报告或型式检验报告（配套辅材）",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料4/名称",
+   "prop": "宽",
+   "proto": "221",
+   "project": "247",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料4/说明",
+   "prop": "文字",
+   "proto": "型式检验报告.pdf · 核对自产品类",
+   "project": "配套辅材-检验报告.pdf · 每个申报的品名至少一份，核对自产品类",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料4/说明",
+   "prop": "高",
+   "proto": "14",
+   "project": "28",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料4/查看",
+   "prop": "位置 y",
+   "proto": "11.5",
+   "project": "18.5",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论",
+   "prop": "位置 y",
+   "proto": "9.5",
+   "project": "16.5",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/第5块小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "demo-view-note"
+  },
+  {
+   "key": "右栏",
+   "prop": "高",
+   "proto": "905.34",
+   "project": "928.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单",
+   "prop": "高",
+   "proto": "225.34",
+   "project": "248.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]",
+   "prop": "高",
+   "proto": "141.34",
+   "project": "164.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/内容",
+   "prop": "高",
+   "proto": "141.34",
+   "project": "164.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/下面的说明",
+   "prop": "位置 y",
+   "proto": "83.78",
+   "project": "107",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/位置",
+   "prop": "高",
+   "proto": "83.78",
+   "project": "107",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/表",
+   "prop": "高",
+   "proto": "83.78",
+   "project": "107",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/表头[品牌]",
+   "prop": "宽",
+   "proto": "51.39",
+   "project": "45",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/表头[适用大类]",
+   "prop": "宽",
+   "proto": "78.8",
+   "project": "69",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/表头[品牌主数据]",
+   "prop": "宽",
+   "proto": "161.05",
+   "project": "190.48",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/表头[关联到本主体]",
+   "prop": "宽",
+   "proto": "106.25",
+   "project": "93",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行",
+   "prop": "高",
+   "proto": "41.78",
+   "project": "65",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第1格",
+   "prop": "文字",
+   "proto": "冀固",
+   "project": "南京",
+   "step": "review-sample-registration"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第1格",
+   "prop": "宽",
+   "proto": "51.39",
+   "project": "45",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第1格",
+   "prop": "高",
+   "proto": "41.78",
+   "project": "65",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第2格",
+   "prop": "宽",
+   "proto": "78.8",
+   "project": "69",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第2格",
+   "prop": "高",
+   "proto": "41.78",
+   "project": "65",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第3格",
+   "prop": "文字",
+   "proto": "没有记录，通过后新建",
+   "project": "复核通过时关联字典里的同名品牌",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第3格",
+   "prop": "宽",
+   "proto": "161.05",
+   "project": "190.48",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第3格",
+   "prop": "高",
+   "proto": "41.78",
+   "project": "65",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第4格",
+   "prop": "宽",
+   "proto": "106.25",
+   "project": "93",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第4格",
+   "prop": "高",
+   "proto": "41.78",
+   "project": "65",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联企业]",
+   "prop": "位置 y",
+   "proto": "159.34",
+   "project": "182.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联企业]/标签",
+   "prop": "位置 y",
+   "proto": "159.34",
+   "project": "182.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联企业]/内容",
+   "prop": "位置 y",
+   "proto": "159.34",
+   "project": "182.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联企业]/下拉",
+   "prop": "位置 y",
+   "proto": "159.34",
+   "project": "182.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]",
+   "prop": "位置 y",
+   "proto": "201.34",
+   "project": "224.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]/标签",
+   "prop": "位置 y",
+   "proto": "201.34",
+   "project": "224.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]/内容",
+   "prop": "位置 y",
+   "proto": "201.34",
+   "project": "224.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]/输入框",
+   "prop": "位置 y",
+   "proto": "201.34",
+   "project": "224.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]/日期",
+   "prop": "位置 y",
+   "proto": "201.34",
+   "project": "224.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]/后面的小字",
+   "prop": "位置 y",
+   "proto": "201.34",
+   "project": "224.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[结论]",
+   "prop": "位置 y",
+   "proto": "791.34",
+   "project": "814.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[结论]/结论",
+   "prop": "位置 y",
+   "proto": "815.34",
+   "project": "838.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[结论]/结论",
+   "prop": "宽",
+   "proto": "256",
+   "project": "364",
+   "step": "result-options"
+  },
+  {
+   "key": "小节[结论]/结论[驳回]",
+   "prop": "marginRight",
+   "proto": "0px",
+   "project": "30px",
+   "step": "result-options"
+  },
+  {
+   "key": "小节[结论]/依据",
+   "prop": "位置 y",
+   "proto": "853.34",
+   "project": "876.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "底栏",
+   "prop": "位置 y",
+   "proto": "971.34",
+   "project": "994.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "底栏/提示",
+   "prop": "位置 y",
+   "proto": "996.09",
+   "project": "1019.31",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "底栏/按钮[取消]",
+   "prop": "位置 y",
+   "proto": "987.34",
+   "project": "1010.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "底栏/按钮[提交初审结论]",
+   "prop": "位置 y",
+   "proto": "987.34",
+   "project": "1010.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[申报内容]/属性[企业认证]/名称",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "certification-row"
+  },
+  {
+   "key": "小节[申报内容]/属性[企业认证]/取值",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "certification-row"
+  },
+  {
+   "key": "小节[结论]/结论[要求补充]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "result-options"
+  },
+  {
+   "key": "小节[结论]/结论[要求补充]/按钮面",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "result-options"
+  },
+  {
+   "key": "小节[结论]/结论[要求补充]/选中",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "result-options"
+  },
+  {
+   "key": "小节[结论]/结论[要求补充]/不可点",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "result-options"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：初审",
+   "protoSize": "1080×1036",
+   "projectSize": "1080×1036",
+   "differing": 28,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 1118880,
+   "box": "x 497–498，y 333–480",
+   "diffImage": "pixel-diff/09-dialog-first-review.png"
+  }
+ ]
+}

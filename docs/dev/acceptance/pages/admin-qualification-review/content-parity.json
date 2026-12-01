@@ -1,0 +1,489 @@
+{
+ "page": "admin-qualification-review",
+ "browser": "chromium 157.0.8103.50",
+ "viewport": {
+  "width": 1440,
+  "height": 900
+ },
+ "parts": [
+  {
+   "scope": "page",
+   "title": "页面：标题区、提醒条、指标卡、“资格申请”页签、操作记录",
+   "elements": {
+    "proto": 259,
+    "project": 404
+   },
+   "compared": 13993,
+   "rawDiffs": 342,
+   "explained": 342,
+   "pixels": [
+    {
+     "region": "标题区",
+     "protoSize": "1184×72",
+     "projectSize": "1184×72",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 85248,
+     "box": null,
+     "diffImage": null
+    },
+    {
+     "region": "提醒条",
+     "protoSize": "1184×65",
+     "projectSize": "1184×65",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 76960,
+     "box": null,
+     "diffImage": null
+    },
+    {
+     "region": "指标卡",
+     "protoSize": "1184×136",
+     "projectSize": "1184×136",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 161024,
+     "box": null,
+     "diffImage": null
+    },
+    {
+     "region": "页签栏和“资格申请”页签",
+     "protoSize": "1184×252",
+     "projectSize": "1184×252",
+     "differing": 8,
+     "clearlyDiffering": 0,
+     "maxDelta": 1,
+     "total": 298368,
+     "box": "x 864–985，y 232–233",
+     "diffImage": "pixel-diff/04-tab-queue.png"
+    },
+    {
+     "region": "操作记录",
+     "protoSize": "1184×123",
+     "projectSize": "1184×123",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 145632,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  },
+  {
+   "scope": "tab-exp",
+   "title": "“到期复核与资格状态”页签",
+   "elements": {
+    "proto": 108,
+    "project": 63
+   },
+   "compared": 2208,
+   "rawDiffs": 107,
+   "explained": 107,
+   "pixels": [
+    {
+     "region": "“到期复核与资格状态”页签",
+     "protoSize": "1184×254",
+     "projectSize": "1184×254",
+     "differing": 15,
+     "clearlyDiffering": 0,
+     "maxDelta": 2,
+     "total": 300736,
+     "box": "x 2–1181，y 0–2",
+     "diffImage": "pixel-diff/06-tab-expiry.png"
+    }
+   ]
+  },
+  {
+   "scope": "tab-stat",
+   "title": "“按资格品类统计”页签",
+   "elements": {
+    "proto": 181,
+    "project": 193
+   },
+   "compared": 9221,
+   "rawDiffs": 266,
+   "explained": 266,
+   "pixels": [
+    {
+     "region": "“按资格品类统计”页签",
+     "protoSize": "1184×624",
+     "projectSize": "1184×624",
+     "differing": 28,
+     "clearlyDiffering": 0,
+     "maxDelta": 4,
+     "total": 738816,
+     "box": "x 2–1181，y 0–41",
+     "diffImage": "pixel-diff/07-tab-stats.png"
+    }
+   ]
+  },
+  {
+   "scope": "tab-cfg",
+   "title": "“材料清单配置”页签",
+   "elements": {
+    "proto": 123,
+    "project": 128
+   },
+   "compared": 6151,
+   "rawDiffs": 23,
+   "explained": 23,
+   "pixels": [
+    {
+     "region": "“材料清单配置”页签",
+     "protoSize": "1184×524",
+     "projectSize": "1184×524",
+     "differing": 54,
+     "clearlyDiffering": 0,
+     "maxDelta": 4,
+     "total": 620416,
+     "box": "x 0–1183，y 2–520",
+     "diffImage": "pixel-diff/08-tab-checklist.png"
+    }
+   ]
+  },
+  {
+   "scope": "dialog-review",
+   "title": "弹窗：初审",
+   "elements": {
+    "proto": 225,
+    "project": 230
+   },
+   "compared": 10242,
+   "rawDiffs": 103,
+   "explained": 103,
+   "pixels": [
+    {
+     "region": "弹窗：初审",
+     "protoSize": "1080×1036",
+     "projectSize": "1080×1036",
+     "differing": 28,
+     "clearlyDiffering": 0,
+     "maxDelta": 2,
+     "total": 1118880,
+     "box": "x 497–498，y 333–480",
+     "diffImage": "pixel-diff/09-dialog-first-review.png"
+    }
+   ]
+  },
+  {
+   "scope": "dialog-second",
+   "title": "弹窗：复核",
+   "elements": {
+    "proto": 261,
+    "project": 234
+   },
+   "compared": 10513,
+   "rawDiffs": 305,
+   "explained": 305,
+   "pixels": [
+    {
+     "region": "弹窗：复核",
+     "protoSize": "1080×1169",
+     "projectSize": "1080×1169",
+     "differing": 1,
+     "clearlyDiffering": 0,
+     "maxDelta": 3,
+     "total": 1262520,
+     "box": "x 667–667，y 782–782",
+     "diffImage": "pixel-diff/10-dialog-second-review.png"
+    }
+   ]
+  },
+  {
+   "scope": "dialog-status",
+   "title": "弹窗：暂停厂家资格",
+   "elements": {
+    "proto": 26,
+    "project": 26
+   },
+   "compared": 1334,
+   "rawDiffs": 2,
+   "explained": 2,
+   "pixels": [
+    {
+     "region": "弹窗：暂停厂家资格",
+     "protoSize": "520×370",
+     "projectSize": "520×370",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 192400,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  },
+  {
+   "scope": "dialog-cfg",
+   "title": "弹窗：编辑材料",
+   "elements": {
+    "proto": 35,
+    "project": 35
+   },
+   "compared": 1653,
+   "rawDiffs": 0,
+   "explained": 0,
+   "pixels": [
+    {
+     "region": "弹窗：编辑材料",
+     "protoSize": "520×350",
+     "projectSize": "520×350",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 182000,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  }
+ ],
+ "known": [
+  {
+   "id": "demo-operator",
+   "title": "标题区的“当前操作人”：原型有一组切换操作人的按钮，工程没有",
+   "reason": "原型自己写着“原型演示用：切换操作人，体验初审和复核须由两人完成”。工程里操作人就是登录的人，初审、复核是不是同一个人由后端判断。去掉以后标题下面那句说明的宽度两边一样。",
+   "ref": "docs/prototype/admin/qualification-review.html 第 37–40 行的提示语；RULES-BATCH7“演示用的按钮不做”",
+   "explained": 2
+  },
+  {
+   "id": "stat-card-numbers",
+   "title": "五张指标卡上的数：原型是示例数（4 项、等待 5 小时、512 家、钢材 468……、86.8%、45 小时），工程是 mock 接口给的数（3 项、24 小时、3 家、50.0%、7.5 小时）",
+   "reason": "数是总览接口算的，mock 的示例数据和原型不一样。原型第四张卡的脚注数字位数多，折成两行，五张卡跟着高了 28 像素，下面的区块位置也跟着变。抹平的办法是把原型的数值和脚注搬到工程的卡片上，卡片的名称、单位、图标、样式照样比。",
+   "ref": "contracts 里 getAdminQualificationOverview；frontend/src/mock/handlers/qualification.ts；AGENTS.md“原型里的数字是示例数据”",
+   "explained": 28
+  },
+  {
+   "id": "badge-count",
+   "title": "“资格申请”页签上的角标：原型 5，工程 4",
+   "reason": "角标是待初审加待复核的个数，两边的示例数据不一样（原型 4 + 1，mock 3 + 1）。",
+   "ref": "frontend/src/mock/handlers/qualification.ts；AGENTS.md“原型里的数字是示例数据”",
+   "explained": 4
+  },
+  {
+   "id": "demo-sample-count",
+   "title": "筛选栏右边的小字“原型展示 7 项示例”：工程没有",
+   "reason": "这句话是原型对自己示例数据的说明。",
+   "ref": "AGENTS.md“原型里带‘原型’字样的是演示用的”",
+   "explained": 1
+  },
+  {
+   "id": "queue-sample-rows",
+   "title": "资格申请列表的行：原型 7 份示例申请，mock 10 份，企业、品类、提交时间、系统提示、状态都不一样",
+   "reason": "mock 的申请是后端任务按契约写的（frontend/src/mock/handlers/qualification.ts），和原型的示例对不上。两边第一行都是一份待初审的首次申请，结构一样：抹平的办法是两边只留第一行，再把原型这一行里的示例内容（企业和编号、品类、品牌、提交时间）搬到工程上；系统提示、状态、操作三格不搬，照样比。别的状态的行看截图和页面测试。",
+   "ref": "AGENTS.md“原型里的企业名、数字、日期是示例数据”；T-M1-17 汇报“验证”",
+   "explained": 192
+  },
+  {
+   "id": "records-keyset",
+   "title": "操作记录下面：工程多一行“加载更多”",
+   "reason": "操作记录的接口按游标翻页，每次取 20 条，还有更多的时候下面出“加载更多”；原型只有 5 条示例，全部列出。",
+   "ref": "contracts 里 listAdminQualificationRecords 的 cursor、pageSize 和返回的 nextCursor；docs/dev/03 分页约定",
+   "explained": 3
+  },
+  {
+   "id": "records-sample-rows",
+   "title": "操作记录的行：原型 5 条示例，mock 第一页 20 条，时间、操作人、对象、操作与依据都不一样；“对象”一格原型写“企业 · 首次申请”，工程写“企业 · 资格申请”",
+   "reason": "记录是 mock 自己的示例。“对象”后半句：记录的接口只给对象的种类（申请、资格状态、到期复核），分不出是首次申请还是资格变更，写“资格申请”。抹平的办法是两边只留第一行，把原型这一行的内容搬到工程上；列宽、表头、行的样式照样比。",
+   "ref": "contracts 里 QualificationRecord 的字段；AGENTS.md“原型里的企业名、日期是示例数据”",
+   "explained": 118
+  },
+  {
+   "id": "expiry-scope-row",
+   "title": "说明条下面：工程多一行范围的单选（快到期、全部有效、已暂停、已到期、已撤销）",
+   "reason": "原型把 5 家示例（快到期的、复核中的、已暂停的）列在一张表里。资格列表的接口按范围分页取，一次只能取一个范围，所以加了这一行来选；默认是“快到期”，和指标卡“60 天内到期”是同一批。〔自行决定〕",
+   "ref": "contracts 里 listAdminQualifications 的 scope 参数；T-M1-17 汇报“自行决定的事项”",
+   "explained": 23
+  },
+  {
+   "id": "expiry-paid-no-api",
+   "title": "厂家名称下面的小字：原型写“付费中 · 在订名额 120 个”或“未付费”，工程写“付费与在订名额 —”",
+   "reason": "是否付费、在订名额现在没有接口（等 M3 的订单与名额）。位置照原型留着，取值写“—”，鼠标停上去说明等什么。",
+   "ref": "contracts 里 AdminQualificationListItem 的字段；T-M1-17 汇报“等接口的数据位”",
+   "explained": 0
+  },
+  {
+   "id": "expiry-sample-rows",
+   "title": "资格列表的行：原型 5 家示例，mock 的“快到期”范围里 1 家；厂家、资格品类、有效期不一样（原型第一行还有 15 天，红字；mock 还有 35 天，橙字）",
+   "reason": "mock 的资格是后端任务按契约写的示例。两边第一行都是一家有效、没有异常信号的厂家，结构一样：抹平的办法是去掉原型后四行，把原型第一行的厂家、品类、有效期搬到工程上；复核信号、资格状态、操作三格照样比。剩余天数 30 天以内红字、以外橙字，两边规则一样（页面测试里有）。复核中、已暂停、撤销待确认的行看截图和页面测试。",
+   "ref": "AGENTS.md“原型里的企业名、数字、日期是示例数据”；frontend/tests/views/qualification-review.tabs.test.ts",
+   "explained": 82
+  },
+  {
+   "id": "stat-sample-mark",
+   "title": "表上面那句话后面的“示例数据”标记：工程没有",
+   "reason": "原型的统计数是写死的示例，所以标了“示例数据”；工程的数是统计接口算的。",
+   "ref": "contracts 里 getAdminQualificationStats；AGENTS.md“原型里的数字是示例数据”",
+   "explained": 4
+  },
+  {
+   "id": "stat-qualified-column",
+   "title": "统计表：工程在“驳回的主要原因”前面多一列“取得资格的厂家”",
+   "reason": "PRD 07 写这个页签的内容是“各大类取得资格的厂家数”，原型的表里没有这个数；接口有（qualifiedMills），所以加了一列，原型的九列一列没少。〔自行决定〕多了一列，前面八列跟着窄一点。",
+   "ref": "docs/prd/07-page-specs.md PG-O03“按资格品类统计｜各大类取得资格的厂家数”；contracts 里 QualificationCategoryStat.qualifiedMills；T-M1-17 汇报“自行决定的事项”",
+   "explained": 65
+  },
+  {
+   "id": "stat-reject-reasons",
+   "title": "统计表“驳回的主要原因”一列：原型是示例的归类（“经营范围以销售为主”……），工程写“—”",
+   "reason": "驳回的依据是审核人自由填写的，接口没有归类，这一列现在没有接口。列照原型画出来，取值写“—”，表下面说明。",
+   "ref": "contracts 里 QualificationCategoryStat 的字段；T-M1-17 汇报“等接口的数据位”",
+   "explained": 7
+  },
+  {
+   "id": "stat-grand-total",
+   "title": "统计表最后一行“合计”：原型有数（按申请份数去重），工程每一格写“—”",
+   "reason": "统计接口给每个大类一行和钢材、非钢材两行小计，没有全部申请去重以后的合计；不拿各大类的数相加（一份申请报几个大类的会重复算）。这一行照原型画出来，取值写“—”，表下面说明；近期的通过率和平均在审时长在上面的指标卡里有。",
+   "ref": "contracts 里 QualificationStats（categories、steelTotal、nonSteelTotal）；T-M1-17 汇报“等接口的数据位”",
+   "explained": 7
+  },
+  {
+   "id": "stat-sample-numbers",
+   "title": "统计表里的数：原型是示例数，工程是 mock 接口给的数",
+   "reason": "申请量、通过、驳回、在审、通过率、平均在审时长都是统计接口算的，mock 的示例数据和原型不一样。抹平的办法是把原型这六列的数搬到工程上；行（九个大类、两行小计）、计量一列、样式照样比。",
+   "ref": "contracts 里 getAdminQualificationStats；frontend/src/mock/handlers/qualification.ts",
+   "explained": 178
+  },
+  {
+   "id": "stat-foot-text",
+   "title": "统计表下面的那句话：原型后半句是“非钢材品类的驳回率偏高，多为只做贸易的企业或没有生产场所的品牌方申请。”，工程后半句说明“取得资格的厂家”是什么数、“驳回的主要原因”和“合计”现在没有接口",
+   "reason": "原型后半句是对它自己示例数的点评，数换成真的以后不一定成立；工程换成这张表里要说明的三件事。前半句（小计按申请份数去重）两边一样。工程的话长，折成两行。",
+   "ref": "T-M1-17 汇报“等接口的数据位”“自行决定的事项”",
+   "explained": 3
+  },
+  {
+   "id": "checklist-group-name",
+   "title": "材料清单“要求”一格：“同组任选其一”下面工程多一行组名（“生产能力的证明”）",
+   "reason": "接口里“同组任选其一”的材料带着组名，可以有不止一组；只写“同组任选其一”看不出哪几项是一组，所以把组名写在下面。原型只有一组，没有写。〔自行决定〕",
+   "ref": "contracts 里 QualificationMaterialItem.groupName；T-M1-17 汇报“自行决定的事项”",
+   "explained": 20
+  },
+  {
+   "id": "checklist-foot-text",
+   "title": "材料清单下面的那句话：原型最后是“修改记入下方的操作记录。”，工程是“修改记入审计日志。”",
+   "reason": "后端把材料清单的修改记在审计日志里（审计动作 QUALIFICATION_CHECKLIST_CHANGE），不进资格的审核与变更记录，所以页面下方的操作记录里看不到；照实写。",
+   "ref": "backend/sdp-enterprise/…/qualification/QualificationChecklistService.java；contracts 里 listAdminQualificationRecords",
+   "explained": 1
+  },
+  {
+   "id": "demo-view-note",
+   "title": "证明材料下面的小字“原型里‘查看’只标记为已查看，不打开文件。”：工程没有",
+   "reason": "这句话是原型对自己的说明。工程里点“查看”向后端取这份材料的下载链接，在新窗口打开，再标记为已查看。去掉以后最后一项材料下面没有分隔线，两边一样。",
+   "ref": "contracts 里 getAdminQualificationMaterialLink；AGENTS.md“原型里带‘原型’字样的是演示用的”",
+   "explained": 8
+  },
+  {
+   "id": "license-scope-no-api",
+   "title": "申报内容里“营业执照经营范围”：原型是示例文字，工程写“—”，后面说明现在没有接口",
+   "reason": "企业认证的资料在货袋子平台，营业执照的经营范围现在没有接口。这一行照原型留着，取值写“—”，后面一句小字请审核人到企业认证里核对。说明的话长，属性表的名称一列跟着窄了、有几行折成两行。",
+   "ref": "contracts 里 QualificationApplicationDetail 的字段；T-M1-17 汇报“等接口的数据位”",
+   "explained": 14
+  },
+  {
+   "id": "certification-row",
+   "title": "申报内容最后工程多一行“企业认证”",
+   "reason": "后端规定企业认证通过以后复核才能通过（首次申请、到期复核），详情接口带着认证状态；审核人在这里就能看到，不用等提交被拒。原型没有这一行。〔自行决定〕",
+   "ref": "contracts 里 QualificationApplicationDetail.certificationStatus；backend/sdp-enterprise/…/QualificationReviewService.java 的 requireCertified；T-M1-17 汇报“自行决定的事项”",
+   "explained": 16
+  },
+  {
+   "id": "made-by-category",
+   "title": "申报内容里“自产的货物”：原型只列品名（“钢筋连接套筒、脚手架扣件”），工程前面带着大类（“配套辅材：钢筋连接套筒、脚手架扣件”）",
+   "reason": "接口按大类给自产的品名，一份申请报几个大类的时候要看得出哪些品名是哪个大类的，所以前面带上大类，大类之间用分号隔开。〔自行决定〕",
+   "ref": "contracts 里 QualificationApplicationCategory.products；T-M1-17 汇报“自行决定的事项”",
+   "explained": 14
+  },
+  {
+   "id": "review-sample-application",
+   "title": "审核弹窗里申请本身的示例内容：标题上的企业、申请编号和提交时间、申请企业、申报的资格品类、申报的品牌、申报的关联企业；复核时初审结论那一块的初审人、时间、依据",
+   "reason": "原型打开的是它自己的示例申请（初审：冀南紧固件；复核：太行钢铁），工程打开的是 mock 里状态一样的申请（初审：南京凯达；复核：苏州博远）。抹平的办法是把原型这几处的内容搬到工程上。",
+   "ref": "frontend/src/mock/handlers/qualification.ts；AGENTS.md“原型里的企业名、日期是示例数据”",
+   "explained": 29
+  },
+  {
+   "id": "review-sample-materials",
+   "title": "证明材料每一项的名称和说明：品类专用的材料原型写“非钢材：产品检验报告或型式检验报告”，工程写“产品检验报告或型式检验报告（配套辅材）”；说明里的文件名、核对要点不一样",
+   "reason": "材料的名称和核对要点来自材料清单（后端预置的清单，和原型“材料清单配置”页签里的一样），原型审核弹窗里的示例写得短一些；品类专用的材料工程在后面带上是哪个大类的（一份申请报几个大类时每个大类各一份）。文件名是 mock 的示例。说明长的折成两行。抹平的办法是把原型每一项左边的名称和说明搬到工程上；“查看”和结论的单选照样比。",
+   "ref": "deploy/migration/tidb/biz/V139__qualification_material_item_seed.sql；contracts 里 QualificationApplicationMaterial；frontend/src/mock/handlers/qualification.ts",
+   "explained": 30
+  },
+  {
+   "id": "second-review-readonly",
+   "title": "复核时初审填的内容（材料的结论、四项审核内容、逐个大类核实、关联品牌的开关、关联企业、有效期）：原型可以改，工程只读；自产证明下面原型有“已查看”的链接，工程没有",
+   "reason": "复核的接口只收结论和依据，初审登记的内容改不了；要改就“退回初审”。所以复核时这些内容只读，不让人以为改了会生效。材料仍然可以点“查看”打开。〔自行决定〕抹平的办法是把工程里这些控件的不可用状态去掉、原型的“已查看”链接去掉，控件的位置、大小、选中的样子照样比。",
+   "ref": "contracts 里 QualificationSecondReviewRequest（只有 result、basis）；T-M1-17 汇报“自行决定的事项”",
+   "explained": 51
+  },
+  {
+   "id": "review-sample-categories",
+   "title": "逐个大类核实的行和下面那句“通过后的可见范围”：复核的示例原型申报两个大类，mock 申报一个；大类、自产证明的名称不一样",
+   "reason": "两边的示例申请不一样。抹平的办法是去掉原型多出来的行，把原型前两格（大类、自产证明）、已经选上的品名和“通过后的可见范围”那一块的内容搬到工程上；品名的下拉框、是否登记一格照样比。",
+   "ref": "frontend/src/mock/handlers/qualification.ts；AGENTS.md“原型里的企业名、数字是示例数据”",
+   "explained": 128
+  },
+  {
+   "id": "brand-dictionary-text",
+   "title": "关联品牌表“品牌主数据”一格：原型写“没有记录，通过后新建”“已有记录，尚未关联”，工程写“复核通过时关联字典里的同名品牌”等",
+   "reason": "后端的做法和原型的演示不一样：复核通过时只把品牌关联到品牌字典里已有的同名品牌，字典里没有的不新建（要新建走主数据变更）。这一格照后端给的关联情况写。字多，折成两行，这一行跟着高。",
+   "ref": "backend/sdp-biz-api/…/qualification/QualificationBrandLinker.java（OQ-130 暂定口径）；contracts 里 QualificationApplicationBrand.linkState",
+   "explained": 99
+  },
+  {
+   "id": "review-sample-registration",
+   "title": "通过后登记里的示例内容：品牌的名称和适用大类、已经选上的关联企业、有效期的日期；复核的示例原型有两个品牌，mock 一个",
+   "reason": "两边的示例申请不一样（原型复核的示例申报了一家关联企业、两个品牌）。有效期两边都是从提交初审那天起一年，示例申请的日期差一天。原型有两个品牌开关时“关联品牌”四个字不是可点的标签，工程一个开关时是（Element Plus 的表单项只有一个控件时把名称做成它的标签），鼠标的样子跟着不同。抹平的办法是把原型的品牌、大类、选上的关联企业搬到工程上，有效期和鼠标的样子改成和原型一样。",
+   "ref": "frontend/src/mock/handlers/qualification.ts；AGENTS.md“原型里的企业名、日期是示例数据”",
+   "explained": 7
+  },
+  {
+   "id": "result-options",
+   "title": "结论的单选：初审工程多一项“要求补充”，复核工程多一项“驳回”",
+   "reason": "原型初审只有“通过”“驳回”，复核只有“通过”“退回初审”。PRD 的状态机和接口里，初审还可以要求企业补充材料（资格变更除外），复核还可以直接驳回；页面不给这两项的话这两条路走不通。〔自行决定〕",
+   "ref": "docs/prd/04-state-machines.md SM-01；contracts 里 QualificationFirstReviewRequest.result、QualificationSecondReviewRequest.result；T-M1-17 汇报“自行决定的事项”",
+   "explained": 12
+  },
+  {
+   "id": "status-sample-row",
+   "title": "暂停资格弹窗里的厂家和有效期：原型是“瀚阳钢铁集团有限公司”“2026-12-09”，工程是 mock 的“合肥盛达物贸有限公司”“2026-12-29”",
+   "reason": "两边点的都是资格列表的第一行，示例数据不一样。",
+   "ref": "frontend/src/mock/handlers/qualification.ts；AGENTS.md“原型里的企业名、日期是示例数据”",
+   "explained": 2
+  }
+ ],
+ "unexplained": [],
+ "notMeasured": [
+  {
+   "title": "“全部状态”下拉框里的选项：工程比原型多一项“待补充”（下拉框是收起来比的，选项量不到）。接口的状态里有“待补充”，初审要求补充以后的申请要能筛出来。〔自行决定〕",
+   "ref": "contracts 里 listAdminQualificationApplications 的 status；页面测试“筛选栏照原型四项”"
+  },
+  {
+   "title": "资格申请、资格列表、操作记录三张表只逐格比了第一行；待复核、已通过、已驳回、待补充、资格变更的行，复核中、已暂停、撤销待确认的行没有逐格比（两边的示例对不上），看截图 04、06、16、19 和页面测试、e2e 用例。",
+   "ref": "frontend/tests/views/qualification-review*.test.ts；e2e/tests/qualification-review.spec.ts"
+  },
+  {
+   "title": "资格变更的审核弹窗（已登记的大类标“已登记，本次不变”、新增的标“本次新增”、不出品牌和有效期的表单，换成一段说明）：原型的示例里资格变更照样出品牌和有效期的表单，工程按后端的规则不出。没有逐格比，看截图 13。〔自行决定〕",
+   "ref": "contracts 里 QualificationFirstReviewRequest（资格变更不收品牌、关联企业、有效期）；T-M1-17 汇报“自行决定的事项”"
+  },
+  {
+   "title": "恢复资格：原型点“恢复”直接恢复，工程弹出通用的操作确认框，要填依据（接口必填）。撤销资格：原型提交以后直接变成“已撤销”，工程提交以后是“撤销待确认”，由另一人在通用的操作确认框里同意或不同意。看截图 17 至 20。〔自行决定〕",
+   "ref": "contracts 里 resumeAdminQualification、proposeAdminQualificationRevoke、decideAdminQualificationRevoke；T-M1-17 汇报“自行决定的事项”"
+  },
+  {
+   "title": "复核时操作人就是初审人的提醒：原型的话最后有“请在页面右上角切换操作人。”，工程没有这半句（没有切换操作人）；工程按姓名比对来提醒，是不是同一个人以后端为准。比对时两边都没有出这条提醒。",
+   "ref": "docs/prototype/admin/qualification-review.html 第 225 行；页面测试“复核人就是初审人”"
+  },
+  {
+   "title": "材料清单的增加、编辑弹窗：选了“同组任选其一”以后工程多一个“组名”输入框（接口必填）。比的是“必传”的那一项，两边一样；看截图 21。〔自行决定〕",
+   "ref": "contracts 里 QualificationMaterialItemRequest.groupName"
+  },
+  {
+   "title": "鼠标停在“—”、不可点的按钮上出来的说明（等哪个接口）、各种操作成功和失败的提示条、加载中的样子，没有放进比对。",
+   "ref": "frontend/tests/views/qualification-review*.test.ts；e2e/tests/qualification-review.spec.ts"
+  }
+ ]
+}

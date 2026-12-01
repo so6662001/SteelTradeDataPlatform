@@ -1,0 +1,2168 @@
+{
+ "scope": "dialog-second",
+ "title": "弹窗：复核",
+ "how": "点一份别人初审通过的申请的“复核”（原型：太行钢铁集团有限公司；工程：苏州博远钢铁贸易有限公司）。",
+ "screenshots": [
+  {
+   "block": "弹窗：复核",
+   "proto": "screenshots/10-dialog-second-review.prototype.png",
+   "project": "screenshots/10-dialog-second-review.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 261,
+  "project": 234
+ },
+ "compared": 10513,
+ "diffs": [
+  {
+   "key": "弹窗/水平居中",
+   "prop": "高",
+   "proto": "1302.5",
+   "project": "1169.84",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "弹窗",
+   "prop": "高",
+   "proto": "1302.5",
+   "project": "1169.84",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "弹窗/标题",
+   "prop": "文字",
+   "proto": "复核 · 太行钢铁集团有限公司",
+   "project": "复核 · 苏州博远钢铁贸易有限公司",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "弹窗/标题",
+   "prop": "宽",
+   "proto": "230.19",
+   "project": "266.19",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "弹窗/内容",
+   "prop": "高",
+   "proto": "1182.5",
+   "project": "1049.84",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "两栏",
+   "prop": "高",
+   "proto": "1172.5",
+   "project": "1039.84",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "左栏",
+   "prop": "高",
+   "proto": "1172.5",
+   "project": "1039.84",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[申报内容]/小字",
+   "prop": "文字",
+   "proto": "QA-20261122-002 · 首次申请 · 2026-11-22 10:20 提交",
+   "project": "QA202611220003 · 首次申请 · 2026-11-22 09:30 提交",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/小字",
+   "prop": "宽",
+   "proto": "284.02",
+   "project": "282.89",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性表/位置",
+   "prop": "高",
+   "proto": "193",
+   "project": "294",
+   "step": "certification-row"
+  },
+  {
+   "key": "小节[申报内容]/属性表",
+   "prop": "高",
+   "proto": "193",
+   "project": "294",
+   "step": "certification-row"
+  },
+  {
+   "key": "小节[申报内容]/属性[申请企业]/名称",
+   "prop": "宽",
+   "proto": "195.34",
+   "project": "94.63",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[申请企业]/取值",
+   "prop": "文字",
+   "proto": "太行钢铁集团有限公司",
+   "project": "苏州博远钢铁贸易有限公司",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[申请企业]/取值",
+   "prop": "宽",
+   "proto": "343.17",
+   "project": "443.89",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的资格品类]/名称",
+   "prop": "宽",
+   "proto": "195.34",
+   "project": "94.63",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的资格品类]/名称",
+   "prop": "高",
+   "proto": "32",
+   "project": "55",
+   "step": "license-scope-no-api"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的资格品类]/取值",
+   "prop": "文字",
+   "proto": "建筑钢材型钢",
+   "project": "管材",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的资格品类]/取值",
+   "prop": "宽",
+   "proto": "343.17",
+   "project": "443.89",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的资格品类]/取值",
+   "prop": "高",
+   "proto": "32",
+   "project": "55",
+   "step": "license-scope-no-api"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的资格品类]/取值/品类#2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[自产的货物]/名称",
+   "prop": "宽",
+   "proto": "195.34",
+   "project": "94.63",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[自产的货物]/取值",
+   "prop": "文字",
+   "proto": "螺纹钢、盘螺、H 型钢、工字钢",
+   "project": "管材：焊管、镀锌管",
+   "step": "made-by-category"
+  },
+  {
+   "key": "小节[申报内容]/属性[自产的货物]/取值",
+   "prop": "宽",
+   "proto": "343.17",
+   "project": "443.89",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的品牌]/名称",
+   "prop": "宽",
+   "proto": "195.34",
+   "project": "94.63",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的品牌]/取值",
+   "prop": "文字",
+   "proto": "太行（建筑钢材）、太行（型钢）",
+   "project": "苏州（管材）",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的品牌]/取值",
+   "prop": "宽",
+   "proto": "343.17",
+   "project": "443.89",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的关联企业]/名称",
+   "prop": "宽",
+   "proto": "195.34",
+   "project": "94.63",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的关联企业]/名称",
+   "prop": "高",
+   "proto": "32",
+   "project": "55",
+   "step": "license-scope-no-api"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的关联企业]/取值",
+   "prop": "文字",
+   "proto": "太行钢铁国际贸易有限公司",
+   "project": "未申报",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的关联企业]/取值",
+   "prop": "宽",
+   "proto": "343.17",
+   "project": "443.89",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[申报的关联企业]/取值",
+   "prop": "高",
+   "proto": "32",
+   "project": "55",
+   "step": "license-scope-no-api"
+  },
+  {
+   "key": "小节[申报内容]/属性[营业执照经营范围]/名称",
+   "prop": "宽",
+   "proto": "195.34",
+   "project": "94.63",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[营业执照经营范围]/名称",
+   "prop": "高",
+   "proto": "32",
+   "project": "55",
+   "step": "license-scope-no-api"
+  },
+  {
+   "key": "小节[申报内容]/属性[营业执照经营范围]/取值",
+   "prop": "文字",
+   "proto": "钢铁冶炼、钢压延加工",
+   "project": "—营业执照经营范围现在没有接口（企业认证的资料在货袋子平台），审核时请在企业认证里核对",
+   "step": "license-scope-no-api"
+  },
+  {
+   "key": "小节[申报内容]/属性[营业执照经营范围]/取值",
+   "prop": "宽",
+   "proto": "343.17",
+   "project": "443.89",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[申报内容]/属性[营业执照经营范围]/取值",
+   "prop": "高",
+   "proto": "32",
+   "project": "55",
+   "step": "license-scope-no-api"
+  },
+  {
+   "key": "小节[证明材料]",
+   "prop": "位置 y",
+   "proto": "233",
+   "project": "334",
+   "step": "certification-row"
+  },
+  {
+   "key": "小节[证明材料]/小字",
+   "prop": "位置 y",
+   "proto": "234",
+   "project": "335",
+   "step": "certification-row"
+  },
+  {
+   "key": "小节[证明材料]/材料1",
+   "prop": "位置 y",
+   "proto": "257",
+   "project": "358",
+   "step": "certification-row"
+  },
+  {
+   "key": "小节[证明材料]/材料1/结论[相符]/按钮面",
+   "prop": "color",
+   "proto": "rgb(255, 255, 255)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料1/结论[相符]/按钮面",
+   "prop": "backgroundColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(242, 246, 252)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料1/结论[相符]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料1/结论[相符]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料1/结论[相符]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料1/结论[相符]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料1/结论[相符]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[证明材料]/材料1/结论[相符]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[证明材料]/材料1/结论[不符]/按钮面",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料1/结论[不符]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料1/结论[不符]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料1/结论[不符]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料1/结论[不符]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料1/结论[不符]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[证明材料]/材料1/结论[不符]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[证明材料]/材料2",
+   "prop": "位置 y",
+   "proto": "299",
+   "project": "400",
+   "step": "certification-row"
+  },
+  {
+   "key": "小节[证明材料]/材料2",
+   "prop": "高",
+   "proto": "42",
+   "project": "56",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料2/说明",
+   "prop": "文字",
+   "proto": "排污许可证.pdf · 登记的生产经营场所与申报的品类相符",
+   "project": "排污许可证.pdf · 生产能力的证明；登记的生产经营场所与申报的品类相符",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料2/说明",
+   "prop": "高",
+   "proto": "14",
+   "project": "28",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料2/查看",
+   "prop": "位置 y",
+   "proto": "11.5",
+   "project": "18.5",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论",
+   "prop": "位置 y",
+   "proto": "9.5",
+   "project": "16.5",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论[相符]/按钮面",
+   "prop": "color",
+   "proto": "rgb(255, 255, 255)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论[相符]/按钮面",
+   "prop": "backgroundColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(242, 246, 252)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论[相符]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论[相符]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论[相符]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论[相符]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论[相符]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论[相符]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论[不符]/按钮面",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论[不符]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论[不符]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论[不符]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论[不符]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论[不符]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[证明材料]/材料2/结论[不符]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[证明材料]/材料3",
+   "prop": "位置 y",
+   "proto": "341",
+   "project": "456",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料3/说明",
+   "prop": "文字",
+   "proto": "商标注册证.pdf · 品牌归本企业所有或被授权使用",
+   "project": "商标注册证.pdf · 自有品牌的证明；每个品牌一份",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料3/结论[相符]/按钮面",
+   "prop": "color",
+   "proto": "rgb(255, 255, 255)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料3/结论[相符]/按钮面",
+   "prop": "backgroundColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(242, 246, 252)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料3/结论[相符]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料3/结论[相符]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料3/结论[相符]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料3/结论[相符]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料3/结论[相符]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[证明材料]/材料3/结论[相符]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[证明材料]/材料3/结论[不符]/按钮面",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料3/结论[不符]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料3/结论[不符]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料3/结论[不符]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料3/结论[不符]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料3/结论[不符]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[证明材料]/材料3/结论[不符]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[证明材料]/材料4",
+   "prop": "位置 y",
+   "proto": "383",
+   "project": "498",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料4",
+   "prop": "高",
+   "proto": "42",
+   "project": "55",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料4",
+   "prop": "borderBottomWidth",
+   "proto": "1px",
+   "project": "0px",
+   "step": "demo-view-note"
+  },
+  {
+   "key": "小节[证明材料]/材料4",
+   "prop": "borderBottomStyle",
+   "proto": "dashed",
+   "project": "none",
+   "step": "demo-view-note"
+  },
+  {
+   "key": "小节[证明材料]/材料4",
+   "prop": "borderBottomColor",
+   "proto": "rgb(237, 240, 244)",
+   "project": "rgb(96, 98, 102)",
+   "step": "demo-view-note"
+  },
+  {
+   "key": "小节[证明材料]/材料4/名称",
+   "prop": "文字",
+   "proto": "钢材：近一年的产品质量证明书样本",
+   "project": "近一年的产品质量证明书样本（管材）",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料4/名称",
+   "prop": "宽",
+   "proto": "208",
+   "project": "221",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料4/说明",
+   "prop": "文字",
+   "proto": "质保书样本_钢材.pdf · 核对自产品类",
+   "project": "管材-质量证明书样本.pdf · 每个资格品类至少一份，核对自产品类",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料4/说明",
+   "prop": "高",
+   "proto": "14",
+   "project": "28",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料4/查看",
+   "prop": "位置 y",
+   "proto": "11.5",
+   "project": "18.5",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论",
+   "prop": "位置 y",
+   "proto": "9.5",
+   "project": "16.5",
+   "step": "review-sample-materials"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论[相符]/按钮面",
+   "prop": "color",
+   "proto": "rgb(255, 255, 255)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论[相符]/按钮面",
+   "prop": "backgroundColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(242, 246, 252)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论[相符]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论[相符]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论[相符]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论[相符]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论[相符]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论[相符]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论[不符]/按钮面",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论[不符]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论[不符]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论[不符]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论[不符]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论[不符]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[证明材料]/材料4/结论[不符]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[证明材料]/第5块小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "demo-view-note"
+  },
+  {
+   "key": "右栏",
+   "prop": "高",
+   "proto": "1172.5",
+   "project": "1039.84",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[审核内容]/第1项/结论[是]/按钮面",
+   "prop": "color",
+   "proto": "rgb(255, 255, 255)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第1项/结论[是]/按钮面",
+   "prop": "backgroundColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(242, 246, 252)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第1项/结论[是]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第1项/结论[是]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第1项/结论[是]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第1项/结论[是]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第1项/结论[是]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[审核内容]/第1项/结论[是]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[审核内容]/第1项/结论[否]/按钮面",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第1项/结论[否]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第1项/结论[否]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第1项/结论[否]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第1项/结论[否]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第1项/结论[否]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[审核内容]/第1项/结论[否]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[审核内容]/第2项/结论[在]/按钮面",
+   "prop": "color",
+   "proto": "rgb(255, 255, 255)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第2项/结论[在]/按钮面",
+   "prop": "backgroundColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(242, 246, 252)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第2项/结论[在]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第2项/结论[在]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第2项/结论[在]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第2项/结论[在]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第2项/结论[在]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[审核内容]/第2项/结论[在]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[审核内容]/第2项/结论[不在]/按钮面",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第2项/结论[不在]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第2项/结论[不在]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第2项/结论[不在]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第2项/结论[不在]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第2项/结论[不在]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[审核内容]/第2项/结论[不在]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[审核内容]/第3项/结论[是]/按钮面",
+   "prop": "color",
+   "proto": "rgb(255, 255, 255)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第3项/结论[是]/按钮面",
+   "prop": "backgroundColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(242, 246, 252)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第3项/结论[是]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第3项/结论[是]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第3项/结论[是]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第3项/结论[是]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第3项/结论[是]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[审核内容]/第3项/结论[是]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[审核内容]/第3项/结论[否]/按钮面",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第3项/结论[否]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第3项/结论[否]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第3项/结论[否]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第3项/结论[否]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第3项/结论[否]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[审核内容]/第3项/结论[否]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[审核内容]/第4项/结论[已核对]/按钮面",
+   "prop": "color",
+   "proto": "rgb(255, 255, 255)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第4项/结论[已核对]/按钮面",
+   "prop": "backgroundColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(242, 246, 252)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第4项/结论[已核对]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第4项/结论[已核对]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第4项/结论[已核对]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第4项/结论[已核对]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第4项/结论[已核对]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[审核内容]/第4项/结论[已核对]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[审核内容]/第4项/结论[有疑问]/按钮面",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第4项/结论[有疑问]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第4项/结论[有疑问]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第4项/结论[有疑问]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第4项/结论[有疑问]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[审核内容]/第4项/结论[有疑问]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[审核内容]/第4项/结论[有疑问]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/位置",
+   "prop": "高",
+   "proto": "187",
+   "project": "95",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/表",
+   "prop": "高",
+   "proto": "187",
+   "project": "95",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/行数",
+   "prop": "文字",
+   "proto": "2",
+   "project": "1",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行",
+   "prop": "高",
+   "proto": "77",
+   "project": "62",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第1格",
+   "prop": "文字",
+   "proto": "建筑钢材",
+   "project": "管材",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第1格",
+   "prop": "高",
+   "proto": "77",
+   "project": "62",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第2格",
+   "prop": "文字",
+   "proto": "近一年的产品质量证明书样本已查看",
+   "project": "近一年的产品质量证明书样本",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第2格",
+   "prop": "高",
+   "proto": "77",
+   "project": "62",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第2格/链接",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第3格",
+   "prop": "高",
+   "proto": "77",
+   "project": "62",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第3格/下拉/不可用",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第4格",
+   "prop": "高",
+   "proto": "77",
+   "project": "62",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第4格/单选[登记]/按钮面",
+   "prop": "color",
+   "proto": "rgb(255, 255, 255)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第4格/单选[登记]/按钮面",
+   "prop": "backgroundColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(242, 246, 252)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第4格/单选[登记]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第4格/单选[登记]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第4格/单选[登记]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第4格/单选[登记]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第4格/单选[登记]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第4格/单选[登记]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第4格/单选[不登记]/按钮面",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第4格/单选[不登记]/按钮面",
+   "prop": "borderTopColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第4格/单选[不登记]/按钮面",
+   "prop": "borderRightColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第4格/单选[不登记]/按钮面",
+   "prop": "borderBottomColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第4格/单选[不登记]/按钮面",
+   "prop": "borderLeftColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(228, 231, 237)",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第4格/单选[不登记]/按钮面",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第1行/第4格/单选[不登记]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/是小计",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/变灰",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第1格/品类",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第2格/链接",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第3格/下拉",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第3格/下拉/不可用",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第4格/单选",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第4格/单选[登记]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第4格/单选[登记]/按钮面",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第4格/单选[登记]/选中",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第4格/单选[登记]/不可点",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第4格/单选[不登记]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第4格/单选[不登记]/按钮面",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第4格/单选[不登记]/选中",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/大类表/第2行/第4格/单选[不登记]/不可点",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/第2块小字",
+   "prop": "位置 y",
+   "proto": "494.13",
+   "project": "402.13",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/提示3",
+   "prop": "文字",
+   "proto": "通过后的可见范围：建筑钢材、型钢。这家厂家只能查看这 2 个大类的聚合数据，名录只列经营这些大类的企业；其他大类不出现在它的筛选项和结果里。",
+   "project": "通过后的可见范围：管材。这家厂家只能查看这 1 个大类的聚合数据，名录只列经营这些大类的企业；其他大类不出现在它的筛选项和结果里。",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[逐个大类核实]/提示3",
+   "prop": "位置 y",
+   "proto": "542.91",
+   "project": "450.91",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[通过后登记]",
+   "prop": "位置 y",
+   "proto": "623.09",
+   "project": "531.09",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[通过后登记]/小字",
+   "prop": "位置 y",
+   "proto": "624.09",
+   "project": "532.09",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[通过后登记]/表单",
+   "prop": "位置 y",
+   "proto": "647.09",
+   "project": "555.09",
+   "step": "review-sample-categories"
+  },
+  {
+   "key": "小节[通过后登记]/表单",
+   "prop": "高",
+   "proto": "267.13",
+   "project": "248.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]",
+   "prop": "高",
+   "proto": "183.13",
+   "project": "164.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/标签",
+   "prop": "cursor",
+   "proto": "auto",
+   "project": "default",
+   "step": "review-sample-registration"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/内容",
+   "prop": "高",
+   "proto": "183.13",
+   "project": "164.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/下面的说明",
+   "prop": "位置 y",
+   "proto": "125.56",
+   "project": "107",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/位置",
+   "prop": "高",
+   "proto": "125.56",
+   "project": "107",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/表",
+   "prop": "高",
+   "proto": "125.56",
+   "project": "107",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/表头[品牌]",
+   "prop": "宽",
+   "proto": "53.23",
+   "project": "45",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/表头[适用大类]",
+   "prop": "宽",
+   "proto": "81.63",
+   "project": "69",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/表头[品牌主数据]",
+   "prop": "宽",
+   "proto": "152.59",
+   "project": "190.48",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/表头[关联到本主体]",
+   "prop": "宽",
+   "proto": "110.03",
+   "project": "93",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/行数",
+   "prop": "文字",
+   "proto": "2",
+   "project": "1",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行",
+   "prop": "高",
+   "proto": "41.78",
+   "project": "65",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第1格",
+   "prop": "文字",
+   "proto": "太行",
+   "project": "苏州",
+   "step": "review-sample-registration"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第1格",
+   "prop": "宽",
+   "proto": "53.23",
+   "project": "45",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第1格",
+   "prop": "高",
+   "proto": "41.78",
+   "project": "65",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第2格",
+   "prop": "文字",
+   "proto": "建筑钢材",
+   "project": "管材",
+   "step": "review-sample-registration"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第2格",
+   "prop": "宽",
+   "proto": "81.63",
+   "project": "69",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第2格",
+   "prop": "高",
+   "proto": "41.78",
+   "project": "65",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第3格",
+   "prop": "文字",
+   "proto": "已有记录，尚未关联",
+   "project": "复核通过时关联字典里的同名品牌",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第3格",
+   "prop": "宽",
+   "proto": "152.59",
+   "project": "190.48",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第3格",
+   "prop": "高",
+   "proto": "41.78",
+   "project": "65",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第4格",
+   "prop": "宽",
+   "proto": "110.03",
+   "project": "93",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第4格",
+   "prop": "高",
+   "proto": "41.78",
+   "project": "65",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第4格/开关",
+   "prop": "opacity",
+   "proto": "1",
+   "project": "0.6",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第1行/第4格/开关/不可用",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第2行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第2行/是小计",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第2行/变灰",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第2行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第2行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第2行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第2行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第2行/第4格/开关",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第2行/第4格/开关/开着",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联品牌]/品牌表/第2行/第4格/开关/不可用",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联企业]",
+   "prop": "位置 y",
+   "proto": "201.13",
+   "project": "182.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联企业]/标签",
+   "prop": "位置 y",
+   "proto": "201.13",
+   "project": "182.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联企业]/内容",
+   "prop": "位置 y",
+   "proto": "201.13",
+   "project": "182.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联企业]/下拉",
+   "prop": "文字",
+   "proto": "",
+   "project": "同一集团内的其他企业，归并为一个购买主体",
+   "step": "review-sample-registration"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联企业]/下拉",
+   "prop": "位置 y",
+   "proto": "201.13",
+   "project": "182.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[关联企业]/下拉/不可用",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]",
+   "prop": "位置 y",
+   "proto": "243.13",
+   "project": "224.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]/标签",
+   "prop": "位置 y",
+   "proto": "243.13",
+   "project": "224.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]/内容",
+   "prop": "位置 y",
+   "proto": "243.13",
+   "project": "224.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]/输入框",
+   "prop": "文字",
+   "proto": "取值：2027-11-23",
+   "project": "取值：2027-11-22",
+   "step": "review-sample-registration"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]/输入框",
+   "prop": "位置 y",
+   "proto": "243.13",
+   "project": "224.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]/输入框",
+   "prop": "cursor",
+   "proto": "auto",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]/日期",
+   "prop": "文字",
+   "proto": "取值：2027-11-23",
+   "project": "取值：2027-11-22",
+   "step": "review-sample-registration"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]/日期",
+   "prop": "位置 y",
+   "proto": "243.13",
+   "project": "224.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]/日期",
+   "prop": "cursor",
+   "proto": "auto",
+   "project": "not-allowed",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]/日期/不可用",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "second-review-readonly"
+  },
+  {
+   "key": "小节[通过后登记]/表单[有效期至]/后面的小字",
+   "prop": "位置 y",
+   "proto": "243.13",
+   "project": "224.56",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[初审结论]",
+   "prop": "位置 y",
+   "proto": "932.22",
+   "project": "821.66",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[初审结论]/提示1",
+   "prop": "文字",
+   "proto": "初审通过 赵启明 · 2026-11-23 11:05材料齐全。排污许可证登记的生产场所与申报一致；商标“太行”注册人为本企业。关联的贸易公司已标注。",
+   "project": "初审通过 赵启明 · 2026-11-22 15:00排污许可证登记的生产场所与申报一致；商标注册人为本企业",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[初审结论]/提示1",
+   "prop": "位置 y",
+   "proto": "956.22",
+   "project": "845.66",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[初审结论]/提示1",
+   "prop": "高",
+   "proto": "86.28",
+   "project": "64.19",
+   "step": "review-sample-application"
+  },
+  {
+   "key": "小节[复核结论]",
+   "prop": "位置 y",
+   "proto": "1058.5",
+   "project": "925.84",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[复核结论]/结论",
+   "prop": "位置 y",
+   "proto": "1082.5",
+   "project": "949.84",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[复核结论]/结论",
+   "prop": "宽",
+   "proto": "256",
+   "project": "336",
+   "step": "result-options"
+  },
+  {
+   "key": "小节[复核结论]/结论[退回初审]",
+   "prop": "marginRight",
+   "proto": "0px",
+   "project": "30px",
+   "step": "result-options"
+  },
+  {
+   "key": "小节[复核结论]/依据",
+   "prop": "位置 y",
+   "proto": "1120.5",
+   "project": "987.84",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "底栏",
+   "prop": "位置 y",
+   "proto": "1238.5",
+   "project": "1105.84",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "底栏/提示",
+   "prop": "位置 y",
+   "proto": "1263.25",
+   "project": "1130.59",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "底栏/按钮[取消]",
+   "prop": "位置 y",
+   "proto": "1254.5",
+   "project": "1121.84",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "底栏/按钮[提交复核结论]",
+   "prop": "位置 y",
+   "proto": "1254.5",
+   "project": "1121.84",
+   "step": "brand-dictionary-text"
+  },
+  {
+   "key": "小节[申报内容]/属性[企业认证]/名称",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "certification-row"
+  },
+  {
+   "key": "小节[申报内容]/属性[企业认证]/取值",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "certification-row"
+  },
+  {
+   "key": "小节[复核结论]/结论[驳回]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "result-options"
+  },
+  {
+   "key": "小节[复核结论]/结论[驳回]/按钮面",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "result-options"
+  },
+  {
+   "key": "小节[复核结论]/结论[驳回]/选中",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "result-options"
+  },
+  {
+   "key": "小节[复核结论]/结论[驳回]/不可点",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "result-options"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：复核",
+   "protoSize": "1080×1169",
+   "projectSize": "1080×1169",
+   "differing": 1,
+   "clearlyDiffering": 0,
+   "maxDelta": 3,
+   "total": 1262520,
+   "box": "x 667–667，y 782–782",
+   "diffImage": "pixel-diff/10-dialog-second-review.png"
+  }
+ ]
+}

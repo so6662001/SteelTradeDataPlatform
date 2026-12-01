@@ -1,0 +1,47 @@
+{
+ "scope": "dialog-status",
+ "title": "弹窗：暂停厂家资格",
+ "how": "点“到期复核与资格状态”页签，点第一行的“暂停资格”。",
+ "screenshots": [
+  {
+   "block": "弹窗：暂停厂家资格",
+   "proto": "screenshots/11-dialog-suspend.prototype.png",
+   "project": "screenshots/11-dialog-suspend.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 26,
+  "project": 26
+ },
+ "compared": 1334,
+ "diffs": [
+  {
+   "key": "属性/属性[厂家]/取值",
+   "prop": "文字",
+   "proto": "瀚阳钢铁集团有限公司",
+   "project": "合肥盛达物贸有限公司",
+   "step": "status-sample-row"
+  },
+  {
+   "key": "属性/属性[当前状态]/取值",
+   "prop": "文字",
+   "proto": "有效 · 有效期至 2026-12-09",
+   "project": "有效 · 有效期至 2026-12-29",
+   "step": "status-sample-row"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：暂停厂家资格",
+   "protoSize": "520×370",
+   "projectSize": "520×370",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 192400,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}
