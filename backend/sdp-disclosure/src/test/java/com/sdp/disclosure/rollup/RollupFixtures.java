@@ -67,4 +67,20 @@ final class RollupFixtures {
     static BigDecimal total(CellContributions contributions) {
         return DisclosureKernel.aggregate(contributions).total();
     }
+
+    /**
+     * 一棵焊管的树（品名 → 规格 → 规格 × 壁厚）。DN40 的两个壁厚、DN50 的 2.75、3.0、4.0 都是 6 家企业，满足门槛；
+     * DN50 × 3.5 是 count35 家企业、每家 amount35。企业编号从 firstEnterprise 起。
+     */
+    static RollupNode pipe(int firstEnterprise, int count35, String amount35) {
+        return RollupNode.branch("焊管", 1, List.of(
+                RollupNode.branch("DN40", 40, List.of(
+                        RollupNode.leaf("3.0", 20, even(firstEnterprise, 6, "70")),
+                        RollupNode.leaf("3.5", 30, even(firstEnterprise, 6, "90")))),
+                RollupNode.branch("DN50", 50, List.of(
+                        RollupNode.leaf("2.75", 10, even(firstEnterprise, 6, "100")),
+                        RollupNode.leaf("3.0", 20, even(firstEnterprise, 6, "80")),
+                        RollupNode.leaf("3.5", 30, even(firstEnterprise, count35, amount35)),
+                        RollupNode.leaf("4.0", 40, even(firstEnterprise, 6, "50"))))));
+    }
 }
