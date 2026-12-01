@@ -167,3 +167,13 @@ GRANT SELECT ON sdp_biz.access_call_log TO 'sdp_downstream'@'%';
 -- 只给下游业务服务查询这一张表（按登录企业自己的企业标识做主键点查，代码里企业标识只取登录态）：表里只有每分钟调用上限、
 -- 单批最大行数、版本号和两个时间，没有企业名称，也没有调整原因和调整人。不给插入、更新、删除：调整只发生在业务后台。
 GRANT SELECT ON sdp_biz.enterprise_ingest_quota TO 'sdp_downstream'@'%';
+
+-- 开放接入网关（T-M2-02）：
+--   网关验签要读应用（状态、环境、IP 白名单、版本号）和密钥（主密钥加密后的密文，网关用主密钥解开后只放在内存里）。
+--     两张表都只给查询，代码里只有 sdp-access 的 AccessCredentialReader 读（按应用标识点查、按应用的内部标识查它的密钥）。
+--     网关对业务库仍然只读：不给插入、更新、删除，调用日志表不给任何权限。
+--   调用日志由网关攒批发到消息队列，数据处理服务收下来写进调用日志表（AccessCallLogWriter），所以写入的授权给 sdp_processor。
+--     只给插入：日志只追加，数据处理服务不读、不改、不删它。
+GRANT SELECT ON sdp_biz.access_app TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.access_app_secret TO 'sdp_gateway'@'%';
+GRANT INSERT ON sdp_biz.access_call_log TO 'sdp_processor'@'%';
