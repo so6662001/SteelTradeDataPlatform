@@ -1069,6 +1069,11 @@ export function qualificationMocks(mocks: MockRegistry<OperationTypes>): void {
       if (body.rowVersion === undefined) throw mockError(2002, '必填字段缺失：rowVersion')
       checkItem(body, item.itemId)
       if (body.rowVersion !== item.rowVersion) throw mockError(3769, '这一项刚被别人改过，请刷新后再改', 409)
+      /* 钢材各大类、非钢材各大类各至少留一项启用的：每个申报的大类都要有证明材料（后端 requireEachKindCovered） */
+      const after = data().items.map((i) => (i.itemId === item.itemId ? { scope: body.scope, enabled: body.enabled ?? item.enabled } : i))
+      for (const [scope, label] of [['STEEL_EACH', '钢材各大类'], ['NON_STEEL_EACH', '非钢材各大类']] as const) {
+        if (!after.some((i) => i.enabled && i.scope === scope)) throw mockError(3768, `“${label}”至少要留一项启用的材料：每个申报的大类都要有证明材料`)
+      }
       item.scope = body.scope
       item.name = body.name.trim()
       item.checkPoint = body.checkPoint?.trim() ?? ''
@@ -1083,6 +1088,7 @@ export function qualificationMocks(mocks: MockRegistry<OperationTypes>): void {
     examples: [
       { name: '改核对要点', params: { itemId: '1' }, body: { scope: 'ALL', name: '营业执照', checkPoint: '经营范围含相应产品的生产、制造或加工；在有效期内', requirement: 'REQUIRED', rowVersion: 1 }, before: asAdmin },
       { name: '行版本是旧的', params: { itemId: '1' }, body: { scope: 'ALL', name: '营业执照', requirement: 'REQUIRED', rowVersion: 9 }, before: asAdmin, error: 3769 },
+      { name: '钢材各大类只剩这一项启用的，不能停', params: { itemId: '7' }, body: { scope: 'STEEL_EACH', name: '近一年的产品质量证明书样本', requirement: 'REQUIRED', enabled: false, rowVersion: 1 }, before: asAdmin, error: 3768 },
       { name: '没有这一项', params: { itemId: '99' }, body: { scope: 'ALL', name: '营业执照副本', requirement: 'REQUIRED', rowVersion: 1 }, before: asAdmin, error: 3101 },
     ],
   })

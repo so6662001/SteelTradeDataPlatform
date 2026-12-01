@@ -230,6 +230,13 @@ export function opDialog(): HTMLElement {
 
 export const opOpen = (): boolean => op.show
 
+/** 点了会开公共操作弹窗的按钮。弹窗组件是用到才加载的，第一次开要等它加载完 */
+export async function clickToOp(el: Element): Promise<HTMLElement> {
+  await click(el)
+  await until(() => op.show && !!op.cfg && all('.el-dialog').some((d) => text(d.querySelector('.el-dialog__title')) === op.cfg!.title), '操作弹窗打开')
+  return opDialog()
+}
+
 export function last(id: string): Call {
   const found = kit.calls.filter((c) => c.id === id).at(-1)
   if (!found) throw new Error(`没有发过 ${id}`)
