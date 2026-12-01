@@ -379,8 +379,8 @@ class SpecWritingServiceIT {
      * 只读成员暂按看不到，OQ-261。
      */
     @Test
-    void 权限照规格写法声明这一行_企业管理员和数据管理员能改_接口对接员只能看_只读成员和别的端的人进不来() {
-        // 这个测试写死的期望和权限矩阵里的这一行对得上：矩阵改了，这里先红，提醒跟着改
+    void 权限矩阵里规格写法声明这一行_企业管理员和数据管理员操作_接口对接员只读_只读成员不可见() {
+        // 下面几个权限用例写死的期望和权限矩阵里的这一行对得上：矩阵改了，这里先红，提醒跟着改
         assertThat(RolePermissions.rolesOf(PortalSide.DOWNSTREAM)).containsExactlyInAnyOrder(Role.DN_ADMIN,
                 Role.DN_DATA, Role.DN_INTEGRATOR, Role.DN_READONLY);
         for (Role operate : List.of(Role.DN_ADMIN, Role.DN_DATA)) {
@@ -389,8 +389,10 @@ class SpecWritingServiceIT {
         assertThat(canRead(Role.DN_INTEGRATOR)).as("接口对接员：能看").isTrue();
         assertThat(canOperate(Role.DN_INTEGRATOR)).as("接口对接员：不能改").isFalse();
         assertThat(canRead(Role.DN_READONLY) || canOperate(Role.DN_READONLY)).as("只读成员：不可见").isFalse();
+    }
 
-        // 企业管理员：能看、能改，有修改的入口
+    @Test
+    void 企业管理员_能看能改_有修改的入口() {
         as(downstream(E1, Role.DN_ADMIN), () -> {
             Overview changed = service.change(AccessEnv.PROD, List.of(WELDED), SpecWriting.NOMINAL);
             assertThat(changed.canChange()).isTrue();
@@ -399,7 +401,12 @@ class SpecWritingServiceIT {
             assertThat(service.overview(AccessEnv.PROD).canChange()).isTrue();
             assertThat(service.page(AccessEnv.PROD, null, 20).items()).hasSize(1);
         });
-        // 接口对接员：能看，没有修改的入口，不能改
+    }
+
+    @Test
+    void 接口对接员_能看_没有修改的入口_不能改_被拒绝的不留行不留痕() {
+        change(E1, AccessEnv.PROD, SpecWriting.NOMINAL, WELDED);
+
         as(downstream(E1, Role.DN_INTEGRATOR), () -> {
             Overview seen = service.overview(AccessEnv.PROD);
             assertThat(of(seen, SpecWritingProduct.WELDED_PIPE).writing()).isEqualTo(SpecWriting.NOMINAL);
@@ -410,7 +417,18 @@ class SpecWritingServiceIT {
             assertError(() -> service.change(AccessEnv.SANDBOX, List.of(WELDED, GALVANIZED),
                     SpecWriting.OUTER_DIAMETER), CommonErrorCode.FORBIDDEN);
         });
-        // 只读成员、平台的人、上游厂家端的人：看不到也改不了
+
+        assertThat(rows()).as("被拒绝的一行都没有存").isEqualTo(1);
+        assertThat(audit.of(AuditAction.UPLOAD_SETTING_CHANGE)).as("只有企业管理员那一次的留痕")
+                .extracting(InMemoryAuditLogger.Row::outcome)
+                .containsExactly(AuditOutcome.STARTED, AuditOutcome.SUCCESS);
+    }
+
+    /** 只读成员暂按看不到（从严），OQ-261：业务方确认“谁能改”时没有提到只读成员。 */
+    @Test
+    void 只读成员和别的端的人_没登录的_看不到也改不了() {
+        change(E1, AccessEnv.PROD, SpecWriting.NOMINAL, WELDED);
+
         CurrentUser upstream = new CurrentUser(9_640_791L, E1, PortalSide.UPSTREAM, Set.of(Role.UP_ADMIN.code()),
                 "up-admin", "厂家管理员");
         for (CurrentUser nobody : List.of(downstream(E1, Role.DN_READONLY), operator(9_640_792L), upstream)) {
