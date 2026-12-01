@@ -103,7 +103,7 @@ test.describe('全品类主数据工作台 · 主数据管理员', () => {
     await expect(brand.locator('.el-table__header th')).toHaveText(['所属的生产厂家', '品牌', '简称、别名（用于自动匹配）', '适用的大类', '关联的购买主体', '版本', '操作'])
     await expect(tableRows(brand)).toHaveCount(9)
     await expect(tableRows(brand).last().locator('td').first()).toHaveText('不对应具体厂家')
-    await expect(block(page, 'queue').locator('[data-table="queue"] thead th')).toHaveText(['大类', '类型', '原始值', '出现企业数', '影响行数', '系统推荐标准值', '置信度', '操作'])
+    await expect(block(page, 'queue').locator('[data-table="queue"] .el-table__header th')).toHaveText(['大类', '', '类型', '原始值', '出现企业数', '影响行数', '系统推荐标准值', '置信度', '操作'])
     await expect(block(page, 'queue').locator('[data-role="waiting-queue"]')).toContainText('待映射队列现在没有接口')
     await expect(block(page, 'queue').getByRole('button', { name: '批量确认（0）' })).toBeDisabled()
 

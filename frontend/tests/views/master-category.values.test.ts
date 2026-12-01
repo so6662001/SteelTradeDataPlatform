@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { CategoryTree, DimensionProduct } from '@/api/sdp-biz-api'
 import { WAITING, dateAfter } from '@/views/admin/master-category/text'
 import { addValues, bandOf, buildValForm, fmtVal, valChecks, valDiff, valOps, valTableRows, valUnsupported } from '@/views/admin/master-category/values'
-import { all, bizError, block, box, button, click, dialog, hasButton, kit, messages, one, open, openTitles, plainHead, plainRows, requested, rowOf, setValue, switchTab, tags, text, type, until, useKit, writes } from './master-category.kit'
+import { all, bizError, block, box, button, click, dialog, emptyText, hasButton, headers, kit, messages, one, open, openTitles, plainHead, plainRows, requested, rowOf, rows, setValue, switchTab, tags, text, type, until, useKit, writes } from './master-category.kit'
 import type { RoleCode } from '@/config/roles'
 
 useKit()
@@ -275,8 +275,11 @@ describe('全品类主数据工作台：待映射队列（等接口）', () => {
 
   it('只有原型的表头和筛选；表里是一句说明；“批量确认”和置信度筛选不可用', async () => {
     await open()
-    expect(plainHead(one('[data-table="queue"]', queue()))).toEqual(['大类', '类型', '原始值', '出现企业数', '影响行数', '系统推荐标准值', '置信度', '操作'])
-    expect(plainRows(one('[data-table="queue"]', queue()))).toEqual([[WAITING.queue]])
+    /* 第二列是选择框（原型的表头），队列没有接口，选不了 */
+    expect(headers(one('[data-table="queue"]', queue()))).toEqual(['大类', '', '类型', '原始值', '出现企业数', '影响行数', '系统推荐标准值', '置信度', '操作'])
+    expect(one<HTMLInputElement>('[data-table="queue"] .el-table__header th:nth-child(2) input', queue()).disabled).toBe(true)
+    expect(rows(one('[data-table="queue"]', queue()))).toEqual([])
+    expect(emptyText(one('[data-table="queue"]', queue()))).toBe(WAITING.queue)
     expect(WAITING.queue).toContain('等“标准化与映射”（T-M2-09）')
     const batch = button('批量确认（0）', queue())
     expect([batch.disabled, batch.title]).toEqual([true, WAITING.queue])
@@ -300,7 +303,7 @@ describe('全品类主数据工作台：待映射队列（等接口）', () => {
 
   it('只读角色：没有操作列和“批量确认”', async () => {
     await open(['OP_OPERATOR'])
-    expect(plainHead(one('[data-table="queue"]', queue()))).toEqual(['大类', '类型', '原始值', '出现企业数', '影响行数', '系统推荐标准值', '置信度'])
+    expect(headers(one('[data-table="queue"]', queue()))).toEqual(['大类', '类型', '原始值', '出现企业数', '影响行数', '系统推荐标准值', '置信度'])
     expect(hasButton('批量确认（0）', queue())).toBe(false)
   })
 })

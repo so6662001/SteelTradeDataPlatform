@@ -127,7 +127,8 @@ async function ignore(c: (typeof candidates.value)[number]): Promise<void> {
             <td class="r num"><span class="muted" :title="WAITING.candidateTips">{{ NO_DATA }}</span></td>
             <td class="small"><span class="muted" :title="WAITING.candidateTips">{{ NO_DATA }}</span></td>
             <td v-if="store.canEdit.value">
-              <ElButton link type="primary" @click="store.openEditor({ kind: 'val', productId: c.row.productId, dimId: c.row.dimId, add: c.code })">纳入取值表</ElButton>
+              <!-- 原型里这个按钮外面有一层（放提示用），后面两个按钮的间距是跟着这一层算的；照样包一层，三个按钮才排得成一行 -->
+              <span><ElButton link type="primary" @click="store.openEditor({ kind: 'val', productId: c.row.productId, dimId: c.row.dimId, add: c.code })">纳入取值表</ElButton></span>
               <ElButton link type="primary" @click="store.openEditor({ kind: 'val', productId: c.row.productId, dimId: c.row.dimId, aliasOf: c.code })">登记为等价写法</ElButton>
               <ElButton link :loading="busy === c.valueId" @click="ignore(c)">忽略</ElButton>
             </td>

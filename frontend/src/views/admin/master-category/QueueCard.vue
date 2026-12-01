@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /* 待映射队列：企业上传的原文里没有对上标准值的品名、材质、规格、品牌，按大类分组，确认或改选以后写入别名库。
- * 队列现在没有接口（等“标准化与映射”，T-M2-09）：这里只有原型的表头和筛选，表里是一句说明，“确认”“改选”“批量确认”都没有做。
+ * 队列现在没有接口（等“标准化与映射”，T-M2-09）：这里只有原型的表头（连同选择框一列）和筛选，表里是一句说明，“确认”“改选”“批量确认”都没有做。
  * 各大类的积压数品类树的接口里有，下拉框里带着。 */
 import { Check } from '@element-plus/icons-vue'
-import { ElButton, ElCheckbox, ElIcon, ElOption, ElSelect } from 'element-plus'
+import { ElButton, ElCheckbox, ElIcon, ElOption, ElSelect, ElTable, ElTableColumn } from 'element-plus'
 import { ref } from 'vue'
 import { useMasterCategory } from './store'
 import { WAITING, countText } from './text'
@@ -25,10 +25,18 @@ const high = ref(false)
         <ElButton v-if="store.canEdit.value" size="small" type="primary" disabled :title="WAITING.queue"><ElIcon><Check /></ElIcon>批量确认（0）</ElButton>
       </span>
     </div>
-    <table class="plain-table" data-table="queue">
-      <thead><tr><th style="width:110px">大类</th><th style="width:70px">类型</th><th>原始值</th><th style="width:100px" class="r">出现企业数</th><th style="width:110px" class="r">影响行数</th><th>系统推荐标准值</th><th style="width:92px" class="r">置信度</th><th v-if="store.canEdit.value" style="width:130px">操作</th></tr></thead>
-      <tbody><tr><td :colspan="store.canEdit.value ? 8 : 7" class="small muted" data-role="waiting-queue">{{ WAITING.queue }}</td></tr></tbody>
-    </table>
+    <ElTable :data="[]" size="small" border class="note-table" data-table="queue">
+      <template #empty><span data-role="waiting-queue">{{ WAITING.queue }}</span></template>
+      <ElTableColumn label="大类" width="110" />
+      <ElTableColumn v-if="store.canEdit.value" type="selection" width="42" />
+      <ElTableColumn label="类型" width="70" />
+      <ElTableColumn label="原始值" min-width="170" />
+      <ElTableColumn label="出现企业数" width="100" align="right" />
+      <ElTableColumn label="影响行数" width="110" align="right" />
+      <ElTableColumn label="系统推荐标准值" min-width="210" />
+      <ElTableColumn label="置信度" width="92" align="right" />
+      <ElTableColumn v-if="store.canEdit.value" label="操作" width="130" align="center" />
+    </ElTable>
     <div class="tbl-foot">
       <span>队列只展示原始值、出现企业数与影响行数，不展示来源企业名称与数值。置信度不低于 95% 的映射自动生效，不进入本队列（优特钢、不锈钢为 97%；阈值可配置）。</span>
     </div>

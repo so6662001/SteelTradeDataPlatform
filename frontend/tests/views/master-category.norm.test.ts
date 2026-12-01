@@ -121,8 +121,9 @@ describe('规格归一：方矩管、公称口径对照、待归一的规格写�
       ['40*60/50*50', '40*60（= 60*40）50*50', '合并组', '方矩管、镀锌带方矩管、热镀锌方矩管', '编辑成员解散'],
       ['40*80/60*60', '40*80（= 80*40）60*60', '合并组', '方矩管、镀锌带方矩管、热镀锌方矩管', '编辑成员解散'],
       ['50*100', '50*100（= 100*50）', '单独规格', '方矩管、镀锌带方矩管、热镀锌方矩管', '与其他规格合并'],
-      ['60*120', '60*120（= 120*60）', '单独规格', '方矩管、镀锌带方矩管、热镀锌方矩管', '与其他规格合并'],
+      /* 先后照原型（M.sqCmp）：两条边加起来短的在前，80*80 排在 60*120 前面 */
       ['80*80', '80*80', '单独规格', '方矩管、镀锌带方矩管、热镀锌方矩管', '与其他规格合并'],
+      ['60*120', '60*120（= 120*60）', '单独规格', '方矩管、镀锌带方矩管、热镀锌方矩管', '与其他规格合并'],
       ['100*100', '100*100', '单独规格', '方矩管、热镀锌方矩管', '与其他规格合并'],
       ['100*150', '100*150（= 150*100）', '单独规格', '方矩管、热镀锌方矩管', '与其他规格合并'],
       ['150*150', '150*150', '单独规格', '方矩管、热镀锌方矩管', '与其他规格合并'],
@@ -324,8 +325,8 @@ describe('规格归一的弹窗', () => {
     const options = kit.wrapper!.findAllComponents({ name: 'ElOption' }).filter((o) => String(o.props('label')).includes('（已在“'))
     expect(options.map((o) => [o.props('label'), o.props('disabled')])).toEqual([
       ['20*40（已在“20*40/30*30”组）', true], ['30*30（已在“20*40/30*30”组）', true],
-      ['40*60（已在“40*60/50*50”组）', true], ['40*80（已在“40*80/60*60”组）', true],
-      ['50*50（已在“40*60/50*50”组）', true], ['60*60（已在“40*80/60*60”组）', true],
+      ['40*60（已在“40*60/50*50”组）', true], ['50*50（已在“40*60/50*50”组）', true],
+      ['40*80（已在“40*80/60*60”组）', true], ['60*60（已在“40*80/60*60”组）', true],
     ])
     /* 选的先后不管，组名按边长排 */
     await choose('sg-members', ['80*80', '25*50'])
@@ -356,10 +357,10 @@ describe('规格归一的弹窗', () => {
     await click(button('提交复核', dlg))
     await click(button('提交复核', box()))
     const saved = requested('createMasterChange')[0].body as { content: string; ops: { kind: string; body: Record<string, unknown> }[] }
-    expect(saved.content).toBe('规格合并组“40*80/60*60”改为“40*80/50*100/60*60”')
+    expect(saved.content).toBe('规格合并组“40*80/60*60”改为“40*80/60*60/50*100”')
     expect(saved.ops).toHaveLength(1)
     expect(saved.ops[0].kind).toBe('merge_group_save')
-    expect(saved.ops[0].body.members).toEqual(['40*80', '50*100', '60*60'])
+    expect(saved.ops[0].body.members).toEqual(['40*80', '60*60', '50*100'])
     expect(saved.ops[0].body.family).toBe('square_tube')
     const groupId = saved.ops[0].body.groupId
     expect(typeof groupId).toBe('string')

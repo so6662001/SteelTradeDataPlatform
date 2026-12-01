@@ -142,11 +142,11 @@ export function flipped(spec: string): string {
   return a !== undefined && b !== undefined && a !== b ? `${b}*${a}` : ''
 }
 
-/** 边长的先后：先按小边，再按大边（原型 M.sqCmp） */
+/** 边长的先后：先按两条边加起来的长度，一样长的小边短的在前（原型 M.sqCmp）：40*80、60*60、50*100、80*80、60*120 */
 export function sqCompare(a: string, b: string): number {
   const [a1 = 0, a2 = 0] = a.split('*').map(Number)
   const [b1 = 0, b2 = 0] = b.split('*').map(Number)
-  return a1 - b1 || a2 - b2
+  return a1 + a2 - b1 - b2 || a1 - b1
 }
 
 /** 各品名的标准规格并在一起，按边长排 */
