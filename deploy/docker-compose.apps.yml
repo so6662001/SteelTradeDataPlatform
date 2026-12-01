@@ -37,6 +37,12 @@ services:
     environment:
       JAVA_TOOL_OPTIONS: ${APP_JAVA_OPTS}
       SDP_TIDB_PASSWORD: ${TIDB_PW_GATEWAY}
+      # T-M2-02：验签要解开库里的应用密钥（主密钥）；随机串去重、幂等键、限流用 Redis；受理的数据和调用记录发消息队列
+      SDP_CRYPTO_LOCAL_MASTER_KEY: ${SDP_CRYPTO_LOCAL_MASTER_KEY}
+      SDP_REDIS_ADDRESS: redis:6379
+      SDP_REDIS_PASSWORD: ${REDIS_PASSWORD}
+      SDP_MQ_NAME_SERVER: rocketmq-namesrv:9876
+      SDP_GATEWAY_SANDBOX_HOSTS: ${SDP_GATEWAY_SANDBOX_HOSTS}
     ports:
       - "${BIND_ADDR}:${APP_PORT_GATEWAY}:8101"
     healthcheck:
@@ -51,6 +57,8 @@ services:
       SDP_TIDB_PASSWORD: ${TIDB_PW_PROCESSOR}
       # 能访问明细库的应用才需要字段加密的主密钥
       SDP_CRYPTO_LOCAL_MASTER_KEY: ${SDP_CRYPTO_LOCAL_MASTER_KEY}
+      # T-M2-02：从消息队列里收网关发来的调用记录，写进调用日志表
+      SDP_MQ_NAME_SERVER: rocketmq-namesrv:9876
     ports:
       - "${BIND_ADDR}:${APP_PORT_PROCESSOR}:8102"
     healthcheck:
