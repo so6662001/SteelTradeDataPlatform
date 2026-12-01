@@ -5,7 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.sdp.disclosure.CellContributions;
 import com.sdp.disclosure.DisclosureKernel;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * 测试里反复用的检查：站在厂家的位置，拿一棵树发布出来的全部数（各个单独显示的格子、各行的“其他”、
@@ -81,5 +84,61 @@ final class RollupInvariants {
             assertThat(visible.size()).as(where + " 可单独显示的成员少于上卷保留成员数")
                     .isGreaterThanOrEqualTo(params.minStandaloneMembers());
         }
+    }
+
+    /**
+     * 上下级地区之间（PV-132）：上级地区的格子减去各可见下级的同一格子，要么是零（没有任何企业的数据），
+     * 要么满足 k 和优势度；并且差出来的数不能只来自一个下级。上级不单独显示的格子，各下级也不单独显示。
+     * 每个地区自己的那棵树照 {@link #assertTreeIsSafe} 检查。
+     */
+    static void assertRegionsAreSafe(RegionHierarchy hierarchy, RegionalResult result, RollupParams params) {
+        for (String region : result.regions()) {
+            assertTreeIsSafe(result.tree(region).orElseThrow());
+        }
+        for (String parent : hierarchy.parentsTopDown()) {
+            Optional<ResolvedTree> parentTree = result.tree(parent);
+            if (parentTree.isEmpty()) {
+                continue;
+            }
+            Set<NodePath> cells = new LinkedHashSet<>(parentTree.get().cellPaths());
+            for (String child : hierarchy.children(parent)) {
+                result.tree(child).ifPresent(tree -> cells.addAll(tree.cellPaths()));
+            }
+            for (NodePath cell : cells) {
+                assertParentMinusVisibleChildrenIsSafe(hierarchy, result, params, parent, cell);
+            }
+        }
+    }
+
+    private static void assertParentMinusVisibleChildrenIsSafe(RegionHierarchy hierarchy, RegionalResult result,
+                                                               RollupParams params, String parent, NodePath cell) {
+        String where = "上级 " + parent + " 的格子 " + cell;
+        ResolvedTree parentTree = result.tree(parent).orElseThrow();
+        if (!parentTree.isStandalone(cell)) {
+            for (String child : hierarchy.children(parent)) {
+                assertThat(result.isStandalone(child, cell)).as(where + " 不单独显示，下级 " + child + " 却显示").isFalse();
+            }
+            return;
+        }
+        List<CellContributions> visible = new ArrayList<>();
+        int hiddenWithData = 0;
+        for (String child : hierarchy.children(parent)) {
+            Optional<ResolvedNode> node = result.tree(child).flatMap(tree -> tree.node(cell));
+            if (node.isEmpty()) {
+                continue;
+            }
+            if (node.get().state().standalone()) {
+                visible.add(node.get().source().contributions());
+            } else if (!node.get().source().contributions().hasNoData()) {
+                hiddenWithData++;
+            }
+        }
+        CellContributions whole = parentTree.node(cell).orElseThrow().source().contributions();
+        CellContributions difference = visible.isEmpty() ? whole : whole.minus(CellContributions.combine(visible));
+        if (difference.hasNoData()) {
+            return;
+        }
+        assertThat(passes(difference, params)).as(where + " 减去各可见下级，差出来的数不满足 k 和优势度").isTrue();
+        assertThat(hiddenWithData).as(where + " 减去各可见下级，差出来的数只来自一个下级").isNotEqualTo(1);
     }
 }
