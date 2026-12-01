@@ -271,13 +271,13 @@ class UploadSettingOpenApiIT {
         long deadline = System.nanoTime() + Duration.ofSeconds(8).toNanos();
         while (mine.isEmpty() && System.nanoTime() < deadline) {
             List<MqDelivery> batch = stack.mqClient().poll(UploadSettingItStack.callLogTopic(),
-                    UploadSettingItStack.GROUP_PREFIX + "LOG", 32, Duration.ofMillis(200));
+                    UploadSettingItStack.callLogGroup(), 32, Duration.ofMillis(200));
             for (MqDelivery message : batch) {
                 AccessCallLogCodec.decode(message.body()).stream()
                         .filter(record -> record.enterpriseId() == app.enterpriseId()).forEach(mine::add);
             }
             if (!batch.isEmpty()) {
-                stack.mqClient().commit(UploadSettingItStack.GROUP_PREFIX + "LOG", batch);
+                stack.mqClient().commit(UploadSettingItStack.callLogGroup(), batch);
             }
         }
 
@@ -292,6 +292,9 @@ class UploadSettingOpenApiIT {
         assertThat(record.rowCount()).isNull();
 
         assertThat(stack.redisPrefix()).startsWith("it:ups:");
+        assertThat(UploadSettingItStack.topics()).as("主题名带这条线的记号和这一次运行的随机串").hasSize(3)
+                .allMatch(topic -> topic.matches("IT_UPS_GW_[0-9A-F]{8}_[A-Z_]+"));
+        assertThat(UploadSettingItStack.callLogGroup()).matches("GID_IT_UPS_GW_[0-9A-F]{8}_LOG");
         assertThat(stack.redisKeys()).isNotEmpty().allMatch(key -> key.startsWith(stack.redisPrefix()));
     }
 }

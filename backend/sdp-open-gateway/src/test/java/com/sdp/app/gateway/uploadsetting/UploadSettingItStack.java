@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
@@ -31,7 +32,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
  * <ul>
  *   <li>TiDB 正式表里企业 9640600 至 9640699 的行（接入应用、密钥、板块状态、限流配额、粒度切换），用迁移账号写；</li>
  *   <li>Redis 里 it:ups:gw:随机串: 下面的键，按前缀逐个删，不清库；</li>
- *   <li>RocketMQ 的三个 IT_UPS_GW_ 开头的主题和 GID_IT_UPS_GW_ 开头的消费组。</li>
+ *   <li>RocketMQ 的三个 IT_UPS_GW_随机串_ 开头的主题和 GID_IT_UPS_GW_随机串_ 开头的消费组。主题名、消费组名每次运行都不同：
+ *       消息服务异常重启以后会把已经删掉的同名主题的旧消息重新分发出来，用固定的名字会收到前几轮的消息。</li>
  * </ul>
  * 不用 6C 线的 GatewayItStack：它的企业标识段、键前缀、主题名是 6C 线的。
  */
@@ -40,8 +42,10 @@ final class UploadSettingItStack implements AutoCloseable {
     static final long FIRST = 9_640_600L;
     static final long LAST = 9_640_699L;
     static final String REDIS_PREFIX = "it:ups:gw:";
-    static final String TOPIC_PREFIX = "IT_UPS_GW_";
-    static final String GROUP_PREFIX = "GID_IT_UPS_GW_";
+    /** 这一次运行的记号：8 位大写十六进制，每次运行（每个测试进程）都不同。 */
+    static final String RUN = UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+    static final String TOPIC_PREFIX = "IT_UPS_GW_" + RUN + "_";
+    static final String GROUP_PREFIX = "GID_IT_UPS_GW_" + RUN + "_";
 
     private static final String[] TABLES = {"upload_grain_switch", "access_app_secret", "access_app",
         "enterprise_ingest_quota", "enterprise_downstream_status"};
@@ -113,6 +117,11 @@ final class UploadSettingItStack implements AutoCloseable {
 
     static String callLogTopic() {
         return TOPIC_PREFIX + "CALL_LOG";
+    }
+
+    /** 测试自己收调用记录用的消费组。 */
+    static String callLogGroup() {
+        return GROUP_PREFIX + "LOG";
     }
 
     static List<String> topics() {
