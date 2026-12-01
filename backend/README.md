@@ -3024,6 +3024,145 @@ T-M1-05。品类树、统计维度（标准规格清单、标准取值表、对�
     生效日期填的是后天（大类变更是今天加公示期再加一天）、定时任务关着。
 - 测试用的企业标识在 9605000 至 9609999 里。
 
+## 字典接口与缓存
+
+T-M1-06。给 ERP 同步平台的标准字典（US-D09、原型“接口文档”页的 `GET /openapi/v1/dicts/{type}`），带版本号；服务内有多级缓存，主数据变更生效时按版本号失效（SQ-16、architecture.md 第 4 节“缓存”）。
+这一批只做了服务这一层：代码在 `sdp-masterdata` 的 `com.sdp.masterdata.dict`，不依赖登录态，也不依赖网关的类；开放接口还没有接进 `sdp-open-gateway`（要做的事在本节“第二步：网关里要加什么”）。
+这里只读品类树、统计维度、材质、生产厂家与品牌、地区几个模块的表，一行不改；版本号用主数据变更流程的那一套（`md_dict_version`）。没有新表，没有迁移。
+
+### 入口
+
+`DictQueryService`（已经是 Bean，有业务库的应用里都有）：
+
+| 方法 | 用途 |
+|---|---|
+| `query(DictCaller, 字典类型的编码, sinceVersion)` | 字典查询。返回 `DictResult(type, version, changed, items)`，字段名和原型的返回示例一样。`sinceVersion` 和现行版本一样时 `changed` 是 false、`items` 是空列表 |
+| `currentVersion(DictType)` | 这种字典现行的版本号（给 ERP 的写法） |
+| `checkBandVersion(bandDictVersion)` | 上传时带的分段字典版本是不是现行的，返回 `BandVersionCheck(valid, currentVersion)` |
+| `requireBandVersion(bandDictVersion)` | 同上，不是现行的就抛 3901（对外是 3007“分段字典版本失效”） |
+
+`DictCaller` 是调用方：企业标识、环境（`PROD`、`SANDBOX`）、来源系统。字典是平台级的，谁来查都一样（正式和沙箱也一样），这三样现在只做合法性校验，留着给网关记调用日志、以后按企业限制字典范围用。
+
+### 九种字典各下发什么
+
+键名照原型的返回示例（`code`、`name`、`products`）和“接口文档”页的说明（`secondDim`、`unitWeightBasis`）；原型没有给出条目结构的几种是开发时定的〔开发设计〕。条目的类型都在 `DictItems` 里。
+
+| 类型 | 一条是什么 | 内容 |
+|---|---|---|
+| `category` | 一个大类 | `code` 大类编码、`name`、`products`（`code` 品名标识的文字、`name`）。只有启用的、在受理范围内的大类和里面启用的品名，包括“其他品名”归口 |
+| `material` | 一个材质牌号 | `code` 标准牌号、`steelFamily` 钢种、`standard` 执行标准、`aliases` 别名。只有启用的 |
+| `mill` | 一个品牌 | `code` 品牌标识的文字、`name`、`noBrand` 是不是“无品牌”、`millCode`、`millName`、`groupName` 所属的生产厂家和集团、`categoryCodes` 适用的大类、`aliases`（`categoryCode`、`alias`）。只有启用的；品牌关联到哪家企业不下发 |
+| `region` | 一个行政区划 | `code` 6 位代码、`name`、`level`（1 省级、2 地级、3 县级）、`parentCode`（省级为 null）。只有启用的 |
+| `enum` | 一个枚举字段 | `field`、`values`（`value`、`label`）。内容在代码里（`DictEnums`），照原型“接口文档”页“数据字典”的枚举表，11 个字段 |
+| `dimension-templates` | 一个启用的品名 | `productCode`、`productName`、`template`、`templateName`、`measureType`（`TONNAGE`、`QUANTITY`）、`dims`（`seq`、`code`、`name`、`apiField`、`valueKind`、`unit`、`required`、`discloseMode`）、`secondDim`（`KG_BAND`、`NEG_BAND` 或 null）、`unitWeightBasis`（`PER_METER`、`PER_PIECE` 或 null） |
+| `bands` | 一个品名一个维度现行的一套分段 | `productCode`、`dimCode`、`apiField`、`kind`、`schemeVersion`、`effectiveDate`、`bands`（`seq`、`name`、`lower` 含、`upper` 不含、`specs` 按规格归组的成员）。按实际取值披露的维度（管材、板材，需求 V0.12）不下发 |
+| `units` | 一个按数量计量的启用品名 | `productCode`、`productName`、`standardUnit`、`conversions`（`uploadUnit`、`factor`） |
+| `dimension-values` | 四种条目，看 `kind` | `VALUES` 一个品名一个维度的标准规格或标准取值（`values`：`code`、`displayName`、`numValue`、`aliases`，另有 `specNorm`、`otherLabel`、`blankLabel`）；`DN_MAP` 公称口径与外径对照表；`MERGE_GROUPS` 规格合并组；`THEORY_WEIGHTS` 一个品名的型材理论重量。只对一家企业起作用的别名不下发 |
+
+原型的 `type` 只列了前八种；第九种 `dimension-values` 是 `DictType` 里有的（需求 12.8），网关开不开由第二步定。
+
+一条规矩：**每种字典的内容只依赖“会让这种字典的版本号变”的数据**。所以分段、标准取值的条目里只有品名的标识，没有品名名称；数量单位、统计维度模板不看大类启用没有；数量单位按品名的标识排序、不按大类排。
+`MasterChangeModuleOpsIT` 里有一条测试把变更单的二十八种操作各真的生效一遍，看“内容变了的字典、版本号一定变”。以后加新的操作种类、或者往条目里加字段，这条测试会拦住漏掉的。
+
+### 给 ERP 的版本号
+
+六种（`category`、`material`、`mill`、`bands`、`units`、`dimension-values`）直接是 `md_dict_version.version_label`，例如 `2026.11.02`。另外三种在后面拼一段（`DictVersionRule`）：
+
+| 类型 | 写法 | 为什么 |
+|---|---|---|
+| `region` | `标签-r最近一批行政区划同步的序号`，例如 `2026.11.01-r3` | 行政区划同步不走变更单，没有人给它涨版本号（OQ-196）。同步批次和内容是一个事务里写的 |
+| `enum` | `标签-e内容指纹`（8 位十六进制） | 枚举的内容在代码里，发版才会变 |
+| `dimension-templates` | `标签-c品类字典的版本序号`，例如 `2026.11.01-c4` | “新增品名”只涨品类、数量单位两种（`ChangeOpKind.PRODUCT_CREATE`），而新品名在这种字典里也有一条；大类的计量类型也在这里 |
+
+`sinceVersion`、`bandDictVersion` 的写法：1 到 40 个字符，字母、数字开头，后面可以有点、横线、下划线；不合写法的按 2902 拒绝。版本号只比“一样不一样”，不比先后。
+以后凡是新加的、会改字典内容的入口，都要在同一个业务库事务里调 `DictVersionService.bump` 涨对应的版本号，不然 ERP 和缓存都发现不了。
+
+### 分段字典版本失效（3007）
+
+ERP 按分段字典归段后上传时带 `bandDictVersion`。只有和现行的 `bands` 版本一样才有效；不一样就是 3007，HTTP 409，处理办法是重新拉取 `GET /dicts/bands` 后重传（原型）。新版本生效以后旧版本没有宽限期〔自行决定〕。
+上传接口（T-M3 的任务）在校验时调 `requireBandVersion`；它走的也是缓存，所以分段字典在别的实例上发了新版本以后，这个实例最迟一个信任期（默认 1 秒）以后开始拒绝旧版本。
+
+### 多级缓存
+
+`DictCache`，三级，从快到慢：
+
+1. 进程内：每种字典留着最近用的那一版。核对过版本号以后的“信任期”（默认 1 秒）里直接用，不读不写；
+2. Redis：装配好的内容，键是 `{前缀}data:{条目结构的修订号}:{类型}:{版本号}`，值是 JSON，带到期时间（默认 1 小时）。键里带版本号，所以一个键下面的内容不会变，没有“删掉旧内容”这回事，旧版本的键到期自己消失；
+3. 业务库：版本号和内容的出处。版本号和内容在一个事务里读（同一时刻的），不会把新内容存到旧版本号下面。
+
+失效靠版本号，不靠通知：过了信任期就到业务库核对一次现行的版本号（按主键取一行）。一样就续上信任期；不一样就按新版本号到 Redis 取，没有再读库装配并写回 Redis。
+主数据变更在哪个实例、哪个应用上生效都一样：别的实例最迟一个信任期以后用上新版本，而且多半不用自己读库。变更生效的那个进程会听到四个模块的领域事件和行政区划同步的事件（`DictCacheInvalidator`），下一次查马上核对，不等信任期。没有用 Redis 的发布订阅。
+
+出错的时候：Redis 用不了只是少一级——记一次、歇 5 秒再试，各实例各自读库，查字典的人感觉不到。业务库核对不了版本号时，手里的内容上次核对成功还在 60 秒以内就先用着，超过了或者手里没有就报错。
+Redis 里的内容类型或版本对不上、读不懂的不认，读库以后用对的盖掉。发版改了条目的结构时把 `DictJson.FORMAT_REVISION` 加一（`DictJsonTest` 里钉着结构的指纹，忘了会红），新旧程序各用各的键。
+`DictCache.stats()` 是各条路径走了多少次（信任期内命中、核对版本号、从 Redis 取、读库、Redis 出错等），现在只在测试里用，还没有接到监控上。
+
+### Redis 客户端
+
+仓库里和本机的 Maven 仓库里都没有 Redis 客户端库，而构建要求离线，所以用 JDK 的 Socket 写了一个最小的（`com.sdp.masterdata.dict.redis`，RESP2）：单点地址、`AUTH`、`SELECT`、`GET`、带到期时间的 `SET`，空闲连接最多留 2 条。
+不支持集群、哨兵、TLS、发布订阅。它藏在 `DictSharedCache` 接口后面；以后全系统统一引入 Redis 客户端库时换掉 `RedisDictSharedCache` 一个类就行。没有新增第三方库。
+
+### 配置项
+
+前缀 `sdp.masterdata.dict`，都是部署时定的，不进参数中心。
+
+| 配置项 | 默认 | 含义 |
+|---|---|---|
+| `cache.local-trust` | `1s` | 信任期。配成 0 是每次查都核对版本号 |
+| `cache.max-stale` | `60s` | 业务库核对不了时，手里的内容最多再用多久 |
+| `cache.shared-ttl` | `1h` | Redis 里一个版本的内容留多久 |
+| `cache.shared-max-chars` | `4000000` | 文字超过这么多个字符的内容不往 Redis 里存 |
+| `cache.shared-retry-after` | `5s` | Redis 出错以后歇多久再试 |
+| `redis.address` | 空 | `主机:端口`。空着就不用 Redis，只有进程内和业务库两级 |
+| `redis.username`、`redis.password` | 空 | 只有密码时只填密码 |
+| `redis.database` | `0` | 第几个库 |
+| `redis.timeout` | `500ms` | 连接和等一个回复各自最多多久 |
+| `redis.key-prefix` | `sdp:dict:` | 键的前缀 |
+
+现在没有哪个应用的 `application.yml` 配了 `redis.address`：网关接进来的时候配（环境变量建议叫 `SDP_DICT_REDIS_ADDRESS`、`SDP_DICT_REDIS_PASSWORD`，第二步定）。
+
+### 错误码（x9xx 子段的 01 至 09）
+
+| 编号 | HTTP | 含义 | 网关对外映射成 |
+|---|---|---|---|
+| 2901 | 400 | 字典类型不对 | 2003 |
+| 2902 | 400 | 字典版本号的写法不对 | 2003 |
+| 2903 | 400 | 调用方的信息不全（企业标识、环境） | 不会对外：这是网关自己传错了 |
+| 3901 | 409 | 分段字典版本失效 | 3007 |
+
+### 第二步：网关里要加什么
+
+这一批没有动 `sdp-open-gateway`、`contracts/openapi/sdp-open-gateway.yaml`，也没有给 `sdp_gateway` 加授权。接的时候：
+
+- 地址：`GET /openapi/v1/dicts/{type}`，查询参数 `sinceVersion`（选填）。`GET /dicts/bands` 就是 `type` 为 `bands`。鉴权、签名、限流照网关已有的；
+- 入参怎么来：企业标识、环境、来源系统取自验签以后的调用上下文，组成 `DictCaller`；`type`、`sinceVersion` 原样传给 `DictQueryService.query`；
+- 出参：`DictResult` 的四个字段原样放进网关统一的返回包里（`type`、`version`、`changed`、`items`）；
+- 错误码：原型列的是 1001、1002、2003、4001。2901、2902 映射成 2003；3901 映射成 3007（上传接口用）；
+- `sdp_gateway` 要有下面 23 张表的只读授权（只到用到的列的话，列清单看 `JdbcDictSourceStore` 的每条语句）：
+  `md_dict_version`、`md_region_sync`、`md_category`、`md_product`、`md_dimension_template`、`md_dimension_template_dim`、`md_product_unit_conv`、`md_dim_def`、`md_dim_band_scheme`、`md_dim_band`、`md_dim_band_member`、
+  `md_dim_std_value`、`md_dim_std_alias`、`md_dim_dn_map`、`md_dim_merge_group`、`md_dim_theory_weight`、`md_material_grade`、`md_material_alias`、`md_mill`、`md_brand`、`md_brand_category`、`md_brand_alias`、`md_region`。
+  其中 `md_brand` 有品牌归属企业的列（`owner_enterprise_id`、`owner_basis`、`link_note`），`md_dim_std_alias` 有只对一家企业起作用的行：授权到列的话不要给这几列；
+- 网关的 `application.yml` 配 `sdp.masterdata.dict.redis.address` 等；网关那边要有 `bizJdbcTemplate`、`bizTransactionTemplate` 两个 Bean（`SdpDictAutoConfiguration` 的条件）；
+- 第九种 `dimension-values` 开不开、要不要把“匹配容差”一起下发，见任务汇报里的待确认问题。
+
+### 查询走不走索引
+
+`DictPlanIT` 在临时表上逐条看 `JdbcDictSourceStore` 的 24 条语句，结果在 `docs/dev/acceptance/T-M1-06/plan.txt`。
+核对版本号是按主键取一行（地区多一条按唯一索引倒着取一行）。读内容是“整张读出来在内存里拼”：字典本来就是小表，写成主键范围，扫描的行数就是表里的行数；
+分段的段按 `uk_md_dim_band_seq` 取现行那几套的（语句里指定了索引，历史版本攒多了也不会扫全表）。只有 `md_dim_band_scheme` 是连历史版本一起读再挑现行的（一年几十行）。
+耗时（p50，毫秒；初始数据和“行政区划 3376 行、标准取值 5256 行、分段 1020 套”两种数据量，都是测试环境单机的 TiDB 和 Redis，不是生产的量级和网络）见 `plan.txt`：信任期内不到 0.001；核对版本号 1 上下；从 Redis 取 1 到 6；读库装配 3 到 30。
+
+### 测试
+
+- 单元测试（替身出处、可以拨的钟）：`DictCacheTest`（命中、信任期、版本一致和不一致、多实例经共用缓存、失效通知、核对期间来通知、Redis 出错和内容对不上、业务库出错、并发只读一次库）、
+  `DictQueryServiceTest`（入参、版本比对、3007）、`DictContentBuilderTest`（九种的装配规则、内容只依赖会涨版本号的数据）、`DictJsonTest`、`DictEnumsTest`（对照原型的枚举表）、
+  `DictVersionRuleTest`、`DictErrorCodeTest`（对照原型的 3007）、`DictCacheInvalidatorTest`（五类事件经 Spring 的事件机制）、`RespConnectionTest`（协议，对面是测试里起的假服务）。
+- 集成测试（真的 TiDB，临时表 `it_dic_` 开头；真的 Redis，键 `it:dic:` 开头，跑完都删）：`DictSourceStoreIT`（九种字典从库里读出来对不对、版本号的拼法、版本号和内容是同一时刻的）、
+  `RedisDictSharedCacheIT`（自己写的客户端连真的 Redis）、`DictCacheRedisIT`（两个实例共用一个 Redis：变更生效以后一个听事件、一个核对版本号后从 Redis 取、不读内容的表；Redis 连不上、密码不对）、`DictPlanIT`。
+- `MasterChangeModuleOpsIT` 里加的一条：二十八种操作各真的生效一遍，内容变了的字典版本号一定变，缓存听到真的事件以后就是新内容。
+- 没有测的：网关的接口（还没有）；Redis 集群、哨兵、TLS；多个 JVM 进程（“两个实例”是一个进程里两套缓存加两条 Redis 连接）；生产量级下的耗时。
+- 测试用的企业标识在 9625000 至 9629999 里。
+
 ## 测试数据生成器
 
 `backend/sdp-datagen`（包 `com.sdp.datagen`）是给测试环境和压测造数据的命令行程序（T-M0-13）。它不是六个应用之一，不随应用部署：只依赖 `sdp-common`、`sdp-ports`、`sdp-masterdata`、`sdp-enterprise`，任何模块、任何应用都不许引用它（架构规则和 `DatagenArchitectureTest` 把着）。
