@@ -1,0 +1,49 @@
+<script setup lang="ts">
+/* “反推测试用例集”页签。类别、典型用例、期望结果是需求文档里用例集的清单；
+ * 用例数、执行时间、结果、执行记录和“执行全部用例”现在没有接口（等 T-M4-13、T-M4-14），数据位写“—”，按钮点不了。 */
+import { VideoPlay } from '@element-plus/icons-vue'
+import { ElButton, ElIcon, ElTable, ElTableColumn, ElTag } from 'element-plus'
+import { RouterLink } from 'vue-router'
+import { NO_DATA, TEST_CASES, WAITING } from './text'
+</script>
+
+<template>
+  <div class="run-bar">
+    <ElButton type="primary" disabled :title="WAITING.run"><ElIcon><VideoPlay /></ElIcon>执行全部用例</ElButton>
+    <div style="flex:1">
+      <span class="small muted">共 {{ TEST_CASES.length }} 类 {{ NO_DATA }} 条用例。全部通过方可上线；参数或聚合引擎变更后须回归（PV-43、PV-59）。</span>
+    </div>
+    <span class="small">上次执行 <b class="num">{{ NO_DATA }}</b> · 引擎版本 {{ NO_DATA }} · 参数版本 {{ NO_DATA }}</span>
+  </div>
+  <ElTable :data="TEST_CASES" border size="small" row-key="cat" data-table="tests">
+    <ElTableColumn type="index" label="#" width="46" align="center" />
+    <ElTableColumn label="类别" width="150"><template #default="{ row }"><b>{{ row.cat }}</b><span v-if="row.tag" class="level-tag">{{ row.tag }}</span></template></ElTableColumn>
+    <ElTableColumn prop="ex" label="典型用例" min-width="290" />
+    <ElTableColumn prop="exp" label="期望结果" min-width="270" />
+    <ElTableColumn label="用例数" width="76" align="right"><template #default><span class="num">{{ NO_DATA }}</span></template></ElTableColumn>
+    <ElTableColumn label="上次执行时间" width="150"><template #default><span class="num">{{ NO_DATA }}</span></template></ElTableColumn>
+    <ElTableColumn label="结果" width="130" align="center"><template #default><ElTag size="small" type="info" disable-transitions>{{ NO_DATA }}</ElTag></template></ElTableColumn>
+  </ElTable>
+  <div class="small wait-note mt8" data-role="tests-wait">{{ WAITING.tests }}</div>
+  <div class="grid c2 mt12" style="margin-bottom:0">
+    <div>
+      <div class="grp-title"><i></i>执行记录</div>
+      <table class="plain-table" data-table="run-log">
+        <thead><tr><th>执行时间</th><th>触发原因</th><th>执行人</th><th class="r">用例数</th><th class="c">结果</th></tr></thead>
+        <tbody><tr><td colspan="5" class="c muted">{{ WAITING.runLog }}</td></tr></tbody>
+      </table>
+    </div>
+    <div>
+      <div class="grp-title"><i></i>验收规则</div>
+      <div class="tip-box small">
+        1. 用例集是上线验收项：<b>全部通过方可上线</b>，任一类失败则阻断发布。<br>
+        2. 参数变更复核通过、聚合引擎版本变更、分品类披露粒度调整后，必须回归全部用例。<br>
+        3. 用例在隔离的测试数据集上执行，使用构造的虚拟企业数据，不读取任何真实企业的上传明细。<br>
+        4. “出口一致”类用例同时校验页面、导出、定时发送、拉取接口四个出口的结果、屏蔽与修约完全一致。<br>
+        5. “闸口”类用例校验价格闸口关闭时，上游侧四个出口均不出现任何价格内容。当前闸口状态：<b :title="WAITING.gate">{{ NO_DATA }}</b>，见<RouterLink to="/admin/price-control">价格数据管控</RouterLink>。
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped src="./privacy-params.css"></style>

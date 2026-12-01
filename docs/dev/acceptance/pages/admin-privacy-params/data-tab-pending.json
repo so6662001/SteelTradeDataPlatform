@@ -1,0 +1,61 @@
+{
+ "scope": "tab-pending",
+ "title": "页签：待复核变更",
+ "how": "两边都点“待复核变更”页签。",
+ "screenshots": [
+  {
+   "block": "页签：待复核变更",
+   "proto": "screenshots/04-tab-pending.prototype.png",
+   "project": "screenshots/04-tab-pending.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 66,
+  "project": 66
+ },
+ "compared": 3490,
+ "diffs": [
+  {
+   "key": "页签卡片",
+   "prop": "位置 y",
+   "proto": "243.28",
+   "project": "250.88",
+   "step": "stat-note"
+  },
+  {
+   "key": "待复核/当前操作人",
+   "prop": "文字",
+   "proto": "当前操作人：林若彤（运营主管）。可在页面右上角切换为另一位复核人。",
+   "project": "当前操作人：开发用户（超级管理员）。",
+   "step": "operator-who"
+  },
+  {
+   "key": "待复核/当前操作人",
+   "prop": "位置 x",
+   "proto": "750",
+   "project": "930",
+   "step": "operator-who"
+  },
+  {
+   "key": "待复核/当前操作人",
+   "prop": "宽",
+   "proto": "396",
+   "project": "216",
+   "step": "operator-who"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "页签：待复核变更",
+   "protoSize": "1184×290",
+   "projectSize": "1184×290",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 343360,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}
