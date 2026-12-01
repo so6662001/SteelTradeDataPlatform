@@ -405,8 +405,14 @@ class TreeRollupTest {
         assertThat(total(dn40.residual())).isEqualByComparingTo("5");
         assertThatThrownBy(() -> RollupNode.combine(List.of(january, healthySpec("DN50", 50, 1))))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> RollupNode.combine(List.of(january,
-                RollupNode.leaf("焊管", 1, none())))).isInstanceOf(IllegalArgumentException.class);
+        // 另一棵树里这个规格没有下一级（数据落不到任何壁厚上）：那一份算作余下的数据，在下一级不单独显示
+        RollupNode march = RollupNode.branch("焊管", 1, List.of(RollupNode.leaf("DN50", 50, even(40, 2, "7"))));
+        RollupNode withMarch = RollupNode.combine(List.of(january, march));
+        RollupNode marchDn50 = withMarch.children().stream().filter(node -> node.key().equals("DN50")).findFirst()
+                .orElseThrow();
+        assertThat(marchDn50.children()).extracting(RollupNode::key).containsExactly("3.0");
+        assertThat(total(marchDn50.residual())).isEqualByComparingTo("14");
+        assertThat(total(marchDn50.contributions())).isEqualByComparingTo("44");
         assertThatThrownBy(() -> RollupNode.branch("焊管", 1, List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> RollupNode.branch("焊管", 1, List.of(

@@ -94,7 +94,10 @@ public final class RollupNode {
      * 把几棵同一个品名、同一个度量的树合成一棵：同一条路径上的格子按企业相加。跨多个周期的范围、
      * 自定义销售大区（几个省、市合起来）的树用它得到，合出来的每个格子都是从企业一级重新加的。
      *
-     * @throws IllegalArgumentException 根节点的标识不同，或者同一条路径在一棵树里是最细一级、在另一棵里还有下一级
+     * <p>同一条路径在一棵树里没有下一级、在另一棵里有（那个范围里它的数据都落不到下一级的成员上）：
+     * 没有下一级的那一份数据算作这个节点“余下的数据”，在下一级不单独显示。
+     *
+     * @throws IllegalArgumentException 根节点的标识不同
      */
     public static RollupNode combine(List<RollupNode> trees) {
         Objects.requireNonNull(trees, "要合并的树不能为空");
@@ -102,7 +105,6 @@ public final class RollupNode {
             throw new IllegalArgumentException("至少要有一棵树");
         }
         RollupNode first = trees.get(0);
-        boolean leaf = first.isLeaf();
         Map<String, List<RollupNode>> childrenByKey = new LinkedHashMap<>();
         List<CellContributions> own = new ArrayList<>();
         List<CellContributions> residuals = new ArrayList<>();
@@ -111,16 +113,14 @@ public final class RollupNode {
             if (!tree.key.equals(first.key)) {
                 throw new IllegalArgumentException("只能合并同一个节点的树");
             }
-            if (tree.isLeaf() != leaf) {
-                throw new IllegalArgumentException("同一条路径在各棵树里要到同一级");
-            }
             own.add(tree.contributions);
-            residuals.add(tree.residual);
+            // 没有下一级的节点，它的数据整个算作余下的数据
+            residuals.add(tree.isLeaf() ? tree.contributions : tree.residual);
             for (RollupNode child : tree.children) {
                 childrenByKey.computeIfAbsent(child.key, ignored -> new ArrayList<>()).add(child);
             }
         }
-        if (leaf) {
+        if (childrenByKey.isEmpty()) {
             return leaf(first.key, first.sortNo, CellContributions.combine(own));
         }
         List<RollupNode> children = new ArrayList<>();
