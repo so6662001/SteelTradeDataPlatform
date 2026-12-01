@@ -10,11 +10,11 @@
  * 另外每个区块（弹窗）里看得见的全部文字连起来再比一次，免得按种类量的时候漏了哪一处。
  * 位置是相对于它所在区块（弹窗）左上角的，区块自己的位置相对于内容区（只比一张卡片的那几部分不比卡片自己的位置）。
  *
- * 留给 T-M1-14 的页签和区块（标准取值表、品名披露粒度、规格归一、草稿与待复核的变更、待映射队列）不量，只截图。
+ * T-M1-14 做的三个页签（标准取值表、品名披露粒度、规格归一和归一回补批次）和两个区块（草稿与待复核的变更、待映射队列）一样量。
  *
  * 这个函数会被原样送进浏览器执行，里面不能引用这个文件里别的东西。scope 是比哪一部分：
  *   page                      打开页面的样子（“统计维度模板”页签、“材质（牌号）与别名库”页签）
- *   dim-unit、dim-band        “统计维度模板、计量单位与分段字典”卡片切到另外两个页签
+ *   dim-unit、dim-band、dim-val、dim-open、dim-norm   “统计维度模板、计量单位与分段字典”卡片切到另外五个页签
  *   mt-spec、mt-compat、mt-unit、mt-rules   “主数据维护”卡片切到另外四个页签
  *   dlg-*                     现在开着的弹窗 */
 import type { Measured } from '../measure'
@@ -23,6 +23,9 @@ export type Scope =
   | 'page'
   | 'dim-unit'
   | 'dim-band'
+  | 'dim-val'
+  | 'dim-open'
+  | 'dim-norm'
   | 'mt-spec'
   | 'mt-compat'
   | 'mt-unit'
@@ -267,6 +270,22 @@ export function measureCategory(scope: Scope): Measured[] {
     })
     for (const line of qa(root, '.seg-line, .chk-line, .side-panel-title')) add(`${name}/行文[${short(clean(line.textContent), 16)}]`, line, clean(line.textContent))
 
+    /* 草稿与待复核的变更的一张张变更单、归一回补批次的三格、规格归一“试一试”的结果 */
+    qa(root, '.pend-item').forEach((item, i) => {
+      add(`${name}/变更单${i + 1}`, item, clean(item.textContent))
+      add(`${name}/变更单${i + 1}/内容`, q(item, '.bd'), clean(q(item, '.bd')?.textContent))
+    })
+    flag(`${name}/变更单数`, qa(root, '.pend-item').length)
+    for (const st of qa(root, '.bf-stat')) {
+      const label = clean(st.firstElementChild?.textContent)
+      add(`${name}/回补[${label}]`, st, clean(st.textContent))
+    }
+    for (const res of qa(root, '.norm-res')) {
+      add(`${name}/试算结果`, res, clean(res.textContent))
+      flag(`${name}/试算结果/样子`, res.className.replace(/\s+/g, ' ').trim())
+      for (const li of qa(res, '.norm-steps li')) add(`${name}/试算结果/步骤[${short(clean(li.textContent), 14)}]`, li, clean(li.textContent))
+    }
+
     /* 这一块里看得见的全部文字连起来：上面按种类量的万一漏了哪一处，文字不一样的话这里比得出来 */
     flag(`${name}/全部文字`, clean(root.innerText))
 
@@ -371,8 +390,10 @@ export function measureCategory(scope: Scope): Measured[] {
   dim()
   inside('大类变更', block('大类变更', byTitle('大类变更')))
   inside('受理范围', block('受理范围', byTitle('品类受理范围')))
+  inside('待复核的变更', block('待复核的变更', byTitle('草稿与待复核的变更')))
   maintain()
   inside('品牌', block('品牌', byTitle('生产厂家与品牌')))
+  inside('待映射队列', block('待映射队列', byTitle('待映射队列')))
   inside('变更日志', block('变更日志', byTitle('主数据变更日志')))
   return out
 }

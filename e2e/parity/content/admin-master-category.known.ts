@@ -4,10 +4,10 @@
  * 否则比对不通过。不能为了让比对通过往这里加东西：每一条都要写清楚为什么不算缺陷、依据是什么。
  *
  * 这个页面和原型的不同主要是三类：
- *   1. 现在没有接口的数据位：区块、列、字段照原型画出来，取值写“—”，旁边说明等哪个任务（“等接口”）；
- *      所有编辑的“保存草稿、影响评估、提交复核”都等“主数据变更流程”（T-M1-05），按钮照原型画出来，不可点；
- *   2. 示例数据不同：mock 的示例数据是各个后端任务按契约写的，大类、品名、品牌和原型一样，行数、版本号、日志不一样；
- *   3. 接口给的东西和原型的示例不是一回事的地方（大类里有非钢材、分段的类型、首段的起点）。 */
+ *   1. 现在没有接口的数据位：区块、列、字段照原型画出来，取值写“—”，旁边说明在等什么（“等接口”）；
+ *      主数据变更流程（T-M1-05）、披露粒度（T-M4-03）、统计维度（T-M1-12）已经接上，这几样的已知差异 T-M1-14 删掉了；
+ *   2. 示例数据不同：mock 的示例数据是各个后端任务按契约写的，大类、品名、品牌和原型一样，行数、版本号、日志、变更单不一样；
+ *   3. 接口给的东西和原型的示例不是一回事的地方（大类里有非钢材、分段的类型、首段的起点、披露粒度的时间选项）。 */
 import type { Page } from '@playwright/test'
 import type { Scope } from './admin-master-category.measure'
 
@@ -184,16 +184,20 @@ const LOGS = '主数据变更日志'
 const tableOf = (title: string, n = 1): string => `tablesIn(cardOf(${JSON.stringify(title)}))[${n - 1}]`
 const DIALOG_TABLE = 'tablesIn(dialog.querySelector(".el-dialog__body"))[0]'
 
+const PEND = '草稿与待复核的变更'
+const QUEUE = '待映射队列'
+
 const MAINTAIN_TABS: Scope[] = ['mt-spec', 'mt-compat', 'mt-unit', 'mt-rules']
+const NEW_TABS: Scope[] = ['dim-val', 'dim-open', 'dim-norm']
 const EDITORS: Scope[] = ['dlg-ed-tpl', 'dlg-ed-unit', 'dlg-ed-unit-ns', 'dlg-ed-sec', 'dlg-ed-band', 'dlg-ed-group', 'dlg-ed-brand']
 const DIALOGS: Scope[] = ['dlg-grain', 'dlg-depth', 'dlg-split', 'dlg-cc', 'dlg-scope', 'dlg-np', ...EDITORS]
 
 export const KNOWN_DIFFERENCES: KnownDifference[] = [
   {
     id: 'waiting-notes',
-    scopes: ['page', 'mt-unit', ...DIALOGS],
+    scopes: ['page', 'mt-unit', ...NEW_TABS, ...DIALOGS],
     title:
-      '工程多出来的说明：指标卡下面一行；全品类总览、统计维度模板、品类受理范围、计量单位与理论重量换算、变更日志几张表下面各一行小字；弹窗里一段橙色的说明（“……还没有接口，等……”）；弹窗底栏里按钮左边一句“还没有修改”“请填写……”',
+      '工程多出来的说明：指标卡下面一行；全品类总览、统计维度模板、品类受理范围、计量单位与理论重量换算、变更日志几张表下面各一行小字；标准取值表、品名披露粒度、规格归一三个页签里各一两行小字；弹窗里一段橙色的说明（“……现在没有接口……”）；弹窗底栏里按钮左边一句“还没有修改”“请填写……”',
     reason:
       '这些话说明哪些数据位现在没有接口、等哪个任务（“等接口”的做法：区块照原型画，取值写“—”，旁边说明等什么）；弹窗底栏那一句说的是表单现在缺什么。原型没有这些话（原型把缺什么放在“下一步”按钮的悬停提示里，要把鼠标停上去才看得到）。多了这几行，后面的区块跟着下移、弹窗跟着变高。',
     ref: 'RULES-BATCH5“页面要而接口没有的数据，按‘等接口’处理”；.cursor/rules/30-frontend-vue.mdc；T-M1-13 汇报“自行决定的事项”',
@@ -220,7 +224,7 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     id: 'dict-version-no-api',
     scopes: ['page'],
     title: '标题区：原型写“已发布 MD-2026.11.5 · 2026-11-25 10:20”，工程写“已发布 —”；“导出字典”原型可点，工程不可点',
-    reason: '已发布的字典版本号和发布时间、导出字典现在没有接口（等“主数据变更流程”T-M1-05 和“字典接口与缓存”T-M1-06）。版本号写“—”，按钮照原型画出来，不可点，鼠标停上去说明原因。版本号短了，左边的页面说明跟着变宽。',
+    reason: '已发布的字典版本号和发布时间、导出字典现在没有接口（等“字典接口与缓存”T-M1-06；主数据变更流程 T-M1-05 交付的接口里没有字典版本）。版本号写“—”，按钮照原型画出来，不可点，鼠标停上去说明原因。版本号短了，左边的页面说明跟着变宽。',
     ref: 'contracts/openapi/sdp-biz-api.yaml 里没有字典版本和导出字典的操作；T-M1-13 汇报“缺的接口”',
     async apply(proto, project) {
       await copyFromProto(proto, project, pick(`return [['已发布', content.querySelector('.stp-page-head .actions > span')]].filter(([, el]) => el)`))
@@ -269,18 +273,18 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
   {
     id: 'overview-no-api',
     scopes: ['page'],
-    title: '全品类总览里“最细披露粒度”“上线门槛”两列：原型是示例（地级市 / 日 / 规格段、达标 门槛 95%……），工程写“—”',
-    reason: '各大类的最细披露粒度等“披露参数与分品类披露粒度”（T-M4-03）；上线门槛还没有定参数，也没有接口。两列照原型画出来，取值写“—”。',
-    ref: 'contracts 里 Category 没有披露粒度和门槛；T-M1-13 汇报“缺的接口”',
+    title: '全品类总览里“上线门槛”一列：原型是示例（达标 门槛 95%……），工程写“—”',
+    reason: '上线门槛还没有定参数，也没有接口。这一列照原型画出来，取值写“—”。“最细披露粒度”一列 T-M1-14 接上了分品类披露粒度（T-M4-03），不再抹平，两边照样比。',
+    ref: 'contracts 里 Category 没有上线门槛；T-M1-13 汇报“缺的接口”',
     async apply(proto, project) {
-      await copyFromProto(proto, project, pick(`return cellsOf(${tableOf(OVERVIEW)}, [5, 9])`))
+      await copyFromProto(proto, project, pick(`return cellsOf(${tableOf(OVERVIEW)}, [9])`))
     },
   },
   {
     id: 'template-version',
     scopes: ['page'],
     title: '统计维度模板表的“版本”列：原型每行是“DT-V1　2026-11-01 生效”，工程写“—”',
-    reason: '模板的版本号和生效日期现在没有接口（等“主数据变更流程”T-M1-05）。这一列的内容短了，表是按内容分配列宽的，别的列跟着差零点几个像素。',
+    reason: '模板的版本号和生效日期现在没有接口（统计维度的接口不给模板的版本，主数据变更流程 T-M1-05 交付的接口里也没有）。这一列的内容短了，表是按内容分配列宽的，别的列跟着差零点几个像素。',
     ref: 'contracts 里 DimensionTemplate 只有 templateCode、name、dims、rollup；T-M1-13 汇报“缺的接口”',
     async apply(proto, project) {
       await copyFromProto(proto, project, pick(`return cellsOf(${tableOf(DIM)}, [6])`), true)
@@ -302,7 +306,7 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     id: 'category-change-no-api',
     scopes: ['page'],
     title: '大类变更表的四列（以它为资格大类的厂家、申报经营它的下游企业、在用的导出文件、定时任务）：原型是示例数，工程写“—”；表下面的小字原型是“家数和文件数为示例。……”，工程是“……现在没有接口，写‘—’……”',
-    reason: '这四个数要等“主数据变更流程”（T-M1-05）的权限影响评估，现在没有接口。写“—”的格子用灰色。表下面那句话的后半句（“提交的大类变更出现在下面的‘草稿与待复核的变更’里。”）两边一样，前半句原型说的是它的示例数据。',
+    reason: '这四个数现在没有接口：主数据变更流程（T-M1-05）的权限影响评估是针对一张变更单算受影响的厂家和下游企业，不给“每个大类现在有多少”的数；导出文件、定时任务的数它也不给。写“—”的格子用灰色。表下面那句话的后半句（“提交的大类变更出现在下面的‘草稿与待复核的变更’里。”）两边一样，前半句原型说的是它的示例数据。',
     ref: 'contracts 里没有按大类统计厂家数、下游企业数、导出文件数、定时任务数的操作；T-M1-13 汇报“缺的接口”',
     async apply(proto, project) {
       await copyFromProto(proto, project, pick(`return cellsOf(${tableOf(CATCHG)}, [4, 5, 6, 7])`), true)
@@ -342,24 +346,34 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     },
   },
   {
-    id: 'later-blocks',
-    /* 放在上面几张卡片都抹平以后：这时候“主数据变更日志”的位置只差这两个区块的高度 */
+    id: 'pend-sample',
     scopes: ['page'],
-    title: '留给 T-M1-14 的两个区块（“草稿与待复核的变更”“待映射队列”）：原型里面是示例行和操作（“待映射队列”的标题栏右边还有筛选和批量确认），工程只有一段说明。区块的高度不同，排在后面的“主数据变更日志”位置跟着不同',
-    reason: '这两个区块这一批不做（T-M1-14 做），页面上留着位置和标题，里面说明等哪个任务。区块里面不比（只截图）；抹平的办法是两边都只留下区块的标题，后面区块的位置照样比。',
-    ref: 'docs/dev/tasks/M1.md T-M1-13、T-M1-14 的分工；T-M1-13 汇报的清单',
+    title:
+      '草稿与待复核的变更里的变更单：原型是一张示例（MDC-1124-002，披露粒度的调整，待复核），工程是 mock 里的两张（自己的草稿 MDC-1124-004，按钮是“继续编辑”“放弃”；别人提交的待复核 MDC-1124-003，按钮是“复核通过”“驳回”）；工程的变更单在提交以后多写“生效日期”和“查看影响评估”',
+    reason:
+      '原型的那一张示例是披露粒度的调整：披露粒度的变更在工程里走参数中心的复核（T-M4-03），不是主数据变更单，不会出现在这里。mock 的两张是照主数据变更流程的状态（SM-25）给的：草稿一张、待复核一张，单号接着原型的往下排。生效日期是变更单上有的字段；“查看影响评估”是复核的人要看的（影响评估随变更单保存，MD-29），原型的示例行上没有画这个入口，写进了 T-M1-14 汇报“自行决定的事项”。抹平的办法：工程去掉草稿那一张，待复核那一张里的文字换成原型的；状态标签、两个按钮和这一行的位置、尺寸照样比。',
+    ref: 'frontend/src/mock/handlers/master-change.ts 头上的说明；contracts 里 MasterChangeSummary（effectiveDate、status）；docs/prd/07 PG-O07 规则（MD-29）',
     async apply(proto, project) {
-      const strip = `(() => {
+      await project.evaluate(`(() => {
         ${PAGE_HELPERS}
-        for (const title of ['草稿与待复核的变更', '待映射队列']) {
-          const c = cardOf(title)
-          if (!c) continue
-          Array.from(c.children).filter((el) => !el.classList.contains('card-title')).forEach((el) => el.remove())
-          c.querySelectorAll(':scope > .card-title > .right').forEach((el) => el.remove())
-        }
-      })()`
-      await proto.evaluate(strip)
-      await project.evaluate(strip)
+        const c = cardOf(${JSON.stringify(PEND)})
+        Array.from(c ? c.querySelectorAll('.pend-item') : []).filter((el) => clean(el.querySelector('.el-tag')?.textContent) !== '待复核').forEach((el) => el.remove())
+      })()`)
+      await copyFromProto(proto, project, pick(`const c = cardOf(${JSON.stringify(PEND)}); return c ? Array.from(c.querySelectorAll('.pend-item .bd')).map((el, i) => [String(i), el]) : []`))
+    },
+  },
+  {
+    id: 'queue-no-api',
+    scopes: ['page'],
+    title:
+      '待映射队列：原型表里是 22 行示例（每行有选择框、“确认”“改选”），工程的表是空的，写着“待映射队列现在没有接口……”；“只看置信度不低于 90%”原型可勾，工程不可勾；表下面的说明原型开头多一句“原型展示 22 条示例（全平台积压 1,246 项）。”',
+    reason:
+      '待映射队列（企业上传的原文、出现企业数、影响行数、系统推荐的标准值和置信度，以及确认、改选、批量确认）等“标准化与映射”（T-M2-09），现在没有接口，不编示例行。标题栏、筛选、表头（连同选择框一列）照原型画出来，表里说明原因；没有行可筛，置信度的筛选不可勾。说明开头那一句说的是原型自己的示例数据。抹平的办法是两边的表都收成只剩表头，说明换成原型的文字。',
+    ref: 'contracts/openapi/sdp-biz-api.yaml 里没有待映射队列的操作；docs/dev/tasks/M2.md T-M2-09；T-M1-14 汇报“等接口的缺口”',
+    async apply(proto, project) {
+      await headerOnly(proto, project, tableOf(QUEUE))
+      await copyText(proto, project, pick(`const c = cardOf(${JSON.stringify(QUEUE)}); return c ? Array.from(c.querySelectorAll('.tbl-foot > span')).map((el, i) => [String(i), el]) : []`))
+      await enableLikeProto(proto, project, pick(`const c = cardOf(${JSON.stringify(QUEUE)}); return c ? Array.from(c.querySelectorAll('.card-title .el-checkbox')).map((el) => [clean(el.textContent), el]) : []`))
     },
   },
   {
@@ -383,6 +397,112 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     async apply(proto, project) {
       await removeOn(proto, pick(`return rowsIn(${tableOf(DIM, 3)}).filter((tr) => firstOf(tr).startsWith('T 型钢')).map((tr) => ['行', tr])`))
       await copyFromProto(proto, project, pick(`return cellsOf(${tableOf(DIM, 3)}, [4, 6])`), true)
+    },
+  },
+  {
+    id: 'val-order',
+    scopes: ['dim-val'],
+    title: '标准取值表里行的先后：原型把“焊管 · 壁厚”排在第三行（热轧卷板两行的后面、热轧带钢的前面），工程按品类树的顺序，焊管和管材的其他品名排在一起（冷轧及涂镀各品名的后面）',
+    reason:
+      '原型这张表的先后是它的示例数据写出来的顺序：先写了热轧卷板、焊管两个品名的取值，其余品名是后来由另一段代码按品类补进去的，所以焊管排在了板材中间，没有业务上的含义。工程按品类树（大类、品名）的顺序列，同一个大类的品名排在一起。别的行两边的先后一样。抹平的办法是把原型的行按工程的先后重新排一遍，每一行的内容照样比。',
+    ref: 'docs/prototype/assets/js/mock.js 里 VAL_TBL 先写两个品名、applyFlat 再补其余；contracts 里 listCategories 的顺序；T-M1-14 汇报“自行决定的事项”',
+    async apply(proto, project) {
+      const keyOf = `(tr) => clean(tr.children[0]?.textContent) + '/' + clean(tr.children[1]?.textContent)`
+      const order = (await project.evaluate(`(() => { ${PAGE_HELPERS}; const k = ${keyOf}; return rowsIn(${tableOf(DIM)}).map(k) })()`)) as string[]
+      await proto.evaluate(
+        ([src, keys]) => {
+          const rows = new Function(src)() as [string, HTMLElement][]
+          const parent = rows[0]?.[1].parentElement
+          if (!parent) return
+          const at = (k: string): number => (keys.includes(k) ? keys.indexOf(k) : keys.length)
+          for (const [, tr] of [...rows].sort((a, b) => at(a[0]) - at(b[0]))) parent.appendChild(tr)
+        },
+        [pick(`const k = ${keyOf}; return rowsIn(${tableOf(DIM)}).map((tr) => [k(tr), tr])`), order] as const,
+      )
+    },
+  },
+  {
+    id: 'val-version',
+    scopes: ['dim-val'],
+    title: '标准取值表的“版本”一列：原型每行是“SV-2026.11　2026-11-01 生效 · 共 N 个取值”，工程是“—　共 N 个取值”',
+    reason: '取值表的版本号和生效日期现在没有接口（统计维度的接口给取值，不给取值表的版本），写“—”；有几个取值是数出来的，两边一样。原型这一格折成三行，行更高。',
+    ref: 'contracts 里 DimensionProduct.values 没有版本；T-M1-14 汇报“等接口的缺口”',
+    async apply(proto, project) {
+      await copyFromProto(proto, project, pick(`return rowsIn(${tableOf(DIM)}).map((tr) => [clean(tr.children[0]?.textContent) + '/' + clean(tr.children[1]?.textContent), tr.children[3]]).filter(([, el]) => el)`), true)
+    },
+  },
+  {
+    id: 'val-example-tags',
+    scopes: ['dim-val', 'dim-open'],
+    title: '页签上面蓝色说明里的小标签：标准取值表原型多一个“取值为示例，最终内容由品类业务人员给出并评审”，品名披露粒度原型多一个“首批开放的品名为示例”',
+    reason: '这两个标签说的是原型自己的示例数据。工程里取值表和各品名的披露方式是接口给的，不是示例，不带这个标签。',
+    ref: 'AGENTS.md“原型里的数字是示例数据”；contracts 里 getDimensionProduct、listDimensionTemplates',
+    async apply(proto, project) {
+      await copyFromProto(proto, project, pick(`const c = cardOf(${JSON.stringify(DIM)}); return c ? Array.from(c.querySelectorAll('.el-tab-pane')).filter(shown).flatMap((pane) => Array.from(pane.querySelectorAll(':scope > div > .tip-box, :scope > .tip-box')).map((el, i) => ['说明' + i, el])) : []`))
+    },
+  },
+  {
+    id: 'val-candidates',
+    scopes: ['dim-val'],
+    title:
+      '候选取值清单：原型 8 行示例（有上传企业数、占比、建议，企业数不到门槛的“纳入取值表”不可点），工程 1 行（mock 里的候选取值 6.5，三列写“—”）；标题栏原型多“统计窗口：近 90 天”和右边的“纳入门槛：上传过该数值的企业不少于 8 家（示例参数）”',
+    reason:
+      '候选取值是接口给的（统计维度接口里状态是“候选”的取值），mock 里只有热轧卷板厚度 6.5 这一个。上传过某个数值的企业数、占该维度量的比例、建议、统计窗口和纳入门槛现在没有接口（要等上传数据的统计，“标准化与映射”T-M2-09）：三列写“—”，标题栏不写窗口和门槛；够不够纳入由后端在影响评估时判断，所以“纳入取值表”不按企业数置灰。两边的行对不上，抹平的办法是两边的表都收成只剩表头，标题栏换成原型的；行的样子看截图，三个按钮在 e2e/tests/master-category.spec.ts 里看。',
+    ref: 'contracts 里 DimensionValue.status=candidate，没有企业数、占比、门槛；frontend/src/mock/handlers/master-dimension.ts；T-M1-14 汇报“等接口的缺口”',
+    async apply(proto, project) {
+      await headerOnly(proto, project, tableOf(DIM, 2))
+      await copyFromProto(proto, project, pick(`const c = cardOf(${JSON.stringify(DIM)}); return c ? Array.from(c.querySelectorAll('.card-title')).filter(shown).filter((el) => clean(el.textContent).startsWith('候选取值清单')).map((el) => ['候选', el]) : []`))
+    },
+  },
+  {
+    id: 'open-fine-products',
+    scopes: ['dim-open'],
+    title: '品名披露粒度的表：原型多三行（螺纹钢、H 型钢、角钢，已配置单规格、带“配置”按钮），工程只有管材、板材的 13 个不分段的品名',
+    reason:
+      '表里除了不分段的品名，只列已经到单规格（L5）的品名。品类树接口给每个品名现在的标准化深度，mock 的品类树里没有到 L5 的品名（建筑钢材、型钢现在到 L4 规格段），所以没有这三行；原型的三行是它自己的示例。原型这三行的披露层级路径长，把那一列撑宽了。有到 L5 的品名时这一行怎么画（规格到实际取值、公斤数和负差率只到段、“配置”不可点）是组件测试在看。抹平的办法是原型去掉这三行。',
+    ref: 'contracts 里 CategoryProduct.depth；frontend/src/mock/handlers/master-category.ts；frontend/tests/views/master-category.values.test.ts“已到单规格的其他品名也列出来”',
+    async apply(proto) {
+      await proto.evaluate(`(() => {
+        ${PAGE_HELPERS}
+        rowsIn(${tableOf(DIM)}).filter((tr) => ['螺纹钢', 'H 型钢', '角钢'].some((n) => firstOf(tr).startsWith(n))).forEach((tr) => tr.remove())
+      })()`)
+    },
+  },
+  {
+    id: 'open-combo-text',
+    scopes: ['dim-open'],
+    title: '品名披露粒度“可组合的最细粒度”一列：原型写“地区到市、时间到旬　设了宽度条件时，示例参数”，工程写“地区到地级市、时间到旬　设了宽度条件时”',
+    reason: '这一列是分品类披露粒度接口（T-M4-03）里品名以下层级可组合的最细地区和整周期，是现行的参数，不是示例，不写“示例参数”；地区的叫法用接口选项里的名称“地级市”（和全品类总览、配置披露粒度弹窗一致）。各大类的取值两边一样（mock 取自原型的 M.DIM_OPT.d2Combo）。',
+    ref: 'contracts 里 DisclosureGranularityValue.subProductRegion、wholePeriod 和 options 的 label；frontend/src/mock/handlers/disclosure.ts',
+    async apply(proto) {
+      /* 只把原型这一列里的叫法和“示例参数”几个字改掉，取值不动：两边的取值照样比 */
+      await proto.evaluate(`(() => {
+        ${PAGE_HELPERS}
+        for (const [, td] of cellsOf(${tableOf(DIM)}, [5])) {
+          const walker = document.createTreeWalker(td, NodeFilter.SHOW_TEXT)
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) n.textContent = n.textContent.replace('地区到市', '地区到地级市').replace('，示例参数', '')
+        }
+      })()`)
+    },
+  },
+  {
+    id: 'norm-tolerance',
+    scopes: ['dim-norm'],
+    title: '规格归一里“调整容差”按钮：原型可点，工程不可点',
+    reason: '外径匹配容差是平台参数（ingest.outerDiameterToleranceMm），不在主数据变更流程的操作里；页面显示现在生效的值，调整的入口没有接口，按钮照原型画出来，不可点，下面一行说明原因（说明那一行由“工程多出来的说明”抹平）。写进了 T-M1-14 的待确认问题。',
+    ref: 'contracts 里 MasterChangeOpKind 的 28 种操作；getDimensionNormRules 返回的 tolerance；T-M1-14 汇报“等接口的缺口”',
+    async apply(proto, project) {
+      await enableLikeProto(proto, project, pick(`const c = cardOf(${JSON.stringify(DIM)}); return c ? Array.from(c.querySelectorAll('.card-title button')).filter(shown).map((b) => [clean(b.textContent), b]) : []`))
+    },
+  },
+  {
+    id: 'norm-queue-no-api',
+    scopes: ['dim-norm'],
+    title: '规格归一里“待归一的规格写法”：原型表里是 6 行示例（带“新增为标准规格”“确认按哪一种处理”“登记外径写法”“纳入取值表”“忽略”），工程的表是空的，写着“待归一的规格写法还没有接口……”',
+    reason: '没有自动对上的规格写法、涉及的企业数等“标准化与映射”（T-M2-09）给出队列以后才有，现在没有接口，不编示例行；处理的入口跟着队列一起做（“新增标准规格”“新建合并组”“公称口径对照的编辑”这三个不靠队列的入口在上面两张表里，已经接上）。抹平的办法是两边的表都收成只剩表头。',
+    ref: 'contracts/openapi/sdp-biz-api.yaml 里没有待归一队列的操作；docs/dev/tasks/M2.md T-M2-09；T-M1-14 汇报“等接口的缺口”',
+    async apply(proto, project) {
+      await headerOnly(proto, project, tableOf(DIM, 3))
     },
   },
   {
@@ -473,20 +593,56 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
 
   /* ---------- 弹窗 ---------- */
   {
-    id: 'grain-current-no-api',
+    id: 'grain-interface-options',
     scopes: ['dlg-grain'],
-    title: '配置披露粒度弹窗：原型三组选项各选中了现在的取值（地级市、日、材质），工程三组都没有选中的',
-    reason: '各大类现在的披露粒度没有接口（等“披露参数与分品类披露粒度”T-M4-03），不知道现值就不替人选一个。',
-    ref: 'contracts 里 Category 没有披露粒度；T-M1-13 汇报“缺的接口”',
+    title: '配置披露粒度弹窗：“最细时间”工程多一个“周”（原型是日、旬、月）；下面工程多一行“品名以下层级可组合的最细地区、整周期不在这里改……现在的配置：……”',
+    reason:
+      '选项是分品类披露粒度接口（T-M4-03）给的：最细时间有日、周、旬、月四档，页面照接口列出，不自己去掉一档。一条披露粒度的配置有五项，这个弹窗（照原型）只改前三项，另外两项（品名以下层级可组合的最细地区、整周期）提交时原样带回，所以写一行说明它们现在的值和在哪里改。',
+    ref: 'contracts 里 DisclosureGranularityOptions.finestTime、DisclosureGranularityValue 的五项；T-M1-14 汇报“自行决定的事项”',
+    async apply(_proto, project) {
+      await project.evaluate(`(() => {
+        ${PAGE_HELPERS}
+        if (!dialog) return
+        Array.from(dialog.querySelectorAll('.el-radio-button')).filter((el) => clean(el.textContent) === '周').forEach((el) => el.remove())
+        dialog.querySelectorAll('[data-role="grain-rest"]').forEach((el) => el.remove())
+      })()`)
+    },
+  },
+  {
+    id: 'cc-notify-all',
+    scopes: ['dlg-cc'],
+    title: '大类变更弹窗“提前通知”里的“全部厂家公告”：原型可勾，工程不可勾',
+    reason: '变更单的提交接口只有原因和生效日期，没有“公告范围”这一项；变更生效前通知受影响的厂家和下游企业是后端按权限影响评估的名单做的。这个选项照原型画出来，不可勾，鼠标停上去说明原因。',
+    ref: 'contracts 里 MasterChangeSubmitRequest（reason、effectiveDate、recalcRequested、impactAcked）；T-M1-14 汇报“等接口的缺口”',
     async apply(proto, project) {
-      await copyFromProto(proto, project, pick(`return dialog ? Array.from(dialog.querySelectorAll('.el-radio-group')).map((el, i) => [String(i), el]) : []`), true)
+      await enableLikeProto(proto, project, pick(`return dialog ? Array.from(dialog.querySelectorAll('.el-checkbox')).map((el) => [clean(el.textContent), el]) : []`))
+    },
+  },
+  {
+    id: 'np-alias',
+    scopes: ['dlg-np'],
+    title: '新增标准品名弹窗的“别名”输入框：原型可填，工程不可填',
+    reason: '主数据变更流程的 28 种操作里，新增品名（product_add）没有别名这一项，也没有单独登记品名别名的操作。输入框照原型画出来，不可填，下面一行说明原因（说明那一行由“工程多出来的说明”抹平）。',
+    ref: 'contracts 里 MasterChangeOpKind、product_add 的内容；T-M1-14 汇报“等接口的缺口”',
+    async apply(proto, project) {
+      await enableLikeProto(proto, project, pick(`const item = formItem(dialog, '别名'); return item ? Array.from(item.querySelectorAll('.el-input')).map((el, i) => [String(i), el]) : []`))
+    },
+  },
+  {
+    id: 'editor-save-unchanged',
+    scopes: EDITORS,
+    title: '主数据编辑器刚打开、还没有改动时，底栏的“保存草稿”：原型可点，工程不可点',
+    reason: '后端的变更单至少要有一项操作（没有操作的草稿建不了，回 2002），没有改动就没有东西可存，按钮不可点，左边写“还没有修改”。改了以后“保存草稿”“下一步：影响评估”两边都可点（T-M1-14 接上了主数据变更流程，见 e2e/tests/master-category.spec.ts 和组件测试）。',
+    ref: 'contracts 里 MasterChangeDraftRequest.ops（minItems 1）；frontend/src/mock/handlers/master-change.ts“没有操作”的例子',
+    async apply(proto, project) {
+      await enableLikeProto(proto, project, pick('return footButtons'))
     },
   },
   {
     id: 'depth-check-no-api',
     scopes: ['dlg-depth'],
     title: '提升标准化深度弹窗：前置条件表的“当前情况”“结果”两列原型是示例（“94.6%（门槛 92%，示例参数）”“满足”……），工程只有映射率、待映射积压两个接口给的数，其余写“—”；下面三个影响数原型是示例数，工程写“—”；“提交复核”原型可点，工程不可点',
-    reason: '前置条件的检查结果、受影响的企业数、要回补的数据量和时长等“主数据变更流程”（T-M1-05）的影响评估，现在没有接口；门槛还没有定参数。原型“结果”一列是标签，行比写“—”的高。',
+    reason: '前置条件的检查结果、受影响的企业数、要回补的数据量和时长现在没有接口；门槛还没有定参数。提升深度的提交这一批没有接上：主数据变更流程（T-M1-05）里深度是逐个品名改的，这个弹窗是按大类提升，怎么对应要产品确认（见 T-M1-14 的待确认问题）。原型“结果”一列是标签，行比写“—”的高。',
     ref: 'contracts 里没有影响评估的操作；T-M1-13 汇报“缺的接口”',
     async apply(proto, project) {
       await copyFromProto(proto, project, pick(`return cellsOf(${DIALOG_TABLE}, [2, 3])`), true)
@@ -506,20 +662,10 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     },
   },
   {
-    id: 'editor-submit-no-api',
-    scopes: EDITORS,
-    title: '主数据编辑器底栏：“保存草稿”原型可点，工程不可点；改过内容以后“下一步：影响评估”原型可点，工程不可点',
-    reason: '保存草稿、影响评估、提交复核都等“主数据变更流程”（T-M1-05），现在没有接口；第二、三步的页面由 T-M1-14 接上。按钮照原型画出来，不可点，弹窗里有一段说明。',
-    ref: 'docs/dev/tasks/M1.md T-M1-13、T-M1-14 的分工；T-M1-13 汇报“缺的接口”',
-    async apply(proto, project) {
-      await enableLikeProto(proto, project, pick('return footButtons'))
-    },
-  },
-  {
     id: 'template-editor-paths',
     scopes: ['dlg-ed-tpl'],
     title: '模板编辑器：模板名称下面原型写“模板键名 板材”，工程写的是接口里的模板编码；披露层级路径原型列出几条可选的合法路径（每条下面带备注），工程只列出现在用的一条',
-    reason: '模板键名照接口的 templateCode 写；可以改选的其他合法路径和它们的备注现在没有接口（等 T-M1-05），只列在用的一条，下面说明原因。',
+    reason: '模板键名照接口的 templateCode 写；可以改选的其他合法路径和它们的备注现在没有接口（主数据变更流程的 28 种操作里没有改模板定义的），只列在用的一条，下面说明原因。',
     ref: 'contracts 里 DimensionTemplate.templateCode、rollup；T-M1-13 汇报“缺的接口”',
     async apply(proto, project) {
       await copyFromProto(
@@ -558,7 +704,7 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     id: 'brand-owner-no-api',
     scopes: ['dlg-ed-brand'],
     title: '品牌编辑器“关联的购买主体”：原型是可以选的下拉框，工程不可改，下面多一行说明',
-    reason: '可以关联的购买主体（已取得厂家资格的）现在没有可供选择的接口（等 T-M1-05），只显示已经关联的那一个，不可改。',
+    reason: '可以关联的购买主体（已取得厂家资格的）现在没有可供选择的接口（主数据变更流程能提交“改品牌归属”，但没有列出可选购买主体的读接口），只显示已经关联的那一个，不可改。',
     ref: 'contracts 里 MillBrand.ownerName；T-M1-13 汇报“缺的接口”',
     async apply(proto, project) {
       await enableLikeProto(proto, project, pick(`const i = formItem(dialog, '关联的购买主体'); return i ? Array.from(i.querySelectorAll('.el-select, .el-select__wrapper, .el-input, .el-input__wrapper, input')).map((el, n) => [String(n), el]) : []`))
@@ -586,7 +732,7 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     id: 'publish-no-api',
     scopes: ['dlg-publish'],
     title: '发布字典版本弹窗：上面三行（当前已发布、本次包含、不包含）原型是示例，工程写“—”；版本号、版本说明原型预先填好了，工程是空的；下面的说明工程多一句“……还没有接口……现在点‘发布并下发’不会发布”，底色是橙色（原型是蓝色）；“发布并下发”原型可点，工程不可点（左边写着“请填写：版本号、版本说明”）',
-    reason: '已发布的版本、这次发布包含哪些变更、下一个版本号现在都没有接口（等 T-M1-05、T-M1-06），不编一个版本号替人填上。弹窗照原型画出来，说明里写清楚现在不会发布，所以用提醒的橙色。',
+    reason: '已发布的版本、这次发布包含哪些变更、下一个版本号现在都没有接口（等“字典接口与缓存”T-M1-06），不编一个版本号替人填上。弹窗照原型画出来，说明里写清楚现在不会发布，所以用提醒的橙色。',
     ref: 'contracts 里没有字典版本和发布的操作；T-M1-13 汇报“缺的接口”',
     async apply(proto, project) {
       await copyFromProto(proto, project, pick(`return dialog ? Array.from(dialog.querySelectorAll('.el-descriptions__content')).map((el, i) => ['属性' + i, el]) : []`))
@@ -611,12 +757,22 @@ export const OPEN_DIFFERENCES: OpenDifference[] = []
 /** 没有放进逐元素比对的不同（量不到，或者两边根本不是一个东西），如实列在清单里 */
 export const NOT_MEASURED: { title: string; ref: string }[] = [
   {
-    title: '留给 T-M1-14 的三个页签（标准取值表、品名披露粒度、规格归一和归一回补批次）和两个区块（草稿与待复核的变更、待映射队列）：原型是完整的内容，工程这一批只留位置，里面一段说明等哪个任务。只截图',
-    ref: 'docs/dev/tasks/M1.md T-M1-13、T-M1-14 的分工；T-M1-13 汇报的清单',
+    title:
+      '主数据编辑器的第二步（影响评估）、第三步（填写原因和生效日期，提交）和大类变更弹窗右边的权限影响评估：T-M1-14 接上了，但没有放进和原型的逐元素比对。原型这几处的数是它在浏览器里估算的示例（标着“数值为原型估算”），工程是后端评估的结果，评估项、行数都不一样，逐元素比只会比出数据不同。文字和行为在组件测试（frontend/tests/views/master-category.changes.test.ts）和端到端用例里看；编辑器的三步、大类变更弹窗比的是刚打开的样子',
+    ref: 'contracts 里 MasterChangeImpact；docs/prototype/admin/master-category.html 第 948 行“数值为原型估算”；T-M1-14 汇报“没有验证的”',
   },
   {
-    title: '主数据编辑器的第二步（影响评估）、第三步（提交）和大类变更弹窗右边的权限影响评估：工程这一批走不到（等接口），没有比；大类变更弹窗比的是刚打开、还没有填的样子',
-    ref: 'T-M1-13 汇报“缺的接口”',
+    title:
+      'T-M1-14 做的几个弹窗没有放进和原型的逐元素比对：取值表编辑器、新增标准规格、新建或编辑规格合并组、公称口径对照的编辑、为其他品名新建取值表、候选取值“忽略”的确认框、复核通过和驳回的确认框。它们的表单项、校验和提交在组件测试（master-category.norm.test.ts、master-category.values.test.ts、master-category.changes.test.ts）和端到端用例里看',
+    ref: 'T-M1-14 汇报“没有验证的”',
+  },
+  {
+    title: '草稿与待复核的变更里别的状态的变更单（影响评估中、待生效、已驳回、已撤回）和它们的按钮（“撤回”、不可点的“复核”）：原型的示例只有一张待复核的，比的是待复核那一张；别的状态在组件测试和端到端用例里看',
+    ref: 'docs/prd/07 PG-O07 状态（SM-25）；frontend/tests/views/master-category.changes.test.ts',
+  },
+  {
+    title: '披露粒度没有查看权限时（主数据管理员，后端回 1102）全品类总览那一列和弹窗写“没有权限查看”：原型没有画这个样子；比对用的是超级管理员',
+    ref: 'docs/prd/01 第 3.4 节权限矩阵（防反推参数）；OQ-202；e2e/tests/master-category.spec.ts',
   },
   {
     title: '用哪一种分段编辑器：原型看分段的名称里有没有数字（有数字的按数值分段点编辑，没有的按规格归组编辑）；工程看接口给的分段类型，mock 里配置了单规格的品名（螺纹钢、焊管、H 型钢、角钢、钢筋连接套筒）都是按规格归组的。所以螺纹钢、焊管、角钢、钢筋连接套筒的规格段原型开出来是分段点，工程开出来是归组。两种编辑器各比了一个两边一致的品名（碳结钢、H 型钢）',
@@ -627,8 +783,8 @@ export const NOT_MEASURED: { title: string; ref: string }[] = [
     ref: 'docs/prd/07 PG-O07 规则（MD-29）；T-M1-13 待确认问题',
   },
   {
-    title: '原型点了有提示、工程按“等接口”处理的操作：别名的“添加”和去掉、新增品名的“提交复核”、受理范围的“提交复核”、大类变更的“评估”和“提交复核”。按钮照原型画出来，点了（或不可点时鼠标停上去）说明等哪个接口',
-    ref: 'T-M1-13 汇报“缺的接口”',
+    title: '原型点了有提示、工程现在提交不了的操作：材质别名的“添加”和去掉、提升深度的“提交复核”、拆分归口的“提交复核”（这三样这一批没有接上提交）；拆分、合并、新增大类（接口要的字段原型的表单里没有）。按钮照原型画出来，点了（或不可点时鼠标停上去）说明原因。新增品名、受理范围、品名调到另一个大类的提交 T-M1-14 接上了',
+    ref: 'T-M1-14 汇报“等接口的缺口”“自行决定的事项”',
   },
   {
     title: '原型里带“原型”“演示”“模拟”字样的按钮（如“原型：模拟赵启明复核”）是演示用的，工程没有',
