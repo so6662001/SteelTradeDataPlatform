@@ -60,19 +60,24 @@ class RollupPropertyTest {
 
     /** 一个最下级地区的树：品名 → 1 至 4 个规格 → 每个规格 1 至 4 个壁厚。 */
     private static RollupNode randomTree(Random random, int regionIndex) {
+        return randomTree(random, regionIndex, SPECS, WALLS);
+    }
+
+    private static RollupNode randomTree(Random random, int regionIndex, List<String> specKeys,
+                                         List<String> wallKeys) {
         List<RollupNode> specs = new ArrayList<>();
-        for (int s = 0; s < SPECS.size(); s++) {
+        for (int s = 0; s < specKeys.size(); s++) {
             if (!specs.isEmpty() && random.nextInt(6) == 0) {
                 continue;
             }
             List<RollupNode> walls = new ArrayList<>();
-            for (int w = 0; w < WALLS.size(); w++) {
+            for (int w = 0; w < wallKeys.size(); w++) {
                 if (!walls.isEmpty() && random.nextInt(5) == 0) {
                     continue;
                 }
-                walls.add(RollupNode.leaf(WALLS.get(w), w, randomCell(random, regionIndex)));
+                walls.add(RollupNode.leaf(wallKeys.get(w), w, randomCell(random, regionIndex)));
             }
-            specs.add(RollupNode.branch(SPECS.get(s), s, walls));
+            specs.add(RollupNode.branch(specKeys.get(s), s, walls));
         }
         return RollupNode.branch("P", 1, specs);
     }
@@ -186,6 +191,33 @@ class RollupPropertyTest {
         }
         assertThat(nonZeroDifferences).as("真的减出了非零的差的次数").isGreaterThan(500);
         assertThat(casesWithExtraHiding).as("地区方向的检查真的多隐藏了格子的组数").isGreaterThan(50);
+    }
+
+    @Test
+    void provinceScale_thirtyOneProvincesAndAFewHundredCells_staysSafeAndFinishes() {
+        // 规模接近真实的一次：全国 31 个省，一个品名 20 个规格 × 8 个壁厚。这里只看结果安全、能在超时以内算完；
+        // 真实数据上的耗时要到预聚合（T-M4-06）里量
+        Random random = new Random(31L);
+        List<String> specs = new ArrayList<>();
+        for (int s = 1; s <= 20; s++) {
+            specs.add("S" + s);
+        }
+        List<String> walls = new ArrayList<>();
+        for (int w = 1; w <= 8; w++) {
+            walls.add("W" + w);
+        }
+        Map<String, RollupNode> trees = new LinkedHashMap<>();
+        List<String> provinces = new ArrayList<>();
+        for (int p = 0; p < 31; p++) {
+            String province = String.valueOf(11 + p);
+            provinces.add(province);
+            trees.put(province, randomTree(random, p + 1, specs, walls));
+        }
+        trees.put("00", RollupNode.combine(new ArrayList<>(trees.values())));
+        RegionHierarchy hierarchy = RegionHierarchy.of(Map.of("00", provinces));
+        RegionalResult result = RegionalRollup.resolve(hierarchy, trees, params());
+        RollupInvariants.assertRegionsAreSafe(hierarchy, result, params());
+        assertThat(result.tree("00").orElseThrow().cellPaths().size()).isGreaterThan(150);
     }
 
     @Test
