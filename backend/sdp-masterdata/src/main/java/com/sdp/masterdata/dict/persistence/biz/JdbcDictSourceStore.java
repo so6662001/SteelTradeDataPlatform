@@ -350,9 +350,13 @@ public class JdbcDictSourceStore implements DictSource {
                 + " WHERE scheme_id > 0 AND status = 'ACTIVE'";
     }
 
+    /**
+     * 指定走 (scheme_id, seq) 的唯一索引：表小的时候优化器会按代价选全表扫描，等历史版本攒多了、统计信息又没跟上，
+     * 就成了每次读分段字典都扫一遍历史。
+     */
     String bandsSql(int count) {
-        return "SELECT band_id, scheme_id, seq, name, lower_bound, upper_bound FROM " + band
-                + " WHERE scheme_id IN (" + DictTables.marks(count) + ")";
+        return "SELECT /*+ USE_INDEX(" + band + ", uk_md_dim_band_seq) */ band_id, scheme_id, seq, name, "
+                + "lower_bound, upper_bound FROM " + band + " WHERE scheme_id IN (" + DictTables.marks(count) + ")";
     }
 
     String bandMembersSql(int count) {

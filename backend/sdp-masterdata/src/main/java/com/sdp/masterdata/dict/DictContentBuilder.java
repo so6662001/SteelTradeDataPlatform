@@ -220,13 +220,17 @@ public final class DictContentBuilder {
 
     // ------------------------------------------------------------ 数量单位
 
+    /**
+     * 按品名的标识排，不按大类排：品名改归别的大类只涨品类字典的版本号，这里的内容连先后都不能跟着变。
+     */
     static List<UnitItem> units(DictSource source) {
         Map<Long, List<UnitConversionItem>> conversions = source.unitConversions().stream()
                 .sorted(Comparator.comparing(UnitConvRow::uploadUnit))
                 .collect(Collectors.groupingBy(UnitConvRow::productId, LinkedHashMap::new,
                         Collectors.mapping(c -> new UnitConversionItem(c.uploadUnit(), plain(c.factor())),
                                 Collectors.toList())));
-        return sortedProducts(source).stream().filter(p -> p.quantityUnit() != null)
+        return source.products().stream().filter(ProductRow::enabled)
+                .sorted(Comparator.comparingLong(ProductRow::productId)).filter(p -> p.quantityUnit() != null)
                 .map(p -> new UnitItem(code(p.productId()), p.name(), p.quantityUnit(),
                         List.copyOf(conversions.getOrDefault(p.productId(), List.of()))))
                 .toList();
