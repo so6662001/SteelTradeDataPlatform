@@ -1,0 +1,782 @@
+{
+ "scope": "tab-exp",
+ "title": "“到期复核与资格状态”页签",
+ "how": "两边都点“到期复核与资格状态”页签。",
+ "screenshots": [
+  {
+   "block": "“到期复核与资格状态”页签",
+   "proto": "screenshots/06-tab-expiry.prototype.png",
+   "project": "screenshots/06-tab-expiry.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 108,
+  "project": 63
+ },
+ "compared": 2208,
+ "diffs": [
+  {
+   "key": "页签卡片",
+   "prop": "位置 y",
+   "proto": "326.48",
+   "project": "298.48",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "页签卡片",
+   "prop": "高",
+   "proto": "521.52",
+   "project": "287",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "页签[资格申请]/角标",
+   "prop": "文字",
+   "proto": "5",
+   "project": "4",
+   "step": "badge-count"
+  },
+  {
+   "key": "资格表",
+   "prop": "位置 y",
+   "proto": "120",
+   "project": "154",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "资格表",
+   "prop": "高",
+   "proto": "362.52",
+   "project": "94",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/表",
+   "prop": "高",
+   "proto": "362.52",
+   "project": "94",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/行数",
+   "prop": "文字",
+   "proto": "5",
+   "project": "1",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第1行/第1格",
+   "prop": "文字",
+   "proto": "瀚阳钢铁集团有限公司付费中 · 在订名额 120 个",
+   "project": "合肥盛达物贸有限公司付费与在订名额 —",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第1行/第2格",
+   "prop": "文字",
+   "proto": "建筑钢材热轧板卷",
+   "project": "不锈钢",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第1行/第2格/品类[建筑钢材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第1行/第2格/品类[热轧板卷]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第1行/第3格",
+   "prop": "文字",
+   "proto": "2026-12-09还有 15 天",
+   "project": "2026-12-29还有 35 天",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第1行/第3格/小字",
+   "prop": "color",
+   "proto": "rgb(208, 48, 80)",
+   "project": "rgb(178, 94, 0)",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第1行/第3格/小字",
+   "prop": "borderTopColor",
+   "proto": "rgb(208, 48, 80)",
+   "project": "rgb(178, 94, 0)",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第1行/第3格/小字",
+   "prop": "borderRightColor",
+   "proto": "rgb(208, 48, 80)",
+   "project": "rgb(178, 94, 0)",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第1行/第3格/小字",
+   "prop": "borderBottomColor",
+   "proto": "rgb(208, 48, 80)",
+   "project": "rgb(178, 94, 0)",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第1行/第3格/小字",
+   "prop": "borderLeftColor",
+   "proto": "rgb(208, 48, 80)",
+   "project": "rgb(178, 94, 0)",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行/第1格/名称",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行/第1格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行/第2格/品类[中厚板]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行/第2格/品类[型钢]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行/第3格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行/第3格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行/第4格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行/第5格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行/第6格/按钮[发起复核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第2行/第6格/按钮[暂停资格]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第3行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第3行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第3行/第1格/名称",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第3行/第1格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第3行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第3行/第2格/品类[配套辅材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第3行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第3行/第3格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第3行/第3格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第3行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第3行/第4格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第3行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第3行/第5格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第3行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第3行/第6格/按钮[发起复核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第3行/第6格/按钮[暂停资格]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第4行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第4行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第4行/第1格/名称",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第4行/第1格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第4行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第4行/第2格/品类[建筑钢材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第4行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第4行/第3格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第4行/第3格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第4行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第4行/第4格/灰字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第4行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第4行/第5格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第4行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第4行/第6格/按钮[发起复核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第4行/第6格/按钮[暂停资格]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行/第1格/名称",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行/第1格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行/第2格/品类[管材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行/第3格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行/第3格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行/第4格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行/第5格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行/第5格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行/第6格/按钮[恢复]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "资格表/第5行/第6格/按钮[撤销资格]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "表下面的说明",
+   "prop": "位置 y",
+   "proto": "490.52",
+   "project": "256",
+   "step": "expiry-sample-rows"
+  },
+  {
+   "key": "范围一行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[快到期]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[快到期]/按钮面",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[快到期]/选中",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[快到期]/不可点",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[全部有效]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[全部有效]/按钮面",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[全部有效]/选中",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[全部有效]/不可点",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[已暂停]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[已暂停]/按钮面",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[已暂停]/选中",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[已暂停]/不可点",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[已到期]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[已到期]/按钮面",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[已到期]/选中",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[已到期]/不可点",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[已撤销]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[已撤销]/按钮面",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[已撤销]/选中",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "范围[已撤销]/不可点",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-scope-row"
+  },
+  {
+   "key": "资格表/第1行/第2格/品类[不锈钢]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "expiry-sample-rows"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "“到期复核与资格状态”页签",
+   "protoSize": "1184×254",
+   "projectSize": "1184×254",
+   "differing": 15,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 300736,
+   "box": "x 2–1181，y 0–2",
+   "diffImage": "pixel-diff/06-tab-expiry.png"
+  }
+ ]
+}

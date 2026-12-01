@@ -1,0 +1,194 @@
+{
+ "scope": "tab-cfg",
+ "title": "“材料清单配置”页签",
+ "how": "两边都点“材料清单配置”页签。",
+ "screenshots": [
+  {
+   "block": "“材料清单配置”页签",
+   "proto": "screenshots/08-tab-checklist.prototype.png",
+   "project": "screenshots/08-tab-checklist.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 123,
+  "project": 128
+ },
+ "compared": 6151,
+ "diffs": [
+  {
+   "key": "页签卡片",
+   "prop": "位置 y",
+   "proto": "326.48",
+   "project": "298.48",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "页签[资格申请]/角标",
+   "prop": "文字",
+   "proto": "5",
+   "project": "4",
+   "step": "badge-count"
+  },
+  {
+   "key": "清单/第2行/第3格",
+   "prop": "文字",
+   "proto": "同组任选其一",
+   "project": "同组任选其一生产能力的证明",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第2行/第3格",
+   "prop": "位置 y",
+   "proto": "14",
+   "project": "7",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第2行/第3格",
+   "prop": "高",
+   "proto": "15",
+   "project": "29",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第3行/第3格",
+   "prop": "文字",
+   "proto": "同组任选其一",
+   "project": "同组任选其一生产能力的证明",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第3行/第3格",
+   "prop": "位置 y",
+   "proto": "14",
+   "project": "7",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第3行/第3格",
+   "prop": "高",
+   "proto": "15",
+   "project": "29",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第4行/第3格",
+   "prop": "文字",
+   "proto": "同组任选其一",
+   "project": "同组任选其一生产能力的证明",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第4行/第3格",
+   "prop": "位置 y",
+   "proto": "14",
+   "project": "7",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第4行/第3格",
+   "prop": "高",
+   "proto": "15",
+   "project": "29",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第5行/第3格",
+   "prop": "文字",
+   "proto": "同组任选其一",
+   "project": "同组任选其一自有品牌的证明",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第5行/第3格",
+   "prop": "位置 y",
+   "proto": "14",
+   "project": "7",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第5行/第3格",
+   "prop": "高",
+   "proto": "15",
+   "project": "29",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第6行/第3格",
+   "prop": "文字",
+   "proto": "同组任选其一",
+   "project": "同组任选其一自有品牌的证明",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第6行/第3格",
+   "prop": "位置 y",
+   "proto": "14",
+   "project": "7",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第6行/第3格",
+   "prop": "高",
+   "proto": "15",
+   "project": "29",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "下面的说明/文字",
+   "prop": "文字",
+   "proto": "停用后，新提交的申请不再要求这项材料；已提交的申请不受影响。修改记入下方的操作记录。",
+   "project": "停用后，新提交的申请不再要求这项材料；已提交的申请不受影响。修改记入审计日志。",
+   "step": "checklist-foot-text"
+  },
+  {
+   "key": "清单/第2行/第3格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第3行/第3格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第4行/第3格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第5行/第3格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "checklist-group-name"
+  },
+  {
+   "key": "清单/第6行/第3格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "checklist-group-name"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "“材料清单配置”页签",
+   "protoSize": "1184×524",
+   "projectSize": "1184×524",
+   "differing": 54,
+   "clearlyDiffering": 0,
+   "maxDelta": 4,
+   "total": 620416,
+   "box": "x 0–1183，y 2–520",
+   "diffImage": "pixel-diff/08-tab-checklist.png"
+  }
+ ]
+}

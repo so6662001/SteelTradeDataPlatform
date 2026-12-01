@@ -1,0 +1,2491 @@
+{
+ "scope": "page",
+ "title": "页面：标题区、提醒条、指标卡、“资格申请”页签、操作记录",
+ "how": "两边都是打开页面的样子（“资格申请”页签）。",
+ "screenshots": [
+  {
+   "block": "标题区",
+   "proto": "screenshots/01-page-head.prototype.png",
+   "project": "screenshots/01-page-head.project.png"
+  },
+  {
+   "block": "提醒条",
+   "proto": "screenshots/02-alert.prototype.png",
+   "project": "screenshots/02-alert.project.png"
+  },
+  {
+   "block": "指标卡",
+   "proto": "screenshots/03-stat-cards.prototype.png",
+   "project": "screenshots/03-stat-cards.project.png"
+  },
+  {
+   "block": "页签栏和“资格申请”页签",
+   "proto": "screenshots/04-tab-queue.prototype.png",
+   "project": "screenshots/04-tab-queue.project.png"
+  },
+  {
+   "block": "操作记录",
+   "proto": "screenshots/05-records.prototype.png",
+   "project": "screenshots/05-records.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 259,
+  "project": 404
+ },
+ "compared": 13993,
+ "diffs": [
+  {
+   "key": "标题区/说明",
+   "prop": "宽",
+   "proto": "702",
+   "project": "900",
+   "step": "demo-operator"
+  },
+  {
+   "key": "标题区/当前操作人",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "demo-operator"
+  },
+  {
+   "key": "指标卡",
+   "prop": "高",
+   "proto": "134.89",
+   "project": "106.89",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡1",
+   "prop": "高",
+   "proto": "134.89",
+   "project": "106.89",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡1/数值",
+   "prop": "文字",
+   "proto": "4项",
+   "project": "3项",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡1/脚注1",
+   "prop": "文字",
+   "proto": "最早一项已等待 48 小时",
+   "project": "最早一项已等待 24 小时",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡2",
+   "prop": "高",
+   "proto": "134.89",
+   "project": "106.89",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡3",
+   "prop": "高",
+   "proto": "134.89",
+   "project": "106.89",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡3/数值",
+   "prop": "文字",
+   "proto": "4家",
+   "project": "1家",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡4",
+   "prop": "高",
+   "proto": "134.89",
+   "project": "106.89",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡4/数值",
+   "prop": "文字",
+   "proto": "512家",
+   "project": "3家",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡4/单位",
+   "prop": "位置 x",
+   "proto": "64.39",
+   "project": "35.47",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡4/脚注",
+   "prop": "高",
+   "proto": "42",
+   "project": "14",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡4/脚注1",
+   "prop": "文字",
+   "proto": "钢材 468",
+   "project": "钢材 3",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡4/脚注1",
+   "prop": "宽",
+   "proto": "46.95",
+   "project": "33.73",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡4/脚注2",
+   "prop": "文字",
+   "proto": "非钢材 31",
+   "project": "非钢材 0",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡4/脚注2",
+   "prop": "位置 x",
+   "proto": "77.95",
+   "project": "64.73",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡4/脚注2",
+   "prop": "宽",
+   "proto": "52.34",
+   "project": "45.73",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡4/脚注3",
+   "prop": "文字",
+   "proto": "两类都有 13",
+   "project": "两类都有 0",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡4/脚注3",
+   "prop": "位置 x",
+   "proto": "17",
+   "project": "124.47",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡4/脚注3",
+   "prop": "位置 y",
+   "proto": "105.89",
+   "project": "77.89",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡4/脚注3",
+   "prop": "宽",
+   "proto": "64.34",
+   "project": "57.73",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡5",
+   "prop": "高",
+   "proto": "134.89",
+   "project": "106.89",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡5/数值",
+   "prop": "文字",
+   "proto": "86.8%",
+   "project": "50.0%",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡5/脚注1",
+   "prop": "文字",
+   "proto": "平均在审 45 小时",
+   "project": "平均在审 7.5 小时",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡5/脚注1",
+   "prop": "宽",
+   "proto": "91.47",
+   "project": "94.69",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "页签卡片",
+   "prop": "位置 y",
+   "proto": "326.48",
+   "project": "298.48",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "页签卡片",
+   "prop": "高",
+   "proto": "721.67",
+   "project": "883.09",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "页签[资格申请]/角标",
+   "prop": "文字",
+   "proto": "5",
+   "project": "4",
+   "step": "badge-count"
+  },
+  {
+   "key": "筛选栏/右边的小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "demo-sample-count"
+  },
+  {
+   "key": "申请表",
+   "prop": "高",
+   "proto": "564.67",
+   "project": "726.09",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/表",
+   "prop": "高",
+   "proto": "564.67",
+   "project": "726.09",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/行数",
+   "prop": "文字",
+   "proto": "7",
+   "project": "10",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第1行/第1格",
+   "prop": "文字",
+   "proto": "冀南紧固件制造有限公司QA-20261124-006 · 首次申请",
+   "project": "佛山安信供应链管理有限公司QA202611240001 · 首次申请",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第1行/第2格",
+   "prop": "文字",
+   "proto": "配套辅材",
+   "project": "建筑钢材热轧板卷",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第1行/第2格/品类[配套辅材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第1行/第3格",
+   "prop": "文字",
+   "proto": "冀固",
+   "project": "佛山",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第1行/第4格",
+   "prop": "文字",
+   "proto": "2026-11-24 09:12已等待 5 小时",
+   "project": "2026-11-24 09:30已等待 0 小时",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行",
+   "prop": "高",
+   "proto": "129",
+   "project": "81",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第1格",
+   "prop": "文字",
+   "proto": "东岳钢铁集团有限公司QA-20261124-003 · 资格变更",
+   "project": "潍坊海纳钢铁贸易有限公司QA202611230010 · 资格变更",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第1格",
+   "prop": "高",
+   "proto": "129",
+   "project": "81",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第2格",
+   "prop": "文字",
+   "proto": "建筑钢材热轧板卷中厚板管材型钢不锈钢配套辅材在原有六个钢材大类之外，增加“配套辅材”",
+   "project": "中厚板在已登记的资格大类之外，申请增加",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第2格",
+   "prop": "高",
+   "proto": "129",
+   "project": "81",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第2格/品类[建筑钢材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第2格/品类[热轧板卷]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第2格/品类[管材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第2格/品类[型钢]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第2格/品类[不锈钢]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第2格/品类[配套辅材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第3格",
+   "prop": "文字",
+   "proto": "东岳紧固",
+   "project": "—",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第3格",
+   "prop": "高",
+   "proto": "129",
+   "project": "81",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第4格",
+   "prop": "文字",
+   "proto": "2026-11-24 08:40已等待 6 小时",
+   "project": "2026-11-23 11:20已等待 22 小时",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第4格",
+   "prop": "高",
+   "proto": "129",
+   "project": "81",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第5格",
+   "prop": "文字",
+   "proto": "同一集团内既有钢材厂家又有非钢材厂家：归并为一个购买主体，共用一个数据池，不另建数据池",
+   "project": "—",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第5格",
+   "prop": "高",
+   "proto": "129",
+   "project": "81",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第5格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第6格",
+   "prop": "高",
+   "proto": "129",
+   "project": "81",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第7格",
+   "prop": "高",
+   "proto": "129",
+   "project": "81",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第3行",
+   "prop": "高",
+   "proto": "74.56",
+   "project": "57",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第1格",
+   "prop": "文字",
+   "proto": "鲁中法兰制造有限公司QA-20261123-011 · 首次申请",
+   "project": "南京凯达供应链管理有限公司QA202611230002 · 首次申请",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第1格",
+   "prop": "高",
+   "proto": "74.56",
+   "project": "57",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第2格",
+   "prop": "高",
+   "proto": "74.56",
+   "project": "57",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第3格",
+   "prop": "文字",
+   "proto": "鲁中",
+   "project": "南京",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第3格",
+   "prop": "高",
+   "proto": "74.56",
+   "project": "57",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第4格",
+   "prop": "文字",
+   "proto": "2026-11-23 15:30已等待 23 小时",
+   "project": "2026-11-23 09:30已等待 24 小时",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第4格",
+   "prop": "高",
+   "proto": "74.56",
+   "project": "57",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第5格",
+   "prop": "文字",
+   "proto": "品牌“鲁中”在“配套辅材”大类已关联到另一个购买主体，须先核实品牌归属",
+   "project": "—",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第5格",
+   "prop": "高",
+   "proto": "74.56",
+   "project": "57",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第5格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第6格",
+   "prop": "高",
+   "proto": "74.56",
+   "project": "57",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第7格",
+   "prop": "高",
+   "proto": "74.56",
+   "project": "57",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行",
+   "prop": "高",
+   "proto": "74.56",
+   "project": "57.52",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第1格",
+   "prop": "文字",
+   "proto": "佛山万隆钢铁有限公司QA-20261122-007 · 首次申请",
+   "project": "苏州博远钢铁贸易有限公司QA202611220003 · 首次申请",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第1格",
+   "prop": "高",
+   "proto": "74.56",
+   "project": "57.52",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第2格",
+   "prop": "文字",
+   "proto": "建筑钢材",
+   "project": "管材",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第2格",
+   "prop": "高",
+   "proto": "74.56",
+   "project": "57.52",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第2格/品类[建筑钢材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第3格",
+   "prop": "文字",
+   "proto": "万隆",
+   "project": "苏州",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第3格",
+   "prop": "高",
+   "proto": "74.56",
+   "project": "57.52",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第4格",
+   "prop": "文字",
+   "proto": "2026-11-22 14:30已等待 48 小时",
+   "project": "2026-11-22 09:30已等待 48 小时",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第4格",
+   "prop": "高",
+   "proto": "74.56",
+   "project": "57.52",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第5格",
+   "prop": "文字",
+   "proto": "营业执照的经营范围以销售为主，没有生产、制造 排污登记回执登记的是仓储场所",
+   "project": "—",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第5格",
+   "prop": "高",
+   "proto": "74.56",
+   "project": "57.52",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第5格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第5格/小字#2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第6格",
+   "prop": "文字",
+   "proto": "待初审",
+   "project": "待复核初审 赵启明",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第6格",
+   "prop": "高",
+   "proto": "74.56",
+   "project": "57.52",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第6格/标签",
+   "prop": "color",
+   "proto": "rgb(230, 162, 60)",
+   "project": "rgb(64, 158, 255)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第6格/标签",
+   "prop": "borderTopColor",
+   "proto": "rgb(243, 209, 158)",
+   "project": "rgb(160, 207, 255)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第6格/标签",
+   "prop": "borderRightColor",
+   "proto": "rgb(243, 209, 158)",
+   "project": "rgb(160, 207, 255)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第6格/标签",
+   "prop": "borderBottomColor",
+   "proto": "rgb(243, 209, 158)",
+   "project": "rgb(160, 207, 255)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第6格/标签",
+   "prop": "borderLeftColor",
+   "proto": "rgb(243, 209, 158)",
+   "project": "rgb(160, 207, 255)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第7格",
+   "prop": "文字",
+   "proto": "初审",
+   "project": "复核",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第7格",
+   "prop": "高",
+   "proto": "74.56",
+   "project": "57.52",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第7格/按钮[初审]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第1格",
+   "prop": "文字",
+   "proto": "太行钢铁集团有限公司QA-20261122-002 · 首次申请",
+   "project": "郑州金汇钢铁有限公司QA202611210004 · 首次申请",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第2格",
+   "prop": "文字",
+   "proto": "建筑钢材型钢",
+   "project": "中厚板配套辅材",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第2格/品类[建筑钢材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第2格/品类[型钢]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第3格",
+   "prop": "文字",
+   "proto": "太行",
+   "project": "郑州",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第4格",
+   "prop": "文字",
+   "proto": "2026-11-22 10:20已等待 52 小时",
+   "project": "2026-11-21 09:30已等待 72 小时",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第6格",
+   "prop": "文字",
+   "proto": "待复核初审 赵启明",
+   "project": "待补充初审 赵启明",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第6格/标签",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(144, 147, 153)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第6格/标签",
+   "prop": "borderTopColor",
+   "proto": "rgb(160, 207, 255)",
+   "project": "rgb(200, 201, 204)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第6格/标签",
+   "prop": "borderRightColor",
+   "proto": "rgb(160, 207, 255)",
+   "project": "rgb(200, 201, 204)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第6格/标签",
+   "prop": "borderBottomColor",
+   "proto": "rgb(160, 207, 255)",
+   "project": "rgb(200, 201, 204)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第6格/标签",
+   "prop": "borderLeftColor",
+   "proto": "rgb(160, 207, 255)",
+   "project": "rgb(200, 201, 204)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第7格",
+   "prop": "文字",
+   "proto": "复核",
+   "project": "查看",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第7格/按钮[复核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行",
+   "prop": "高",
+   "proto": "77.52",
+   "project": "57.52",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第1格",
+   "prop": "文字",
+   "proto": "华固连接件制造有限公司QA-20261116-004 · 首次申请",
+   "project": "天津国联钢铁贸易有限公司QA202611150005 · 首次申请",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第1格",
+   "prop": "高",
+   "proto": "77.52",
+   "project": "57.52",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第2格",
+   "prop": "文字",
+   "proto": "配套辅材",
+   "project": "型钢",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第2格",
+   "prop": "高",
+   "proto": "77.52",
+   "project": "57.52",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第2格/品类[配套辅材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第3格",
+   "prop": "文字",
+   "proto": "华固、HG-LOCK",
+   "project": "天津",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第3格",
+   "prop": "高",
+   "proto": "77.52",
+   "project": "57.52",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第4格",
+   "prop": "文字",
+   "proto": "2026-11-16 09:30用时 54 小时",
+   "project": "2026-11-15 09:30用时 5 小时",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第4格",
+   "prop": "高",
+   "proto": "77.52",
+   "project": "57.52",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第5格",
+   "prop": "高",
+   "proto": "77.52",
+   "project": "57.52",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第6格",
+   "prop": "文字",
+   "proto": "已通过初审 赵启明 · 复核 林若彤",
+   "project": "已驳回初审 赵启明",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第6格",
+   "prop": "高",
+   "proto": "77.52",
+   "project": "57.52",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第6格/标签",
+   "prop": "color",
+   "proto": "rgb(103, 194, 58)",
+   "project": "rgb(245, 108, 108)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第6格/标签",
+   "prop": "borderTopColor",
+   "proto": "rgb(179, 225, 157)",
+   "project": "rgb(250, 182, 182)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第6格/标签",
+   "prop": "borderRightColor",
+   "proto": "rgb(179, 225, 157)",
+   "project": "rgb(250, 182, 182)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第6格/标签",
+   "prop": "borderBottomColor",
+   "proto": "rgb(179, 225, 157)",
+   "project": "rgb(250, 182, 182)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第6格/标签",
+   "prop": "borderLeftColor",
+   "proto": "rgb(179, 225, 157)",
+   "project": "rgb(250, 182, 182)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第7格",
+   "prop": "高",
+   "proto": "77.52",
+   "project": "57.52",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行",
+   "prop": "高",
+   "proto": "57.52",
+   "project": "89",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第1格",
+   "prop": "文字",
+   "proto": "浙东金属制品贸易有限公司QA-20261114-009 · 首次申请",
+   "project": "东岳钢铁集团有限公司QA202609100008 · 首次申请",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第1格",
+   "prop": "高",
+   "proto": "57.52",
+   "project": "89",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第2格",
+   "prop": "文字",
+   "proto": "配套辅材",
+   "project": "建筑钢材热轧板卷中厚板管材型钢不锈钢",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第2格",
+   "prop": "高",
+   "proto": "57.52",
+   "project": "89",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第2格/品类[配套辅材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第3格",
+   "prop": "文字",
+   "proto": "浙东",
+   "project": "东岳",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第3格",
+   "prop": "高",
+   "proto": "57.52",
+   "project": "89",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第4格",
+   "prop": "文字",
+   "proto": "2026-11-14 16:10用时 41 小时",
+   "project": "2026-09-10 09:30用时 53 小时",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第4格",
+   "prop": "高",
+   "proto": "57.52",
+   "project": "89",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第5格",
+   "prop": "高",
+   "proto": "57.52",
+   "project": "89",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第6格",
+   "prop": "文字",
+   "proto": "已驳回初审 林若彤",
+   "project": "已通过初审 赵启明 · 复核 林若彤",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第6格",
+   "prop": "高",
+   "proto": "57.52",
+   "project": "89",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第6格/标签",
+   "prop": "color",
+   "proto": "rgb(245, 108, 108)",
+   "project": "rgb(103, 194, 58)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第6格/标签",
+   "prop": "borderTopColor",
+   "proto": "rgb(250, 182, 182)",
+   "project": "rgb(179, 225, 157)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第6格/标签",
+   "prop": "borderRightColor",
+   "proto": "rgb(250, 182, 182)",
+   "project": "rgb(179, 225, 157)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第6格/标签",
+   "prop": "borderBottomColor",
+   "proto": "rgb(250, 182, 182)",
+   "project": "rgb(179, 225, 157)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第6格/标签",
+   "prop": "borderLeftColor",
+   "proto": "rgb(250, 182, 182)",
+   "project": "rgb(179, 225, 157)",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第7格",
+   "prop": "高",
+   "proto": "57.52",
+   "project": "89",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "表下面的说明",
+   "prop": "位置 y",
+   "proto": "684.67",
+   "project": "846.09",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "操作记录",
+   "prop": "位置 y",
+   "proto": "1062.16",
+   "project": "1195.58",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "操作记录",
+   "prop": "高",
+   "proto": "258",
+   "project": "729",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/表的位置",
+   "prop": "高",
+   "proto": "194",
+   "project": "629",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/表",
+   "prop": "高",
+   "proto": "194",
+   "project": "629",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/行数",
+   "prop": "文字",
+   "proto": "5",
+   "project": "20",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第1行/第1格",
+   "prop": "文字",
+   "proto": "2026-11-23 11:05",
+   "project": "2026-11-24 09:30",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第1行/第2格",
+   "prop": "文字",
+   "proto": "赵启明",
+   "project": "企业管理员",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第1行/第3格",
+   "prop": "文字",
+   "proto": "太行钢铁集团有限公司 · 首次申请",
+   "project": "佛山安信供应链管理有限公司 · 资格申请",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第1行/第4格",
+   "prop": "文字",
+   "proto": "初审通过，转复核。依据：排污许可证登记的生产场所与申报一致；商标“太行”注册人为本企业",
+   "project": "企业提交申请",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第2行/第1格",
+   "prop": "文字",
+   "proto": "2026-11-20 16:40",
+   "project": "2026-11-23 11:20",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第2行/第2格",
+   "prop": "文字",
+   "proto": "林若彤",
+   "project": "企业管理员",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第2行/第3格",
+   "prop": "文字",
+   "proto": "中州钢管制造有限公司 · 资格状态",
+   "project": "潍坊海纳钢铁贸易有限公司 · 资格申请",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第2行/第4格",
+   "prop": "文字",
+   "proto": "暂停资格。依据：工商登记的经营范围已去掉“制造”，通知企业 10 个工作日内补充材料",
+   "project": "企业提交申请",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第3行",
+   "prop": "高",
+   "proto": "49",
+   "project": "29",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第3行/第1格",
+   "prop": "文字",
+   "proto": "2026-11-18 15:20",
+   "project": "2026-11-23 09:30",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第3行/第1格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第3行/第2格",
+   "prop": "文字",
+   "proto": "林若彤",
+   "project": "企业管理员",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第3行/第2格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第3行/第3格",
+   "prop": "文字",
+   "proto": "华固连接件制造有限公司 · 首次申请",
+   "project": "南京凯达供应链管理有限公司 · 资格申请",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第3行/第3格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第3行/第4格",
+   "prop": "文字",
+   "proto": "复核通过，资格生效。登记资格品类：配套辅材；关联品牌：华固、HG-LOCK（配套辅材）；有效期至 2027-11-17",
+   "project": "企业提交申请",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第3行/第4格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第4行/第1格",
+   "prop": "文字",
+   "proto": "2026-11-18 10:05",
+   "project": "2026-11-22 15:00",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第4行/第3格",
+   "prop": "文字",
+   "proto": "华固连接件制造有限公司 · 首次申请",
+   "project": "苏州博远钢铁贸易有限公司 · 资格申请",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第4行/第4格",
+   "prop": "文字",
+   "proto": "初审通过，转复核",
+   "project": "初审通过，转复核。依据：排污许可证登记的生产场所与申报一致；商标注册人为本企业",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第5行/第1格",
+   "prop": "文字",
+   "proto": "2026-11-16 09:20",
+   "project": "2026-11-22 09:30",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第5行/第2格",
+   "prop": "文字",
+   "proto": "林若彤",
+   "project": "企业管理员",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第5行/第3格",
+   "prop": "文字",
+   "proto": "浙东金属制品贸易有限公司 · 首次申请",
+   "project": "苏州博远钢铁贸易有限公司 · 资格申请",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第5行/第4格",
+   "prop": "文字",
+   "proto": "驳回。依据：只做贸易，没有生产场所；质量证明书厂名为其他企业",
+   "project": "企业提交申请",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "申请表/第1行/第2格/品类[建筑钢材]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第1行/第2格/品类[热轧板卷]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第5格/灰字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第5格/灰字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第2格/品类[管材]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第5格/灰字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第6格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第7格/按钮[复核]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第2格/品类[中厚板]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第2格/品类[配套辅材]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第7格/按钮[查看]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第2格/品类[型钢]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第2格/品类[建筑钢材]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第2格/品类[热轧板卷]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第2格/品类[中厚板]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第2格/品类[管材]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第2格/品类[型钢]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第7行/第2格/品类[不锈钢]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第1格/名称",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第1格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第2格/品类[管材]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第4格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第4格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第5格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第5格/灰字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第6格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第6格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第6格/标签",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第7格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第8行/第7格/按钮[查看]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第1格/名称",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第1格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第2格/品类[热轧板卷]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第4格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第4格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第5格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第5格/灰字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第6格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第6格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第6格/标签",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第7格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第9行/第7格/按钮[查看]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第1格/名称",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第1格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第2格/品类[不锈钢]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第4格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第4格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第5格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第5格/灰字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第6格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第6格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第6格/标签",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第7格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "申请表/第10行/第7格/按钮[查看]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "queue-sample-rows"
+  },
+  {
+   "key": "操作记录/第6行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第6行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第6行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第6行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第6行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第6行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第7行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第7行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第7行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第7行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第7行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第7行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第8行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第8行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第8行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第8行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第8行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第8行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第9行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第9行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第9行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第9行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第9行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第9行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第10行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第10行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第10行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第10行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第10行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第10行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第11行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第11行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第11行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第11行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第11行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第11行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第12行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第12行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第12行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第12行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第12行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第12行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第13行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第13行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第13行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第13行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第13行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第13行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第14行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第14行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第14行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第14行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第14行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第14行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第15行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第15行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第15行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第15行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第15行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第15行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第16行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第16行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第16行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第16行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第16行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第16行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第17行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第17行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第17行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第17行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第17行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第17行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第18行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第18行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第18行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第18行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第18行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第18行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第19行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第19行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第19行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第19行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第19行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第19行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第20行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第20行/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第20行/第1格/数字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第20行/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第20行/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/第20行/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-sample-rows"
+  },
+  {
+   "key": "操作记录/加载更多一行",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-keyset"
+  },
+  {
+   "key": "操作记录/加载更多",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-keyset"
+  },
+  {
+   "key": "操作记录/加载更多/不可点",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "records-keyset"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "标题区",
+   "protoSize": "1184×72",
+   "projectSize": "1184×72",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 85248,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "提醒条",
+   "protoSize": "1184×65",
+   "projectSize": "1184×65",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 76960,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "指标卡",
+   "protoSize": "1184×136",
+   "projectSize": "1184×136",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 161024,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "页签栏和“资格申请”页签",
+   "protoSize": "1184×252",
+   "projectSize": "1184×252",
+   "differing": 8,
+   "clearlyDiffering": 0,
+   "maxDelta": 1,
+   "total": 298368,
+   "box": "x 864–985，y 232–233",
+   "diffImage": "pixel-diff/04-tab-queue.png"
+  },
+  {
+   "region": "操作记录",
+   "protoSize": "1184×123",
+   "projectSize": "1184×123",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 145632,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

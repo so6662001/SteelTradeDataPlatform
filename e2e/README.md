@@ -197,7 +197,22 @@ cd e2e && E2E_LIVE=http://127.0.0.1:19081 pnpm exec playwright test --project=li
 e2e/live/enterprises.live.sh clean    # 删干净；e2e/live/enterprises.live.sh count 看还剩几行
 ```
 
-两个页面的联调用例互不相干，可以只跑一个（命令末尾带文件名里的词）；不带就是两个都跑，这时也要先 seed。
+`live/qualification-review.live.spec.ts`（厂家资格审核）。它用到的三家测试企业（企业标识 9675001 至 9675003，名称以 `E2E-T-M1-17-` 开头）
+同样先用脚本写进业务库，跑完删掉。这一页起应用时比第 1 步多三件事：
+
+```bash
+# 起应用时多加（都用 -D 给）：
+#   -Dsdp.enterprise.status-event.redispatch-interval=0      关掉“板块状态变更事件补发”（默认 30 秒一次）
+#   -Dsdp.ports.object-storage.provider=stub -Dsdp.ports.object-storage.stub.directory=<目录>   对象存储换成替身并指到自己的目录，两个都要
+e2e/live/qualification-review.live.sh objects <目录>   # 先在替身目录里放占位文件
+e2e/live/qualification-review.live.sh seed
+cd e2e && E2E_LIVE=http://127.0.0.1:19081 pnpm exec playwright test --project=live qualification-review
+e2e/live/qualification-review.live.sh clean            # 删干净；count 看还剩几行
+```
+
+没有走的一步：“复核通过，资格生效”。测试环境没接企业认证，后端在这一步报 5660；走下去还会建企业档案、购买主体、名录匿名编号，共用库里收拾不干净。
+
+几个页面的联调用例互不相干，可以只跑一个（命令末尾带文件名里的词）；不带就是都跑，这时也要先把各自的 seed 都执行一遍。
 
 `live/master-category.live.spec.ts`（全品类主数据工作台，T-M1-13、T-M1-14）。不用先准备数据。只读的部分期望值是用同一个登录态直接问后端得到的，
 只在开头核对一次库里的初始数据（9 个大类 38 个品名、23 个牌号、7 个生产厂家 9 个品牌），别的任务改了这些初始数据以后要跟着改这几个数；
