@@ -41,7 +41,7 @@ const app = (row: unknown): AccessApp => row as AccessApp
         <template #header>密钥 <ElTooltip content="密钥只在创建或轮换时完整展示一次，平台不保存明文，之后只显示掩码" placement="top"><ElIcon style="vertical-align:-2px"><QuestionFilled /></ElIcon></ElTooltip></template>
         <template #default="{ row }">
           <span class="mono">{{ secretMask(app(row)) }}</span>
-          <div class="small muted">到期 {{ app(row).secretExpiresOn }}<ElTag v-if="app(row).parallelUntil" size="small" type="warning" effect="plain" style="margin-left:6px">新旧并行至 {{ app(row).parallelUntil }}</ElTag></div>
+          <div class="small muted">到期 {{ app(row).secretExpiresOn }}<ElTag v-if="app(row).parallelUntil" size="small" type="warning" effect="plain" disable-transitions style="margin-left:6px">新旧并行至 {{ app(row).parallelUntil }}</ElTag></div>
         </template>
       </ElTableColumn>
       <ElTableColumn label="状态" width="72" align="center"><template #default="{ row }"><ElTag :type="app(row).status === 'DISABLED' ? 'info' : 'success'" size="small">{{ statusText(app(row)) }}</ElTag></template></ElTableColumn>
