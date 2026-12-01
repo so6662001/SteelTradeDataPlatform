@@ -7,6 +7,8 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Category, CategoryDim2Type, CategoryKgBasis, CategoryProduct, CategoryProductDetail, DimensionProduct, DimensionProductDim } from '@/api/sdp-biz-api'
 import NormTab from './NormTab.vue'
+import OpenTab from './OpenTab.vue'
+import ValueTab from './ValueTab.vue'
 import { useMasterCategory } from './store'
 import {
   BAND_KIND_NAMES,
@@ -348,12 +350,12 @@ defineExpose({ bandProductId })
 
       <ElTabPane name="val">
         <template #label>标准取值表<span class="ex-tag" style="margin-left:6px">V0.8</span></template>
-        <div class="tip-box blue small" style="margin-top:0" data-role="waiting-val">{{ WAITING.valueTable }}</div>
+        <ValueTab v-if="visited.val" />
       </ElTabPane>
 
       <ElTabPane name="open">
         <template #label>品名披露粒度<span class="ex-tag" style="margin-left:6px">V0.8</span></template>
-        <div class="tip-box blue small" style="margin-top:0" data-role="waiting-open">{{ WAITING.openGrain }}</div>
+        <OpenTab v-if="visited.open" />
       </ElTabPane>
 
       <ElTabPane name="norm">

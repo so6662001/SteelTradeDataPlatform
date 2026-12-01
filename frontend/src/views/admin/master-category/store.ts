@@ -47,6 +47,8 @@ export type EditorSource =
   | { kind: 'unit'; categoryId: string }
   | { kind: 'sec'; productId: string; dim2Type?: CategoryDim2Type | null; kgBasis?: CategoryKgBasis | null }
   | { kind: 'band'; productId: string; seq: number }
+  /* add：打开时先加进去的数值（从候选纳入）；aliasOf：打开时填进最接近的取值的等价写法里的写法 */
+  | { kind: 'val'; productId: string; dimId: string; add?: string; aliasOf?: string }
   | { kind: 'brand'; brand: MillBrand | null; categoryCode?: string }
   | { kind: 'change'; changeId: string; view: boolean }
 

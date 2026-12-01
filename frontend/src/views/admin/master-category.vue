@@ -9,10 +9,11 @@
 import { Download, Promotion } from '@element-plus/icons-vue'
 import { ElButton, ElIcon, ElMessage } from 'element-plus'
 import { computed, onMounted, provide, ref } from 'vue'
-import { listMaterialGrades } from '@/api/sdp-biz-api'
+import { listMaterialGrades, type Category } from '@/api/sdp-biz-api'
 import AppLayout from '@/components/AppLayout.vue'
 import { openOp } from '@/components/op-dialog'
 import StatCard from '@/components/StatCard.vue'
+import QueueCard from './master-category/QueueCard.vue'
 import { fmt } from '@/utils/format'
 import BrandCard from './master-category/BrandCard.vue'
 import CategoryChangeCard from './master-category/CategoryChangeCard.vue'
@@ -106,7 +107,10 @@ function publishDict(): void {
   })
 }
 
-function toQueue(): void {
+const queueCategory = ref('')
+
+function toQueue(category?: Category): void {
+  if (category) queueCategory.value = category.categoryCode
   document.getElementById('queue')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
@@ -145,10 +149,7 @@ onMounted(() => {
     <MaintainCard />
     <BrandCard />
 
-    <div id="queue" class="card" data-block="queue">
-      <div class="card-title"><span>待映射队列<small>按大类分组；待映射数据不参与聚合，确认后写入别名库并自动回补</small></span></div>
-      <div class="tip-box blue small" style="margin-top:0" data-role="waiting-queue">{{ WAITING.queue }}</div>
-    </div>
+    <QueueCard v-model:category="queueCategory" />
 
     <LogCard />
 

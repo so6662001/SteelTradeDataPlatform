@@ -1,6 +1,7 @@
 /* 主数据变更单（SM-25）在页面上要用的纯函数：状态的叫法、主数据编辑器的表单怎么拼成变更单的操作（MasterChangeOpBody
  * 是 28 种操作摊平的，每种用哪几个字段见 backend/README.md“主数据变更流程”）、草稿的操作怎么填回表单、
  * 修改清单的文字（照原型 docs/prototype/admin/master-category.html 的 edDiff）。这里不发请求，也不碰页面。 */
+import { valDiff, valOps, valUnsupported, type ValForm } from './values'
 import type {
   Category,
   CategoryDim2Type,
@@ -15,9 +16,9 @@ import type {
 import { bandChanged, bandResult, FIRST_ID, type BandForm } from './bands'
 import { DIM2_NAMES, KG_BASIS_NAMES, NO_DATA } from './text'
 
-export type EditorKind = 'tpl' | 'unit' | 'sec' | 'band' | 'brand'
+export type EditorKind = 'tpl' | 'unit' | 'sec' | 'band' | 'val' | 'brand'
 
-export const KIND_NAMES: Record<EditorKind, string> = { tpl: '统计维度模板', unit: '品名归属与计量单位', sec: '型材第二维度', band: '分段字典', brand: '生产厂家与品牌' }
+export const KIND_NAMES: Record<EditorKind, string> = { tpl: '统计维度模板', unit: '品名归属与计量单位', sec: '型材第二维度', band: '分段字典', val: '标准取值表', brand: '生产厂家与品牌' }
 
 export interface TplForm {
   kind: 'tpl'
@@ -89,7 +90,7 @@ export interface BrandForm {
   basis: string
 }
 
-export type EditorForm = TplForm | UnitForm | SecForm | BandKindForm | BrandForm
+export type EditorForm = TplForm | UnitForm | SecForm | BandKindForm | ValForm | BrandForm
 
 /* ---- 状态 ---- */
 
@@ -210,6 +211,7 @@ export function editorOps(f: EditorForm, o: EditorForm, ctx: OpsContext): Master
     }
     return ops
   }
+  if (f.kind === 'val' && o.kind === 'val') return valOps(f, o)
   return []
 }
 
@@ -221,6 +223,7 @@ export function unsupported(f: EditorForm, o: EditorForm): string {
     if (!f.id && f.mill.trim() && !f.millId) return '这个生产厂家还没有登记，在没有登记的厂家名下新增品牌还没有接口'
     if (f.id && !f.ownerEnterpriseId && f.basis.trim()) return '还没有关联购买主体，归属依据要和关联一起提交'
   }
+  if (f.kind === 'val') return valUnsupported(f)
   return ''
 }
 
@@ -284,6 +287,8 @@ export function editorDiff(f: EditorForm, o: EditorForm, ctx: DiffContext): stri
     if (del.length) a.push(`删除别名：${del.join('、')}`)
     if (f.categoryCodes.join() !== o.categoryCodes.join()) a.push(`适用的大类：${o.categoryCodes.map(ctx.categoryNameByCode).join('、') || NO_DATA} → ${f.categoryCodes.map(ctx.categoryNameByCode).join('、') || NO_DATA}`)
     if (f.basis !== o.basis && f.basis) a.push(`归属依据：${f.basis}`)
+  } else if (f.kind === 'val' && o.kind === 'val') {
+    a.push(...valDiff(f, o))
   }
   return a
 }
@@ -301,7 +306,7 @@ export function editorDraft(f: EditorForm, ops: MasterChangeOp[], diff: string[]
 
 function draftCategoryCode(f: EditorForm, ctx: OpsContext): string {
   if (f.kind === 'unit') return ctx.categories.find((c) => c.categoryId === f.categoryId)?.categoryCode ?? ''
-  if (f.kind === 'sec' || f.kind === 'band') return ctx.categories.find((c) => c.products.some((p) => p.productId === f.productId))?.categoryCode ?? ''
+  if (f.kind === 'sec' || f.kind === 'band' || f.kind === 'val') return ctx.categories.find((c) => c.products.some((p) => p.productId === f.productId))?.categoryCode ?? ''
   return ''
 }
 

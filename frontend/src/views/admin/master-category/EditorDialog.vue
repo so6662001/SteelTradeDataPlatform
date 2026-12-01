@@ -65,6 +65,8 @@ import {
 } from './changes'
 import PermissionImpact from './PermissionImpact.vue'
 import { useMasterCategory, type EditorSource } from './store'
+import ValPanel from './ValPanel.vue'
+import { addValues, aliasToNearest, buildValForm, valChecks } from './values'
 import { DIM2_FIELDS, EFFECT_LEAD_DAYS, NO_DATA, VALUE_KIND_NAMES, WAITING, bandDimName, beforeDate, dateAfter, rollupHasBranch, rollupText } from './text'
 
 const store = useMasterCategory()
@@ -193,6 +195,11 @@ async function build(source: FormSource): Promise<EditorForm | null> {
       bands: buildBandForm(dim),
     }
   }
+  if (source.kind === 'val') {
+    const info = await store.dimProduct(source.productId)
+    const dim = info.dims.find((d) => d.def.dimId === source.dimId)
+    return dim ? buildValForm(info, dim) : null
+  }
   const b = source.brand
   /* 品牌重名的校验、厂家名对到哪个厂家都要看全部品牌；取不到不拦着编辑 */
   allBrands.value = await loadAllBrands().catch(() => [])
@@ -296,6 +303,14 @@ async function open(): Promise<void> {
       if (source.dim2Type !== undefined) built.dim = source.dim2Type ?? ''
       if (source.kgBasis) built.basis = source.kgBasis
     }
+    /* 标准取值表：从候选取值清单进来的，带着要纳入的数值，或者要登记成等价写法的写法 */
+    if (built.kind === 'val' && source.kind === 'val') {
+      if (source.add) addValues(built, [source.add])
+      if (source.aliasOf) {
+        const near = aliasToNearest(built, source.aliasOf)
+        ElMessage.info(near ? `已把 ${source.aliasOf} 填入最接近的取值 ${near.code} 的等价写法，可在表里改到别的取值上` : `${built.productName} 的${built.dimName}还没有取值表，先增加取值`)
+      }
+    }
     form.value = built
     state.value = 'ok'
   } catch {
@@ -375,6 +390,10 @@ const invalid = computed(() => {
     if (!f.categoryCodes.length) return '至少选择一个适用的大类'
     const dup = allBrands.value.find((b) => b.brandId !== f.id && b.name === name && b.categoryCodes.some((c) => f.categoryCodes.includes(c)))
     if (dup) return `“${dup.categoryCodes.filter((c) => f.categoryCodes.includes(c)).map(categoryName).join('、')}”大类里已有同名品牌（${dup.millName ?? NO_DATA}），同一大类内品牌不能重名`
+  }
+  if (f.kind === 'val') {
+    const bad = valChecks(f).find((c) => !c.ok)
+    if (bad) return `校验未通过：${bad.t}`
   }
   if (f.kind === 'unit' && f.units.some((u) => u.convs.some((c) => !c.from.trim() || !(c.k !== null && c.k > 0)))) return '换算关系要填写上传写法和大于 0 的换算比例'
   if (!changed.value) return '还没有修改'
@@ -643,6 +662,9 @@ defineExpose({ form, base, changed, invalid, gap, ops, diff, step, change })
         />
         <div v-else class="empty-block">这个维度没有可以编辑的分段</div>
       </template>
+
+      <!-- 标准取值表 -->
+      <ValPanel v-else-if="form.kind === 'val'" :form="form" />
 
       <!-- 生产厂家与品牌（MD-31） -->
       <template v-else>

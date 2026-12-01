@@ -37,6 +37,8 @@ export const kit = {
   delay: 0,
   /** 给了就由它先回；返回 undefined 的交给 mock；返回 Response 的原样用 */
   override: null as ((req: InterceptedRequest) => unknown) | null,
+  /** override 里用：先让 mock 回，拿到数据改一改再回（override 可以返回 Promise） */
+  passthrough: (() => Promise.resolve(undefined)) as (req: InterceptedRequest) => Promise<unknown>,
   wrapper: null as VueWrapper | null,
   router: null as Awaited<ReturnType<typeof makeApp>>['router'] | null,
 }
@@ -72,9 +74,10 @@ export function useKit(): void {
         path: { ...(req.pathParams as Record<string, unknown> | undefined) },
         body: req.body === undefined ? undefined : JSON.parse(JSON.stringify(req.body)),
       })
+      kit.passthrough = (r) => (transport(r) ?? Promise.reject(new Error('mock 没有接这个请求'))).then((res) => res.json()).then((j: { data: unknown }) => j.data)
       const mine = kit.override?.(req)
       if (mine === undefined) return transport(req)
-      return Promise.resolve(mine instanceof Response ? mine : ok(mine))
+      return Promise.resolve(mine).then((v) => (v instanceof Response ? v : ok(v)))
     })
     setApiErrorHandler((err) => void kit.errors.push(err))
   })

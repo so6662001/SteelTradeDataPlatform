@@ -370,12 +370,7 @@ describe('全品类主数据工作台：统计维度模板、计量单位与分�
     await open()
     expect(text(dim().querySelector('.card-title > span'))).toBe('统计维度模板、计量单位与分段字典决定各品类的销量、库存按什么维度统计、用什么单位；对上游的筛选项和表格列随之变化')
     expect(tabLabels(dim())).toEqual(['统计维度模板', '品名归属与计量单位', '分段字典', '标准取值表V0.8', '品名披露粒度V0.8', '规格归一新'])
-    for (const [name, note] of [['val', WAITING.valueTable], ['open', WAITING.openGrain]] as const) {
-      await switchTab(dim(), name)
-      expect(text(one(`[data-role="waiting-${name}"]`, dim()))).toBe(note)
-      expect(one(`[data-role="waiting-${name}"]`, dim()).className).toContain('tip-box blue')
-    }
-    /* 规格归一的内容在 master-category.norm.test.ts；没点开以前不发它的请求 */
+    /* 后三个页签的内容在 master-category.values.test.ts、master-category.norm.test.ts；没点开以前不发它们的请求 */
     expect(calls.some((c) => c.id === 'getDimensionNormRules' || c.id === 'tryDimensionNorm' || c.id === 'getNormBackfillOverview')).toBe(false)
   })
 
@@ -710,7 +705,7 @@ describe('全品类主数据工作台：大类变更和品类受理范围', () =
   it('“草稿与待复核的变更”“待映射队列”两块的标题', async () => {
     await open()
     expect(text(block('pend').querySelector('.card-title'))).toBe('草稿与待复核的变更保存草稿 → 影响评估 → 提交 → 另一人复核 → 到生效日期生效；提交前可修改和放弃，复核前可撤回')
-    expect(text(block('queue').querySelector('.card-title'))).toBe('待映射队列按大类分组；待映射数据不参与聚合，确认后写入别名库并自动回补')
+    expect(text(block('queue').querySelector('.card-title > span'))).toBe('待映射队列按大类分组；待映射数据不参与聚合，确认后写入别名库并自动回补')
   })
 })
 
