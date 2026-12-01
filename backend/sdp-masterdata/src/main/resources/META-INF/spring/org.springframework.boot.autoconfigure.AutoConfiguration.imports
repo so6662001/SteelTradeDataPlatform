@@ -3,3 +3,4 @@ com.sdp.masterdata.category.persistence.biz.SdpCategoryAutoConfiguration
 com.sdp.masterdata.dimension.persistence.biz.SdpDimensionAutoConfiguration
 com.sdp.masterdata.material.persistence.biz.SdpMaterialAutoConfiguration
 com.sdp.masterdata.change.persistence.biz.SdpDictVersionAutoConfiguration
+com.sdp.masterdata.dict.persistence.biz.SdpDictAutoConfiguration

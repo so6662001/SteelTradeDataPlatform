@@ -511,4 +511,101 @@ class MasterChangeModuleOpsIT {
             assertThat(items).as("不是统计维度的操作没有待回补项").isEmpty();
         }
     }
+
+    // ---------------------------------------------------------------- 字典接口与缓存（T-M1-06 加的，上面的都没有动）
+
+    /** 变更单的操作会动到的七种字典；地区、枚举不在变更单的范围里。 */
+    private static final List<DictType> T_M1_06_DICTS = List.of(DictType.CATEGORY, DictType.MATERIAL, DictType.MILL,
+            DictType.DIMENSION_TEMPLATES, DictType.BANDS, DictType.UNITS, DictType.DIMENSION_VALUES);
+
+    /** 字典读的表全部指到这个测试类的临时表上；地区的两张不在临时表里，这里也不去读。 */
+    private static com.sdp.masterdata.dict.persistence.biz.JdbcDictSourceStore.Names dictNamesOfT_M1_06() {
+        return new com.sdp.masterdata.dict.persistence.biz.JdbcDictSourceStore.Names(db.itName("md_dict_version"),
+                "md_region_sync", t("md_category"), t("md_product"), t("md_dimension_template"),
+                t("md_dimension_template_dim"), t("md_product_unit_conv"), t("md_dim_def"), t("md_dim_band_scheme"),
+                t("md_dim_band"), t("md_dim_band_member"), t("md_dim_std_value"), t("md_dim_std_alias"),
+                t("md_dim_dn_map"), t("md_dim_merge_group"), t("md_dim_theory_weight"), t("md_material_grade"),
+                t("md_material_alias"), t("md_mill"), t("md_brand"), t("md_brand_category"), t("md_brand_alias"),
+                "md_region");
+    }
+
+    /**
+     * 二十八种操作每一种真的生效以后，从给 ERP 的字典这一头看（T-M1-06）：
+     * 内容变了的字典，给 ERP 的版本号一定也变了——不然 ERP 带着旧版本号来查，会被告知“没有变化”，一直用着旧字典；
+     * 生效的这个进程把模块发的领域事件交给 Spring 以后，缓存里马上就是新的内容和新的版本号，不用等信任期。
+     * 缓存的信任期在这里配成一小时：没有失效通知，它是不会去核对版本号的。
+     */
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(ChangeOpKind.class)
+    void T_M1_06_每一种操作生效以后_内容变了的字典版本号一定变_缓存听到事件就用上新内容(ChangeOpKind kind) {
+        OpCase opCase = CASES.get(kind);
+        opCase.prepare().run();
+        com.sdp.masterdata.dict.DictAssembler assembler = new com.sdp.masterdata.dict.DictAssembler(
+                new com.sdp.masterdata.dict.persistence.biz.JdbcDictSourceStore(db.biz, dictNamesOfT_M1_06()),
+                db.bizTransaction);
+        com.sdp.masterdata.dict.DictCache cache = new com.sdp.masterdata.dict.DictCache(assembler,
+                com.sdp.masterdata.dict.DictSharedCache.NONE,
+                new com.sdp.masterdata.dict.DictCache.Settings(java.time.Duration.ofHours(1),
+                        java.time.Duration.ofSeconds(60), java.time.Duration.ofMinutes(1), 4_000_000,
+                        java.time.Duration.ofSeconds(5), "it:dic:ops:"));
+        Map<DictType, com.sdp.masterdata.dict.DictContent> before = new EnumMap<>(DictType.class);
+        for (DictType type : T_M1_06_DICTS) {
+            before.put(type, cache.get(type));
+            assertThat(before.get(type).items()).as(type.code()).isNotEmpty();
+        }
+        db.events.clear();
+
+        // 和上面那条测试一样走完整的一条路：建草稿、评估、提交、另一人复核、到期生效
+        MasterChange draft = db.service.create(new DraftCommand(null, "IT_T_M1_06 · " + kind.label(), null,
+                List.of(new ChangeOp(kind, opCase.body().get()))), DRAFTER);
+        long id = draft.changeId();
+        boolean permission = db.service.assess(id, DRAFTER).permissionChange();
+        LocalDate effective = TODAY.plusDays(permission ? 30 : 1);
+        db.service.submit(id, new SubmitCommand(REASON, effective, false, permission), DRAFTER);
+        MasterChangeItDb.login(REVIEWER);
+        db.service.approve(id, "同意", REVIEWER);
+        MasterChangeItDb.logout();
+        for (DictType type : T_M1_06_DICTS) {
+            assertThat(assembler.load(type)).as("没有生效以前 " + type.code() + " 的内容和版本号都不变")
+                    .isEqualTo(before.get(type));
+        }
+        db.today(effective);
+        assertThat(db.activator.activate(id)).as("到期生效").isTrue();
+        assertThat(db.events).as("生效以后模块的事件发出来了").isNotEmpty();
+
+        for (DictType type : T_M1_06_DICTS) {
+            assertThat(cache.get(type)).as("事件还没有送到：信任期里用的还是原来的 " + type.code())
+                    .isSameAs(before.get(type));
+        }
+        try (org.springframework.context.annotation.AnnotationConfigApplicationContext context =
+                new org.springframework.context.annotation.AnnotationConfigApplicationContext()) {
+            context.registerBean(com.sdp.masterdata.dict.DictCacheInvalidator.class,
+                    () -> new com.sdp.masterdata.dict.DictCacheInvalidator(cache));
+            context.refresh();
+            db.events.forEach(context::publishEvent);
+        }
+        assertThat(cache.stats().invalidations()).as("每个事件都让九种字典重新核对")
+                .isEqualTo((long) db.events.size() * DictType.values().length);
+
+        Set<String> contentChanged = new TreeSet<>();
+        Set<String> versionChanged = new TreeSet<>();
+        for (DictType type : T_M1_06_DICTS) {
+            com.sdp.masterdata.dict.DictContent was = before.get(type);
+            com.sdp.masterdata.dict.DictContent now = cache.get(type);
+            assertThat(now).as("缓存里的 " + type.code() + " 就是现在库里的").isEqualTo(assembler.load(type));
+            if (!now.items().equals(was.items())) {
+                contentChanged.add(type.code());
+                assertThat(now.version()).as(kind + " 生效以后 " + type.code() + " 的内容变了，给 ERP 的版本号也要变")
+                        .isNotEqualTo(was.version());
+            }
+            if (!now.version().equals(was.version())) {
+                versionChanged.add(type.code());
+            }
+            if (kind.dicts().contains(type)) {
+                assertThat(now.version()).as(kind + " 涉及 " + type.code() + "，给 ERP 的版本号变了")
+                        .isNotEqualTo(was.version());
+            }
+        }
+        System.out.println("T-M1-06 字典 | " + kind + " | 内容变了 " + contentChanged + " | 版本号变了 " + versionChanged);
+    }
 }
