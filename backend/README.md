@@ -3397,7 +3397,7 @@ Redis 里的键（前缀 `gw:`，可配）：`gw:nonce:环境:应用标识:随�
 ## 字典接口与缓存
 
 T-M1-06。给 ERP 同步平台的标准字典（US-D09、原型“接口文档”页的 `GET /openapi/v1/dicts/{type}`），带版本号；服务内有多级缓存，主数据变更生效时按版本号失效（SQ-16、architecture.md 第 4 节“缓存”）。
-这一批只做了服务这一层：代码在 `sdp-masterdata` 的 `com.sdp.masterdata.dict`，不依赖登录态，也不依赖网关的类；开放接口还没有接进 `sdp-open-gateway`（要做的事在本节“第二步：网关里要加什么”）。
+分两步做的。第一步是服务这一层：代码在 `sdp-masterdata` 的 `com.sdp.masterdata.dict`，不依赖登录态，也不依赖网关的类。第二步把它接进了 `sdp-open-gateway`，ERP 调得到了（本节“第二步：接进开放接入网关”）。
 这里只读品类树、统计维度、材质、生产厂家与品牌、地区几个模块的表，一行不改；版本号用主数据变更流程的那一套（`md_dict_version`）。没有新表，没有迁移。
 
 ### 入口
@@ -3429,7 +3429,7 @@ T-M1-06。给 ERP 同步平台的标准字典（US-D09、原型“接口文档�
 | `units` | 一个按数量计量的启用品名 | `productCode`、`productName`、`standardUnit`、`conversions`（`uploadUnit`、`factor`） |
 | `dimension-values` | 四种条目，看 `kind` | `VALUES` 一个品名一个维度的标准规格或标准取值（`values`：`code`、`displayName`、`numValue`、`aliases`，另有 `specNorm`、`otherLabel`、`blankLabel`）；`DN_MAP` 公称口径与外径对照表；`MERGE_GROUPS` 规格合并组；`THEORY_WEIGHTS` 一个品名的型材理论重量。只对一家企业起作用的别名不下发 |
 
-原型的 `type` 只列了前八种；第九种 `dimension-values` 是 `DictType` 里有的（需求 12.8），网关开不开由第二步定。
+原型的 `type` 只列了前八种；第九种 `dimension-values` 是 `DictType` 里有的（需求 12.8），网关九种都开了（待确认 OQ-236）。
 
 一条规矩：**每种字典的内容只依赖“会让这种字典的版本号变”的数据**。所以分段、标准取值的条目里只有品名的标识，没有品名名称；数量单位、统计维度模板不看大类启用没有；数量单位按品名的标识排序、不按大类排。
 `MasterChangeModuleOpsIT` 里有一条测试把变更单的二十八种操作各真的生效一遍，看“内容变了的字典、版本号一定变”。以后加新的操作种类、或者往条目里加字段，这条测试会拦住漏掉的。
@@ -3489,7 +3489,7 @@ Redis 里的内容类型或版本对不上、读不懂的不认，读库以后�
 | `redis.timeout` | `500ms` | 连接和等一个回复各自最多多久 |
 | `redis.key-prefix` | `sdp:dict:` | 键的前缀 |
 
-现在没有哪个应用的 `application.yml` 配了 `redis.address`：网关接进来的时候配（环境变量建议叫 `SDP_DICT_REDIS_ADDRESS`、`SDP_DICT_REDIS_PASSWORD`，第二步定）。
+只有开放接入网关的 `application.yml` 配了 `redis.address`、`redis.password`，用的是网关已有的环境变量 `SDP_REDIS_ADDRESS`、`SDP_REDIS_PASSWORD`（没有另加环境变量）。别的应用没有配，只有进程内和业务库两级。
 
 ### 错误码（x9xx 子段的 01 至 09）
 
@@ -3497,23 +3497,48 @@ Redis 里的内容类型或版本对不上、读不懂的不认，读库以后�
 |---|---|---|---|
 | 2901 | 400 | 字典类型不对 | 2003 |
 | 2902 | 400 | 字典版本号的写法不对 | 2003 |
-| 2903 | 400 | 调用方的信息不全（企业标识、环境） | 不会对外：这是网关自己传错了 |
+| 2903 | 400 | 调用方的信息不全（企业标识、环境） | 5001（这是网关自己传错了，不是 ERP 的错） |
 | 3901 | 409 | 分段字典版本失效 | 3007 |
 
-### 第二步：网关里要加什么
+### 第二步：接进开放接入网关（已经做了）
 
-这一批没有动 `sdp-open-gateway`、`contracts/openapi/sdp-open-gateway.yaml`，也没有给 `sdp_gateway` 加授权。接的时候：
+ERP 调的地址是 `GET /openapi/v1/dicts/{type}`，在 `sdp-open-gateway` 的 `com.sdp.app.gateway.web.DictController`，照“开放接入网关”一节“怎么加一个开放接口”声明的（`@OpenApi`，都用默认值）。
 
-- 地址：`GET /openapi/v1/dicts/{type}`，查询参数 `sinceVersion`（选填）。`GET /dicts/bands` 就是 `type` 为 `bands`。鉴权、签名、限流照网关已有的；
-- 入参怎么来：企业标识、环境、来源系统取自验签以后的调用上下文，组成 `DictCaller`；`type`、`sinceVersion` 原样传给 `DictQueryService.query`；
-- 出参：`DictResult` 的四个字段原样放进网关统一的返回包里（`type`、`version`、`changed`、`items`）；
-- 错误码：原型列的是 1001、1002、2003、4001。2901、2902 映射成 2003；3901 映射成 3007（上传接口用）；
-- `sdp_gateway` 要有下面 23 张表的只读授权（只到用到的列的话，列清单看 `JdbcDictSourceStore` 的每条语句）：
-  `md_dict_version`、`md_region_sync`、`md_category`、`md_product`、`md_dimension_template`、`md_dimension_template_dim`、`md_product_unit_conv`、`md_dim_def`、`md_dim_band_scheme`、`md_dim_band`、`md_dim_band_member`、
-  `md_dim_std_value`、`md_dim_std_alias`、`md_dim_dn_map`、`md_dim_merge_group`、`md_dim_theory_weight`、`md_material_grade`、`md_material_alias`、`md_mill`、`md_brand`、`md_brand_category`、`md_brand_alias`、`md_region`。
-  其中 `md_brand` 有品牌归属企业的列（`owner_enterprise_id`、`owner_basis`、`link_note`），`md_dim_std_alias` 有只对一家企业起作用的行：授权到列的话不要给这几列；
-- 网关的 `application.yml` 配 `sdp.masterdata.dict.redis.address` 等；网关那边要有 `bizJdbcTemplate`、`bizTransactionTemplate` 两个 Bean（`SdpDictAutoConfiguration` 的条件）；
-- 第九种 `dimension-values` 开不开、要不要把“匹配容差”一起下发，见任务汇报里的待确认问题。
+- **开哪几种**〔协调者定，待确认 OQ-236〕：九种都开，`type` 取 `category`、`material`、`mill`、`region`、`enum`、`dimension-templates`、`bands`、`units`、`dimension-values`。原型写的 `GET /dicts/bands` 就是 `type` 为 `bands`，不另有一个接口。外径的匹配容差不下发。
+- **入参**：`type` 是路径里的一段；`sinceVersion` 是查询参数，选填。企业标识、环境、来源系统取自验签以后的 `OpenCaller`，组成 `DictCaller` 传给 `DictQueryService.query`；请求里带什么企业标识都不认。
+- **出参**：统一响应的 `data` 里是 `type`、`version`、`changed`、`items` 四个字段。`sinceVersion` 和现行的版本号一样时 `changed` 是 false、`items` 是空数组；不一样或者没有带，给全部条目（不分页、没有增量）。
+- **契约**：`contracts/open/sdp-open-gateway.yaml` 的 `openQueryDict` 和 21 个 `OpenDict` 开头的结构。九种条目结构不一样，而契约比对器不认“几种结构任选其一”的写法，所以 `items` 在契约里只写成“对象的数组”，九种条目各有一个结构（`OpenDictCategoryItem` 等，对应关系写在接口的说明里）〔自行决定，待确认〕。
+  `GatewayOpenContractTest` 比得到的是地址、参数、`data` 的四个字段；条目的结构由 `OpenDictContractTest`（契约和 `DictItems` 的记录逐个字段比）和 `DictOpenApiIT`（真实返回的每一条按契约核对）来比。**改 `DictItems` 的字段要同时改契约里对应的结构**，这两个测试会拦住漏改的。
+- **错误码**：对外只用原型错误码表里有的，字典模块自己的编号不出网关（`DictErrorTranslator`）。
+
+  | 字典模块 | 对外 | HTTP | 提示 |
+  |---|---|---|---|
+  | 2901 字典类型不对 | 2003 | 400 | `字段类型或格式错误：type` |
+  | 2902 版本号的写法不对 | 2003 | 400 | `字段类型或格式错误：sinceVersion`（上传接口用的时候是 `bandDictVersion`） |
+  | 3901 分段字典版本失效 | 3007 | 409 | `分段字典版本失效` |
+  | 2903 调用方的信息不全 | 5001 | 500 | `平台内部错误`（这是网关自己没有传对，不是 ERP 的错） |
+
+  3901 换 3007 这一条现在还没有接口用得到：上传接口核对 `bandDictVersion`（`DictQueryService.requireBandVersion`）是 T-M2-06 的事，到时候直接用 `DictErrorTranslator.toOpen(e, "bandDictVersion")`。
+  业务库读不了、而且手里的内容已经超过 `max-stale` 时，字典服务抛的是数据库的异常，没有另做转换，照统一的异常处理是 5001（这是读代码得出的，没有测过；该不该是 5002 见任务汇报里的待确认问题）。
+  不过这种时候网关多半在前面验签那几步就已经因为业务库不可用返回 5002 了。
+- **限流**〔自行决定〕：算（`@OpenApi` 的默认值）。原型里这个接口的错误码有 4001；和别的接口共用这家企业这个环境的令牌桶（OQ-229）。
+- **企业状态**：不是收数据的接口，所以企业已暂停上传、在退出冷静期时仍然可以查；已退出的返回 3002。这是网关公共部分已有的规矩，不是这里定的。
+- **调用日志**：和别的开放接口一样记，接口名是 `GET /dicts/{type}`（带占位的地址，不是实际的类型）。
+- **依赖和架构规则**：`sdp-open-gateway` 依赖了 `sdp-masterdata`。新增一条架构规则：网关自己的代码对 `masterdata` 只能用 `com.sdp.masterdata.dict` 这一个包里点了名的六个类（`DictQueryService`、`DictCaller`、`DictResult`、`DictItems`、`DictErrorCode`、`BandVersionCheck`），字典的缓存和数据访问、主数据别的包都不能用。
+- **数据库授权**：`sdp_gateway` 对上面说的 23 张表只读（`deploy/init/tidb/90-table-grants.sql` 末尾 T-M1-06 第二步的一段，待用户确认）。其中 21 张整表只读，2 张按列：
+
+  | 表 | 给了哪几列 | 没给的 |
+  |---|---|---|
+  | `md_brand` | `brand_id`、`mill_id`、`name`、`standard_value`、`status` | 品牌归属企业的三列 `owner_enterprise_id`、`owner_basis`、`link_note`，还有版本号、操作人、时间 |
+  | `md_dim_std_alias` | `alias_id`、`alias_text`、`enterprise_id`、`value_id` | `product_id`、`dim_id`、`match_key`、操作人、时间 |
+
+  TiDB（v8.5.8）的列级授权实测是生效的：没有授权的列，读、放在筛选条件里、拿来排序、`COUNT(列)` 都报 1143，`SELECT *` 报 1142。
+  `md_dim_std_alias` 里只对一家企业起作用的行（`enterprise_id` 不是 0）授权管不到，靠 `JdbcDictSourceStore` 里的条件 `enterprise_id = 0`（`DictGatewayGrantsIT` 盯着这个条件还在）。
+  **以后 `JdbcDictSourceStore` 读这两张表时多读一列，要同时在授权脚本里加上这一列**，否则网关查这种字典会报错（`DictGatewayGrantsIT`、`DictOpenApiIT` 会红）。脚本里列要按字母顺序写，`deploy/env.sh check` 逐条对照时才对得上。
+  字典的版本记录表 `md_dict_version_log`、品名配置、仓库这些字典用不到的主数据表没有给。
+- **配置**：网关的 `application.yml` 里 `sdp.masterdata.dict.redis.address`、`.password` 用网关已有的环境变量 `SDP_REDIS_ADDRESS`、`SDP_REDIS_PASSWORD`，没有加新的环境变量。字典的键在 `sdp:dict:` 下面，和网关自己的 `gw:` 分开。别的项用上面“配置项”里的默认值。
+  网关是唯一一个给字典缓存配了 Redis 的应用。主数据变更在业务后台生效，网关听不到那边的事件，靠核对版本号发现：最迟过 `local-trust`（默认 1 秒）用上新版本。
+- **两套 Redis 客户端**：网关自己一套（`com.sdp.app.gateway.redis`），字典缓存一套（`com.sdp.masterdata.dict.redis`），各连各的，这一步没有统一（OQ-240）。
 
 ### 查询走不走索引
 
@@ -3530,7 +3555,15 @@ Redis 里的内容类型或版本对不上、读不懂的不认，读库以后�
 - 集成测试（真的 TiDB，临时表 `it_dic_` 开头；真的 Redis，键 `it:dic:` 开头，跑完都删）：`DictSourceStoreIT`（九种字典从库里读出来对不对、版本号的拼法、版本号和内容是同一时刻的）、
   `RedisDictSharedCacheIT`（自己写的客户端连真的 Redis）、`DictCacheRedisIT`（两个实例共用一个 Redis：变更生效以后一个听事件、一个核对版本号后从 Redis 取、不读内容的表；Redis 连不上、密码不对）、`DictPlanIT`。
 - `MasterChangeModuleOpsIT` 里加的一条：二十八种操作各真的生效一遍，内容变了的字典版本号一定变，缓存听到真的事件以后就是新内容。
-- 没有测的：网关的接口（还没有）；Redis 集群、哨兵、TLS；多个 JVM 进程（“两个实例”是一个进程里两套缓存加两条 Redis 连接）；生产量级下的耗时。
+- 第二步的测试：
+  - `DictOpenApiIT`（在 `sdp-open-gateway`）：起真的网关，网关用自己的账号 `sdp_gateway` 连 TiDB，真的 Redis 和消息队列，从验签到拿到字典整条路。九种各查一次（版本号、条目和用迁移账号独立读出来的一样，每一条按契约核对）、
+    `sinceVersion`、类型不对和版本号写法不对（2003）、签名不对（1002）、企业状态、限流（4001）、调用日志、字典的键在 Redis 的什么地方。
+    它有自己的基座 `DictGatewayItStack`：主题 `IT_DIC_GW_<每次不同>_…`、消费组 `GID_IT_DIC_GW_…`、Redis 键 `it:dic:gw:<每次不同>:`，企业标识 9626600 至 9626699，跑完自己清并核对没有残留。
+  - `OpenDictContractTest`（不起应用）：九种类型在 `DictType`、契约、控制器的文档三处一样；契约里九种条目的结构和 `DictItems` 的记录逐个字段一样。
+  - `DictErrorTranslatorTest`：字典模块的每个错误码换完以后都在对外的清单里。
+  - `DictGatewayGrantsIT`（在 `sdp-masterdata`）：用 `sdp_gateway` 的真账号对正式表只读地核对授权——九种字典装配得出来；23 张表各自插入、更新、删除、清空、改表结构都被拒绝；两张按列授权的表里没给的列读不了；字典用不到的主数据表读不了；`SHOW GRANTS` 里 `md_` 开头的正好是脚本里那 23 条。
+    试“读不了”的语句要点到列：这个版本的 TiDB 对一列都不引用的查询（`SELECT 1 FROM 表`、`SELECT COUNT(*) FROM 表`）不检查表的查询权限（OQ-064），没有授权的账号数得出行数、读不到内容。
+- 没有测的：业务库读不了时网关的接口返回什么；上传接口用 3007（还没有接口用到）；Redis 集群、哨兵、TLS；多个 JVM 进程（“两个实例”是一个进程里两套缓存加两条 Redis 连接）；生产量级下的耗时；起两个网关共用一个 Redis（两个实例共用缓存只在第一步的 `DictCacheRedisIT` 里用两套缓存测过）。
 - 测试用的企业标识在 9625000 至 9629999 里。
 
 ## 测试数据生成器
