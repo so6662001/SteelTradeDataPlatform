@@ -33,7 +33,8 @@ const app = (row: unknown): AccessApp => row as AccessApp
       <span class="right"><ElButton v-if="canOperate" size="small" @click="emit('create')"><ElIcon><Plus /></ElIcon>创建应用</ElButton></span>
     </div>
     <ElTable v-loading="loading" :data="items" border>
-      <ElTableColumn label="应用 / 来源系统" min-width="180">
+      <!-- “限流”一栏比原型宽 28（“1,200 次/分钟”比“20 次/秒”长），从这一栏的最小宽度里让出 14，1440 宽的窗口里表格正好不用横向滚动 -->
+      <ElTableColumn label="应用 / 来源系统" min-width="166">
         <template #default="{ row }"><b>{{ app(row).name }}</b><div class="small muted"><span class="code">{{ app(row).sourceSystem }}</span> {{ app(row).sourceSystemName }} · {{ grainText(grains, app(row).sourceSystem) }}</div></template>
       </ElTableColumn>
       <ElTableColumn label="应用标识 AppKey" width="150"><template #default="{ row }"><span class="mono">{{ app(row).appKey }}</span></template></ElTableColumn>
