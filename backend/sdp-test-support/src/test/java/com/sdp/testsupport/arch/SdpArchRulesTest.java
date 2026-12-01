@@ -87,6 +87,11 @@ class SdpArchRulesTest {
         EXPECTED.put("模块依赖方向：其他库模块不依赖 access（只有应用引用它）",
                 List.of("EnterpriseUsesAccess", "NotifyUsesAccess"));
 
+        EXPECTED.put("开放接入网关对 access 只用验签的只读入口（access.gateway 包）和几个值类型，不用管理应用、保管密钥、读写调用日志的类",
+                List.of("GatewayUsesAccessAdmin", "GatewayUsesAccessDao"));
+        EXPECTED.put("数据处理服务对 access 只用调用日志的写入入口（AccessCallLogWriter、调用记录和它在消息里的写法），不用应用和密钥的类",
+                List.of("ProcessorUsesAccessAdmin", "ProcessorUsesAccessReader"));
+
     }
 
     @TestFactory
