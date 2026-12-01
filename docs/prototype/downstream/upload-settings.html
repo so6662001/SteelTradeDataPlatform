@@ -45,7 +45,7 @@
 <app-layout portal="downstream" active="upload-settings" title="上传设置"
   :desc="ns ? '由企业自己决定用什么粒度上传销售数据，可以随时调整，每次变更留痕。非钢材按数量计量，不接收价格和金额，所以没有价格上传设置。' : '三项由企业自己决定的设置：用什么粒度上传销售数据，焊管、镀锌管的规格报的是什么，以及是否上传价格与金额。三项互相独立，都可以随时调整，每次变更留痕。'">
   <template #actions>
-    <el-tag type="info" effect="plain"><el-icon style="vertical-align:-2px"><Lock /></el-icon> 仅企业管理员可操作</el-tag>
+    <el-tag type="info" effect="plain"><el-icon style="vertical-align:-2px"><Lock /></el-icon> {{ ns ? '仅企业管理员可操作' : '上传粒度、价格上传仅企业管理员可操作' }}</el-tag>
     <el-button @click="$go('api-docs.html')"><el-icon><Document /></el-icon>接口文档</el-button>
   </template>
 
@@ -136,8 +136,8 @@
   </div>
 
   <!-- ============ 焊管、镀锌管的规格写法声明（DN-131、PV-131；PRD V1.3 的 PG-D05、US-D36） ============
-       行级和日汇总都适用，所以不放在“日汇总的汇总键”里。DN-131 没有写清的四点按 PRD 09 第 6.4 节第 14 至 17 项的暂定做法呈现，页面上标“暂定，待确认”：
-       按企业设置、焊管和镀锌管各一条、不分来源系统；正式与沙箱各设各的；企业管理员能改，数据管理员、接口对接员只能看；“之后上传”按平台收到的时间算。
+       行级和日汇总都适用，所以不放在“日汇总的汇总键”里。DN-131 没有写清的四点，业务方 2026-12-01 已确认：
+       按企业设置、焊管和镀锌管各一条、不分来源系统；正式与沙箱各设各的；企业管理员和数据管理员都能改，接口对接员只能看；“之后上传”按平台收到的时间算。
        没有状态机：保存即生效，每次变更留痕 -->
   <div v-if="!ns" class="card" id="spec-decl">
     <div class="sec-head">
@@ -145,12 +145,13 @@
       <div><h2>焊管、镀锌管的规格写法声明</h2><p>声明本企业的焊管、镀锌管规格报的是什么。行级模式和日汇总模式都适用。平台以公称口径（内径）为准。</p></div>
       <div class="right">
         <el-radio-group v-model="declEnv" size="small"><el-radio-button value="prod">正式环境</el-radio-button><el-radio-button value="sandbox">沙箱环境</el-radio-button></el-radio-group>
-        <span class="ex-tag">正式、沙箱各设各的：暂定，待确认</span>
+        <span class="small muted">正式、沙箱各设各的</span>
+        <el-tag type="info" effect="plain" size="small"><el-icon style="vertical-align:-2px"><Lock /></el-icon> 企业管理员、数据管理员可修改</el-tag>
       </div>
     </div>
     <div class="grid c-3-2" style="margin-bottom:0">
       <div>
-        <div class="small" style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b>当前声明（{{ declEnvName }}）</b><span class="ex-tag">按企业、每个品名一条、不分来源系统：暂定，待确认</span><el-button size="small" style="margin-left:auto" @click="openDecl(null)"><el-icon><Edit /></el-icon>两个品名一起设</el-button></div>
+        <div class="small" style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b>当前声明（{{ declEnvName }}）</b><span class="small muted">按企业设置，每个品名一条，不分来源系统</span><el-button size="small" style="margin-left:auto" @click="openDecl(null)"><el-icon><Edit /></el-icon>两个品名一起设</el-button></div>
         <table class="plain-table">
           <thead><tr><th style="width:90px">品名</th><th>当前声明</th><th style="width:210px">生效时间</th><th style="width:70px">操作</th></tr></thead>
           <tbody>
@@ -180,12 +181,12 @@
           <div>4. 方矩管、板材不需要声明：方矩管 100*50 与 50*100 自动算同一个规格；板材按“厚度*宽度*长度”拆开，如 2.0*1250*C。</div>
           <div>5. 本企业哪些行在待归一队列里，见 <a href="data-check.html">已上传数据自查</a>的“规格归一与历史回补”。</div>
         </div>
-        <div class="tip-box small orange mt8" style="line-height:1.8">
-          <b>以下四点是暂定做法，待业务方确认</b>
+        <div class="tip-box small green mt8" style="line-height:1.8">
+          <b>声明的四点规则（业务方 2026-12-01 确认）</b>
           <div>1. <b>按企业设置</b>：焊管、镀锌管各一条声明，可以两个品名一起设；不分来源系统，几个来源系统用同一份声明。</div>
           <div>2. <b>正式环境、沙箱环境各设各的</b>，和上传粒度一样；沙箱的声明只影响沙箱的数据。</div>
-          <div>3. <b>企业管理员能改</b>；数据管理员、接口对接员只能看；只读成员看不到。</div>
-          <div>4. <b>“之后上传”按平台收到这批数据的时间算</b>，不按业务日期；声明保存即生效。所以改声明以后更正、补传的历史业务日期的数据，按新声明归。</div>
+          <div>3. <b>企业管理员和数据管理员都能改</b>；接口对接员只能看。</div>
+          <div>4. <b>“之后上传”按平台收到这批数据的时间算</b>，不按业务日期；声明保存即生效。所以改声明以后再补传或更正的历史业务日期的数据，会按新声明归类。</div>
         </div>
       </div>
     </div>
@@ -343,7 +344,7 @@
         </el-radio-group>
       </el-form-item>
     </el-form>
-    <div class="tip-box orange small"><b>只对之后上传的数据生效，已经上传的数据不会重新归类。</b>保存即生效，适用于本企业的全部来源系统；“之后上传”按平台收到这批数据的时间算<span class="ex-tag" style="margin-left:6px">暂定，待确认</span>。</div>
+    <div class="tip-box orange small"><b>只对之后上传的数据生效，已经上传的数据不会重新归类。</b>保存即生效，适用于本企业的全部来源系统；“之后上传”按平台收到这批数据的时间算，不按业务日期：改声明以后再补传或更正的历史数据，会按新声明归类。</div>
     <template #footer><el-button @click="declDlg=false">取消</el-button><el-button type="primary" @click="saveDecl">保存</el-button></template>
   </el-dialog>
 
@@ -467,7 +468,7 @@
           { k: 'SRC-WX', name: '无锡分公司进销存', grain: 'daily', since: '2026-10-01', vol: '40 条汇总记录', pending: null, locked: false },
         ],
         bandVer: M.BAND_VER, dnTol: M.DN_TOL.v,
-        /* 规格写法声明：按企业 + 品名，正式、沙箱各一份（暂定做法）。eff 为空表示没有声明过，按自动识别。沙箱里焊管设过一次，用来看“各设各的” */
+        /* 规格写法声明：按企业 + 品名，正式、沙箱各一份（2026-12-01 确认）。eff 为空表示没有声明过，按自动识别。沙箱里焊管设过一次，用来看“各设各的” */
         declEnv: 'prod', declDlg: false, df: { prods: [], mode: 'auto' },
         decl: {
           prod: [{ p: '焊管', mode: 'auto', eff: '' }, { p: '镀锌管', mode: 'auto', eff: '' }],

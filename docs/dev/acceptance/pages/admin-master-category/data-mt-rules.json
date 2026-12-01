@@ -10,10 +10,10 @@
   }
  ],
  "elements": {
-  "proto": 73,
-  "project": 45
+  "proto": 74,
+  "project": 46
  },
- "compared": 2001,
+ "compared": 2007,
  "diffs": [
   {
    "key": "主数据维护",
