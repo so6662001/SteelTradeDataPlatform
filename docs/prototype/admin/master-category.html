@@ -339,7 +339,7 @@
             </tr>
           </tbody>
         </table>
-        <div class="small muted mt8">匹配顺序：写了 DN 的直接对照；写英制、俗称的查这张表；只写数值的，先看是不是表里的外径（容差内），再看是不是公称口径的数值。一个数值两边都对得上时（如 20：可能是 DN20，也可能是 DN15 的外径）不自动归一，进入下面的待归一队列。企业可以在“上传设置”里声明本企业的焊管规格报的是公称口径还是外径，声明后按声明处理。无缝管按外径，不用这张表。</div>
+        <div class="small muted mt8">匹配顺序：写了 DN 的直接对照；写英制、俗称的查这张表；只写数值的，先看是不是表里的外径（容差内），再看是不是公称口径的数值。一个数值两边都对得上时（如 20：可能是 DN20，也可能是 DN15 的外径）不自动归一，进入下面的待归一队列。企业可以在“上传设置”里声明本企业的焊管、镀锌管规格报的是公称口径还是外径，声明之后上传的数据按声明处理。无缝管按外径，不用这张表。</div>
 
         <div class="card-title" style="margin:20px 0 8px"><span>板材：厚度*宽度*长度<small>适用：热轧板卷、中厚板、冷轧及涂镀各品名</small></span></div>
         <ul class="small" style="margin:0 0 4px 18px;line-height:1.8;color:#4a5568">
@@ -1164,7 +1164,7 @@
       <dl class="kv" style="grid-template-columns:110px 1fr"><dt>品名</dt><dd>{{ am.q.prod }}</dd><dt>企业上传的写法</dt><dd><b class="code">{{ am.q.raw }}</b>（{{ am.q.ents }} 家企业）</dd><dt>没有自动归一</dt><dd>{{ am.q.res.fail }}</dd></dl>
       <el-form label-width="110px" class="mt12">
         <el-form-item label="按哪一种处理" required><el-radio-group v-model="am.as"><el-radio v-for="o in amOpts" :key="o.k" :value="o.k">{{ o.t }}</el-radio></el-radio-group></el-form-item>
-        <el-form-item label="适用范围"><el-radio-group v-model="am.scope"><el-radio value="ents">只对这 {{ am.q.ents }} 家企业</el-radio><el-radio value="all">所有企业的这种写法</el-radio></el-radio-group><div class="small muted" style="line-height:1.6">只对这些企业生效时，等于替它们在上传设置里做了声明，企业可以自己改。</div></el-form-item>
+        <el-form-item label="适用范围"><el-radio-group v-model="am.scope"><el-radio value="ents">只对这 {{ am.q.ents }} 家企业</el-radio><el-radio value="all">所有企业的这种写法</el-radio></el-radio-group><div class="small muted" style="line-height:1.6">只对这些企业的这种写法生效，不影响其他企业。</div></el-form-item>
         <el-form-item label="依据" required><el-input v-model="am.reason" type="textarea" :rows="2" placeholder="如：已与企业电话确认，他们的台账按公称口径记" /></el-form-item>
       </el-form>
     </template>
