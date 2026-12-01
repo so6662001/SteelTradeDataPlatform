@@ -29,3 +29,12 @@ sdp:
     sandbox-hosts: ${SDP_GATEWAY_SANDBOX_HOSTS:}
     # 网关前面的反向代理的地址或网段，逗号分隔。不配就只认直接连过来的对端地址。
     trusted-proxies: ${SDP_GATEWAY_TRUSTED_PROXIES:}
+
+  # 字典下发（T-M1-06）：GET /openapi/v1/dicts/{type} 的字典内容在几个网关实例之间共用的那一级缓存，放在网关已经在用的 Redis 里
+  # （键的前缀 sdp:dict:，和网关自己的 gw: 分开）。启动时不连；连不上时每个实例各自读库，结果一样，只是多读几次库。
+  # 各项的含义见 backend/README.md“字典接口与缓存”。
+  masterdata:
+    dict:
+      redis:
+        address: ${SDP_REDIS_ADDRESS:127.0.0.1:6379}
+        password: ${SDP_REDIS_PASSWORD:}
