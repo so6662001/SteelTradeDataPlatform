@@ -261,6 +261,10 @@ public class UploadRuleService {
         }
         LocalDateTime now = AccessTime.now(clock);
         Optional<UploadRuleVersion> current = versions.effectiveAt(enterpriseId, dataType, now);
+        if (current.isPresent() && current.get().versionId() == draft.versionId()) {
+            // 读到草稿以后，别人刚把它保存成了立即生效的版本
+            throw new BizException(UploadRuleErrorCode.UPLOAD_RULE_CONFLICT);
+        }
         // 条件的先后不一样、内容一样的也算没有修改
         UploadRuleConditions.Diff diff = UploadRuleConditions.diff(conditionsOf(current), draft.conditions());
         if (current.isPresent() && diff.isEmpty()) {
