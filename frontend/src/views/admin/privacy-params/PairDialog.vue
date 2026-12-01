@@ -75,11 +75,11 @@ async function submit(): Promise<void> {
       <thead><tr><th>参数</th><th style="width:110px">当前值</th><th style="width:230px">新值</th><th style="width:90px">变化方向</th></tr></thead>
       <tbody>
         <tr><td><b>单元格最小贡献企业数</b><span class="small muted">　k</span></td><td>{{ kItem?.valueLabel ?? NO_DATA }}</td>
-          <td><ElInputNumber v-model="k" :min="kNow" :max="max(kItem)" style="width:150px" /> {{ kItem?.unit }}</td>
-          <td><ElTag v-if="k > kNow" size="small" type="success">收紧</ElTag><span v-else class="muted small">没有调大</span></td></tr>
+          <td><ElInputNumber v-model="k" data-role="k" :min="kNow" :max="max(kItem)" style="width:150px" /> {{ kItem?.unit }}</td>
+          <td><ElTag v-if="k > kNow" size="small" type="success" disable-transitions>收紧</ElTag><span v-else class="muted small">没有调大</span></td></tr>
         <tr><td><b>最小回补批量</b><span class="small muted">　归一回补门槛</span></td><td>{{ batchItem?.valueLabel ?? NO_DATA }}</td>
-          <td><ElInputNumber v-model="batch" :min="batchNow" :max="max(batchItem)" style="width:150px" /> {{ batchItem?.unit }}</td>
-          <td><ElTag v-if="batch > batchNow" size="small" type="success">收紧</ElTag><span v-else class="muted small">没有调大</span></td></tr>
+          <td><ElInputNumber v-model="batch" data-role="batch" :min="batchNow" :max="max(batchItem)" style="width:150px" /> {{ batchItem?.unit }}</td>
+          <td><ElTag v-if="batch > batchNow" size="small" type="success" disable-transitions>收紧</ElTag><span v-else class="muted small">没有调大</span></td></tr>
       </tbody>
     </table>
     <div v-if="batch < k" class="tip-box red small mb12">新的最小回补批量（{{ batch }} 家）小于新的 k（{{ k }} 家），不满足“最小回补批量不得小于 k”，不能提交。</div>
@@ -88,7 +88,7 @@ async function submit(): Promise<void> {
       <ElFormItem label="提前公告">
         <ElSwitch v-model="form.notice" />
         <span style="margin:0 8px 0 12px">向全部下游企业提前</span>
-        <ElInputNumber v-model="form.days" :min="1" :max="60" :disabled="!form.notice" size="small" style="width:110px" />
+        <ElInputNumber v-model="form.days" data-role="days" :min="1" :max="60" :disabled="!form.notice" size="small" style="width:110px" />
         <span style="margin-left:8px">天公告</span>
       </ElFormItem>
       <ElFormItem label="生效时间" required>

@@ -99,18 +99,18 @@ function toBoth(): void {
       <ElForm label-width="110px">
         <ElFormItem label="新值" required>
           <template v-if="numeric">
-            <ElInputNumber v-model="num" :min="item.min === undefined ? undefined : Number(item.min)" :max="item.max === undefined ? undefined : Number(item.max)" :step="row.copy.step || 1" style="width:160px" />
+            <ElInputNumber v-model="num" data-role="value" :min="item.min === undefined ? undefined : Number(item.min)" :max="item.max === undefined ? undefined : Number(item.max)" :step="row.copy.step || 1" style="width:160px" />
             <span style="margin-left:8px">{{ item.unit }}</span>
           </template>
           <ElSelect v-else-if="item.valueType === 'CHOICE'" v-model="text" style="width:340px"><ElOption v-for="o in item.options ?? []" :key="o.value" :label="o.label" :value="o.value" /></ElSelect>
           <ElInput v-else v-model="text" style="width:340px" />
-          <ElTag v-if="dir" :type="DIR_TAG[dir]" style="margin-left:10px">{{ dir }}</ElTag>
+          <ElTag v-if="dir" data-role="dir" disable-transitions :type="DIR_TAG[dir]" style="margin-left:10px">{{ dir }}</ElTag>
         </ElFormItem>
         <ElFormItem label="变更原因" required><ElInput v-model="form.reason" type="textarea" :rows="2" placeholder="请说明变更依据，如法务意见、业务方决策编号、监管要求等" /></ElFormItem>
         <ElFormItem label="提前公告">
           <ElSwitch v-model="form.notice" :disabled="mustAnnounce" />
           <span style="margin:0 8px 0 12px">向全部下游企业提前</span>
-          <ElInputNumber v-model="form.days" :min="mustAnnounce ? LOOSEN_MIN_DAYS : 1" :max="60" :disabled="!form.notice" size="small" style="width:110px" />
+          <ElInputNumber v-model="form.days" data-role="days" :min="mustAnnounce ? LOOSEN_MIN_DAYS : 1" :max="60" :disabled="!form.notice" size="small" style="width:110px" />
           <span style="margin-left:8px">天公告</span>
         </ElFormItem>
         <ElFormItem label="生效时间" required>

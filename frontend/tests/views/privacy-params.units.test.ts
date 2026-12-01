@@ -2,7 +2,7 @@
  * 文字每次都读原型的那一页逐项比对：原型改了，这里失败，回去照着改 text.ts。
  * 参数、变更的示例数据取自前端的 mock（它的数据就是原型页面上的那些，tests/mock/params.test.ts 保证这一点）。 */
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { DisclosureGranularityList, ParamChange, ParamChangeList, ParamItem, ParamList } from '@/api/sdp-biz-api'
+import type { DisclosureGranularityList, ParamChange, ParamChangePage, ParamItem, ParamList } from '@/api/sdp-biz-api'
 import { mocks } from '@/mock/handlers'
 import { PROTO_HISTORY, PROTO_PARAMS, PROTO_PENDING, mockDayAfter, resetParamMocks } from '@/mock/handlers/params'
 import { writeMockSession } from '@/mock/session-state'
@@ -41,7 +41,7 @@ async function data<T>(operationId: string, req: { params?: unknown; body?: unkn
 }
 
 const loadItems = async (): Promise<ParamItem[]> => (await data<ParamList>('listParams')).items
-const loadChanges = async (): Promise<ParamChange[]> => (await data<ParamChangeList>('listParamChanges', { params: { pageSize: 100 } })).items
+const loadChanges = async (): Promise<ParamChange[]> => (await data<ParamChangePage>('listParamChanges', { params: { pageSize: 100 } })).items
 const loadGranularity = (): Promise<DisclosureGranularityList> => data<DisclosureGranularityList>('listDisclosureGranularity')
 
 async function loadRows(): Promise<{ rows: ParamRow[]; items: ParamItem[] }> {
@@ -148,7 +148,8 @@ describe('防反推参数：参数表的行', () => {
     expect(rowOf(rows, 'spec').editTip).toBe(WAITING.noSpecParam)
     expect(rowOf(rows, 'spec').valueText).toMatch(/^按大类配置，最细到/)
 
-    const month = g.options.wholePeriod.find((o) => o.label === '月')!.value
+    expect(g.options.wholePeriod.find((o) => o.label === '月')?.value).toBe('MONTH')
+    const month = 'MONTH' as const
     const mixed: DisclosureGranularityList = { ...g, items: g.items.map((it, i) => (i === 0 ? { ...it, value: { ...it.value, wholePeriod: month } } : it)) }
     expect(rowOf(buildRows(items, mixed, []), 'whole')).toMatchObject({ valueText: '按大类配置', off: true })
     const allMonth: DisclosureGranularityList = { ...g, items: g.items.map((it) => ({ ...it, value: { ...it.value, wholePeriod: month, specLevel: g.items[0].value.specLevel } })) }

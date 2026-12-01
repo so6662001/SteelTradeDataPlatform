@@ -18,6 +18,12 @@ defineProps<{
 
 defineEmits<{ more: []; cancel: [row: ChangeRow] }>()
 
+/** 公告：复核通过、没有撤销的变更才发 */
+function announced(row: ChangeRow): boolean {
+  const c = row.change
+  return c.announceDays > 0 && (c.status === 'PENDING_EFFECTIVE' || c.status === 'EFFECTIVE' || c.status === 'SUPERSEDED')
+}
+
 function effectiveText(row: ChangeRow): string {
   const c = row.change
   if (c.status === 'REJECTED' || c.status === 'WITHDRAWN') return '—'
@@ -41,7 +47,7 @@ function effectiveText(row: ChangeRow): string {
     <ElTableColumn label="提交" width="126"><template #default="{ row }">{{ row.change.submitterName }}<div class="small muted num">{{ timeText(row.change.submittedAt) }}</div></template></ElTableColumn>
     <ElTableColumn label="复核" width="126"><template #default="{ row }"><template v-if="row.change.reviewerName">{{ row.change.reviewerName }}<div class="small muted num">{{ timeText(row.change.reviewedAt) }}</div></template><span v-else class="muted">—</span></template></ElTableColumn>
     <ElTableColumn label="生效时间" width="110"><template #default="{ row }">{{ effectiveText(row as ChangeRow) }}</template></ElTableColumn>
-    <ElTableColumn label="公告" width="86"><template #default="{ row }"><span v-if="row.change.announceDays > 0 && row.change.reviewerName && row.change.status !== 'REJECTED'">提前 {{ row.change.announceDays }} 天</span><span v-else class="muted">—</span></template></ElTableColumn>
+    <ElTableColumn label="公告" width="86"><template #default="{ row }"><span v-if="announced(row as ChangeRow)">提前 {{ row.change.announceDays }} 天</span><span v-else class="muted">—</span></template></ElTableColumn>
     <ElTableColumn label="状态" width="110" align="center">
       <template #default="{ row }">
         <ElTag size="small" :type="statusTag(row.change.status).type">{{ statusTag(row.change.status).text }}</ElTag>

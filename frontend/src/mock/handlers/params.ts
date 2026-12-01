@@ -190,6 +190,8 @@ interface MockState {
   params: ProtoParam[]
   changes: ParamChangeDetail[]
   seq: number
+  /** 这一轮里生效了几条变更：修订号跟着变大（后端的修订号是各参数版本号之和） */
+  activated: number
 }
 
 let state: MockState | null = null
@@ -248,7 +250,7 @@ function load(): MockState {
   const params = PROTO_PARAMS.map((p) => ({ ...p }))
   const me = PROTO_ME
   const changes = [...PROTO_PENDING, ...PROTO_HISTORY].map((c, i) => toChange(c, params, me, i + 1)).filter((c): c is ParamChangeDetail => c !== null)
-  state = { me, params, changes, seq: changes.length }
+  state = { me, params, changes, seq: changes.length, activated: 0 }
   return state
 }
 
@@ -455,6 +457,7 @@ function activate(st: MockState, d: ParamChangeDetail): void {
   sameObject.filter((x) => x.change.status === 'EFFECTIVE').forEach((x) => Object.assign(x.change, { status: 'SUPERSEDED', supersededAt: at }))
   const versions = sameObject.filter((x) => x.change.status === 'SUPERSEDED').length
   Object.assign(d.change, { status: 'EFFECTIVE', activatedAt: at, versionNo: versions + 1 })
+  st.activated++
   const p = registeredParams(st).find((x) => REGISTERED[x.id].code === d.change.objectKey)
   if (p) p.v = p.type === 'num' ? Number(d.afterValue) : d.change.afterLabel
 }
@@ -578,7 +581,7 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
     handler({ params }) {
       const st = requireAdmin()
       const items = registeredParams(st).map((p) => toItem(st, p)).filter((i) => !params.group || i.group === params.group)
-      return { revision: PROTO_VERSION, items }
+      return { revision: PROTO_VERSION + st.activated, items }
     },
     examples: [
       { name: '全部参数', before: asAdmin },

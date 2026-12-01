@@ -160,12 +160,15 @@ describe('参数变更的 mock 和后端一样的规则', () => {
   })
 
   it('复核通过后即生效的单项变更：别人复核通过的那一刻生效，参数的现行值换成新值，留一个版本', async () => {
+    expect((await data<ParamList>('listParams')).revision).toBe(PROTO_VERSION)
     const created = await data<ParamChangeDetail>('submitParamChange', { body: { ...instant, objectKey: 'price.kPrice', value: '9' } })
     setParamMockSubmitter(created.change.changeId, '吴靖')
     const approved = await data<ParamChangeDetail>('approveParamChange', { params: { changeId: created.change.changeId }, body: {} })
     expect(approved.change).toMatchObject({ status: 'EFFECTIVE', reviewerName: PROTO_ME, canCancel: false })
     expect((await data<ParamList>('listParams')).items.find((i) => i.code === 'price.kPrice')).toMatchObject({ value: '9', valueLabel: '9 家' })
     expect((await data<ParamList>('listParams')).items.find((i) => i.code === 'price.kPrice')?.inFlight).toBeUndefined()
+    /* 有新版本生效，这一套参数的修订号变大 */
+    expect((await data<ParamList>('listParams')).revision).toBe(PROTO_VERSION + 1)
   })
 
   it('不是运营后台的人一律 1102，没有登录 1101', async () => {
