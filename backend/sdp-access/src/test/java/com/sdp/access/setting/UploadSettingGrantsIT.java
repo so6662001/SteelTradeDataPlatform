@@ -12,6 +12,7 @@ import com.sdp.access.AccessTestKit.TestClock;
 import com.sdp.access.AccessTestKit.TestIds;
 import com.sdp.access.AccessTime;
 import com.sdp.access.RepoFiles;
+import com.sdp.access.gateway.UploadSettingGatewayReader;
 import com.sdp.access.persistence.biz.JdbcAccessAppStore;
 import com.sdp.access.setting.persistence.biz.JdbcUploadGrainSwitchStore;
 import com.sdp.common.app.SdpApp;
@@ -37,8 +38,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 核对 T-M2-03 加的表级授权，一条不多一条不少：下游业务服务的账号对粒度切换表能查询、插入、更新，不能删除；
- * 上游查询服务和开放接入网关的账号读不了也写不了（网关的授权留给网关接“查上传设置”的时候加，到时候这里的断言跟着改）；
- * 业务后台服务的账号（库级权限）能把到期的切换标成已生效。
+ * 开放接入网关的账号只能查询（第二步接“上传设置查询”时加的），插入、更新、删除都不行；
+ * 上游查询服务的账号读不了也写不了；业务后台服务的账号（库级权限）能把到期的切换标成已生效。
  *
  * <p>用的是正式表（迁移 V230 建的粒度切换表、V170 建的应用表）。写进去的企业标识是 9640301 至 9640303
  * （这条线专用的 9640000 至 9644999 里的），开始前和结束后都用迁移账号把这几家的行删掉，最多十几行。
@@ -150,7 +151,7 @@ class UploadSettingGrantsIT {
             assertThat(service.overview(AccessEnv.PROD).sources().get(0).pendingSwitch().switchId())
                     .isEqualTo(second.switchId());
         });
-        // 只读入口和给 ERP 的设置查询用下游的账号也读得了（网关的账号读不了，见下面）
+        // 只读入口用下游的账号也读得了
         JdbcUploadGrainSwitchStore store = new JdbcUploadGrainSwitchStore(downstream);
         assertThat(new UploadGrainReader(store).grainAt(enterpriseId, AccessEnv.PROD, "SRC-HQ", TODAY.plusDays(2)))
                 .isEqualTo(UploadGrain.DAILY_SUMMARY);
@@ -169,22 +170,57 @@ class UploadSettingGrantsIT {
     }
 
     @Test
-    void 上游查询服务和开放接入网关的账号_粒度切换表读不了也写不了() {
+    void 上游查询服务的账号_粒度切换表读不了也写不了() {
         assertDenied("上游读", () -> upstream.queryForList(firstRowSql()));
-        assertDenied("网关读", () -> gateway.queryForList(firstRowSql()));
-        JdbcUploadGrainSwitchStore gatewayStore = new JdbcUploadGrainSwitchStore(gateway);
-        assertDenied("网关按业务日期取粒度", () -> new UploadGrainReader(gatewayStore).grainAt(LAST, AccessEnv.PROD,
-                "SRC-HQ", TODAY));
-        LocalDateTime now = AccessTime.now(new TestClock(START));
-        UploadGrainSwitch pending = new UploadGrainSwitch(LAST * 1000 + 1, LAST, AccessEnv.PROD, "SRC-HQ",
-                UploadGrain.LINE, UploadGrain.DAILY_SUMMARY, TODAY.plusDays(1), UploadGrainSwitchStatus.PENDING, 1L,
-                "授权自检", now, null, null, null, null, now);
-        assertDenied("网关插入", () -> gatewayStore.insertPending(pending));
-        assertDenied("上游插入", () -> new JdbcUploadGrainSwitchStore(upstream).insertPending(pending));
+        assertDenied("上游插入", () -> new JdbcUploadGrainSwitchStore(upstream).insertPending(pendingOf(LAST)));
         assertDenied("上游改", () -> upstream.update(
                 "UPDATE " + TABLE + " SET status = 'CANCELLED' WHERE switch_id = 9640399"));
+        assertDenied("上游删", () -> upstream.update(
+                "DELETE FROM " + TABLE + " WHERE enterprise_id = 9640399 LIMIT 1"));
+    }
+
+    @Test
+    void 开放接入网关的账号_能查上传设置_粒度切换表插入更新删除都不行() {
+        long enterpriseId = LAST;
+        registerSource(enterpriseId, AccessEnv.PROD, "SRC-GW");
+        TestClock clock = new TestClock(START);
+        UploadGrainSwitch pending = AccessTestKit.call(AccessTestKit.admin(enterpriseId),
+                () -> service(downstream, downstreamDataSource, clock).submit(AccessEnv.PROD, "SRC-GW",
+                        UploadGrain.DAILY_SUMMARY, TODAY.plusDays(3)));
+
+        // 网关的只读入口用网关自己的账号读得出来：读的是接入应用表和粒度切换表
+        JdbcUploadGrainSwitchStore gatewayStore = new JdbcUploadGrainSwitchStore(gateway);
+        UploadSettingGatewayReader reader = new UploadSettingGatewayReader(new UploadSettingQueryService(
+                new JdbcAccessAppStore(gateway), gatewayStore, (id, env, source) -> UploadSettingPrice.OFF, clock));
+        UploadSettingGatewayReader.Setting setting = reader.find(enterpriseId, AccessEnv.PROD, "SRC-GW")
+                .orElseThrow();
+        assertThat(setting.grain()).isEqualTo("LINE");
+        assertThat(setting.grainEffectiveFrom()).isEqualTo(LocalDate.of(2026, 9, 21));
+        assertThat(setting.pendingSwitch().toGrain()).isEqualTo("DAILY_SUMMARY");
+        assertThat(setting.pendingSwitch().effectiveDate()).isEqualTo(TODAY.plusDays(3));
+        assertThat(setting.priceUpload().enabled()).isFalse();
+        assertThat(new UploadGrainReader(gatewayStore).grainAt(enterpriseId, AccessEnv.PROD, "SRC-GW",
+                TODAY.plusDays(3))).isEqualTo(UploadGrain.DAILY_SUMMARY);
+
+        assertDenied("网关插入", () -> gatewayStore.insertPending(pendingOf(FIRST + 1)));
+        assertDenied("网关撤销", () -> gatewayStore.cancel(enterpriseId, pending.switchId(), TODAY, 1L, "网关",
+                AccessTime.now(clock)));
+        assertDenied("网关标成已生效", () -> gatewayStore.activate(pending.switchId(), TODAY.plusDays(3),
+                AccessTime.now(clock)));
         assertDenied("网关改", () -> gateway.update(
                 "UPDATE " + TABLE + " SET status = 'CANCELLED' WHERE switch_id = 9640399"));
+        assertDenied("网关删", () -> gateway.update(
+                "DELETE FROM " + TABLE + " WHERE enterprise_id = 9640399 LIMIT 1"));
+        assertDenied("网关清空", () -> gateway.execute("TRUNCATE TABLE " + TABLE));
+        assertThat(admin.queryForObject("SELECT status FROM " + TABLE + " WHERE switch_id = ?", String.class,
+                pending.switchId())).isEqualTo("PENDING");
+    }
+
+    private static UploadGrainSwitch pendingOf(long enterpriseId) {
+        LocalDateTime now = AccessTime.now(new TestClock(START));
+        return new UploadGrainSwitch(enterpriseId * 1000 + 901, enterpriseId, AccessEnv.PROD, "SRC-HQ",
+                UploadGrain.LINE, UploadGrain.DAILY_SUMMARY, TODAY.plusDays(1), UploadGrainSwitchStatus.PENDING, 1L,
+                "授权自检", now, null, null, null, null, now);
     }
 
     @Test
@@ -217,23 +253,25 @@ class UploadSettingGrantsIT {
     }
 
     @Test
-    void 授权脚本里_粒度切换表的授权正好是给下游业务服务的一条() {
+    void 授权脚本里_粒度切换表的授权正好是两条_下游业务服务读写_开放接入网关只读() {
         List<String> grants = RepoFiles.read("deploy/init/tidb/90-table-grants.sql").lines()
                 .filter(line -> line.startsWith("GRANT ") && line.contains(" sdp_biz.upload_grain_")).toList();
         assertThat(grants).containsExactly(
-                "GRANT SELECT, INSERT, UPDATE ON sdp_biz.upload_grain_switch TO 'sdp_downstream'@'%';");
+                "GRANT SELECT, INSERT, UPDATE ON sdp_biz.upload_grain_switch TO 'sdp_downstream'@'%';",
+                "GRANT SELECT ON sdp_biz.upload_grain_switch TO 'sdp_gateway'@'%';");
     }
 
     /** 各账号看自己的授权（迁移账号看不了别人的，所以不用它来看）。 */
     @Test
-    void 库里实际的授权_下游业务服务对粒度切换表也正好是这一条_上游和网关一条都没有() {
+    void 库里实际的授权_下游业务服务和开放接入网关对粒度切换表也正好各一条_上游一条都没有() {
         List<String> actual = downstream.queryForList("SHOW GRANTS", String.class).stream()
                 .filter(line -> line.contains("`upload_grain_")).toList();
         assertThat(actual).containsExactly(
                 "GRANT SELECT,INSERT,UPDATE ON `sdp_biz`.`upload_grain_switch` TO 'sdp_downstream'@'%'");
         assertThat(upstream.queryForList("SHOW GRANTS", String.class)).as("上游查询服务")
                 .isNotEmpty().noneMatch(line -> line.contains("`upload_grain_"));
-        assertThat(gateway.queryForList("SHOW GRANTS", String.class)).as("开放接入网关")
-                .isNotEmpty().noneMatch(line -> line.contains("`upload_grain_"));
+        assertThat(gateway.queryForList("SHOW GRANTS", String.class).stream()
+                .filter(line -> line.contains("`upload_grain_")).toList()).as("开放接入网关").containsExactly(
+                        "GRANT SELECT ON `sdp_biz`.`upload_grain_switch` TO 'sdp_gateway'@'%'");
     }
 }

@@ -1,6 +1,7 @@
 package com.sdp.access.setting;
 
 import com.sdp.access.AccessTime;
+import com.sdp.access.gateway.UploadSettingGatewayReader;
 import com.sdp.access.persistence.biz.JdbcAccessAppStore;
 import com.sdp.access.persistence.biz.SdpAccessStoreAutoConfiguration;
 import com.sdp.access.setting.persistence.biz.JdbcUploadGrainSwitchStore;
@@ -27,7 +28,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <ul>
  *   <li>都有：按业务日期取粒度的只读入口 {@link UploadGrainReader}、给 ERP 的上传设置查询 {@link UploadSettingQueryService}
- *       （价格上传的部分在应用里没有别的 {@link UploadSettingPriceLookup} 时一律是“没有开启”）；</li>
+ *       （价格上传的部分在应用里没有别的 {@link UploadSettingPriceLookup} 时一律是“没有开启”）和网关用它的入口
+ *       {@link UploadSettingGatewayReader}；</li>
  *   <li>有审计、参数中心、标识生成的：企业自己看粒度、提交和撤销切换的服务 {@link UploadGrainService}；</li>
  *   <li>有审计、通知的：到生效业务日期把切换标成已生效的入口 {@link UploadGrainActivator}；</li>
  *   <li>配置了 sdp.access.setting.activate-interval 的（业务后台服务）：定时跑到期生效的检查。</li>
@@ -62,6 +64,13 @@ public class SdpUploadSettingAutoConfiguration {
     public UploadSettingQueryService sdpUploadSettingQueryService(JdbcAccessAppStore apps,
             JdbcUploadGrainSwitchStore switches, UploadSettingPriceLookup prices) {
         return new UploadSettingQueryService(apps, switches, prices, CLOCK);
+    }
+
+    /** 给开放接入网关的只读入口。 */
+    @Bean
+    @ConditionalOnMissingBean
+    public UploadSettingGatewayReader sdpUploadSettingGatewayReader(UploadSettingQueryService queries) {
+        return new UploadSettingGatewayReader(queries);
     }
 
     @Bean

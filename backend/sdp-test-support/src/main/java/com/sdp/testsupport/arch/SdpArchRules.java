@@ -115,6 +115,8 @@ public final class SdpArchRules {
         rules.add(gatewayUsesAccessOnlyToVerify());
         rules.add(processorUsesAccessOnlyToWriteCallLog());
 
+        rules.add(gatewayEntryUsesUploadSettingOnlyToRead());
+
         return rules;
     }
 
@@ -486,6 +488,31 @@ public final class SdpArchRules {
         return noClasses().that().resideInAPackage(root + ".app.processor..")
                 .should().dependOnClassesThat(other)
                 .as("数据处理服务对 access 只用调用日志的写入入口（AccessCallLogWriter、调用记录和它在消息里的写法），不用应用和密钥的类")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * 给网关的只读入口（access.gateway 包）里有“上传设置查询”（T-M2-03 第二步）。这个包是网关唯一能用的一组，
+     * 所以它对上传设置（access.setting 包）只能用只读的查询服务和两个值类型：提交和撤销粒度切换、改规格写法声明、
+     * 到期生效的任务、这个包的数据访问类都不能用，否则这些会改东西的类就经这个包到了网关手里。
+     */
+    private ArchRule gatewayEntryUsesUploadSettingOnlyToRead() {
+        com.tngtech.archunit.base.DescribedPredicate<JavaClass> other =
+                new com.tngtech.archunit.base.DescribedPredicate<>("access.setting 里查询上传设置用不到的类") {
+                    @Override
+                    public boolean test(JavaClass target) {
+                        String pkg = target.getPackageName();
+                        if (!(pkg + ".").startsWith(root + ".access.setting.")) {
+                            return false;
+                        }
+                        return !(pkg.equals(root + ".access.setting")
+                                && List.of("UploadSettingQueryService", "UploadSettingPrice", "UploadGrain")
+                                        .contains(outermostName(target)));
+                    }
+                };
+        return noClasses().that().resideInAPackage(root + ".access.gateway..")
+                .should().dependOnClassesThat(other)
+                .as("给网关的只读入口（access.gateway 包）对上传设置只用只读的查询（UploadSettingQueryService 和它返回的值），不用改设置的类和数据访问类")
                 .allowEmptyShould(true);
     }
 

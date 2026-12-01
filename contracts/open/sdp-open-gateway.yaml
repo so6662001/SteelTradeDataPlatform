@@ -80,6 +80,80 @@ paths:
               schema:
                 $ref: '#/components/schemas/OpenErrorResponse'
 
+  # ---- T-M2-03 上传设置查询 ----
+  /openapi/v1/settings:
+    get:
+      operationId: openGetUploadSettings
+      summary: 上传设置查询
+      description: |
+        返回这个应用对应的来源系统现在的上传粒度、粒度的生效业务日期、已提交还没有生效的粒度切换、价格上传的开关与范围，
+        供 ERP 据此组织报文。建议每日上传前调用一次。企业、环境、来源系统都取自验签通过的应用，没有查询参数。
+        企业已暂停时也能调（已退出的不行）。算限流。
+        原型里标着“v1.2 计划”的 reporting（截止时点、应报送日、是否不参加评定）现在没有。
+        规格写法声明不在返回里（需求文档 N-93 待确认）。价格上传在价格上传的任务做出来以前一律是没有开启。
+      parameters:
+        - name: X-App-Key
+          in: header
+          required: true
+          description: 应用标识
+          schema:
+            type: string
+        - name: X-Timestamp
+          in: header
+          required: true
+          description: 13 位毫秒时间戳
+          schema:
+            type: string
+        - name: X-Nonce
+          in: header
+          required: true
+          description: 16 至 32 位的随机串
+          schema:
+            type: string
+        - name: X-Signature
+          in: header
+          required: true
+          description: HMAC-SHA256 签名的十六进制
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenUploadSettingResponse'
+        '401':
+          description: 应用标识不对、应用已停用、没有可用的密钥（1001），签名不对（1002），时间戳超出范围（1003），随机串重复（1004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenErrorResponse'
+        '403':
+          description: 来源地址不在白名单里（1005），企业已退出（3002）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenErrorResponse'
+        '429':
+          description: 触发限流（4001），带 Retry-After
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenErrorResponse'
+        '500':
+          description: 系统内部错误（5001）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenErrorResponse'
+        '503':
+          description: 服务暂时不可用，稍后重试（5002）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenErrorResponse'
+
 components:
   schemas:
     OpenErrorResponse:
@@ -129,3 +203,111 @@ components:
           type: string
           format: date-time
           description: 平台的当前时间（东八区）
+
+    # ---- T-M2-03 上传设置查询 ----
+    OpenUploadSettingResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/OpenUploadSetting'
+    OpenUploadSetting:
+      type: object
+      description: 一个来源系统现在的上传设置
+      required: [sourceSystem, grain, grainEffectiveFrom, pendingSwitch, priceUpload]
+      properties:
+        sourceSystem:
+          type: string
+          description: 应用对应的来源系统
+        grain:
+          type: string
+          description: 今天的业务日期用的上传粒度。LINE 行级模式，DAILY_SUMMARY 日汇总模式
+          enum: [LINE, DAILY_SUMMARY]
+        grainEffectiveFrom:
+          type: string
+          format: date
+          description: 当前粒度的生效业务日期。没有切换过的是登记这个来源系统（创建应用）的那一天
+        pendingSwitch:
+          oneOf:
+            - $ref: '#/components/schemas/OpenUploadSettingPendingSwitch'
+            - type: 'null'
+          description: 已提交、尚未生效的粒度切换；没有则为 null
+        priceUpload:
+          $ref: '#/components/schemas/OpenUploadSettingPrice'
+    OpenUploadSettingPendingSwitch:
+      type: object
+      description: 已提交、尚未生效的粒度切换
+      required: [toGrain, effectiveDate]
+      properties:
+        toGrain:
+          type: string
+          description: 目标粒度
+          enum: [LINE, DAILY_SUMMARY]
+        effectiveDate:
+          type: string
+          format: date
+          description: 生效业务日期
+    OpenUploadSettingPrice:
+      type: object
+      description: 价格上传
+      required: [enabled, scope, defaults]
+      properties:
+        enabled:
+          type: boolean
+          description: 企业是否已开启价格上传
+        scope:
+          oneOf:
+            - $ref: '#/components/schemas/OpenUploadSettingPriceScope'
+            - type: 'null'
+          description: 价格上传范围。范围外的价格字段平台丢弃不落盘；没有开启时为 null
+        defaults:
+          oneOf:
+            - $ref: '#/components/schemas/OpenUploadSettingPriceDefaults'
+            - type: 'null'
+          description: 企业的价格口径默认值；没有开启时为 null
+    OpenUploadSettingPriceScope:
+      type: object
+      description: 价格上传范围
+      required: [categories, products, mills, warehouses]
+      properties:
+        categories:
+          type: array
+          description: 大类
+          items:
+            type: string
+        products:
+          type: array
+          description: 品名
+          items:
+            type: string
+        mills:
+          type: array
+          description: 品牌（生产厂家）
+          items:
+            type: string
+        warehouses:
+          type: array
+          description: 仓库
+          items:
+            type: string
+    OpenUploadSettingPriceDefaults:
+      type: object
+      description: 价格口径默认值
+      required: [taxIncluded, priceTerm, weightMode]
+      properties:
+        taxIncluded:
+          type: boolean
+          description: 是否含税
+        priceTerm:
+          type: string
+          description: 价格条件
+        weightMode:
+          type: string
+          description: 计重方式

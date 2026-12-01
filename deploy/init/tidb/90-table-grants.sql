@@ -186,3 +186,9 @@ GRANT SELECT, INSERT, UPDATE ON sdp_biz.upload_grain_switch TO 'sdp_downstream'@
 GRANT SELECT ON sdp_biz.access_app TO 'sdp_gateway'@'%';
 GRANT SELECT ON sdp_biz.access_app_secret TO 'sdp_gateway'@'%';
 GRANT INSERT ON sdp_biz.access_call_log TO 'sdp_processor'@'%';
+
+-- 上传设置查询接进开放接入网关（T-M2-03 第二步）：ERP 调 GET /openapi/v1/settings 查这个应用对应的来源系统现在的上传粒度、
+-- 生效业务日期、还没有生效的切换。网关要读粒度切换表；来源系统取自接入应用表，网关对它的查询权限 T-M2-02 已经给了。
+-- 只给查询：代码里只有 sdp-access 的 UploadSettingGatewayReader 经查询服务读（按验签通过的应用的企业、环境、来源系统查）。
+-- 网关对业务库仍然只读：不给插入、更新、删除。
+GRANT SELECT ON sdp_biz.upload_grain_switch TO 'sdp_gateway'@'%';
