@@ -22,14 +22,14 @@
   {
    "key": "外壳",
    "prop": "高",
-   "proto": "2444",
+   "proto": "3039.17",
    "project": "900",
    "step": "page-content"
   },
   {
    "key": "主区",
    "prop": "高",
-   "proto": "2444",
+   "proto": "3039.17",
    "project": "900",
    "step": "page-content"
   },
@@ -176,21 +176,21 @@
   {
    "key": "内容区",
    "prop": "高",
-   "proto": "2344",
+   "proto": "2939.17",
    "project": "800",
    "step": "page-content"
   },
   {
    "key": "标题区",
    "prop": "高",
-   "proto": "50.8",
+   "proto": "71.59",
    "project": "24",
    "step": "page-content"
   },
   {
    "key": "标题区/标题",
    "prop": "宽",
-   "proto": "793",
+   "proto": "804.88",
    "project": "80",
    "step": "page-content"
   },
@@ -204,14 +204,14 @@
   {
    "key": "标题区/操作区",
    "prop": "位置 x",
-   "proto": "1164.88",
+   "proto": "1056.88",
    "project": "1420",
    "step": "page-content"
   },
   {
    "key": "标题区/操作区",
    "prop": "宽",
-   "proto": "255.13",
+   "proto": "363.13",
    "project": "0",
    "step": "page-content"
   },
@@ -232,7 +232,7 @@
   {
    "key": "页脚",
    "prop": "位置 y",
-   "proto": "2400",
+   "proto": "2995.17",
    "project": "856",
    "step": "page-content"
   }
