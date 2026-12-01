@@ -34,8 +34,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -76,6 +74,7 @@ class DownstreamSpecWritingApiTest {
     private static final String INTEGRATOR = "dn_integrator";
     private static final String READONLY = "dn_readonly";
     private static final String OTHER_ENTERPRISE = "dual_admin";
+    private static final String OTHER_ENTERPRISE_DATA = "dual_dn_data";
 
     private static final String WELDED = "700501";
     private static final String GALVANIZED = "700502";
@@ -163,7 +162,7 @@ class DownstreamSpecWritingApiTest {
     @Test
     void 看声明_没有声明过的都是自动识别_没有生效时间_字段和契约一致_焊管在前() {
         JsonNode prod = current(DATA, "PROD");
-        assertThat(fieldNames(prod)).containsExactly("env", "items");
+        assertThat(fieldNames(prod)).containsExactly("env", "items", "canChange");
         assertThat(prod.get("env").asText()).isEqualTo("PROD");
         assertThat(texts(prod.get("items"), "productId")).containsExactly(WELDED, GALVANIZED);
         assertThat(texts(prod.get("items"), "productName")).containsExactly("焊管", "镀锌管");
@@ -186,7 +185,8 @@ class DownstreamSpecWritingApiTest {
         Instant before = Instant.now();
         JsonNode changed = change(ADMIN, "PROD", "NOMINAL", WELDED, GALVANIZED).ok();
 
-        assertThat(fieldNames(changed)).containsExactly("env", "items");
+        assertThat(fieldNames(changed)).containsExactly("env", "items", "canChange");
+        assertThat(changed.get("canChange").asBoolean()).as("能改的人改完，看到的还是能改").isTrue();
         assertThat(texts(changed.get("items"), "writing")).containsExactly("NOMINAL", "NOMINAL");
         JsonNode welded = itemOf(changed, WELDED);
         assertThat(fieldNames(welded)).as("不给企业标识、用户标识").containsExactly("productId", "productName", "writing",
@@ -197,7 +197,7 @@ class DownstreamSpecWritingApiTest {
         assertThat(itemOf(changed, GALVANIZED).get("effectiveAt")).as("一起设的生效时间相同")
                 .isEqualTo(welded.get("effectiveAt"));
         assertThat(rows(GENG)).containsExactly("PROD 700501 #1 AUTO>NOMINAL", "PROD 700502 #1 AUTO>NOMINAL");
-        assertThat(current(DATA, "PROD")).as("再看一遍和改完返回的一样").isEqualTo(changed);
+        assertThat(current(ADMIN, "PROD")).as("再看一遍和改完返回的一样").isEqualTo(changed);
 
         // 保存即生效：保存以后平台收到的数据按新声明，保存以前收到的按原来的（自动识别）
         assertThat(reader.writingAt(GENG, AccessEnv.PROD, 700_501L, Instant.now()).name())
@@ -337,8 +337,9 @@ class DownstreamSpecWritingApiTest {
     }
 
     // ---------------------------------------------------------------- 身份和权限
-    // 照权限矩阵里“规格写法声明”这一行（Feature.DN_SPEC_WRITING，PRD 01 第 3.4 节；暂定做法，待确认）：
-    // 企业管理员（dn_admin）能改，数据管理员（dn_data）、接口对接员（dn_integrator）只能看，只读成员（dn_readonly）进不来。
+    // 照权限矩阵里“规格写法声明”这一行（Feature.DN_SPEC_WRITING，PRD 01 第 3.4 节）。业务方 2026-12-01 确认
+    // （需求文档 V0.15 的 DN-131 第（3）点）：企业管理员（dn_admin）和数据管理员（dn_data）都能改，
+    // 接口对接员（dn_integrator）只能看。只读成员（dn_readonly）暂按看不到，OQ-261。
     // 接口声明的是不是这一行，由 DownstreamSpecWritingPermissionTest 直接看控制器上的标注。
 
     @Test
@@ -349,25 +350,79 @@ class DownstreamSpecWritingApiTest {
         assertThat(rows(GENG)).isEmpty();
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {DATA, INTEGRATOR})
-    void 数据管理员和接口对接员_能看不能改(String account) {
+    @Test
+    void 数据管理员_能看也能改_改了留行留痕_操作人是他自己() {
         change(ADMIN, "PROD", "NOMINAL", WELDED).ok();
         audit.clear();
 
-        assertThat(texts(current(account, "PROD").get("items"), "writing")).containsExactly("NOMINAL", "AUTO");
-        assertThat(client.get(account, CHANGES + "?env=PROD").ok().get("items")).hasSize(1);
-        change(account, "PROD", "OUTER_DIAMETER", GALVANIZED).denied(403, 1102);
+        JsonNode seen = current(DATA, "PROD");
+        assertThat(texts(seen.get("items"), "writing")).containsExactly("NOMINAL", "AUTO");
+        assertThat(seen.get("canChange").asBoolean()).as("数据管理员有修改的入口").isTrue();
+        assertThat(client.get(DATA, CHANGES + "?env=PROD").ok().get("items")).hasSize(1);
 
-        assertThat(rows(GENG)).containsExactly("PROD 700501 #1 AUTO>NOMINAL");
-        assertThat(changes()).isEmpty();
+        // 接着企业管理员那一次往下改；两个品名一起设也行
+        JsonNode changed = change(DATA, "PROD", "OUTER_DIAMETER", WELDED, GALVANIZED).ok();
+        assertThat(texts(changed.get("items"), "writing")).containsExactly("OUTER_DIAMETER", "OUTER_DIAMETER");
+        assertThat(changed.get("canChange").asBoolean()).isTrue();
+        assertThat(rows(GENG)).containsExactly("PROD 700501 #1 AUTO>NOMINAL", "PROD 700501 #2 NOMINAL>OUTER_DIAMETER",
+                "PROD 700502 #1 AUTO>OUTER_DIAMETER");
+
+        // 留痕：一条，操作人是数据管理员；变更记录里的操作人也是他
+        assertThat(changes()).hasSize(1);
+        InMemoryAuditLogger.Row row = changes().get(0);
+        assertThat(row.actor().userId()).isEqualTo(9_100_012L);
+        assertThat(row.actor().enterpriseId()).isEqualTo(GENG);
+        assertThat(row.event().objectType()).isEqualTo(SpecWritingService.OBJECT_DECLARATION);
+        assertThat(row.event().summary()).isEqualTo("修改规格写法声明");
+        JsonNode log = client.get(DATA, CHANGES + "?env=PROD").ok().get("items");
+        assertThat(texts(log, "operatorName")).containsExactly("虚构用户12", "虚构用户12", "虚构用户11");
+        assertThat(row.event().objectId()).isEqualTo(log.get(0).get("changeId").asText());
+
+        // 沙箱环境他也能改，和正式环境各是各的
+        change(DATA, "SANDBOX", "NOMINAL", GALVANIZED).ok();
+        assertThat(texts(current(DATA, "SANDBOX").get("items"), "writing")).containsExactly("AUTO", "NOMINAL");
+        assertThat(texts(current(DATA, "PROD").get("items"), "writing"))
+                .containsExactly("OUTER_DIAMETER", "OUTER_DIAMETER");
     }
 
+    @Test
+    void 另一家企业的数据管理员_也能改自己企业的_动不到别家的() {
+        change(ADMIN, "PROD", "NOMINAL", WELDED).ok();
+
+        change(OTHER_ENTERPRISE_DATA, "PROD", "OUTER_DIAMETER", WELDED).ok();
+
+        assertThat(rows(XIN)).containsExactly("PROD 700501 #1 AUTO>OUTER_DIAMETER");
+        assertThat(rows(GENG)).containsExactly("PROD 700501 #1 AUTO>NOMINAL");
+    }
+
+    @Test
+    void 接口对接员_能看不能改_没有修改的入口_被拒绝的不留行() {
+        change(ADMIN, "PROD", "NOMINAL", WELDED).ok();
+        audit.clear();
+
+        JsonNode seen = current(INTEGRATOR, "PROD");
+        assertThat(texts(seen.get("items"), "writing")).containsExactly("NOMINAL", "AUTO");
+        assertThat(seen.get("canChange").asBoolean()).as("接口对接员没有修改的入口").isFalse();
+        assertThat(current(INTEGRATOR, "SANDBOX").get("canChange").asBoolean()).isFalse();
+        assertThat(client.get(INTEGRATOR, CHANGES + "?env=PROD").ok().get("items")).hasSize(1);
+
+        change(INTEGRATOR, "PROD", "OUTER_DIAMETER", GALVANIZED).denied(403, 1102);
+        change(INTEGRATOR, "SANDBOX", "OUTER_DIAMETER", WELDED, GALVANIZED).denied(403, 1102);
+        // 和当前相同的、品名不对的，也先按没有权限拒绝，不告诉他别的
+        change(INTEGRATOR, "PROD", "NOMINAL", WELDED).denied(403, 1102);
+        change(INTEGRATOR, "PROD", "NOMINAL", SQUARE_TUBE).denied(403, 1102);
+
+        assertThat(rows(GENG)).containsExactly("PROD 700501 #1 AUTO>NOMINAL");
+        assertThat(changes()).as("被拒绝的没有成功的留痕").isEmpty();
+    }
+
+    /** 只读成员暂按看不到（从严），OQ-261：业务方确认“谁能改”时没有提到只读成员。 */
     @Test
     void 只读成员_三个接口都进不来() {
         change(ADMIN, "PROD", "NOMINAL", WELDED).ok();
 
         client.get(READONLY, SPEC + "?env=PROD").denied(403, 1102);
+        client.get(READONLY, SPEC + "?env=SANDBOX").denied(403, 1102);
         client.get(READONLY, CHANGES).denied(403, 1102);
         change(READONLY, "PROD", "OUTER_DIAMETER", GALVANIZED).denied(403, 1102);
         assertThat(rows(GENG)).containsExactly("PROD 700501 #1 AUTO>NOMINAL");

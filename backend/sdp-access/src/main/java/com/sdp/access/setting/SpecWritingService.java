@@ -41,13 +41,15 @@ import org.springframework.transaction.support.TransactionOperations;
  *   <li>企业只取登录态里的；两个人同时改同一个品名，后到的报 3952。</li>
  * </ul>
  *
- * <p><b>以下四点是暂定做法，待业务方确认</b>（需求文档 N-91，PRD 09 第 6.4 节第 14 至 17 项，原型页面上标着“暂定，待确认”）：
+ * <p><b>以下四点业务方 2026-12-01 确认</b>（需求文档 V0.15 的 DN-131 和 21.15，PRD V1.4 的 US-D36、09 第 6.4 节第 14 至 17 项）：
  * <ol>
- *   <li>按企业加品名设置，焊管、镀锌管各一条，不分来源系统；可以两个品名一起设；</li>
+ *   <li>按企业设置，焊管、镀锌管各一条，不分来源系统；可以两个品名一起设；</li>
  *   <li>正式环境、沙箱环境各设各的，沙箱的声明只影响沙箱的数据；</li>
- *   <li>企业管理员能改，数据管理员、接口对接员只能看，只读成员看不到——和上传粒度相同。
- *       用的是权限矩阵里“规格写法声明”这一行（{@code Feature.DN_SPEC_WRITING}，PRD 01 第 3.4 节），不和上传粒度共用一行；</li>
- *   <li>保存即生效；“之后上传”按平台收到这批数据的时间和声明的生效时间比，不按业务日期。</li>
+ *   <li>企业管理员和数据管理员都能改，接口对接员只能看。只读成员暂按看不到，OQ-261。
+ *       这里不写死角色：只认权限矩阵里“规格写法声明”这一行（{@code Feature.DN_SPEC_WRITING}，PRD 01 第 3.4 节），
+ *       看要查看权限，改要操作权限；不和上传粒度共用一行（上传粒度数据管理员只能看）；</li>
+ *   <li>保存即生效；“之后上传”按平台收到这批数据的时间和声明的生效时间比，不按业务日期。
+ *       所以改声明以后再补传或更正的历史业务日期的数据按新声明归类（残余风险归 N-90，不另加限制）。</li>
  * </ol>
  *
  * <p>不发通知：PRD 08 第 8 节没有和声明有关的通知事件。只经营非钢材的企业没有这一项，那是页面不显示这一块；
@@ -85,8 +87,12 @@ public class SpecWritingService {
     public record Current(SpecWritingProduct product, SpecWriting writing, LocalDateTime effectiveAt) {
     }
 
-    /** 一个环境里焊管、镀锌管现在的声明，焊管在前。 */
-    public record Overview(AccessEnv env, List<Current> items) {
+    /**
+     * 一个环境里焊管、镀锌管现在的声明，焊管在前。
+     *
+     * @param canChange 当前登录的人能不能改声明（有“规格写法声明”的操作权限）；页面按它决定给不给修改的入口
+     */
+    public record Overview(AccessEnv env, List<Current> items, boolean canChange) {
     }
 
     /** 登录企业在一个环境里现在的声明。 */
@@ -191,7 +197,7 @@ public class SpecWritingService {
             items.add(new Current(product, latest.map(SpecWritingDeclaration::toWriting).orElse(SpecWriting.DEFAULT),
                     latest.map(SpecWritingDeclaration::effectiveAt).orElse(null)));
         }
-        return new Overview(env, items);
+        return new Overview(env, items, Permissions.has(Feature.DN_SPEC_WRITING, AccessLevel.OPERATE));
     }
 
     private static long enterpriseOf(CurrentUser user) {

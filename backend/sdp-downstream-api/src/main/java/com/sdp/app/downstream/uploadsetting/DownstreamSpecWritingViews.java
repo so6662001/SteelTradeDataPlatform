@@ -28,7 +28,7 @@ final class DownstreamSpecWritingViews {
     private DownstreamSpecWritingViews() {
     }
 
-    /** 契约的 UploadSettingSpecWritingChangeStatus。保存即生效（暂定），所以现在只有已生效这一种。 */
+    /** 契约的 UploadSettingSpecWritingChangeStatus。保存即生效（业务方 2026-12-01 确认），所以只有已生效这一种。 */
     enum SpecWritingChangeStatus {
         EFFECTIVE
     }
@@ -50,11 +50,12 @@ final class DownstreamSpecWritingViews {
     /** 契约的 UploadSettingSpecWritingList。 */
     record SpecWritingListView(
             @Schema(requiredMode = RequiredMode.REQUIRED) AccessEnv env,
-            @Schema(requiredMode = RequiredMode.REQUIRED) List<SpecWritingItem> items) {
+            @Schema(requiredMode = RequiredMode.REQUIRED) List<SpecWritingItem> items,
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean canChange) {
 
         static SpecWritingListView of(Overview overview) {
             return new SpecWritingListView(overview.env(),
-                    overview.items().stream().map(SpecWritingItem::of).toList());
+                    overview.items().stream().map(SpecWritingItem::of).toList(), overview.canChange());
         }
     }
 

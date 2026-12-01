@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
  * @param changeSeq     这家企业这个环境这个品名的第几次变更，从 1 起
  * @param fromWriting   变更前的声明；第一次变更是自动识别
  * @param toWriting     变更后的声明，从 effectiveAt 起生效
- * @param effectiveAt   生效时间（东八区），就是保存的时间〔暂定，N-91 第（4）问〕
+ * @param effectiveAt   生效时间（东八区），就是保存的时间（保存即生效，业务方 2026-12-01 确认）
  * @param changedByName 操作人当时的姓名；没有登记姓名时为 null
  */
 public record SpecWritingDeclaration(long declarationId, long enterpriseId, AccessEnv env, long productId,

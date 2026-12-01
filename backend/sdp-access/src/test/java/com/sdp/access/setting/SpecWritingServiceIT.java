@@ -374,38 +374,42 @@ class SpecWritingServiceIT {
     // ------------------------------------------------------------------ 权限
 
     /**
-     * 照权限矩阵里“规格写法声明”这一行（Feature.DN_SPEC_WRITING，PRD 01 第 3.4 节）：
-     * 企业管理员能操作，数据管理员、接口对接员只读，只读成员不可见。暂定做法，待确认（N-91 第（3）问）。
+     * 照权限矩阵里“规格写法声明”这一行（Feature.DN_SPEC_WRITING，PRD 01 第 3.4 节）。业务方 2026-12-01 确认
+     * （需求文档 V0.15 的 DN-131 第（3）点）：企业管理员和数据管理员都能改，接口对接员只能看。
+     * 只读成员暂按看不到，OQ-261。
      */
     @Test
-    void 权限照规格写法声明这一行_企业管理员能改_数据管理员和接口对接员只能看_只读成员和别的端的人进不来() {
+    void 权限照规格写法声明这一行_企业管理员和数据管理员能改_接口对接员只能看_只读成员和别的端的人进不来() {
         // 这个测试写死的期望和权限矩阵里的这一行对得上：矩阵改了，这里先红，提醒跟着改
         assertThat(RolePermissions.rolesOf(PortalSide.DOWNSTREAM)).containsExactlyInAnyOrder(Role.DN_ADMIN,
                 Role.DN_DATA, Role.DN_INTEGRATOR, Role.DN_READONLY);
-        assertThat(canRead(Role.DN_ADMIN) && canOperate(Role.DN_ADMIN)).as("企业管理员：操作").isTrue();
-        for (Role readOnly : List.of(Role.DN_DATA, Role.DN_INTEGRATOR)) {
-            assertThat(canRead(readOnly)).as(readOnly + "：能看").isTrue();
-            assertThat(canOperate(readOnly)).as(readOnly + "：不能改").isFalse();
+        for (Role operate : List.of(Role.DN_ADMIN, Role.DN_DATA)) {
+            assertThat(canRead(operate) && canOperate(operate)).as(operate + "：操作").isTrue();
         }
+        assertThat(canRead(Role.DN_INTEGRATOR)).as("接口对接员：能看").isTrue();
+        assertThat(canOperate(Role.DN_INTEGRATOR)).as("接口对接员：不能改").isFalse();
         assertThat(canRead(Role.DN_READONLY) || canOperate(Role.DN_READONLY)).as("只读成员：不可见").isFalse();
 
-        // 企业管理员：能看、能改
+        // 企业管理员：能看、能改，有修改的入口
         as(downstream(E1, Role.DN_ADMIN), () -> {
-            service.change(AccessEnv.PROD, List.of(WELDED), SpecWriting.NOMINAL);
+            Overview changed = service.change(AccessEnv.PROD, List.of(WELDED), SpecWriting.NOMINAL);
+            assertThat(changed.canChange()).isTrue();
             assertThat(of(service.overview(AccessEnv.PROD), SpecWritingProduct.WELDED_PIPE).writing())
                     .isEqualTo(SpecWriting.NOMINAL);
+            assertThat(service.overview(AccessEnv.PROD).canChange()).isTrue();
             assertThat(service.page(AccessEnv.PROD, null, 20).items()).hasSize(1);
         });
-        // 数据管理员、接口对接员：能看，不能改
-        for (Role role : List.of(Role.DN_DATA, Role.DN_INTEGRATOR)) {
-            as(downstream(E1, role), () -> {
-                assertThat(of(service.overview(AccessEnv.PROD), SpecWritingProduct.WELDED_PIPE).writing())
-                        .isEqualTo(SpecWriting.NOMINAL);
-                assertThat(service.page(AccessEnv.PROD, null, 20).items()).hasSize(1);
-                assertError(() -> service.change(AccessEnv.PROD, List.of(GALVANIZED), SpecWriting.NOMINAL),
-                        CommonErrorCode.FORBIDDEN);
-            });
-        }
+        // 接口对接员：能看，没有修改的入口，不能改
+        as(downstream(E1, Role.DN_INTEGRATOR), () -> {
+            Overview seen = service.overview(AccessEnv.PROD);
+            assertThat(of(seen, SpecWritingProduct.WELDED_PIPE).writing()).isEqualTo(SpecWriting.NOMINAL);
+            assertThat(seen.canChange()).as("接口对接员没有修改的入口").isFalse();
+            assertThat(service.page(AccessEnv.PROD, null, 20).items()).hasSize(1);
+            assertError(() -> service.change(AccessEnv.PROD, List.of(GALVANIZED), SpecWriting.NOMINAL),
+                    CommonErrorCode.FORBIDDEN);
+            assertError(() -> service.change(AccessEnv.SANDBOX, List.of(WELDED, GALVANIZED),
+                    SpecWriting.OUTER_DIAMETER), CommonErrorCode.FORBIDDEN);
+        });
         // 只读成员、平台的人、上游厂家端的人：看不到也改不了
         CurrentUser upstream = new CurrentUser(9_640_791L, E1, PortalSide.UPSTREAM, Set.of(Role.UP_ADMIN.code()),
                 "up-admin", "厂家管理员");
@@ -420,7 +424,49 @@ class SpecWritingServiceIT {
         assertError(() -> service.overview(AccessEnv.PROD), CommonErrorCode.UNAUTHENTICATED);
         assertError(() -> service.change(AccessEnv.PROD, List.of(GALVANIZED), SpecWriting.NOMINAL),
                 CommonErrorCode.UNAUTHENTICATED);
-        assertThat(rows()).isEqualTo(1);
+        assertThat(rows()).as("被拒绝的一行都没有存").isEqualTo(1);
+        assertThat(audit.of(AuditAction.UPLOAD_SETTING_CHANGE)).as("只有企业管理员那一次的留痕")
+                .extracting(InMemoryAuditLogger.Row::outcome)
+                .containsExactly(AuditOutcome.STARTED, AuditOutcome.SUCCESS);
+    }
+
+    /** 业务方 2026-12-01 确认：数据管理员也能改声明。接着企业管理员那一次往下改，行上和留痕里的操作人都是他。 */
+    @Test
+    void 数据管理员能改声明_留一行记录_留痕_操作人是数据管理员() {
+        change(E1, AccessEnv.PROD, SpecWriting.NOMINAL, WELDED);
+        CurrentUser data = downstream(E1, Role.DN_DATA);
+        assertThat(data.userId()).isNotEqualTo(admin(E1).userId());
+
+        Overview after = call(data,
+                () -> service.change(AccessEnv.PROD, List.of(WELDED, GALVANIZED), SpecWriting.OUTER_DIAMETER));
+
+        assertThat(after.canChange()).as("数据管理员有修改的入口").isTrue();
+        assertThat(after.items()).extracting(Current::writing)
+                .containsExactly(SpecWriting.OUTER_DIAMETER, SpecWriting.OUTER_DIAMETER);
+        assertThat(call(data, () -> service.overview(AccessEnv.PROD))).isEqualTo(after);
+        assertThat(stored(E1, AccessEnv.PROD, WELDED)).extracting(
+                row -> row.get("change_seq") + ":" + row.get("from_writing") + ">" + row.get("to_writing") + " by "
+                        + row.get("changed_by"))
+                .containsExactly("1:AUTO>NOMINAL by " + admin(E1).userId(),
+                        "2:NOMINAL>OUTER_DIAMETER by " + data.userId());
+        assertThat(stored(E1, AccessEnv.PROD, GALVANIZED)).extracting(
+                row -> row.get("change_seq") + ":" + row.get("from_writing") + ">" + row.get("to_writing") + " by "
+                        + row.get("changed_by"))
+                .containsExactly("1:AUTO>OUTER_DIAMETER by " + data.userId());
+        assertThat(rows()).isEqualTo(3);
+
+        List<InMemoryAuditLogger.Row> trail = audit.of(AuditAction.UPLOAD_SETTING_CHANGE);
+        assertThat(trail).extracting(InMemoryAuditLogger.Row::outcome).containsExactly(AuditOutcome.STARTED,
+                AuditOutcome.SUCCESS, AuditOutcome.STARTED, AuditOutcome.SUCCESS);
+        assertThat(trail.get(3).actor().userId()).isEqualTo(data.userId());
+        assertThat(trail.get(3).event().objectType()).isEqualTo("SPEC_WRITING_DECLARATION");
+        assertThat(captured.last().before()).containsEntry("环境", "PROD").containsEntry("焊管", "公称口径")
+                .containsEntry("镀锌管", "自动识别");
+        assertThat(captured.last().after()).containsEntry("焊管", "外径").containsEntry("镀锌管", "外径");
+
+        // 沙箱环境他也能改；看变更记录也行
+        call(data, () -> service.change(AccessEnv.SANDBOX, List.of(GALVANIZED), SpecWriting.NOMINAL));
+        assertThat(call(data, () -> service.page(null, null, 20)).items()).hasSize(4);
     }
 
     private static boolean canRead(Role role) {
@@ -433,8 +479,8 @@ class SpecWritingServiceIT {
     }
 
     /**
-     * 两行权限现在一模一样，光看谁能进谁不能进分不出服务用的是哪一行，所以直接看编译出来的类：
-     * 服务里引用到的权限点只有“规格写法声明”这一个，没有借用“上传粒度”那一行。
+     * 直接看编译出来的类：服务里引用到的权限点只有“规格写法声明”这一个，没有借用“上传粒度”那一行
+     * （那一行数据管理员只能看）。
      */
     @Test
     void 服务里的权限检查只用规格写法声明这一行_不借用上传粒度那一行() {

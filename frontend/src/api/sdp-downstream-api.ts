@@ -705,6 +705,11 @@ export interface UploadSettingSpecWritingList {
   env: AccessEnv
   /** 焊管在前，镀锌管在后 */
   items: UploadSettingSpecWritingItem[]
+  /**
+   * 当前登录的人能不能改声明（有“规格写法声明”的操作权限）：企业管理员、数据管理员是 true，接口对接员是 false。
+   * 页面按它决定给不给修改的入口；数据管理员对上传粒度只能看，对声明能改，两块不一样
+   */
+  canChange: boolean
 }
 
 /** 修改规格写法声明 */
@@ -716,7 +721,7 @@ export interface UploadSettingSpecWritingChangeRequest {
   writing: UploadSettingSpecWriting
 }
 
-/** 一次声明变更的状态。现在只有 EFFECTIVE 已生效这一种：保存即生效（暂定，待确认） */
+/** 一次声明变更的状态。只有 EFFECTIVE 已生效这一种：保存即生效（业务方 2026-12-01 确认） */
 export type UploadSettingSpecWritingChangeStatus = 'EFFECTIVE'
 
 /** 规格写法声明的一次变更 */
@@ -1118,8 +1123,9 @@ export interface ListDownstreamUploadSettingSpecWritingsParams {
  *
  * 本企业在一个环境里对焊管、镀锌管规格写法的声明（DN-131，PRD V1.3 的 US-D36，PG-D05 的“规格写法声明”）：
  * 只写数值的规格报的是公称口径还是外径。焊管、镀锌管各一条，焊管在前；没有声明过的是自动识别，没有生效时间。
- * 暂定做法，待确认（需求文档 N-91）：按企业加品名、不分来源系统；正式、沙箱各设各的。
- * 要“规格写法声明”的查看权限（企业管理员、数据管理员、接口对接员；和上传粒度相同，暂定）。
+ * 业务方 2026-12-01 确认（需求文档 V0.15 的 DN-131）：按企业设置、不分来源系统；正式、沙箱各设各的。
+ * 要“规格写法声明”的查看权限：企业管理员、数据管理员、接口对接员能看；只读成员暂按看不到（OQ-261）。
+ * 返回里的 canChange 说明当前登录的人能不能改（企业管理员、数据管理员能改，接口对接员只能看）。
  */
 export function listDownstreamUploadSettingSpecWritings(params: ListDownstreamUploadSettingSpecWritingsParams, options?: ApiCallOptions): Promise<UploadSettingSpecWritingList> {
   return request<UploadSettingSpecWritingList>('/downstream/upload-settings/spec-writing', { ...options, method: 'GET', operationId: 'listDownstreamUploadSettingSpecWritings', query: { env: params.env } })
@@ -1139,7 +1145,8 @@ export interface ListDownstreamUploadSettingSpecWritingChangesParams {
  * 下游经销端 · 规格写法声明的变更记录。GET /api/downstream/upload-settings/spec-writing/changes
  *
  * 本企业改过的规格写法声明，新的在前（US-D36 第 7 条“每次变更留痕”）。一次变更一条，两个品名一起设的是两条。
- * 不写环境时两个环境的都返回。只要 nextCursor 有值就还有下一页。要“规格写法声明”的查看权限。
+ * 不写环境时两个环境的都返回。只要 nextCursor 有值就还有下一页。
+ * 要“规格写法声明”的查看权限（企业管理员、数据管理员、接口对接员；只读成员暂按看不到，OQ-261）。
  */
 export function listDownstreamUploadSettingSpecWritingChanges(params: ListDownstreamUploadSettingSpecWritingChangesParams = {}, options?: ApiCallOptions): Promise<UploadSettingSpecWritingChangePage> {
   return request<UploadSettingSpecWritingChangePage>('/downstream/upload-settings/spec-writing/changes', { ...options, method: 'GET', operationId: 'listDownstreamUploadSettingSpecWritingChanges', query: { env: params.env, cursor: params.cursor, pageSize: params.pageSize } })
@@ -1149,8 +1156,10 @@ export function listDownstreamUploadSettingSpecWritingChanges(params: ListDownst
  * 下游经销端 · 修改规格写法声明。POST /api/downstream/upload-settings/spec-writing/changes
  *
  * 把选的品名（焊管、镀锌管，可以两个一起）在一个环境里的声明改成同一种。没有状态机：保存即生效，每个改了的品名留一条变更记录。
- * 只对之后上传的数据生效，已经上传的数据不会重新归类（PV-131）；“之后上传”按平台收到这批数据的时间算（暂定，待确认）。
- * 选的品名里声明已经是这一种的不动；一个都不用改时拒绝（3951）。只有企业管理员能改。
+ * 只对之后上传的数据生效，已经上传的数据不会重新归类（PV-131）；“之后上传”按平台收到这批数据的时间算，
+ * 改声明以后再补传或更正的历史业务日期的数据按新声明归类（业务方 2026-12-01 确认）。
+ * 选的品名里声明已经是这一种的不动；一个都不用改时拒绝（3951）。
+ * 要“规格写法声明”的操作权限：企业管理员和数据管理员都能改，接口对接员不能改（1102）（业务方 2026-12-01 确认）。
  */
 export function changeDownstreamUploadSettingSpecWriting(body: UploadSettingSpecWritingChangeRequest, options?: ApiCallOptions): Promise<UploadSettingSpecWritingList> {
   return request<UploadSettingSpecWritingList>('/downstream/upload-settings/spec-writing/changes', { ...options, method: 'POST', operationId: 'changeDownstreamUploadSettingSpecWriting', body })
