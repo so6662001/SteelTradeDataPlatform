@@ -304,6 +304,20 @@ public final class UploadRuleConditions {
         };
     }
 
+    /**
+     * 取值固定的维度（客户类型、计量类型）的全部可选值：取值到名称，按页面上的先后。别的维度是空的。
+     */
+    public static Map<String, String> fixedOptions(UploadRuleDim dim) {
+        Map<String, String> options = new LinkedHashMap<>();
+        if (dim == UploadRuleDim.CUSTOMER_TYPE) {
+            UploadRuleDim.CUSTOMER_TYPES.forEach(value -> options.put(value, value));
+        } else if (dim == UploadRuleDim.MEASURE_TYPE) {
+            options.put(UploadRuleDim.MEASURE_TONNAGE, MEASURE_LABELS.get(UploadRuleDim.MEASURE_TONNAGE));
+            options.put(UploadRuleDim.MEASURE_QUANTITY, MEASURE_LABELS.get(UploadRuleDim.MEASURE_QUANTITY));
+        }
+        return options;
+    }
+
     /** 带上“只上传”“排除”的整句，例如“只上传 大类 属于 建筑钢材”。 */
     public static String sentence(UploadRuleCondition each) {
         return each.mode().label() + " " + describe(each);

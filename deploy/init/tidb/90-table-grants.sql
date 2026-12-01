@@ -245,3 +245,12 @@ GRANT SELECT (brand_id, mill_id, name, standard_value, status) ON sdp_biz.md_bra
 GRANT SELECT ON sdp_biz.md_brand_category TO 'sdp_gateway'@'%';
 GRANT SELECT ON sdp_biz.md_brand_alias TO 'sdp_gateway'@'%';
 GRANT SELECT ON sdp_biz.md_region TO 'sdp_gateway'@'%';
+
+-- 上传条件规则（T-M2-04）：经销企业在下游经销端“上传条件规则”页配置销售、库存各一套规则（草稿、试算、保存成版本、取消待生效、回滚）。
+-- 下游业务服务要读写规则版本表 upload_rule_version（迁移 V250）：查询、插入（建草稿）、更新（改草稿、记试算、保存、取消、失效）。
+-- 不给删除：版本不删，草稿也不删（“放弃修改”是把草稿的内容换回现在执行的规则）。
+-- 开放接入网关只给查询：ERP 调 GET /openapi/v1/rules/effective 拉当前生效规则，上传接口在写消息队列之前按当前生效规则过滤，
+--   都只读这张表；网关自己的代码只能用规则的只读入口（架构规则管着）。上游查询服务不给：规则不对上游披露。
+-- 到了生效时间把待生效的版本标成生效中的任务在业务后台跑，sdp_biz 账号对业务库已有库级读写权限，不用再授。
+GRANT SELECT, INSERT, UPDATE ON sdp_biz.upload_rule_version TO 'sdp_downstream'@'%';
+GRANT SELECT ON sdp_biz.upload_rule_version TO 'sdp_gateway'@'%';

@@ -69,3 +69,8 @@ uploadSettingMocks(mocks)
 import { scopeChangeMocks } from './scope-change'
 
 scopeChangeMocks(mocks)
+
+/* T-M2-04 上传条件规则（下游经销端“上传条件规则”页的九个接口；页面是 T-M2-22 的） */
+import { uploadRuleMocks } from './upload-rule'
+
+uploadRuleMocks(mocks)
