@@ -28,6 +28,6 @@ Flyway 按版本号从小到大执行，所以后建的表如果依赖先建的�
 | V200 至 V209 | T-M1-06 | 字典接口与缓存（开发中；能不加就不加） |
 | V210 至 V219 | T-M1-09 | 可见范围变更（用了 V210 至 V214：变更单 `scope_change`、变更单上的大类 `scope_change_category`、操作记录 `scope_change_record`、范围外请求按天合计 `scope_out_request_daily`，V214 只补 `qualification_application.type` 的列注释，加上“资格变更”）。其余空着 |
 | V220 至 V229 | T-M2-02 | 开放接入网关（开发中；能不加就不加） |
-| V230 至 V239 | T-M2-03 | 上传设置与粒度：用了 V230（粒度切换表 `upload_grain_switch`），V231 至 V239 留给第二步，没用到就空着 |
+| V230 至 V239 | T-M2-03 | 上传设置与粒度：用了 V230（粒度切换表 `upload_grain_switch`）、V231（第二步：规格写法声明表 `spec_writing_declaration`），V232 至 V239 空着 |
 
 并行的几条线合并以后，新脚本用比已有的都大的号，不再往前面各段的空号里插：已经迁移过的库按版本号顺序执行，插在前面的执行不到。
