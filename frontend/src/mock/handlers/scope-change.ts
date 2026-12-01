@@ -223,7 +223,7 @@ function log(s: State, c: MockChange, action: ScopeChangeRecordAction, who: stri
     action, toStatus, operatorName: who, ...(note && { note }), createdAt: at,
   }
   s.records.unshift(record)
-  c.records.unshift(record)
+  c.records.push(record)
 }
 
 function st(): State {
@@ -254,9 +254,9 @@ function detailOf(c: MockChange): ScopeChangeAdminDetail {
   return detail
 }
 
-function page<T>(rows: T[], idOf: (row: T) => string, params: { cursor?: string; pageSize?: number }): { items: T[]; nextCursor: string | null } {
+function page<T>(rows: T[], idOf: (row: T) => string, params: { cursor?: string; pageSize?: number }, max = 100): { items: T[]; nextCursor: string | null } {
   const size = params.pageSize ?? 20
-  if (!Number.isInteger(size) || size < 1 || size > 100) throw mockError(2003, '每页条数不对')
+  if (!Number.isInteger(size) || size < 1 || size > max) throw mockError(2003, '每页条数不对')
   let from = 0
   if (params.cursor) {
     const at = rows.findIndex((r) => idOf(r) === params.cursor)
@@ -282,7 +282,9 @@ function preview(buyer: ProtoBuyer, codes: string[]): ScopeChangeImpactPreview {
 function submitReduce(buyer: ProtoBuyer, body: { categoryCodes: string[]; reason?: string; effectiveDate?: string; impactConfirmed: boolean }, byAdmin: boolean): MockChange {
   const shown = preview(buyer, body.categoryCodes)
   if (!body.impactConfirmed) throw mockError(3915, '要先确认已经看过受影响的内容')
-  if (byAdmin && !body.reason?.trim()) throw mockError(2002, '必填字段缺失：reason')
+  if (byAdmin && body.reason == null) throw mockError(2002, '必填字段缺失：reason')
+  if (byAdmin && !body.reason?.trim()) throw mockError(3924, '须写明原因')
+  if (byAdmin && !body.effectiveDate) throw mockError(2002, '必填字段缺失：effectiveDate')
   if (body.effectiveDate && body.effectiveDate < TODAY) throw mockError(3920, '生效日期不能早于今天')
   if (liveCodes(buyer).every((code) => body.categoryCodes.includes(code))) throw mockError(3914, '不能移出全部资格大类；要全部移出请撤销资格', 409)
   const s = st()
@@ -503,12 +505,13 @@ export function scopeChangeMocks(mocks: MockRegistry<OperationTypes>): void {
   })
 
   mocks.define('listAdminScopeBuyers', {
-    handler: ({ params }) => page(PROTO_BUYERS.map(buyerScope), (b) => b.buyerId, params),
+    handler: ({ params }) => page(PROTO_BUYERS.map(buyerScope), (b) => b.buyerId, params, 50),
     examples: [
       { name: '第一页', before: resetScopeChangeMock },
       { name: '一页两个', params: { pageSize: 2 } },
       { name: '接着取', params: { pageSize: 2, cursor: '8800417' } },
       { name: '每页条数不对', params: { pageSize: 0 }, error: 2003 },
+      { name: '一页最多五十个', params: { pageSize: 51 }, error: 2003 },
     ],
   })
 
@@ -563,6 +566,12 @@ export function scopeChangeMocks(mocks: MockRegistry<OperationTypes>): void {
         params: { enterpriseId: '9200005' },
         body: { categoryCodes: ['PLATE'], reason: '已停产', effectiveDate: '2026-11-01', impactConfirmed: true },
         error: 3920,
+      },
+      {
+        name: '原因是空白的',
+        params: { enterpriseId: '9200005' },
+        body: { categoryCodes: ['PLATE'], reason: '  ', effectiveDate: NEXT, impactConfirmed: true },
+        error: 3924,
       },
     ],
   })
