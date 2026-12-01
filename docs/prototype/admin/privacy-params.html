@@ -36,9 +36,23 @@
         <el-dropdown-item v-for="s in staff" :key="s.n" :command="s.n" :disabled="s.n===me">{{ s.n }}（{{ s.r }}）</el-dropdown-item>
       </el-dropdown-menu></template>
     </el-dropdown>
-    <el-button @click="openNotice(null)"><el-icon><Bell /></el-icon>参数变更公告预览</el-button>
-    <el-button type="primary" :loading="run.on" @click="tab='tests'; runAll()"><el-icon><VideoPlay /></el-icon>执行全部用例</el-button>
+    <el-button :disabled="perm==='none'" @click="openNotice(null)"><el-icon><Bell /></el-icon>参数变更公告预览</el-button>
+    <el-button type="primary" :loading="run.on" :disabled="!canOp" @click="tab='tests'; runAll()"><el-icon><VideoPlay /></el-icon>执行全部用例</el-button>
   </template>
+
+  <!-- 权限按 PRD 01 第 3.4 节“平台运营后台”一表的“防反推参数”一行（业务方 2026-12-01 14:33 UTC 确认维持现有权限表）：
+       安全审计员、超级管理员可操作；“运营”只读；其余角色没有权限 -->
+  <div v-if="perm==='none'" class="card" style="padding:56px 24px;text-align:center">
+    <el-icon style="font-size:44px;color:#c0c7d1"><Lock /></el-icon>
+    <div style="font-size:16px;color:#1f2d3d;margin-top:12px"><b>{{ me }}（{{ roleOf(me) }}）没有防反推参数的权限</b></div>
+    <div class="small muted mt8">{{ permNote }}</div>
+    <div class="small muted mt8">防反推参数只有<b>安全审计员</b>和<b>超级管理员</b>能改，“运营”只读，其余角色没有权限。可在页面右上角切换操作人。</div>
+  </div>
+  <template v-else>
+  <div v-if="perm==='ro'" class="tip-box orange small mb12">
+    <b>只读</b>　当前操作人 {{ me }}（{{ roleOf(me) }}）对防反推参数只读：能看参数、变更单、公告预览和用例结果，<b>不能提交参数变更、不能复核、不能发起或复核生效前撤销</b>，也不能执行用例。
+    防反推参数只有<b>安全审计员</b>和<b>超级管理员</b>能改，提交和复核须是其中不同的两个人。可在页面右上角切换操作人。
+  </div>
 
   <div class="grid c4">
     <div class="stat">
@@ -76,7 +90,7 @@
         </div>
         <template v-for="g in groups" :key="g.k">
           <div class="grp-title"><i></i>{{ g.t }}<small>{{ g.d }}</small>
-            <template v-if="g.k==='vol'"><span style="flex:1"></span><el-button size="small" @click="openBoth"><el-icon><Connection /></el-icon>一起改：k、k_价、最小回补批量</el-button></template>
+            <template v-if="g.k==='vol'"><span style="flex:1"></span><el-button size="small" :disabled="!canOp" @click="openBoth"><el-icon><Connection /></el-icon>一起改：k、k_价、最小回补批量</el-button></template>
           </div>
           <el-table :data="paramsOf(g.k)" border size="small">
             <el-table-column label="参数" width="200">
@@ -100,7 +114,7 @@
               </template>
             </el-table-column>
             <el-table-column label="操作" width="76" align="center">
-              <template #default="{row}"><el-button link type="primary" :disabled="!!pendingOf(row)" @click="openEdit(row)">修改</el-button></template>
+              <template #default="{row}"><el-button link type="primary" :disabled="!canOp || !!pendingOf(row)" @click="openEdit(row)">修改</el-button></template>
             </el-table-column>
           </el-table>
         </template>
@@ -125,7 +139,7 @@
         <template #label>待复核变更<el-badge v-if="pending.length" :value="pending.length" style="margin-left:6px" /></template>
         <div class="row between mb12">
           <div class="flow-mini"><span>1 提交变更</span><el-icon><ArrowRight /></el-icon><span>2 另一人复核</span><el-icon><ArrowRight /></el-icon><span>3 按生效时间生效</span><el-icon><ArrowRight /></el-icon><span>4 写入变更历史并触发用例回归</span></div>
-          <span class="small muted">当前操作人：<b style="color:#1f2d3d">{{ me }}</b>（{{ roleOf(me) }}）。可在页面右上角切换为另一位复核人。</span>
+          <span class="small muted">当前操作人：<b style="color:#1f2d3d">{{ me }}</b>（{{ roleOf(me) }}）。提交和复核须是安全审计员、超级管理员里不同的两个人，可在页面右上角切换操作人。</span>
         </div>
         <el-table :data="pending" border size="small">
           <template #empty><el-empty description="暂无待复核的参数变更" :image-size="70" /></template>
@@ -144,8 +158,9 @@
           <el-table-column label="操作" width="200" align="center">
             <template #default="{row}">
               <el-button link type="primary" @click="openNotice(row)">公告预览</el-button>
-              <template v-if="row.by===me">
-                <el-tooltip content="提交人不能复核自己的申请，请切换为另一位复核人" placement="top"><span><el-button link type="primary" disabled>通过</el-button></span></el-tooltip>
+              <span v-if="!canOp" class="small muted" style="margin-left:8px">只读</span>
+              <template v-else-if="row.by===me">
+                <el-tooltip content="提交人不能复核自己的申请，请切换为另一位有这项权限的人" placement="top"><span><el-button link type="primary" disabled>通过</el-button></span></el-tooltip>
                 <el-button link type="info" @click="withdraw(row)">撤回</el-button>
               </template>
               <template v-else>
@@ -155,20 +170,22 @@
             </template>
           </el-table-column>
         </el-table>
-        <div class="tip-box blue small mt12">复核通过后，变更按设定的生效时间进入聚合引擎的下一发布批次；需要提前公告的变更，系统在“生效日减提前天数”那天向全部下游企业发送通知，并更新下游端“披露规则公示”。<el-tag size="small" type="warning" style="margin:0 4px">待确认</el-tag>复核通过时如果已经过了这一天，公告怎么发，尚未确认。复核通过即视为参数发生变更，<b>须重新执行反推测试用例集并全部通过</b>。复核通过、还没到生效时间的变更列在“待生效变更”里，可以做生效前撤销。</div>
+        <div class="tip-box blue small mt12">复核通过后，变更按设定的生效时间进入聚合引擎的下一发布批次；需要提前公告的变更，系统在“生效日减提前天数”那天向全部下游企业发送通知，并更新下游端“披露规则公示”。复核时如果已经过了这一天，<b>不让复核通过</b>，只能驳回，或由提交人撤回后重新提交；公告期不缩短。复核通过即视为参数发生变更，<b>须重新执行反推测试用例集并全部通过</b>。复核通过、还没到生效时间的变更列在“待生效变更”里，可以做生效前撤销。</div>
       </el-tab-pane>
 
       <!-- ============ 待生效变更（SM-26 的“待生效”和“撤销待复核”；需求 V0.17 的 21.17、V0.18 的 21.18：待生效期间该参数不能再提交新变更，要先做生效前撤销；一起改的变更单整单撤销）
            业务方 2026-12-01 13:37 UTC 确认：撤销由申请撤销的人以外的另一人复核通过才算，复核前变更仍按原定时间生效；已发过公告的撤销后通知下游原公告作废，没发过的不通知。
-           业务方 2026-12-01 13:55 UTC 确认：提前公告到“生效日减提前天数”那天才发出，在此之前撤销的算没发过公告；撤销申请待复核时到了生效时间，自动关闭并记入审计，不通知下游；
+           需求 V0.19 的 21.19（业务方 2026-12-01 13:55 UTC 确认）：提前公告到“生效日减提前天数”那天才发出，在此之前撤销的算没发过公告；撤销申请待复核时到了生效时间，自动关闭并记入审计，不通知下游；
            有参数修改权限的运营人员都可以发起生效前撤销；撤销的复核人只要不是申请撤销的人本人即可；提前公告天数上限 60 天。
-           仍待确认（N-95）：撤销被驳回以后怎样、申请人能不能撤回撤销申请。页面照文档记的“现在的做法”画，不提供撤回撤销申请 ============ -->
+           仍待确认（N-95）：撤销被驳回以后怎样、申请人能不能撤回撤销申请。页面照文档记的“现在的做法”画，不提供撤回撤销申请。
+           业务方 2026-12-01 14:33 UTC 确认：维持现有权限表，只有安全审计员和超级管理员能改防反推参数，“运营”只读，“有参数修改权限的运营人员”即这两个角色；
+           复核时已过公告发出日的不让复核通过，只能驳回或撤回后重新提交，公告期不缩短；放宽类也最多 60 天 ============ -->
       <el-tab-pane name="queue">
         <template #label>待生效变更<el-badge v-if="queue.length" :value="queue.length" type="warning" style="margin-left:6px" /></template>
         <div class="tip-box blue small mb12">
           这里是已经复核通过、还没到生效时间的变更。<b>待生效期间，变更涉及的参数不能再提交新变更</b>，单项修改和一起改都会拦住；要改，先做<b>生效前撤销</b>，撤销后再重新提交。<br>
           一起改的变更单是一个申请编号，<b>只能整单撤销</b>，不能只撤其中一项。撤销后参数保持现行值，变更记为“已撤回”，写入变更历史。<br>
-          生效前撤销由<b>有参数修改权限的运营人员</b>发起，须填写原因，并由<b>申请撤销的人以外的另一人</b>复核通过才算撤销；复核人只要不是申请撤销的人本人即可，没有别的限制。复核前变更仍按原定时间生效。<br>
+          生效前撤销由<b>有参数修改权限的人</b>发起，就是安全审计员和超级管理员，“运营”只读；须填写原因，并由<b>申请撤销的人以外的另一人</b>复核通过才算撤销。复核人同样要有这项权限，此外只要不是申请撤销的人本人即可，没有别的限制。复核前变更仍按原定时间生效。<br>
           撤销申请还在待复核时到了生效时间：变更照常生效，这张撤销申请<b>自动关闭并记入审计，不通知下游</b>。<br>
           提前公告到“生效日减提前天数”那天才发出，在此之前撤销的算没发过公告。撤销后，<b>已经发过公告的</b>通知全部下游，说明原公告作废；<b>没发过公告的不通知</b>。
         </div>
@@ -201,9 +218,10 @@
           </el-table-column>
           <el-table-column label="操作" width="190" align="center">
             <template #default="{row}">
-              <el-button v-if="!row.revoke" link type="danger" @click="openRevoke(row)">生效前撤销</el-button>
+              <span v-if="!canOp" class="small muted">只读</span>
+              <el-button v-else-if="!row.revoke" link type="danger" @click="openRevoke(row)">生效前撤销</el-button>
               <template v-else-if="row.revoke.by===me">
-                <el-tooltip content="申请撤销的人不能复核自己的撤销申请，请切换为另一位复核人" placement="top"><span><el-button link type="primary" disabled>通过撤销</el-button></span></el-tooltip>
+                <el-tooltip content="申请撤销的人不能复核自己的撤销申请，请切换为另一位有这项权限的人" placement="top"><span><el-button link type="primary" disabled>通过撤销</el-button></span></el-tooltip>
               </template>
               <template v-else>
                 <el-button link type="success" @click="approveRevoke(row)">通过撤销</el-button>
@@ -212,7 +230,7 @@
             </template>
           </el-table-column>
         </el-table>
-        <div class="small muted mt8">当前操作人：<b style="color:#1f2d3d">{{ me }}</b>（{{ roleOf(me) }}）。可在页面右上角切换为另一位复核人。到了生效时间，变更自动生效并移出这个列表；撤销申请还在待复核的，自动关闭并记入审计，不通知下游。生效前撤销由有参数修改权限的运营人员发起；原型不演示权限区分，可切换的四位操作人都按有这项权限演示。</div>
+        <div class="small muted mt8">当前操作人：<b style="color:#1f2d3d">{{ me }}</b>（{{ roleOf(me) }}）。到了生效时间，变更自动生效并移出这个列表；撤销申请还在待复核的，自动关闭并记入审计，不通知下游。防反推参数只有安全审计员和超级管理员能改：提交变更、复核、发起和复核生效前撤销都是这两个角色，“运营”只读。可在页面右上角切换操作人。</div>
       </el-tab-pane>
 
       <!-- ============ 变更历史 ============ -->
@@ -238,7 +256,7 @@
       <el-tab-pane label="反推测试用例集" name="tests">
         <el-alert v-if="needRegress" type="error" show-icon :closable="false" title="参数自上次执行后已发生变更，须回归全部用例。回归通过前，该变更不得进入发布批次。" />
         <div class="run-bar">
-          <el-button type="primary" :loading="run.on" @click="runAll"><el-icon><VideoPlay /></el-icon>执行全部用例</el-button>
+          <el-button type="primary" :loading="run.on" :disabled="!canOp" @click="runAll"><el-icon><VideoPlay /></el-icon>执行全部用例</el-button>
           <div style="flex:1">
             <el-progress v-if="run.on || run.done" :percentage="run.pct" :status="run.done ? 'success' : ''" :stroke-width="10" />
             <span v-else class="small muted">共 {{ tests.length }} 类 {{ caseTotal }} 条用例。全部通过方可上线；参数或聚合引擎变更后须回归（PV-43、PV-59）。</span>
@@ -318,6 +336,7 @@
       </el-tab-pane>
     </el-tabs>
   </div>
+  </template>
 
   <!-- 修改参数 -->
   <el-dialog v-model="dlg.show" :title="'修改参数：' + (dlg.p ? dlg.p.name : '')" width="640px">
@@ -357,7 +376,7 @@
       </el-form>
       <div v-if="formDir==='放宽'" class="tip-box red small">本次为<b>放宽</b>类变更，会降低对下游企业数据的保护强度：必须提前不少于 7 天公告全部下游企业，下游可在生效前暂停上传或退出。</div>
       <div v-else-if="!form.notice" class="tip-box orange small">下游端公示的披露规则要求“参数调整前通知全部下游”。收紧类变更默认在生效前提前 7 天公告并通知全部下游；可以关闭，<b>关闭时必须填写原因</b>，没填不能提交，原因随变更单给复核人看并留痕。关闭后不提前公告，<b>生效时照常通知全部下游</b>。</div>
-      <div v-else class="tip-box blue small">提交后进入“待复核变更”列表，须由<b>另一位</b>平台人员复核通过后才会生效；系统将于 {{ noticeDate(form) }} 向全部 21,386 家下游企业发送公告。</div>
+      <div v-else class="tip-box blue small">提交后进入“待复核变更”列表，须由<b>另一位</b>有这项权限的人（安全审计员或超级管理员）复核通过后才会生效；系统将于 {{ noticeDate(form) }} 向全部 21,386 家下游企业发送公告。</div>
       <div v-if="formDir==='调整'" class="tip-box orange small mt8"><el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>这项变更既不算收紧也不算放宽。公告暂按收紧类的做法（默认提前 7 天，可以关闭，关闭须填原因），是否沿用尚未确认。</div>
     </template>
     <template #footer>
@@ -414,7 +433,7 @@
       </el-form-item>
     </el-form>
     <div v-if="!form.notice" class="tip-box orange small">下游端公示的披露规则要求“参数调整前通知全部下游”。收紧类变更默认在生效前提前 7 天公告并通知全部下游；可以关闭，<b>关闭时必须填写原因</b>，没填不能提交，原因随变更单给复核人看并留痕。关闭后不提前公告，<b>生效时照常通知全部下游</b>。</div>
-    <div v-else class="tip-box blue small">提交后进入“待复核变更”列表，是一张变更单，须由<b>另一位</b>平台人员复核通过后才会生效；系统将于 {{ noticeDate(form) }} 向全部 21,386 家下游企业发送公告。</div>
+    <div v-else class="tip-box blue small">提交后进入“待复核变更”列表，是一张变更单，须由<b>另一位</b>有这项权限的人（安全审计员或超级管理员）复核通过后才会生效；系统将于 {{ noticeDate(form) }} 向全部 21,386 家下游企业发送公告。</div>
     <template #footer>
       <el-button @click="both.show=false">取消</el-button>
       <el-button :disabled="!form.notice" @click="openNotice(bothDraft())">预览公告</el-button>
@@ -437,7 +456,7 @@
       <el-form label-width="110px">
         <el-form-item label="撤销原因" required><el-input v-model="rv.reason" type="textarea" :rows="2" placeholder="请说明为什么在生效前撤销" /></el-form-item>
       </el-form>
-      <div class="tip-box blue small mb12">撤销须由<b>另一位</b>平台人员（申请撤销的人以外）复核通过才算撤销；<b>复核前变更仍按原定时间生效</b>；到了生效时间还没复核的，变更照常生效，这张撤销申请自动关闭并记入审计，不通知下游。撤销后，变更涉及的参数保持现行值，这张变更单记为“已撤回”；之后可以重新提交新的变更，照常走提交、复核、公告。</div>
+      <div class="tip-box blue small mb12">撤销须由<b>另一位</b>有这项权限的人（安全审计员或超级管理员，申请撤销的人以外）复核通过才算撤销；<b>复核前变更仍按原定时间生效</b>；到了生效时间还没复核的，变更照常生效，这张撤销申请自动关闭并记入审计，不通知下游。撤销后，变更涉及的参数保持现行值，这张变更单记为“已撤回”；之后可以重新提交新的变更，照常走提交、复核、公告。</div>
       <div v-if="noticeSent(rv.row)" class="tip-box small">这张变更单的公告已于 {{ noticeDate(rv.row) }} 发出。撤销后，系统通知全部 21,386 家下游企业，说明<b>原公告作废</b>。</div>
       <div v-else class="tip-box small">这张变更单<b>还没有发过公告</b><template v-if="rv.row.notice">（公告到生效日减提前天数那天，即 {{ noticeDate(rv.row) }} 才发出）</template>，撤销后不通知下游<template v-if="rv.row.notice">，原定的公告不再发出</template>。</div>
     </template>
@@ -484,7 +503,11 @@
 <script src="../assets/js/app.js"></script>
 <script>
 (function () {
-  const STAFF = [{ n: '林若彤', r: '运营主管' }, { n: '吴靖', r: '安全审计员' }, { n: '唐蕾', r: '法务' }, { n: '何志远', r: '财务' }];
+  /* 权限照 PRD 01 第 3.4 节“平台运营后台”一表的“防反推参数”一行：安全审计员、超级管理员可操作（op），“运营”只读（ro），财务没有权限（none）。
+     “运营主管”按矩阵的“运营”角色；矩阵里没有“法务”这个平台角色，按没有权限处理 */
+  const STAFF = [{ n: '林若彤', r: '运营主管', perm: 'ro' }, { n: '吴靖', r: '安全审计员', perm: 'op' }, { n: '周明轩', r: '超级管理员', perm: 'op' },
+    { n: '何志远', r: '财务', perm: 'none', note: '权限表里财务对防反推参数没有权限，正式系统里看不到这个页面。' },
+    { n: '唐蕾', r: '法务', perm: 'none', note: '平台运营后台的权限表里没有“法务”这个角色，也就没有防反推参数的权限。' }];
   let tick = 0;
   const nowStr = () => { const m = 32 + (tick++) * 4; return '2026-11-24 ' + (14 + Math.floor(m / 60)) + ':' + STP.pad(m % 60); };
   const P = (o) => Object.assign({ last: null, next: null }, o);
@@ -504,14 +527,14 @@
     P({ id: 'roundTon', g: 'vol', name: '吨位取整', code: '数值修约', type: 'select', v: '取整到 1 吨', def: '取整到 1 吨', opts: ['取整到 1 吨', '取整到 10 吨', '取整到 100 吨'], desc: '展示与导出的吨位精度，降低用多次查询做精确差分的可行性（PV-25）。' }),
     P({ id: 'bands', g: 'vol', name: '企业数展示区间', code: '贡献企业数', type: 'text', v: '5–9、10–19、20–49、50+', def: '5–9、10–19、20–49、50+', desc: '单元格贡献企业数只以区间展示，不展示精确家数与企业名称。' }),
     P({ id: 'freq', g: 'vol', name: '池变更频率', code: '数据池调整', type: 'select', v: '每自然月 1 次，下一周期生效', def: '每自然月 1 次，下一周期生效', opts: ['每自然月 1 次，下一周期生效', '每季度 1 次，下一周期生效'], desc: '数据池调整按周期集中生效，周期内不可反复调整（PV-35）；成员按日期版本化，变更不重算历史。' }),
-    P({ id: 'replace', g: 'vol', name: '替换比例上限', code: '每周期，占在用名额', type: 'num', v: 20, def: 20, unit: '%', min: 5, max: 50, step: 5, loose: 'up', desc: '防止用“轮换”方式低成本遍历全部企业。冻结名额的免费替换不占额度（D-16）。', last: { t: '2026-09-22 16:40', by: '林若彤', rv: '吴靖' } }),
+    P({ id: 'replace', g: 'vol', name: '替换比例上限', code: '每周期，占在用名额', type: 'num', v: 20, def: 20, unit: '%', min: 5, max: 50, step: 5, loose: 'up', desc: '防止用“轮换”方式低成本遍历全部企业。冻结名额的免费替换不占额度（D-16）。', last: { t: '2026-09-22 16:40', by: '周明轩', rv: '吴靖' } }),
     P({ id: 'batch', g: 'vol', name: '最小变更批量', code: '历史重算门槛', type: 'num', v: 10, def: 10, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '新旧成员差集企业数不低于该值且差集整体满足优势度门槛时，才允许按新成员重算历史（PV-33）。' }),
     /* V0.13（PV-133、PV-134，已确认 N-86、N-87）：整周期、回补生效周期、最小回补批量。
        数值为业务方 2026-12-01 确认：整周期所有大类按旬；回补每旬 1 次、每旬首日生效；最小回补批量 5 家，等于 k、不得小于 k。取值来自 M.DIM_OPT、M.BACKFILL */
-    P({ id: 'whole', g: 'vol', name: '品名以下查询的整周期', code: '按大类配置', type: 'select', v: WHOLE_V, def: WHOLE_V, opts: ['全部大类旬', '全部大类月', '全部大类季'].indexOf(WHOLE_V) < 0 ? [WHOLE_V, '全部大类旬', '全部大类月', '全部大类季'] : ['全部大类旬', '全部大类月', '全部大类季'], desc: '品名以下（规格级）的查询、看板、导出、定时发送和拉取接口，时间范围的起止只能选整周期（PV-133）。当前所有大类都按旬：起止落在整旬的边界上，也可以选整月、整季、整年；不能配到日，也不提供周。各大类的取值见下方“分品类披露粒度”。当期没有结束的周期不能选，跨多个周期的范围逐个周期判定。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '林若彤' } }),
-    P({ id: 'bfCycle', g: 'vol', name: '回补生效周期', code: '归一回补', type: 'select', v: BF_V, def: BF_V, opts: BF_OPTS.indexOf(BF_V) < 0 ? [BF_V].concat(BF_OPTS) : BF_OPTS, desc: '规格归一引起的历史回补不是处理一条回补一条，在回补生效日集中生效（PV-134）。生效日取整周期的首日：每旬 1 次时是每月 1 日、11 日、21 日。批次在全品类主数据工作台的“归一回补批次”里查看，没有提前回补、强制回补的入口。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '林若彤' } }),
-    P({ id: 'bfBatch', g: 'vol', name: '最小回补批量', code: '归一回补门槛', type: 'num', v: M.BACKFILL.minBatch, def: M.BACKFILL.minBatch, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '一个历史格子里，本次待回补的数据涉及的企业数不少于该值，并且这部分数据整体满足优势度门槛，才回补；没达到的留到以后的回补生效日（PV-134）。当前等于格子阈值 k，不得小于 k：取值下限是 5，改成小于 k 的值提交时会被拦住。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '林若彤' } }),
-    P({ id: 'kPrice', g: 'price', name: '价格单元格最小有价企业数', code: 'k_价', type: 'num', v: 8, def: 8, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '只统计上传了价格且同意参与披露的企业，有价企业数低于 k_价时价格屏蔽（PV-50）。不得低于 k。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-10-13 17:05', by: '吴靖', rv: '林若彤' } }),
+    P({ id: 'whole', g: 'vol', name: '品名以下查询的整周期', code: '按大类配置', type: 'select', v: WHOLE_V, def: WHOLE_V, opts: ['全部大类旬', '全部大类月', '全部大类季'].indexOf(WHOLE_V) < 0 ? [WHOLE_V, '全部大类旬', '全部大类月', '全部大类季'] : ['全部大类旬', '全部大类月', '全部大类季'], desc: '品名以下（规格级）的查询、看板、导出、定时发送和拉取接口，时间范围的起止只能选整周期（PV-133）。当前所有大类都按旬：起止落在整旬的边界上，也可以选整月、整季、整年；不能配到日，也不提供周。各大类的取值见下方“分品类披露粒度”。当期没有结束的周期不能选，跨多个周期的范围逐个周期判定。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } }),
+    P({ id: 'bfCycle', g: 'vol', name: '回补生效周期', code: '归一回补', type: 'select', v: BF_V, def: BF_V, opts: BF_OPTS.indexOf(BF_V) < 0 ? [BF_V].concat(BF_OPTS) : BF_OPTS, desc: '规格归一引起的历史回补不是处理一条回补一条，在回补生效日集中生效（PV-134）。生效日取整周期的首日：每旬 1 次时是每月 1 日、11 日、21 日。批次在全品类主数据工作台的“归一回补批次”里查看，没有提前回补、强制回补的入口。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } }),
+    P({ id: 'bfBatch', g: 'vol', name: '最小回补批量', code: '归一回补门槛', type: 'num', v: M.BACKFILL.minBatch, def: M.BACKFILL.minBatch, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '一个历史格子里，本次待回补的数据涉及的企业数不少于该值，并且这部分数据整体满足优势度门槛，才回补；没达到的留到以后的回补生效日（PV-134）。当前等于格子阈值 k，不得小于 k：取值下限是 5，改成小于 k 的值提交时会被拦住。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } }),
+    P({ id: 'kPrice', g: 'price', name: '价格单元格最小有价企业数', code: 'k_价', type: 'num', v: 8, def: 8, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '只统计上传了价格且同意参与披露的企业，有价企业数低于 k_价时价格屏蔽（PV-50）。不得低于 k。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-10-13 17:05', by: '吴靖', rv: '周明轩' } }),
     P({ id: 'pDom1', g: 'price', name: '价格优势度 1', code: '按有价销量，最大一家', type: 'num', v: 50, def: 50, unit: '%', min: 20, max: 90, step: 5, loose: 'up', desc: '按有价销量计算，最大一家占比超过该值时价格屏蔽（PV-51）。可比量指标单独收紧。' }),
     P({ id: 'pDom2', g: 'price', name: '价格优势度 2', code: '按有价销量，前两家合计', type: 'num', v: 80, def: 80, unit: '%', min: 30, max: 95, step: 5, loose: 'up', desc: '按有价销量计算，前两家合计占比超过该值时价格屏蔽（PV-51）。' }),
     P({ id: 'obN', g: 'price', name: '“其他品牌”最少品牌数', code: '其他品牌构成', type: 'num', v: 3, def: 3, unit: ' 个', min: 2, max: 10, loose: 'down', desc: '“其他品牌”合并均价至少由该数量的品牌构成，否则屏蔽（PV-57），避免合并项实际就是某一家竞品。' }),
@@ -548,12 +571,12 @@
         pending: [
           { id: 'CHG-20261123-01', pid: 'pTime', name: '价格最细时间粒度与延迟', from: '日，T+1', to: '日，T+3', raw: '日，T+3', dir: '收紧', reason: '法务初步意见：成交价格的发布延迟不宜少于 3 天，以降低即时价格信息交换的风险。', effMode: 'date', eff: '2026-12-01', notice: true, days: 7, by: '吴靖', t: '2026-11-23 16:42' }],
         history: [
-          { id: 'CHG-20261117-01', name: '新增三项量指标参数（整周期、回补生效周期、最小回补批量）', from: '', to: '品名以下查询的整周期：' + WHOLE_V + '；回补生效周期：' + BF_V + '；最小回补批量：' + M.BACKFILL.minBatch + ' 家（等于 k）', reason: '管材、板材不分段以后，补上跨地区层级、任意起止时间、历史回补前后三处相减的途径；取值已由业务方确认。属于收紧。', by: '吴靖', t: '2026-11-17 10:20', rv: '林若彤', rvT: '2026-11-17 15:46', effMode: 'date', eff: '2026-11-24', notice: true, days: 7, status: '已生效' },
-          { id: 'CHG-20261013-01', name: '价格单元格最小有价企业数（k_价）', from: '6 家', to: '8 家', reason: '与待确认事项 N-03 的建议值对齐，在价格功能联调前收紧。', by: '吴靖', t: '2026-10-13 15:20', rv: '林若彤', rvT: '2026-10-13 17:05', effMode: 'date', eff: '2026-10-21', notice: true, days: 7, status: '已生效' },
-          { id: 'CHG-20260922-01', name: '替换比例上限', from: '25%', to: '20%', reason: '按 D-16 建议值执行，降低通过轮换遍历企业的可行性。', by: '林若彤', t: '2026-09-22 14:10', rv: '吴靖', rvT: '2026-09-22 16:40', effMode: 'date', eff: '2026-10-01', notice: true, days: 7, status: '已生效' },
-          { id: 'CHG-20260918-02', name: '优势度 2', from: '80%', to: '85%', reason: '部分上游反馈管材品类屏蔽率偏高，申请放宽。', rejectReason: '放宽优势度会降低对头部企业的保护；屏蔽率应通过扩大样本或调粗披露粒度解决。', by: '林若彤', t: '2026-09-18 10:26', rv: '吴靖', rvT: '2026-09-18 11:52', effMode: 'date', eff: '—', notice: true, days: 7, status: '已驳回' },
-          { id: 'CHG-20260520-01', name: '价格类参数首次配置', from: '', to: '新增 8 项价格类参数，按待确认事项 N-03 的建议值配置（其中 k_价初始为 6 家）', reason: '下游价格上传功能上线前配置；上游价格功能闸口保持关闭。', by: '吴靖', t: '2026-05-20 10:00', rv: '唐蕾', rvT: '2026-05-21 15:30', effMode: 'date', eff: '2026-06-01', notice: true, days: 7, status: '已生效' },
-          { id: 'CHG-20250620-01', name: '初始参数集上线', from: '', to: '12 项量指标参数按需求文档建议默认值配置（其中替换比例上限初始为 25%）', reason: '板块一期上线初始配置。', by: '吴靖', t: '2025-06-20 10:00', rv: '林若彤', rvT: '2025-06-20 16:10', effMode: 'date', eff: '2025-07-01', notice: false, days: 0, status: '已生效' }],
+          { id: 'CHG-20261117-01', name: '新增三项量指标参数（整周期、回补生效周期、最小回补批量）', from: '', to: '品名以下查询的整周期：' + WHOLE_V + '；回补生效周期：' + BF_V + '；最小回补批量：' + M.BACKFILL.minBatch + ' 家（等于 k）', reason: '管材、板材不分段以后，补上跨地区层级、任意起止时间、历史回补前后三处相减的途径；取值已由业务方确认。属于收紧。', by: '吴靖', t: '2026-11-17 10:20', rv: '周明轩', rvT: '2026-11-17 15:46', effMode: 'date', eff: '2026-11-24', notice: true, days: 7, status: '已生效' },
+          { id: 'CHG-20261013-01', name: '价格单元格最小有价企业数（k_价）', from: '6 家', to: '8 家', reason: '与待确认事项 N-03 的建议值对齐，在价格功能联调前收紧。', by: '吴靖', t: '2026-10-13 15:20', rv: '周明轩', rvT: '2026-10-13 17:05', effMode: 'date', eff: '2026-10-21', notice: true, days: 7, status: '已生效' },
+          { id: 'CHG-20260922-01', name: '替换比例上限', from: '25%', to: '20%', reason: '按 D-16 建议值执行，降低通过轮换遍历企业的可行性。', by: '周明轩', t: '2026-09-22 14:10', rv: '吴靖', rvT: '2026-09-22 16:40', effMode: 'date', eff: '2026-10-01', notice: true, days: 7, status: '已生效' },
+          { id: 'CHG-20260918-02', name: '优势度 2', from: '80%', to: '85%', reason: '部分上游反馈管材品类屏蔽率偏高，申请放宽。', rejectReason: '放宽优势度会降低对头部企业的保护；屏蔽率应通过扩大样本或调粗披露粒度解决。', by: '周明轩', t: '2026-09-18 10:26', rv: '吴靖', rvT: '2026-09-18 11:52', effMode: 'date', eff: '—', notice: true, days: 7, status: '已驳回' },
+          { id: 'CHG-20260520-01', name: '价格类参数首次配置', from: '', to: '新增 8 项价格类参数，按待确认事项 N-03 的建议值配置（其中 k_价初始为 6 家）', reason: '下游价格上传功能上线前配置；上游价格功能闸口保持关闭。', by: '吴靖', t: '2026-05-20 10:00', rv: '周明轩', rvT: '2026-05-21 15:30', effMode: 'date', eff: '2026-06-01', notice: true, days: 7, status: '已生效' },
+          { id: 'CHG-20250620-01', name: '初始参数集上线', from: '', to: '12 项量指标参数按需求文档建议默认值配置（其中替换比例上限初始为 25%）', reason: '板块一期上线初始配置。', by: '吴靖', t: '2025-06-20 10:00', rv: '周明轩', rvT: '2025-06-20 16:10', effMode: 'date', eff: '2025-07-01', notice: false, days: 0, status: '已生效' }],
         both: { show: false, k: 5, p: 8, b: 5, incP: false, incB: true },
         dlg: { show: false, p: null }, form: { v: null, reason: '', notice: true, noNoticeReason: '', days: 7, effMode: 'date', eff: '2026-12-01' },
         notice: { show: false, row: null },
@@ -575,6 +598,9 @@
       };
     },
     computed: {
+      perm() { return STAFF.find((x) => x.n === this.me).perm; },
+      canOp() { return this.perm === 'op'; },
+      permNote() { return STAFF.find((x) => x.n === this.me).note || ''; },
       offDefault() { return this.params.filter((p) => p.v !== p.def).length; },
       caseTotal() { return this.tests.reduce((a, t) => a + t.n, 0); },
       passTotal() { return this.tests.filter((t) => t.st === 'pass').reduce((a, t) => a + t.n, 0); },
@@ -596,8 +622,17 @@
         return o;
       },
     },
+    watch: {
+      me() { if (!this.canOp) { this.dlg.show = false; this.both.show = false; this.rv.show = false; } },
+    },
     methods: {
       roleOf(n) { return STAFF.find((s) => s.n === n).r; },
+      /* 没有防反推参数操作权限的人，提交、复核、撤回、生效前撤销、执行用例都拦住 */
+      deny() {
+        if (this.canOp) return false;
+        ElementPlus.ElMessage({ message: this.me + '（' + this.roleOf(this.me) + '）' + (this.perm === 'ro' ? '对防反推参数只读' : '没有防反推参数的权限') + '，不能做这项操作。防反推参数只有安全审计员和超级管理员能改，请在页面右上角切换操作人', type: 'warning', duration: 5000 });
+        return true;
+      },
       paramsOf(g) { return this.params.filter((p) => p.g === g); },
       pendingOf(p) { return this.pending.find((x) => x.pid === p.id || (x.items && x.items.some((it) => it.pid === p.id))); },
       pOf(id) { return this.params.find((x) => x.id === id); },
@@ -630,6 +665,7 @@
       /* 公告发过没有：开着提前公告，且发出日（生效日减提前天数）不晚于今天；在此之前撤销的算没发过公告（业务方 2026-12-01 13:55 UTC 确认） */
       noticeSent(r) { return !!r.notice && this.noticeDate(r) <= M.TODAY; },
       openEdit(p) {
+        if (this.deny()) return;
         const busy = this.busyMsg(p);
         if (busy) return ElementPlus.ElMessage({ message: busy, type: 'warning', duration: 6000 });
         this.dlg = { show: true, p };
@@ -640,6 +676,7 @@
         return { pid: p.id, name: p.name + (p.code.length < 5 ? '（' + p.code + '）' : ''), from: this.disp(p, p.v), to: this.disp(p, f.v), raw: f.v, dir: this.formDir || '调整', reason: f.reason || '（未填写）', effMode: f.effMode, eff: f.eff, notice: f.notice, noNoticeReason: f.notice ? '' : (f.noNoticeReason || '').trim(), days: f.days };
       },
       submit() {
+        if (this.deny()) return;
         const p = this.dlg.p, f = this.form, val = (id) => this.params.find((x) => x.id === id).v;
         const warn = (m) => ElementPlus.ElMessage({ message: m, type: 'warning' });
         const busy = this.busyMsg(p);
@@ -669,10 +706,11 @@
         const row = Object.assign(this.draft(), { id: 'CHG-20261124-0' + (this.pending.length + this.history.filter((h) => h.id.indexOf('20261124') > 0).length + 1), by: this.me, t: nowStr() });
         this.pending.unshift(row);
         this.dlg.show = false; this.tab = 'pending';
-        this.$demo('已提交，等待另一位平台人员复核。提交人不能复核自己的申请。');
+        this.$demo('已提交，等待另一位有这项权限的人（安全审计员或超级管理员）复核。提交人不能复核自己的申请。');
       },
       /* 一起改：一张变更单把 k 和 k_价、最小回补批量一起调大（含 k，加上另外两项中的一项或两项） */
       openBoth() {
+        if (this.deny()) return;
         const k = this.pOf('k'), kp = this.pOf('kPrice'), b = this.pOf('bfBatch');
         const busy = this.busyMsg(k);
         if (busy) return ElementPlus.ElMessage({ message: busy, type: 'warning', duration: 6000 });
@@ -710,6 +748,7 @@
           dir: '收紧', reason: f.reason || '（未填写）', effMode: f.effMode, eff: f.eff, notice: f.notice, noNoticeReason: f.notice ? '' : (f.noNoticeReason || '').trim(), days: f.days };
       },
       submitBoth() {
+        if (this.deny()) return;
         const f = this.form, c = this.bothCheck();
         const warn = (m) => ElementPlus.ElMessage({ message: m, type: 'warning' });
         if (c.inc.length) return warn(c.inc[0]);
@@ -724,10 +763,13 @@
         const row = Object.assign(this.bothDraft(), { id: 'CHG-20261124-0' + (this.pending.length + this.history.filter((h) => h.id.indexOf('20261124') > 0).length + 1), by: this.me, t: nowStr() });
         this.pending.unshift(row);
         this.both.show = false; this.tab = 'pending';
-        this.$demo('已提交一张变更单（一起改，' + row.items.length + ' 项），等待另一位平台人员复核。提交人不能复核自己的申请。');
+        this.$demo('已提交一张变更单（一起改，' + row.items.length + ' 项），等待另一位有这项权限的人（安全审计员或超级管理员）复核。提交人不能复核自己的申请。');
       },
       approve(row) {
-        if (row.by === this.me) return this.$info('提交人不能复核自己的申请，请切换为另一位复核人');
+        if (this.deny()) return;
+        if (row.by === this.me) return this.$info('提交人不能复核自己的申请，请切换为另一位有这项权限的人');
+        /* 业务方 2026-12-01 14:33 UTC 确认：复核时已过公告发出日的不让复核通过，只能驳回或撤回后重新提交，公告期不缩短 */
+        if (row.notice && row.effMode !== 'now' && this.noticeDate(row) < M.TODAY) return ElementPlus.ElMessage({ message: '这张变更单的公告发出日（' + this.noticeDate(row) + '，生效日减提前天数）已经过了，不能复核通过。只能驳回，或由提交人撤回后重新提交；公告期不缩短', type: 'warning', duration: 6000 });
         ElementPlus.ElMessageBox.confirm('确认通过“' + row.name + '：' + row.from + ' → ' + row.to + '”？' + (row.items ? row.items.length + ' 项同时生效。' : '') + '通过后将按生效时间进入聚合引擎，并须回归全部反推测试用例。', '复核参数变更', { type: 'warning', confirmButtonText: '确认通过', cancelButtonText: '取消' }).then(() => {
           const t = nowStr();
           (row.items || [row]).forEach((it) => {
@@ -743,6 +785,7 @@
         }).catch(() => {});
       },
       reject(row) {
+        if (this.deny()) return;
         ElementPlus.ElMessageBox.prompt('请填写驳回意见（提交人可见，写入变更历史）', '驳回参数变更', { confirmButtonText: '确认驳回', cancelButtonText: '取消', inputPlaceholder: '驳回意见', inputValidator: (v) => !!(v && v.trim()) || '请填写驳回意见' }).then(({ value }) => {
           this.pending = this.pending.filter((x) => x !== row);
           this.history.unshift(Object.assign({}, row, { rv: this.me, rvT: nowStr(), status: '已驳回', rejectReason: value }));
@@ -750,29 +793,33 @@
         }).catch(() => {});
       },
       withdraw(row) {
+        if (this.deny()) return;
         this.pending = this.pending.filter((x) => x !== row);
         this.history.unshift(Object.assign({}, row, { rv: '', rvT: '', status: '已撤回' }));
         this.$demo('已撤回申请');
       },
       /* 生效前撤销（SM-26：待生效 → 已撤回）。整张变更单撤销；由申请撤销的人以外的另一人复核通过才算，复核前变更仍按原定时间生效；
          已发过公告的撤销后通知下游原公告作废，没发过的不通知（业务方 2026-12-01 13:37 UTC 确认）。
-         13:55 UTC 确认：有参数修改权限的运营人员都可以发起；复核人只要不是申请撤销的人本人；撤销待复核时到了生效时间，撤销申请自动关闭并记入审计，不通知下游 */
-      openRevoke(row) { this.rv = { show: true, row, reason: '' }; },
+         13:55 UTC 确认：有参数修改权限的运营人员都可以发起（14:33 UTC 确认即安全审计员和超级管理员）；复核人只要不是申请撤销的人本人；撤销待复核时到了生效时间，撤销申请自动关闭并记入审计，不通知下游 */
+      openRevoke(row) { if (this.deny()) return; this.rv = { show: true, row, reason: '' }; },
       submitRevoke() {
+        if (this.deny()) return;
         const r = this.rv;
         if (!r.reason.trim()) return ElementPlus.ElMessage({ message: '请填写撤销原因', type: 'warning' });
         r.row.revoke = { by: this.me, t: nowStr(), reason: r.reason.trim() }; r.row.revokeNote = '';
         r.show = false; this.tab = 'queue';
-        this.$demo('已提交撤销申请，等待另一位平台人员复核。复核通过前，原变更仍按原定时间生效；到了生效时间还没复核的，这张撤销申请自动关闭并记入审计。');
+        this.$demo('已提交撤销申请，等待另一位有这项权限的人（安全审计员或超级管理员）复核。复核通过前，原变更仍按原定时间生效；到了生效时间还没复核的，这张撤销申请自动关闭并记入审计。');
       },
       rejectRevoke(row) {
+        if (this.deny()) return;
         ElementPlus.ElMessageBox.prompt('请填写驳回意见（申请撤销的人可见）', '驳回撤销申请', { confirmButtonText: '确认驳回', cancelButtonText: '取消', inputPlaceholder: '驳回意见', inputValidator: (v) => !!(v && v.trim()) || '请填写驳回意见' }).then(({ value }) => {
           row.revokeNote = row.revoke.by + ' 的撤销申请被 ' + this.me + ' 驳回：' + value; row.revoke = null;
           this.$demo('已驳回撤销申请，变更回到待生效，仍按原定时间生效；可以再次申请撤销');
         }).catch(() => {});
       },
       approveRevoke(row) {
-        if (row.revoke.by === this.me) return this.$info('申请撤销的人不能复核自己的撤销申请，请切换为另一位复核人');
+        if (this.deny()) return;
+        if (row.revoke.by === this.me) return this.$info('申请撤销的人不能复核自己的撤销申请，请切换为另一位有这项权限的人');
         ElementPlus.ElMessageBox.confirm('确认撤销“' + row.id + ' ' + row.name + '”？' + (row.items ? '这是一张一起改的变更单，' + row.items.length + ' 项一起撤销。' : '') + '撤销后参数保持现行值。' + (this.noticeSent(row) ? '公告已经发出，系统将通知全部下游原公告作废。' : '这张变更单没发过公告，不通知下游。'), '复核生效前撤销', { type: 'warning', confirmButtonText: '确认撤销', cancelButtonText: '取消' }).then(() => {
           (row.items || [row]).forEach((it) => { const p = this.pOf(it.pid); p.next = null; p.last = it.prevLast || null; });
           const sent = this.noticeSent(row);
@@ -785,6 +832,7 @@
         this.notice = { show: true, row: r };
       },
       runAll() {
+        if (this.deny()) return;
         if (this.run.on) return;
         this.run = { on: true, done: false, pct: 0, cur: this.tests[0].cat };
         this.tests.forEach((t) => { t.st = 'wait'; });
