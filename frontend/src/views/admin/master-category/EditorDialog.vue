@@ -7,7 +7,7 @@
  * - 从“草稿与待复核的变更”点“继续编辑”打开一张已有的草稿：操作清单能填回表单的填回去，填不回去的（不是在这里填的）
  *   第一步只列出变更内容，可以接着评估、提交或者放弃；点“查看影响评估”是只读的。
  * 表单的初始内容都从只读接口来。表单怎么拼成操作、操作怎么填回表单在 changes.ts。
- * 生效日期：后端只要求不早于今天，大类变更要留出公示期（影响评估里给了最早哪一天）；默认填提交后第 7 日（原型的写法）。 */
+ * 生效日期：不早于提交后第 7 日（原型的口径，生效前要向上游公告；后端只要求不早于今天），大类变更还要留出公示期（影响评估里给了最早哪一天）。 */
 import { Close, Lock } from '@element-plus/icons-vue'
 import {
   ElButton,
@@ -475,15 +475,17 @@ async function toImpact(): Promise<void> {
 }
 
 const impact = computed(() => change.value?.impact ?? null)
-const today = computed(() => (store.editor.open ? dateAfter(0) : ''))
-/** 最早可以填的生效日期：后端只要求不早于今天；大类变更要留出公示期，影响评估里给了最早哪一天 */
-const effMin = computed(() => impact.value?.permission?.earliestEffectiveDate ?? today.value)
+const lead = computed(() => (store.editor.open ? dateAfter(EFFECT_LEAD_DAYS) : ''))
+/** 最早可以填的生效日期：提交后第 7 日；大类变更要留出公示期，影响评估里给了最早哪一天，取晚的那个 */
+const effMin = computed(() => {
+  const notice = impact.value?.permission?.earliestEffectiveDate
+  return notice && notice > lead.value ? notice : lead.value
+})
 const canRecalc = computed(() => impact.value?.history.treatment === 'recalc_on_request')
 
 function toSubmit(): void {
   if (!view.value && !submitForm.eff) {
-    const lead = dateAfter(EFFECT_LEAD_DAYS)
-    submitForm.eff = lead < effMin.value ? effMin.value : lead
+    submitForm.eff = effMin.value
   }
   step.value = 2
 }
@@ -494,7 +496,7 @@ const submitBlock = computed(() => {
   if (!im) return '还没有影响评估'
   if (im.permission?.losses.length) return '有厂家会失去范围，不能提交'
   if (!submitForm.reason.trim()) return '请填写变更原因'
-  if (!submitForm.eff || submitForm.eff < effMin.value) return im.permission ? '生效日期要留出提前通知期' : '生效日期不能早于今天'
+  if (!submitForm.eff || submitForm.eff < effMin.value) return im.permission ? '生效日期要留出提前通知期' : `生效日期不能早于提交后第 ${EFFECT_LEAD_DAYS} 日`
   if (im.permission && !submitForm.ack) return '请核对权限影响评估并勾选确认'
   return ''
 })
@@ -721,7 +723,7 @@ defineExpose({ form, base, changed, invalid, gap, ops, diff, step, change })
         <ElFormItem label="变更原因"><ElInput v-model="submitForm.reason" type="textarea" :rows="2" :disabled="view" placeholder="必填，例如：DN65–150 一段长期不足阈值，上卷率偏高；品类业务人员建议按 DN100 拆开" data-role="reason" /></ElFormItem>
         <ElFormItem label="生效日期">
           <ElDatePicker v-model="submitForm.eff" type="date" value-format="YYYY-MM-DD" style="width:170px" :clearable="false" :disabled="view" :disabled-date="beforeDate(effMin)" data-role="eff" />
-          <span v-if="!view" class="small muted" style="margin-left:10px">{{ impact.permission ? `不早于 ${effMin}（大类变更要留出 ${impact.permission.noticeDays} 天公示期）` : `不早于今天（${effMin}），默认填提交后第 ${EFFECT_LEAD_DAYS} 日` }}，生效前向上游公告；到生效日期自动生效并通过字典接口下发</span>
+          <span v-if="!view" class="small muted" style="margin-left:10px">{{ impact.permission ? `不早于 ${effMin}（大类变更要留出 ${impact.permission.noticeDays} 天公示期）` : `不早于提交后第 ${EFFECT_LEAD_DAYS} 日（${effMin}）` }}，生效前向上游公告；到生效日期自动生效并通过字典接口下发</span>
         </ElFormItem>
         <ElFormItem label="历史数据"><ElCheckbox v-model="submitForm.recalc" :disabled="view || !canRecalc">申请按新方案重算历史数据</ElCheckbox><span class="small muted" style="margin-left:8px">{{ canRecalc ? '本次是嵌套的变更，可以申请' : `本次变更${impact.history.label}，不能申请` }}</span></ElFormItem>
         <ElFormItem v-if="impact.permission" label="权限影响"><ElCheckbox v-model="submitForm.ack" :disabled="view" data-role="ack">我已核对权限影响评估，受影响的名单随复核单保存</ElCheckbox></ElFormItem>

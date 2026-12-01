@@ -12,8 +12,8 @@ const store = useMasterCategory()
 
 const form = reactive({ categoryId: '', name: '', alias: '', refId: '', eff: '', reason: '' })
 const working = ref(false)
-/** 后端只要求生效日期不早于今天；默认填提交后第 7 日（原型的写法） */
-const effMin = computed(() => (store.newProduct.open ? dateAfter(0) : ''))
+/** 生效日期不早于提交后第 7 日（原型的口径；后端只要求不早于今天） */
+const effMin = computed(() => (store.newProduct.open ? dateAfter(EFFECT_LEAD_DAYS) : ''))
 
 const category = computed(() => store.categories.value.find((c) => c.categoryId === form.categoryId) ?? null)
 const refs = computed(() => category.value?.products.filter((p) => !p.longTail) ?? [])
@@ -42,7 +42,7 @@ const block = computed(() => {
   if (!form.name.trim()) return '请填写标准品名'
   if (duplicated.value) return '已有同名的标准品名'
   if (!form.refId) return '请选择参照品名'
-  if (!form.eff || form.eff < effMin.value) return '生效日期不能早于今天'
+  if (!form.eff || form.eff < effMin.value) return `生效日期不能早于 ${effMin.value}`
   if (!form.reason.trim()) return '请填写新增原因'
   return ''
 })

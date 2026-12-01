@@ -683,8 +683,7 @@ describe('全品类主数据工作台：大类变更和品类受理范围', () =
     expect(yes.value.split('\n')).toEqual(['建筑钢材', '热轧板卷', '中厚板', '冷轧及涂镀', '管材', '型钢', '优特钢', '不锈钢', '配套辅材'])
     expect(no.value).toBe('')
     expect(one<HTMLInputElement>('.el-date-editor input', dlg).value).toBe(dateAfter(7))
-    /* 后端只要求不早于今天；默认填的还是提交后第 7 日 */
-    expect(text(dlg)).toContain(`不早于 ${dateAfter(0)}`)
+    expect(text(dlg)).toContain(`不早于 ${dateAfter(7)}`)
     expect(text(one('[data-role="block"]', dlg))).toBe('还没有修改')
 
     /* 只多了空行、行尾空格不算修改 */
@@ -874,8 +873,7 @@ describe('全品类主数据工作台：主数据维护', () => {
     expect(all('.el-form-item__label', dlg).map((l) => text(l))).toEqual(['所属大类', '标准品名', '别名', '参照品名', '计量单位', '生效日期', '新增原因'])
     expect(text(dlg)).toContain('统计维度模板：建材')
     expect(text(dlg)).toContain('吨（钢材按重量统计）')
-    /* 后端只要求不早于今天；默认填的还是提交后第 7 日 */
-    expect(text(dlg)).toContain(`不早于 ${dateAfter(0)}，须提前经字典接口下发`)
+    expect(text(dlg)).toContain(`不早于 ${dateAfter(7)}，须提前经字典接口下发`)
     expect(one<HTMLInputElement>('.el-date-editor input', dlg).value).toBe(dateAfter(7))
     const block = (): string => text(one('[data-role="block"]', dlg))
     expect(block()).toBe('请填写标准品名')

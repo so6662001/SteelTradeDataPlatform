@@ -242,7 +242,7 @@ describe('编辑器：影响评估和提交复核', () => {
     expect(footButtons()).toEqual([['放弃', false], ['保存草稿', false], ['上一步', false], ['下一步', false]])
   })
 
-  it('第三步：原因必填；生效日期默认提交后第 7 日、最早今天；提交前问一句；提交以后出现在“草稿与待复核的变更”里', async () => {
+  it('第三步：原因必填；生效日期不早于提交后第 7 日；提交前问一句；提交以后出现在“草稿与待复核的变更”里', async () => {
     await open()
     const dlg = await editTemplate()
     await click(button('下一步：影响评估', dlg))
@@ -250,7 +250,7 @@ describe('编辑器：影响评估和提交复核', () => {
     expect(state().step).toBe(2)
     expect(all('.el-form-item__label', dlg).map((l) => text(l))).toEqual(['变更内容', '变更原因', '生效日期', '历史数据', '复核'])
     expect(one<HTMLInputElement>('.el-date-editor input', dlg).value).toBe(dateAfter(7))
-    expect(text(dlg)).toContain(`不早于今天（${dateAfter(0)}），默认填提交后第 7 日，生效前向上游公告；到生效日期自动生效并通过字典接口下发`)
+    expect(text(dlg)).toContain(`不早于提交后第 7 日（${dateAfter(7)}），生效前向上游公告；到生效日期自动生效并通过字典接口下发`)
     expect(text(dlg)).toContain('提交人 测试丙；须由另一人复核，提交人不能复核本人的变更。复核前可以撤回。')
     /* 这种变更不涉及历史数据，不能申请重算 */
     expect(one<HTMLInputElement>('.el-checkbox input', dlg).disabled).toBe(true)
@@ -260,9 +260,9 @@ describe('编辑器：影响评估和提交复核', () => {
     expect(button('提交复核', dlg).disabled).toBe(true)
     await type(one('textarea', dlg), ' 冷轧及涂镀按其他模板统计 ')
     expect(blockText()).toBe('')
-    await setValue('ElDatePicker', dateAfter(-1), dlg)
-    expect(blockText()).toBe('生效日期不能早于今天')
-    await setValue('ElDatePicker', dateAfter(3), dlg)
+    await setValue('ElDatePicker', dateAfter(6), dlg)
+    expect(blockText()).toBe('生效日期不能早于提交后第 7 日')
+    await setValue('ElDatePicker', dateAfter(9), dlg)
     expect(blockText()).toBe('')
 
     await click(button('提交复核', dlg))
@@ -271,7 +271,7 @@ describe('编辑器：影响评估和提交复核', () => {
     expect(requested('submitMasterChange')).toHaveLength(0)
     await click(button('提交复核', dlg))
     await click(button('提交复核', box()))
-    expect(requested('submitMasterChange')[0]).toMatchObject({ path: { changeId: '9025' }, body: { reason: '冷轧及涂镀按其他模板统计', effectiveDate: dateAfter(3) } })
+    expect(requested('submitMasterChange')[0]).toMatchObject({ path: { changeId: '9025' }, body: { reason: '冷轧及涂镀按其他模板统计', effectiveDate: dateAfter(9) } })
     expect(openTitles()).toEqual([])
     expect(messages()).toContain('已提交复核（MDC-1124-005），须由另一人复核；复核前可以撤回')
     const mine = all('.pend-item', block('pend'))[0]

@@ -14,8 +14,8 @@ const store = useMasterCategory()
 const form = reactive({ yes: '', no: '', eff: '', reason: '' })
 const base = reactive({ yes: '', no: '' })
 const working = ref(false)
-/** 后端只要求生效日期不早于今天；默认填提交后第 7 日（原型的写法） */
-const effMin = computed(() => (store.scope.open ? dateAfter(0) : ''))
+/** 生效日期不早于提交后第 7 日（原型的口径；后端只要求不早于今天） */
+const effMin = computed(() => (store.scope.open ? dateAfter(EFFECT_LEAD_DAYS) : ''))
 
 const list = (s: string): string[] => s.split('\n').map((x) => x.trim()).filter(Boolean)
 const lines = (s: string): string => list(s).join('\n')
@@ -41,7 +41,7 @@ const block = computed(() => {
   if (p.both.length) return `“${p.both[0]}”两栏里都有`
   if (p.missing.length) return `“${p.missing[0]}”没有写在任何一栏`
   if (!p.moved.length) return '还没有修改'
-  if (!form.eff || form.eff < effMin.value) return '生效日期不能早于今天'
+  if (!form.eff || form.eff < effMin.value) return `生效日期不能早于 ${effMin.value}`
   if (!form.reason.trim()) return '请填写调整原因'
   return ''
 })

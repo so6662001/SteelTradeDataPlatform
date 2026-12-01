@@ -280,6 +280,8 @@ describe('规格归一的弹窗', () => {
     const blockText = (): string => text(one('[data-role="block"]', dlg))
     expect(text(dlg)).toContain('70*70')
     expect(text(dlg)).toContain('回补生效日（下一个 2026-12-01）')
+    /* 生效日期不早于提交后第 7 日（原型的口径） */
+    expect(text(dlg)).toContain(`不早于 ${dateAfter(7)}`)
     expect(blockText()).toBe('请填写新增原因')
 
     await setValue('ElInputNumber', 100, dlg, 'ss-a')

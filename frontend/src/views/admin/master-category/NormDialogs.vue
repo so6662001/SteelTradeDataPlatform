@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* 规格归一的三个弹窗：新增标准规格（方矩管）、规格合并组（新建、编辑成员、解散）、编辑公称口径对照。
  * 表单、校验、说明照原型；提交走主数据变更流程（建变更单、评估、提交连着做），由另一人复核，到生效日期生效。
- * 生效日期后端只要求不早于今天；默认填提交后第 7 日（原型的写法）。
+ * 生效日期不早于提交后第 7 日（原型的口径；后端只要求不早于今天）。
  * 原型里从“待归一的规格写法”带着一种写法打开这几个弹窗的入口，等队列有接口以后再接。 */
 import { ElButton, ElCheckbox, ElCheckboxGroup, ElDatePicker, ElDialog, ElForm, ElFormItem, ElInput, ElInputNumber, ElMessage, ElOption, ElSelect, ElTag } from 'element-plus'
 import { computed, reactive, ref, watch } from 'vue'
@@ -14,7 +14,7 @@ import { EFFECT_LEAD_DAYS, beforeDate, dateAfter } from './text'
 const store = useMasterCategory()
 
 const working = ref(false)
-const effMin = computed(() => (store.sqSpec.open || store.sqGroup.open || store.dnEdit.open ? dateAfter(0) : ''))
+const effMin = computed(() => (store.sqSpec.open || store.sqGroup.open || store.dnEdit.open ? dateAfter(EFFECT_LEAD_DAYS) : ''))
 const nextBackfill = computed(() => store.backfill.value?.nextEffectiveDate ?? '—')
 
 /* ---- 按边长归一的品名和它们的标准规格（打开弹窗时取，带缓存） ---- */
@@ -77,7 +77,7 @@ const ssBlock = computed(() => {
   if (!ss.a || !ss.b) return '请填写边长'
   if (!ss.productIds.length) return '请选择适用品名'
   if (ssDup.value) return '所选品名里已有这个规格'
-  if (!ss.eff || ss.eff < effMin.value) return '生效日期不能早于今天'
+  if (!ss.eff || ss.eff < effMin.value) return `生效日期不能早于 ${effMin.value}`
   if (!ss.reason.trim()) return '请填写新增原因'
   return ''
 })
@@ -124,7 +124,7 @@ const sgBlock = computed(() => {
     if (sg.members.length < 2) return '至少选两个规格'
     if ([...sg.members].sort().join() === [...sgOld.value].sort().join()) return '还没有修改'
   }
-  if (!sg.eff || sg.eff < effMin.value) return '生效日期不能早于今天'
+  if (!sg.eff || sg.eff < effMin.value) return `生效日期不能早于 ${effMin.value}`
   if (!sg.reason.trim()) return '请填写调整原因'
   return ''
 })
@@ -161,7 +161,7 @@ const dnParts = computed(() => (dnRow.value ? dnDiff(dnRow.value, de) : []))
 const dnBlock = computed(() => {
   if (!dnRow.value) return '请选择公称口径'
   if (!dnParts.value.length) return '还没有修改'
-  if (!de.eff || de.eff < effMin.value) return '生效日期不能早于今天'
+  if (!de.eff || de.eff < effMin.value) return `生效日期不能早于 ${effMin.value}`
   if (!de.reason.trim()) return '请填写调整原因'
   return ''
 })
