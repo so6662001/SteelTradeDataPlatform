@@ -3822,6 +3822,154 @@ cd backend && flock /tmp/sdp-mvn.lock ./mvnw -B -o -pl sdp-disclosure -am test \
     -Dtest='com.sdp.disclosure.rollup.*Test' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
+## 上传条件规则
+
+T-M2-04（SM-09；US-D11、US-D12、US-D13、US-S02；页面 PG-D04）。经销企业自己定“哪些数据上传到平台”：销售、库存各一套规则，每次保存生成一个新版本，可以指定生效时间、取消待生效、回滚到历史版本；ERP 经开放接口 `GET /openapi/v1/rules/effective` 拉当前执行的规则在本地先过滤，平台入口在写消息队列之前按同一份规则再过滤一次。代码在 `sdp-access` 的 `com.sdp.access.rule` 包，页面接口在 `sdp-downstream-api` 的 `com.sdp.app.downstream.uploadrule` 包，开放接口在 `sdp-open-gateway` 的 `RuleController`。
+
+**没有做**的：
+
+- **上传接口**（T-M2-06）。“写消息队列之前过滤”这一批做成了上传接口可以直接调的入口（见“给上传接口的入口”），上传接口做出来以前没有任何数据经过它。`OpenIngestPublisher` 没有动。
+- **试算的数字**。试算要拿最近若干天已经上传的数据来算，现在没有这样的数据来源（上传、每日汇总都还没有）。留了接口 `UploadRuleTrialSource`，默认实现回答“现在没有来源”；试算的结果里 `available` 为 false、原因 `NO_DATA_SOURCE`，**不拿 0 充数**，“算出来是 0”和“现在算不了”分得开。做出上传和每日汇总的任务声明一个这个类型的 Bean 就接上了，页面接口和契约不用改。
+- 页面（T-M2-22）。页面接口、契约、mock 这一批做了。
+- 品名、材质的取值不核对（下游业务服务的账号对品名、材质的主数据表没有授权，这一批没有加）；“无库存经营标记”没有来源（一律按没有标记）；DN-23、DN-27、DN-28 是二期的。
+
+### 表
+
+迁移脚本 V250，一张表 `upload_rule_version`，在 `sdp_biz`。一家企业一种数据类型的一个版本一行，草稿也是一行。
+
+- `conditions` 是条件集合的 JSON 数组，每个条件有 `mode`（`INCLUDE` 只上传、`EXCLUDE` 排除）、`dim` 维度、`op` 运算、`values` 取值（字典编码、ERP 的仓库编码、日期、十进制数字，都是字符串）、`labels` 取值的名称（保存时从主数据取的，只用来给人看）。`content_digest` 是判定用得到的那部分内容的指纹（SHA-256），`trial_digest` 是最近一次试算时的指纹，两个一样才算“试算过”。
+- `open_marker`：草稿、待生效时是 1，别的状态是空。唯一索引 `(enterprise_id, data_type, open_marker)` 保证一种数据类型同时最多一份“没定下来的”（一份草稿或者一个待生效的版本），两个人同时建草稿只有一个插得进去。
+- `version_no` 保存时才有，按企业和数据类型从 1 起编，不重用；取消待生效退回草稿的行留着原来的号，再保存时换新号。唯一索引 `(enterprise_id, data_type, version_no)`。
+- `effective_at` 是生效时间（东八区）。**某一刻执行哪个版本只看这一列**，不看 `status`。
+- 不分正式环境和沙箱环境、不分来源系统〔自行决定，待确认〕。
+
+数据库账号：`sdp_biz` 对业务库本来就能读写（到期生效的任务在业务后台服务里）；这一批加了两条表级授权（`deploy/init/tidb/90-table-grants.sql` 末尾，**待确认**）：`sdp_downstream` 对这张表能查、插、改，不给删除；`sdp_gateway` 只能查。`sdp_upstream` 没有授权（PV-71：平台不向厂家披露企业是否设置了上传条件及其内容）。`UploadRuleGrantsIT` 用各个账号实际连库核对。
+
+### 状态机
+
+照 PRD 04 的 SM-09，四个状态：草稿（`DRAFT`）、待生效（`PENDING`）、生效中（`ACTIVE`）、已失效（`RETIRED`）。转换七条，写在 `UploadRuleStateMachine` 里，`UploadRuleStateMachineTest` 逐条对着：
+
+| 从 | 做什么 | 到 | 谁做 |
+|---|---|---|---|
+| （无） | 新建或基于历史版本编辑 | 草稿 | 企业管理员、数据管理员 |
+| 草稿 | 试算后保存，生效时间在将来 | 待生效 | 企业管理员、数据管理员 |
+| 草稿 | 试算后保存，立即生效 | 生效中 | 企业管理员、数据管理员 |
+| 待生效 | 到生效时间 | 生效中 | 系统（到时间执行） |
+| 待生效 | 取消待生效 | 草稿 | 企业管理员、数据管理员 |
+| 生效中 | 新版本生效 | 已失效 | 系统 |
+| 已失效 | 回滚，以该版本内容新建草稿 | 草稿 | 企业管理员、数据管理员 |
+
+- 别的转换报 3962。改状态都是带条件的更新，被别的操作抢先了报 3963。
+- **某一刻执行哪个版本不靠定时任务**：过滤和给 ERP 的查询一律取“已保存、生效时间不晚于这一刻”里生效时间最晚的那个版本（`UploadRuleQueryService.effectiveAt`）。任务晚几分钟只是状态晚几分钟改、留痕晚几分钟记。页面上的状态也按时间算（`UploadRuleVersion.statusAt`），不等任务。
+- **到期生效**：`UploadRuleActivator.activateDue` 把到了生效时间的待生效版本标成生效中、把原来生效中的标成已失效，逐条留痕（记在系统任务 `upload-rule-activate` 名下，替这家企业做的）。`UploadRuleScheduler` 按 `sdp.access.rule.activate-interval` 定时调，只有业务后台服务配了（五分钟）。几个实例同时跑没事（带条件的更新只有一个改得成）。企业自己改规则以前，服务也会先把本企业到期的标掉（`settle`）。
+- 回滚不是把旧版本改回生效：已失效的那一行不动，另出一份内容相同的草稿（已经有草稿就换掉），试算、保存以后成为新版本。
+- 不发通知：PRD 08 第 8 节没有上传条件规则的通知事件。
+
+### 规则
+
+- 条件（`UploadRuleConditions`）：一个条件是“只上传”或“排除”加一个维度、一种运算、一组取值。维度 18 个：核心的 12 个（大类、品名、材质、品牌、仓库、仓库所在地、流向地、客户类型、业务日期起点、单笔吨位、单笔数量、计量类型）和按品类模板的规格维度 6 个（直径、厚度、宽度、壁厚、负差、公斤数）。库存规则没有流向地、客户类型、单笔吨位、单笔数量（14 个）。业务日期起点只能是“只上传”。同一种条件类型、同一个维度、同一种运算只能有一条〔自行决定〕。一份规则最多 50 个条件，一个条件最多 200 个取值，一个取值最长 64 个字符。区间下限含、上限不含，按原始值判断，和平台的分段无关。不对的报 3969。
+- 没有条件就是全量上传。从来没有保存过规则的企业也是全量上传。
+- 取值核对（`UploadRuleValueLookup`，由应用提供）：下游业务服务里核对大类、品牌、仓库所在地、流向地在主数据里有没有，并把名称记进 `labels`；别的维度照存。
+- 一种数据类型有待生效的版本时，不能改草稿、试算、保存、回滚（3965），要先取消它〔自行决定：原型是新保存的自动顶掉旧的待生效，待确认〕。
+- 保存前必须试算（DN-24）：草稿的内容试算以后又改了的要重新试算（3964）。试算没有数据来源时也记“试算过”。
+- 生效时间三种：立即、明天零点、指定的时刻（要晚于现在、不超过 365 天以后，3967）。同一种数据类型两个版本的生效时间不能一样（3963）。
+- 和现在执行的规则内容一样的草稿不能保存（3968）；从来没有设过规则的企业可以把“全量上传”存成第一个版本。
+- 取消待生效只能在生效时间到来以前（3966）；取消以后这一行变回草稿，试算的记录还在。
+- 只经营非钢材的企业（准入时只选了非钢材品类）：能用的条件里没有钢材的规格维度和单笔吨位（US-D04 第 4 条）。
+- 留痕：改草稿、保存、取消、回滚、到期生效各一条 `UPLOAD_RULE_CHANGE`（先留痕再动手），对象是这个版本，记数据类型、条件、版本号、状态、生效时间的前后值。试算不留痕。
+- 权限照 PRD 01 第 3.4 节“上传条件规则”（`Feature.DN_UPLOAD_RULES`）：企业管理员、数据管理员能操作，接口对接员只能看，只读成员进不来。企业标识只取登录态；别的企业的版本按不存在处理（3960）。
+- 入驻进度：准入已通过、入驻步骤“上传条件规则”还没完成的企业第一次保存规则时，把这一步标成已完成（`UploadRuleListener`，下游业务服务里接的线）。
+
+### 一行数据留不留
+
+`UploadRuleEvaluator`，纯函数。一个条件对一行有四种结果：符合、不符合、不适用（规格条件只管对应模板的品名，单笔吨位只管钢材、单笔数量只管非钢材；销售日汇总记录的单笔吨位、单笔数量只能在 ERP 端执行，平台这头一律不适用）、判断不了（条件管得到，但行上没有这个维度的值，例如品名还没对上标准品名）。
+
+- 命中任何一个“排除”条件就过滤（排除优先，DN-22）；有一个“只上传”条件不符合也过滤；其余的留下。
+- 不适用、判断不了的条件都不让这一行被过滤；判断不了而留下的行会数出来（`undetermined`）〔自行决定：平台不拿猜的结果丢数据；对上标准值以后要不要再判一次待确认〕。
+
+### 错误码
+
+x9xx 段的 60 至 69 归这里，定义在 `UploadRuleErrorCode`：
+
+| 码 | HTTP | 什么时候 |
+|---|---|---|
+| 3960 | 404 | 没有这个规则版本（或者不是本企业的） |
+| 3961 | 404 | 这种数据类型现在没有规则草稿（试算、保存时） |
+| 3962 | 409 | 状态机不允许的转换 |
+| 3963 | 409 | 带条件的更新没改动（被别的操作抢先了）；两个版本的生效时间一样 |
+| 3964 | 409 | 保存前没有试算，或者试算以后草稿又改了 |
+| 3965 | 409 | 这种数据类型已经有一个待生效的版本 |
+| 3966 | 409 | 已经到了生效时间，不能取消 |
+| 3967 | 400 | 指定的生效时间不晚于现在，或者太远 |
+| 3968 | 400 | 请求内容不完整或者不对（包括和现在执行的规则一样的草稿） |
+| 3969 | 400 | 条件不对（维度、运算、取值的个数或写法，主数据里没有的取值） |
+
+### 页面接口
+
+下游经销端“上传条件规则”页（PG-D04），契约里 `UploadRule` 开头的九个操作，都在 `DownstreamUploadRuleController`：
+
+| 接口 | 做什么 | 权限 |
+|---|---|---|
+| `GET /api/downstream/upload-rules?dataType=` | 一种数据类型现在的样子：生效中的版本、待生效的版本、草稿，草稿相对现在执行的规则增减了哪些条件 | 看 |
+| `GET /api/downstream/upload-rules/dimensions?dataType=` | 能用哪些条件：维度、运算、单位、适用的模板、固定的可选值、取值核不核对；条件个数、取值个数的上限 | 看 |
+| `PUT /api/downstream/upload-rules/draft` | 把草稿换成给定的条件（没有草稿就建）。“放弃修改”就是把草稿换回现在执行的条件 | 操作 |
+| `POST /api/downstream/upload-rules/draft/trial` | 试算草稿：近若干天的影响（参数 `ingest.ruleTrialLookbackDays`，默认 7 天）、无数据日提示 | 操作 |
+| `POST /api/downstream/upload-rules/draft/save` | 把试算过的草稿保存成新版本，选生效时间，可以填变更说明（最长 200 字） | 操作 |
+| `GET /api/downstream/upload-rules/versions?dataType=&cursor=&pageSize=` | 已保存的版本，版本号大的在前，键集分页（一页最多 100） | 看 |
+| `GET /api/downstream/upload-rules/versions/{versionId}` | 一个版本 | 看 |
+| `POST /api/downstream/upload-rules/versions/{versionId}/cancel` | 取消待生效的版本 | 操作 |
+| `POST /api/downstream/upload-rules/versions/{versionId}/rollback` | 回滚：拿这个已失效版本的内容生成草稿 | 操作 |
+
+试算的返回里，`impact`（影响）和 `noData`（无数据日）各有 `available`：为 false 时带 `unavailableReason`（现在只有 `NO_DATA_SOURCE`），数字字段不出现。mock（`frontend/src/mock/handlers/upload-rule.ts`）里销售的试算给的是“算得出来”的样子、库存给的是“算不了”的样子，页面两种都要处理；真的后端现在一律是“算不了”。
+
+### 给 ERP 的生效规则拉取（开放接口）
+
+`GET /openapi/v1/rules/effective`（US-S02，需求文档 DN-29），照“开放接入网关”一节的“怎么加一个开放接口”接进了网关：契约在 `contracts/open/sdp-open-gateway.yaml` 末尾（`openGetEffectiveRules`，结构名 `OpenRule` 开头），控制器是 `sdp-open-gateway` 的 `RuleController`。
+
+- 入参两个，都可以不传：`dataType`（`SALES` 或 `INVENTORY`，不传是销售）、`at`（查哪一刻执行的规则，不传是现在；带时区的时刻，或者不带时区的东八区时刻；可以是将来，那时会生效的已保存版本也算）。写得不对报 2003。企业取自验签通过的应用，请求里带什么都不看。
+- 返回 `version`（`v7` 这样的字符串；没有规则时明写 null）、`effectiveFrom`（没有规则时 null）、`dataType`、`include`、`exclude`。每个条件有 `dim`（`category`、`warehouse`、`bizDate`、`lineWeight` 这样的写法）、`op`、`values`（都是字符串，字典编码）、`labels`（有名称的条件才有）、`erpOnly`。和原型示例不一样的地方（取值是编码不是名称、数字写成字符串）写在契约的说明里〔自行决定，待确认〕。
+- `erpOnly`：这个条件是不是只能在 ERP 端执行。只有“调用的来源系统今天按日汇总上传销售数据”而且条件是单笔吨位、单笔数量时为 true（DN-83：日汇总记录里没有单笔的量，平台入口没法再过滤）。来源系统今天的粒度问的是“上传设置查询”用的同一个只读入口。
+- 草稿不算。执行哪个版本只看生效时间。规则按企业配置，沙箱的应用拿到的是同一份。
+- 照样验签、算限流、看企业的板块状态（已暂停的能查，已退出的 3002）、记调用记录（接口名 `GET /rules/effective`）。
+- 网关怎么用到 `com.sdp.access.rule`：经 `com.sdp.access.gateway.UploadRuleGatewayReader`（放在网关本来就能用的那个只读包里，收的、返回的都是这个包自己的类型）。架构规则没有放宽，新加了一条：`access.gateway` 包对上传条件规则只能用 `UploadRuleQueryService` 和几个值类型（`UploadRuleVersion`、`UploadRuleCondition`、`UploadRuleRow`、`UploadRuleDataType`、`UploadRuleDim`、`UploadRuleMode`、`UploadRuleOp`），不能用改规则的服务、到期生效的任务、状态机和数据访问类。
+- 网关的账号只读一张表：`upload_rule_version`（这一批加的 SELECT）。
+
+### 给上传接口的入口
+
+上传接口（T-M2-06）在解析完一批数据、写消息队列之前调 `UploadRuleGatewayReader.filter`（网关里注入这个 Bean 就行）：
+
+```java
+UploadRuleGatewayReader.Filtered<Line> result = rules.filter(caller.enterpriseId(), UploadRuleGatewayReader.SALES,
+        dailySummary,          // 这一批是不是销售日汇总记录；行级销售、库存快照是 false
+        receivedAt,            // 平台收到这批数据的时间（东八区）
+        lines,                 // 解析好的行
+        line -> new UploadRuleGatewayReader.Row(line.bizDate(), categoryCode, productCode, materialCode, millCode,
+                line.warehouseCode(), warehouseRegionCode, destRegionCode, line.customerType(), measureType,
+                template, secondDim, line.weight(), line.quantity(), specValues));
+// result.kept()          留下的，顺序不变：只有这些往消息队列里写
+// result.filtered()      被规则过滤的条数：只把这个数记进批次结果
+// result.undetermined()  留下的里面，有几条是有条件判断不了的
+// result.versionNo()     用的是哪个版本；没有规则为 null
+```
+
+- **被过滤的数据不落盘只计数**（US-S02 第 1 条）：入口只返回留下的行和被过滤的条数，被过滤的行不许再往消息队列、归档、日志里放。
+- 一批只读一次库（按“企业、数据类型、生效时间”走索引，读一行）。用的是**收到这批数据那一刻**执行的版本，不是业务日期那天的。
+- `Row` 里的编码用字典下发给 ERP 的那一套（规则里存的也是它们）：大类编码、品名标识的文字、标准牌号、品牌标识的文字、6 位行政区划代码；仓库是 ERP 自己的仓库编码。对不上标准值、没有传的填 null——这样的行遇到要看这个值的条件是“判断不了”，留下并计数。`specValues` 的键是上传报文里 `specAttrs` 的字段名（`diameter`、`thickness`、`width`、`wallThickness`、`negTolerancePct`、`unitWeightKg`）。
+- 先后顺序：按规则过滤要看的是这一行的原始内容，所以要在别的任务（例如价格上传的字段裁剪）改动行的内容之前做；过滤掉的行后面的步骤就不用再看了。
+- 要缓存的话：不晚于现在的时刻，结果只会在有人立即生效地保存、或者待生效的版本到了时间时变，缓存的时间不要长过对“规则多久生效”的承诺；这一批没有做缓存。
+
+### 查询走不走索引
+
+`UploadRuleQueryPlanIT` 在一张 18,001 行的临时表上（其中一家企业 2,000 个版本）逐条看执行计划和扫描行数：某一刻执行的版本、草稿或待生效的版本、最大版本号、版本历史翻页、到期的待生效版本都走索引，扫描行数不随这家企业的版本数涨；几条按企业查的语句写了索引提示（一家企业的行在表里占得多的时候，优化器按代价算会改成扫全表）。结果写在 `backend/sdp-access/target/upload-rule-perf-report.txt`。
+
+### 测试
+
+- `sdp-access`：`UploadRuleConditionsTest`、`UploadRuleEvaluatorTest`、`UploadRuleStateMachineTest`、`UploadRuleErrorCodeTest`（纯逻辑）；`UploadRuleServiceIT`（照迁移脚本建的 `it_rul_svc_` 临时表，全部规则、并发、留痕、过滤）；`UploadRuleQueryPlanIT`（`it_rul_perf_` 临时表）；`UploadRuleGrantsIT`（正式表，企业 9655301 至 9655304，各账号的授权，网关账号经只读入口拉规则、过滤）。
+- `sdp-downstream-api`：`DownstreamUploadRuleApiTest`（九个接口走 HTTP；替身登录的账号固定在两家种子企业，用例前后清这两家在规则版本表、入驻步骤表、准入表里的行）。
+- `sdp-open-gateway`：`RuleControllerTest`（参数怎么认、结果怎么转）、`RuleOpenApiIT`（带签名走 HTTP，网关自己的只读账号读正式表；企业 9657000 至 9657099，Redis 键 `it:rul:gw:`，主题 `IT_RUL_GW_`）。
+- `sdp-biz-api`：`UploadRuleActivateJobTest`（到期生效的任务在真的业务后台应用里；企业 9655400 至 9655499）。
+- 架构规则“给网关的只读入口对上传条件规则只用只读的查询”和它的反例在 `SdpArchRules`、`SdpArchRulesTest`。
+
 ## 测试数据生成器
 
 `backend/sdp-datagen`（包 `com.sdp.datagen`）是给测试环境和压测造数据的命令行程序（T-M0-13）。它不是六个应用之一，不随应用部署：只依赖 `sdp-common`、`sdp-ports`、`sdp-masterdata`、`sdp-enterprise`，任何模块、任何应用都不许引用它（架构规则和 `DatagenArchitectureTest` 把着）。

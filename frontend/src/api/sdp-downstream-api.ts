@@ -750,6 +750,267 @@ export interface UploadSettingSpecWritingChangePage {
   nextCursor?: string
 }
 
+/** 规则管哪种数据（DN-20：销售和库存分别配置）。SALES 销售，INVENTORY 库存 */
+export type UploadRuleDataType = 'SALES' | 'INVENTORY'
+
+/** 条件类型（DN-22）。INCLUDE 只上传（白名单）：数据要符合全部“只上传”条件才上传；EXCLUDE 排除（黑名单）：命中任何一个“排除”条件就不上传。两种一起用时排除优先 */
+export type UploadRuleMode = 'INCLUDE' | 'EXCLUDE'
+
+/**
+ * 条件的维度。CATEGORY 大类，PRODUCT 品名，MATERIAL 材质，MILL 品牌，WAREHOUSE 仓库，WAREHOUSE_REGION 仓库所在地，DEST_REGION 流向地，
+ * CUSTOMER_TYPE 客户类型，BIZ_DATE_FROM 业务日期起点，LINE_WEIGHT 单笔吨位，LINE_QUANTITY 单笔数量，MEASURE_TYPE 计量类型，
+ * DIAMETER 直径（建材），THICKNESS 厚度（板材），WIDTH 宽度（板材），WALL_THICKNESS 壁厚（管材），NEG_TOLERANCE_PCT 负差（型材），UNIT_WEIGHT_KG 公斤数（型材）
+ */
+export type UploadRuleDim = 'CATEGORY' | 'PRODUCT' | 'MATERIAL' | 'MILL' | 'WAREHOUSE' | 'WAREHOUSE_REGION' | 'DEST_REGION' | 'CUSTOMER_TYPE' | 'BIZ_DATE_FROM' | 'LINE_WEIGHT' | 'LINE_QUANTITY' | 'MEASURE_TYPE' | 'DIAMETER' | 'THICKNESS' | 'WIDTH' | 'WALL_THICKNESS' | 'NEG_TOLERANCE_PCT' | 'UNIT_WEIGHT_KG'
+
+/** 运算。IN 属于（取值是一组编码），GTE 不早于（一个日期），GT 大于、LT 小于（一个数），BETWEEN 介于（两个数，下限含、上限不含） */
+export type UploadRuleOp = 'IN' | 'GTE' | 'GT' | 'LT' | 'BETWEEN'
+
+/**
+ * 维度的取值是什么样的。VALUES 一组编码；REGIONS 一组 6 位行政区划代码（选省或市，下面的地区都算）；DATE 一个日期（yyyy-MM-dd）；
+ * THRESHOLD 一个大于零的数；RANGE 两个数（下限、上限）
+ */
+export type UploadRuleDimKind = 'VALUES' | 'REGIONS' | 'DATE' | 'THRESHOLD' | 'RANGE'
+
+/** 版本的状态（PRD 04 的 SM-09）。DRAFT 草稿，PENDING 待生效，ACTIVE 生效中，RETIRED 已失效 */
+export type UploadRuleStatus = 'DRAFT' | 'PENDING' | 'ACTIVE' | 'RETIRED'
+
+/** 一个上传条件 */
+export interface UploadRuleCondition {
+  mode: UploadRuleMode
+  dim: UploadRuleDim
+  op: UploadRuleOp
+  /** 取值，都是字符串。编码类的维度是字典编码（大类编码、品名编码、标准牌号、品牌编码、行政区划代码）或企业自己的仓库编码；日期是 yyyy-MM-dd；数是十进制数字 */
+  values: string[]
+  /** 取值的名称，和 values 一一对应；没有名称的维度（仓库、日期、数）没有这个字段 */
+  labels?: string[]
+  /** 这个条件的自然语言写法（US-D11 第 4 条），例如“只上传 大类 属于 建筑钢材、热轧板卷” */
+  text: string
+}
+
+/** 草稿里的一个条件 */
+export interface UploadRuleConditionInput {
+  mode: UploadRuleMode
+  dim: UploadRuleDim
+  op: UploadRuleOp
+  /** 取值，写法见 UploadRuleCondition 的 values。同一个条件里最多 200 个，一个取值最多 64 个字 */
+  values: string[]
+  /** 取值的名称，和 values 一一对应，可以不传。平台核对得了的维度（大类、品牌、地区）用平台字典里的名称，传来的不用 */
+  labels?: string[]
+}
+
+/** 规则的一个版本；草稿也用这个结构 */
+export interface UploadRuleVersion {
+  /** 版本的标识，取消、回滚时用它 */
+  versionId: string
+  dataType: UploadRuleDataType
+  /** 版本号，每种数据类型各自从 1 起；保存以后才有，从来没有保存过的草稿没有 */
+  versionNo?: number
+  /** 现在的状态。待生效的到了生效时间就是生效中，原来生效中的同时是已失效 */
+  status: UploadRuleStatus
+  /** 条件，“只上传”的在前、“排除”的在后；一个都没有是全量上传 */
+  conditions: UploadRuleCondition[]
+  /** 整份规则的自然语言写法，例如“只上传：大类 属于 建筑钢材，且仓库 属于 WH01；排除：品牌 为 北辰”；没有条件是“全量上传” */
+  text: string
+  /** 现在这份内容试算过没有。草稿要试算过才能保存 */
+  trialed: boolean
+  /** 内容是从哪个历史版本回滚来的；不是回滚来的没有 */
+  rollbackOfVersionNo?: number
+  /** 变更摘要：相对保存时执行的那个版本增减了哪些条件。保存以后才有 */
+  changeSummary?: string
+  /** 保存时填的变更说明；没填没有 */
+  changeNote?: string
+  /** 生效时间。保存以后才有 */
+  effectiveAt?: string
+  /** 修改人的姓名：草稿是最近改它的人，版本是保存的人；账号上没有登记姓名时没有 */
+  editedByName?: string
+  /** 修改人当时的角色编码，例如 DN_DATA；有几个角色时用逗号隔开 */
+  editedByRole?: string
+  /** 修改时间：草稿是最近一次改动的时间，版本是保存的时间 */
+  editedAt: string
+  /** 现在能不能取消：待生效，而且还没有到生效时间 */
+  cancellable: boolean
+  /** 现在能不能回滚到它：已失效的版本可以 */
+  canRollback: boolean
+}
+
+/** 一种数据类型的规则现在的样子 */
+export interface UploadRuleOverview {
+  dataType: UploadRuleDataType
+  /** 现在执行的版本；从来没有设过规则时没有（全量上传） */
+  effective?: UploadRuleVersion
+  /** 待生效的版本；没有时没有这个字段 */
+  pending?: UploadRuleVersion
+  /** 还没有保存的草稿；没有时没有这个字段 */
+  draft?: UploadRuleVersion
+  /** 草稿相对现在执行的规则多出来的条件；没有草稿时为空 */
+  draftAdded: UploadRuleCondition[]
+  /** 草稿相对现在执行的规则少了的条件；没有草稿时为空 */
+  draftRemoved: UploadRuleCondition[]
+}
+
+/** 取值固定的维度的一个可选值 */
+export interface UploadRuleDimensionOption {
+  value: string
+  label: string
+}
+
+/** 一个能用的维度 */
+export interface UploadRuleDimension {
+  dim: UploadRuleDim
+  /** 开放接口“生效规则拉取”里这个维度的写法，例如 category、lineWeight */
+  apiName: string
+  /** 维度的名称，例如“大类”“单笔吨位” */
+  label: string
+  kind: UploadRuleDimKind
+  /** 能做哪几种条件。业务日期起点只能做“只上传” */
+  modes: UploadRuleMode[]
+  /** 能用哪几种运算 */
+  ops: UploadRuleOp[]
+  /** 数值的单位，例如 吨、mm、%、kg/m；没有单位的没有这个字段 */
+  unit?: string
+  /** 规格类的维度属于哪个统计维度模板（CONSTRUCTION 建材、PLATE 板材、PIPE 管材、SECTION 型材），条件只对这个模板的品名生效；别的维度没有这个字段 */
+  template?: string
+  /** 销售数据按日汇总上传时，这个条件是不是只在 ERP 端执行（DN-83）：单笔吨位、单笔数量是，平台入口不再过滤 */
+  erpOnlyInDailySummary: boolean
+  /** 保存草稿时平台会不会核对取值在不在字典里。会核对的维度，字典里没有的取值保存不了 */
+  checked: boolean
+  /** 取值固定的维度（客户类型、计量类型）的全部可选值；别的维度没有这个字段 */
+  options?: UploadRuleDimensionOption[]
+}
+
+/** 一种数据类型的规则能用的维度和几个上限 */
+export interface UploadRuleDimensions {
+  dataType: UploadRuleDataType
+  /** 本企业是不是只经营非钢材 */
+  nonSteelOnly: boolean
+  /** 一份规则最多多少个条件 */
+  maxConditions: number
+  /** 一个条件最多多少个取值 */
+  maxValues: number
+  /** 一个取值最多多少个字 */
+  maxValueLength: number
+  items: UploadRuleDimension[]
+}
+
+/** 保存草稿 */
+export interface UploadRuleDraftRequest {
+  dataType: UploadRuleDataType
+  /** 整份条件，最多 50 个；空数组是全量上传 */
+  conditions: UploadRuleConditionInput[]
+}
+
+/** 试算草稿 */
+export interface UploadRuleTrialRequest {
+  dataType: UploadRuleDataType
+}
+
+/** 什么时候生效（DN-25）。NOW 立即生效，NEXT_DAY 明天零点生效，AT 在 effectiveAt 指定的时刻生效 */
+export type UploadRuleSaveTiming = 'NOW' | 'NEXT_DAY' | 'AT'
+
+/** 把草稿保存成新版本 */
+export interface UploadRuleSaveRequest {
+  dataType: UploadRuleDataType
+  timing: UploadRuleSaveTiming
+  /** timing 是 AT 时必填：生效的时刻，要晚于现在，最晚一年以后；别的 timing 不传 */
+  effectiveAt?: string
+  /** 变更说明，可以不填 */
+  note?: string
+}
+
+/** 试算的一项现在算不了的原因。NO_DATA_SOURCE 已上传数据的来源还没有接上 */
+export type UploadRuleTrialUnavailableReason = 'NO_DATA_SOURCE'
+
+/** 一个钢材品名在回看的这些天里的情况（按吨位） */
+export interface UploadRuleTrialSteelItem {
+  categoryName: string
+  productName: string
+  /** 已上传的条数 */
+  uploadedRows: number
+  /** 已上传的吨位；库存是日均库存 */
+  uploadedTons: number
+  /** 按新规则不再上传的条数 */
+  droppedRows: number
+  /** 按新规则不再上传的吨位 */
+  droppedTons: number
+}
+
+/** 一个非钢材品名在回看的这些天里的情况（按数量，不同单位不合计） */
+export interface UploadRuleTrialQuantityItem {
+  categoryName: string
+  productName: string
+  /** 这个品名的标准数量单位 */
+  unit: string
+  uploadedRows: number
+  uploadedQuantity: number
+  droppedRows: number
+  droppedQuantity: number
+}
+
+/** 按新规则，近几日已上传的数据里有多少不再上传（DN-24、DN-114） */
+export interface UploadRuleTrialImpact {
+  /** 算出来没有。false 是现在算不了，这时没有 steel、nonSteel；true 时它们才有，数是 0 就是 0 */
+  available: boolean
+  /** available 是 false 时有 */
+  unavailableReason?: UploadRuleTrialUnavailableReason
+  /** 回看几天（平台参数“规则试算的回看天数”） */
+  lookbackDays: number
+  /** 回看的第一天 */
+  from: string
+  /** 回看的最后一天（昨天） */
+  to: string
+  /** available 是 true 时有：钢材，按品名 */
+  steel?: UploadRuleTrialSteelItem[]
+  /** available 是 true 时有：非钢材，按品名和数量单位 */
+  nonSteel?: UploadRuleTrialQuantityItem[]
+}
+
+/** 按新规则，近期有多少天没有可报送的数据（DN-119）。只有销售和库存都没有的日子才是缺报 */
+export interface UploadRuleTrialNoData {
+  /** 本企业已标记无库存经营，不显示这一项；这时别的字段不用看 */
+  hidden: boolean
+  /** 算出来没有。false 是现在算不了（或者不显示），这时没有后面五个天数 */
+  available: boolean
+  /** 现在算不了时有 */
+  unavailableReason?: UploadRuleTrialUnavailableReason
+  /** 估算窗口是几个自然日 */
+  windowDays: number
+  from: string
+  to: string
+  /** 没有可报送的销售数据的天数 */
+  salesDays?: number
+  /** 没有可报送的库存快照的天数 */
+  inventoryDays?: number
+  /** 两者都没有的天数 */
+  bothDays?: number
+  /** 窗口里的应报送日有几天 */
+  dueDays?: number
+  /** 两者都没有的日子里有几天是应报送日（这些日子将计为缺报） */
+  bothDueDays?: number
+}
+
+/** 一次试算的结果 */
+export interface UploadRuleTrial {
+  dataType: UploadRuleDataType
+  /** 试算的这份条件 */
+  conditions: UploadRuleCondition[]
+  /** 相对现在执行的规则多出来的条件 */
+  added: UploadRuleCondition[]
+  /** 相对现在执行的规则少了的条件。少了条件会放宽上传范围；原先被过滤的数据平台没有留存，算不出会多上传多少 */
+  removed: UploadRuleCondition[]
+  impact: UploadRuleTrialImpact
+  noData: UploadRuleTrialNoData
+  /** 这次试算的时间 */
+  trialedAt: string
+}
+
+export interface UploadRuleVersionPage {
+  /** 版本号大的在前 */
+  items: UploadRuleVersion[]
+  /** 还有下一页时有值 */
+  nextCursor?: string
+}
+
 /**
  * 下游经销端 · 准入申请可以申报的经营大类。GET /api/downstream/admission/category-options
  *
@@ -1165,6 +1426,148 @@ export function changeDownstreamUploadSettingSpecWriting(body: UploadSettingSpec
   return request<UploadSettingSpecWritingList>('/downstream/upload-settings/spec-writing/changes', { ...options, method: 'POST', operationId: 'changeDownstreamUploadSettingSpecWriting', body })
 }
 
+/** getDownstreamUploadRule 的参数 */
+export interface GetDownstreamUploadRuleParams {
+  /** 看哪种数据的规则 */
+  dataType: UploadRuleDataType
+}
+
+/**
+ * 下游经销端 · 一种数据类型的上传条件规则现在的样子。GET /api/downstream/upload-rules
+ *
+ * 本企业销售或库存数据的上传条件规则（US-D11，PG-D04）：现在执行的版本、待生效的版本、还没有保存的草稿，以及草稿相对现在执行的规则增减了哪些条件。
+ * 销售和库存各一套规则。从来没有设过规则的企业三样都没有，数据全量上传。
+ * 规则对本企业的全部来源系统统一生效，不分正式环境和沙箱环境。
+ * 要“上传条件规则”的查看权限（企业管理员、数据管理员、接口对接员）。
+ */
+export function getDownstreamUploadRule(params: GetDownstreamUploadRuleParams, options?: ApiCallOptions): Promise<UploadRuleOverview> {
+  return request<UploadRuleOverview>('/downstream/upload-rules', { ...options, method: 'GET', operationId: 'getDownstreamUploadRule', query: { dataType: params.dataType } })
+}
+
+/** listDownstreamUploadRuleDimensions 的参数 */
+export interface ListDownstreamUploadRuleDimensionsParams {
+  /** 哪种数据的规则 */
+  dataType: UploadRuleDataType
+}
+
+/**
+ * 下游经销端 · 一种数据类型的规则能用哪些条件。GET /api/downstream/upload-rules/dimensions
+ *
+ * 添加条件时能选的维度（DN-21 的核心维度、DN-113 的品类统计维度），以及每个维度能做哪种条件、用哪种运算、取值是什么样的。
+ * 库存规则没有流向地、客户类型、单笔吨位、单笔数量；只经营非钢材的企业没有按品类的规格条件和单笔吨位（US-D04）。
+ * 要“上传条件规则”的查看权限。
+ */
+export function listDownstreamUploadRuleDimensions(params: ListDownstreamUploadRuleDimensionsParams, options?: ApiCallOptions): Promise<UploadRuleDimensions> {
+  return request<UploadRuleDimensions>('/downstream/upload-rules/dimensions', { ...options, method: 'GET', operationId: 'listDownstreamUploadRuleDimensions', query: { dataType: params.dataType } })
+}
+
+/**
+ * 下游经销端 · 保存草稿（整份换掉）。PUT /api/downstream/upload-rules/draft
+ *
+ * 把一种数据类型的规则草稿换成请求里的这一份条件（PRD 04 的 SM-09“编辑规则”）；还没有草稿就新建。草稿不执行，要试算、保存以后才成为版本。
+ * 条件为空的草稿表示“全量上传”。内容和现有草稿一样时什么都不改；内容变了，以前的试算作废，要重新试算。
+ * 页面上的“放弃修改”也用它：把现在执行的规则的条件原样传回来。
+ * 有待生效的版本时不能改草稿，要先取消它。
+ * 要“上传条件规则”的操作权限（企业管理员、数据管理员）。
+ */
+export function putDownstreamUploadRuleDraft(body: UploadRuleDraftRequest, options?: ApiCallOptions): Promise<UploadRuleVersion> {
+  return request<UploadRuleVersion>('/downstream/upload-rules/draft', { ...options, method: 'PUT', operationId: 'putDownstreamUploadRuleDraft', body })
+}
+
+/**
+ * 下游经销端 · 试算草稿。POST /api/downstream/upload-rules/draft/trial
+ *
+ * 保存前必须试算（US-D12，DN-24）。返回草稿相对现在执行的规则增减了哪些条件，以及两项估算：
+ * 按新规则，近几日已上传的数据里有多少条、多少吨（非钢材是数量）不再上传，钢材和非钢材分列；近 30 个自然日里有多少天没有可报送的数据。
+ * 两项估算各有一个 available：为 false 时是“现在算不了”（unavailableReason 写原因），这时没有数；为 true 时数才有意义，0 就是 0。
+ * 已标记无库存经营的企业不显示第二项（hidden 为 true）。试算结果只有本企业看得到。
+ * 试算过以后草稿才能保存；之后又改了草稿要重新试算。
+ * 要“上传条件规则”的操作权限。
+ */
+export function trialDownstreamUploadRuleDraft(body: UploadRuleTrialRequest, options?: ApiCallOptions): Promise<UploadRuleTrial> {
+  return request<UploadRuleTrial>('/downstream/upload-rules/draft/trial', { ...options, method: 'POST', operationId: 'trialDownstreamUploadRuleDraft', body })
+}
+
+/**
+ * 下游经销端 · 把草稿保存成新版本。POST /api/downstream/upload-rules/draft/save
+ *
+ * 把试算过的草稿保存成一个新版本，并指定生效时间（US-D13，DN-25；SM-09 的“保存并立即生效”“保存并指定将来的生效时间”）。
+ * 立即生效的，原来执行的版本同时失效；指定了将来时间的是“待生效”，到时间自动生效，在那以前可以取消。
+ * 规则变更只影响生效后上传的数据（DN-26）。和现在执行的规则一模一样的草稿不能保存。
+ * 要“上传条件规则”的操作权限。
+ */
+export function saveDownstreamUploadRuleDraft(body: UploadRuleSaveRequest, options?: ApiCallOptions): Promise<UploadRuleVersion> {
+  return request<UploadRuleVersion>('/downstream/upload-rules/draft/save', { ...options, method: 'POST', operationId: 'saveDownstreamUploadRuleDraft', body })
+}
+
+/** listDownstreamUploadRuleVersions 的参数 */
+export interface ListDownstreamUploadRuleVersionsParams {
+  /** 哪种数据的规则 */
+  dataType: UploadRuleDataType
+  /** 上一页返回的 nextCursor，原样传回；第一页不传 */
+  cursor?: string
+  /** 一页多少个，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 下游经销端 · 版本历史。GET /api/downstream/upload-rules/versions
+ *
+ * 一种数据类型的规则保存过的版本（US-D13 第 2 条），版本号大的在前，不含草稿。只要 nextCursor 有值就还有下一页。
+ * 要“上传条件规则”的查看权限。
+ */
+export function listDownstreamUploadRuleVersions(params: ListDownstreamUploadRuleVersionsParams, options?: ApiCallOptions): Promise<UploadRuleVersionPage> {
+  return request<UploadRuleVersionPage>('/downstream/upload-rules/versions', { ...options, method: 'GET', operationId: 'listDownstreamUploadRuleVersions', query: { dataType: params.dataType, cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** getDownstreamUploadRuleVersion 的参数 */
+export interface GetDownstreamUploadRuleVersionParams {
+  /** 版本的标识 */
+  versionId: string
+}
+
+/**
+ * 下游经销端 · 一个版本的内容。GET /api/downstream/upload-rules/versions/{versionId}
+ *
+ * 本企业的一个版本（草稿也可以）的全部条件。要“上传条件规则”的查看权限。
+ */
+export function getDownstreamUploadRuleVersion(params: GetDownstreamUploadRuleVersionParams, options?: ApiCallOptions): Promise<UploadRuleVersion> {
+  return request<UploadRuleVersion>(`/downstream/upload-rules/versions/${encodeURIComponent(String(params.versionId))}`, { ...options, method: 'GET', operationId: 'getDownstreamUploadRuleVersion', pathParams: { versionId: String(params.versionId) } })
+}
+
+/** cancelDownstreamUploadRuleVersion 的参数 */
+export interface CancelDownstreamUploadRuleVersionParams {
+  /** 版本的标识 */
+  versionId: string
+}
+
+/**
+ * 下游经销端 · 取消待生效的版本。POST /api/downstream/upload-rules/versions/{versionId}/cancel
+ *
+ * 在生效时间到来以前取消一个待生效的版本（SM-09 的“取消待生效”）：它变回草稿，试算的结果还算数，可以接着改或者重新保存；现在执行的规则不变。
+ * 要“上传条件规则”的操作权限。
+ */
+export function cancelDownstreamUploadRuleVersion(params: CancelDownstreamUploadRuleVersionParams, options?: ApiCallOptions): Promise<UploadRuleVersion> {
+  return request<UploadRuleVersion>(`/downstream/upload-rules/versions/${encodeURIComponent(String(params.versionId))}/cancel`, { ...options, method: 'POST', operationId: 'cancelDownstreamUploadRuleVersion', pathParams: { versionId: String(params.versionId) } })
+}
+
+/** rollbackDownstreamUploadRuleVersion 的参数 */
+export interface RollbackDownstreamUploadRuleVersionParams {
+  /** 版本的标识 */
+  versionId: string
+}
+
+/**
+ * 下游经销端 · 回滚到一个历史版本。POST /api/downstream/upload-rules/versions/{versionId}/rollback
+ *
+ * 拿一个已失效的历史版本的条件生成一份草稿（已经有草稿就换掉），试算、保存以后成为一个新版本（US-D13 第 3 条；SM-09：回滚是生成内容相同的新版本，不是把旧版本改回生效）。
+ * 这一步只生成草稿，现在执行的规则不变。有待生效的版本时不能回滚，要先取消它。
+ * 要“上传条件规则”的操作权限。
+ */
+export function rollbackDownstreamUploadRuleVersion(params: RollbackDownstreamUploadRuleVersionParams, options?: ApiCallOptions): Promise<UploadRuleVersion> {
+  return request<UploadRuleVersion>(`/downstream/upload-rules/versions/${encodeURIComponent(String(params.versionId))}/rollback`, { ...options, method: 'POST', operationId: 'rollbackDownstreamUploadRuleVersion', pathParams: { versionId: String(params.versionId) } })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   listDownstreamAdmissionCategoryOptions: { params: undefined; body: undefined; data: AdmissionCategoryOptionList }
@@ -1195,4 +1598,13 @@ export interface Operations {
   listDownstreamUploadSettingSpecWritings: { params: ListDownstreamUploadSettingSpecWritingsParams; body: undefined; data: UploadSettingSpecWritingList }
   listDownstreamUploadSettingSpecWritingChanges: { params: ListDownstreamUploadSettingSpecWritingChangesParams; body: undefined; data: UploadSettingSpecWritingChangePage }
   changeDownstreamUploadSettingSpecWriting: { params: undefined; body: UploadSettingSpecWritingChangeRequest; data: UploadSettingSpecWritingList }
+  getDownstreamUploadRule: { params: GetDownstreamUploadRuleParams; body: undefined; data: UploadRuleOverview }
+  listDownstreamUploadRuleDimensions: { params: ListDownstreamUploadRuleDimensionsParams; body: undefined; data: UploadRuleDimensions }
+  putDownstreamUploadRuleDraft: { params: undefined; body: UploadRuleDraftRequest; data: UploadRuleVersion }
+  trialDownstreamUploadRuleDraft: { params: undefined; body: UploadRuleTrialRequest; data: UploadRuleTrial }
+  saveDownstreamUploadRuleDraft: { params: undefined; body: UploadRuleSaveRequest; data: UploadRuleVersion }
+  listDownstreamUploadRuleVersions: { params: ListDownstreamUploadRuleVersionsParams; body: undefined; data: UploadRuleVersionPage }
+  getDownstreamUploadRuleVersion: { params: GetDownstreamUploadRuleVersionParams; body: undefined; data: UploadRuleVersion }
+  cancelDownstreamUploadRuleVersion: { params: CancelDownstreamUploadRuleVersionParams; body: undefined; data: UploadRuleVersion }
+  rollbackDownstreamUploadRuleVersion: { params: RollbackDownstreamUploadRuleVersionParams; body: undefined; data: UploadRuleVersion }
 }

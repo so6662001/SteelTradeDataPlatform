@@ -118,6 +118,8 @@ public final class SdpArchRules {
         rules.add(gatewayEntryUsesUploadSettingOnlyToRead());
         rules.add(gatewayUsesMasterdataOnlyToQueryDict());
 
+        rules.add(gatewayEntryUsesUploadRuleOnlyToRead());
+
         return rules;
     }
 
@@ -514,6 +516,32 @@ public final class SdpArchRules {
         return noClasses().that().resideInAPackage(root + ".access.gateway..")
                 .should().dependOnClassesThat(other)
                 .as("给网关的只读入口（access.gateway 包）对上传设置只用只读的查询（UploadSettingQueryService 和它返回的值），不用改设置的类和数据访问类")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * 给网关的只读入口（access.gateway 包）里有“生效规则拉取”和上传时按规则过滤的入口（T-M2-04）。这个包是网关唯一能用的一组，
+     * 所以它对上传条件规则（access.rule 包）只能用只读的查询服务和几个值类型：改草稿、试算、保存、取消、回滚的服务，
+     * 到期生效的任务，状态机，这个包的数据访问类都不能用，否则这些会改东西的类就经这个包到了网关手里。
+     */
+    private ArchRule gatewayEntryUsesUploadRuleOnlyToRead() {
+        com.tngtech.archunit.base.DescribedPredicate<JavaClass> other =
+                new com.tngtech.archunit.base.DescribedPredicate<>("access.rule 里查询上传条件规则用不到的类") {
+                    @Override
+                    public boolean test(JavaClass target) {
+                        String pkg = target.getPackageName();
+                        if (!(pkg + ".").startsWith(root + ".access.rule.")) {
+                            return false;
+                        }
+                        return !(pkg.equals(root + ".access.rule")
+                                && List.of("UploadRuleQueryService", "UploadRuleVersion", "UploadRuleCondition",
+                                        "UploadRuleRow", "UploadRuleDataType", "UploadRuleDim", "UploadRuleMode",
+                                        "UploadRuleOp").contains(outermostName(target)));
+                    }
+                };
+        return noClasses().that().resideInAPackage(root + ".access.gateway..")
+                .should().dependOnClassesThat(other)
+                .as("给网关的只读入口（access.gateway 包）对上传条件规则只用只读的查询（UploadRuleQueryService 和它用到的值），不用改规则的类和数据访问类")
                 .allowEmptyShould(true);
     }
 
