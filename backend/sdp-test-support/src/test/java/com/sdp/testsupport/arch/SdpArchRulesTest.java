@@ -92,6 +92,9 @@ class SdpArchRulesTest {
         EXPECTED.put("数据处理服务对 access 只用调用日志的写入入口（AccessCallLogWriter、调用记录和它在消息里的写法），不用应用和密钥的类",
                 List.of("ProcessorUsesAccessAdmin", "ProcessorUsesAccessReader"));
 
+        EXPECTED.put("开放接入网关对 masterdata 只用字典查询的入口（masterdata.dict 包里的查询服务和它的参数、结果、错误码），不用字典的缓存和数据访问、不用维护主数据的类",
+                List.of("GatewayUsesMasterdataAdmin", "GatewayUsesDictCache", "GatewayUsesDictDao"));
+
     }
 
     @TestFactory
