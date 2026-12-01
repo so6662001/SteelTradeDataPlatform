@@ -1,0 +1,138 @@
+{
+ "scope": "dialog-audit",
+ "title": "弹窗：准入审核",
+ "how": "点“待审核”页签，点一份入驻来源是“自主注册”的准入申请的“审核”（原型：西安同创供应链管理有限公司；工程：第一份）。",
+ "screenshots": [
+  {
+   "block": "弹窗：准入审核",
+   "proto": "screenshots/09-dialog-admission.prototype.png",
+   "project": "screenshots/09-dialog-admission.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 42,
+  "project": 42
+ },
+ "compared": 1863,
+ "diffs": [
+  {
+   "key": "弹窗/标题",
+   "prop": "文字",
+   "proto": "准入审核 · 西安同创供应链管理有限公司",
+   "project": "准入审核 · 潍坊兴盛金属材料有限公司",
+   "step": "admission-sample"
+  },
+  {
+   "key": "弹窗/标题",
+   "prop": "宽",
+   "proto": "320.19",
+   "project": "302.19",
+   "step": "admission-sample"
+  },
+  {
+   "key": "属性/属性[企业]/名称",
+   "prop": "宽",
+   "proto": "99.58",
+   "project": "102.8",
+   "step": "admission-sample"
+  },
+  {
+   "key": "属性/属性[企业]/取值",
+   "prop": "文字",
+   "proto": "西安同创供应链管理有限公司",
+   "project": "潍坊兴盛金属材料有限公司",
+   "step": "admission-sample"
+  },
+  {
+   "key": "属性/属性[企业]/取值",
+   "prop": "宽",
+   "proto": "270.3",
+   "project": "259.44",
+   "step": "admission-sample"
+  },
+  {
+   "key": "属性/属性[板块身份]/名称",
+   "prop": "宽",
+   "proto": "156.48",
+   "project": "161.53",
+   "step": "admission-sample"
+  },
+  {
+   "key": "属性/属性[板块身份]/取值",
+   "prop": "宽",
+   "proto": "80.64",
+   "project": "83.23",
+   "step": "admission-sample"
+  },
+  {
+   "key": "属性/属性[提交时间]/名称",
+   "prop": "宽",
+   "proto": "99.58",
+   "project": "102.8",
+   "step": "admission-sample"
+  },
+  {
+   "key": "属性/属性[提交时间]/取值",
+   "prop": "文字",
+   "proto": "2026-11-23 11:48",
+   "project": "2026-11-24 09:30",
+   "step": "admission-sample"
+  },
+  {
+   "key": "属性/属性[提交时间]/取值",
+   "prop": "宽",
+   "proto": "270.3",
+   "project": "259.44",
+   "step": "admission-sample"
+  },
+  {
+   "key": "属性/属性[货袋子企业认证]/名称",
+   "prop": "宽",
+   "proto": "156.48",
+   "project": "161.53",
+   "step": "admission-sample"
+  },
+  {
+   "key": "属性/属性[货袋子企业认证]/取值",
+   "prop": "宽",
+   "proto": "80.64",
+   "project": "83.23",
+   "step": "admission-sample"
+  },
+  {
+   "key": "属性/属性[申请内容]/名称",
+   "prop": "宽",
+   "proto": "99.58",
+   "project": "102.8",
+   "step": "admission-sample"
+  },
+  {
+   "key": "属性/属性[申请内容]/取值",
+   "prop": "文字",
+   "proto": "申请开通数据板块",
+   "project": "申请开通数据板块；主营建筑钢材；另申报配套辅材",
+   "step": "admission-sample"
+  },
+  {
+   "key": "属性/属性[申请内容]/取值",
+   "prop": "宽",
+   "proto": "507.42",
+   "project": "504.2",
+   "step": "admission-sample"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：准入审核",
+   "protoSize": "640×493",
+   "projectSize": "640×493",
+   "differing": 45,
+   "clearlyDiffering": 0,
+   "maxDelta": 4,
+   "total": 315520,
+   "box": "x 0–639，y 0–492",
+   "diffImage": "pixel-diff/09-dialog-admission.png"
+  }
+ ]
+}

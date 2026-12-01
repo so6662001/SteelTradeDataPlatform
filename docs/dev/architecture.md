@@ -80,14 +80,15 @@ cursor:
 backend/            Maven 多模块
   sdp-common/       统一响应、错误码、审计、企业上下文
   sdp-ports/        货袋子适配端口和本地替身
-  sdp-masterdata/   主数据
+  sdp-masterdata/   主数据：品类树、品名与计量，地区与标准仓库，统计维度、分段与取值表（含规格归一和理论重量），材质、生产厂家与品牌。只依赖 sdp-common、sdp-ports〔开发设计，T-M1-01 至 T-M1-04〕
   sdp-disclosure/   披露判定内核（纯函数，不依赖数据库）
   sdp-engine/       聚合引擎：查询执行器、合并上卷、范围过滤、分析库的存储实现
   sdp-detail/       明细库的公共访问代码（现在只有企业数据密钥的存取）。只依赖 sdp-common；只有能用明细库的应用引用它，引擎不引用〔开发设计，T-M0-04〕
   sdp-audit/        审计库的公共访问代码和审计组件的实现。只依赖 sdp-common；只有能用审计库的五个应用引用它，网关不引用〔开发设计，T-M0-10〕
   sdp-notify/       通知组件的实现（发件箱、投递、站内信、外部通道的发送和重试、模板配置）。只依赖 sdp-common、sdp-ports；业务代码发布通知用 sdp-common 里的发布接口〔开发设计，T-M0-11〕
-  sdp-params/       参数中心与双人复核的实现（变更单的状态机、到时间生效、带缓存的读取）。只依赖 sdp-common；别的模块读参数用 sdp-common 里的接口〔开发设计，T-M0-12〕
-  sdp-enterprise/   企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并、运营侧的企业状态管理、下游准入与入驻。只依赖 sdp-common、sdp-ports；其他库模块不依赖它；业务后台和下游业务服务引用它〔开发设计，T-M1-07〕
+  sdp-params/       参数中心与双人复核的实现（变更单的状态机、到时间生效、带缓存的读取）。只依赖 sdp-common；别的模块读参数用 sdp-common 里的接口分品类披露粒度（各大类最细可查的地区、时间、规格层级和品名以下查询的整周期，T-M4-03）也在这里，值类型和只读的读取入口在 sdp-common〔开发设计，T-M0-12、T-M4-03〕
+  sdp-enterprise/   企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并、运营侧的企业状态管理、下游准入与入驻、厂家资格认证、上架与画像。只依赖 sdp-common、sdp-ports；其他库模块不依赖它；业务后台、上游查询服务和下游业务服务引用它。它和 sdp-masterdata 互相不依赖，要用对方的数据时在自己的包里定一个小接口，由应用里的适配器接上〔开发设计，T-M1-07〕
+  sdp-access/       接入应用、密钥与沙箱：应用的状态机、密钥的生成和加密保存、IP 白名单、调用日志的写入入口和查询，给开放接入网关的只读入口（com.sdp.access.gateway）。只依赖 sdp-common、sdp-ports；其他库模块不依赖它；下游业务服务、业务后台引用它，网关到 T-M2-02 才引用〔开发设计，T-M2-01〕
   sdp-datagen/      测试数据生成器，命令行程序，不随应用部署。只依赖 sdp-common、sdp-ports、sdp-masterdata、sdp-enterprise；任何模块和应用都不引用它〔开发设计，T-M0-13〕
   ...               其余按 13.3 的模块
   sdp-open-gateway/ sdp-processor/ sdp-aggregator/ sdp-upstream-api/ sdp-downstream-api/ sdp-biz-api/
@@ -165,6 +166,32 @@ docs/               需求文档、PRD、原型、开发文档
 | `sdp_biz.md_category` | `sdp_downstream` | 只查询 | 申报经营大类时问品类树有哪些大类、在不在受理范围内。平台自己维护的主数据（T-M1-01、T-M1-10） |
 
 这些都没有删除权限。审核、放回待审核、调整配额只发生在业务后台。
+
+2026-11-30 第四批新增的表级授权〔开发设计，待用户确认，见 open-questions.md 的 OQ-152、OQ-153、OQ-165〕，同样写在 `deploy/init/tidb/90-table-grants.sql`：
+
+| 表 | 账号 | 操作 | 为什么（任务） |
+|---|---|---|---|
+| `sdp_biz.listing`、`listing_target`、`listing_profile_version`、`listing_category_declaration` | `sdp_downstream` | 查询、插入、更新 | 下游企业在下游经销端自己申请上架、换上架方式、改画像和经营大类（T-M1-11） |
+| `sdp_biz.listing_change_log` | `sdp_downstream` | 查询、插入 | 上架的变更记录，只加不改（T-M1-11） |
+| `sdp_biz.listing_scale_band` | `sdp_downstream` | 只查询 | 非钢材规模档的分界值，平台定的（T-M1-11） |
+| `sdp_biz.enterprise_downstream_status`、`sdp_biz.buyer`、`sdp_biz.md_region` | `sdp_downstream` | 只查询 | 申请上架要看企业是不是在退出；“只对指定厂家可见”要列出厂家、核对名单；画像的所在地要列省市（T-M1-11） |
+| `sdp_biz.mill_qualification`、`qualification_application` | `sdp_upstream` | 查询、插入、更新 | 厂家在上游厂家端自己申请资格、补充材料后重新提交；上游查询服务的每个接口都要先看这家企业有没有有效资格（T-M1-08） |
+| `sdp_biz.qualification_application_category`、`qualification_application_brand`、`qualification_material`、`qualification_application_material`、`qualification_review` | `sdp_upstream` | 查询、插入 | 申报的大类和品牌、上传的材料、申请用到的材料、企业提交时记的那一条记录，只加不改（T-M1-08） |
+| `sdp_biz.qualification_category`、`qualification_material_item` | `sdp_upstream` | 只查询 | 这家企业登记的资格大类、平台配的材料清单（T-M1-08） |
+| `sdp_biz.md_category`、`md_product`、`md_product_config`、`md_dimension_template`、`md_dimension_template_dim` | `sdp_upstream` | 只查询 | 申报时要列出可以申报的大类和品名，来源是品类树（T-M1-01、T-M1-08） |
+
+这些也都没有删除权限。上架审核、下架、匿名编号、申报核对，资格的初审、复核、暂停、撤销只发生在业务后台；匿名编号表、申报核对表没有给下游业务服务，企业档案、购买主体归并表没有给上游查询服务。
+
+2026-11-30 第五批新增的表级授权〔开发设计，待用户确认，见 open-questions.md 的 OQ-166、OQ-167、OQ-182〕，同样写在 `deploy/init/tidb/90-table-grants.sql`：
+
+| 表 | 账号 | 操作 | 为什么（任务） |
+|---|---|---|---|
+| `sdp_biz.buyer`、`buyer_member` | `sdp_upstream` | 只查询 | 厂家的可见范围按集团取并集：查登录企业在哪个购买主体里、这个购买主体有哪些已生效的成员。上一段说的“购买主体归并表没有给上游查询服务”以这里为准。表级授权读得到整张表，所以这个账号读得到所有购买主体的名称；代码里只用来定“算哪几家的资格大类”，不出现在接口的返回里（T-M1-08） |
+| `sdp_biz.md_brand` | `sdp_downstream` | 只查询 | 画像里的代理品牌：列出可选的品牌、核对、显示名称。生产厂家、品牌适用的大类、别名三张表不给（T-M1-11） |
+| `sdp_biz.buyer_member`、`mill_qualification`、`qualification_category` | `sdp_downstream` | 只查询 | 指定厂家时提示“这家厂家的资格大类和本企业的经营大类有没有重合”，按集团并集算。这个账号因此读得到厂家的资格状态和暂停、撤销的原因；代码里只算出有没有重合这一个是或否。资格的申请、申报、材料、审核记录各表不给（T-M1-11） |
+| `sdp_biz.access_app`、`access_app_secret` | `sdp_downstream` | 查询、插入、更新 | 经销企业在下游经销端自己建接入应用、轮换密钥、配 IP 白名单、停用和重新启用。密钥列是主密钥加密后的密文（T-M2-01） |
+| `sdp_biz.access_call_log` | `sdp_downstream` | 只查询 | 企业在页面上看自己的接口调用日志。写入方（网关或数据处理服务）由 T-M2-02 定，这一批没有给任何应用账号写权限（T-M2-01） |
+| `sdp_biz.enterprise_ingest_quota` | `sdp_downstream` | 只查询 | 下游经销端“ERP 接口接入”页显示本企业现在生效的限流配额。上面 T-M1-12 那一行原来只给网关；调整仍然只在业务后台（T-M2-01） |
 
 `sdp_aggregator` 对业务库本来就整库只读，上面的表它都读得到，不另授。按表授权意味着这些账号读得到整张表：四个应用读得到全部平台参数（不只是自己用的那几组）。
 
@@ -410,15 +437,15 @@ flowchart TB
 
 已经发布的业务日期，白天不重算。下游更正、作废、补传已发布日期的数据，只登记到待重算清单，在下一次每日窗口里统一重算，重算写版本记录。这样同一天之内，上游看到的历史数据不会变。
 
-### 8.4 规格归一引起的历史回补（V0.13）
+### 8.4 规格归一引起的历史回补（V0.13，数值按 V0.14）
 
 规格归一的处理（待归一写法经处理、标准规格清单新增规格、公称口径与外径对照表新增写法）复核通过后，同样写法的已入库数据不立即按新规则归入。规则见 PRD 08 第 1.7 节（PV-134），任务在 T-M1-05（登记批次）和 T-M4-10（执行）。
 
 | 环节 | 做法 |
 |---|---|
 | 登记 | 复核通过时生成待回补项，挂到下一个回补生效日的批次。批次和待回补项在交易库（PRD 05 的 `NORM_BACKFILL_BATCH`、`NORM_BACKFILL_ITEM`） |
-| 生效日 | 回补生效周期是参数（`disclosure.backfillFrequency`，起步值每自然月 1 次、每月 1 日）。生效日及以后的业务日期按新规则归一，不设条件 |
-| 历史的判定 | 生效日那天的每日窗口里做。逐个格子判定：格子 = 最细的披露成员 × 品名以下可组合的最细地区 × 一个整周期；涉及的企业数不少于最小回补批量（`disclosure.minBackfillBatch`，不得小于 k）并且这部分数据整体满足优势度，才回补。按仓库所在地和按流向地分属两个格子的，两个都达到才回补 |
+| 生效日 | 回补生效周期是参数（`disclosure.backfillFrequency`）。默认每旬 1 次，生效日是每旬首日，即每月 1 日、11 日、21 日（需求文档 V0.14：每旬 1 次业务方已确认，取旬首日是推断 N-89；V0.13 的起步值是每自然月 1 次）；可选每月、每季。整周期配得比旬粗的大类只在同时是它的整周期首日的回补生效日回补（推断 N-89，T-M4-10 执行时按大类判断）。生效日及以后的业务日期按新规则归一，不设条件 |
+| 历史的判定 | 生效日那天的每日窗口里做。逐个格子判定：格子 = 最细的披露成员 × 品名以下可组合的最细地区 × 一个整周期；涉及的企业数不少于最小回补批量（`disclosure.minBackfillBatch`，默认 5 家，等于 k，不得小于 k；V0.14 确认，V0.13 的起步值是 10 家）并且这部分数据整体满足优势度，才回补。按仓库所在地和按流向地分属两个格子的，两个都达到才回补 |
 | 没达到的 | 不回补，继续不参与聚合，留到下一个回补生效日与新累计的一并重新判定。没有手工提前回补和强制回补的入口 |
 | 一致性 | 一行数据要么在各级地区、各种时间范围和各个出口都计入，要么都不计入。所以“回补与否”记在行所属的“企业 + 业务日期 + 写法”上，事实重算时照它取舍，不在查询时临时判断 |
 | 发布 | 回补后的事实和立方走第 8.1 节的发布顺序。发布前检查多两项（上级地区减各可见下级、回补前后同一格子的差），不通过的整批不发布，保持回补前的结果并告警 |

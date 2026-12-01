@@ -1,0 +1,224 @@
+{
+ "scope": "mt-compat",
+ "title": "主数据维护：“兼容性规则”页签",
+ "how": "两边都点“兼容性规则”页签。",
+ "screenshots": [
+  {
+   "block": "主数据维护：“兼容性规则”页签",
+   "proto": "screenshots/13-maintain-compat.prototype.png",
+   "project": "screenshots/13-maintain-compat.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 68,
+  "project": 69
+ },
+ "compared": 3416,
+ "diffs": [
+  {
+   "key": "主数据维护",
+   "prop": "高",
+   "proto": "480",
+   "project": "510",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "主数据维护/两栏",
+   "prop": "高",
+   "proto": "410",
+   "project": "440",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第3格",
+   "prop": "文字",
+   "proto": "直径 6–50（枚举） mm；长度 6–12 m",
+   "project": "超出规格属性的取值范围",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第4格",
+   "prop": "文字",
+   "proto": "合法组合",
+   "project": "不合法组合",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第5格",
+   "prop": "文字",
+   "proto": "—",
+   "project": "规格解析结果置空，进入待映射队列",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第2格#2",
+   "prop": "文字",
+   "proto": "HRB500E",
+   "project": "HRB400E",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第3格#2",
+   "prop": "文字",
+   "proto": "直径 6–50（枚举） mm；长度 6–12 m",
+   "project": "任意",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]#3",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第1格#3",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第2格#3",
+   "prop": "文字",
+   "proto": "Q355B",
+   "project": "HRB500E",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第2格#3",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第3格#3",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第4格#3",
+   "prop": "文字",
+   "proto": "不合法组合",
+   "project": "合法组合",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第4格#3",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第5格#3",
+   "prop": "文字",
+   "proto": "该行校验失败，进入失败明细，提示企业核对品名或材质",
+   "project": "—",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第5格#3",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]#4",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第1格#4",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第2格#4",
+   "prop": "文字",
+   "proto": "HRB400E",
+   "project": "Q355B",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第2格#4",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第3格#4",
+   "prop": "文字",
+   "proto": "超出上述取值范围",
+   "project": "任意",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第3格#4",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第4格#4",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第5格#4",
+   "prop": "文字",
+   "proto": "规格解析结果置空，进入待映射队列",
+   "project": "该行校验失败，进入失败明细，提示企业核对品名或材质",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/表1/行[螺纹钢]/第5格#4",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/全部文字",
+   "prop": "文字",
+   "proto": "主数据维护当前：建筑钢材 › 螺纹钢（建筑钢材当前深度 L4） 新增品名 建筑钢材 L4 螺纹钢 盘螺 高线 其他品名 长尾归口 热轧板卷 L4 中厚板 L4 冷轧及涂镀 L3 管材 L4 型钢 L4 优特钢 L3 不锈钢 L2 材质（牌号）与别名库 规格属性模板与规格段方案 兼容性规则 计量单位与理论重量换算 分品类质量规则集 品名 材质 规格取值范围 判定 不符合时的处理 螺纹钢 HRB400E 直径 6–50（枚举） mm；长度 6–12 m 合法组合 — 螺纹钢 HRB500E 直径 6–50（枚举） mm；长度 6–12 m 合法组合 — 螺纹钢 Q355B 任意 不合法组合 该行校验失败，进入失败明细，提示企业核对品名或材质 螺纹钢 HRB400E 超出上述取值范围 不合法组合 规格解析结果置空，进入待映射队列 兼容性规则维护品名、材质、规格属性之间的合法组合，用于映射推荐（缩小候选范围）和质量校验（不兼容的行标记失败或进入待映射队列）。",
+   "project": "主数据维护当前：建筑钢材 › 螺纹钢（建筑钢材当前深度 L4） 新增品名 建筑钢材 L4 螺纹钢 盘螺 高线 其他品名 长尾归口 热轧板卷 L4 中厚板 L4 冷轧及涂镀 L3 管材 L4 型钢 L4 优特钢 L3 不锈钢 L2 配套辅材 L4 材质（牌号）与别名库 规格属性模板与规格段方案 兼容性规则 计量单位与理论重量换算 分品类质量规则集 品名 材质 规格取值范围 判定 不符合时的处理 螺纹钢 HRB400E 超出规格属性的取值范围 不合法组合 规格解析结果置空，进入待映射队列 螺纹钢 HRB400E 任意 合法组合 — 螺纹钢 HRB500E 任意 合法组合 — 螺纹钢 Q355B 任意 不合法组合 该行校验失败，进入失败明细，提示企业核对品名或材质 兼容性规则维护品名、材质、规格属性之间的合法组合，用于映射推荐（缩小候选范围）和质量校验（不兼容的行标记失败或进入待映射队列）。",
+   "step": "compat-rows"
+  },
+  {
+   "key": "主数据维护/树",
+   "prop": "高",
+   "proto": "378",
+   "project": "408",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "主数据维护/树/节点数",
+   "prop": "文字",
+   "proto": "12",
+   "project": "13",
+   "step": "non-steel-category"
+  },
+  {
+   "key": "主数据维护/树/节点[配套辅材]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "non-steel-category"
+  }
+ ],
+ "late": [],
+ "pixels": []
+}

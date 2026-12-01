@@ -1,0 +1,28 @@
+COUNT(*)
+9
+COUNT(*)
+9
+category_code	name	spec_level	status
+CONSTRUCTION_STEEL	建筑钢材	SPEC_BAND	ENABLED
+HOT_ROLLED_COIL	热轧板卷	SPEC_BAND	ENABLED
+MEDIUM_PLATE	中厚板	SPEC_BAND	ENABLED
+COLD_ROLLED_COATED	冷轧及涂镀	MATERIAL	ENABLED
+PIPE	管材	SPEC_BAND	ENABLED
+SECTION_STEEL	型钢	SPEC_BAND	ENABLED
+SPECIAL_STEEL	优特钢	MATERIAL	ENABLED
+STAINLESS_STEEL	不锈钢	PRODUCT	ENABLED
+AUX_MATERIAL	配套辅材	SPEC_BAND	ENABLED
+id	estRows	task	access object	operator info
+Point_Get_1	1.00	root	table:it_dsc_try_granularity, clustered index:PRIMARY(category_code)	
+id	estRows	task	access object	operator info
+Limit_13	9.00	root		offset:0, count:1000
+└─TableReader_22	9.00	root		data:Limit_21
+  └─Limit_21	9.00	cop[tikv]		offset:0, count:1000
+    └─TableRangeScan_20	9.00	cop[tikv]	table:it_dsc_try_granularity	range:["",+inf], keep order:true
+id	estRows	task	access object	operator info
+Limit_13	1.00	root		offset:0, count:500
+└─TableReader_22	1.00	root		data:Limit_21
+  └─Limit_21	1.00	cop[tikv]		offset:0, count:500
+    └─TableRangeScan_20	1.00	cop[tikv]	table:it_dsc_try_granularity_version	range:["PIPE","PIPE"], keep order:true, desc
+id	estRows	task	access object	operator info
+Point_Get_1	1.00	root	table:it_dsc_try_granularity_version, clustered index:PRIMARY(category_code, version_no)	

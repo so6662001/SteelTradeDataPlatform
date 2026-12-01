@@ -1,0 +1,47 @@
+{
+ "scope": "dialog-quota",
+ "title": "弹窗：调整限流配额",
+ "how": "打开“苏州恒运钢铁贸易有限公司”的详情，点“调整限流配额”。",
+ "screenshots": [
+  {
+   "block": "弹窗：调整限流配额",
+   "proto": "screenshots/07-dialog-quota.prototype.png",
+   "project": "screenshots/07-dialog-quota.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 31,
+  "project": 31
+ },
+ "compared": 1681,
+ "diffs": [
+  {
+   "key": "表单[每分钟调用上限]/后面的小字",
+   "prop": "文字",
+   "proto": "次/分钟，默认 600",
+   "project": "次/分钟，默认 1,200",
+   "step": "quota-default"
+  },
+  {
+   "key": "表单[每分钟调用上限]/后面的小字",
+   "prop": "宽",
+   "proto": "99.42",
+   "project": "109.03",
+   "step": "quota-default"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：调整限流配额",
+   "protoSize": "480×350",
+   "projectSize": "480×350",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 168000,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

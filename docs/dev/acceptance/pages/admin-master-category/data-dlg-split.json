@@ -1,0 +1,322 @@
+{
+ "scope": "dlg-split",
+ "title": "弹窗：拆分归口项",
+ "how": "点全品类总览里“管材”一行的“拆分归口”。",
+ "screenshots": [
+  {
+   "block": "弹窗：拆分归口项",
+   "proto": "screenshots/22-dialog-split.prototype.png",
+   "project": "screenshots/22-dialog-split.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 52,
+  "project": 29
+ },
+ "compared": 1382,
+ "diffs": [
+  {
+   "key": "弹窗",
+   "prop": "高",
+   "proto": "525.19",
+   "project": "429.38",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/内容",
+   "prop": "高",
+   "proto": "405.19",
+   "project": "309.38",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1",
+   "prop": "高",
+   "proto": "193",
+   "project": "97.19",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行数",
+   "prop": "文字",
+   "proto": "4",
+   "project": "0",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]#2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第1格#2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第2格#2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第3格#2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第4格#2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第5格#2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]#3",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第1格#3",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第2格#3",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第3格#3",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第4格#3",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第5格#3",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]#4",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第1格#4",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第2格#4",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第3格#4",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第4格#4",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/行[]/第5格#4",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/说明[拆出后，归口项内匹配的历…]",
+   "prop": "位置 y",
+   "proto": "397",
+   "project": "301.19",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/输入[新标准品名]",
+   "prop": "位置 y",
+   "proto": "297",
+   "project": "201.19",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/输入[规格属性模板]",
+   "prop": "文字",
+   "proto": "提示语：；取值：沿用“焊管”的模板（外径、壁厚）；不可改：false",
+   "project": "提示语：；取值：沿用“焊管”的模板；不可改：false",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/输入[规格属性模板]",
+   "prop": "位置 y",
+   "proto": "347",
+   "project": "251.19",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表单[新标准品名]",
+   "prop": "位置 y",
+   "proto": "297",
+   "project": "201.19",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表单[新标准品名]/标签",
+   "prop": "位置 y",
+   "proto": "297",
+   "project": "201.19",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表单[新标准品名]/内容",
+   "prop": "位置 y",
+   "proto": "297",
+   "project": "201.19",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表单[规格属性模板]",
+   "prop": "位置 y",
+   "proto": "347",
+   "project": "251.19",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表单[规格属性模板]/标签",
+   "prop": "位置 y",
+   "proto": "347",
+   "project": "251.19",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表单[规格属性模板]/内容",
+   "prop": "位置 y",
+   "proto": "347",
+   "project": "251.19",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/全部文字",
+   "prop": "文字",
+   "proto": "“其他品名”占管材入库行数的 6.4%。下列为归口项中出现最多的原始品名，选择一项拆出为新的标准品名： 归口项中的原始品名 出现企业数 占该大类行数 相近写法 螺旋管 412 家 2.4% 螺旋钢管、螺旋焊管 直缝埋弧焊管 236 家 1.7% LSAW、直缝钢管 不锈钢复合管 58 家 0.6% 复合钢管 热扩管 44 家 0.5% 热扩无缝 新标准品名 规格属性模板 沿用“焊管”的模板（外径、壁厚） 拆出后，归口项内匹配的历史数据自动回补到新品名并重算；新品名可单独下钻，“其他品名”仍只参与大类级聚合，不开放下钻。提交后须另一人复核。",
+   "project": "“其他品名”占管材入库行数的 6.4%。下列为归口项中出现最多的原始品名，选择一项拆出为新的标准品名： 归口项中的原始品名 出现企业数 占该大类行数 相近写法 归口项里出现最多的原始品名还没有接口，等“标准化与映射”（T-M2-09）；拆分的提交等“主数据变更流程”（T-M1-05）。 新标准品名 规格属性模板 沿用“焊管”的模板 拆出后，归口项内匹配的历史数据自动回补到新品名并重算；新品名可单独下钻，“其他品名”仍只参与大类级聚合，不开放下钻。提交后须另一人复核。",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "底栏",
+   "prop": "位置 y",
+   "proto": "461.19",
+   "project": "365.38",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "底栏/按钮[取消]",
+   "prop": "位置 y",
+   "proto": "477.19",
+   "project": "381.38",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "底栏/按钮[提交复核]",
+   "prop": "位置 y",
+   "proto": "477.19",
+   "project": "381.38",
+   "step": "split-candidates-no-api"
+  },
+  {
+   "key": "弹窗/表1/空表说明",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "split-candidates-no-api"
+  }
+ ],
+ "late": [],
+ "pixels": []
+}

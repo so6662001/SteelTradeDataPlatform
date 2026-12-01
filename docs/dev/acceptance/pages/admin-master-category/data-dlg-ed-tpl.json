@@ -1,0 +1,292 @@
+{
+ "scope": "dlg-ed-tpl",
+ "title": "主数据编辑器：统计维度模板",
+ "how": "点统计维度模板里“板材”一行的“编辑”。",
+ "screenshots": [
+  {
+   "block": "主数据编辑器：统计维度模板",
+   "proto": "screenshots/26-editor-template.prototype.png",
+   "project": "screenshots/26-editor-template.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 75,
+  "project": 78
+ },
+ "compared": 3494,
+ "diffs": [
+  {
+   "key": "弹窗",
+   "prop": "高",
+   "proto": "600.56",
+   "project": "655.84",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/内容",
+   "prop": "高",
+   "proto": "480.56",
+   "project": "535.84",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/按钮[]",
+   "prop": "位置 y",
+   "proto": "476.38",
+   "project": "477.56",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/按钮[]#2",
+   "prop": "位置 y",
+   "proto": "476.38",
+   "project": "477.56",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/按钮[]#3",
+   "prop": "位置 y",
+   "proto": "476.38",
+   "project": "477.56",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/输入[归属的大类]",
+   "prop": "位置 y",
+   "proto": "467.38",
+   "project": "468.56",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/表单[模板名称]/文字[模板键名 板材 发布…]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/表单[披露层级路径]",
+   "prop": "高",
+   "proto": "90.19",
+   "project": "91.38",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/表单[披露层级路径]/内容",
+   "prop": "高",
+   "proto": "90.19",
+   "project": "91.38",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/表单[披露层级路径]/文字[只能从系统列出的合法…]",
+   "prop": "位置 y",
+   "proto": "430.19",
+   "project": "412.19",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/表单[归属的大类]",
+   "prop": "位置 y",
+   "proto": "467.38",
+   "project": "468.56",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/表单[归属的大类]/标签",
+   "prop": "位置 y",
+   "proto": "467.38",
+   "project": "468.56",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/表单[归属的大类]/内容",
+   "prop": "位置 y",
+   "proto": "467.38",
+   "project": "468.56",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/表单[归属的大类]/文字[加入一个大类，等于把…]",
+   "prop": "位置 y",
+   "proto": "499.38",
+   "project": "500.56",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/选项[厚度 × 宽度 → 厚度（不分宽度） → 品名不分段（业务方 2026-11-26 反馈）：厂家直接看实际厚度 × 实际宽度，没有厚度段、宽度段一层；样本不足的宽度并入同一厚度的“其他（合并披露）”，仍不足的只显示这个厚度的合计。需求文档 V0.10 的 N-62 待修订]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/选项[厚度 × 宽度 → 厚度（不分宽度） → 品名不分段（业务方 2026-11-26 反馈）：厂家直接看实际厚度 × 实际宽度，没有厚度段、宽度段一层；样本不足的宽度并入同一厚度的“其他（合并披露）”，仍不足的只显示这个厚度的合计。需求文档 V0.10 的 N-62 待修订]/选中",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/选项[厚度 × 宽度 → 厚度（不分宽度） → 品名不分段（业务方 2026-11-26 反馈）：厂家直接看实际厚度 × 实际宽度，没有厚度段、宽度段一层；样本不足的宽度并入同一厚度的“其他（合并披露）”，仍不足的只显示这个厚度的合计。需求文档 V0.10 的 N-62 待修订]/不可选",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/全部文字",
+   "prop": "文字",
+   "proto": "编辑 影响评估 填写原因和生效日期，提交 模板名称 模板键名 板材 发布后不能改 维度定义 维度 名称 取值类型 单位 接口字段 必填 说明 第一维度 连续 thickness 第二维度 连续 width 有品名在用的模板不能删除维度。第一维度改为选填后，缺少它的行仍进入待映射队列；第二维度缺失的归入“未分段”。 披露层级路径 厚度 × 宽度 → 厚度（不分宽度） → 品名 不分段（业务方 2026-11-26 反馈）：厂家直接看实际厚度 × 实际宽度，没有厚度段、宽度段一层；样本不足的宽度并入同一厚度的“其他（合并披露）”，仍不足的只显示这个厚度的合计。需求文档 V0.10 的 N-62 待修订 只能从系统列出的合法路径中选：每一步只把一个维度变粗。并存层级（【】内的两层）由系统给出，可以选用，不能自行配置出其他互相交叉的层级。 归属的大类 热轧板卷 中厚板 冷轧及涂镀 加入一个大类，等于把它的品名改归到这个模板；从这里移出的大类回到“其他品类”模板。",
+   "project": "编辑 影响评估 填写原因和生效日期，提交 模板名称 模板键名 PLATE 发布后不能改 维度定义 维度 名称 取值类型 单位 接口字段 必填 说明 第一维度 连续 thickness 第二维度 连续 width 有品名在用的模板不能删除维度。第一维度改为选填后，缺少它的行仍进入待映射队列；第二维度缺失的归入“未分段”。 披露层级路径 厚度 × 宽度 → 厚度（不分宽度） → 品名 现在用的路径 只能从系统列出的合法路径中选：每一步只把一个维度变粗。并存层级（【】内的两层）由系统给出，可以选用，不能自行配置出其他互相交叉的层级。 可以改选的其他合法路径还没有接口，等“主数据变更流程”（T-M1-05）；现在只列出在用的这一条。 归属的大类 热轧板卷 中厚板 冷轧及涂镀 加入一个大类，等于把它的品名改归到这个模板；从这里移出的大类回到“其他品类”模板。 保存草稿、影响评估、提交复核还没有接口，等“主数据变更流程”（T-M1-05）；这几步的页面由 T-M1-14 接上。",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "底栏",
+   "prop": "位置 y",
+   "proto": "536.56",
+   "project": "591.84",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "底栏/文字[尚未保存草稿]",
+   "prop": "位置 y",
+   "proto": "561.56",
+   "project": "616.84",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "底栏/按钮[放弃]",
+   "prop": "位置 y",
+   "proto": "552.56",
+   "project": "607.84",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "位置 y",
+   "proto": "552.56",
+   "project": "607.84",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "borderTopColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "borderRightColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[保存草稿]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "editor-submit-no-api"
+  },
+  {
+   "key": "底栏/按钮[下一步：影响评估]",
+   "prop": "位置 y",
+   "proto": "552.56",
+   "project": "607.84",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/说明[保存草稿、影响评估、提交…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/表单[模板名称]/文字[模板键名 PLATE…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/表单[披露层级路径]/文字[可以改选的其他合法路…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  },
+  {
+   "key": "弹窗/选项[厚度 × 宽度 → 厚度（不分宽度） → 品名现在用的路径]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/选项[厚度 × 宽度 → 厚度（不分宽度） → 品名现在用的路径]/选中",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "弹窗/选项[厚度 × 宽度 → 厚度（不分宽度） → 品名现在用的路径]/不可选",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "template-editor-paths"
+  },
+  {
+   "key": "底栏/文字[还没有修改]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "waiting-notes"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "主数据编辑器：统计维度模板",
+   "protoSize": "940×601",
+   "projectSize": "940×601",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 564940,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

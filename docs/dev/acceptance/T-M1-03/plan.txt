@@ -1,0 +1,50 @@
+T-M1-03 执行计划和耗时自检的输出（MaterialPlanIT、MillPlanIT，2026-11-30 09:14（UTC）那一次，共用的开发机器上一次的结果；耗时只能当量级看）
+数据量：各表行数见每段的标题；每条测试写进共用环境的行数不超过 2 万行，只在这个规模上看过。
+
+==== 材质牌号与别名：执行计划和耗时（牌号 2023 行，词 8102 行，变更日志 2000 行）====
+  [走索引] 牌号：按标识取一个                      扫描     1 行（预算 1）  Point_Get()
+  [走索引] 牌号：按标识取一批（50 个）                扫描    50 行（预算 50）  Batch_Point_Get()
+  [走索引] 牌号：按标准牌号取一个                    扫描     2 行（预算 2）  Batch_Point_Get(index:uk_md_material_grade_code(grade_code))
+  [走索引] 牌号：按标准牌号取一批（50 个）              扫描   100 行（预算 100）  Batch_Point_Get(index:uk_md_material_grade_code(grade_code))
+  [走索引] 牌号：第一页（50 个）                   扫描    51 行（预算 51）  TableRangeScan()
+  [走索引] 牌号：接着取（50 个）                   扫描    51 行（预算 51）  TableRangeScan()
+  [走索引] 变更日志：第一页                       扫描    51 行（预算 51）  TableRangeScan()
+  [走索引] 变更日志：接着取                       扫描    51 行（预算 51）  TableRangeScan()
+  [走索引] 词：按写法取一个                       扫描     2 行（预算 2）  Batch_Point_Get(index:uk_md_material_alias_norm(alias_norm))
+  [走索引] 词：按写法取一批（100 个）                扫描   200 行（预算 200）  Batch_Point_Get(index:uk_md_material_alias_norm(alias_norm))
+  [走索引] 词：一批牌号的（50 个牌号）                扫描   400 行（预算 400）  IndexRangeScan(index:idx_md_material_alias_grade(grade_id, kind)) + TableRowIDScan()
+  [走索引] 词：一个牌号的                        扫描     8 行（预算 8）  IndexRangeScan(index:idx_md_material_alias_grade(grade_id, kind)) + TableRowIDScan()
+  [耗时]   一个写法归到牌号                       p50=1.9 ms  p95=2.3 ms（300 次，上限 100 ms）
+  [耗时]   一批写法一起归（100 个）                 p50=4.1 ms  p95=6.7 ms（100 次，上限 300 ms）
+  [耗时]   兼容性规则核对牌号（20 个）                p50=0.9 ms  p95=1.0 ms（200 次，上限 100 ms）
+  [耗时]   牌号列表一页（50 个，带别名）               p50=4.2 ms  p95=5.2 ms（100 次，上限 300 ms）
+  [耗时]   变更日志一页（20 条）                   p50=1.4 ms  p95=1.6 ms（200 次，上限 100 ms）
+  [耗时]   生效：保存一个牌号的别名                   p50=9.2 ms  p95=10.8 ms（30 次，上限 1000 ms）
+
+==== 生产厂家与品牌：执行计划和耗时（生产厂家 507 行，品牌 2009 行，适用的大类 4013 行，词 12043 行）====
+  [走索引] 适用的大类：一批品牌的（50 个）              扫描   200 行（预算 200）  IndexRangeScan(index:idx_md_brand_category_brand(brand_id)) + TableRowIDScan()
+  [走索引] 适用的大类：一个品牌的                    扫描     4 行（预算 4）  IndexRangeScan(index:idx_md_brand_category_brand(brand_id)) + TableRowIDScan()
+  [走索引] 词：大类里按写法取一个                    扫描     2 行（预算 2）  Point_Get(index:uk_md_brand_alias_category_norm(category_code, alias_norm))
+  [走索引] 词：大类里按写法取一批（100 个）             扫描   200 行（预算 200）  Batch_Point_Get(index:uk_md_brand_alias_category_norm(category_code, alias_norm))
+  [走索引] 词：一批品牌的（50 个品牌）                扫描   600 行（预算 600）  IndexRangeScan(index:idx_md_brand_alias_brand(brand_id, kind)) + TableRowIDScan()
+  [走索引] 词：一个品牌的                        扫描    12 行（预算 12）  IndexRangeScan(index:idx_md_brand_alias_brand(brand_id, kind)) + TableRowIDScan()
+  [走索引] 生产厂家：按标识取一个                    扫描     1 行（预算 1）  Point_Get()
+  [走索引] 生产厂家：按标识取一批（50 个）              扫描    50 行（预算 50）  Batch_Point_Get()
+  [走索引] 生产厂家：按名称判重                     扫描     2 行（预算 2）  Point_Get(index:uk_md_mill_name_norm(name_norm))
+  [走索引] 品牌：按标识取一个                      扫描     1 行（预算 1）  Point_Get()
+  [走索引] 品牌：按标识取一批（50 个）                扫描    50 行（预算 50）  Batch_Point_Get()
+  [走索引] 品牌：一家企业名下的                     扫描     8 行（预算 8）  IndexRangeScan(index:idx_md_brand_owner(owner_enterprise_id, brand_id)) + TableRowIDScan()
+  [走索引] 品牌：三家企业名下的                     扫描    24 行（预算 24）  IndexRangeScan(index:idx_md_brand_owner(owner_enterprise_id, brand_id)) + TableRowIDScan()
+  [走索引] 品牌：没有品牌的企业                     扫描     0 行（预算 2）  IndexRangeScan(index:idx_md_brand_owner(owner_enterprise_id, brand_id)) + TableRowIDScan()
+  [走索引] 品牌：第一页（50 个）                   扫描    51 行（预算 51）  TableRangeScan()
+  [走索引] 品牌：接着取（50 个）                   扫描    51 行（预算 51）  TableRangeScan()
+  [走索引] 品牌：一个大类的第一页（50 个）              扫描    51 行（预算 51）  IndexRangeScan(index:uk_md_brand_category(category_code, brand_id))
+  [走索引] 品牌：一个大类的接着取                    扫描    51 行（预算 51）  IndexRangeScan(index:uk_md_brand_category(category_code, brand_id))
+  [耗时]   一个写法在大类里归到品牌                   p50=2.6 ms  p95=3.2 ms（300 次，上限 100 ms）
+  [耗时]   一批写法一起归（100 个）                 p50=5.4 ms  p95=6.3 ms（100 次，上限 300 ms）
+  [耗时]   是不是本厂品牌                        p50=2.1 ms  p95=2.4 ms（300 次，上限 100 ms）
+  [耗时]   一个购买主体（3 家企业）在一个大类里的本厂品牌       p50=3.2 ms  p95=3.6 ms（200 次，上限 200 ms）
+  [耗时]   品牌列表一页（50 个，带厂家、大类、别名）         p50=8.6 ms  p95=11.4 ms（100 次，上限 300 ms）
+  [耗时]   一个大类的品牌列表一页（50 个）              p50=9.9 ms  p95=14.4 ms（100 次，上限 300 ms）
+  [耗时]   生效：品牌关联到企业                     p50=9.0 ms  p95=11.7 ms（30 次，上限 1000 ms）
+  [耗时]   生效：保存品牌适用的大类和别名                p50=29.6 ms  p95=42.2 ms（30 次，上限 1000 ms）

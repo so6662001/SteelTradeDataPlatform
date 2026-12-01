@@ -1,0 +1,5 @@
+现行表整张读（9 行）：扫描 9 行（预算 20），算子 [Limit, TableReader, Limit, TableRangeScan]
+一个大类的全部版本（41 行）：扫描 41 行（预算 50），算子 [Projection, Limit, TableReader, Limit, TableRangeScan]
+一个大类的一个版本：扫描 1 行（预算 1），算子 [Point_Get]
+版本表加一行：扫描 0 行（预算 1），算子 [Insert]
+现行表换成新的一版：扫描 0 行（预算 1），算子 [Insert]

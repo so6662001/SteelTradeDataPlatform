@@ -1,0 +1,14 @@
+注意：并行开发模式（SDP_MIGRATE_PARALLEL=1）。本地没有的已执行版本不算错，允许补执行较小的版本
+
+== 执行交易库的迁移（账号 sdp_migrator，Flyway 11.7.2-alpine）
+sdp_biz：Migrating schema `sdp_biz` to version "160 - master change" [out of order]
+sdp_biz：Migrating schema `sdp_biz` to version "161 - md dict version" [out of order]
+sdp_biz：Migrating schema `sdp_biz` to version "162 - md dict version log" [out of order]
+sdp_biz：Migrating schema `sdp_biz` to version "163 - md dict version seed" [out of order]
+sdp_biz：Migrating schema `sdp_biz` to version "164 - norm backfill batch" [out of order]
+sdp_biz：Migrating schema `sdp_biz` to version "165 - norm backfill item" [out of order]
+sdp_biz：Successfully applied 6 migrations to schema `sdp_biz`, now at version v165 (execution time 00:00.185s)
+exit=0
+注意：并行开发模式（SDP_MIGRATE_PARALLEL=1）。本地没有的已执行版本不算错，允许补执行较小的版本
+sdp_biz：校验通过，已执行的脚本没有被改动
+exit=0
