@@ -43,7 +43,7 @@
 <div id="app"></div>
 <script type="text/x-template" id="page">
 <app-layout portal="downstream" active="upload-settings" title="上传设置"
-  :desc="ns ? '由企业自己决定用什么粒度上传销售数据，可以随时调整，每次变更留痕。非钢材按数量计量，不接收价格和金额，所以没有价格上传设置。' : '两项由企业自己决定的设置：用什么粒度上传销售数据，以及是否上传价格与金额。两项设置互相独立，都可以随时调整，每次变更留痕。'">
+  :desc="ns ? '由企业自己决定用什么粒度上传销售数据，可以随时调整，每次变更留痕。非钢材按数量计量，不接收价格和金额，所以没有价格上传设置。' : '三项由企业自己决定的设置：用什么粒度上传销售数据，焊管、镀锌管的规格报的是什么，以及是否上传价格与金额。三项互相独立，都可以随时调整，每次变更留痕。'">
   <template #actions>
     <el-tag type="info" effect="plain"><el-icon style="vertical-align:-2px"><Lock /></el-icon> 仅企业管理员可操作</el-tag>
     <el-button @click="$go('api-docs.html')"><el-icon><Document /></el-icon>接口文档</el-button>
@@ -106,28 +106,20 @@
           <b>非钢材的计量与字段</b>
           <div>1. 按数量和数量单位上传：<span class="code">quantity</span>、<span class="code">quantityUnit</span> 必填，<span class="code">weight</span> 选填，不参与吨位聚合。数量单位由品名的主数据决定，与主数据不一致的拒收。</div>
           <div>2. <span class="code">material</span>（材质）选填；<span class="code">millName</span> 填生产厂家或品牌，没有的填“无品牌”。</div>
-          <div>3. 非钢材只有“规格”一个统计维度，是离散值，按原始值上传；没有厚度、壁厚、公斤数这些连续维度，不涉及分段字典和管材规格写法的设置。</div>
+          <div>3. 非钢材只有“规格”一个统计维度，是离散值，按原始值上传；没有厚度、壁厚、公斤数这些连续维度，不涉及分段字典，也用不上焊管、镀锌管的规格写法声明。</div>
           <div>4. 同一汇总键下只有一种数量单位；不同单位的数量各自汇总，不合计。</div>
         </div>
       </div>
       <div v-else>
-        <div class="small" style="margin-bottom:6px"><b>连续维度（厚度、宽度、壁厚、公斤数、负差率）的取值方式</b></div>
-        <el-radio-group v-model="bandMode" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px">
-          <el-radio value="raw">按原始值汇总<span class="muted small">　管材、板材按实际数值统计；型材的公斤数、负差率由平台归段</span></el-radio>
-          <el-radio value="band">按平台下发的分段字典归段后汇总<span class="muted small">　暴露的信息更少，报文带 bandDictVersion</span></el-radio>
-        </el-radio-group>
-        <div class="tip-box small mt8" :class="bandMode === 'band' ? 'orange' : 'blue'">
-          <template v-if="bandMode === 'raw'">SRC-WX 当前按原始值汇总。平台按分段字典 <b>{{ bandVer.ver }}</b>（{{ bandVer.eff }} 生效，分段数值为示例参数）归段。管材的壁厚、板材的厚度和宽度不分段，对上游按标准取值表里的实际数值披露（见 <a href="ledger.html">披露规则公示</a>），门槛不变，样本不足的合并披露；型材的公斤数、负差率按段披露。逐笔的原始值不出平台。</template>
-          <template v-else>ERP 须通过 <span class="code">GET /dicts/bands</span> 拉取分段字典并在本地归段。分段字典变更后，历史数据无法重新归段；所用版本失效时接口返回 3007，需重新拉取后重传。管材的壁厚、板材的厚度和宽度按段归并后上传的，接口不拒收，但会提示这部分数据对不上实际数值：它不出现在任何一个具体的壁厚、厚度、宽度里，只计入“其他壁厚”“其他厚度”“其他宽度”。建议这些维度按原始值上传。</template>
+        <!-- 模板维度在汇总键里怎么取值（12.7）：只是说明，不是设置。用哪种方式由每一份报文带不带 bandDictVersion 决定；两种方式是否都允许待确认（N-51） -->
+        <div class="tip-box small blue" style="margin-top:0;line-height:1.8">
+          <b>模板维度在汇总键里怎么取值</b><span class="muted" style="font-weight:400">　这里没有要设置的开关</span>
+          <div>1. <b>规格、型号</b>（离散维度）：用原始值。</div>
+          <div>2. <b>管材的壁厚、板材的厚度和宽度</b>：不分段，按原始值上传，对上游按标准取值表里的实际数值披露（见 <a href="ledger.html">披露规则公示</a>），门槛不变，样本不足的合并披露。在本地按段归并后再上传的，接口不拒收，但这部分数据对不上任何一个实际数值，只计入“其他壁厚”“其他厚度”“其他宽度”，接口会提示改按原始值上传。</div>
+          <div>3. <b>型材的公斤数、负差率</b>：有两种做法。一是按原始值汇总，由平台按分段字典 <b>{{ bandVer.ver }}</b>（{{ bandVer.eff }} 生效，分段数值为示例参数）归段，分段字典变更后平台可以重新归段。二是 ERP 通过 <span class="code">GET /dicts/bands</span> 拉取分段字典，按该品名配置的那一种分段在本地归段后汇总，报文带 <span class="code">bandDictVersion</span>：暴露的信息更少，但分段字典变更后历史数据无法重新归段；所用版本失效时接口返回 3007，重新拉取后重传。</div>
+          <div>4. 用哪种做法，由每一份报文<b>带不带</b> <span class="code">bandDictVersion</span> 决定，不需要在这里设置。两种做法是否都允许，待业务方确定。</div>
         </div>
-        <div class="small" style="margin:14px 0 6px"><b>焊管、镀锌管的规格写法</b><span class="muted" style="font-weight:400">　平台以公称口径（内径）为准</span></div>
-        <el-radio-group v-model="pipeMode" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px" @change="pipeModeChange">
-          <el-radio value="auto">自动识别<span class="muted small">　写 DN、英制的直接对照；只写数值的，先看是不是对照表里的外径，再看是不是公称口径</span></el-radio>
-          <el-radio value="dn">本企业报的是公称口径（内径）<span class="muted small">　如 50*3.5 表示 DN50、壁厚 3.5</span></el-radio>
-          <el-radio value="od">本企业报的是外径<span class="muted small">　如 60*3.5 表示外径 60，平台归到 DN50、壁厚 3.5</span></el-radio>
-        </el-radio-group>
-        <div class="tip-box small mt8 blue">{{ pipeMode === 'auto' ? '自动识别时，一个数值两边都对得上的（如 20：可能是 DN20，也可能是 DN15 的外径）不入统计，进入平台的待归一队列，由运营人员联系你确认。' : pipeMode === 'dn' ? '已声明按公称口径：只写数值的一律当作公称口径，不再按外径匹配。' : '已声明按外径：只写数值的一律按公称口径与外径对照表匹配，外径相差 ±' + dnTol + ' mm 以内归到对应的公称口径；对不上的进入待归一队列。' }}方矩管不需要声明：100*50 与 50*100 自动算同一个规格。板材按“厚度*宽度*长度”拆开，如 2.0*1250*C。</div>
-        <div class="small muted mt8">两种方式是否都允许，待业务方确定；离散维度（规格、型号）始终用原始值。行级模式逐行上传原始值，不涉及这项设置。<a href="api-docs.html">接口文档 ›</a></div>
+        <div class="small muted mt8">行级模式逐行上传原始值，不涉及归段。焊管、镀锌管的规格写法声明对两种模式都适用，见下方“焊管、镀锌管的规格写法声明”。<a href="api-docs.html">接口文档 ›</a></div>
       </div>
     </div>
 
@@ -141,6 +133,73 @@
       <el-table-column label="状态" width="100" align="center"><template #default="{row}"><el-tag size="small" :type="row.status==='已生效' ? 'success' : row.status==='待生效' ? 'warning' : 'info'">{{ row.status }}</el-tag></template></el-table-column>
     </el-table>
     <div class="small muted mt8">生效日之前的数据保持原粒度。同一来源系统、同一业务日期只接受一种粒度的销售数据，另一种粒度会被拒收（错误码 3004）。库存为日末快照，两种粒度使用同一接口。</div>
+  </div>
+
+  <!-- ============ 焊管、镀锌管的规格写法声明（DN-131、PV-131；PRD V1.3 的 PG-D05、US-D36） ============
+       行级和日汇总都适用，所以不放在“日汇总的汇总键”里。DN-131 没有写清的四点按 PRD 09 第 6.4 节第 14 至 17 项的暂定做法呈现，页面上标“暂定，待确认”：
+       按企业设置、焊管和镀锌管各一条、不分来源系统；正式与沙箱各设各的；企业管理员能改，数据管理员、接口对接员只能看；“之后上传”按平台收到的时间算。
+       没有状态机：保存即生效，每次变更留痕 -->
+  <div v-if="!ns" class="card" id="spec-decl">
+    <div class="sec-head">
+      <span class="no">2</span>
+      <div><h2>焊管、镀锌管的规格写法声明</h2><p>声明本企业的焊管、镀锌管规格报的是什么。行级模式和日汇总模式都适用。平台以公称口径（内径）为准。</p></div>
+      <div class="right">
+        <el-radio-group v-model="declEnv" size="small"><el-radio-button value="prod">正式环境</el-radio-button><el-radio-button value="sandbox">沙箱环境</el-radio-button></el-radio-group>
+        <span class="ex-tag">正式、沙箱各设各的：暂定，待确认</span>
+      </div>
+    </div>
+    <div class="grid c-3-2" style="margin-bottom:0">
+      <div>
+        <div class="small" style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b>当前声明（{{ declEnvName }}）</b><span class="ex-tag">按企业、每个品名一条、不分来源系统：暂定，待确认</span><el-button size="small" style="margin-left:auto" @click="openDecl(null)"><el-icon><Edit /></el-icon>两个品名一起设</el-button></div>
+        <table class="plain-table">
+          <thead><tr><th style="width:90px">品名</th><th>当前声明</th><th style="width:210px">生效时间</th><th style="width:70px">操作</th></tr></thead>
+          <tbody>
+            <tr v-for="d in declRows" :key="d.p">
+              <td><b>{{ d.p }}</b></td>
+              <td><el-tag size="small" effect="light" :type="d.mode === 'auto' ? 'info' : 'primary'">{{ declName(d.mode) }}</el-tag></td>
+              <td><span v-if="d.eff" class="num">{{ d.eff }}</span><span v-else class="muted small">没有声明过，按自动识别</span></td>
+              <td><a href="javascript:;" @click="openDecl(d.p)">修改</a></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="small muted mt8">适用于本企业的全部来源系统（{{ sources.map((x) => x.k).join('、') }}）。{{ declEnv === 'sandbox' ? '沙箱环境的声明只影响沙箱的数据。' : '' }}</div>
+        <div class="small" style="margin:14px 0 6px"><b>每种声明下，只写数值的规格怎么处理</b></div>
+        <table class="plain-table">
+          <tbody>
+            <tr><td style="width:140px"><b>自动识别</b>（默认）</td><td class="small">写 DN、英制的直接对照；只写数值的，先看是不是对照表里的外径，再看是不是公称口径。两边都对得上的（如 20：可能是 DN20，也可能是 DN15 的外径）不自动归一，进入平台的待归一队列，由运营人员联系你确认；确认之前这部分数据不参与聚合。</td></tr>
+            <tr><td><b>公称口径</b>（内径）</td><td class="small">只写数值的一律当作公称口径，不再按外径匹配。如 50*3.5 表示 DN50、壁厚 3.5。</td></tr>
+            <tr><td><b>外径</b></td><td class="small">只写数值的按公称口径与外径对照表匹配，外径相差 ±{{ dnTol }} mm 以内归到对应的公称口径，如 60*3.5 归到 DN50、壁厚 3.5；对不上的进入待归一队列。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="tip-box small" style="margin-top:0;line-height:1.8">
+          <div>1. <b>声明只对之后上传的数据生效</b>，已经上传的数据不会重新归类。</div>
+          <div>2. 结构化字段 <span class="code">nominalSize</span>、<span class="code">outerDiameter</span> 已经分别填写的，不受声明影响；声明只在只有规格原文、或只写一个数值时起作用。</div>
+          <div>3. 厂家看不到你的声明，也看不到某个数是按哪种写法上传的，不能按写法、按是否经过归一来筛选或分组。</div>
+          <div>4. 方矩管、板材不需要声明：方矩管 100*50 与 50*100 自动算同一个规格；板材按“厚度*宽度*长度”拆开，如 2.0*1250*C。</div>
+          <div>5. 本企业哪些行在待归一队列里，见 <a href="data-check.html">已上传数据自查</a>的“规格归一与历史回补”。</div>
+        </div>
+        <div class="tip-box small orange mt8" style="line-height:1.8">
+          <b>以下四点是暂定做法，待业务方确认</b>
+          <div>1. <b>按企业设置</b>：焊管、镀锌管各一条声明，可以两个品名一起设；不分来源系统，几个来源系统用同一份声明。</div>
+          <div>2. <b>正式环境、沙箱环境各设各的</b>，和上传粒度一样；沙箱的声明只影响沙箱的数据。</div>
+          <div>3. <b>企业管理员能改</b>；数据管理员、接口对接员只能看；只读成员看不到。</div>
+          <div>4. <b>“之后上传”按平台收到这批数据的时间算</b>，不按业务日期；声明保存即生效。所以改声明以后更正、补传的历史业务日期的数据，按新声明归。</div>
+        </div>
+      </div>
+    </div>
+    <div class="side-panel-title" style="margin-top:18px">规格写法声明的变更记录</div>
+    <el-table v-if="declLog.length" :data="declLog" border size="small">
+      <el-table-column label="时间（即生效时间）" width="170"><template #default="{row}"><span class="num">{{ row.at }}</span></template></el-table-column>
+      <el-table-column label="环境" width="100" prop="env"></el-table-column>
+      <el-table-column label="品名" width="100" prop="prod"></el-table-column>
+      <el-table-column label="变更内容" min-width="260" prop="text"></el-table-column>
+      <el-table-column label="操作人" width="170" prop="by"></el-table-column>
+      <el-table-column label="状态" width="100" align="center"><template #default><el-tag size="small" type="success">已生效</el-tag></template></el-table-column>
+    </el-table>
+    <div v-else class="empty-block" style="border:1px dashed var(--stp-border);border-radius:6px;padding:22px 0">暂无变更记录。</div>
+    <div class="small muted mt8">保存即生效，每次变更留一条记录，不改旧记录。没有声明过的品名按自动识别。</div>
   </div>
 
   <!-- ============ 价格与金额上传 ============ -->
@@ -157,7 +216,7 @@
   </div>
   <div v-else class="card">
     <div class="sec-head">
-      <span class="no">2</span>
+      <span class="no">3</span>
       <div><h2>价格与金额上传</h2><p>企业级开关，自愿开启。与上传粒度、上传条件规则互相独立。</p></div>
       <div class="right">
         <el-tooltip placement="top" content="原型演示：开关状态跨页面保持，工作台、接口日志、每日汇总与明细自查会随之变化"><span class="proto-switch">原型状态 · 价格上传 <b :style="{color: on ? '#18a058' : '#8a94a3'}">{{ on ? '已开启' : '未开启' }}</b></span></el-tooltip>
@@ -268,6 +327,25 @@
     <div v-else class="empty-block" style="border:1px dashed var(--stp-border);border-radius:6px;padding:22px 0">暂无变更记录。价格上传自入驻起一直保持默认关闭。</div>
     <div class="small muted mt8">每次变更写入审计日志并通知企业管理员。开启、关闭或清除都不会回溯修改已披露的历史价格聚合。</div>
   </div>
+
+  <!-- 修改规格写法声明：没有状态机，保存即生效；提示只对之后上传的数据生效 -->
+  <el-dialog v-model="declDlg" title="修改规格写法声明" width="600px">
+    <el-form label-width="110px">
+      <el-form-item label="环境">{{ declEnvName }}<span class="small muted" style="margin-left:8px">正式、沙箱各设各的</span></el-form-item>
+      <el-form-item label="品名" required>
+        <el-checkbox-group v-model="df.prods"><el-checkbox v-for="d in declRows" :key="d.p" :value="d.p">{{ d.p }}<span class="muted small">（当前：{{ declName(d.mode) }}）</span></el-checkbox></el-checkbox-group>
+      </el-form-item>
+      <el-form-item label="规格报的是" required>
+        <el-radio-group v-model="df.mode" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px">
+          <el-radio value="auto">自动识别（默认）</el-radio>
+          <el-radio value="dn">公称口径（内径）<span class="muted small">　如 50*3.5 表示 DN50、壁厚 3.5</span></el-radio>
+          <el-radio value="od">外径<span class="muted small">　如 60*3.5 表示外径 60，平台归到 DN50、壁厚 3.5</span></el-radio>
+        </el-radio-group>
+      </el-form-item>
+    </el-form>
+    <div class="tip-box orange small"><b>只对之后上传的数据生效，已经上传的数据不会重新归类。</b>保存即生效，适用于本企业的全部来源系统；“之后上传”按平台收到这批数据的时间算<span class="ex-tag" style="margin-left:6px">暂定，待确认</span>。</div>
+    <template #footer><el-button @click="declDlg=false">取消</el-button><el-button type="primary" @click="saveDecl">保存</el-button></template>
+  </el-dialog>
 
   <!-- 切换粒度 -->
   <el-dialog v-model="switchDlg" title="切换上传粒度" width="600px">
@@ -388,11 +466,18 @@
           { k: 'SRC-HQ', name: '总部 ERP', grain: 'line', since: '2025-09-26', vol: '260 行', pending: null, locked: false },
           { k: 'SRC-WX', name: '无锡分公司进销存', grain: 'daily', since: '2026-10-01', vol: '40 条汇总记录', pending: null, locked: false },
         ],
-        bandMode: 'raw', bandVer: M.BAND_VER, pipeMode: 'auto', dnTol: M.DN_TOL.v,
+        bandVer: M.BAND_VER, dnTol: M.DN_TOL.v,
+        /* 规格写法声明：按企业 + 品名，正式、沙箱各一份（暂定做法）。eff 为空表示没有声明过，按自动识别。沙箱里焊管设过一次，用来看“各设各的” */
+        declEnv: 'prod', declDlg: false, df: { prods: [], mode: 'auto' },
+        decl: {
+          prod: [{ p: '焊管', mode: 'auto', eff: '' }, { p: '镀锌管', mode: 'auto', eff: '' }],
+          sandbox: [{ p: '焊管', mode: 'od', eff: '2026-11-20 10:12' }, { p: '镀锌管', mode: 'auto', eff: '' }],
+        },
+        declLog: [{ at: '2026-11-20 10:12', env: '沙箱环境', prod: '焊管', text: '自动识别 → 外径', by: ME }],
         tplRows: NS ? [{ k: '其他品类（非钢材）', dims: '规格', unit: '数量', mine: NE.prods.map((p) => p.name + '（' + p.unit + '）').join('、') + '，由 ' + NE.src.code + ' 行级上传' }] : [
           { k: '建材', dims: '规格', unit: '吨', mine: '螺纹钢、盘螺、高线' },
           { k: '板材', dims: '厚度、宽度', unit: '吨', mine: '热轧卷板、热轧带钢' },
-          { k: '管材', dims: '规格、壁厚', unit: '吨', mine: '' },
+          { k: '管材', dims: '规格、壁厚', unit: '吨', mine: '焊管、镀锌管、方矩管，由 SRC-HQ 行级上传' },
           { k: '型材', dims: '规格、公斤数或负差率（按品名固定其一）', unit: '吨', mine: '' },
           { k: '其他品类', dims: '规格', unit: '吨', mine: '' },
           { k: '其他品类（非钢材）', dims: '规格', unit: '数量', mine: '钢筋连接套筒（个），由 SRC-HQ 行级上传' },
@@ -433,6 +518,8 @@
       };
     },
     computed: {
+      declRows() { return this.decl[this.declEnv]; },
+      declEnvName() { return this.declEnv === 'prod' ? '正式环境' : '沙箱环境'; },
       on() { return this.$state.dnPrice === 'on'; },
       swSrc() { return this.sources.find((s) => s.k === this.sw.src); },
       prodOpts() { return [].concat(...M.categories.filter((c) => !this.sf.cats.length || this.sf.cats.indexOf(c.name) >= 0).map((c) => c.products.map((p) => p.name))); },
@@ -488,7 +575,16 @@
         this.scopeDlg = false;
         this.$demo('上传范围已保存，对之后上传的数据生效');
       },
-      pipeModeChange(v) { this.$demo('焊管、镀锌管的规格写法已改为：' + (v === 'auto' ? '自动识别' : v === 'dn' ? '按公称口径（内径）' : '按外径') + '，对之后上传的数据生效'); },
+      declName(m) { return { auto: '自动识别', dn: '公称口径', od: '外径' }[m]; },
+      openDecl(p) { const rows = this.declRows; this.df = { prods: p ? [p] : rows.map((d) => d.p), mode: (p ? rows.find((d) => d.p === p) : rows[0]).mode }; this.declDlg = true; },
+      saveDecl() {
+        const f = this.df, chg = this.declRows.filter((d) => f.prods.indexOf(d.p) >= 0 && d.mode !== f.mode);
+        if (!f.prods.length) return ElementPlus.ElMessage({ message: '请选择品名', type: 'warning' });
+        if (!chg.length) return ElementPlus.ElMessage({ message: '与当前声明相同，无需保存', type: 'warning' });
+        chg.slice().reverse().forEach((d) => { this.declLog.unshift({ at: NOW, env: this.declEnvName, prod: d.p, text: this.declName(d.mode) + ' → ' + this.declName(f.mode), by: ME }); d.mode = f.mode; d.eff = NOW; });
+        this.declDlg = false;
+        this.$demo(chg.map((d) => d.p).join('、') + '的规格写法声明已改为“' + this.declName(f.mode) + '”（' + this.declEnvName + '），保存即生效；只对之后上传的数据生效，已经上传的数据不会重新归类');
+      },
       usageChange(v) { this.log('用途', '披露用途改为：' + (v === 'disclose' ? '参与对上游的聚合披露' : '仅用于本企业自查与行业对标')); },
       saveDefaults() { this.log('口径', '价格口径默认值：' + this.def.tax + '、' + (this.def.term === '自提' ? '仓库自提价' : '送到价') + '、' + this.def.weight); this.$demo('价格口径默认值已保存'); },
       grant(m, v) { this.log('权限', (v ? '授予' : '收回') + ' ' + m.name + '（' + m.role + '）“查看价格与金额”权限'); this.$demo((v ? '已授予 ' : '已收回 ') + m.name + ' 的“查看价格与金额”权限'); },
