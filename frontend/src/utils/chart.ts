@@ -63,17 +63,23 @@ export interface LineInput {
 }
 
 export function line({ x, series, unit, area, yName, y2, smooth = true, marks, legend = true, grid }: LineInput): Dict {
+  /* 有标注线时（口径变更、历史数据回补）：标注文字单独占一行，放在坐标轴名称和绘图区之间，
+   * 不与两端的坐标轴名称叠在一起（回补生效日每旬一次，最近几次总是落在图的右端） */
+  const mk = !!(marks && marks.length)
+  const g: Dict = Object.assign({}, baseGrid, grid)
+  const gap: Dict = mk ? { nameGap: 31 } : {}
+  if (mk) g.top = (g.top as number) + 16
   return {
     color: COLORS,
-    grid: Object.assign({}, baseGrid, grid),
+    grid: g,
     tooltip: {
       trigger: 'axis',
       formatter: tipFmt((p) => (p.seriesIndex != null && series[p.seriesIndex] && series[p.seriesIndex]!.unit) || unit),
     },
     legend: legend ? { top: 0, right: 0, icon: 'roundRect', itemWidth: 12, itemHeight: 4, textStyle: { color: '#6b7787' } } : undefined,
     xAxis: Object.assign({ type: 'category', data: x, boundaryGap: series.some((s) => s.type === 'bar') }, axisStyle, { splitLine: { show: false } }),
-    yAxis: [Object.assign({ type: 'value', name: yName, nameTextStyle: { color: '#8a94a3', align: 'left' }, scale: true }, axisStyle) as Dict].concat(
-      y2 ? [Object.assign({ type: 'value', name: y2, nameTextStyle: { color: '#8a94a3', align: 'right' }, scale: true }, axisStyle, { splitLine: { show: false } })] : [],
+    yAxis: [Object.assign({ type: 'value', name: yName, nameTextStyle: { color: '#8a94a3', align: 'left' }, scale: true }, axisStyle, gap) as Dict].concat(
+      y2 ? [Object.assign({ type: 'value', name: y2, nameTextStyle: { color: '#8a94a3', align: 'right' }, scale: true }, axisStyle, { splitLine: { show: false } }, gap)] : [],
     ),
     series: series.map((s, i) =>
       Object.assign(

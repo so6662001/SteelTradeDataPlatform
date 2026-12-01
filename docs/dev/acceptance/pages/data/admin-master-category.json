@@ -22,14 +22,14 @@
   {
    "key": "外壳",
    "prop": "高",
-   "proto": "5274.27",
+   "proto": "5294.27",
    "project": "4803.33",
    "step": "page-content"
   },
   {
    "key": "主区",
    "prop": "高",
-   "proto": "5274.27",
+   "proto": "5294.27",
    "project": "4803.33",
    "step": "page-content"
   },
@@ -169,7 +169,7 @@
   {
    "key": "内容区",
    "prop": "高",
-   "proto": "5174.27",
+   "proto": "5194.27",
    "project": "4703.33",
    "step": "page-content"
   },
@@ -211,7 +211,7 @@
   {
    "key": "页脚",
    "prop": "位置 y",
-   "proto": "5230.27",
+   "proto": "5250.27",
    "project": "4759.33",
    "step": "page-content"
   }

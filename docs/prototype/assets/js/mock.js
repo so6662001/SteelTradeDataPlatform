@@ -433,7 +433,8 @@
      valueOpen（MD-28，示例；首批开放的品名待 N-64 确定）：哪些品名的哪些维度开放到实际取值，没有列出的只到段。
        板材开放实际取值时厚度和宽度一并开放（V0.9）；只列厚度时最细到厚度 × 宽度段。
      plateSpec（N-69 已确认）：“具体规格”指厚度 × 宽度的具体数值（如 5.75 × 1500）。改为 false 时具体规格一层取消。
-     d2Combo（N-63，示例参数）：设了第二维度条件时，可以组合到多细的地区和时间粒度，按大类配置；起步为省和月，样本够的大类再放开。
+     d2Combo（N-63）：设了第二维度条件时，可以组合到多细的地区和时间粒度，按大类配置；地区起步为省，样本够的大类再放开（示例参数）。
+       时间这一项同时是品名以下查询的整周期级别（见下面的 wholePeriod），业务方 2026-12-01 确认所有大类都按旬。
      valCombo（PV-112、N-66，示例参数）：按实际取值（含交叉明细、具体规格）设条件时可以组合到多细的地区和时间粒度，按品名配置；起步为省和月。
      flat（2026-11-26 业务反馈，文档尚未修订）：不分段的模板。厂家看到的直接是单一规格 × 单一壁厚（板材为单一厚度 × 单一宽度），
        不再有规格段、壁厚段、厚度段、宽度段这一层，也不再区分“规格段层级”和“实际取值层级”。
@@ -445,7 +446,7 @@
        （最常见的是只有一个不可见）时，再把它在数值最小的可见下级地区里改为不单独显示，直到被隐藏的各下级合计满足条件，
        使“上级 − 其余下级”只能得到两个或更多地区的合计。on 为 false 时不做这一步。
      wholePeriod（PV-133、UP-126 整周期）：品名以下（规格级）的查询、看板、导出、定时发送，时间的起止只能落在整周期的边界上，不能选任意一天。
-       整周期取哪一级按大类配置，就是该品名“可组合的最细时间粒度”，取下面 d2Combo 的 time（起步值月，热轧板卷旬），调整 d2Combo 即同时调整；
+       整周期取哪一级按大类配置，就是该品名“可组合的最细时间粒度”，取下面 d2Combo 的 time（业务方 2026-12-01 确认：所有大类都按旬；此前的起步值是月、热轧板卷旬），调整 d2Combo 即同时调整；
        units：整周期这一套互相嵌套的自然周期，从细到粗；控件里可以按配置的那一级和比它粗的各级选。不提供周（周与月不嵌套），不允许到日。
        open：当期还没有结束的周期能不能选。false 为不能选，最晚到上一个已经结束的整周期（文档的写法，推断 N-89）；true 为可以选，截至最新可查日期。
        on 为 false 时不限制起止日期。count 是时间选择器里各级列出多少个周期 */
@@ -459,7 +460,7 @@
     crossBoth: ['板材', '型材'],
     valueOpen: { 热轧卷板: ['厚度', '宽度'], 焊管: ['壁厚'] },
     plateSpec: true,
-    d2Combo: { def: { geo: '省', time: '月' }, byCat: { 热轧板卷: { geo: '市', time: '旬' } } },
+    d2Combo: { def: { geo: '省', time: '旬' }, byCat: { 热轧板卷: { geo: '市', time: '旬' } } },
     valCombo: { def: { geo: '省', time: '月' }, byProd: {} },
   };
   const P2 = DIM_OPT.plateSecond, isFlat = (k) => DIM_OPT.flat.indexOf(k) >= 0;
@@ -1241,10 +1242,23 @@
   /* ---------------- PV-134、MD-42 归一回补（已确认 N-87）：规格归一引起的历史回补不立即执行，统一在回补生效日生效。
      生效日及以后的数据按新规则归一，不设条件；生效日之前的历史逐个历史格子判定，一个格子里本次待回补的数据涉及的企业数达到最小回补批量、
      并满足优势度门槛的才回补，没有达到的留到下一个回补生效日，与新累计的一并重新判定；没有提前回补和强制回补。
-     cycle、day：回补生效周期（起步值每自然月一次，每月 1 日）；next：下一个回补生效日；minBatch：最小回补批量（起步值 10 家，不得小于 k）；
-     history：最近几次回补生效日，厂家端的趋势图在这些日期标注“历史数据回补”，说明里列出。数值都是示例，改这里即可 */
-  const BACKFILL = { cycle: '月', day: 1, next: '2026-12-01', minBatch: 10, history: ['2026-11-01', '2026-10-01', '2026-09-01'] };
-  const backfillAfter = (key) => { const t = pDate(key); return ymd(BACKFILL.cycle === '季' ? new Date(t.getFullYear(), t.getMonth() + 3, BACKFILL.day) : new Date(t.getFullYear(), t.getMonth() + 1, BACKFILL.day)); };
+     业务方 2026-12-01 确认的数值：回补生效周期每旬 1 次，生效日取每旬首日（1 日、11 日、21 日）；最小回补批量 5 家，等于格子阈值 k，不得小于 k。
+     cycle：回补生效周期，可取 旬、月、季；生效日取这个周期的首日（BF_CYCLE）。minBatch：最小回补批量。改这两项即可，下面几项由它们算出：
+     next：下一个回补生效日；history：最近三次回补生效日，厂家端的趋势图在这些日期标注“历史数据回补”，说明里列出；
+     cycleText、dayText：页面上写回补生效周期和生效日的文字 */
+  const BF_CYCLE = {
+    旬: { days: [1, 11, 21], step: 1, text: '每旬 1 次', dayText: '每旬首日（1 日、11 日、21 日）' },
+    月: { days: [1], step: 1, text: '每自然月 1 次', dayText: '每月 1 日' },
+    季: { days: [1], step: 3, text: '每季度 1 次', dayText: '每季度首月 1 日' },
+  };
+  const BACKFILL = { cycle: '旬', minBatch: 5 };
+  const bfIsEff = (key) => { const c = BF_CYCLE[BACKFILL.cycle], t = pDate(key); return c.days.indexOf(t.getDate()) >= 0 && t.getMonth() % c.step === 0; };
+  /* 某一天之后（不含当天）的第一个回补生效日；backfillBefore 为某一天及以前最近的一个 */
+  const backfillAfter = (key) => { let k = key; for (let i = 0; i < 100; i++) { k = dayShift(k, 1); if (bfIsEff(k)) return k; } return k; };
+  const backfillBefore = (key) => { let k = key; for (let i = 0; i < 100; i++) { if (bfIsEff(k)) return k; k = dayShift(k, -1); } return k; };
+  BACKFILL.days = BF_CYCLE[BACKFILL.cycle].days; BACKFILL.cycleText = BF_CYCLE[BACKFILL.cycle].text; BACKFILL.dayText = BF_CYCLE[BACKFILL.cycle].dayText;
+  BACKFILL.next = backfillAfter(DATA_DATE);
+  BACKFILL.history = [0, 1, 2].reduce((a) => a.concat([backfillBefore(a.length ? dayShift(a[a.length - 1], -1) : DATA_DATE)]), []);
   /* 非钢材的每日销量、日末库存：沿用钢材每日序列的形状，按各品名“昨日”数值等比换算，看板、查询、导出取到同一个数 */
   const nsBetween = (name, from, to) => { const p = findProd(name).p; return Math.round(salesBetween(KPI, 'real', from, to) * p.sales / KPI.sales); };
   const nsStockOn = (name, key) => { const p = findProd(name).p; return Math.round(stockOn(KPI, 'real', key) * p.stock / KPI.stock); };
@@ -1359,5 +1373,5 @@
     allCats.length = 0; categories.concat(nonSteel).forEach((c) => allCats.push(c));
     SCOPE.on = !!names; SCOPE.names = names ? names.slice() : null;
   };
-  window.M = { SCOPE, applyScope, fullCats, SCALE_NS, REF, judge, DIM_OPT, FLAT, PIPE_DN, DN_TOL, DN_PRODS, SQ_BASE, SQ_GROUPS, SQ_PRODS, sqRows, sqCmp, reflat, parseSpec, flatRule, isFlat, otherOf, blankOf, SEG_TIER_TEXT, dimPick, dimPickSum, dimCells, geoExtra, periodLevel, periodUnits, periodOf, periodList, lastWhole, isWhole, alignRange, periodCount, rangeText, BACKFILL, backfillAfter, backfillMarks, expandStat, VAL_TBL, VAL_VER, VAL_OTHER, valGroups, bandRange, fmtVal, DIM_TPL, CAT_TPL, BAND_VER, DIM2, FINE, UNBANDED, KG_BANDS, SEC_DIM2, THEO_KG, kgRange, nonSteel, allCats, findProd, unitOf, dimsOf, dimTree, dimFlat, dimN, nsBetween, nsStockOn, nsKpi, TODAY, DATA_DATE, rngOf, hash, split, split2, stockTree, salesTree, brandStock, brandN, BRAND_SH, BRAND_F, yoyOn, yoyBetween, priceOf, priceRow, priceTrail, brandOff, specSales, matShare, provShares, DEST_COVER, daily, salesOn, salesBetween, stockOn, trendSeries, kpiOf, ymd, dayChg, periodChg, priceSample, priceCell, productOf, nOf, nReg, categories, provinces, allProvinceNames, POOL, KPI, BRAND, dailySeries, stockSeries, enterprises, SCALE, MILLS, CAT_ABBR, PRICING, tierOf };
+  window.M = { SCOPE, applyScope, fullCats, SCALE_NS, REF, judge, DIM_OPT, FLAT, PIPE_DN, DN_TOL, DN_PRODS, SQ_BASE, SQ_GROUPS, SQ_PRODS, sqRows, sqCmp, reflat, parseSpec, flatRule, isFlat, otherOf, blankOf, SEG_TIER_TEXT, dimPick, dimPickSum, dimCells, geoExtra, periodLevel, periodUnits, periodOf, periodList, lastWhole, isWhole, alignRange, periodCount, rangeText, periodName, BACKFILL, backfillAfter, backfillBefore, backfillMarks, expandStat, VAL_TBL, VAL_VER, VAL_OTHER, valGroups, bandRange, fmtVal, DIM_TPL, CAT_TPL, BAND_VER, DIM2, FINE, UNBANDED, KG_BANDS, SEC_DIM2, THEO_KG, kgRange, nonSteel, allCats, findProd, unitOf, dimsOf, dimTree, dimFlat, dimN, nsBetween, nsStockOn, nsKpi, TODAY, DATA_DATE, rngOf, hash, split, split2, stockTree, salesTree, brandStock, brandN, BRAND_SH, BRAND_F, yoyOn, yoyBetween, priceOf, priceRow, priceTrail, brandOff, specSales, matShare, provShares, DEST_COVER, daily, salesOn, salesBetween, stockOn, trendSeries, kpiOf, ymd, dayChg, periodChg, priceSample, priceCell, productOf, nOf, nReg, categories, provinces, allProvinceNames, POOL, KPI, BRAND, dailySeries, stockSeries, enterprises, SCALE, MILLS, CAT_ABBR, PRICING, tierOf };
 })();

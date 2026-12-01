@@ -299,7 +299,7 @@
    "key": "待审核表/行[第1行]/第7格",
    "prop": "文字",
    "proto": "5 小时",
-   "project": "160 小时",
+   "project": "168 小时",
    "step": "audit-rows"
   },
   {
@@ -348,7 +348,7 @@
    "key": "待审核表/行[第2行]/第7格",
    "prop": "文字",
    "proto": "6 小时",
-   "project": "184 小时",
+   "project": "192 小时",
    "step": "audit-rows"
   },
   {
@@ -467,7 +467,7 @@
    "key": "待审核表/行[第3行]/第7格",
    "prop": "文字",
    "proto": "21 小时",
-   "project": "208 小时",
+   "project": "216 小时",
    "step": "audit-rows"
   },
   {
@@ -600,7 +600,7 @@
    "key": "待审核表/行[第4行]/第7格",
    "prop": "文字",
    "proto": "23 小时",
-   "project": "232 小时",
+   "project": "240 小时",
    "step": "audit-rows"
   },
   {

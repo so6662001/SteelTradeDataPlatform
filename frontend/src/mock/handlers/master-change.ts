@@ -38,7 +38,6 @@ import { mockSessionOf } from './session'
 
 interface ProtoBackfill {
   cycle: string
-  day: number
   next: string
   minBatch: number
   history: string[]
@@ -60,10 +59,10 @@ interface ProtoItem {
 
 /** 页面脚本里的 bfItems：本批待回补项 */
 const PROTO_ITEMS: ProtoItem[] = [
-  { prod: '焊管', chg: '公称口径与外径对照表新增外径写法 60.3（归 DN50）', to: 'DN50', ents: 14, rows: 2380, by: '林若彤', rev: '赵启明', at: '2026-11-12 10:26', carry: '' },
-  { prod: '方矩管', chg: '写法 75*75 新增为标准规格', to: '75*75', ents: 11, rows: 1642, by: '赵启明', rev: '林若彤', at: '2026-11-18 15:40', carry: '' },
-  { prod: '镀锌管', chg: '俗称“1.2 寸”登记到 DN32', to: 'DN32', ents: 5, rows: 318, by: '林若彤', rev: '赵启明', at: '2026-11-20 09:12', carry: '' },
-  { prod: '焊管', chg: '写法 42*3.25 确认按外径处理（只对 2 家企业）', to: 'DN32', ents: 2, rows: 96, by: '林若彤', rev: '赵启明', at: '2026-10-22 14:05', carry: '2026-11-01 批次所有历史格子都没有达到条件' },
+  { prod: '焊管', chg: '公称口径与外径对照表新增外径写法 60.3（归 DN50）', to: 'DN50', ents: 14, rows: 2380, by: '林若彤', rev: '赵启明', at: '2026-11-23 10:26', carry: '' },
+  { prod: '方矩管', chg: '写法 75*75 新增为标准规格', to: '75*75', ents: 11, rows: 1642, by: '赵启明', rev: '林若彤', at: '2026-11-23 15:40', carry: '' },
+  { prod: '镀锌管', chg: '俗称“1.2 寸”登记到 DN32', to: 'DN32', ents: 5, rows: 318, by: '林若彤', rev: '赵启明', at: '2026-11-24 09:12', carry: '' },
+  { prod: '焊管', chg: '写法 42*3.25 确认按外径处理（只对 2 家企业）', to: 'DN32', ents: 2, rows: 96, by: '林若彤', rev: '赵启明', at: '2026-10-22 14:05', carry: '2026-11-01、2026-11-11、2026-11-21 三个批次所有历史格子都没有达到条件' },
 ]
 
 interface ProtoRun {
@@ -76,22 +75,28 @@ interface ProtoRun {
 /** 页面脚本里的 bfRuns：历次批次的执行结果 */
 const PROTO_RUNS: ProtoRun[] = [
   {
-    date: '2026-11-01', ok: true, note: '02:10 执行，02:48 完成；2 项中 1 项部分回补、1 项未回补；发布前检查通过；已通知受影响的下游经销企业 16 家',
+    date: '2026-11-21', ok: true, note: '02:10 执行，02:41 完成；2 项中 1 项部分回补、1 项未回补；发布前检查通过；已通知受影响的下游经销企业 16 家',
     items: [
-      { prod: '焊管', chg: '公称口径与外径对照表新增外径写法 48.3（归 DN40）', to: 'DN40', done: '2026-05 至 2026-10 共 6 个整月：全国各月；河北、山东、江苏、天津 4 省各月；广东、浙江 2026-08 至 2026-10', miss: '其余 9 个省，以及广东、浙江 2026-05 至 2026-07：格子涉及的企业数不足，这些省的行在全国也不计入，留到下一批' },
+      { prod: '焊管', chg: '公称口径与外径对照表新增外径写法 48.3（归 DN40）', to: 'DN40', done: '2026-05 上旬至 2026-11 中旬共 20 个整旬：全国各旬；河北、山东、江苏、天津 4 省各旬；广东、浙江 2026-08 上旬至 2026-11 中旬', miss: '其余 9 个省，以及广东、浙江 2026-05 上旬至 2026-07 下旬：格子涉及的企业数不足，这些省的行在全国也不计入，留到下一批' },
       { prod: '焊管', chg: '写法 42*3.25 确认按外径处理（只对 2 家企业）', to: 'DN32', done: '无（生效日及以后的数据已按新规则归入）', miss: '全部历史格子：涉及的企业数不足，留到下一批' },
     ],
   },
   {
-    date: '2026-10-01', ok: true, note: '02:10 执行，02:31 完成；1 项全部回补；发布前检查通过；已通知受影响的下游经销企业 23 家',
-    items: [{ prod: '热镀锌方矩管', chg: '写法 100*100 新增为标准规格', to: '100*100', done: '2026-04 至 2026-09 共 6 个整月：全国和有货的 7 个省各月', miss: '无' }],
+    date: '2026-11-11', ok: true, note: '02:10 执行，02:29 完成；2 项中 1 项全部回补、1 项未回补；发布前检查通过；已通知受影响的下游经销企业 23 家',
+    items: [
+      { prod: '热镀锌方矩管', chg: '写法 100*100 新增为标准规格', to: '100*100', done: '2026-05 上旬至 2026-11 上旬共 19 个整旬：全国和有货的 7 个省各旬', miss: '无' },
+      { prod: '焊管', chg: '写法 42*3.25 确认按外径处理（只对 2 家企业）', to: 'DN32', done: '无', miss: '全部历史格子：涉及的企业数不足，留到下一批' },
+    ],
   },
   {
-    date: '2026-09-01', ok: true, note: '02:10 执行，02:36 完成；重新判定上一批未发布的 1 项，部分回补；发布前检查通过；已通知受影响的下游经销企业 12 家',
-    items: [{ prod: '镀锌管', chg: '公称口径与外径对照表新增外径写法 114（归 DN100）', to: 'DN100', done: '2026-03 至 2026-08 共 6 个整月：全国各月；河北、天津各月', miss: '山东 2026-06：回补的数据里最大一家占比超过优势度门槛，该格子不回补，留到下一批' }],
+    date: '2026-11-01', ok: true, note: '02:10 执行，02:36 完成；2 项：重新判定上一批未发布的 1 项，部分回补，另 1 项未回补；发布前检查通过；已通知受影响的下游经销企业 12 家',
+    items: [
+      { prod: '镀锌管', chg: '公称口径与外径对照表新增外径写法 114（归 DN100）', to: 'DN100', done: '2026-04 上旬至 2026-10 下旬共 21 个整旬：全国各旬；河北、天津各旬', miss: '山东 2026-06 中旬：回补的数据里最大一家占比超过优势度门槛，该格子不回补，以后的批次重新判定' },
+      { prod: '焊管', chg: '写法 42*3.25 确认按外径处理（只对 2 家企业）', to: 'DN32', done: '无', miss: '全部历史格子：涉及的企业数不足，留到下一批' },
+    ],
   },
   {
-    date: '2026-08-01', ok: false, note: '02:10 执行；发布前检查不通过：1 个格子回补前后的差不满足优势度门槛。整批不发布，保持回补前的结果，已告警（运营值班、平台安全负责人）；本批各项留到 2026-09-01 重新判定',
+    date: '2026-10-21', ok: false, note: '02:10 执行；发布前检查不通过：1 个格子回补前后的差不满足优势度门槛。整批不发布，保持回补前的结果，已告警（运营值班、平台安全负责人）；本批各项留到 2026-11-01 重新判定',
     items: [{ prod: '镀锌管', chg: '公称口径与外径对照表新增外径写法 114（归 DN100）', to: 'DN100', done: '未发布', miss: '整批未发布' }],
   },
 ]
@@ -470,12 +475,19 @@ function review(changeId: string, approve: boolean, comment: string | undefined)
   return change
 }
 
+/** 原型的回补生效周期（M.BACKFILL.cycle，现在是旬）对应契约的哪个值 */
+const BACKFILL_CYCLE: Record<string, NormBackfillOverview['frequency']> = { 旬: 'ten_day', 月: 'monthly', 季: 'quarterly' }
+
+function unknownCycle(cycle: string): never {
+  throw new Error(`原型里的回补生效周期“${cycle}”这里不认识，照原型补上对应关系`)
+}
+
 function overview(): NormBackfillOverview {
   const bf = proto<ProtoBackfill>('M.BACKFILL')
   const s = current()
   return {
     nextEffectiveDate: bf.next,
-    frequency: bf.cycle === '季' ? 'quarterly' : 'monthly',
+    frequency: BACKFILL_CYCLE[bf.cycle] ?? unknownCycle(bf.cycle),
     minBackfillBatch: bf.minBatch,
     k: proto<number>('STP.PV.k'),
     batch: s.batches[0],

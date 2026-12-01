@@ -6,18 +6,26 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { ParamChangeDetail, ParamChangePage, ParamList } from '@/api/sdp-biz-api'
 import { mocks } from '@/mock/handlers'
 import { PROTO_HISTORY, PROTO_ME, PROTO_PARAMS, PROTO_PENDING, PROTO_VERSION, resetParamMocks } from '@/mock/handlers/params'
+import { prototypeGlobals } from '@/mock/prototype'
 import { writeMockSession } from '@/mock/session-state'
 import { callMock } from '@/mock/transport'
 import { readProto } from '../helpers/prototype'
 
 const page = readProto('admin/privacy-params.html')
 
-/* “最小回补批量”的现行值页面取的是 mock.js 里的 M.BACKFILL.minBatch */
-const PROTO_M = { BACKFILL: { minBatch: Number(/\bminBatch: (\d+)/.exec(readProto('assets/js/mock.js'))?.[1]) } }
+/* “品名以下查询的整周期”“回补生效周期”“最小回补批量”三项的取值，页面是由 mock.js 里的示例数据配置（M.DIM_OPT、M.BACKFILL）
+ * 算出来的：先算出四个常量（WHOLE_LV、WHOLE_V、BF_V、BF_OPTS），参数清单和变更记录里再引用它们。
+ * 这里把页面脚本里这四行原样取出来，和原型的示例数据（M）一起交给下面的 evaluate 执行。 */
+const PROTO_M = prototypeGlobals().M as { BACKFILL: { minBatch: number; cycle: string } }
+const PAGE_CONSTS = ['WHOLE_LV', 'WHOLE_V', 'BF_V', 'BF_OPTS'].map((name) => {
+  const m = new RegExp(`^\\s*(const ${name} = .*;)\\s*$`, 'm').exec(page)
+  if (!m) throw new Error(`原型的防反推参数页里找不到常量 ${name}，页面的结构可能变了`)
+  return m[1]
+})
 
 /* 原型页面的脚本是普通的对象字面量，只能这样取值；内容来自仓库里的文件，不是外来输入 */
 function evaluate<T>(literal: string): T {
-  return new Function('M', `return (${literal})`)(PROTO_M) as T
+  return new Function('M', `${PAGE_CONSTS.join('\n')}\nreturn (${literal})`)(PROTO_M) as T
 }
 
 function section(pattern: RegExp): string {
@@ -40,7 +48,8 @@ beforeEach(() => {
 describe('参数中心的 mock 用的是原型页面的示例数据', () => {
   it('参数清单和原型页面脚本里的一字不差', () => {
     const rows = Array.from(page.matchAll(/^\s*P\((\{.*\})\),?\s*$/gm), (m) => evaluate<unknown>(m[1]))
-    expect(PROTO_M.BACKFILL.minBatch).toBe(10)
+    /* 业务方 2026-12-01 确认的取值：每旬 1 次、5 家（需求文档 V0.14） */
+    expect(PROTO_M.BACKFILL).toMatchObject({ cycle: '旬', minBatch: 5 })
     expect(rows).toHaveLength(23)
     expect(PROTO_PARAMS).toEqual(rows)
   })

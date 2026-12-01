@@ -33,7 +33,7 @@
 <div id="app"></div>
 <script type="text/x-template" id="page">
 <app-layout portal="upstream" active="query" title="多维查询" watermark
-  desc="按时间、地区、品类、品牌等维度自由组合查询销量与库存；品类可从大类下钻到品名，再到品名之下的规格：管材直接显示单一规格 × 实际壁厚（如 50*100 × 2.75、DN50 × 3.5），板材直接显示实际厚度 × 实际宽度（如 2.0 × 1250），不分规格段、壁厚段、厚度段、宽度段；型材显示规格段 × 公斤段或负差段，建材和其他品类显示规格段，可再下钻到规格。选定单一品名后可按规格、壁厚（厚度、宽度）设条件，条件在任何行维度下都生效。需要按段汇总的，导出后自行处理。查到品名以下（规格级）时，时间范围只能选整周期（月、季、年，热轧板卷可到旬）。钢材按吨、非钢材按数量，分表展示、不合计。所有结果均经聚合引擎做披露判定。">
+  desc="按时间、地区、品类、品牌等维度自由组合查询销量与库存；品类可从大类下钻到品名，再到品名之下的规格：管材直接显示单一规格 × 实际壁厚（如 50*100 × 2.75、DN50 × 3.5），板材直接显示实际厚度 × 实际宽度（如 2.0 × 1250），不分规格段、壁厚段、厚度段、宽度段；型材显示规格段 × 公斤段或负差段，建材和其他品类显示规格段，可再下钻到规格。选定单一品名后可按规格、壁厚（厚度、宽度）设条件，条件在任何行维度下都生效。需要按段汇总的，导出后自行处理。查到品名以下（规格级）时，时间范围只能选整周期（旬、月、季、年）。钢材按吨、非钢材按数量，分表展示、不合计。所有结果均经聚合引擎做披露判定。">
   <template #actions>
     <el-select v-model="scheme" style="width:230px" @change="loadScheme">
       <template #prefix><el-icon><Collection /></el-icon></template>
@@ -78,7 +78,7 @@
             <template v-if="fFix">这段时间里所含的整{{ fLevel }}是 {{ fFixText }}。<br><el-button size="small" type="warning" plain @click="alignForm">一键对齐到 {{ fFixText }}</el-button></template>
             <template v-else>这段时间里不含任何一个完整的{{ fLevel }}，请在上面改选，最晚可选到 {{ fLastText }}。</template>
           </div>
-          <div class="period-tip"><b>为什么只能选整周期：</b>规格级的格子细，相差一天的两个范围相减会得到单日的数。<br>这次查询会查到<b>{{ fSpec }}</b>品名以下的层级，{{ fCatName }}配置到<b>{{ fLevel }}</b><span class="ex-tag" style="margin-left:4px">示例参数</span>，也可以按{{ fUnits.slice(1).join('、') }}选；没有按日的日历，不提供周。当期没有结束的周期置灰，本期结束后可查。范围跨多个整{{ fLevel }}时逐个{{ fLevel }}判定，有一个{{ fLevel }}不可见的格子在这个范围里不单独显示。<br>只查到大类、品名时不受这个限制，仍可任意起止。</div>
+          <div class="period-tip"><b>为什么只能选整周期：</b>规格级的格子细，相差一天的两个范围相减会得到单日的数。<br>这次查询会查到<b>{{ fSpec }}</b>品名以下的层级，{{ fCatName }}配置到<b>{{ fLevel }}</b>，也可以按{{ fUnits.slice(1).join('、') }}选；没有按日的日历，不提供周。当期没有结束的周期置灰，本期结束后可查。范围跨多个整{{ fLevel }}时逐个{{ fLevel }}判定，有一个{{ fLevel }}不可见的格子在这个范围里不单独显示。<br>只查到大类、品名时不受这个限制，仍可任意起止。</div>
         </el-form-item>
 
         <div class="side-panel-title">筛选（仅支持层级选择与多选包含）</div>
@@ -451,8 +451,8 @@
     </template>
     <div class="tip-box small mt12" style="line-height:1.8">
       <b>分地区查看：</b>为了不让上下级地区相减得出样本不足的格子，个别地区的格子会一并不单独显示，显示方式与样本不足的格子相同。<br>
-      <b>时间范围：</b>查到品名以下时只能选整周期（{{ bandDim ? wholeOf(bandDim.cat) : '月' }}，也可以选季、年），当期没有结束的周期本期结束后可查。<br>
-      <b>历史数据回补：</b>企业上传的规格写法经平台归一后，历史数据按周期集中回补，回补生效日在趋势图上标注“历史数据回补”。最近几次回补生效日：{{ backfillDates }}；下一次：{{ backfillNext }}。回补生效日前后查到、导出的历史数据可能不同，不提供按回补前的口径查看。
+      <b>时间范围：</b>查到品名以下时只能选整周期（{{ wholeOf(bandDim ? bandDim.cat : null) }}，也可以选{{ wholeCoarser(bandDim ? bandDim.cat : null) }}），当期没有结束的周期本期结束后可查。<br>
+      <b>历史数据回补：</b>企业上传的规格写法经平台归一后，历史数据按周期集中回补（{{ bfCycleText }}），回补生效日在趋势图上标注“历史数据回补”。最近几次回补生效日：{{ backfillDates }}；下一次：{{ backfillNext }}。回补生效日前后查到、导出的历史数据可能不同，不提供按回补前的口径查看。
     </div>
     <template #footer><el-button type="primary" @click="bandDlg=false">知道了</el-button></template>
   </el-dialog>
@@ -484,7 +484,7 @@
         <td class="muted small">{{ c.products.map((p) => p.name).join('、') }}</td>
       </tr></tbody>
     </table>
-    <div class="small muted mt12">品名之下的一级按该大类的统计维度模板展示（{{ segTierText }}）。管材、板材不分段，直接给到单一规格和实际取值；型材、建材、其他品类先到规格段，配置了单规格的品名可以再下钻。标准化深度未到规格段的大类，模板维度已采集、暂不披露。粒度随标准化进度与样本量扩大而放开，由运营后台“全品类主数据工作台”统一配置，调整前公告。<br>“时间最细”是查到大类、品名一级时的时间粒度，起止可以选任意一天。“品名以下的整周期”是查到品名以下（规格级）时起止日期要对齐的周期，也可以选更粗的季、年；不能到日，不提供周<span class="ex-tag" style="margin-left:4px">示例参数</span>。</div>
+    <div class="small muted mt12">品名之下的一级按该大类的统计维度模板展示（{{ segTierText }}）。管材、板材不分段，直接给到单一规格和实际取值；型材、建材、其他品类先到规格段，配置了单规格的品名可以再下钻。标准化深度未到规格段的大类，模板维度已采集、暂不披露。粒度随标准化进度与样本量扩大而放开，由运营后台“全品类主数据工作台”统一配置，调整前公告。<br>“时间最细”是查到大类、品名一级时的时间粒度，起止可以选任意一天。“品名以下的整周期”是查到品名以下（规格级）时起止日期要对齐的周期，也可以选更粗的月、季、年；不能到日，不提供周。现在所有大类都按旬。</div>
     <template #footer><el-button type="primary" @click="grainDlg=false">知道了</el-button></template>
   </el-dialog>
 
@@ -523,8 +523,9 @@
   const jsCities = (names) => names.map((n) => ['江苏', n]);
   const provAll = (names) => [].concat.apply([], names.map((n) => M.provinces.find((p) => p.name === n).cities.map((c) => [n, c[0]])));
   const JZ = provAll(['江苏', '浙江']);
-  /* 规格级的查询方案只能用整周期（N-86 时间范围）：管材、型材、建材等按整月，热轧板卷按整旬。取最近的整周期，随 M.DIM_OPT 的配置变化 */
-  const LAST1 = M.lastWhole('月', 1), LAST6 = M.lastWhole('月', 6), XUN3 = M.lastWhole('旬', 3);
+  /* 规格级的查询方案只能用整周期（N-86 时间范围）。整周期的级别 LV 取 M.DIM_OPT 的配置（业务方 2026-12-01 确认所有大类都按旬），
+     方案默认取最近一个整周期（LAST1），随配置变化；按月展开的两个方案取最近 6 个整月（整月由整旬组成，仍是整周期） */
+  const LV = M.periodLevel(), LAST1 = M.lastWhole(LV, 1), LAST6 = M.lastWhole('月', 6), XUN3 = M.lastWhole('旬', 3), XUN9 = M.lastWhole('旬', 9);
   const SCHEMES = {
     default: { t: '分省销量与库存（默认）', f: {} },
     east: { t: '华东重点城市 · 螺纹钢周报', f: { regions: jsCities(['苏州市', '无锡市', '南京市', '常州市', '宿迁市']).concat([['浙江', '杭州市'], ['浙江', '宁波市'], ['浙江', '金华市'], ['上海', '上海市']]), cats: [['建筑钢材', '螺纹钢']], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },
@@ -532,32 +533,33 @@
     spec: { t: '东岳品牌分规格动销', f: { rowDim: 'cat', brand: '本厂' } },
     /* p 为方案保存的下钻位置（大类、品名、规格段）；规格段层级带出的第二维度由品类模板决定（UP-105） */
     /* 管材、板材不分段（DIM_OPT.flat）：品名之下直接是单一规格 × 实际壁厚、实际厚度 × 实际宽度 */
-    pipe: { t: '焊管 规格 × 壁厚（管材 · 公称口径 × 实际壁厚）', f: { cats: [['管材', '焊管']], rowDim: 'cat', grain: '月', range: LAST1 }, p: ['管材', '焊管'], v: { segMode: 'x' } },
-    square: { t: '方矩管 规格 × 壁厚（管材 · 如 50*100 × 2.75）', f: { cats: [['管材', '方矩管']], rowDim: 'cat', grain: '月', range: LAST1 }, p: ['管材', '方矩管'], v: { segMode: 'x' } },
-    squareGalv: { t: '热镀锌方矩管 规格 × 壁厚（样本较少的示例）', f: { cats: [['管材', '热镀锌方矩管']], rowDim: 'cat', grain: '月', range: LAST1 }, p: ['管材', '热镀锌方矩管'], v: { segMode: 'x' } },
-    pipeFold: { t: '焊管 各规格合计（收起壁厚）', f: { cats: [['管材', '焊管']], rowDim: 'cat', grain: '月', range: LAST1 }, p: ['管材', '焊管'], v: { segMode: 'fold' } },
+    pipe: { t: '焊管 规格 × 壁厚（管材 · 公称口径 × 实际壁厚）', f: { cats: [['管材', '焊管']], rowDim: 'cat', grain: LV, range: LAST1 }, p: ['管材', '焊管'], v: { segMode: 'x' } },
+    square: { t: '方矩管 规格 × 壁厚（管材 · 如 50*100 × 2.75）', f: { cats: [['管材', '方矩管']], rowDim: 'cat', grain: LV, range: LAST1 }, p: ['管材', '方矩管'], v: { segMode: 'x' } },
+    squareGalv: { t: '热镀锌方矩管 规格 × 壁厚（样本较少的示例）', f: { cats: [['管材', '热镀锌方矩管']], rowDim: 'cat', grain: LV, range: LAST1 }, p: ['管材', '热镀锌方矩管'], v: { segMode: 'x' } },
+    pipeFold: { t: '焊管 各规格合计（收起壁厚）', f: { cats: [['管材', '焊管']], rowDim: 'cat', grain: LV, range: LAST1 }, p: ['管材', '焊管'], v: { segMode: 'fold' } },
     plate: { t: '热轧卷板 厚度 × 宽度（板材 · 如 2.0 × 1250）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'cat', grain: '旬', range: XUN3 }, p: ['热轧板卷', '热轧卷板'], v: { segMode: 'x' } },
-    plateJZ: { t: '江苏、浙江热轧卷板 厚度 × 宽度（范围小，合并较多）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'cat', grain: '月', range: LAST1, regions: JZ }, p: ['热轧板卷', '热轧卷板'], v: { segMode: 'x' } },
+    plateJZ: { t: '江苏、浙江热轧卷板 厚度 × 宽度（范围小，合并较多）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'cat', grain: LV, range: LAST1, regions: JZ }, p: ['热轧板卷', '热轧卷板'], v: { segMode: 'x' } },
     /* 品类维度条件与其他行维度组合（UP-106、PV-107）：条件直接选单一规格、实际壁厚 */
     pipeTime: { t: '焊管 · 壁厚 2.75、3.0、3.25 按月（条件 × 时间）', f: { cats: [['管材', '焊管']], rowDim: 'time', grain: '月', range: LAST6, dimD2: ['2.75', '3.0', '3.25'], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },
-    pipeProv: { t: '分省焊管 · 壁厚 2.75、3.0（条件 × 地区，样本不足示例）', f: { cats: [['管材', '焊管']], rowDim: 'region', grain: '月', range: LAST1, dimD2: ['2.75', '3.0'], metrics: ['sales', 'nSales', 'share', 'stock', 'days'] } },
+    pipeXun: { t: '焊管 · 壁厚 2.75、3.0、3.25 按旬（条件 × 时间，最近 9 个整旬）', f: { cats: [['管材', '焊管']], rowDim: 'time', grain: '旬', range: XUN9, dimD2: ['2.75', '3.0', '3.25'], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },
+    pipeProv: { t: '分省焊管 · 壁厚 2.75、3.0（条件 × 地区，样本不足示例）', f: { cats: [['管材', '焊管']], rowDim: 'region', grain: LV, range: LAST1, dimD2: ['2.75', '3.0'], metrics: ['sales', 'nSales', 'share', 'stock', 'days'] } },
     /* 地区方向的追加屏蔽（N-86）：只选一个格子时最容易看清。这个格子全国可见，分省只有一个省样本不足，引擎再屏蔽数值最小的可见省份 */
-    pipeProv1: { t: '分省镀锌带方矩管 · 规格 20*40/30*30（条件 × 地区，追加屏蔽示例）', f: { cats: [['管材', '镀锌带方矩管']], rowDim: 'region', grain: '月', range: LAST1, dimSeg: ['20*40/30*30'], metrics: ['sales', 'nSales', 'share', 'stock', 'days'] } },
-    pipeOld: { t: '焊管 规格 × 壁厚 · 近 90 天（V0.13 之前保存的方案，起止不是整月）', f: { cats: [['管材', '焊管']], rowDim: 'cat', grain: '月', range: ['2026-08-26', '2026-11-23'] }, p: ['管材', '焊管'], v: { segMode: 'x' } },
+    pipeProv1: { t: '分省镀锌带方矩管 · 规格 20*40/30*30（条件 × 地区，追加屏蔽示例）', f: { cats: [['管材', '镀锌带方矩管']], rowDim: 'region', grain: LV, range: LAST1, dimSeg: ['20*40/30*30'], metrics: ['sales', 'nSales', 'share', 'stock', 'days'] } },
+    pipeOld: { t: '焊管 规格 × 壁厚 · 近 90 天（V0.13 之前保存的方案，起止不是整' + LV + '）', f: { cats: [['管材', '焊管']], rowDim: 'cat', grain: '月', range: ['2026-08-26', '2026-11-23'] }, p: ['管材', '焊管'], v: { segMode: 'x' } },
     squareTime: { t: '方矩管 · 40*80/60*60、50*100 × 壁厚 2.75 按月（条件 × 时间）', f: { cats: [['管材', '方矩管']], rowDim: 'time', grain: '月', range: LAST6, dimSeg: ['40*80/60*60', '50*100'], dimD2: ['2.75'], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },
-    rebarProv: { t: '分省螺纹钢 · 规格段 Φ16–40（条件 × 地区）', f: { cats: [['建筑钢材', '螺纹钢']], rowDim: 'region', grain: '月', range: LAST1, dimSeg: ['Φ16–25', 'Φ28–40'], metrics: ['sales', 'nSales', 'share', 'mom', 'stock', 'days'] } },
-    plateProv: { t: '分省热轧卷板 · 厚度 2.0、2.75 × 宽度 1250（条件 × 地区）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'region', grain: '月', range: LAST1, dimSeg: ['2.0', '2.75'], dimD2: ['1250'], metrics: ['sales', 'nSales', 'share', 'stock', 'days'] } },
+    rebarProv: { t: '分省螺纹钢 · 规格段 Φ16–40（条件 × 地区）', f: { cats: [['建筑钢材', '螺纹钢']], rowDim: 'region', grain: LV, range: LAST1, dimSeg: ['Φ16–25', 'Φ28–40'], metrics: ['sales', 'nSales', 'share', 'mom', 'stock', 'days'] } },
+    plateProv: { t: '分省热轧卷板 · 厚度 2.0、2.75 × 宽度 1250（条件 × 地区）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'region', grain: LV, range: LAST1, dimSeg: ['2.0', '2.75'], dimD2: ['1250'], metrics: ['sales', 'nSales', 'share', 'stock', 'days'] } },
     plateTime: { t: '热轧卷板 厚度 5.5、5.75 × 宽度 1500 按旬（条件 × 时间）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'time', grain: '旬', range: ['2026-09-01', XUN3[1]], dimSeg: ['5.5', '5.75'], dimD2: ['1500'], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },
-    rebar: { t: '江苏螺纹钢分规格（建材 · 实际取值层级）', f: { cats: [['建筑钢材', '螺纹钢']], rowDim: 'cat', grain: '月', range: LAST1, regions: [['江苏', '苏州市'], ['江苏', '无锡市'], ['江苏', '南京市'], ['江苏', '常州市'], ['江苏', '徐州市'], ['江苏', '南通市'], ['江苏', '扬州市'], ['江苏', '连云港市'], ['江苏', '宿迁市']] }, p: ['建筑钢材', '螺纹钢', 'Φ16–25'] },
+    rebar: { t: '江苏螺纹钢分规格（建材 · 实际取值层级）', f: { cats: [['建筑钢材', '螺纹钢']], rowDim: 'cat', grain: LV, range: LAST1, regions: [['江苏', '苏州市'], ['江苏', '无锡市'], ['江苏', '南京市'], ['江苏', '常州市'], ['江苏', '徐州市'], ['江苏', '南通市'], ['江苏', '扬州市'], ['江苏', '连云港市'], ['江苏', '宿迁市']] }, p: ['建筑钢材', '螺纹钢', 'Φ16–25'] },
     /* 型材（UP-112）：规格段层级带出公斤段或负差段；实际取值层级为规格合计，可展开到段 */
-    angleSeg: { t: '角钢 规格段 × 公斤段（型材 · 规格段层级）', f: { cats: [['型钢', '角钢']], rowDim: 'cat', grain: '月', range: LAST1 }, p: ['型钢', '角钢'], v: { tier: 'seg', segMode: 'x' } },
-    hbeamSeg: { t: 'H 型钢 规格段 × 负差段（型材 · 规格段层级）', f: { cats: [['型钢', 'H 型钢']], rowDim: 'cat', grain: '月', range: LAST1 }, p: ['型钢', 'H 型钢'], v: { tier: 'seg', segMode: 'x' } },
-    hbeam: { t: 'H 型钢 规格 × 负差段（型材 · 实际取值层级，展开到段）', f: { cats: [['型钢', 'H 型钢']], rowDim: 'cat', grain: '月', range: LAST1 }, p: ['型钢', 'H 型钢'], v: { tier: 'val', valMode: 'x' } },
-    angle: { t: '角钢 规格 × 公斤段（型材 · 实际取值层级，展开到段）', f: { cats: [['型钢', '角钢']], rowDim: 'cat', grain: '月', range: LAST1 }, p: ['型钢', '角钢', (M.findProd('角钢') || { p: { bands: [''] } }).p.bands[0]], v: { tier: 'val', valMode: 'x' } },
-    mix: { t: '钢材 + 非钢材分表（螺纹钢与配套辅材）', f: { cats: [['建筑钢材', '螺纹钢'], ['配套辅材', '钢筋连接套筒'], ['配套辅材', '脚手架扣件'], ['配套辅材', '法兰']], rowDim: 'cat', grain: '月', range: LAST1, metrics: ['sales', 'nSales', 'avg', 'stock', 'days'] } },
+    angleSeg: { t: '角钢 规格段 × 公斤段（型材 · 规格段层级）', f: { cats: [['型钢', '角钢']], rowDim: 'cat', grain: LV, range: LAST1 }, p: ['型钢', '角钢'], v: { tier: 'seg', segMode: 'x' } },
+    hbeamSeg: { t: 'H 型钢 规格段 × 负差段（型材 · 规格段层级）', f: { cats: [['型钢', 'H 型钢']], rowDim: 'cat', grain: LV, range: LAST1 }, p: ['型钢', 'H 型钢'], v: { tier: 'seg', segMode: 'x' } },
+    hbeam: { t: 'H 型钢 规格 × 负差段（型材 · 实际取值层级，展开到段）', f: { cats: [['型钢', 'H 型钢']], rowDim: 'cat', grain: LV, range: LAST1 }, p: ['型钢', 'H 型钢'], v: { tier: 'val', valMode: 'x' } },
+    angle: { t: '角钢 规格 × 公斤段（型材 · 实际取值层级，展开到段）', f: { cats: [['型钢', '角钢']], rowDim: 'cat', grain: LV, range: LAST1 }, p: ['型钢', '角钢', (M.findProd('角钢') || { p: { bands: [''] } }).p.bands[0]], v: { tier: 'val', valMode: 'x' } },
+    mix: { t: '钢材 + 非钢材分表（螺纹钢与配套辅材）', f: { cats: [['建筑钢材', '螺纹钢'], ['配套辅材', '钢筋连接套筒'], ['配套辅材', '脚手架扣件'], ['配套辅材', '法兰']], rowDim: 'cat', grain: LV, range: LAST1, metrics: ['sales', 'nSales', 'avg', 'stock', 'days'] } },
     /* 非钢材（按数量）：资格大类含非钢材的厂家才有 */
     nsProv: { t: '钢筋连接套筒、脚手架扣件分省（非钢材 · 按数量）', f: { cats: [['配套辅材', '钢筋连接套筒'], ['配套辅材', '脚手架扣件']], rowDim: 'region', metrics: ['sales', 'nSales', 'avg', 'stock', 'days'] } },
-    nsSpec: { t: '钢筋连接套筒分规格（非钢材 · 按数量）', f: { cats: [['配套辅材', '钢筋连接套筒']], rowDim: 'cat', grain: '月', range: LAST1, metrics: ['sales', 'nSales', 'avg', 'stock', 'days'] } },
+    nsSpec: { t: '钢筋连接套筒分规格（非钢材 · 按数量）', f: { cats: [['配套辅材', '钢筋连接套筒']], rowDim: 'cat', grain: LV, range: LAST1, metrics: ['sales', 'nSales', 'avg', 'stock', 'days'] } },
     /* 可见范围减少后失效的方案（UP-117）：东岳 2026-11-21 起不再有“冷轧及涂镀”的资格，这个方案的品类条件失效 */
     cold: { t: '冷轧卷板分省月报', gone: '冷轧及涂镀', goneAt: '2026-11-21', only: ['steel', 'both'], f: { cats: [['冷轧及涂镀', '冷轧卷板']], grain: '月' } },
     price: { t: '分省螺纹钢量价', price: true, f: { cats: [['建筑钢材', '螺纹钢']], metrics: ['sales', 'nSales', 'avg', 'price', 'pchg', 'cover', 'nPrice'] } },
@@ -630,6 +632,7 @@
       backfillDates() { return M.BACKFILL.history.join('、'); },
       backfillLast() { return M.BACKFILL.history[0]; },
       backfillNext() { return M.BACKFILL.next; },
+      bfCycleText() { return M.BACKFILL.cycleText + '，' + M.BACKFILL.dayText; },
       /* 钢材与非钢材分开处理：qc 为所选的钢材品名，nsNames 为所选的非钢材品名 */
       qc() { return this.q.cats.filter(isSteel); },
       nsNames() {
@@ -1230,7 +1233,9 @@
           marks: isTime ? M.backfillMarks(rows.map((r) => r.name), rows.map((r) => (r.from ? [r.from, r.to] : null)), []) : undefined,
           series: [{ name: '销量', type: 'bar', data: rows.map((r) => r.sales), unit: '吨', barMaxWidth: 26, itemStyle: { borderRadius: [3, 3, 0, 0] } }, { name: '期末库存', data: rows.map((r) => r.stock), yAxisIndex: 1, unit: '吨', color: '#ff7a45', showSymbol: true, smooth: isTime }],
         });
-        o.xAxis.axisLabel = { color: '#6b7787', rotate: rows.length > 12 ? 40 : 0, interval: 0 };
+        /* 按旬展开且都在同一年时，横轴的文字不重复写年份（“11 月中旬”），不然相邻的会叠在一起；提示框里仍是全称 */
+        const yrs = isTime ? rows.map((r) => (/^(\d{4}) 年 /.exec(r.name) || [])[1]) : [], sameYr = yrs.length > 1 && yrs[0] && yrs.every((y) => y === yrs[0]);
+        o.xAxis.axisLabel = { color: '#6b7787', rotate: rows.length > 12 ? 40 : 0, interval: 0, formatter: (v) => (sameYr ? String(v).replace(/^\d{4} 年 /, '') : v) };
         o.yAxis.forEach((y) => { y.scale = false; });
         return o;
       },
@@ -1250,6 +1255,7 @@
       /* 规格级查询的时间粒度：最细到整周期的那一级，不提供周（周与月不嵌套） */
       grainBad(g, lv) { const order = ['日', '周', '旬', '月']; return g === '周' || order.indexOf(g) < order.indexOf(lv); },
       grainOff(g) { return !!this.fSpec && this.grainBad(g, this.fLevel); },
+      wholeCoarser(c) { const u = M.DIM_OPT.wholePeriod.units, i = u.indexOf(this.wholeOf(c)); return u.slice(i + 1).join('、'); },
       wholeOf(c) { return c ? (M.DIM_OPT.d2Combo.byCat[c.name] || M.DIM_OPT.d2Combo.def).time : M.DIM_OPT.d2Combo.def.time; },
       /* 一键对齐：表单里的起止改为范围内所含的整周期 */
       alignForm() { if (this.fFix) this.f.range = this.fFix.slice(); },

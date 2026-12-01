@@ -186,9 +186,9 @@
     <div class="tip-box blue small" style="margin-bottom:12px">
       <b>不分段以后，平台另外做了三项处理，防止厂家用两次查询相减得出个别企业的数：</b>
       <ol style="margin:6px 0 0 18px;padding:0;line-height:1.8">
-        <li><b>规格级查询只能选整周期。</b>厂家查到品名以下时，时间范围的起止只能选整{{ wholeDef }}（热轧板卷可到整旬），也可以选季、年；不能选任意一天，不提供按周，当期没有结束的周期不能查。相差一天的两个范围因此不存在。<span class="demo-param" style="margin-left:4px">示例参数</span></li>
+        <li><b>规格级查询只能选整周期。</b>厂家查到品名以下时，时间范围的起止只能选整{{ wholeDef }}，也可以选{{ wholeCoarser }}；不能选任意一天，不提供按周，当期没有结束的周期不能查。相差一天的两个范围因此不存在。</li>
         <li><b>分地区查看时追加隐藏。</b>同一个格子在上级地区可见、在个别下级地区样本不足时，平台再隐藏一个数值最小的可见下级地区，使上下级相减只能得到至少两个地区的合计；被隐藏的格子与样本不足的格子显示相同，厂家分不出原因。</li>
-        <li><b>归一后的历史数据按周期集中回补。</b>你上传的规格写法经平台归一后，历史数据在回补生效日（每{{ bf.cycle }} {{ bf.day }} 日）集中回补；一个历史格子里本次回补涉及的企业数达到 <b>{{ bf.minBatch }}</b> 家（最小回补批量，不低于 k）并满足优势度门槛才回补，没有达到的暂不计入历史统计，以后的回补生效日重新判定。平台没有提前回补、强制回补的做法。本企业的行处在哪种状态，见<a href="data-check.html">上传数据自查</a>的“规格归一与历史回补”。<span class="demo-param" style="margin-left:4px">示例参数</span></li>
+        <li><b>归一后的历史数据按周期集中回补。</b>你上传的规格写法经平台归一后，历史数据在回补生效日（{{ bf.cycleText }}，{{ bf.dayText }}）集中回补；一个历史格子里本次回补涉及的企业数达到 <b>{{ bf.minBatch }}</b> 家（最小回补批量，{{ bf.minBatch === kMin ? '等于最小贡献企业数 k' : '不低于最小贡献企业数 k' }}）并满足优势度门槛才回补，没有达到的暂不计入历史统计，以后的回补生效日重新判定。平台没有提前回补、强制回补的做法。本企业的行处在哪种状态，见<a href="data-check.html">上传数据自查</a>的“规格归一与历史回补”。</li>
       </ol>
       <div style="margin-top:6px">这三项只会让厂家能单独看到的格子变少，不放宽任何披露门槛。参数调整前通知全部下游企业。</div>
     </div>
@@ -236,7 +236,7 @@
     <div class="grid c-3-2">
       <div class="preview">
         <div class="preview-bar"><el-icon><Monitor /></el-icon>厂家看到的表（示例）<span class="tagx">{{ wholeText }}（整{{ wholeDef }}）</span><span class="tagx">江苏省</span><span class="tagx">方矩管 · 规格 × 壁厚</span><span class="tagx">数据池 186 家</span></div>
-        <dim-table compact name="方矩管" :total="22340" :n="34" :metric="wholeText + ' 销量'" level="sx"></dim-table>
+        <dim-table compact name="方矩管" :total="wholeTotal" :n="34" :metric="wholeText + ' 销量'" level="sx"></dim-table>
       </div>
       <div>
         <div class="small muted mb8">厂家按单一规格、实际壁厚查看时</div>
@@ -510,7 +510,10 @@
           '<b>画像之外的任何信息</b>：除“是否提供价格数据”等你自主申报的画像项外，没有其他信息'],
         can: ['企业名称或匿名编号（当前：实名上架，匿名编号 ' + STP.entNow().anon + '）', '所在省市：江苏省苏州市', '经营大类中与该厂家资格大类重合的部分（你申报的：' + STP.entNow().cats.join('、') + '）', NS ? '规模档（自主申报的区间）：年销售额 ' + STP.entNow().scaleNs : '规模档（自主申报的区间）：年销量 50–100 万吨；非钢材年销售额 ' + STP.entNow().scaleNs, NS ? '覆盖声明' : '覆盖声明、是否提供价格数据', '接入时长、质量评级、近 3 个月活跃等级、名额状态'],
         measures: ['传输全程加密（TLS 1.2 及以上），接口签名、防重放', '明细数据存储加密，价格与金额列单独加密', '上游查询服务没有明细层权限，只能访问聚合结果', '平台人员查看明细须经企业授权，限时、留痕', '审计日志不可篡改，业务审计日志保留 3 年', '上游导出带水印与文件指纹，可溯源', '开发、测试环境不使用真实企业数据'],
-        docs: DOCS, doc: DOCS[0], docDlg: false, valVer: M.VAL_VER, bf: M.BACKFILL, wholeDef: M.DIM_OPT.d2Combo.def.time, wholeText: M.rangeText(M.lastWhole(M.DIM_OPT.d2Combo.def.time, 1), M.DIM_OPT.d2Combo.def.time),
+        docs: DOCS, doc: DOCS[0], docDlg: false, valVer: M.VAL_VER, bf: M.BACKFILL, kMin: STP.PV.k, wholeDef: M.DIM_OPT.d2Combo.def.time, wholeText: M.rangeText(M.lastWhole(M.DIM_OPT.d2Combo.def.time, 1), M.DIM_OPT.d2Combo.def.time),
+        wholeCoarser: M.periodUnits().slice(1).join('、'),
+        /* 示例表的合计：一个整月 22,340 吨，按上一个整周期的天数折算 */
+        wholeTotal: (() => { const rg = M.lastWhole(M.DIM_OPT.d2Combo.def.time, 1); return Math.round(22340 * (Math.round((new Date(rg[1]) - new Date(rg[0])) / 864e5) + 1) / 31 / 10) * 10; })(),
         /* 规格披露到哪一层（DN-52）：与运营后台“品名披露粒度”的配置一致 */
         openRows: [
           { prod: '管材（焊管、镀锌管、无缝管、方矩管、镀锌带方矩管、热镀锌方矩管）', to: '单一规格 × 实际壁厚，不分段', mean: '厂家看到每个规格、每个壁厚各自的合计，如 50*100 × 2.75。样本不足的壁厚合并披露，仍不足的只显示这个规格的合计' },
