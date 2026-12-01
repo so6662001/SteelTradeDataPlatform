@@ -16,6 +16,7 @@ import com.sdp.common.error.BizException;
 import com.sdp.common.notify.NotificationRequest;
 import com.sdp.common.notify.NotifyEvent;
 import com.sdp.common.params.ChangeAccess;
+import com.sdp.common.params.EffectiveContent;
 import com.sdp.common.params.EffectiveContentReader;
 import com.sdp.common.params.ParamDefinition;
 import com.sdp.common.params.ParamErrorCode;
@@ -46,6 +47,7 @@ import java.lang.reflect.Method;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -218,6 +220,9 @@ class ParamApiTest {
     private InMemoryNotificationPublisher notifications;
     @Autowired
     private ParamNoticeDispatcher noticeDispatcher;
+    @Autowired
+    @Qualifier(ParamBeans.PLATFORM_EFFECTIVE_STORE)
+    private ParamEffectiveStore platformEffective;
 
     private ParamApiClient client;
 
@@ -244,6 +249,19 @@ class ParamApiTest {
 
     private static OffsetDateTime now() {
         return OffsetDateTime.ofInstant(CLOCK.instant(), ZoneId.of("Asia/Shanghai"));
+    }
+
+    /**
+     * 给最小回补批量放一个已经生效的版本 10（直接写进生效表，不走提交和复核，所以不留变更记录、留痕和通知）。
+     *
+     * <p>需求文档 V0.14 起最小回补批量的默认值等于 k（都是 5），而约束是“最小回补批量不能小于 k”，所以在默认值上
+     * k 一步也调不大。拿“把 k 调大”当例子看提交、复核、生效的用例先调这个方法给 k 留出余地；约束本身没有动。
+     * 看默认值的用例（参数列表、规则型变更）不调。
+     */
+    private void backfillBatchHeadroom() {
+        LocalDateTime since = now().toLocalDateTime().minusDays(30);
+        platformEffective.put(new EffectiveContent(PlatformParams.CHANGE_TYPE,
+                PlatformParams.DISCLOSURE_MIN_BACKFILL_BATCH.code(), 1, "10", since, 0L), since);
     }
 
     private static Map<String, Object> submitBody(String paramType, String objectKey, String value,
@@ -463,6 +481,7 @@ class ParamApiTest {
 
     @Test
     void 提交_另一人复核_到时间生效_各个接口看到的都对_留痕和事件都有() {
+        backfillBatchHeadroom();
         OffsetDateTime effectiveAt = now().plusDays(2);
         JsonNode detail = submit("op_auditor", submitBody(PlatformParams.CHANGE_TYPE, "disclosure.k", " 6 ",
                 effectiveAt, 0)).ok();
@@ -527,7 +546,8 @@ class ParamApiTest {
         CLOCK.advance(Duration.ofDays(2));
         assertThat(activator.activateDue()).isEqualTo(1);
         JsonNode list = client.get("op_super", PARAMS).ok();
-        assertThat(list.get("revision").asInt()).isEqualTo(1);
+        // 生效表里本来有一条最小回补批量的余地（版本 1），加上 k 的版本 1
+        assertThat(list.get("revision").asInt()).isEqualTo(2);
         JsonNode effective = item(list, "disclosure.k");
         assertThat(effective.get("value").asText()).isEqualTo("6");
         assertThat(effective.get("versionNo").asInt()).isEqualTo(1);
@@ -565,6 +585,7 @@ class ParamApiTest {
 
     @Test
     void 驳回要填意见_撤回只有提交人能做_撤销要填原因() {
+        backfillBatchHeadroom();
         String rejected = submitted("op_auditor", platform("disclosure.k", "6"));
         client.post("op_super", CHANGES + "/" + rejected + "/reject", "{}").denied(400, 2002);
         client.post("op_super", CHANGES + "/" + rejected + "/reject", "{\"comment\":\"  \"}").denied(400, 2002);
@@ -599,6 +620,7 @@ class ParamApiTest {
 
     @Test
     void 提交时的各种拒绝_错误码和HTTP状态() {
+        backfillBatchHeadroom();
         // 没填必填项
         Map<String, Object> noReason = platform("disclosure.k", "6");
         noReason.remove("reason");
@@ -653,6 +675,7 @@ class ParamApiTest {
 
     @Test
     void 分页_带着游标一页一页取() {
+        backfillBatchHeadroom();
         List<String> ids = new ArrayList<>();
         for (String code : List.of("disclosure.k", "disclosure.nMin", "price.kPrice", "disclosure.minChangeBatch",
                 "price.otherBrandMinBrands")) {
@@ -736,6 +759,7 @@ class ParamApiTest {
 
     @Test
     void 提交须复核的披露参数_安全审计员收到待复核通知_复核通过后公告发给全部下游企业_都只发一次() {
+        backfillBatchHeadroom();
         OffsetDateTime effectiveAt = now().plusDays(2);
         String id = submitted("op_auditor", submitBody(PlatformParams.CHANGE_TYPE, "disclosure.k", "6", effectiveAt, 0));
 

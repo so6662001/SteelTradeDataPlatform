@@ -11215,7 +11215,7 @@ components:
           description: 现行的是第几个生效版本；0 是起步值，还没有生效过任何变更
         initial:
           type: boolean
-          description: 现行的是不是起步值。起步值是需求文档的推断（N-89），业务方还没有确认
+          description: 现行的是不是起步值。起步值里品名以下查询的整周期（所有大类都是旬）业务方已确认（N-89）；其余四项照原型的示例，业务方还没有确认
         effectiveFrom:
           type: string
           format: date-time
@@ -12273,8 +12273,8 @@ components:
       enum: [pending, running, published, check_failed]
     NormBackfillFrequency:
       type: string
-      description: 回补生效周期：monthly 每自然月一次，quarterly 每自然季度一次
-      enum: [monthly, quarterly]
+      description: 回补生效周期：ten_day 每旬一次（每月 1 日、11 日、21 日，默认），monthly 每自然月一次，quarterly 每自然季度一次
+      enum: [ten_day, monthly, quarterly]
     NormBackfillBatch:
       type: object
       required: [batchId, effectiveDate, status, startedAt, finishedAt, note]

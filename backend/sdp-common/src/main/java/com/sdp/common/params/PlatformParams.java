@@ -73,13 +73,22 @@ public final class PlatformParams {
             .defaultValue("MONTHLY").loosenWhen(LOWER).prd("池变更频率", "每自然月 1 次，下一周期起生效").tentative("D-16").build();
     public static final ParamDefinition DISCLOSURE_MIN_CHANGE_BATCH = ParamDefinition.integer("disclosure.minChangeBatch", DISCLOSURE, "最小变更批量")
             .defaultValue(10).unit("家").range(5, 50, PROTOTYPE).loosenWhen(LOWER).prd("最小变更批量", "10").tentative("D-09").build();
-    /** 规格归一引起的历史回补多久集中生效一次（需求文档 V0.13 的 PV-134）。起步值是需求文档的推断，待确认 N-89。 */
+    /**
+     * 规格归一引起的历史回补多久集中生效一次（PV-134）。选项从密到疏排，越靠前越宽。
+     * 每旬 1 次是业务方 2026-12-01 确认的（需求文档 V0.14，N-89；V0.13 的起步值是每自然月 1 次）；
+     * 生效日取每旬首日是需求文档的推断，仍待确认 N-89。
+     */
     public static final ParamDefinition DISCLOSURE_BACKFILL_FREQUENCY = ParamDefinition.choice("disclosure.backfillFrequency", DISCLOSURE, "回补生效周期")
+            .option("TEN_DAY", "每旬 1 次，生效日为每旬首日（每月 1 日、11 日、21 日）")
             .option("MONTHLY", "每自然月 1 次，生效日为每月 1 日").option("QUARTERLY", "每季度 1 次，生效日为季度首月 1 日")
-            .defaultValue("MONTHLY").loosenWhen(LOWER).prd("回补生效周期", "每自然月 1 次，生效日为每月 1 日").tentative("N-89").build();
-    /** 一个历史格子回补所需的涉及企业数（PV-134）。不得小于 k，见下面的约束。取值范围暂照最小变更批量〔自行决定〕。 */
+            .defaultValue("TEN_DAY").loosenWhen(LOWER).prd("回补生效周期", "每旬 1 次，生效日为每旬首日（每月 1 日、11 日、21 日）").tentative("N-89").build();
+    /**
+     * 一个历史格子回补所需的涉及企业数（PV-134）。不得小于 k，见下面的约束。取值范围暂照最小变更批量〔自行决定〕。
+     * 取 5（等于 k）是业务方 2026-12-01 确认的（需求文档 V0.14，N-89；V0.13 的起步值是 10）；
+     * 企业数按什么范围数这些口径仍待确认 N-89，整节的取值又都待确认 D-09，所以还标成暂定。
+     */
     public static final ParamDefinition DISCLOSURE_MIN_BACKFILL_BATCH = ParamDefinition.integer("disclosure.minBackfillBatch", DISCLOSURE, "最小回补批量")
-            .defaultValue(10).unit("家").range(5, 50, DEV).loosenWhen(LOWER).prd("最小回补批量", "10，不得小于 k").tentative("N-89").build();
+            .defaultValue(5).unit("家").range(5, 50, DEV).loosenWhen(LOWER).prd("最小回补批量", "5，等于 k，不得小于 k").tentative("N-89").build();
 
     // ---------------------------------------------------------------- 7.2 价格参数〔待确认 D-15、N-03〕
 
@@ -266,7 +275,7 @@ public final class PlatformParams {
             new Unregistered("7.1", "数量修约", "按品名配置，是品名上的属性，不是一个全局的值；PRD 没有给值（N-50）", "T-M4-03"),
             new Unregistered("7.1", "上卷保留成员数", "PRD 没有给值（N-50）", "T-M4-03"),
             new Unregistered("7.1", "分品类的最细地区、时间、规格层级", "按大类单独配置的整份内容，已按规则型变更 DISCLOSURE_GRANULARITY 登记，不是这张表里的标量参数", "T-M4-03"),
-            new Unregistered("7.1", "品名以下查询的整周期", "按大类配置，和“分品类的最细地区、时间、规格层级”是同一份内容里的一项，已按规则型变更 DISCLOSURE_GRANULARITY 登记（N-89）", "T-M4-03"),
+            new Unregistered("7.1", "品名以下查询的整周期", "按大类配置，和“分品类的最细地区、时间、规格层级”是同一份内容里的一项，已按规则型变更 DISCLOSURE_GRANULARITY 登记（所有大类的起步值都是旬，已确认 N-89）", "T-M4-03"),
             new Unregistered("7.2", "分品名的合理价格区间", "按品名维护的整份内容；原型里是调整即时生效，不走这里的复核", "T-M4-08"),
             new Unregistered("7.6", "基础单价、阶梯单价、周期折扣", "商品与价格是整份规则，按规则型变更登记；数值由业务方定（D-15）", "T-M3-01"),
             new Unregistered("7.6", "加购截单时点", "PRD 没有给值（N-27）", "T-M3-09"),

@@ -3,6 +3,7 @@ package com.sdp.app.aggregator;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.sdp.common.params.disclosure.CategoryDisclosureGranularity;
+import com.sdp.common.params.disclosure.DisclosureGranularity;
 import com.sdp.common.params.disclosure.DisclosureGranularityReader;
 import com.sdp.common.params.disclosure.DisclosureGranularitySnapshot;
 import com.sdp.common.params.disclosure.DisclosureWholePeriod;
@@ -55,9 +56,11 @@ class AggregatorDisclosureGranularityWiringTest {
             assertThat(snapshot.effective(row.categoryCode()).finestTime().finerThan(snapshot.globalTime()))
                     .as(row.categoryCode()).isFalse();
         }
-        // 表里没有的大类：最粗的一组
+        // 表里没有的大类：兜底的一组（整周期和别的大类一样是旬，需求文档 V0.14）
+        assertThat(snapshot.configured("T_M4_03_NO_SUCH").granularity())
+                .isEqualTo(DisclosureGranularity.FALLBACK);
         assertThat(snapshot.configured("T_M4_03_NO_SUCH").granularity().wholePeriod())
-                .isEqualTo(DisclosureWholePeriod.MONTH);
+                .isEqualTo(DisclosureWholePeriod.TEN_DAY);
         assertThat(context.getBean(DisclosureGranularityReader.class).snapshot().revision())
                 .isEqualTo(snapshot.revision());
     }

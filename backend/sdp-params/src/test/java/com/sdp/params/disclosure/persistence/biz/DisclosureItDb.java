@@ -20,6 +20,8 @@ public final class DisclosureItDb {
     private static final String CURRENT_SCRIPT = DIR + "V180__disclosure_granularity.sql";
     private static final String VERSION_SCRIPT = DIR + "V181__disclosure_granularity_version.sql";
     private static final String SEED_SCRIPT = DIR + "V182__disclosure_granularity_seed.sql";
+    /** V0.14：整周期的起步值所有大类都改成旬。起步值是这两个脚本先后执行的结果。 */
+    private static final String SEED_V014_SCRIPT = DIR + "V190__disclosure_granularity_whole_period_ten_day.sql";
 
     private DisclosureItDb() {
     }
@@ -37,21 +39,26 @@ public final class DisclosureItDb {
             return new JdbcDisclosureGranularityStore(jdbc, current, version);
         }
 
-        /** 照起步值的迁移脚本把两张表填上（九个大类各一行）。 */
+        /** 照起步值的迁移脚本（V182，再加 V190）把两张表填上（九个大类各一行）。 */
         public void seed() {
-            String sql = read(SEED_SCRIPT);
             JdbcTemplate admin = ParamsItDb.admin();
-            for (String statement : sql.split(";")) {
-                if (statement.isBlank()) {
-                    continue;
+            for (String script : List.of(SEED_SCRIPT, SEED_V014_SCRIPT)) {
+                for (String statement : read(script).split(";")) {
+                    if (statement.isBlank()) {
+                        continue;
+                    }
+                    admin.execute(rewrite(script, statement, current, version));
                 }
-                String rewritten = statement
-                        .replace("INSERT INTO disclosure_granularity_version\n", "INSERT INTO " + version + "\n")
-                        .replace("INSERT INTO disclosure_granularity\n", "INSERT INTO " + current + "\n");
-                if (rewritten.equals(statement)) {
-                    throw new IllegalStateException(SEED_SCRIPT + " 里有认不出来的语句");
+            }
+        }
+
+        /** 只执行改起步值的那个脚本（V190），用来看它对已经生效过变更的大类怎么处理。 */
+        public void applyWholePeriodTenDay() {
+            JdbcTemplate admin = ParamsItDb.admin();
+            for (String statement : read(SEED_V014_SCRIPT).split(";")) {
+                if (!statement.isBlank()) {
+                    admin.execute(rewrite(SEED_V014_SCRIPT, statement, current, version));
                 }
-                admin.execute(rewritten);
             }
         }
 
@@ -85,6 +92,17 @@ public final class DisclosureItDb {
         createLike(DIR + "V31__param_effective.sql", "param_effective", tables.params().effective());
         createLike(DIR + "V32__param_rule_effective.sql", "param_rule_effective", tables.params().rule());
         return tables;
+    }
+
+    /** 把起步值脚本里一条语句的两个表名换成临时表的名字；一个表名都没换到的语句不认。 */
+    static String rewrite(String script, String statement, String current, String version) {
+        String rewritten = statement
+                .replaceAll("\\bdisclosure_granularity_version\\b", version)
+                .replaceAll("\\bdisclosure_granularity\\b", current);
+        if (rewritten.equals(statement)) {
+            throw new IllegalStateException(script + " 里有认不出来的语句");
+        }
+        return rewritten;
     }
 
     private static String read(String script) {

@@ -2747,7 +2747,7 @@ export interface DisclosureGranularityItem {
   specBandDrillOpen: boolean
   /** 现行的是第几个生效版本；0 是起步值，还没有生效过任何变更 */
   versionNo: number
-  /** 现行的是不是起步值。起步值是需求文档的推断（N-89），业务方还没有确认 */
+  /** 现行的是不是起步值。起步值里品名以下查询的整周期（所有大类都是旬）业务方已确认（N-89）；其余四项照原型的示例，业务方还没有确认 */
   initial: boolean
   /** 现行版本实际生效的时间；起步值没有 */
   effectiveFrom?: string
@@ -3259,8 +3259,8 @@ export interface MasterChangeImpact {
 /** 归一回补批次的状态：pending 待执行，running 执行中，published 已发布，check_failed 发布前检查没过、整批未发布 */
 export type NormBackfillBatchStatus = 'pending' | 'running' | 'published' | 'check_failed'
 
-/** 回补生效周期：monthly 每自然月一次，quarterly 每自然季度一次 */
-export type NormBackfillFrequency = 'monthly' | 'quarterly'
+/** 回补生效周期：ten_day 每旬一次（每月 1 日、11 日、21 日，默认），monthly 每自然月一次，quarterly 每自然季度一次 */
+export type NormBackfillFrequency = 'ten_day' | 'monthly' | 'quarterly'
 
 export interface NormBackfillBatch {
   batchId: string

@@ -77,19 +77,20 @@ class JdbcDisclosureGranularityStoreIT {
     // ---------------------------------------------------------------- 起步值
 
     @Test
-    void 起步值_九个大类各一行_版本号0_和原型的示例一致() {
+    void 起步值_九个大类各一行_版本号0_前四项和原型的示例一致_整周期都是旬() {
         Map<String, CategoryDisclosureGranularity> rows = byCode(store.findAll());
 
         Map<String, DisclosureGranularity> expected = new LinkedHashMap<>();
-        expected.put("CONSTRUCTION_STEEL", value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH"));
+        // 整周期：需求文档 V0.14（业务方 2026-12-01 确认）所有大类都是旬；V182 写的月由 V190 改成旬
+        expected.put("CONSTRUCTION_STEEL", value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY"));
         expected.put("HOT_ROLLED_COIL", value("CITY", "DAY", "SPEC_BAND", "CITY", "TEN_DAY"));
-        expected.put("MEDIUM_PLATE", value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH"));
-        expected.put("COLD_ROLLED_COATED", value("CITY", "DAY", "MATERIAL", "PROVINCE", "MONTH"));
-        expected.put("PIPE", value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH"));
-        expected.put("SECTION_STEEL", value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH"));
-        expected.put("SPECIAL_STEEL", value("PROVINCE", "TEN_DAY", "MATERIAL", "PROVINCE", "MONTH"));
-        expected.put("STAINLESS_STEEL", value("PROVINCE", "TEN_DAY", "PRODUCT", "PROVINCE", "MONTH"));
-        expected.put("AUX_MATERIAL", value("PROVINCE", "DAY", "SPEC_BAND", "PROVINCE", "MONTH"));
+        expected.put("MEDIUM_PLATE", value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY"));
+        expected.put("COLD_ROLLED_COATED", value("CITY", "DAY", "MATERIAL", "PROVINCE", "TEN_DAY"));
+        expected.put("PIPE", value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY"));
+        expected.put("SECTION_STEEL", value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY"));
+        expected.put("SPECIAL_STEEL", value("PROVINCE", "TEN_DAY", "MATERIAL", "PROVINCE", "TEN_DAY"));
+        expected.put("STAINLESS_STEEL", value("PROVINCE", "TEN_DAY", "PRODUCT", "PROVINCE", "TEN_DAY"));
+        expected.put("AUX_MATERIAL", value("PROVINCE", "DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY"));
         assertThat(rows.keySet()).containsExactlyInAnyOrderElementsOf(expected.keySet());
         expected.forEach((code, granularity) -> {
             CategoryDisclosureGranularity row = rows.get(code);
@@ -102,12 +103,41 @@ class JdbcDisclosureGranularityStoreIT {
     }
 
     @Test
-    void 起步值_整周期是月_只有热轧板卷是旬_推断N89待确认() {
+    void 起步值_整周期所有大类都是旬_已确认N89_现行表和版本表一致() {
         for (CategoryDisclosureGranularity row : store.findAll()) {
-            assertThat(row.granularity().wholePeriod()).as(row.categoryCode())
-                    .isEqualTo(row.categoryCode().equals("HOT_ROLLED_COIL") ? DisclosureWholePeriod.TEN_DAY
-                            : DisclosureWholePeriod.MONTH);
+            assertThat(row.granularity().wholePeriod()).as(row.categoryCode()).isEqualTo(DisclosureWholePeriod.TEN_DAY);
+            assertThat(row.granularity().wholePeriodTooFine()).as(row.categoryCode()).isFalse();
+            assertThat(store.version(row.categoryCode(), 0)).as(row.categoryCode()).contains(row);
         }
+    }
+
+    @Test
+    void 改起步值的脚本_只动还停在起步值的大类_生效过变更的大类和它的历史版本不动() {
+        // 钢管已经生效过一版（整周期季），它在版本表里的 0 版还是 V182 写的月
+        // 先把两个大类退回 V182 写的样子（整周期月）
+        for (String table : List.of(tables.current(), tables.version())) {
+            admin.update("UPDATE " + table + " SET whole_period = 'MONTH'"
+                    + " WHERE category_code IN ('PIPE', 'SECTION_STEEL')");
+        }
+        store.record(new CategoryDisclosureGranularity("PIPE",
+                value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "QUARTER"), 1, T1, 9_620_000_000_009L), T1);
+
+        tables.applyWholePeriodTenDay();
+
+        // 型钢还停在起步值：现行表和 0 版都改成旬
+        assertThat(byCode(store.findAll()).get("SECTION_STEEL").granularity().wholePeriod())
+                .isEqualTo(DisclosureWholePeriod.TEN_DAY);
+        assertThat(store.version("SECTION_STEEL", 0).orElseThrow().granularity().wholePeriod())
+                .isEqualTo(DisclosureWholePeriod.TEN_DAY);
+        // 钢管生效过变更：现行的还是季，0 版还是月
+        assertThat(byCode(store.findAll()).get("PIPE").granularity().wholePeriod())
+                .isEqualTo(DisclosureWholePeriod.QUARTER);
+        assertThat(store.version("PIPE", 0).orElseThrow().granularity().wholePeriod())
+                .isEqualTo(DisclosureWholePeriod.MONTH);
+        // 再执行一遍结果不变
+        tables.applyWholePeriodTenDay();
+        assertThat(store.version("PIPE", 0).orElseThrow().granularity().wholePeriod())
+                .isEqualTo(DisclosureWholePeriod.MONTH);
     }
 
     @Test

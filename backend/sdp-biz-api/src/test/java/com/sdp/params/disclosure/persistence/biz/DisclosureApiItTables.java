@@ -25,6 +25,8 @@ public final class DisclosureApiItTables {
     private static final SdpTestEnv ENV = SdpTestEnv.get();
     private static final String DIR = "deploy/migration/tidb/biz/";
     private static final String SEED_SCRIPT = DIR + "V182__disclosure_granularity_seed.sql";
+    /** V0.14：整周期的起步值所有大类都改成旬。起步值是这两个脚本先后执行的结果。 */
+    private static final String SEED_V014_SCRIPT = DIR + "V190__disclosure_granularity_whole_period_ten_day.sql";
 
     private final String current;
     private final String version;
@@ -57,21 +59,23 @@ public final class DisclosureApiItTables {
         createLike(DIR + "V32__param_rule_effective.sql", "param_rule_effective", rule);
     }
 
-    /** 清空五张表，再照起步值的迁移脚本把披露粒度的两张表填上。 */
+    /** 清空五张表，再照起步值的迁移脚本（V182，再加 V190）把披露粒度的两张表填上。 */
     public void reset() {
         JdbcTemplate admin = admin();
         all().forEach(table -> admin.execute("TRUNCATE TABLE " + table));
-        for (String statement : read(SEED_SCRIPT).split(";")) {
-            if (statement.isBlank()) {
-                continue;
+        for (String script : List.of(SEED_SCRIPT, SEED_V014_SCRIPT)) {
+            for (String statement : read(script).split(";")) {
+                if (statement.isBlank()) {
+                    continue;
+                }
+                String rewritten = statement
+                        .replaceAll("\\bdisclosure_granularity_version\\b", version)
+                        .replaceAll("\\bdisclosure_granularity\\b", current);
+                if (rewritten.equals(statement)) {
+                    throw new IllegalStateException(script + " 里有认不出来的语句");
+                }
+                admin.execute(rewritten);
             }
-            String rewritten = statement
-                    .replace("INSERT INTO disclosure_granularity_version\n", "INSERT INTO " + version + "\n")
-                    .replace("INSERT INTO disclosure_granularity\n", "INSERT INTO " + current + "\n");
-            if (rewritten.equals(statement)) {
-                throw new IllegalStateException(SEED_SCRIPT + " 里有认不出来的语句");
-            }
-            admin.execute(rewritten);
         }
     }
 

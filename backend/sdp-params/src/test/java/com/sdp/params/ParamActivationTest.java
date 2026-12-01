@@ -21,7 +21,8 @@ import org.junit.jupiter.api.Test;
 /** 到时间生效、版本、历史版本，以及读参数的一方什么时候读到新值。 */
 class ParamActivationTest {
 
-    private final ParamTestKit kit = new ParamTestKit();
+    /** 拿“把 k 调大”当例子的用例很多：最小回补批量先放到 10，给 k 留出余地（见 withBackfillBatchHeadroom 的说明）。 */
+    private final ParamTestKit kit = new ParamTestKit().withBackfillBatchHeadroom();
     private final CachedParamReader reader = new CachedParamReader(kit.effective.platform(), kit.paramClock,
             Duration.ZERO);
     private final StoredParamHistory history = new StoredParamHistory(kit.changes);
@@ -36,6 +37,8 @@ class ParamActivationTest {
 
     @Test
     void 生效时间到了才生效_之前读参数的一方读到的一直是旧值() {
+        // 生效表里本来就有一条（最小回补批量的余地），修订号从它算起
+        int revisionBefore = reader.fresh().revision();
         assertThat(reader.fresh().intValue(PlatformParams.DISCLOSURE_K)).isEqualTo(5);
         long id = approved("6", 2);
 
@@ -53,7 +56,7 @@ class ParamActivationTest {
         assertThat(after.get(PlatformParams.DISCLOSURE_K).versionNo()).isEqualTo(1);
         assertThat(after.get(PlatformParams.DISCLOSURE_K).usingDefault()).isFalse();
         assertThat(after.get(PlatformParams.DISCLOSURE_K).effectiveFrom()).isEqualTo(kit.now());
-        assertThat(after.revision()).isEqualTo(1);
+        assertThat(after.revision()).isEqualTo(revisionBefore + 1);
 
         ParamChange change = kit.changes.find(id).orElseThrow();
         assertThat(change.status()).isEqualTo(ParamChangeStatus.EFFECTIVE);
@@ -175,6 +178,7 @@ class ParamActivationTest {
 
     @Test
     void 一轮里有多条到时间的_先到的先生效_一条出错不影响别的() {
+        int revisionBefore = reader.fresh().revision();
         long k = approved("6", 2);
         long nMin = kit.as(AUDITOR, () -> kit.service.submit(
                 kit.platform("disclosure.nMin", "25", kit.now().plusDays(1), null))).change().changeId();
@@ -185,7 +189,7 @@ class ParamActivationTest {
         List<Long> order = kit.events.stream().filter(event -> event.type() == ParamChangeEventType.ACTIVATED)
                 .map(event -> event.changeId()).toList();
         assertThat(order).containsExactly(nMin, k);
-        assertThat(reader.fresh().revision()).isEqualTo(2);
+        assertThat(reader.fresh().revision()).isEqualTo(revisionBefore + 2);
     }
 
     @Test

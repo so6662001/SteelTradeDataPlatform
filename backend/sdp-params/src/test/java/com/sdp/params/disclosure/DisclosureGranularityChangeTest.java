@@ -478,6 +478,8 @@ class DisclosureGranularityChangeTest {
     @Test
     void 别的类型的变更生效时_不碰披露粒度的表() {
         d.granularity.failWrites(true);
+        // 拿“把 k 调大”当例子：最小回补批量先放到 10，给 k 留出余地
+        kit.withBackfillBatchHeadroom();
 
         ChangeView submitted = kit.as(AUDITOR, () -> kit.service.submit(kit.platformNow("disclosure.k", "6")));
         assertThat(kit.as(SUPER, () -> kit.service.approve(submitted.change().changeId(), "同意")).change()

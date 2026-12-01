@@ -154,9 +154,11 @@ class DisclosureGranularityTest {
     }
 
     @Test
-    void 没有配置的大类按最粗的一组_省_旬_品名_省_月() {
+    void 没有配置的大类_前四项按最粗的一组_整周期和别的大类一样是旬() {
+        // 整周期：需求文档 V0.14（业务方 2026-12-01 确认）所有大类都按旬，以前这里是月
         assertThat(DisclosureGranularity.FALLBACK).isEqualTo(new DisclosureGranularity(PROVINCE,
-                DisclosureTimeGrain.TEN_DAY, DisclosureSpecLevel.PRODUCT, PROVINCE, DisclosureWholePeriod.MONTH));
+                DisclosureTimeGrain.TEN_DAY, DisclosureSpecLevel.PRODUCT, PROVINCE, DisclosureWholePeriod.TEN_DAY));
+        assertThat(DisclosureGranularity.FALLBACK.wholePeriodTooFine()).isFalse();
         CategoryDisclosureGranularity fallback = CategoryDisclosureGranularity.fallback("NEW_CATEGORY");
         assertThat(fallback.initial()).isTrue();
         assertThat(fallback.versionNo()).isZero();

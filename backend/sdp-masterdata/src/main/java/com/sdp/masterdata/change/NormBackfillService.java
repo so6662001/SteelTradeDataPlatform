@@ -43,7 +43,7 @@ public class NormBackfillService {
      * 页面最上面的一栏。
      *
      * @param nextEffectiveDate 下一个回补生效日
-     * @param frequency         回补生效周期：MONTHLY、QUARTERLY
+     * @param frequency         回补生效周期：TEN_DAY、MONTHLY、QUARTERLY
      * @param minBackfillBatch  最小回补批量（家）
      * @param k                 单元格最小贡献企业数（家）
      * @param batch             下一个回补生效日的批次；还没有待回补项时没有批次

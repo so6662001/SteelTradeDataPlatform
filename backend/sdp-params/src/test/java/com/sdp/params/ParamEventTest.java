@@ -61,7 +61,7 @@ class ParamEventTest {
     @Test
     void 事件里不带变更的内容和原因_接收方出错不影响变更() {
         List<Object> received = new ArrayList<>();
-        ParamTestKit kit = new ParamTestKit();
+        ParamTestKit kit = new ParamTestKit().withBackfillBatchHeadroom();
         long id = kit.as(ParamTestKit.AUDITOR, () -> kit.service.submit(
                 kit.platform("disclosure.k", "6", kit.now().plusDays(2), 0))).change().changeId();
         ParamChange change = kit.changes.find(id).orElseThrow();

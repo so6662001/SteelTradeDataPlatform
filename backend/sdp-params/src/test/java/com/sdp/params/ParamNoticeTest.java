@@ -16,7 +16,8 @@ import org.junit.jupiter.api.Test;
  */
 class ParamNoticeTest {
 
-    private final ParamTestKit kit = new ParamTestKit();
+    /** 拿“把 k 调大”当例子的用例很多：最小回补批量先放到 10，给 k 留出余地（见 withBackfillBatchHeadroom 的说明）。 */
+    private final ParamTestKit kit = new ParamTestKit().withBackfillBatchHeadroom();
 
     /** 安全审计员提交一条收紧 k 的变更（5 → 6），两天后生效。k 是披露参数，复核通过后要公告。 */
     private long submittedDisclosure() {

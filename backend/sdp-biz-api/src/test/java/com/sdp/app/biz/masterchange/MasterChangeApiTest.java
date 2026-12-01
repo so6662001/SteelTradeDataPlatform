@@ -340,10 +340,18 @@ class MasterChangeApiTest {
     void 归一回补只有查询_没有提前回补和强制回补的入口() {
         String cookie = master;
         JsonNode overview = ok(client.get(BACKFILL, cookie));
-        assertThat(overview.get("frequency").asText()).isIn("monthly", "quarterly");
+        // 周期的默认值是每旬（需求文档 V0.14）；这张表别的用例可能改过参数，所以三个值都认，生效日按读到的周期核对
+        String frequency = overview.get("frequency").asText();
+        assertThat(frequency).isIn("ten_day", "monthly", "quarterly");
         assertThat(overview.get("minBackfillBatch").asInt()).isGreaterThanOrEqualTo(overview.get("k").asInt());
         assertThat(LocalDate.parse(overview.get("nextEffectiveDate").asText())).isAfter(LocalDate.now(ZONE))
-                .satisfies(day -> assertThat(day.getDayOfMonth()).isEqualTo(1));
+                .satisfies(day -> {
+                    if ("ten_day".equals(frequency)) {
+                        assertThat(day.getDayOfMonth()).isIn(1, 11, 21);
+                    } else {
+                        assertThat(day.getDayOfMonth()).isEqualTo(1);
+                    }
+                });
         ok(client.get(BACKFILL + "/batches", cookie));
         assertRejected(client.get(BACKFILL + "/batches/404/items", cookie), 404, 3810);
         assertRejected(client.get(BACKFILL + "/batches/abc/items", cookie), 404, 3810);

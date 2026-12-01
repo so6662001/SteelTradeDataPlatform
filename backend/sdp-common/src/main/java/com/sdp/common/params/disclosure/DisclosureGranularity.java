@@ -15,13 +15,14 @@ public record DisclosureGranularity(DisclosureRegionGrain finestRegion, Disclosu
         DisclosureSpecLevel specLevel, DisclosureRegionGrain subProductRegion, DisclosureWholePeriod wholePeriod) {
 
     /**
-     * 表里没有配置的大类按这一组算：每一项都取最粗的常用档〔自行决定〕，依据是 PV-61
-     * “样本稀疏的品类默认更粗（如地区到省、时间到旬）”，品名以下取 N-63 的起步值省和月。
+     * 表里没有配置的大类按这一组算：前四项都取最粗的常用档〔自行决定〕，依据是 PV-61
+     * “样本稀疏的品类默认更粗（如地区到省、时间到旬）”，品名以下的地区取 N-63 的起步值省。
+     * 品名以下查询的整周期取旬：业务方 2026-12-01 确认所有大类都按旬（需求文档 V0.14，N-89；以前这里是月）。
      * 新建的大类在运营给它提交配置并复核生效之前，一直按这一组。
      */
     public static final DisclosureGranularity FALLBACK = new DisclosureGranularity(DisclosureRegionGrain.PROVINCE,
             DisclosureTimeGrain.TEN_DAY, DisclosureSpecLevel.PRODUCT, DisclosureRegionGrain.PROVINCE,
-            DisclosureWholePeriod.MONTH);
+            DisclosureWholePeriod.TEN_DAY);
 
     public DisclosureGranularity {
         Objects.requireNonNull(finestRegion, "finestRegion");

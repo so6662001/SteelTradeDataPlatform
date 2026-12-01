@@ -32,7 +32,8 @@ import org.junit.jupiter.api.Test;
 /** 复核通过、驳回、撤回、生效前撤销的每一条规则，和每个不允许的转换。 */
 class ParamReviewTest {
 
-    private final ParamTestKit kit = new ParamTestKit();
+    /** 拿“把 k 调大”当例子的用例很多：最小回补批量先放到 10，给 k 留出余地（见 withBackfillBatchHeadroom 的说明）。 */
+    private final ParamTestKit kit = new ParamTestKit().withBackfillBatchHeadroom();
 
     /** 安全审计员提交一条收紧 k 的变更（5 → 6），指定两天后生效。 */
     private long submitted() {

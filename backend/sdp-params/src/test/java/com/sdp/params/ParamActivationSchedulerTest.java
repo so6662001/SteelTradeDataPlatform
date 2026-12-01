@@ -23,7 +23,8 @@ class ParamActivationSchedulerTest {
     private static final Duration SHORTEST = Duration.ofSeconds(1);
     private static final long WAIT_MILLIS = 5_000;
 
-    private final ParamTestKit kit = new ParamTestKit();
+    /** 拿“把 k 调大”当例子的用例很多：最小回补批量先放到 10，给 k 留出余地（见 withBackfillBatchHeadroom 的说明）。 */
+    private final ParamTestKit kit = new ParamTestKit().withBackfillBatchHeadroom();
     private ParamActivationScheduler scheduler;
 
     @AfterEach
@@ -101,7 +102,7 @@ class ParamActivationSchedulerTest {
                 });
         ParamTestKit failing = new ParamTestKit(failingFirst,
                 new EffectiveStores(new InMemoryParamEffectiveStore(), new InMemoryParamEffectiveStore()),
-                ParamTestKit.noTransaction(), 2000L);
+                ParamTestKit.noTransaction(), 2000L).withBackfillBatchHeadroom();
         long id = failing.as(AUDITOR, () -> failing.service.submit(
                 failing.platform("disclosure.k", "6", failing.now().plusDays(1), null))).change().changeId();
         failing.as(SUPER, () -> failing.service.approve(id, null));

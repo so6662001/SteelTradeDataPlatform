@@ -338,15 +338,15 @@ class DisclosureGranularityApiTest {
     // ---------------------------------------------------------------- 现行的配置
 
     @Test
-    void 列表_九个大类的起步值_整周期月_热轧板卷旬_可选的整周期只有旬月季年() {
+    void 列表_九个大类的起步值_整周期都是旬_可选的整周期只有旬月季年() {
         JsonNode list = client.get("op_auditor", BASE).ok();
 
         assertThat(texts(list.get("items"), "categoryCode")).containsAll(SEEDED).contains(DISABLED, UNCONFIGURED)
                 .doesNotHaveDuplicates();
         for (String code : SEEDED) {
             JsonNode item = item(list, code);
-            assertThat(item.get("value").get("wholePeriod").asText()).as(code)
-                    .isEqualTo(code.equals(HOT_ROLLED_COIL) ? "TEN_DAY" : "MONTH");
+            // 需求文档 V0.14（业务方 2026-12-01 确认）：所有大类的整周期都是旬
+            assertThat(item.get("value").get("wholePeriod").asText()).as(code).isEqualTo("TEN_DAY");
             assertThat(item.get("versionNo").asInt()).as(code).isZero();
             assertThat(item.get("initial").asBoolean()).as(code).isTrue();
             assertThat(item.has("effectiveFrom")).as(code).isFalse();
@@ -372,7 +372,7 @@ class DisclosureGranularityApiTest {
 
         JsonNode stainless = item(list, STAINLESS_STEEL);
         assertThat(valueOf(stainless.get("value")))
-                .containsExactly("PROVINCE", "TEN_DAY", "PRODUCT", "PROVINCE", "MONTH");
+                .containsExactly("PROVINCE", "TEN_DAY", "PRODUCT", "PROVINCE", "TEN_DAY");
         assertThat(stainless.get("specBandDrillOpen").asBoolean()).isFalse();
 
         assertThat(texts(list.get("options").get("wholePeriod"), "value"))
@@ -398,7 +398,7 @@ class DisclosureGranularityApiTest {
         assertThat(disabled.get("canSubmit").asBoolean()).isFalse();
         JsonNode unconfigured = item(list, UNCONFIGURED);
         assertThat(valueOf(unconfigured.get("value")))
-                .containsExactly("PROVINCE", "TEN_DAY", "PRODUCT", "PROVINCE", "MONTH");
+                .containsExactly("PROVINCE", "TEN_DAY", "PRODUCT", "PROVINCE", "TEN_DAY");
         assertThat(unconfigured.get("versionNo").asInt()).isZero();
         assertThat(unconfigured.get("initial").asBoolean()).isTrue();
         assertThat(unconfigured.get("canSubmit").asBoolean()).isTrue();
@@ -494,7 +494,8 @@ class DisclosureGranularityApiTest {
 
     @Test
     void 放宽的变更_要指定生效时间并至少提前七天公告_到时间才生效() {
-        Map<String, Object> looser = value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY");
+        // 钢管的起步值是地级市、日、规格段、省、旬（整周期已经是最细的一档）：把品名以下可组合的地区从省放到地级市
+        Map<String, Object> looser = value("CITY", "DAY", "SPEC_BAND", "CITY", "TEN_DAY");
         // 复核通过后即生效：不行；生效时间离现在不到七天：不行
         submit("op_auditor", PIPE, looser, null).denied(400, 2531);
         submit("op_auditor", PIPE, looser, now().plusDays(6)).denied(400, 2531);
@@ -511,7 +512,7 @@ class DisclosureGranularityApiTest {
         JsonNode pending = item(client.get("op_auditor", BASE).ok(), PIPE);
         assertThat(pending.get("inFlight").get("status").asText()).isEqualTo("PENDING_EFFECTIVE");
         assertThat(pending.get("inFlight").get("direction").asText()).isEqualTo("LOOSEN");
-        assertThat(pending.get("value").get("wholePeriod").asText()).isEqualTo("MONTH");
+        assertThat(pending.get("value").get("subProductRegion").asText()).isEqualTo("PROVINCE");
         assertThat(pending.get("versionNo").asInt()).isZero();
         assertThat(noticeDispatcher.dispatchPending()).isEqualTo(1);
         assertThat(notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE)).hasSize(AUDIENCE.size())
@@ -526,7 +527,7 @@ class DisclosureGranularityApiTest {
         CLOCK.advance(Duration.ofDays(1));
         assertThat(activator.activateDue()).isEqualTo(1);
         JsonNode current = item(client.get("op_auditor", BASE).ok(), PIPE);
-        assertThat(current.get("value").get("wholePeriod").asText()).isEqualTo("TEN_DAY");
+        assertThat(current.get("value").get("subProductRegion").asText()).isEqualTo("CITY");
         assertThat(current.get("versionNo").asInt()).isEqualTo(1);
         assertThat(current.has("inFlight")).isFalse();
         assertThat(client.get("op_auditor", at(PIPE, effectiveAt.minusSeconds(1))).ok().get("version")
@@ -550,7 +551,7 @@ class DisclosureGranularityApiTest {
         assertThat(valueOf(versions.get(0).get("value")))
                 .containsExactly("PROVINCE", "TEN_DAY", "MATERIAL", "PROVINCE", "MONTH");
         assertThat(valueOf(versions.get(1).get("value")))
-                .containsExactly("PROVINCE", "TEN_DAY", "PRODUCT", "PROVINCE", "MONTH");
+                .containsExactly("PROVINCE", "TEN_DAY", "PRODUCT", "PROVINCE", "TEN_DAY");
         assertThat(versions.get(1).get("initial").asBoolean()).isTrue();
     }
 
@@ -563,12 +564,14 @@ class DisclosureGranularityApiTest {
         assertThat(day.body().get("message").asText()).contains("旬、月、季、年");
         submit("op_auditor", PIPE, value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "WEEK"), null).denied(400, 2821);
         submit("op_auditor", PIPE, value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "HOUR"), null).denied(400, 2821);
-        // 四档都收（季、年是收紧，可以复核通过后即生效；一个大类同时只能有一条在途，所以各用一个大类）
+        // 四档都收（月、季、年是收紧，可以复核通过后即生效；一个大类同时只能有一条在途，所以各用一个大类）
         submit("op_auditor", PIPE, value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "QUARTER"), null).ok();
         submit("op_auditor", "SECTION_STEEL", value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "YEAR"), null).ok();
-        submit("op_auditor", "MEDIUM_PLATE", value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY"),
+        submit("op_auditor", "MEDIUM_PLATE", value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH"), null).ok();
+        // 旬：起步值的整周期已经是旬，换一项来改（品名以下可组合的地区放到地级市，是放宽，要提前七天）
+        submit("op_auditor", "CONSTRUCTION_STEEL", value("CITY", "DAY", "SPEC_BAND", "CITY", "TEN_DAY"),
                 now().plusDays(7)).ok();
-        assertThat(client.get("op_super", PARAM_CHANGES).ok().get("items")).hasSize(3);
+        assertThat(client.get("op_super", PARAM_CHANGES).ok().get("items")).hasSize(4);
     }
 
     @Test
@@ -587,7 +590,7 @@ class DisclosureGranularityApiTest {
         noReason.remove("reason");
         client.post("op_auditor", BASE + "/" + PIPE + "/changes", noReason).denied(400, 2002);
         // 和现行的一样
-        submit("op_auditor", PIPE, value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH"), null).denied(409, 3532);
+        submit("op_auditor", PIPE, value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY"), null).denied(409, 3532);
         assertThat(client.get("op_super", PARAM_CHANGES).ok().get("items")).isEmpty();
     }
 

@@ -112,7 +112,8 @@ class DisclosureGranularityActivationIT {
     @Test
     void 放宽的变更_公告期满到时间才生效_连着两版的版本号递增() {
         LocalDateTime effectiveAt = d.kit.now().plusDays(7);
-        String looser = json("CITY", "DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY");
+        // 钢管的起步值是地级市、日、规格段、省、旬（整周期已经是最细的一档）：把品名以下可组合的地区从省放到地级市
+        String looser = json("CITY", "DAY", "SPEC_BAND", "CITY", "TEN_DAY");
         ChangeView submitted = d.kit.as(AUDITOR, () -> d.kit.service.submit(d.at(PIPE, looser, effectiveAt, null)));
         d.kit.as(SUPER, () -> d.kit.service.approve(submitted.change().changeId(), "同意"));
 
@@ -122,7 +123,7 @@ class DisclosureGranularityActivationIT {
 
         d.kit.clock.set(effectiveAt);
         assertThat(d.kit.activator.activateDue()).isEqualTo(1);
-        assertThat(current(PIPE).granularity()).isEqualTo(value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY"));
+        assertThat(current(PIPE).granularity()).isEqualTo(value("CITY", "DAY", "SPEC_BAND", "CITY", "TEN_DAY"));
         assertThat(current(PIPE).effectiveFrom()).isEqualTo(effectiveAt);
 
         // 一小时以后再收紧回去：第二版
@@ -171,10 +172,11 @@ class DisclosureGranularityActivationIT {
     @Test
     void 起步值从版本表的0版来_提交时的变更前内容就是它() {
         assertThat(d.type.defaultValue(HOT_ROLLED_COIL)).contains(json("CITY", "DAY", "SPEC_BAND", "CITY", "TEN_DAY"));
+        // 整周期：需求文档 V0.14 所有大类都是旬
         assertThat(d.type.defaultValue("STAINLESS_STEEL"))
-                .contains(json("PROVINCE", "TEN_DAY", "PRODUCT", "PROVINCE", "MONTH"));
-        // 表里没有的大类：最粗的一组
+                .contains(json("PROVINCE", "TEN_DAY", "PRODUCT", "PROVINCE", "TEN_DAY"));
+        // 表里没有的大类：兜底的一组
         assertThat(d.type.defaultValue("T_M4_03_NEW"))
-                .contains(json("PROVINCE", "TEN_DAY", "PRODUCT", "PROVINCE", "MONTH"));
+                .contains(json("PROVINCE", "TEN_DAY", "PRODUCT", "PROVINCE", "TEN_DAY"));
     }
 }

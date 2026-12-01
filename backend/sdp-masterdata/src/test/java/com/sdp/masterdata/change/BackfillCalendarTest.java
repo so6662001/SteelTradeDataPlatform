@@ -13,6 +13,54 @@ class BackfillCalendarTest {
     }
 
     @Test
+    void 按旬_生效日是每月一号十一号二十一号_当天是旬首日也要等下一个() {
+        assertThat(BackfillCalendar.next("TEN_DAY", day("2026-11-30"))).isEqualTo(day("2026-12-01"));
+        assertThat(BackfillCalendar.next("TEN_DAY", day("2026-12-01"))).isEqualTo(day("2026-12-11"));
+        assertThat(BackfillCalendar.next("TEN_DAY", day("2026-12-05"))).isEqualTo(day("2026-12-11"));
+        assertThat(BackfillCalendar.next("TEN_DAY", day("2026-12-10"))).isEqualTo(day("2026-12-11"));
+        assertThat(BackfillCalendar.next("TEN_DAY", day("2026-12-11"))).isEqualTo(day("2026-12-21"));
+        assertThat(BackfillCalendar.next("TEN_DAY", day("2026-12-20"))).isEqualTo(day("2026-12-21"));
+        // 下旬到月末为止，不管这个月有 28、29、30 还是 31 天，下一个都是下月 1 日
+        assertThat(BackfillCalendar.next("TEN_DAY", day("2026-12-21"))).isEqualTo(day("2027-01-01"));
+        assertThat(BackfillCalendar.next("TEN_DAY", day("2026-12-31"))).isEqualTo(day("2027-01-01"));
+        assertThat(BackfillCalendar.next("TEN_DAY", day("2027-02-21"))).isEqualTo(day("2027-03-01"));
+        assertThat(BackfillCalendar.next("TEN_DAY", day("2027-02-28"))).isEqualTo(day("2027-03-01"));
+        assertThat(BackfillCalendar.next("TEN_DAY", day("2028-02-29"))).isEqualTo(day("2028-03-01"));
+        assertThat(BackfillCalendar.onOrAfter("TEN_DAY", day("2026-12-01"))).isEqualTo(day("2026-12-01"));
+        assertThat(BackfillCalendar.onOrAfter("TEN_DAY", day("2026-12-11"))).isEqualTo(day("2026-12-11"));
+        assertThat(BackfillCalendar.onOrAfter("TEN_DAY", day("2026-12-21"))).isEqualTo(day("2026-12-21"));
+        assertThat(BackfillCalendar.onOrAfter("TEN_DAY", day("2026-12-22"))).isEqualTo(day("2027-01-01"));
+    }
+
+    @Test
+    void 按旬_一年有三十六个回补生效日_都落在一号十一号二十一号() {
+        LocalDate cursor = day("2026-12-31");
+        int count = 0;
+        while (true) {
+            cursor = BackfillCalendar.next("TEN_DAY", cursor);
+            if (cursor.getYear() != 2027) {
+                break;
+            }
+            assertThat(cursor.getDayOfMonth()).isIn(1, 11, 21);
+            count++;
+        }
+        assertThat(count).isEqualTo(36);
+    }
+
+    @Test
+    void 按旬_待回补项挂到晚于今天并且不早于变更生效日期的第一个旬首日() {
+        assertThat(BackfillCalendar.forChange("TEN_DAY", day("2026-11-20"), day("2026-11-21")))
+                .isEqualTo(day("2026-11-21"));
+        assertThat(BackfillCalendar.forChange("TEN_DAY", day("2026-11-20"), day("2026-11-25")))
+                .isEqualTo(day("2026-12-01"));
+        assertThat(BackfillCalendar.forChange("TEN_DAY", day("2026-11-20"), day("2026-12-02")))
+                .isEqualTo(day("2026-12-11"));
+        // 生效日期已经过了：也要晚于今天
+        assertThat(BackfillCalendar.forChange("TEN_DAY", day("2026-12-01"), day("2026-11-25")))
+                .isEqualTo(day("2026-12-11"));
+    }
+
+    @Test
     void 按月_下一个回补生效日是下个月一号_当天是一号也要等下个月() {
         assertThat(BackfillCalendar.next("MONTHLY", day("2026-11-30"))).isEqualTo(day("2026-12-01"));
         assertThat(BackfillCalendar.next("MONTHLY", day("2026-12-01"))).isEqualTo(day("2027-01-01"));

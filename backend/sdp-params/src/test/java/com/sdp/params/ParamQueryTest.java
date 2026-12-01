@@ -42,7 +42,8 @@ class ParamQueryTest {
             Role.OP_MASTER, QUALITY, Role.OP_QUALITY, FINANCE, Role.OP_FINANCE, AUDITOR, Role.OP_AUDITOR, SUPER,
             Role.OP_SUPER);
 
-    private final ParamTestKit kit = new ParamTestKit();
+    /** 拿“把 k 调大”当例子的用例很多：最小回补批量先放到 10，给 k 留出余地（见 withBackfillBatchHeadroom 的说明）。 */
+    private final ParamTestKit kit = new ParamTestKit().withBackfillBatchHeadroom();
 
     private long submit(CurrentUser user, String code, String value) {
         return kit.as(user, () -> kit.service.submit(kit.platformNow(code, value))).change().changeId();
@@ -60,6 +61,8 @@ class ParamQueryTest {
 
     @Test
     void 参数列表_每个角色只看得到矩阵里自己能查看的参数_能不能改也按矩阵() {
+        // 这一条看的是“什么都没改过”时每个参数都在用默认值，所以用一套不放回补批量余地的
+        ParamTestKit kit = new ParamTestKit();
         int visibleCells = 0;
         for (Map.Entry<CurrentUser, Role> entry : PLATFORM_USERS.entrySet()) {
             Role role = entry.getValue();
@@ -102,13 +105,15 @@ class ParamQueryTest {
 
     @Test
     void 参数列表_带着此刻生效的值和在途的变更_没生效的值不当成现行值() {
+        // 生效表里本来就有一条（最小回补批量的余地），所以拿提交前的修订号来比，不拿 0 比
+        int revisionBefore = kit.as(SUPER, () -> kit.service.params(null)).revision();
         long id = kit.as(AUDITOR, () -> kit.service.submit(kit.platform("disclosure.k", "6", kit.now().plusDays(2),
                 0))).change().changeId();
         ParamItemView before = item(kit.as(SUPER, () -> kit.service.params(ParamGroup.DISCLOSURE)), "disclosure.k");
         assertThat(before.value()).isEqualTo("5");
         assertThat(before.inFlight().change().changeId()).isEqualTo(id);
         assertThat(before.inFlight().canApprove()).isTrue();
-        assertThat(kit.as(SUPER, () -> kit.service.params(null)).revision()).isZero();
+        assertThat(kit.as(SUPER, () -> kit.service.params(null)).revision()).isEqualTo(revisionBefore);
         // 提交人自己看：不能复核，可以撤回
         ParamItemView mine = item(kit.as(AUDITOR, () -> kit.service.params(ParamGroup.DISCLOSURE)), "disclosure.k");
         assertThat(mine.inFlight().submittedByMe()).isTrue();
@@ -127,7 +132,7 @@ class ParamQueryTest {
         assertThat(k.usingDefault()).isFalse();
         assertThat(k.effectiveFrom()).isEqualTo(kit.now());
         assertThat(k.inFlight()).isNull();
-        assertThat(after.revision()).isEqualTo(1);
+        assertThat(after.revision()).isEqualTo(revisionBefore + 1);
     }
 
     @Test

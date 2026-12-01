@@ -76,7 +76,14 @@ class ParamConcurrencyIT {
     @BeforeEach
     void clean() {
         tables.truncate();
-        kit = newKit(tables.effectiveStores(bizJdbc));
+        // 拿“把 k 调大”当例子的用例很多：最小回补批量先放到 10，给 k 留出余地（见 withBackfillBatchHeadroom 的说明）
+        kit = newKit(tables.effectiveStores(bizJdbc)).withBackfillBatchHeadroom();
+    }
+
+    /** 用例里每一轮重新清表：清完把最小回补批量的余地放回去。 */
+    private void truncateForRound() {
+        tables.truncate();
+        kit.withBackfillBatchHeadroom();
     }
 
     /** 一个“应用实例”：自己的服务和生效任务，连同一套表。 */
@@ -128,7 +135,7 @@ class ParamConcurrencyIT {
     @Test
     void 八个人同时复核同一条_有通过有驳回_只有一个成_其余按状态不允许拒绝() throws Exception {
         for (int round = 0; round < 6; round++) {
-            tables.truncate();
+            truncateForRound();
             kit.audit.clear();
             kit.events.clear();
             long id = kit.as(AUDITOR, () -> kit.service.submit(
@@ -167,7 +174,7 @@ class ParamConcurrencyIT {
     @Test
     void 提交人和别人同时复核_提交人每一次都被拒绝_从来不会是他成() throws Exception {
         for (int round = 0; round < 6; round++) {
-            tables.truncate();
+            truncateForRound();
             long id = kit.as(SUPER, () -> kit.service.submit(
                     kit.platform("disclosure.k", "6", kit.now().plusDays(2), 0))).change().changeId();
             List<Callable<?>> works = new ArrayList<>();
@@ -297,7 +304,7 @@ class ParamConcurrencyIT {
         ParamTestKit other = newKit(tables.effectiveStores(bizJdbc));
         int activatedRounds = 0;
         for (int round = 0; round < 10; round++) {
-            tables.truncate();
+            truncateForRound();
             kit.clock.set(ParamTestKit.START);
             other.clock.set(ParamTestKit.START);
             long id = kit.as(AUDITOR, () -> kit.service.submit(

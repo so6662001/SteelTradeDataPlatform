@@ -11,6 +11,7 @@ import com.sdp.common.params.ParamConstraint;
 import com.sdp.common.params.ParamDefinition;
 import com.sdp.common.params.ParamErrorCode;
 import com.sdp.common.params.PlatformParams;
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -108,9 +109,15 @@ class PlatformParamChangeTypeTest {
         for (ParamConstraint constraint : PlatformParams.constraints()) {
             String lower = constraint.lower().code();
             String upper = constraint.upper().code();
-            String high = constraint.upper().defaultValue();
             String low = constraint.lower().defaultValue();
-            assertThat(constraint.lower().asDecimal(low)).isLessThan(constraint.upper().asDecimal(high));
+            BigDecimal lowDefault = constraint.lower().asDecimal(low);
+            BigDecimal highDefault = constraint.upper().asDecimal(constraint.upper().defaultValue());
+            // 默认值本身要满足约束。两个默认值可以相等：最小回补批量的默认值等于 k（需求文档 V0.14）
+            assertThat(lowDefault).isLessThanOrEqualTo(highDefault);
+            // 下面的步骤要一小一大两个值：默认值相等的，较大的一方取默认值加一
+            String high = lowDefault.compareTo(highDefault) < 0 ? constraint.upper().defaultValue()
+                    : highDefault.add(BigDecimal.ONE).toPlainString();
+            assertThat(lowDefault).isLessThan(constraint.upper().asDecimal(high));
             Map<String, String> none = Map.of();
 
             // 较小的一方改成和较大的一方相等：可以；较大的一方的在途值更小：不行

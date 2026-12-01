@@ -9,6 +9,7 @@ import com.sdp.common.context.RequestContext;
 import com.sdp.common.error.BizException;
 import com.sdp.common.error.ErrorCode;
 import com.sdp.common.params.ChangeAccess;
+import com.sdp.common.params.EffectiveContent;
 import com.sdp.common.params.ParamErrorCode;
 import com.sdp.common.params.PlatformParams;
 import com.sdp.common.params.ReviewableChangeType;
@@ -167,6 +168,21 @@ public final class ParamTestKit {
 
     public LocalDateTime now() {
         return paramClock.now();
+    }
+
+    /**
+     * 给最小回补批量放一个已经生效的版本 10（直接写进生效表，不走提交和复核，所以不留变更记录、审计和通知）。
+     *
+     * <p>需求文档 V0.14 起最小回补批量的默认值等于 k（都是 5），而约束是“最小回补批量不能小于 k”，
+     * 所以在默认值上 k 一步也调不大（要先把最小回补批量调大并生效）。拿“把 k 调大”当例子来看提交、复核、
+     * 生效这些流程的测试，先调这个方法把最小回补批量放到 V0.13 的默认值 10，给 k 留出余地；约束本身没有动。
+     * 直接在默认值上的行为由 BackfillParamsReviewTest 最后一节的用例看。
+     */
+    public ParamTestKit withBackfillBatchHeadroom() {
+        LocalDateTime since = START.minusDays(30);
+        effective.platform().put(new EffectiveContent(PlatformParams.CHANGE_TYPE,
+                PlatformParams.DISCLOSURE_MIN_BACKFILL_BATCH.code(), 1, "10", since, 0L), since);
+        return this;
     }
 
     /** 以某个人的身份做一件事。 */

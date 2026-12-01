@@ -141,7 +141,7 @@ public final class MasterChangeModels {
 
     /** 契约的 NormBackfillFrequency。 */
     public enum NormBackfillFrequencyCode {
-        monthly, quarterly
+        ten_day, monthly, quarterly
     }
 
     // ---------------------------------------------------------------- 操作

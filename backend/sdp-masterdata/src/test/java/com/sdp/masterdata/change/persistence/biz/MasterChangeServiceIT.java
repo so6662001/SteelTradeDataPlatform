@@ -829,6 +829,34 @@ class MasterChangeServiceIT {
         assertThat(db.backfill.overview().nextEffectiveDate()).isEqualTo(LocalDate.of(2027, 4, 1));
     }
 
+    @Test
+    void 周期是每旬_下一个回补生效日是下一个旬首日_待回补项挂到不早于变更生效日期的那个旬首日() {
+        // 需求文档 V0.14 的默认值：每旬 1 次（每月 1 日、11 日、21 日），最小回补批量 5
+        db.param(PlatformParams.DISCLOSURE_BACKFILL_FREQUENCY,
+                PlatformParams.DISCLOSURE_BACKFILL_FREQUENCY.defaultValue());
+        db.param(PlatformParams.DISCLOSURE_MIN_BACKFILL_BATCH,
+                PlatformParams.DISCLOSURE_MIN_BACKFILL_BATCH.defaultValue());
+        try {
+            Overview overview = db.backfill.overview();
+            assertThat(overview.frequency()).isEqualTo("TEN_DAY");
+            assertThat(overview.nextEffectiveDate()).isEqualTo(LocalDate.of(2026, 11, 21));
+            assertThat(overview.minBackfillBatch()).isEqualTo(5);
+            assertThat(overview.k()).isEqualTo(5);
+
+            // 变更 11 月 25 日才生效：赶不上 21 日那一批，挂到 12 月 1 日
+            MasterChange change = changeIn(MasterChangeStatus.PENDING_EFFECTIVE, ALIAS);
+            NormBackfillBatch batch = db.backfill.batch(db.backfill.itemsOfChange(change.changeId()).get(0).batchId());
+            assertThat(batch.effectiveDate()).isEqualTo(LocalDate.of(2026, 12, 1));
+
+            db.today(LocalDate.of(2026, 12, 1));
+            assertThat(db.backfill.overview().nextEffectiveDate()).isEqualTo(LocalDate.of(2026, 12, 11));
+            db.today(LocalDate.of(2026, 12, 21));
+            assertThat(db.backfill.overview().nextEffectiveDate()).isEqualTo(LocalDate.of(2027, 1, 1));
+        } finally {
+            db.param(PlatformParams.DISCLOSURE_MIN_BACKFILL_BATCH, "10");
+        }
+    }
+
     // ---------------------------------------------------------------- 字典版本号、列表
 
     @Test

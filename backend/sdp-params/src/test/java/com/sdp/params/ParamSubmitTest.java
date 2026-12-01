@@ -37,7 +37,8 @@ import org.junit.jupiter.api.Test;
 /** 提交变更的每一条规则。存取用内存里的（和连真库的跑同一套规矩，见 ParamChangeStoreContract）。 */
 class ParamSubmitTest {
 
-    private final ParamTestKit kit = new ParamTestKit();
+    /** 拿“把 k 调大”当例子的用例很多：最小回补批量先放到 10，给 k 留出余地（见 withBackfillBatchHeadroom 的说明）。 */
+    private final ParamTestKit kit = new ParamTestKit().withBackfillBatchHeadroom();
 
     @Test
     void 安全审计员提交放宽k的变更_进入待复核_各项都记下来了() {
@@ -131,7 +132,7 @@ class ParamSubmitTest {
                 continue;
             }
             for (int i = 0; i < users.size(); i++) {
-                ParamTestKit fresh = new ParamTestKit();
+                ParamTestKit fresh = new ParamTestKit().withBackfillBatchHeadroom();
                 CurrentUser user = users.get(i);
                 boolean expected = RolePermissions.permits(List.of(roles.get(i)), definition.feature(),
                         AccessLevel.OPERATE, FeatureAction.ANY);
