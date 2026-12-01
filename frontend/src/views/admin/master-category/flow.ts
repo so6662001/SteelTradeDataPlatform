@@ -10,6 +10,7 @@ import {
   type MasterChangeDraftRequest,
   type MasterChangeSubmitRequest,
 } from '@/api/sdp-biz-api'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import type { ApiCallOptions } from '@/request'
 
 /** 把一张还没有提交的变更单放弃掉（在影响评估的先返回修改）。尽力而为：放弃不掉的留在“草稿与待复核的变更”里，可以在那里放弃 */
@@ -41,5 +42,22 @@ export async function submitDirect(draft: MasterChangeDraftRequest, submit: Mast
   } catch (err) {
     await abandonChange(assessed)
     throw err
+  }
+}
+
+/** 小弹窗里“提交复核”按下去以后的一整套：先问一句（操作留痕），再建草稿、评估、提交，成了提示单号。
+ * 返回提交成的变更单；点了“再想想”或者后端拒绝了返回 null（拒绝的原因请求层已经提示过，弹窗留着）。 */
+export async function confirmSubmit(draft: MasterChangeDraftRequest, submit: MasterChangeSubmitRequest): Promise<MasterChangeDetail | null> {
+  try {
+    await ElMessageBox.confirm(`${draft.content ?? draft.target}。生效日期 ${submit.effectiveDate}。提交后须由另一人复核。`, '提交复核？', { confirmButtonText: '提交复核', cancelButtonText: '再想想', type: 'warning' })
+  } catch {
+    return null
+  }
+  try {
+    const done = await submitDirect(draft, submit)
+    ElMessage.success(`已提交复核（${done.changeNo}），须由另一人复核后生效`)
+    return done
+  } catch {
+    return null
   }
 }

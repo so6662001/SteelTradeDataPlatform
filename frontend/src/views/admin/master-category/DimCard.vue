@@ -1,11 +1,12 @@
 <script setup lang="ts">
-/* “统计维度模板、计量单位与分段字典”卡片：统计维度模板、品名归属与计量单位（含型材的第二维度）、分段字典三个页签。
- * 标准取值表、品名披露粒度、规格归一三个页签归 T-M1-14，这里只留位置和一句说明。
+/* “统计维度模板、计量单位与分段字典”卡片：统计维度模板、品名归属与计量单位（含型材的第二维度）、分段字典三个页签，
+ * 以及标准取值表、品名披露粒度、规格归一三个页签（各是一个组件，第一次点开才挂上去、才取数）。
  * 模板的版本、分段的上一版本现在没有接口，写“—”。 */
 import { ElButton, ElOption, ElOptionGroup, ElSelect, ElTabPane, ElTabs, ElTag, vLoading } from 'element-plus'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Category, CategoryDim2Type, CategoryKgBasis, CategoryProduct, CategoryProductDetail, DimensionProduct, DimensionProductDim } from '@/api/sdp-biz-api'
+import NormTab from './NormTab.vue'
 import { useMasterCategory } from './store'
 import {
   BAND_KIND_NAMES,
@@ -27,6 +28,14 @@ import {
 
 const store = useMasterCategory()
 const router = useRouter()
+
+/** 后三个页签点开过没有：没点开过的不挂、不取数 */
+const visited = reactive<Record<string, boolean>>({})
+watch(
+  () => store.dimTab.value,
+  (tab) => (visited[tab] = true),
+  { immediate: true },
+)
 
 type Loaded<T> = { state: 'loading' } | { state: 'failed' } | { state: 'ok'; data: T }
 
@@ -349,7 +358,7 @@ defineExpose({ bandProductId })
 
       <ElTabPane name="norm">
         <template #label>规格归一<span class="ex-tag" style="margin-left:6px">新</span></template>
-        <div class="tip-box blue small" style="margin-top:0" data-role="waiting-norm">{{ WAITING.norm }}</div>
+        <NormTab v-if="visited.norm" />
       </ElTabPane>
     </ElTabs>
   </div>

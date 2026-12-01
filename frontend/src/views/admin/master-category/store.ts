@@ -5,7 +5,9 @@
 import { computed, inject, reactive, ref, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import {
   getCategoryProduct,
+  getDimensionNormRules,
   getDimensionProduct,
+  getNormBackfillOverview,
   listCategories,
   listCategoryTemplates,
   listDimensionTemplates,
@@ -17,11 +19,13 @@ import {
   type CategoryProduct,
   type CategoryProductDetail,
   type CategoryTemplate,
+  type DimensionNormRules,
   type DimensionProduct,
   type DimensionTemplate,
   type MasterChangeSummary,
   type MaterialGrade,
   type MillBrand,
+  type NormBackfillOverview,
 } from '@/api/sdp-biz-api'
 import { ROLE } from '@/config/roles'
 import { roleAllowed } from '@/router/access'
@@ -71,6 +75,18 @@ export interface MasterCategoryStore {
   /** 有哪一种状态的变更单多于一页，没有列全 */
   changesMore: Ref<boolean>
   loadChanges: () => Promise<void>
+  /** 规格归一的规则（容差、公称口径与外径对照表、规格合并组）。打开“规格归一”页签时才取 */
+  normRules: Ref<DimensionNormRules | null>
+  normState: Ref<'idle' | 'loading' | 'failed' | 'ok'>
+  loadNorm: () => Promise<void>
+  /** 归一回补的总览（下一个回补生效日、周期、最小回补批量）。规格归一页签和几个弹窗的说明里用 */
+  backfill: Ref<NormBackfillOverview | null>
+  backfillState: Ref<'idle' | 'loading' | 'failed' | 'ok'>
+  loadBackfill: () => Promise<void>
+  /** 规格归一的几个弹窗：新增标准规格、规格合并组（新建、编辑、解散）、公称口径对照 */
+  sqSpec: { open: boolean }
+  sqGroup: { open: boolean; groupId: string; drop: boolean; seed: string }
+  dnEdit: { open: boolean; dn: string }
   /** “主数据维护”里选中的品名 */
   selectedProductId: Ref<string>
   /** “统计维度模板、计量单位与分段字典”卡片当前的页签 */
@@ -156,6 +172,40 @@ export function createMasterCategoryStore(): MasterCategoryStore {
     }
   }
 
+  const normRules = ref<DimensionNormRules | null>(null)
+  const normState = ref<'idle' | 'loading' | 'failed' | 'ok'>('idle')
+  let normSeq = 0
+
+  async function loadNorm(): Promise<void> {
+    const mine = ++normSeq
+    normState.value = 'loading'
+    try {
+      const rules = await getDimensionNormRules({ silent: true })
+      if (mine !== normSeq) return
+      normRules.value = rules
+      normState.value = 'ok'
+    } catch {
+      if (mine === normSeq) normState.value = 'failed'
+    }
+  }
+
+  const backfill = ref<NormBackfillOverview | null>(null)
+  const backfillState = ref<'idle' | 'loading' | 'failed' | 'ok'>('idle')
+  let backfillSeq = 0
+
+  async function loadBackfill(): Promise<void> {
+    const mine = ++backfillSeq
+    backfillState.value = 'loading'
+    try {
+      const overview = await getNormBackfillOverview({ silent: true })
+      if (mine !== backfillSeq) return
+      backfill.value = overview
+      backfillState.value = 'ok'
+    } catch {
+      if (mine === backfillSeq) backfillState.value = 'failed'
+    }
+  }
+
   const editor = reactive<MasterCategoryStore['editor']>({ open: false, source: null })
 
   return {
@@ -182,6 +232,15 @@ export function createMasterCategoryStore(): MasterCategoryStore {
     changesState,
     changesMore,
     loadChanges,
+    normRules,
+    normState,
+    loadNorm,
+    backfill,
+    backfillState,
+    loadBackfill,
+    sqSpec: reactive({ open: false }),
+    sqGroup: reactive({ open: false, groupId: '', drop: false, seed: '' }),
+    dnEdit: reactive({ open: false, dn: '' }),
     selectedProductId: ref(''),
     dimTab: ref('tpl'),
     editor,

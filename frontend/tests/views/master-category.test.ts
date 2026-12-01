@@ -381,17 +381,17 @@ describe('全品类主数据工作台：全品类总览', () => {
 describe('全品类主数据工作台：统计维度模板、计量单位与分段字典', () => {
   const dim = (): HTMLElement => block('dim')
 
-  it('六个页签；后三个留给 T-M1-14，里面各是一段说明', async () => {
+  it('六个页签；没点开后三个以前不取它们的数', async () => {
     await open()
     expect(text(dim().querySelector('.card-title > span'))).toBe('统计维度模板、计量单位与分段字典决定各品类的销量、库存按什么维度统计、用什么单位；对上游的筛选项和表格列随之变化')
     expect(tabLabels(dim())).toEqual(['统计维度模板', '品名归属与计量单位', '分段字典', '标准取值表V0.8', '品名披露粒度V0.8', '规格归一新'])
-    for (const [name, note] of [['val', WAITING.valueTable], ['open', WAITING.openGrain], ['norm', WAITING.norm]] as const) {
+    for (const [name, note] of [['val', WAITING.valueTable], ['open', WAITING.openGrain]] as const) {
       await switchTab(dim(), name)
       expect(text(one(`[data-role="waiting-${name}"]`, dim()))).toBe(note)
       expect(one(`[data-role="waiting-${name}"]`, dim()).className).toContain('tip-box blue')
     }
-    /* 这三个页签不发请求 */
-    expect(calls.some((c) => c.id === 'getDimensionNormRules' || c.id === 'tryDimensionSpec')).toBe(false)
+    /* 规格归一的内容在 master-category.norm.test.ts；没点开以前不发它的请求 */
+    expect(calls.some((c) => c.id === 'getDimensionNormRules' || c.id === 'tryDimensionNorm' || c.id === 'getNormBackfillOverview')).toBe(false)
   })
 
   it('统计维度模板：五个模板，维度定义、披露层级路径、归属的大类、计量类型；版本没有接口写“—”', async () => {

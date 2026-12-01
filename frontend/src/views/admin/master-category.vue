@@ -24,6 +24,7 @@ import GrainDialog from './master-category/GrainDialog.vue'
 import LogCard from './master-category/LogCard.vue'
 import MaintainCard from './master-category/MaintainCard.vue'
 import NewProductDialog from './master-category/NewProductDialog.vue'
+import NormDialogs from './master-category/NormDialogs.vue'
 import OverviewCard from './master-category/OverviewCard.vue'
 import PendCard from './master-category/PendCard.vue'
 import ScopeCard from './master-category/ScopeCard.vue'
@@ -156,6 +157,7 @@ onMounted(() => {
     <DepthDialog />
     <SplitDialog />
     <NewProductDialog />
+    <NormDialogs />
     <ScopeDialog />
     <CategoryChangeDialog />
   </AppLayout>
