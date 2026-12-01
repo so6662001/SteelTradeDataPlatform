@@ -683,6 +683,69 @@ export interface UploadSettingGrainSwitchPage {
 }
 
 /**
+ * 焊管、镀锌管规格写法的声明（DN-131）：只写数值的规格报的是什么。AUTO 自动识别（默认，没有声明过就是它），
+ * NOMINAL 公称口径，OUTER_DIAMETER 外径
+ */
+export type UploadSettingSpecWriting = 'AUTO' | 'NOMINAL' | 'OUTER_DIAMETER'
+
+/** 一个品名现在的规格写法声明 */
+export interface UploadSettingSpecWritingItem {
+  /** 品名的标识（主数据的品名标识），修改声明时用它 */
+  productId: string
+  /** 品名：焊管、镀锌管 */
+  productName: string
+  /** 现在的声明 */
+  writing: UploadSettingSpecWriting
+  /** 现在的声明的生效时间（就是保存的时间）；没有声明过（按自动识别）时没有 */
+  effectiveAt?: string
+}
+
+/** 一个环境里焊管、镀锌管现在的规格写法声明 */
+export interface UploadSettingSpecWritingList {
+  env: AccessEnv
+  /** 焊管在前，镀锌管在后 */
+  items: UploadSettingSpecWritingItem[]
+}
+
+/** 修改规格写法声明 */
+export interface UploadSettingSpecWritingChangeRequest {
+  env: AccessEnv
+  /** 改哪些品名，写品名的标识；一个或者两个 */
+  productIds: string[]
+  /** 改成哪一种 */
+  writing: UploadSettingSpecWriting
+}
+
+/** 一次声明变更的状态。现在只有 EFFECTIVE 已生效这一种：保存即生效（暂定，待确认） */
+export type UploadSettingSpecWritingChangeStatus = 'EFFECTIVE'
+
+/** 规格写法声明的一次变更 */
+export interface UploadSettingSpecWritingChange {
+  /** 这次变更的标识 */
+  changeId: string
+  env: AccessEnv
+  /** 品名的标识 */
+  productId: string
+  /** 品名：焊管、镀锌管 */
+  productName: string
+  /** 变更前的声明 */
+  fromWriting: UploadSettingSpecWriting
+  /** 变更后的声明 */
+  toWriting: UploadSettingSpecWriting
+  /** 变更的时间，也就是生效时间 */
+  effectiveAt: string
+  /** 操作人的姓名；账号上没有登记姓名时没有 */
+  operatorName?: string
+  status: UploadSettingSpecWritingChangeStatus
+}
+
+export interface UploadSettingSpecWritingChangePage {
+  items: UploadSettingSpecWritingChange[]
+  /** 还有下一页时有，原样带回来取下一页 */
+  nextCursor?: string
+}
+
+/**
  * 下游经销端 · 准入申请可以申报的经营大类。GET /api/downstream/admission/category-options
  *
  * 申报经营大类时的可选项（DN-129）：平台启用的大类，每个标出是不是钢材、现在在不在受理范围内。
@@ -1044,6 +1107,55 @@ export function cancelDownstreamUploadSettingGrainSwitch(params: CancelDownstrea
   return request<UploadSettingGrainSwitch>(`/downstream/upload-settings/grain/switches/${encodeURIComponent(String(params.switchId))}/cancel`, { ...options, method: 'POST', operationId: 'cancelDownstreamUploadSettingGrainSwitch', pathParams: { switchId: String(params.switchId) } })
 }
 
+/** listDownstreamUploadSettingSpecWritings 的参数 */
+export interface ListDownstreamUploadSettingSpecWritingsParams {
+  /** 哪个环境 */
+  env: AccessEnv
+}
+
+/**
+ * 下游经销端 · 焊管、镀锌管现在的规格写法声明。GET /api/downstream/upload-settings/spec-writing
+ *
+ * 本企业在一个环境里对焊管、镀锌管规格写法的声明（DN-131，PRD V1.3 的 US-D36，PG-D05 的“规格写法声明”）：
+ * 只写数值的规格报的是公称口径还是外径。焊管、镀锌管各一条，焊管在前；没有声明过的是自动识别，没有生效时间。
+ * 暂定做法，待确认（需求文档 N-91）：按企业加品名、不分来源系统；正式、沙箱各设各的。
+ * 要“上传粒度”的查看权限（企业管理员、数据管理员、接口对接员；和上传粒度相同，暂定）。
+ */
+export function listDownstreamUploadSettingSpecWritings(params: ListDownstreamUploadSettingSpecWritingsParams, options?: ApiCallOptions): Promise<UploadSettingSpecWritingList> {
+  return request<UploadSettingSpecWritingList>('/downstream/upload-settings/spec-writing', { ...options, method: 'GET', operationId: 'listDownstreamUploadSettingSpecWritings', query: { env: params.env } })
+}
+
+/** listDownstreamUploadSettingSpecWritingChanges 的参数 */
+export interface ListDownstreamUploadSettingSpecWritingChangesParams {
+  /** 只看这个环境的；不写两个环境的都看 */
+  env?: AccessEnv
+  /** 上一页返回的 nextCursor；第一页不写 */
+  cursor?: string
+  /** 一页多少条，不写是 20 */
+  pageSize?: number
+}
+
+/**
+ * 下游经销端 · 规格写法声明的变更记录。GET /api/downstream/upload-settings/spec-writing/changes
+ *
+ * 本企业改过的规格写法声明，新的在前（US-D36 第 7 条“每次变更留痕”）。一次变更一条，两个品名一起设的是两条。
+ * 不写环境时两个环境的都返回。只要 nextCursor 有值就还有下一页。要“上传粒度”的查看权限。
+ */
+export function listDownstreamUploadSettingSpecWritingChanges(params: ListDownstreamUploadSettingSpecWritingChangesParams = {}, options?: ApiCallOptions): Promise<UploadSettingSpecWritingChangePage> {
+  return request<UploadSettingSpecWritingChangePage>('/downstream/upload-settings/spec-writing/changes', { ...options, method: 'GET', operationId: 'listDownstreamUploadSettingSpecWritingChanges', query: { env: params.env, cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/**
+ * 下游经销端 · 修改规格写法声明。POST /api/downstream/upload-settings/spec-writing/changes
+ *
+ * 把选的品名（焊管、镀锌管，可以两个一起）在一个环境里的声明改成同一种。没有状态机：保存即生效，每个改了的品名留一条变更记录。
+ * 只对之后上传的数据生效，已经上传的数据不会重新归类（PV-131）；“之后上传”按平台收到这批数据的时间算（暂定，待确认）。
+ * 选的品名里声明已经是这一种的不动；一个都不用改时拒绝（3951）。只有企业管理员能改。
+ */
+export function changeDownstreamUploadSettingSpecWriting(body: UploadSettingSpecWritingChangeRequest, options?: ApiCallOptions): Promise<UploadSettingSpecWritingList> {
+  return request<UploadSettingSpecWritingList>('/downstream/upload-settings/spec-writing/changes', { ...options, method: 'POST', operationId: 'changeDownstreamUploadSettingSpecWriting', body })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   listDownstreamAdmissionCategoryOptions: { params: undefined; body: undefined; data: AdmissionCategoryOptionList }
@@ -1071,4 +1183,7 @@ export interface Operations {
   listDownstreamUploadSettingGrainSwitches: { params: ListDownstreamUploadSettingGrainSwitchesParams; body: undefined; data: UploadSettingGrainSwitchPage }
   submitDownstreamUploadSettingGrainSwitch: { params: undefined; body: UploadSettingGrainSwitchRequest; data: UploadSettingGrainSwitch }
   cancelDownstreamUploadSettingGrainSwitch: { params: CancelDownstreamUploadSettingGrainSwitchParams; body: undefined; data: UploadSettingGrainSwitch }
+  listDownstreamUploadSettingSpecWritings: { params: ListDownstreamUploadSettingSpecWritingsParams; body: undefined; data: UploadSettingSpecWritingList }
+  listDownstreamUploadSettingSpecWritingChanges: { params: ListDownstreamUploadSettingSpecWritingChangesParams; body: undefined; data: UploadSettingSpecWritingChangePage }
+  changeDownstreamUploadSettingSpecWriting: { params: undefined; body: UploadSettingSpecWritingChangeRequest; data: UploadSettingSpecWritingList }
 }

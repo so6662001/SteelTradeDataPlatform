@@ -8,10 +8,23 @@
  *   - 原型的切换记录里有“登记来源系统，初始粒度：行级模式”“入驻时选择：行级模式”两种行；后端的切换记录只有提交过的切换，
  *     初始粒度不是一次切换（没有切换过的来源系统就是行级，起始日期见 grainEffectiveFrom）；
  *   - 原型的状态写“已撤销”；后端照 PRD 04 的 SM-10 是 CANCELLED（已取消）；
- *   - 原型的“日均上传量”一列、“连续维度取值方式”“焊管、镀锌管的规格写法”两项设置，后端这一批没有；
+ *   - 原型的“日均上传量”一列后端没有；“连续维度的取值方式”原型已经改成说明文字，不是设置；
  *   - 价格上传的开关和范围是 T-M2-05 的，不在这里。
- * 提交、撤销会改这里的内存状态，刷新页面就恢复。 */
-import type { AccessEnv, UploadSettingGrain, UploadSettingGrainSource, UploadSettingGrainSwitch } from '@/api/sdp-downstream-api'
+ * 提交、撤销会改这里的内存状态，刷新页面就恢复。
+ *
+ * 第二步加的“规格写法声明”（PRD V1.3 的 US-D36，PG-D05 的“规格写法声明”区块）：示例数据也照抄原型页面脚本的 decl、declLog
+ * （正式环境焊管、镀锌管都没有声明过；沙箱环境焊管 2026-11-20 10:12 由自动识别改成外径，一条变更记录）。
+ * 原型没有的字段（品名的标识、变更的标识）：品名的标识是主数据里焊管、镀锌管的标识，变更的标识是编的。
+ * 按企业加品名不分来源系统、正式和沙箱各设各的、保存即生效，这几点后端是按暂定做法做的（待确认）。 */
+import type {
+  AccessEnv,
+  UploadSettingGrain,
+  UploadSettingGrainSource,
+  UploadSettingGrainSwitch,
+  UploadSettingSpecWriting,
+  UploadSettingSpecWritingChange,
+  UploadSettingSpecWritingItem,
+} from '@/api/sdp-downstream-api'
 import type { OperationTypes } from '@/api/operations'
 import { proto } from '../prototype'
 import { mockError, type MockRegistry } from '../registry'
@@ -44,6 +57,15 @@ const today = (): string => proto<string>('M.TODAY')
 const addDays = (date: string, n: number): string => proto<(d: string, n: number) => string>('STP.addDays')(date, n)
 const me = (): string => mockSessionOf('downstream').userName
 
+/** 能声明规格写法的两个品名（标识是主数据里的品名标识） */
+const SPEC_PRODUCTS = [
+  { productId: '700501', productName: '焊管' },
+  { productId: '700502', productName: '镀锌管' },
+]
+
+let specChanges: UploadSettingSpecWritingChange[] | null = null
+let specSeq = 0
+
 /** 还原成示例数据开始时的样子：原型的切换记录里唯一一条真正的切换 */
 export function resetUploadSettingMock(): void {
   switches = [
@@ -61,6 +83,38 @@ export function resetUploadSettingMock(): void {
     },
   ]
   seq = 0
+  specChanges = [
+    {
+      changeId: '7630000000000002001',
+      env: 'SANDBOX',
+      productId: '700501',
+      productName: '焊管',
+      fromWriting: 'AUTO',
+      toWriting: 'OUTER_DIAMETER',
+      effectiveAt: '2026-11-20T10:12:00+08:00',
+      operatorName: me(),
+      status: 'EFFECTIVE',
+    },
+  ]
+  specSeq = 0
+}
+
+function allSpecChanges(): UploadSettingSpecWritingChange[] {
+  if (!specChanges) resetUploadSettingMock()
+  return specChanges!
+}
+
+/** 一个环境里两个品名现在的声明：最近一次变更的结果；没有变更过的是自动识别，没有生效时间 */
+function specItems(env: AccessEnv): UploadSettingSpecWritingItem[] {
+  return SPEC_PRODUCTS.map((p) => {
+    const last = allSpecChanges()
+      .filter((c) => c.env === env && c.productId === p.productId)
+      .sort((a, b) => a.changeId.localeCompare(b.changeId))
+      .pop()
+    const item: UploadSettingSpecWritingItem = { ...p, writing: last ? last.toWriting : 'AUTO' }
+    if (last) item.effectiveAt = last.effectiveAt
+    return item
+  })
 }
 
 function all(): UploadSettingGrainSwitch[] {
@@ -231,6 +285,78 @@ export function uploadSettingMocks(mocks: MockRegistry<OperationTypes>): void {
       },
       { name: '已经生效的不能撤销', params: { switchId: '7630000000000000001' }, before: asDownstream, error: 3942 },
       { name: '没有这次切换', params: { switchId: '7639999999999999999' }, before: asDownstream, error: 3941 },
+    ],
+  })
+
+  mocks.define('listDownstreamUploadSettingSpecWritings', {
+    handler({ params }) {
+      requireDownstream()
+      return { env: params.env, items: specItems(params.env) }
+    },
+    examples: [
+      { name: '正式环境：都没有声明过', params: { env: 'PROD' }, before: asDownstream },
+      { name: '沙箱环境：焊管声明了外径', params: { env: 'SANDBOX' }, before: asDownstream },
+      { name: '没有登录', params: { env: 'PROD' }, before: () => writeMockSession({ loggedIn: false }), error: 1101 },
+      { name: '上游厂家端的人拿不到', params: { env: 'PROD' }, before: () => writeMockSession({ loggedIn: true, portal: 'upstream' }), error: 1102 },
+    ],
+  })
+
+  mocks.define('listDownstreamUploadSettingSpecWritingChanges', {
+    handler({ params }) {
+      requireDownstream()
+      const size = params.pageSize ?? 20
+      if (!Number.isInteger(size) || size < 1 || size > 100) throw mockError(2003, '请求参数格式不正确：pageSize')
+      const from = params.cursor === undefined ? 0 : Number(params.cursor)
+      if (!Number.isInteger(from) || from < 0) throw mockError(2003, '分页游标无效')
+      const rows = allSpecChanges()
+        .filter((c) => !params.env || c.env === params.env)
+        .sort((a, b) => b.changeId.localeCompare(a.changeId))
+      const page: OperationTypes['listDownstreamUploadSettingSpecWritingChanges']['data'] = { items: rows.slice(from, from + size) }
+      if (from + size < rows.length) page.nextCursor = String(from + size)
+      return page
+    },
+    examples: [
+      { name: '两个环境的变更记录', before: asDownstream },
+      { name: '只看正式环境：没有记录', params: { env: 'PROD' }, before: asDownstream },
+      { name: '只看沙箱环境', params: { env: 'SANDBOX', pageSize: 10 }, before: asDownstream },
+      { name: '一页的大小超出范围', params: { pageSize: 500 }, before: asDownstream, error: 2003 },
+    ],
+  })
+
+  mocks.define('changeDownstreamUploadSettingSpecWriting', {
+    handler({ body }) {
+      requireDownstream()
+      if (!Array.isArray(body.productIds) || body.productIds.length === 0) throw mockError(2002, '必填字段缺失：productIds')
+      const picked = SPEC_PRODUCTS.filter((p) => body.productIds.includes(p.productId))
+      if (picked.length !== new Set(body.productIds).size) throw mockError(3950, '这个品名不需要声明规格写法，只有焊管、镀锌管可以声明')
+      const current = specItems(body.env)
+      const changed = picked.filter((p) => current.find((c) => c.productId === p.productId)!.writing !== body.writing)
+      if (changed.length === 0) throw mockError(3951, '与当前声明相同，无需保存')
+      // 标识倒着发：记录按标识从大到小排，同一次保存里焊管排在镀锌管前面
+      const base = 7630000000000003000n + BigInt(specSeq)
+      specSeq += changed.length
+      changed.forEach((p, i) => {
+        const from: UploadSettingSpecWriting = current.find((c) => c.productId === p.productId)!.writing
+        allSpecChanges().push({
+          changeId: String(base + BigInt(changed.length - i)),
+          env: body.env,
+          productId: p.productId,
+          productName: p.productName,
+          fromWriting: from,
+          toWriting: body.writing,
+          effectiveAt: `${today()}T14:30:00+08:00`,
+          operatorName: me(),
+          status: 'EFFECTIVE',
+        })
+      })
+      return { env: body.env, items: specItems(body.env) }
+    },
+    examples: [
+      { name: '正式环境两个品名一起改成公称口径', body: { env: 'PROD', productIds: ['700501', '700502'], writing: 'NOMINAL' }, before: asDownstream },
+      { name: '沙箱环境两个品名都改成外径：焊管已经是了，只改镀锌管', body: { env: 'SANDBOX', productIds: ['700501', '700502'], writing: 'OUTER_DIAMETER' }, before: asDownstream },
+      { name: '沙箱环境焊管改回自动识别', body: { env: 'SANDBOX', productIds: ['700501'], writing: 'AUTO' }, before: asDownstream },
+      { name: '与当前声明相同', body: { env: 'PROD', productIds: ['700501'], writing: 'AUTO' }, before: asDownstream, error: 3951 },
+      { name: '方矩管不需要声明', body: { env: 'PROD', productIds: ['700504'], writing: 'NOMINAL' }, before: asDownstream, error: 3950 },
     ],
   })
 }

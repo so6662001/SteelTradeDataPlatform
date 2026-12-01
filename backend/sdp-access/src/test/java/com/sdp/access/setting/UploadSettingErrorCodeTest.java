@@ -69,6 +69,9 @@ class UploadSettingErrorCodeTest {
         assertThat(UploadSettingErrorCode.UPLOAD_GRAIN_SWITCH_LIMIT_REACHED.httpStatus()).isEqualTo(409);
         assertThat(UploadSettingErrorCode.UPLOAD_GRAIN_CANCEL_TOO_LATE.httpStatus()).isEqualTo(409);
         assertThat(UploadSettingErrorCode.UPLOAD_SETTING_REQUEST_INVALID.httpStatus()).isEqualTo(400);
+        assertThat(UploadSettingErrorCode.SPEC_WRITING_PRODUCT_NOT_SUPPORTED.httpStatus()).isEqualTo(400);
+        assertThat(UploadSettingErrorCode.SPEC_WRITING_SAME_AS_CURRENT.httpStatus()).isEqualTo(400);
+        assertThat(UploadSettingErrorCode.SPEC_WRITING_CONFLICT.httpStatus()).isEqualTo(409);
     }
 
     @Test
@@ -92,6 +95,9 @@ class UploadSettingErrorCodeTest {
         assertThat(UploadSettingErrorCode.UPLOAD_GRAIN_SWITCH_LIMIT_REACHED.code()).isEqualTo(3947);
         assertThat(UploadSettingErrorCode.UPLOAD_GRAIN_CANCEL_TOO_LATE.code()).isEqualTo(3948);
         assertThat(UploadSettingErrorCode.UPLOAD_SETTING_REQUEST_INVALID.code()).isEqualTo(3949);
-        assertThat(UploadSettingErrorCode.values()).hasSize(10);
+        assertThat(UploadSettingErrorCode.SPEC_WRITING_PRODUCT_NOT_SUPPORTED.code()).isEqualTo(3950);
+        assertThat(UploadSettingErrorCode.SPEC_WRITING_SAME_AS_CURRENT.code()).isEqualTo(3951);
+        assertThat(UploadSettingErrorCode.SPEC_WRITING_CONFLICT.code()).isEqualTo(3952);
+        assertThat(UploadSettingErrorCode.values()).hasSize(13);
     }
 }
