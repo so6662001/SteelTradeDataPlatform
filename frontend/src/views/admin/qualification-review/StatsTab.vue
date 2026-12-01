@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* “按资格品类统计”页签：照原型的表。数是接口算好的（每个大类一行，再加钢材、非钢材两行小计），页面只算通过率。
  * 比原型多一列“取得资格的厂家”（PRD 07 这个页签写的就是各大类取得资格的厂家数，接口有）。
- * 原型的“驳回的主要原因”和最后一行“合计”现在没有接口：这一列写“—”，合计一行不画。 */
+ * 原型的“驳回的主要原因”和最后一行“合计”现在没有接口：照原型画出来，取值写“—”，表下面说明。 */
 import { ElButton, vLoading } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { getAdminQualificationStats, type QualificationCategoryStat, type QualificationStats } from '@/api/sdp-biz-api'
@@ -72,6 +72,12 @@ const hours = (r: QualificationCategoryStat): string => (r.averageReviewHours ==
           <td class="r num">{{ fmt(r.qualifiedMills) }}</td>
           <td class="small muted" :title="WAITING.rejectReasons">{{ NO_DATA }}</td>
         </tr>
+        <tr v-if="rows.length" class="total" data-role="grand-total" :title="WAITING.grandTotal">
+          <td>合计</td>
+          <td class="c"></td>
+          <td v-for="i in 7" :key="i" class="r num">{{ NO_DATA }}</td>
+          <td class="small muted">{{ NO_DATA }}</td>
+        </tr>
         <tr v-if="!rows.length">
           <td colspan="10" class="c muted">
             <template v-if="failed">统计没有取到，请稍后重试。<ElButton link type="primary" @click="load">重新加载</ElButton></template>
@@ -81,7 +87,7 @@ const hours = (r: QualificationCategoryStat): string => (r.averageReviewHours ==
         </tr>
       </tbody>
     </table>
-    <div class="small muted mt8">“钢材小计”“非钢材小计”按申请份数去重后统计，所以不等于各品类之和。“取得资格的厂家”是现在资格有效、登记了这个大类的厂家数。{{ WAITING.rejectReasons }}。</div>
+    <div class="small muted mt8">“钢材小计”“非钢材小计”按申请份数去重后统计，所以不等于各品类之和。“取得资格的厂家”是现在资格有效、登记了这个大类的厂家数。{{ WAITING.rejectReasons }}；{{ WAITING.grandTotal }}。</div>
   </div>
 </template>
 

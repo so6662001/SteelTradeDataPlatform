@@ -67,7 +67,7 @@ function openItem(item: QualificationMaterialItem | null): void {
 <template>
   <div>
     <div class="row between mb8">
-      <span class="small muted">材料清单按品类配置，申请页按企业所选的资格品类显示对应的清单。</span>
+      <span class="small muted">材料清单按品类配置，申请页按企业所选的资格品类显示对应的清单。<span class="ex-tag" style="margin-left:4px">清单内容为示例，待业务方确认</span></span>
       <ElButton v-if="canOperate" size="small" type="primary" plain @click="openItem(null)"><ElIcon><Plus /></ElIcon>增加材料</ElButton>
     </div>
     <div v-loading="loading" style="border:1px solid var(--stp-border);border-radius:6px;overflow:hidden">

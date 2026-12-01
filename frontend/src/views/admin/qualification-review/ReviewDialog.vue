@@ -256,10 +256,7 @@ async function submit(): Promise<void> {
                 <div v-if="x.keep" class="small muted" style="margin-top:3px">已登记，本次不变</div>
                 <div v-else-if="change" class="small" style="margin-top:3px;color:#b26a00">本次新增</div>
               </td>
-              <td class="small">
-                {{ x.proof }}
-                <template v-if="!x.keep && !ro && x.materialIds.length"><br><a href="javascript:;" @click="viewCategory(x)">{{ categorySeen(form, x) ? '已查看' : '查看' }}</a></template>
-              </td>
+              <td class="small">{{ x.proof }}<template v-if="!x.keep && !ro && x.materialIds.length"><br><a href="javascript:;" @click="viewCategory(x)">{{ categorySeen(form, x) ? '已查看' : '查看' }}</a></template></td>
               <td>
                 <ElSelect v-model="x.productIds" multiple size="small" :disabled="ro || x.keep || x.decision === 'NOT_REGISTER'" placeholder="选择品名" style="width:100%">
                   <ElOption v-for="p in x.options" :key="p.productId" :label="p.name" :value="p.productId" />
@@ -305,7 +302,7 @@ async function submit(): Promise<void> {
           </ElFormItem>
           <ElFormItem label="有效期至">
             <ElDatePicker v-model="form.validTo" type="date" value-format="YYYY-MM-DD" :disabled="ro" :clearable="false" style="width:160px" />
-            <span class="small muted" style="margin-left:8px">起步 1 年</span>
+            <span class="small muted" style="margin-left:8px">起步 1 年<span class="ex-tag" style="margin-left:4px">示例</span></span>
           </ElFormItem>
         </ElForm>
 

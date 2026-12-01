@@ -129,7 +129,7 @@ onMounted(() => void loadOverview())
         <span>最早一项已等待 <b>{{ oldestWaitText(overview?.oldestPendingFirst) }}</b> 小时</span>
       </StatCard>
       <StatCard label="待复核" :value="num((o) => o.pendingSecond)" unit="项" icon="Stamp"><span>复核人须与初审人不同</span></StatCard>
-      <StatCard :label="`${text((o) => o.expiringWindowDays)} 天内到期`" :value="num((o) => o.expiringSoon)" unit="家" icon="Timer" tip="资格有效期起步 1 年，到期前须完成复核">
+      <StatCard :label="`${text((o) => o.expiringWindowDays)} 天内到期`" :value="num((o) => o.expiringSoon)" unit="家" icon="Timer" tip="资格有效期起步 1 年（示例），到期前须完成复核">
         <span>已发起复核 <b>{{ text((o) => o.renewalInProgress) }}</b></span>
       </StatCard>
       <StatCard label="已取得资格的厂家" :value="num((o) => o.grantedSteelOnly + o.grantedNonSteelOnly + o.grantedBoth)" unit="家" icon="Medal" :tip="WAITING.buyers">

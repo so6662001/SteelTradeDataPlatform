@@ -289,8 +289,8 @@ describe('厂家资格审核：初审', () => {
     expect(text(dlg.querySelector('[data-role=check] .d'))).toBe('有自己的生产场所，申报的货物由本企业生产；只做贸易、委托他人生产的不通过。各大类是否自产在下面逐个核实')
     expect(all('.cat-rv th', dlg).map((th) => text(th))).toEqual(['申报的大类', '自产证明', '自产的品名', '是否登记'])
     expect(all('[data-role=cat]', dlg).map((x) => [text(x.children[0]), text(x.children[1]), radios(x).map((r) => [r.label, r.disabled])])).toEqual([
-      ['建筑钢材', '近一年的产品质量证明书样本 查看', [['登记', true], ['不登记', true]]],
-      ['热轧板卷', '近一年的产品质量证明书样本 查看', [['登记', true], ['不登记', true]]],
+      ['建筑钢材', '近一年的产品质量证明书样本查看', [['登记', true], ['不登记', true]]],
+      ['热轧板卷', '近一年的产品质量证明书样本查看', [['登记', true], ['不登记', true]]],
     ])
     expect(text(dlg.querySelector('[data-role=scope-tip]'))).toBe('还没有选定要登记的大类。')
     expect(dlg.querySelector('[data-role=scope-tip]')!.classList.contains('orange')).toBe(true)

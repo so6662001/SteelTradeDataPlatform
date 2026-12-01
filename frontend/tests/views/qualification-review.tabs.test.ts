@@ -323,7 +323,7 @@ describe('厂家资格审核：到期复核与资格状态', () => {
 describe('厂家资格审核：按资格品类统计', () => {
   const statRows = (): string[][] => all('#pane-stat .plain-table tbody tr').map((tr) => all('td', tr).map((td) => text(td)))
 
-  it('每个大类一行，后面是钢材、非钢材两行小计；通过率是页面算的；驳回的主要原因没有接口写“—”', async () => {
+  it('每个大类一行，后面是钢材、非钢材两行小计和一行合计；通过率是页面算的；驳回的主要原因、合计没有接口写“—”', async () => {
     await open()
     expect(count('getAdminQualificationStats')).toBe(0)
     const stat = await toTab('stat')
@@ -341,13 +341,14 @@ describe('厂家资格审核：按资格品类统计', () => {
       ['配套辅材', '数量', '2', '0', '0', '2', '—', '—', '0', '—'],
       ['钢材小计', '', '9', '4', '1', '4', '80.0%', '7.5 小时', '3', '—'],
       ['非钢材小计', '', '2', '0', '0', '2', '—', '—', '0', '—'],
+      ['合计', '', '—', '—', '—', '—', '—', '—', '—', '—'],
     ])
-    expect(all('.plain-table tbody tr', stat).map((tr) => tr.classList.contains('total'))).toEqual([...Array(9).fill(false), true, true])
+    expect(all('.plain-table tbody tr', stat).map((tr) => tr.classList.contains('total'))).toEqual([...Array(9).fill(false), true, true, true])
     expect(all('.plain-table .unit-pill.ns', stat).map((p) => text(p))).toEqual(['数量'])
-    /* 原型最后一行“合计”接口没有，不画 */
-    expect(statRows().some((r) => r[0] === '合计')).toBe(false)
+    /* 原型最后一行“合计”接口没有：照原型画出来，数都写“—”，不拿各大类的数加（一份申请报几个大类的会重复算） */
+    expect(stat.querySelector('[data-role=grand-total]')?.getAttribute('title')).toBe('“合计”一行（按申请份数去重）现在没有接口，近期的通过率和平均在审时长看上面的指标卡')
     expect(text(stat.querySelector('.small.muted.mt8'))).toBe(
-      '“钢材小计”“非钢材小计”按申请份数去重后统计，所以不等于各品类之和。“取得资格的厂家”是现在资格有效、登记了这个大类的厂家数。“驳回的主要原因”现在没有接口（驳回的依据是自由填写的，没有归类）。',
+      '“钢材小计”“非钢材小计”按申请份数去重后统计，所以不等于各品类之和。“取得资格的厂家”是现在资格有效、登记了这个大类的厂家数。“驳回的主要原因”现在没有接口（驳回的依据是自由填写的，没有归类）；“合计”一行（按申请份数去重）现在没有接口，近期的通过率和平均在审时长看上面的指标卡。',
     )
   })
 
@@ -359,7 +360,7 @@ describe('厂家资格审核：按资格品类统计', () => {
     expect(text(stat.querySelector('.small.muted.mb8'))).toContain('近 — 天')
     kit.fault = null
     await click(button('重新加载', stat))
-    expect(statRows()).toHaveLength(11)
+    expect(statRows()).toHaveLength(12)
   })
 
   it('审核有了结论以后统计跟着变', async () => {
@@ -383,7 +384,9 @@ describe('厂家资格审核：材料清单配置', () => {
     await open()
     expect(count('listAdminQualificationMaterialItems')).toBe(0)
     const cfg = await toTab('cfg')
-    expect(text(cfg.querySelector('.row.between .small.muted'))).toBe('材料清单按品类配置，申请页按企业所选的资格品类显示对应的清单。')
+    /* 清单的内容是推断的，业务方还没确认（PRD 06“材料清单的内容是推断〔待确认 N-71〕”），原型的这个标记留着 */
+    expect(text(cfg.querySelector('.row.between .small.muted'))).toBe('材料清单按品类配置，申请页按企业所选的资格品类显示对应的清单。清单内容为示例，待业务方确认')
+    expect(text(cfg.querySelector('.row.between .ex-tag'))).toBe('清单内容为示例，待业务方确认')
     expect(all('.cfg-li.hd span', cfg).map((s) => text(s))).toEqual(['适用品类', '材料与核对要点', '要求', '启用', '操作'])
     expect(items()).toEqual([
       ['全部品类', '营业执照经营范围含相应产品的生产、制造或加工', '必传', '', '编辑'],
