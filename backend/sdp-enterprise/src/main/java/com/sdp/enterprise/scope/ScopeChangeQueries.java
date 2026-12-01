@@ -56,7 +56,7 @@ import java.util.stream.Collectors;
  * <p>三项监控的口径：
  * <ul>
  *   <li>对范围外品类的请求：近 N 天（默认 7）{@link ScopeOutOfScopeRecorder} 记下的次数，按账号、大类、入口合计。</li>
- *   <li>短期内反复增减资格大类：近 N 天（默认 90）里同一家厂家的同一个大类，已执行的增加和减少合起来达到 M 次（默认 2）。</li>
+ *   <li>短期内反复增减资格大类：近 N 天（默认 90，按生效日算）里同一家厂家的同一个大类，已执行的增加和减少合起来达到 M 次（默认 2）。</li>
  *   <li>品类有效池不足：问 {@link CategoryPoolLookup}；数据池没有来源时如实回答“没有来源”，不编数。</li>
  * </ul>
  */
@@ -270,8 +270,8 @@ public class ScopeChangeQueries {
     }
 
     private List<FrequentChange> frequentChanges(LocalDate today) {
-        List<ScopeChange> executed = changes.executedSince(today.minusDays(properties.getFrequentWindowDays()),
-                EXECUTED_LIMIT);
+        List<ScopeChange> executed = changes.executedSince(
+                today.minusDays(properties.getFrequentWindowDays() - 1L), EXECUTED_LIMIT);
         Map<Long, List<ScopeChangeCategory>> rows = new HashMap<>();
         for (List<Long> chunk : chunks(executed.stream().map(ScopeChange::changeId).toList(),
                 JdbcScopeChangeStore.MAX_IDS)) {
@@ -280,7 +280,7 @@ public class ScopeChangeQueries {
         return ScopeChangeRules.frequent(executed, rows, properties.getFrequentThreshold());
     }
 
-    /** “近 N 天”含今天。 */
+    /** 两个窗口的“近 N 天”都含今天。 */
     private LocalDate outOfScopeSince(LocalDate today) {
         return today.minusDays(properties.getOutOfScopeWindowDays() - 1L);
     }
