@@ -3282,11 +3282,11 @@ Map<SpecWritingProduct, SpecWriting> both = reader.writingsAt(enterpriseId, env,
 - `UploadGrainServiceIT`：真的 TiDB，照迁移脚本建的 `it_ups_svc_` 临时表，时钟可以拨。全部规则、并发、通知、留痕、只读入口的边界、给 ERP 的查询。
 - `UploadGrainQueryPlanIT`：`it_ups_perf_` 临时表，一万多行，逐条语句看执行计划和耗时，报告写到 `sdp-access/target/upload-setting-perf-report.txt`。
 - `UploadSettingGrantsIT`：正式表，各个账号实际连库。
-- `UploadSettingOpenApiIT`（`sdp-open-gateway`）：照 `GatewayOpenApiIT` 的办法起真的网关（真的 TiDB、Redis、RocketMQ），真的签名调 `GET /openapi/v1/settings`。企业标识 9640600 起，Redis 键带 `it:ups:`，主题和消费组带 `IT_UPS_`。
-- `SpecWritingServiceIT`：`it_ups_spec_` 临时表，时钟可以拨。声明的全部规则、权限、并发、留痕、变更记录、只读入口的时间边界。
+- `UploadSettingOpenApiIT`（`sdp-open-gateway`）：照 `GatewayOpenApiIT` 的办法起真的网关（真的 TiDB、Redis、RocketMQ），真的签名调 `GET /openapi/v1/settings`。企业标识 9640600 起，Redis 键带 `it:ups:`，主题和消费组带 `IT_UPS_`，后面再带这一次运行的 8 位随机串（每次运行都不同，跑完删掉）。`UploadSettingControllerTest`：不起网关，直接调处理方法（找不到来源系统答 1001、价格上传开启以后的字段、待生效的切换）。
+- `SpecWritingServiceIT`：`it_ups_spec_` 临时表，时钟可以拨。声明的全部规则、权限、并发、留痕、变更记录、只读入口的时间边界；另有一条直接看编译出来的类：服务里引用的权限点只有 `DN_SPEC_WRITING`。
 - `SpecWritingQueryPlanIT`：`it_ups_sperf_` 临时表，一万六千行，逐条语句看执行计划和耗时，报告写到 `sdp-access/target/spec-writing-perf-report.txt`。
 - `SpecWritingGrantsIT`：正式表，各个账号实际连库。
-- `DownstreamSpecWritingApiTest`、`SpecWritingProductGuardTest`（`sdp-downstream-api`）：声明的三个接口在真的应用上走真的 HTTP；写死的品名标识对着主数据核对。
+- `DownstreamSpecWritingApiTest`、`SpecWritingProductGuardTest`、`DownstreamSpecWritingPermissionTest`（`sdp-downstream-api`）：声明的三个接口在真的应用上走真的 HTTP；写死的品名标识对着主数据核对；三个接口声明的权限点是 `DN_SPEC_WRITING`（“规格写法声明”和“上传粒度”两行现在一样，走 HTTP 分不出用的是哪一行，所以直接看控制器上的标注）。
 - `DownstreamUploadSettingApiTest`（`sdp-downstream-api`）：真的应用、真的 HTTP、替身登录、正式表、应用自己的账号。替身登录的账号固定在两家种子企业上，种子企业没有接入应用，来源系统由测试自己造、自己删。
 - `UploadGrainActivateJobTest`（`sdp-biz-api`）：真的业务后台应用里，定时任务装上了、到时间执行的入口在正式表上把到期的标成已生效。
 - 测试用的企业标识在 9640000 至 9644999 里。
