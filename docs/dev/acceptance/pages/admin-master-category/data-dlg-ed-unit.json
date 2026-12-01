@@ -10,122 +10,59 @@
   }
  ],
  "elements": {
-  "proto": 35,
+  "proto": 36,
   "project": 37
  },
- "compared": 1609,
+ "compared": 1614,
  "diffs": [
-  {
-   "key": "弹窗",
-   "prop": "高",
-   "proto": "340",
-   "project": "394.09",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "弹窗/内容",
-   "prop": "高",
-   "proto": "220",
-   "project": "274.09",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "弹窗/全部文字",
-   "prop": "文字",
-   "proto": "编辑 影响评估 填写原因和生效日期，提交 大类 管材 焊管、镀锌管、无缝管、方矩管、镀锌带方矩管、热镀锌方矩管 统计维度模板 管材（规格 + 壁厚） 计量类型 吨位 该大类的品名已有数据，计量类型不能改；要改须新建品名并迁移映射",
-   "project": "编辑 影响评估 填写原因和生效日期，提交 大类 管材 焊管、镀锌管、无缝管、方矩管、镀锌带方矩管、热镀锌方矩管 统计维度模板 管材（规格 + 壁厚） 计量类型 吨位 该大类的品名已有数据，计量类型不能改；要改须新建品名并迁移映射 保存草稿、影响评估、提交复核还没有接口，等“主数据变更流程”（T-M1-05）；这几步的页面由 T-M1-14 接上。",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "底栏",
-   "prop": "位置 y",
-   "proto": "276",
-   "project": "330.09",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "底栏/文字[尚未保存草稿]",
-   "prop": "位置 y",
-   "proto": "301",
-   "project": "355.09",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "底栏/按钮[放弃]",
-   "prop": "位置 y",
-   "proto": "292",
-   "project": "346.09",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "底栏/按钮[保存草稿]",
-   "prop": "位置 y",
-   "proto": "292",
-   "project": "346.09",
-   "step": "waiting-notes"
-  },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "color",
    "proto": "rgb(96, 98, 102)",
    "project": "rgb(168, 171, 178)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "borderTopColor",
    "proto": "rgb(220, 223, 230)",
    "project": "rgb(228, 231, 237)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "borderRightColor",
    "proto": "rgb(220, 223, 230)",
    "project": "rgb(228, 231, 237)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "borderBottomColor",
    "proto": "rgb(220, 223, 230)",
    "project": "rgb(228, 231, 237)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "borderLeftColor",
    "proto": "rgb(220, 223, 230)",
    "project": "rgb(228, 231, 237)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "cursor",
    "proto": "pointer",
    "project": "not-allowed",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]/不可点",
    "prop": "文字",
    "proto": "false",
    "project": "true",
-   "step": "editor-submit-no-api"
-  },
-  {
-   "key": "底栏/按钮[下一步：影响评估]",
-   "prop": "位置 y",
-   "proto": "292",
-   "project": "346.09",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "弹窗/说明[保存草稿、影响评估、提交…]",
-   "prop": "存在",
-   "proto": "没有",
-   "project": "有",
-   "step": "waiting-notes"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/文字[还没有修改]",

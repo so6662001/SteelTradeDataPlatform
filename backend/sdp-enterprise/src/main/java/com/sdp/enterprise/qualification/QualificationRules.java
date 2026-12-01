@@ -34,6 +34,8 @@ import java.util.Set;
  *       逐个大类给出结论，至少登记一个，登记的大类有核实的自产品名；至少关联一个品牌，且它适用的大类里有登记的；
  *       有效期至晚于今天。</li>
  *   <li>复核（SM-01“待复核 → 已通过”的条件）：复核人不是初审人。</li>
+ *   <li>资格变更（已有资格的厂家申请增加资格大类，UP-117）：每个要增加的大类有自产品名、按清单交齐自产证明；
+ *       初审通过不查品牌和有效期至。</li>
  *   <li>初审和复核的每个结论、暂停、撤销：写明依据。恢复可以不写（SM-01 和原型都没有要求）。</li>
  * </ul>
  */
@@ -80,6 +82,34 @@ public final class QualificationRules {
                     "证明材料不齐，还缺：" + String.join("；", missing));
         }
         return new CheckedSubmission(categories, brands, materials, names(submission.affiliates()),
+                categories.stream().anyMatch(ApplicationCategory::steel),
+                categories.stream().anyMatch(category -> !category.steel()));
+    }
+
+    /**
+     * 核对“资格变更”（增加资格大类）申报的内容：大类和自产品名的规则和首次申请一样；材料只收分大类的清单项，
+     * 每个要增加的大类按清单交齐自产证明。营业执照、品牌这些不分大类的材料和品牌已经在资格里，不用再交。
+     *
+     * @throws BizException 3755 大类不对；3756 品名不对；3758 材料和清单对不上（含交了不分大类的项）；3757 材料不齐
+     */
+    public static QualificationChangeApplications.CheckedChange validateChange(List<DeclaredCategory> declared,
+            List<DeclaredMaterial> materials, Map<String, CategoryOption> catalog, Collection<MaterialItem> items,
+            Map<Long, QualificationMaterial> files, long enterpriseId) {
+        List<ApplicationCategory> categories = checkCategories(declared, catalog);
+        Map<String, ApplicationCategory> byCode = new LinkedHashMap<>();
+        categories.forEach(category -> byCode.put(category.categoryCode(), category));
+        List<DeclaredMaterial> checked = checkMaterials(materials, byCode, items, files, enterpriseId);
+        if (checked.stream().anyMatch(material -> material.categoryCode() == null)) {
+            throw new BizException(QualificationErrorCode.QUALIFICATION_MATERIAL_INVALID,
+                    "增加资格品类只交各品类的自产证明");
+        }
+        List<String> missing = missingMaterials(categories, checked,
+                items.stream().filter(MaterialItem::perCategory).toList(), catalog);
+        if (!missing.isEmpty()) {
+            throw new BizException(QualificationErrorCode.QUALIFICATION_MATERIAL_MISSING,
+                    "证明材料不齐，还缺：" + String.join("；", missing));
+        }
+        return new QualificationChangeApplications.CheckedChange(categories, checked,
                 categories.stream().anyMatch(ApplicationCategory::steel),
                 categories.stream().anyMatch(category -> !category.steel()));
     }
@@ -279,6 +309,8 @@ public final class QualificationRules {
      * @param application 被审的申请（最近一次提交申报的内容）
      * @param command     初审的内容
      * @param catalog     申报的大类在品类树里现在的情况
+     *
+     * <p>“资格变更”的申请只增加大类：没有品牌要关联，有效期跟着资格现在的走，所以这两处不查。
      */
     public static List<String> firstPassBlockers(ApplicationView application, FirstReviewCommand command,
             Map<String, CategoryOption> catalog, LocalDate today) {
@@ -321,6 +353,10 @@ public final class QualificationRules {
         }
         if (registered.isEmpty()) {
             blockers.add("至少登记一个资格品类");
+        }
+
+        if (application.application().change()) {
+            return blockers;
         }
 
         Map<Long, Boolean> links = new HashMap<>();

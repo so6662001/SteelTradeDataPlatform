@@ -1,0 +1,29 @@
+规模：1000 家厂家，各是一个购买主体、一份已通过的资格、两个登记的大类；每家三张变更单
+造数据：购买主体 1000 行，资格 1000 行，登记的资格大类 2000 行，变更单 3000 行，变更单的大类 3000 行，操作记录 6000 行，范围外请求 3000 行，合计 19000 行；一条语句最多 500 行，单连接顺序写；共 693 毫秒
+变更单 按变更单标识：Point_Get(table:it_scp_perf_scope_change)；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 1.0 毫秒，9 次里最慢 1.2 毫秒
+变更单 按资格变更的申请（资格审核出结论时找变更单）：Point_Get(table:it_scp_perf_scope_change, index:uk_sc_application(application_id))；扫描 2 行（预算 10000）；返回 1 行；耗时中位数 1.3 毫秒，9 次里最慢 1.5 毫秒
+变更单 一批 50 张（可见范围列表里带上没办完的变更单）：Batch_Point_Get(table:it_scp_perf_scope_change)；扫描 50 行（预算 10000）；返回 50 行；耗时中位数 2.3 毫秒，9 次里最慢 5.7 毫秒
+变更单 一家企业的 最近 50 张（厂家看自己的；这家有 3 张）：IndexRangeScan(table:it_scp_perf_scope_change, index:idx_sc_enterprise(enterprise_id, change_id)) + TableRowIDScan(table:it_scp_perf_scope_change)；扫描 6 行（预算 10000）；返回 3 行；耗时中位数 2.3 毫秒，9 次里最慢 3.3 毫秒
+变更单 待复核 第一页 21 张（待复核的共 150 张）：IndexRangeScan(table:it_scp_perf_scope_change, index:idx_sc_status_id(status, change_id)) + TableRowIDScan(table:it_scp_perf_scope_change)；扫描 42 行（预算 10000）；返回 21 行；耗时中位数 2.5 毫秒，9 次里最慢 3.3 毫秒
+变更单 已执行 从中间接着取 21 张（已执行的共 2250 张）：IndexRangeScan(table:it_scp_perf_scope_change, index:idx_sc_status_id(status, change_id)) + TableRowIDScan(table:it_scp_perf_scope_change)；扫描 42 行（预算 10000）；返回 21 行；耗时中位数 2.5 毫秒，9 次里最慢 2.9 毫秒
+变更单 不分状态 第一页 21 张：TableRangeScan(table:it_scp_perf_scope_change)；扫描 21 行（预算 10000）；返回 21 行；耗时中位数 2.2 毫秒，9 次里最慢 2.4 毫秒
+变更单 待复核 只看减少的、名称含“钢厂0007” 第一页 21 张：IndexRangeScan(table:it_scp_perf_scope_change, index:idx_sc_status_id(status, change_id)) + TableRowIDScan(table:it_scp_perf_scope_change)；扫描 300 行（预算 10000）；返回 10 行；耗时中位数 3.1 毫秒，9 次里最慢 3.4 毫秒
+操作记录 一张变更单的 最近 200 条（这张有 2 条）：IndexRangeScan(table:it_scp_perf_scope_change_record, index:idx_scr_change(change_id, record_id)) + TableRowIDScan(table:it_scp_perf_scope_change_record)；扫描 4 行（预算 10000）；返回 2 行；耗时中位数 1.8 毫秒，9 次里最慢 2.1 毫秒
+操作记录 全部记录 第一页 21 条：TableRangeScan(table:it_scp_perf_scope_change_record)；扫描 21 行（预算 10000）；返回 21 行；耗时中位数 2.6 毫秒，9 次里最慢 2.8 毫秒
+操作记录 全部记录 从中间接着取 21 条：TableRangeScan(table:it_scp_perf_scope_change_record)；扫描 21 行（预算 10000）；返回 21 行；耗时中位数 2.0 毫秒，9 次里最慢 2.1 毫秒
+变更单 调度任务取待生效、生效日到了的 一批 100 张（待生效的共 150 张，到期的约一半）：IndexRangeScan(table:it_scp_perf_scope_change, index:idx_sc_status_effective(status, effective_date, change_id)) + TableRowIDScan(table:it_scp_perf_scope_change)；扫描 150 行（预算 10000）；返回 75 行；耗时中位数 3.1 毫秒，9 次里最慢 3.6 毫秒
+变更单 近 90 天已执行的 最多 2000 张（监控反复增减；约 1000 张）：IndexRangeScan(table:it_scp_perf_scope_change, index:idx_sc_status_effective(status, effective_date, change_id)) + TableRowIDScan(table:it_scp_perf_scope_change)；扫描 1950 行（预算 10000）；返回 975 行；耗时中位数 8.7 毫秒，9 次里最慢 12.5 毫秒
+变更单 数没有办完的（指标卡；读三个状态的索引，共 450 张）：IndexRangeScan(table:it_scp_perf_scope_change, index:idx_sc_status_id(status, change_id))；扫描 450 行（预算 10000）；返回 3 行；耗时中位数 1.1 毫秒，9 次里最慢 1.7 毫秒
+变更单的大类 一张变更单的：TableRangeScan(table:it_scp_perf_scope_change_category)；扫描 1 行（预算 10000）；返回 1 行；耗时中位数 0.8 毫秒，9 次里最慢 1.3 毫秒
+变更单的大类 一批 50 张变更单的：TableRangeScan(table:it_scp_perf_scope_change_category)；扫描 50 行（预算 10000）；返回 50 行；耗时中位数 2.3 毫秒，9 次里最慢 2.4 毫秒
+变更单的大类 50 家企业现在被没办完的变更单占着的（发起时查、可见范围列表里查）：IndexRangeScan(table:it_scp_perf_scope_change_category, index:uk_scc_open(open_enterprise_id, category_code))；扫描 24 行（预算 10000）；返回 24 行；耗时中位数 2.1 毫秒，9 次里最慢 8.8 毫秒
+范围外请求 近 7 天各账号、大类、入口合计 最近的 200 条（窗口里 2000 行，窗口外 1000 行不读）：TableRangeScan(table:it_scp_perf_scope_out_request_daily)；扫描 2000 行（预算 10000）；返回 200 行；耗时中位数 5.5 毫秒，9 次里最慢 7.2 毫秒
+范围外请求 近 7 天一共多少次、几家企业（指标卡）：TableRangeScan(table:it_scp_perf_scope_out_request_daily)；扫描 2000 行（预算 10000）；返回 1 行；耗时中位数 3.4 毫秒，9 次里最慢 4.9 毫秒
+运营看待复核的变更单 一页 20 张（变更单、涉及的大类）：40 次，中位数 4.3 毫秒，P95 4.7 毫秒（上限 500）
+运营看一张变更单的详情（变更单、大类、操作记录）：40 次，中位数 4.2 毫秒，P95 9.5 毫秒（上限 500）
+运营看操作记录 一页 20 条：40 次，中位数 2.6 毫秒，P95 3.0 毫秒（上限 500）
+厂家看自己的变更单（资格、变更单、涉及的大类）：40 次，中位数 3.0 毫秒，P95 3.6 毫秒（上限 500）
+指标卡（没办完的三个数、范围外请求、反复增减）：40 次，中位数 30.7 毫秒，P95 45.9 毫秒（上限 500）
+各购买主体的可见范围 一页 50 个（购买主体、成员、资格、登记的大类、没办完的变更单）：40 次，中位数 142.1 毫秒，P95 208.8 毫秒（上限 500）
+监控：近 7 天对范围外品类的请求 最近的 200 条：40 次，中位数 10.0 毫秒，P95 15.2 毫秒（上限 500）
+监控：近 90 天反复增减资格大类的厂家（读已执行的变更单和它们的大类，在内存里归并）：40 次，中位数 28.4 毫秒，P95 43.9 毫秒（上限 500）

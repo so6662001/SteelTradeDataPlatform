@@ -1,18 +1,25 @@
 <script setup lang="ts">
 /* 主数据编辑器（MD-29）：统计维度模板、品名归属与计量单位、型材第二维度、分段字典、生产厂家与品牌共用一个弹窗，
- * 三步：编辑 → 影响评估 → 填写原因和生效日期，提交。
- * 这里做了第一步（各种对象的表单和校验）。保存草稿、影响评估、提交要等主数据变更流程的接口（T-M1-05），
- * 后两步的页面归 T-M1-14；所以底部的按钮现在点不了，旁边写着为什么。
- * 表单的初始内容都从只读接口来，关掉弹窗不留任何东西。 */
+ * 三步：编辑 → 影响评估 → 填写原因和生效日期，提交。走主数据变更流程（SM-25）的接口：
+ * - “保存草稿”建一张草稿或者改它（改的时候带修订号）；“下一步：影响评估”先保存，再让后端把操作试做一遍给出影响评估；
+ *   从影响评估回到第一步改了内容再保存时，先把变更单“返回修改”；
+ * - 第三步填原因和生效日期提交，进入待复核，由另一个人在“草稿与待复核的变更”里复核；
+ * - 从“草稿与待复核的变更”点“继续编辑”打开一张已有的草稿：操作清单能填回表单的填回去，填不回去的（不是在这里填的）
+ *   第一步只列出变更内容，可以接着评估、提交或者放弃；点“查看影响评估”是只读的。
+ * 表单的初始内容都从只读接口来。表单怎么拼成操作、操作怎么填回表单在 changes.ts。
+ * 生效日期：不早于提交后第 7 日（原型的口径，生效前要向上游公告；后端只要求不早于今天），大类变更还要留出公示期（影响评估里给了最早哪一天）。 */
 import { Close, Lock } from '@element-plus/icons-vue'
 import {
   ElButton,
+  ElCheckbox,
+  ElDatePicker,
   ElDialog,
   ElForm,
   ElFormItem,
   ElIcon,
   ElInput,
   ElInputNumber,
+  ElMessage,
   ElMessageBox,
   ElOption,
   ElRadio,
@@ -25,81 +32,54 @@ import {
   ElTooltip,
   vLoading,
 } from 'element-plus'
-import { computed, ref, watch } from 'vue'
-import { listMillBrands, type CategoryDim2Type, type CategoryKgBasis, type MillBrand } from '@/api/sdp-biz-api'
+import { computed, reactive, ref, watch } from 'vue'
+import {
+  assessMasterChange,
+  createMasterChange,
+  discardMasterChange,
+  getMasterChange,
+  listMillBrands,
+  reviseMasterChange,
+  submitMasterChange,
+  updateMasterChange,
+  type CategoryDim2Type,
+  type MasterChangeDetail,
+  type MillBrand,
+} from '@/api/sdp-biz-api'
+import { useSessionStore } from '@/session/store'
 import BandEditor from './BandEditor.vue'
-import { bandChanged, bandResult, buildBandForm, type BandForm } from './bands'
-import { useMasterCategory, type EditorKind, type EditorSource } from './store'
-import { DIM2_FIELDS, NO_DATA, VALUE_KIND_NAMES, WAITING, bandDimName, rollupHasBranch, rollupText } from './text'
+import { bandChanged, bandResult, buildBandForm } from './bands'
+import {
+  KIND_NAMES,
+  STATUS_NAMES,
+  applyOps,
+  contentLines,
+  editorDiff,
+  editorDraft,
+  editorOps,
+  historyTagType,
+  restoreSource,
+  unsupported,
+  type EditorForm,
+  type OpsContext,
+} from './changes'
+import PermissionImpact from './PermissionImpact.vue'
+import { useMasterCategory, type EditorSource } from './store'
+import ValPanel from './ValPanel.vue'
+import { addValues, aliasToNearest, buildValForm, valChecks } from './values'
+import { DIM2_FIELDS, EFFECT_LEAD_DAYS, NO_DATA, VALUE_KIND_NAMES, WAITING, bandDimName, beforeDate, dateAfter, rollupHasBranch, rollupText } from './text'
 
 const store = useMasterCategory()
-
-const KIND_NAMES: Record<EditorKind, string> = { tpl: '统计维度模板', unit: '品名归属与计量单位', sec: '型材第二维度', band: '分段字典', brand: '生产厂家与品牌' }
+const session = useSessionStore()
 
 /** 非钢材品名可选的标准数量单位（照原型） */
 const QUANTITY_UNITS = ['个', '套', '片', '件', '米', '张']
 
-interface TplForm {
-  kind: 'tpl'
-  target: string
-  code: string
-  name: string
-  dims: { seq: number; name: string; valueKind: string; unit: string; apiField: string; required: boolean; note: string }[]
-  path: string
-  branch: boolean
-  categoryIds: string[]
-}
-
-interface UnitForm {
-  kind: 'unit'
-  target: string
-  categoryName: string
-  products: string
-  steel: boolean
-  templateCode: string
-  was: string
-  units: { productId: string; name: string; unit: string; convs: { from: string; k: number | null }[] }[]
-}
-
-interface SecForm {
-  kind: 'sec'
-  target: string
-  productId: string
-  dim: CategoryDim2Type | ''
-  basis: CategoryKgBasis
-}
-
-interface BandKindForm {
-  kind: 'band'
-  target: string
-  productName: string
-  dimName: string
-  second: boolean
-  blankLabel: string
-  versionNo: number | null
-  current: string[]
-  /** 这个维度没有可以编辑的分段时是 null */
-  bands: BandForm | null
-}
-
-interface BrandForm {
-  kind: 'brand'
-  target: string
-  id: string
-  fixed: boolean
-  mill: string
-  brand: string
-  aliases: string[]
-  categoryCodes: string[]
-  ownerName: string
-  basis: string
-}
-
-type EditorForm = TplForm | UnitForm | SecForm | BandKindForm | BrandForm
+type FormSource = Exclude<EditorSource, { kind: 'change' }>
 
 const state = ref<'loading' | 'failed' | 'ok'>('loading')
 const form = ref<EditorForm | null>(null)
-/** 打开时的内容，用来判断有没有改动 */
+/** 打开时的内容（现行的主数据），用来判断有没有改动 */
 const base = ref<EditorForm | null>(null)
 /** 品牌重名校验用的全部品牌；取不到时不在页面上校验，由后端把关 */
 const allBrands = ref<MillBrand[]>([])
@@ -108,9 +88,27 @@ const secBands = ref<Partial<Record<CategoryDim2Type, string[]>>>({})
 const aliasInput = ref('')
 let seq = 0
 
+/** 第几步：0 编辑，1 影响评估，2 填写原因和生效日期 */
+const step = ref(0)
+/** 后端的这张变更单；还没有保存过草稿时是 null */
+const change = ref<MasterChangeDetail | null>(null)
+/** 只看，不改 */
+const view = ref(false)
+/** 这张单的操作填不回表单：第一步只列出变更内容 */
+const listOnly = ref(false)
+/** 最近一次保存到后端的内容，用来判断要不要再保存 */
+let savedKey = ''
+const savedAt = ref('')
+/** 正在做哪一件事（按钮转圈，不让连点） */
+const working = ref<'' | 'save' | 'assess' | 'submit' | 'drop'>('')
+const submitForm = reactive({ reason: '', eff: '', recalc: false, ack: false })
+
 const title = computed(() => {
   const source = store.editor.source
-  return source ? `编辑${KIND_NAMES[source.kind]}${form.value ? ` · ${form.value.target}` : ''}` : ''
+  if (!source) return ''
+  if (form.value) return `${view.value ? '查看' : '编辑'}${KIND_NAMES[form.value.kind]} · ${form.value.target}`
+  if (source.kind === 'change') return change.value ? `${view.value ? '查看' : '编辑'}变更单 · ${change.value.target}` : '变更单'
+  return `编辑${KIND_NAMES[source.kind]}`
 })
 
 async function loadAllBrands(): Promise<MillBrand[]> {
@@ -134,7 +132,7 @@ async function loadSecBands(type: CategoryDim2Type, preferId: string): Promise<s
   return (info.dims.find((d) => d.def.seq === 2)?.bands ?? []).map((b) => b.name)
 }
 
-async function build(source: EditorSource): Promise<EditorForm | null> {
+async function build(source: FormSource): Promise<EditorForm | null> {
   if (source.kind === 'tpl') {
     const t = store.templateOf(source.templateCode)
     if (!t) return null
@@ -159,6 +157,7 @@ async function build(source: EditorSource): Promise<EditorForm | null> {
     return {
       kind: 'unit',
       target: c.name,
+      categoryId: c.categoryId,
       categoryName: c.name,
       products: products.map((p) => p.name).join('、'),
       steel,
@@ -184,6 +183,9 @@ async function build(source: EditorSource): Promise<EditorForm | null> {
     return {
       kind: 'band',
       target: `${hit.product.name} · ${dimName}`,
+      productId: hit.product.productId,
+      dimId: dim.def.dimId,
+      bandKind: dim.bandKind,
       productName: hit.product.name,
       dimName,
       second: dim.def.seq !== 1,
@@ -193,25 +195,62 @@ async function build(source: EditorSource): Promise<EditorForm | null> {
       bands: buildBandForm(dim),
     }
   }
+  if (source.kind === 'val') {
+    const info = await store.dimProduct(source.productId)
+    const dim = info.dims.find((d) => d.def.dimId === source.dimId)
+    return dim ? buildValForm(info, dim) : null
+  }
   const b = source.brand
-  /* 品牌重名的校验要看全部品牌；取不到不拦着编辑 */
+  /* 品牌重名的校验、厂家名对到哪个厂家都要看全部品牌；取不到不拦着编辑 */
   allBrands.value = await loadAllBrands().catch(() => [])
-  if (!b) return { kind: 'brand', target: '新增品牌', id: '', fixed: false, mill: '', brand: '', aliases: [], categoryCodes: source.categoryCode ? [source.categoryCode] : [], ownerName: '', basis: '' }
+  if (!b) {
+    return { kind: 'brand', target: '新增品牌', id: '', fixed: false, millId: '', mill: '', groupName: '', brand: '', aliases: [], categoryCodes: source.categoryCode ? [source.categoryCode] : [], ownerEnterpriseId: '', ownerName: '', basis: '' }
+  }
   return {
     kind: 'brand',
     target: b.standardValue ? b.name : `${b.millName ?? NO_DATA} · ${b.name}`,
     id: b.brandId,
     fixed: b.standardValue,
+    millId: b.millId ?? '',
     mill: b.millName ?? '',
+    groupName: b.groupName ?? '',
     brand: b.name,
     aliases: [...b.aliases],
     categoryCodes: [...b.categoryCodes],
+    ownerEnterpriseId: b.ownerEnterpriseId ?? '',
     ownerName: b.ownerEnterpriseId ? (b.ownerName ?? `企业 ${b.ownerEnterpriseId}`) : '',
     basis: '',
   }
 }
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T
+
+/** 一张已有的变更单是在哪一种表单里填的；认不出来、或者要用的主数据已经不在了，返回 null */
+async function sourceOfChange(detail: MasterChangeDetail): Promise<FormSource | null> {
+  const hit = restoreSource(detail.ops, store.categories.value)
+  if (!hit) return null
+  if (hit.kind === 'unit') return { kind: 'unit', categoryId: hit.categoryId }
+  if (hit.kind === 'sec') return { kind: 'sec', productId: hit.productId }
+  if (hit.kind === 'band') {
+    const info = await store.dimProduct(hit.productId)
+    const dim = info.dims.find((d) => d.def.dimId === hit.dimId)
+    return dim ? { kind: 'band', productId: hit.productId, seq: dim.def.seq } : null
+  }
+  if (hit.kind === 'brand-new') return { kind: 'brand', brand: null }
+  const brand = (await loadAllBrands()).find((b) => b.brandId === hit.brandId)
+  return brand ? { kind: 'brand', brand } : null
+}
+
+function resetFlow(): void {
+  step.value = 0
+  change.value = null
+  view.value = false
+  listOnly.value = false
+  savedKey = ''
+  savedAt.value = ''
+  working.value = ''
+  Object.assign(submitForm, { reason: '', eff: '', recalc: false, ack: false })
+}
 
 async function open(): Promise<void> {
   const source = store.editor.source
@@ -221,7 +260,37 @@ async function open(): Promise<void> {
   form.value = null
   base.value = null
   aliasInput.value = ''
+  resetFlow()
   try {
+    if (source.kind === 'change') {
+      const detail = await getMasterChange({ changeId: source.changeId })
+      if (mine !== seq) return
+      /* 只有起草人能改自己的草稿；别的情况一律只看 */
+      const editable = !source.view && detail.mine && (detail.status === 'draft' || detail.status === 'assessing')
+      let built: EditorForm | null = null
+      let origin: EditorForm | null = null
+      if (editable) {
+        const formSource = await sourceOfChange(detail).catch(() => null)
+        built = formSource ? await build(formSource) : null
+        if (mine !== seq) return
+        origin = built ? clone(built) : null
+        if (built && origin && !applyOps(built, origin, detail.ops)) built = origin = null
+        if (built?.kind === 'brand' && !built.id) {
+          const millId = built.millId
+          built.mill = allBrands.value.find((b) => b.millId === millId)?.millName ?? ''
+        }
+      }
+      change.value = detail
+      view.value = !editable
+      listOnly.value = !built
+      base.value = origin
+      form.value = built
+      savedKey = built ? draftKey() : ''
+      Object.assign(submitForm, { reason: detail.reason ?? '', eff: detail.effectiveDate ?? '', recalc: detail.recalcRequested, ack: detail.impactAcked })
+      step.value = detail.impact && (view.value || detail.status === 'assessing') ? 1 : 0
+      state.value = 'ok'
+      return
+    }
     const built = await build(source)
     if (mine !== seq) return
     if (!built) {
@@ -234,6 +303,14 @@ async function open(): Promise<void> {
       if (source.dim2Type !== undefined) built.dim = source.dim2Type ?? ''
       if (source.kgBasis) built.basis = source.kgBasis
     }
+    /* 标准取值表：从候选取值清单进来的，带着要纳入的数值，或者要登记成等价写法的写法 */
+    if (built.kind === 'val' && source.kind === 'val') {
+      if (source.add) addValues(built, [source.add])
+      if (source.aliasOf) {
+        const near = aliasToNearest(built, source.aliasOf)
+        ElMessage.info(near ? `已把 ${source.aliasOf} 填入最接近的取值 ${near.code} 的等价写法，可在表里改到别的取值上` : `${built.productName} 的${built.dimName}还没有取值表，先增加取值`)
+      }
+    }
     form.value = built
     state.value = 'ok'
   } catch {
@@ -245,8 +322,23 @@ async function open(): Promise<void> {
 watch(
   () => store.editor.open,
   (isOpen) => {
-    if (isOpen) void open()
-    else seq++
+    if (isOpen) {
+      void open()
+      return
+    }
+    seq++
+    /* 关掉时这张单可能刚建、刚改过状态：让“草稿与待复核的变更”跟上 */
+    if (change.value && !view.value) void store.loadChanges()
+  },
+)
+
+/* 新增品牌：填的厂家名对得上已经登记的厂家，就记下它的标识（接口按厂家的标识新增品牌） */
+watch(
+  () => (form.value?.kind === 'brand' && !form.value.id ? form.value.mill.trim() : null),
+  (name) => {
+    const f = form.value
+    if (name === null || f?.kind !== 'brand') return
+    f.millId = allBrands.value.find((b) => b.millName === name)?.millId ?? ''
   },
 )
 
@@ -260,6 +352,26 @@ const changed = computed(() => {
 })
 
 const categoryName = (code: string): string => store.categories.value.find((c) => c.categoryCode === code)?.name ?? code
+
+const opsContext = computed<OpsContext>(() => ({
+  categories: store.categories.value,
+  otherTemplateCode: store.catTemplates.value.find((t) => t.name.startsWith('其他'))?.templateCode ?? '',
+}))
+
+/** 表单现在拼出来的操作 */
+const ops = computed(() => (form.value && base.value ? editorOps(form.value, base.value, opsContext.value) : []))
+
+/** 本次修改，一条一条的。表单填不回去的单子用它存下来的内容摘要 */
+const diff = computed(() => {
+  if (form.value && base.value) {
+    return editorDiff(form.value, base.value, {
+      categoryName: (id) => store.categories.value.find((c) => c.categoryId === id)?.name ?? id,
+      categoryNameByCode: categoryName,
+      templateName: (code) => store.templateOf(code)?.name ?? code,
+    })
+  }
+  return change.value ? contentLines(change.value.content) : []
+})
 
 /** 不能进入下一步的原因（照原型的顺序）；表单本身没有问题时是空串 */
 const invalid = computed(() => {
@@ -279,9 +391,27 @@ const invalid = computed(() => {
     const dup = allBrands.value.find((b) => b.brandId !== f.id && b.name === name && b.categoryCodes.some((c) => f.categoryCodes.includes(c)))
     if (dup) return `“${dup.categoryCodes.filter((c) => f.categoryCodes.includes(c)).map(categoryName).join('、')}”大类里已有同名品牌（${dup.millName ?? NO_DATA}），同一大类内品牌不能重名`
   }
+  if (f.kind === 'val') {
+    const bad = valChecks(f).find((c) => !c.ok)
+    if (bad) return `校验未通过：${bad.t}`
+  }
   if (f.kind === 'unit' && f.units.some((u) => u.convs.some((c) => !c.from.trim() || !(c.k !== null && c.k > 0)))) return '换算关系要填写上传写法和大于 0 的换算比例'
-  return changed.value ? '' : '还没有修改'
+  if (!changed.value) return '还没有修改'
+  return ''
 })
+
+/** 表单填得没有问题，但这样的修改接口现在表达不了：说明是哪一项，不让往下走 */
+const gap = computed(() => {
+  const f = form.value
+  const o = base.value
+  if (!f || !o || invalid.value) return ''
+  const why = unsupported(f, o)
+  if (why) return `${why}，这一项现在提交不了`
+  return ops.value.length ? '' : '这些修改现在没有可以提交的接口'
+})
+
+/** 第一步不能保存、不能往下走的原因 */
+const stop = computed(() => invalid.value || gap.value)
 
 function addAlias(): void {
   const f = form.value
@@ -290,7 +420,132 @@ function addAlias(): void {
   aliasInput.value = ''
 }
 
+/* ---- 保存草稿、影响评估、提交 ---- */
+
+function draftKey(): string {
+  const f = form.value
+  return f ? JSON.stringify(editorDraft(f, ops.value, diff.value, opsContext.value)) : ''
+}
+
+const hhmm = (): string => dateTimeNow().slice(11, 16)
+const dateTimeNow = (): string => new Date(Date.now() + 8 * 3600_000).toISOString().replace('T', ' ')
+
+/** 把表单现在的内容存到后端的草稿里。表单填不回去的单子没有可存的，原样留着 */
+async function persist(): Promise<void> {
+  const f = form.value
+  if (!f || listOnly.value) return
+  const key = draftKey()
+  if (change.value && key === savedKey) return
+  const request = editorDraft(f, ops.value, diff.value, opsContext.value)
+  if (!change.value) {
+    change.value = await createMasterChange(request)
+  } else {
+    if (change.value.status === 'assessing') change.value = await reviseMasterChange({ changeId: change.value.changeId })
+    change.value = await updateMasterChange({ changeId: change.value.changeId }, { revision: change.value.revision, ...request })
+  }
+  savedKey = key
+  savedAt.value = hhmm()
+}
+
+async function saveDraft(): Promise<void> {
+  if (working.value || stop.value) return
+  working.value = 'save'
+  try {
+    await persist()
+    if (change.value) ElMessage.success(`草稿已保存（${change.value.changeNo}），可以稍后在“草稿与待复核的变更”里继续编辑`)
+  } catch {
+    /* 失败的原因由请求层统一提示，弹窗留着 */
+  } finally {
+    working.value = ''
+  }
+}
+
+async function toImpact(): Promise<void> {
+  if (working.value || stop.value) return
+  working.value = 'assess'
+  try {
+    await persist()
+    if (change.value && change.value.status === 'draft') change.value = await assessMasterChange({ changeId: change.value.changeId })
+    if (change.value?.impact) step.value = 1
+  } catch {
+    /* 同上 */
+  } finally {
+    working.value = ''
+  }
+}
+
+const impact = computed(() => change.value?.impact ?? null)
+const lead = computed(() => (store.editor.open ? dateAfter(EFFECT_LEAD_DAYS) : ''))
+/** 最早可以填的生效日期：提交后第 7 日；大类变更要留出公示期，影响评估里给了最早哪一天，取晚的那个 */
+const effMin = computed(() => {
+  const notice = impact.value?.permission?.earliestEffectiveDate
+  return notice && notice > lead.value ? notice : lead.value
+})
+const canRecalc = computed(() => impact.value?.history.treatment === 'recalc_on_request')
+
+function toSubmit(): void {
+  if (!view.value && !submitForm.eff) {
+    submitForm.eff = effMin.value
+  }
+  step.value = 2
+}
+
+/** 第三步不能提交的原因 */
+const submitBlock = computed(() => {
+  const im = impact.value
+  if (!im) return '还没有影响评估'
+  if (im.permission?.losses.length) return '有厂家会失去范围，不能提交'
+  if (!submitForm.reason.trim()) return '请填写变更原因'
+  if (!submitForm.eff || submitForm.eff < effMin.value) return im.permission ? '生效日期要留出提前通知期' : `生效日期不能早于提交后第 ${EFFECT_LEAD_DAYS} 日`
+  if (im.permission && !submitForm.ack) return '请核对权限影响评估并勾选确认'
+  return ''
+})
+
+async function submit(): Promise<void> {
+  const c = change.value
+  if (working.value || !c || submitBlock.value) return
+  try {
+    await ElMessageBox.confirm(`${diff.value.join('；')}。生效日期 ${submitForm.eff}。提交后须由另一人复核，复核前可以撤回。`, '提交复核？', { confirmButtonText: '提交复核', cancelButtonText: '再想想', type: 'warning' })
+  } catch {
+    return
+  }
+  working.value = 'submit'
+  try {
+    const done = await submitMasterChange(
+      { changeId: c.changeId },
+      { reason: submitForm.reason.trim(), effectiveDate: submitForm.eff, ...(canRecalc.value ? { recalcRequested: submitForm.recalc } : {}), ...(impact.value?.permission ? { impactAcked: submitForm.ack } : {}) },
+    )
+    change.value = done
+    ElMessage.success(`已提交复核（${done.changeNo}），须由另一人复核；复核前可以撤回`)
+    store.editor.open = false
+  } catch {
+    /* 同上 */
+  } finally {
+    working.value = ''
+  }
+}
+
 async function drop(): Promise<void> {
+  const c = change.value
+  if (c) {
+    try {
+      await ElMessageBox.confirm('放弃后草稿不保留。', '放弃这份草稿？', { confirmButtonText: '放弃草稿', cancelButtonText: '再想想', type: 'warning' })
+    } catch {
+      return
+    }
+    working.value = 'drop'
+    try {
+      if (c.status === 'assessing') await reviseMasterChange({ changeId: c.changeId })
+      await discardMasterChange({ changeId: c.changeId })
+      ElMessage.success(`已放弃草稿（${c.changeNo}）`)
+      store.editor.open = false
+    } catch {
+      /* 同上 */
+    } finally {
+      working.value = ''
+    }
+    return
+  }
   if (changed.value) {
     try {
       await ElMessageBox.confirm('修改尚未保存。', '放弃本次修改？', { confirmButtonText: '放弃', cancelButtonText: '再想想', type: 'warning' })
@@ -303,19 +558,27 @@ async function drop(): Promise<void> {
 
 const secDimBands = computed(() => (form.value?.kind === 'sec' && form.value.dim ? (secBands.value[form.value.dim] ?? []) : []))
 
-defineExpose({ form, base, changed, invalid })
+defineExpose({ form, base, changed, invalid, gap, ops, diff, step, change })
 </script>
 
 <template>
   <ElDialog v-model="store.editor.open" :title="title" width="940px" top="5vh" :close-on-click-modal="false" data-dialog="editor">
-    <ElSteps :active="0" simple style="margin-bottom:14px"><ElStep title="编辑" /><ElStep title="影响评估" /><ElStep title="填写原因和生效日期，提交" /></ElSteps>
-    <!-- 和原型一样用 fieldset 包住第一步的表单：以后“查看”在途的变更时整块置为不可改（T-M1-14） -->
-    <fieldset style="border:0;padding:0;margin:0;min-width:0">
-      <div v-if="state === 'loading'" v-loading="true" class="empty-block">&nbsp;</div>
-      <div v-else-if="state === 'failed' || !form" class="empty-block">加载失败　<ElButton link type="primary" @click="open">重试</ElButton></div>
+    <ElSteps :active="step" simple style="margin-bottom:14px"><ElStep title="编辑" /><ElStep title="影响评估" /><ElStep :title="view ? '原因、生效日期与复核' : '填写原因和生效日期，提交'" /></ElSteps>
+    <div v-if="view && change" class="tip-box small" style="margin-top:0" data-role="view-note">这是已提交的变更单（{{ change.changeNo }}），内容只读。评估结果随复核单保存。</div>
+    <div v-if="state === 'loading'" v-loading="true" class="empty-block">&nbsp;</div>
+    <div v-else-if="state === 'failed'" class="empty-block">加载失败　<ElButton link type="primary" @click="open">重试</ElButton></div>
+
+    <!-- 第一步：这张单的操作填不回表单（不是在这个编辑器里填的），或者只看：列出变更内容 -->
+    <div v-else-if="step === 0 && !form" data-role="list-only">
+      <div class="row between mb8"><span><b>变更内容</b></span><span v-if="change" class="small muted">{{ change.changeNo }} · {{ STATUS_NAMES[change.status] }}</span></div>
+      <ul class="rule-ul" style="margin:0 0 12px"><li v-for="x in diff" :key="x">{{ x }}</li></ul>
+      <div v-if="!view" class="tip-box small">这张草稿不是在这个编辑器里填的，内容在这里改不了：可以接着做影响评估并提交，或者放弃后重新填。</div>
+    </div>
+
+    <fieldset v-else-if="step === 0 && form" style="border:0;padding:0;margin:0;min-width:0">
 
       <!-- 统计维度模板 -->
-      <template v-else-if="form.kind === 'tpl'">
+      <template v-if="form.kind === 'tpl'">
         <ElForm label-width="104px">
           <ElFormItem label="模板名称"><ElInput v-model="form.name" style="width:200px" maxlength="12" data-role="tpl-name" /><span class="small muted" style="margin-left:10px">模板键名 <span class="code">{{ form.code }}</span> 发布后不能改</span></ElFormItem>
           <ElFormItem label="维度定义">
@@ -402,6 +665,9 @@ defineExpose({ form, base, changed, invalid })
         <div v-else class="empty-block">这个维度没有可以编辑的分段</div>
       </template>
 
+      <!-- 标准取值表 -->
+      <ValPanel v-else-if="form.kind === 'val'" :form="form" />
+
       <!-- 生产厂家与品牌（MD-31） -->
       <template v-else>
         <ElForm label-width="124px">
@@ -427,16 +693,64 @@ defineExpose({ form, base, changed, invalid })
       </template>
     </fieldset>
 
-    <div v-if="state === 'ok'" class="tip-box orange small mt12" data-role="waiting">{{ WAITING.submit }}</div>
+    <!-- 影响评估（MD-30） -->
+    <template v-else-if="step === 1 && impact">
+      <div class="row between mb8"><span><b>本次修改</b></span></div>
+      <ul class="rule-ul" style="margin:0 0 12px" data-role="diff"><li v-for="x in diff" :key="x">{{ x }}</li><li v-if="!diff.length" class="muted">没有修改</li></ul>
+      <table class="plain-table" data-table="impact">
+        <thead><tr><th style="width:250px">评估项</th><th class="r" style="width:150px">变更前</th><th class="r" style="width:150px">变更后</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr v-for="(r, i) in impact.rows" :key="i"><td>{{ r.item }}</td><td class="r num">{{ r.before }}</td><td class="r num">{{ r.after }}</td><td class="small muted">{{ r.note }}</td></tr>
+          <tr v-if="!impact.rows.length"><td colspan="4" class="muted" style="text-align:center">这张变更没有逐项的评估</td></tr>
+        </tbody>
+      </table>
+      <dl class="kv mt12" style="grid-template-columns:150px 1fr" data-role="impact-kv">
+        <dt>历史数据</dt><dd><ElTag size="small" :type="historyTagType(impact.history.treatment)" effect="plain">{{ impact.history.label }}</ElTag> {{ impact.history.detail }}</dd>
+        <dt>下游</dt><dd>{{ impact.downstream }}</dd>
+        <dt>版本</dt><dd>{{ impact.version }}</dd>
+      </dl>
+      <div v-for="w in impact.warnings" :key="w" class="tip-box orange small mt12" data-role="impact-warning">{{ w }}</div>
+      <template v-if="impact.permission">
+        <div class="row between mb8 mt12"><span><b>权限影响评估</b></span></div>
+        <PermissionImpact :permission="impact.permission" />
+      </template>
+    </template>
+
+    <!-- 提交 -->
+    <template v-else-if="step === 2 && impact">
+      <ElForm label-width="104px">
+        <ElFormItem label="变更内容"><div style="line-height:1.7"><div v-for="x in diff" :key="x">{{ x }}</div></div></ElFormItem>
+        <ElFormItem label="变更原因"><ElInput v-model="submitForm.reason" type="textarea" :rows="2" :disabled="view" placeholder="必填，例如：DN65–150 一段长期不足阈值，上卷率偏高；品类业务人员建议按 DN100 拆开" data-role="reason" /></ElFormItem>
+        <ElFormItem label="生效日期">
+          <ElDatePicker v-model="submitForm.eff" type="date" value-format="YYYY-MM-DD" style="width:170px" :clearable="false" :disabled="view" :disabled-date="beforeDate(effMin)" data-role="eff" />
+          <span v-if="!view" class="small muted" style="margin-left:10px">{{ impact.permission ? `不早于 ${effMin}（大类变更要留出 ${impact.permission.noticeDays} 天公示期）` : `不早于提交后第 ${EFFECT_LEAD_DAYS} 日（${effMin}）` }}，生效前向上游公告；到生效日期自动生效并通过字典接口下发</span>
+        </ElFormItem>
+        <ElFormItem label="历史数据"><ElCheckbox v-model="submitForm.recalc" :disabled="view || !canRecalc">申请按新方案重算历史数据</ElCheckbox><span class="small muted" style="margin-left:8px">{{ canRecalc ? '本次是嵌套的变更，可以申请' : `本次变更${impact.history.label}，不能申请` }}</span></ElFormItem>
+        <ElFormItem v-if="impact.permission" label="权限影响"><ElCheckbox v-model="submitForm.ack" :disabled="view" data-role="ack">我已核对权限影响评估，受影响的名单随复核单保存</ElCheckbox></ElFormItem>
+        <ElFormItem label="复核">
+          <span v-if="!view">提交人 <b>{{ session.userName }}</b>；须由<b>另一人</b>复核，提交人不能复核本人的变更。复核前可以撤回。</span>
+          <span v-else-if="change">提交人 <b>{{ change.submitterName }}</b>　状态 <ElTag size="small">{{ STATUS_NAMES[change.status] }}</ElTag><template v-if="change.reviewerName">　复核人 <b>{{ change.reviewerName }}</b></template><template v-if="change.reviewComment">　复核意见：{{ change.reviewComment }}</template><div v-if="change.applyError" class="small" style="color:#d03050">到生效日期没能生效：{{ change.applyError }}（系统会过一会儿再试）</div></span>
+        </ElFormItem>
+      </ElForm>
+    </template>
+    <div v-else-if="state === 'ok'" class="empty-block" data-role="no-impact">这张变更单还没有做影响评估</div>
+
+    <div v-if="state === 'ok' && step === 0 && form && form.kind === 'tpl'" class="tip-box orange small mt12" data-role="waiting">{{ WAITING.template }}</div>
 
     <template #footer>
       <div class="row between">
-        <span class="small muted">尚未保存草稿</span>
+        <span class="small muted" data-role="saved">{{ view ? '' : change ? `草稿已保存${savedAt ? ' ' + savedAt : ''}（${change.changeNo}）` : '尚未保存草稿' }}</span>
         <span>
-          <span v-if="state === 'ok'" class="small wait-note" data-role="block">{{ invalid }}</span>
-          <ElButton @click="drop">放弃</ElButton>
-          <ElButton disabled :title="WAITING.submit">保存草稿</ElButton>
-          <span style="margin-left:12px"><ElButton type="primary" disabled>下一步：影响评估</ElButton></span>
+          <span v-if="state === 'ok' && !view && step === 0 && form" class="small wait-note" data-role="block">{{ invalid }}</span>
+          <span v-if="state === 'ok' && !view && step === 0 && form && gap" class="small wait-note" data-role="gap">{{ gap }}</span>
+          <span v-if="state === 'ok' && !view && step === 2" class="small wait-note" data-role="block">{{ submitBlock }}</span>
+          <ElButton v-if="!view" :loading="working === 'drop'" @click="drop">放弃</ElButton>
+          <ElButton v-if="!view" :disabled="state !== 'ok' || (step === 0 && (!!stop || !form))" :loading="working === 'save'" @click="saveDraft">保存草稿</ElButton>
+          <ElButton v-if="step > 0 && state === 'ok'" @click="step--">上一步</ElButton>
+          <ElTooltip v-if="step === 0 && !view" :disabled="!stop" :content="stop" placement="top"><span style="margin-left:12px"><ElButton type="primary" :disabled="state !== 'ok' || !!stop" :loading="working === 'assess'" @click="toImpact">下一步：影响评估</ElButton></span></ElTooltip>
+          <ElButton v-if="state === 'ok' && ((view && step === 0) || step === 1) && impact" type="primary" @click="step === 1 ? toSubmit() : step++">下一步</ElButton>
+          <ElButton v-if="step === 2 && !view" type="primary" :disabled="!!submitBlock" :loading="working === 'submit'" @click="submit">提交复核</ElButton>
+          <ElButton v-if="view" @click="store.editor.open = false">关闭</ElButton>
         </span>
       </div>
     </template>

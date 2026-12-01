@@ -1,5 +1,5 @@
 /* 分品类披露粒度的 mock（T-M4-03）。
- * 示例数据取自原型 mock.js 的 M.categories（各大类的标准化深度、最细地区、最细时间）和 M.DIM_OPT.d2Combo
+ * 示例数据取自原型 mock.js 的 M.categories 和 M.nonSteel（各大类的标准化深度、最细地区、最细时间；后端的起步值也是九个大类）和 M.DIM_OPT.d2Combo
  * （品名以下层级可组合的最细地区和时间，其中的时间就是“品名以下查询的整周期”），和原型“防反推参数”页
  * （docs/prototype/admin/privacy-params.html）的“分品类披露粒度”表是同一份。
  * 和原型不一样的地方：
@@ -96,7 +96,7 @@ function mapped<T>(table: Record<string, T>, key: string, what: string): T {
 function load(): MockState {
   if (state) return state
   const combo = proto<{ def: ProtoCombo; byCat: Record<string, ProtoCombo> }>('M.DIM_OPT.d2Combo')
-  const categories = proto<ProtoCategory[]>('M.categories').map((c): MockCategory => {
+  const categories = [...proto<ProtoCategory[]>('M.categories'), ...proto<ProtoCategory[]>('M.nonSteel')].map((c): MockCategory => {
     const sub = combo.byCat[c.name] ?? combo.def
     const value: DisclosureGranularityValue = {
       finestRegion: mapped(REGION, c.geo, '地区粒度'),

@@ -10,23 +10,23 @@
   }
  ],
  "elements": {
-  "proto": 75,
-  "project": 78
+  "proto": 76,
+  "project": 79
  },
- "compared": 3494,
+ "compared": 3500,
  "diffs": [
   {
    "key": "弹窗",
    "prop": "高",
    "proto": "600.56",
-   "project": "655.84",
+   "project": "677.94",
    "step": "template-editor-paths"
   },
   {
    "key": "弹窗/内容",
    "prop": "高",
    "proto": "480.56",
-   "project": "535.84",
+   "project": "557.94",
    "step": "template-editor-paths"
   },
   {
@@ -138,35 +138,35 @@
    "key": "弹窗/全部文字",
    "prop": "文字",
    "proto": "编辑 影响评估 填写原因和生效日期，提交 模板名称 模板键名 板材 发布后不能改 维度定义 维度 名称 取值类型 单位 接口字段 必填 说明 第一维度 连续 thickness 第二维度 连续 width 有品名在用的模板不能删除维度。第一维度改为选填后，缺少它的行仍进入待映射队列；第二维度缺失的归入“未分段”。 披露层级路径 厚度 × 宽度 → 厚度（不分宽度） → 品名 不分段（业务方 2026-11-26 反馈）：厂家直接看实际厚度 × 实际宽度，没有厚度段、宽度段一层；样本不足的宽度并入同一厚度的“其他（合并披露）”，仍不足的只显示这个厚度的合计。需求文档 V0.10 的 N-62 待修订 只能从系统列出的合法路径中选：每一步只把一个维度变粗。并存层级（【】内的两层）由系统给出，可以选用，不能自行配置出其他互相交叉的层级。 归属的大类 热轧板卷 中厚板 冷轧及涂镀 加入一个大类，等于把它的品名改归到这个模板；从这里移出的大类回到“其他品类”模板。",
-   "project": "编辑 影响评估 填写原因和生效日期，提交 模板名称 模板键名 PLATE 发布后不能改 维度定义 维度 名称 取值类型 单位 接口字段 必填 说明 第一维度 连续 thickness 第二维度 连续 width 有品名在用的模板不能删除维度。第一维度改为选填后，缺少它的行仍进入待映射队列；第二维度缺失的归入“未分段”。 披露层级路径 厚度 × 宽度 → 厚度（不分宽度） → 品名 现在用的路径 只能从系统列出的合法路径中选：每一步只把一个维度变粗。并存层级（【】内的两层）由系统给出，可以选用，不能自行配置出其他互相交叉的层级。 可以改选的其他合法路径还没有接口，等“主数据变更流程”（T-M1-05）；现在只列出在用的这一条。 归属的大类 热轧板卷 中厚板 冷轧及涂镀 加入一个大类，等于把它的品名改归到这个模板；从这里移出的大类回到“其他品类”模板。 保存草稿、影响评估、提交复核还没有接口，等“主数据变更流程”（T-M1-05）；这几步的页面由 T-M1-14 接上。",
+   "project": "编辑 影响评估 填写原因和生效日期，提交 模板名称 模板键名 PLATE 发布后不能改 维度定义 维度 名称 取值类型 单位 接口字段 必填 说明 第一维度 连续 thickness 第二维度 连续 width 有品名在用的模板不能删除维度。第一维度改为选填后，缺少它的行仍进入待映射队列；第二维度缺失的归入“未分段”。 披露层级路径 厚度 × 宽度 → 厚度（不分宽度） → 品名 现在用的路径 只能从系统列出的合法路径中选：每一步只把一个维度变粗。并存层级（【】内的两层）由系统给出，可以选用，不能自行配置出其他互相交叉的层级。 可以改选的其他合法路径现在没有接口；只列出在用的这一条。 归属的大类 热轧板卷 中厚板 冷轧及涂镀 加入一个大类，等于把它的品名改归到这个模板；从这里移出的大类回到“其他品类”模板。 模板的名称、维度定义、披露层级路径的修改还没有接口：主数据变更流程的 28 种操作里没有改模板定义的。“归属的大类”的增减可以提交（是把这些大类的品名改归到这个模板）。",
    "step": "template-editor-paths"
   },
   {
    "key": "底栏",
    "prop": "位置 y",
    "proto": "536.56",
-   "project": "591.84",
+   "project": "613.94",
    "step": "template-editor-paths"
   },
   {
    "key": "底栏/文字[尚未保存草稿]",
    "prop": "位置 y",
    "proto": "561.56",
-   "project": "616.84",
+   "project": "638.94",
    "step": "template-editor-paths"
   },
   {
    "key": "底栏/按钮[放弃]",
    "prop": "位置 y",
    "proto": "552.56",
-   "project": "607.84",
+   "project": "629.94",
    "step": "template-editor-paths"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "位置 y",
    "proto": "552.56",
-   "project": "607.84",
+   "project": "629.94",
    "step": "template-editor-paths"
   },
   {
@@ -174,59 +174,59 @@
    "prop": "color",
    "proto": "rgb(96, 98, 102)",
    "project": "rgb(168, 171, 178)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "borderTopColor",
    "proto": "rgb(220, 223, 230)",
    "project": "rgb(228, 231, 237)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "borderRightColor",
    "proto": "rgb(220, 223, 230)",
    "project": "rgb(228, 231, 237)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "borderBottomColor",
    "proto": "rgb(220, 223, 230)",
    "project": "rgb(228, 231, 237)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "borderLeftColor",
    "proto": "rgb(220, 223, 230)",
    "project": "rgb(228, 231, 237)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "cursor",
    "proto": "pointer",
    "project": "not-allowed",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]/不可点",
    "prop": "文字",
    "proto": "false",
    "project": "true",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[下一步：影响评估]",
    "prop": "位置 y",
    "proto": "552.56",
-   "project": "607.84",
+   "project": "629.94",
    "step": "template-editor-paths"
   },
   {
-   "key": "弹窗/说明[保存草稿、影响评估、提交…]",
+   "key": "弹窗/说明[模板的名称、维度定义、披…]",
    "prop": "存在",
    "proto": "没有",
    "project": "有",

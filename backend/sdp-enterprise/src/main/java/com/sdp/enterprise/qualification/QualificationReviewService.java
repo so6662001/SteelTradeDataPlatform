@@ -95,6 +95,8 @@ public class QualificationReviewService {
     private final Clock clock;
     /** “复核通过”的领域事件交给谁；应用里没有人要时什么都不做。 */
     private volatile Consumer<QualificationApproved> approvedPublisher = event -> { };
+    /** “资格变更”的申请有了结论以后交给谁；应用里没有可见范围变更时什么都不做。 */
+    private volatile QualificationChangeReviewHook changeReviewHook = QualificationChangeReviewHook.NONE;
 
     public QualificationReviewService(JdbcQualificationStore qualifications,
             JdbcQualificationApplicationStore applications, JdbcMaterialItemStore items,
@@ -198,7 +200,14 @@ public class QualificationReviewService {
         ApplicationStatus applicationTarget = QualificationStateMachine.applicationTarget(application.status(),
                 transition, QualificationActor.OPERATOR);
         boolean renewal = application.renewal();
-        QualificationStatus target = renewal ? qualification.status()
+        boolean change = application.change();
+        if (change && command.result() == ReviewResult.SUPPLEMENT) {
+            throw new BizException(QualificationErrorCode.QUALIFICATION_TRANSITION_NOT_ALLOWED,
+                    "资格变更的申请不能要求补充：材料不够就驳回，由厂家重新申请");
+        }
+        // 到期复核和资格变更的申请在审的时候资格照常有效，资格的状态不跟着申请走
+        boolean detached = renewal || change;
+        QualificationStatus target = detached ? qualification.status()
                 : QualificationStateMachine.target(qualification.status(), transition, QualificationActor.OPERATOR);
         String basis = QualificationRules.requireBasis(command.basis());
         ApplicationView view = reader.applicationView(application);
@@ -218,7 +227,7 @@ public class QualificationReviewService {
         AuditEvent event = AuditEvent.of(AuditAction.QUALIFICATION_REVIEW)
                 .object(QualificationSupport.OBJECT_APPLICATION, applicationId)
                 .targetEnterprise(application.enterpriseId())
-                .summary("厂家资格" + (renewal ? "到期复核的" : "申请的") + "初审：" + command.result().label())
+                .summary("厂家资格" + kindWord(application) + "初审：" + command.result().label())
                 .reason(basis).build();
         auditLogger.run(event, op -> bizTransaction.executeWithoutResult(tx -> {
             LocalDateTime now = EnterpriseTime.now(clock);
@@ -230,13 +239,13 @@ public class QualificationReviewService {
                     application.submitSeq(), application.submittedBy(), application.submittedByName(),
                     application.firstSubmittedAt(), application.submittedAt(), application.affiliates(),
                     operator.userId(), QualificationSupport.nameOf(operator), now, null, null, null, basis,
-                    command.checks(), affiliates, pass ? command.validTo() : null,
+                    command.checks(), affiliates, pass && !change ? command.validTo() : null,
                     applicationTarget == ApplicationStatus.REJECTED ? now : null);
             if (!applications.update(application, next, now)) {
                 throw new BizException(QualificationErrorCode.QUALIFICATION_STATUS_CONFLICT);
             }
             MillQualification after = qualification;
-            if (!renewal) {
+            if (!detached) {
                 after = QualificationSupport.changed(qualification, target, null,
                         target == QualificationStatus.REJECTED ? basis : null, null, now);
                 if (!qualifications.update(qualification, after, now)) {
@@ -250,6 +259,9 @@ public class QualificationReviewService {
                 notifier.pendingSecondReview(saved);
             } else {
                 notifier.reviewResult(saved, QualificationNotifier.resultWord(command.result()));
+            }
+            if (change && applicationTarget == ApplicationStatus.REJECTED) {
+                changeReviewHook.rejected(saved, operator, basis, now);
             }
             op.before(QualificationSupport.values(qualification, application, null));
             op.after(QualificationSupport.values(after, saved,
@@ -274,17 +286,27 @@ public class QualificationReviewService {
         ApplicationStatus applicationTarget = QualificationStateMachine.applicationTarget(application.status(), step,
                 QualificationActor.OPERATOR);
         boolean renewal = application.renewal();
+        boolean change = application.change();
         boolean pass = result == ReviewResult.PASS;
         QualificationTransition transition = renewal && pass
                 ? QualificationStateMachine.renewalPassFrom(qualification.status()) : step;
-        QualificationStatus target = renewal && !pass ? qualification.status()
+        QualificationStatus target = change || (renewal && !pass) ? qualification.status()
                 : QualificationStateMachine.target(qualification.status(), transition, QualificationActor.OPERATOR);
         String basis = QualificationRules.requireBasis(basisText);
         QualificationRules.requireAnotherReviewer(application.firstReviewerId(), operator.userId());
         ApplicationView view = reader.applicationView(application);
         LocalDate today = QualificationSupport.today(clock);
         EnterpriseCertification cert = null;
-        if (pass) {
+        if (pass && change) {
+            // 新大类登记在现在的资格下面：资格已经不是有效的（暂停、到期、撤销），通过了也登记不上
+            if (!qualification.validOn(today)) {
+                throw new BizException(QualificationErrorCode.QUALIFICATION_TRANSITION_NOT_ALLOWED,
+                        "厂家资格现在不是有效的，资格变更不能通过");
+            }
+            if (view.categories().stream().noneMatch(ApplicationCategory::registered)) {
+                throw new BizException(QualificationErrorCode.QUALIFICATION_REVIEW_INCOMPLETE);
+            }
+        } else if (pass) {
             QualificationRules.requireValidTo(application.grantedValidTo(), today);
             if (view.categories().stream().noneMatch(ApplicationCategory::registered)) {
                 throw new BizException(QualificationErrorCode.QUALIFICATION_REVIEW_INCOMPLETE);
@@ -297,7 +319,7 @@ public class QualificationReviewService {
         AuditEvent event = AuditEvent.of(AuditAction.QUALIFICATION_REVIEW)
                 .object(QualificationSupport.OBJECT_APPLICATION, applicationId)
                 .targetEnterprise(application.enterpriseId())
-                .summary("厂家资格" + (renewal ? "到期复核的" : "申请的") + "复核：" + result.label())
+                .summary("厂家资格" + kindWord(application) + "复核：" + result.label())
                 .reason(basis).build();
         auditLogger.run(event, op -> bizTransaction.executeWithoutResult(tx -> {
             LocalDateTime now = EnterpriseTime.now(clock);
@@ -315,7 +337,9 @@ public class QualificationReviewService {
                 throw new BizException(QualificationErrorCode.QUALIFICATION_STATUS_CONFLICT);
             }
             MillQualification after = qualification;
-            if (pass) {
+            if (change) {
+                // 资格不动：登记新大类是可见范围变更单到生效日的事
+            } else if (pass) {
                 after = grant(qualification, application, view, renewal, today, now);
                 profiles.ensureIdentityInTransaction(certified, IdentityType.UPSTREAM, null, now);
             } else if (!renewal) {
@@ -333,10 +357,17 @@ public class QualificationReviewService {
             } else {
                 notifier.reviewResult(saved, QualificationNotifier.resultWord(result));
             }
+            if (change && pass) {
+                changeReviewHook.passed(saved,
+                        view.categories().stream().filter(ApplicationCategory::registered).toList(), operator,
+                        basis, now);
+            } else if (change && applicationTarget == ApplicationStatus.REJECTED) {
+                changeReviewHook.rejected(saved, operator, basis, now);
+            }
             op.before(QualificationSupport.values(qualification, application, null));
             op.after(QualificationSupport.values(after, saved, view.categories()));
         }));
-        if (pass) {
+        if (pass && !change) {
             publishApproved(new QualificationApproved(qualification.qualificationId(), application.enterpriseId(),
                     applicationId, application.applicationNo(), renewal,
                     view.categories().stream().filter(ApplicationCategory::registered)
@@ -353,6 +384,22 @@ public class QualificationReviewService {
      */
     public void setApprovedPublisher(Consumer<QualificationApproved> approvedPublisher) {
         this.approvedPublisher = Objects.requireNonNull(approvedPublisher, "approvedPublisher");
+    }
+
+    /**
+     * “资格变更”的申请有了结论以后交给谁接着办（{@link QualificationChangeReviewHook}）。由可见范围变更的自动配置接上；
+     * 不设就什么都不做。
+     */
+    public void setChangeReviewHook(QualificationChangeReviewHook changeReviewHook) {
+        this.changeReviewHook = Objects.requireNonNull(changeReviewHook, "changeReviewHook");
+    }
+
+    /** 留痕摘要里这份申请的叫法。 */
+    private static String kindWord(QualificationApplication application) {
+        if (application.renewal()) {
+            return "到期复核的";
+        }
+        return application.change() ? "资格变更的" : "申请的";
     }
 
     /** 复核已经生效了：订阅方出什么错都不能让这次复核看起来没成。 */
@@ -633,19 +680,38 @@ public class QualificationReviewService {
             if (!category.registered()) {
                 continue;
             }
+            RegisteredCategory old = existing.get(category.categoryCode());
+            if (renewal && old != null && !old.active()) {
+                // 到期复核申报的都是当时登记着的大类；现在不在了，只能是在审期间经可见范围变更移出的，不再登记回来
+                continue;
+            }
             granted.add(category.categoryCode());
             steel |= category.steel();
             nonSteel |= !category.steel();
-            RegisteredCategory old = existing.get(category.categoryCode());
             LocalDate from = renewal && old != null && old.active() ? old.validFrom() : today;
             qualifications.registerCategory(new RegisteredCategory(qualificationId, qualification.enterpriseId(),
                     category.categoryCode(), category.steel(), category.verifiedProductIds(), true, from, validTo,
                     application.applicationId()), now);
         }
         for (RegisteredCategory old : existing.values()) {
-            if (old.active() && !granted.contains(old.categoryCode())) {
-                qualifications.removeCategory(qualificationId, old.categoryCode(), application.applicationId(), now);
+            if (!old.active() || granted.contains(old.categoryCode())) {
+                continue;
             }
+            if (renewal && addedByChangeAfter(old, application)) {
+                // 这份到期复核提交以后才经资格变更登记的大类：这次没有申报不代表不要了，留着，有效期跟着延续
+                qualifications.registerCategory(new RegisteredCategory(qualificationId, qualification.enterpriseId(),
+                        old.categoryCode(), old.steel(), old.productIds(), true, old.validFrom(), validTo,
+                        old.sourceApplicationId()), now);
+                granted.add(old.categoryCode());
+                steel |= old.steel();
+                nonSteel |= !old.steel();
+                continue;
+            }
+            qualifications.removeCategory(qualificationId, old.categoryCode(), application.applicationId(), now);
+        }
+        if (granted.isEmpty()) {
+            throw new BizException(QualificationErrorCode.QUALIFICATION_REVIEW_INCOMPLETE,
+                    "申报的资格品类在审核期间都已经移出，没有可以登记的资格品类");
         }
         applications.unregisterBrands(qualification.enterpriseId(), now);
         applications.registerBrands(application.applicationId(), application.submitSeq(), now);
@@ -656,6 +722,13 @@ public class QualificationReviewService {
                 null, application.registeredAffiliates(), qualification.currentApplicationId(), null,
                 statusChanged ? null : qualification.revokeProposal(),
                 statusChanged ? now : qualification.statusChangedAt(), qualification.createdAt());
+    }
+
+    /** 这个登记着的大类是不是在这份到期复核最近一次提交以后，才由一份“资格变更”的申请登记上的。 */
+    private boolean addedByChangeAfter(RegisteredCategory category, QualificationApplication renewalApplication) {
+        return applications.find(category.sourceApplicationId()).filter(QualificationApplication::change)
+                .flatMap(source -> changeReviewHook.registeredAt(source.applicationId()))
+                .filter(registeredAt -> registeredAt.isAfter(renewalApplication.submittedAt())).isPresent();
     }
 
     /** 资格被撤销时，还没有结论的到期复核一并结束（申请标成已驳回，写明是因为资格被撤销）。 */

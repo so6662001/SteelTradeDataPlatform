@@ -39,14 +39,14 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 |---|---|---|---|
 | `sdp-common` | `com.sdp.common` | 统一响应、错误码、异常处理、请求追踪号、请求上下文、各应用共用的默认配置；交易库多数据源、批量写入、键集分页、雪花标识、字段加密 | 不依赖其他模块 |
 | `sdp-ports` | `com.sdp.ports` | 货袋子能力的九个端口（八项业务能力加身份）、本地替身、按配置选实现。用法见 [`sdp-ports/README.md`](sdp-ports/README.md) | common |
-| `sdp-masterdata` | `com.sdp.masterdata` | 主数据。现在有行政区划字典与同步、标准仓库与别名（见“地区与标准仓库”），品类树、品名、计量与换算、品名和材质的兼容性规则（见“品类树、品名与计量”），统计维度、分段、标准取值表、规格归一和理论重量（见“统计维度、分段与取值表”），材质牌号、生产厂家与品牌（见“材质、生产厂家与品牌”） | common、ports |
+| `sdp-masterdata` | `com.sdp.masterdata` | 主数据。现在有行政区划字典与同步、标准仓库与别名（见“地区与标准仓库”），品类树、品名、计量与换算、品名和材质的兼容性规则（见“品类树、品名与计量”），统计维度、分段、标准取值表、规格归一和理论重量（见“统计维度、分段与取值表”），材质牌号、生产厂家与品牌（见“材质、生产厂家与品牌”），给 ERP 的字典查询与多级缓存（见“字典接口与缓存”） | common、ports |
 | `sdp-disclosure` | `com.sdp.disclosure` | 披露判定内核，纯函数（两级聚合的第二级、门槛判定、比率类指标、取整和企业数区间），见“披露判定内核” | 不依赖其他模块，也不依赖 Spring 和数据库 |
 | `sdp-engine` | `com.sdp.engine` | 聚合引擎，事实库只有它能访问。现在有分析库的访问组件（查询、Stream Load 导入），引擎本身还没做 | common、ports、masterdata、disclosure |
 | `sdp-detail` | `com.sdp.detail` | 需要访问明细库的公共代码。现在只有企业数据密钥的存取（字段加密用）。只有能访问明细库的三个应用引用它 | common |
 | `sdp-audit` | `com.sdp.audit` | 审计组件的实现和审计库的访问代码。只有能用审计库的五个应用引用它，网关不引用。用法见下面“审计留痕” | common |
 | `sdp-notify` | `com.sdp.notify` | 通知组件的实现：发件箱、投递、站内信、外部通道的发送和重试、模板配置。业务代码发布通知用 `com.sdp.common.notify` 的接口，不引用这个模块。业务后台、数据处理、上游查询、下游业务四个应用引用它。用法见下面“通知组件” | common、ports |
 | `sdp-params` | `com.sdp.params` | 参数中心与双人复核的实现：变更单的状态机、到时间生效、带缓存的读取。别的模块读参数、登记可复核的变更类型用 `com.sdp.common.params` 的接口。六个应用都引用它。用法见下面“参数中心与双人复核”。分品类披露粒度（包 `com.sdp.params.disclosure`，T-M4-03）也在这个模块里，见“披露参数与分品类披露粒度” | common |
-| `sdp-enterprise` | `com.sdp.enterprise` | 企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并（见“企业与购买主体”），运营侧的企业状态管理（见“企业状态管理（运营侧）”），下游准入与入驻（见“下游准入与入驻”），上架、画像与经营大类（见“上架、画像与经营大类”），厂家资格认证（见“厂家资格认证”）。业务后台、下游业务服务、上游查询服务引用它：下游业务服务只用准入和上架，上游查询服务只用厂家资格认证 | common、ports |
+| `sdp-enterprise` | `com.sdp.enterprise` | 企业档案、下游企业板块状态机和状态变更事件、购买主体与集团归并（见“企业与购买主体”），运营侧的企业状态管理（见“企业状态管理（运营侧）”），下游准入与入驻（见“下游准入与入驻”），上架、画像与经营大类（见“上架、画像与经营大类”），厂家资格认证（见“厂家资格认证”），可见范围变更（包 `com.sdp.enterprise.scope`，见“可见范围变更”）。业务后台、下游业务服务、上游查询服务引用它：下游业务服务只用准入和上架，上游查询服务只用厂家资格认证和可见范围变更 | common、ports |
 | `sdp-access` | `com.sdp.access` | 接入应用、密钥与沙箱：应用的状态机、密钥的生成和加密保存、IP 白名单、调用日志的写入入口和查询，给开放接入网关的只读入口（`com.sdp.access.gateway`）。下游业务服务、业务后台服务引用它，开放接入网关以后也引用。见“接入应用、密钥与沙箱” | common、ports |
 | `sdp-datagen` | `com.sdp.datagen` | 测试数据生成器，命令行程序，不随应用部署，任何模块和应用都不引用它。见“测试数据生成器” | common、ports、masterdata、enterprise |
 | `sdp-test-support` | `com.sdp.testsupport` | 只在测试时用：架构规则、应用冒烟测试的公共部分、连测试环境的支持、大表 SQL 守卫 | common |
@@ -116,8 +116,8 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 | x8xx | 主数据变更、披露参数与接入 | 20 至 39 | 披露参数与分品类披露粒度 | `DisclosureParamErrorCode`（现在用到 2820 至 2823、3820 至 3823、5820），见“披露参数与分品类披露粒度” |
 | x8xx | 主数据变更、披露参数与接入 | 40 至 69 | 接入应用、密钥与沙箱 | `AccessErrorCode`（现在用到 3840 至 3856、5840），见“接入应用、密钥与沙箱” |
 | x8xx | 主数据变更、披露参数与接入 | 70 至 99 | 没有分出去 | 空着 |
-| x9xx | 字典、范围变更、网关与上传设置 | 01 至 09 | 字典接口与缓存（开发中） | `DictErrorCode` |
-| x9xx | 字典、范围变更、网关与上传设置 | 10 至 29 | 可见范围变更（开发中） | `ScopeChangeErrorCode` |
+| x9xx | 字典、范围变更、网关与上传设置 | 01 至 09 | 字典接口与缓存，现在用到 2901、2902、2903、3901 | `DictErrorCode`；对外由网关换成 2003、3007，见“字典接口与缓存” |
+| x9xx | 字典、范围变更、网关与上传设置 | 10 至 29 | 可见范围变更，现在用到 3910 至 3924 | `ScopeChangeErrorCode`，见“可见范围变更” |
 | x9xx | 字典、范围变更、网关与上传设置 | 30 至 39 | 开放接入网关内部用的（只进日志），现在用到 5930 至 5934 | `GatewayErrorCode`；开放接口对外的错误码是原型定的 x0xx（`OpenErrorCode`），不在这一段，见“开放接入网关” |
 | x9xx | 字典、范围变更、网关与上传设置 | 40 至 59 | 上传设置与粒度，现在用到 3940 至 3949 | `UploadSettingErrorCode` |
 | x9xx | 字典、范围变更、网关与上传设置 | 60 至 99 | 没有分出去 | 空着 |
@@ -3439,6 +3439,216 @@ Redis 里的键（前缀 `gw:`，可配）：`gw:nonce:环境:应用标识:随�
 | `AccessCallLogConsumerTest`、`AccessCallLogConsumerIT`（`sdp-processor`） | 调用记录落库：写完才提交、重复的跳过、读不懂的丢掉；起真的数据处理服务从消息队列收到写进表 |
 
 集成测试往共用环境里放的东西都带自己的记号，跑完删掉：企业标识 9635000 至 9639999、Redis 键 `it:gw:` 开头、主题 `IT_GW_` 开头。
+
+## 字典接口与缓存
+
+T-M1-06。给 ERP 同步平台的标准字典（US-D09、原型“接口文档”页的 `GET /openapi/v1/dicts/{type}`），带版本号；服务内有多级缓存，主数据变更生效时按版本号失效（SQ-16、architecture.md 第 4 节“缓存”）。
+这一批只做了服务这一层：代码在 `sdp-masterdata` 的 `com.sdp.masterdata.dict`，不依赖登录态，也不依赖网关的类；开放接口还没有接进 `sdp-open-gateway`（要做的事在本节“第二步：网关里要加什么”）。
+这里只读品类树、统计维度、材质、生产厂家与品牌、地区几个模块的表，一行不改；版本号用主数据变更流程的那一套（`md_dict_version`）。没有新表，没有迁移。
+
+### 入口
+
+`DictQueryService`（已经是 Bean，有业务库的应用里都有）：
+
+| 方法 | 用途 |
+|---|---|
+| `query(DictCaller, 字典类型的编码, sinceVersion)` | 字典查询。返回 `DictResult(type, version, changed, items)`，字段名和原型的返回示例一样。`sinceVersion` 和现行版本一样时 `changed` 是 false、`items` 是空列表 |
+| `currentVersion(DictType)` | 这种字典现行的版本号（给 ERP 的写法） |
+| `checkBandVersion(bandDictVersion)` | 上传时带的分段字典版本是不是现行的，返回 `BandVersionCheck(valid, currentVersion)` |
+| `requireBandVersion(bandDictVersion)` | 同上，不是现行的就抛 3901（对外是 3007“分段字典版本失效”） |
+
+`DictCaller` 是调用方：企业标识、环境（`PROD`、`SANDBOX`）、来源系统。字典是平台级的，谁来查都一样（正式和沙箱也一样），这三样现在只做合法性校验，留着给网关记调用日志、以后按企业限制字典范围用。
+
+### 九种字典各下发什么
+
+键名照原型的返回示例（`code`、`name`、`products`）和“接口文档”页的说明（`secondDim`、`unitWeightBasis`）；原型没有给出条目结构的几种是开发时定的〔开发设计〕。条目的类型都在 `DictItems` 里。
+
+| 类型 | 一条是什么 | 内容 |
+|---|---|---|
+| `category` | 一个大类 | `code` 大类编码、`name`、`products`（`code` 品名标识的文字、`name`）。只有启用的、在受理范围内的大类和里面启用的品名，包括“其他品名”归口 |
+| `material` | 一个材质牌号 | `code` 标准牌号、`steelFamily` 钢种、`standard` 执行标准、`aliases` 别名。只有启用的 |
+| `mill` | 一个品牌 | `code` 品牌标识的文字、`name`、`noBrand` 是不是“无品牌”、`millCode`、`millName`、`groupName` 所属的生产厂家和集团、`categoryCodes` 适用的大类、`aliases`（`categoryCode`、`alias`）。只有启用的；品牌关联到哪家企业不下发 |
+| `region` | 一个行政区划 | `code` 6 位代码、`name`、`level`（1 省级、2 地级、3 县级）、`parentCode`（省级为 null）。只有启用的 |
+| `enum` | 一个枚举字段 | `field`、`values`（`value`、`label`）。内容在代码里（`DictEnums`），照原型“接口文档”页“数据字典”的枚举表，11 个字段 |
+| `dimension-templates` | 一个启用的品名 | `productCode`、`productName`、`template`、`templateName`、`measureType`（`TONNAGE`、`QUANTITY`）、`dims`（`seq`、`code`、`name`、`apiField`、`valueKind`、`unit`、`required`、`discloseMode`）、`secondDim`（`KG_BAND`、`NEG_BAND` 或 null）、`unitWeightBasis`（`PER_METER`、`PER_PIECE` 或 null） |
+| `bands` | 一个品名一个维度现行的一套分段 | `productCode`、`dimCode`、`apiField`、`kind`、`schemeVersion`、`effectiveDate`、`bands`（`seq`、`name`、`lower` 含、`upper` 不含、`specs` 按规格归组的成员）。按实际取值披露的维度（管材、板材，需求 V0.12）不下发 |
+| `units` | 一个按数量计量的启用品名 | `productCode`、`productName`、`standardUnit`、`conversions`（`uploadUnit`、`factor`） |
+| `dimension-values` | 四种条目，看 `kind` | `VALUES` 一个品名一个维度的标准规格或标准取值（`values`：`code`、`displayName`、`numValue`、`aliases`，另有 `specNorm`、`otherLabel`、`blankLabel`）；`DN_MAP` 公称口径与外径对照表；`MERGE_GROUPS` 规格合并组；`THEORY_WEIGHTS` 一个品名的型材理论重量。只对一家企业起作用的别名不下发 |
+
+原型的 `type` 只列了前八种；第九种 `dimension-values` 是 `DictType` 里有的（需求 12.8），网关开不开由第二步定。
+
+一条规矩：**每种字典的内容只依赖“会让这种字典的版本号变”的数据**。所以分段、标准取值的条目里只有品名的标识，没有品名名称；数量单位、统计维度模板不看大类启用没有；数量单位按品名的标识排序、不按大类排。
+`MasterChangeModuleOpsIT` 里有一条测试把变更单的二十八种操作各真的生效一遍，看“内容变了的字典、版本号一定变”。以后加新的操作种类、或者往条目里加字段，这条测试会拦住漏掉的。
+
+### 给 ERP 的版本号
+
+六种（`category`、`material`、`mill`、`bands`、`units`、`dimension-values`）直接是 `md_dict_version.version_label`，例如 `2026.11.02`。另外三种在后面拼一段（`DictVersionRule`）：
+
+| 类型 | 写法 | 为什么 |
+|---|---|---|
+| `region` | `标签-r最近一批行政区划同步的序号`，例如 `2026.11.01-r3` | 行政区划同步不走变更单，没有人给它涨版本号（OQ-196）。同步批次和内容是一个事务里写的 |
+| `enum` | `标签-e内容指纹`（8 位十六进制） | 枚举的内容在代码里，发版才会变 |
+| `dimension-templates` | `标签-c品类字典的版本序号`，例如 `2026.11.01-c4` | “新增品名”只涨品类、数量单位两种（`ChangeOpKind.PRODUCT_CREATE`），而新品名在这种字典里也有一条；大类的计量类型也在这里 |
+
+`sinceVersion`、`bandDictVersion` 的写法：1 到 40 个字符，字母、数字开头，后面可以有点、横线、下划线；不合写法的按 2902 拒绝。版本号只比“一样不一样”，不比先后。
+以后凡是新加的、会改字典内容的入口，都要在同一个业务库事务里调 `DictVersionService.bump` 涨对应的版本号，不然 ERP 和缓存都发现不了。
+
+### 分段字典版本失效（3007）
+
+ERP 按分段字典归段后上传时带 `bandDictVersion`。只有和现行的 `bands` 版本一样才有效；不一样就是 3007，HTTP 409，处理办法是重新拉取 `GET /dicts/bands` 后重传（原型）。新版本生效以后旧版本没有宽限期〔自行决定〕。
+上传接口（T-M3 的任务）在校验时调 `requireBandVersion`；它走的也是缓存，所以分段字典在别的实例上发了新版本以后，这个实例最迟一个信任期（默认 1 秒）以后开始拒绝旧版本。
+
+### 多级缓存
+
+`DictCache`，三级，从快到慢：
+
+1. 进程内：每种字典留着最近用的那一版。核对过版本号以后的“信任期”（默认 1 秒）里直接用，不读不写；
+2. Redis：装配好的内容，键是 `{前缀}data:{条目结构的修订号}:{类型}:{版本号}`，值是 JSON，带到期时间（默认 1 小时）。键里带版本号，所以一个键下面的内容不会变，没有“删掉旧内容”这回事，旧版本的键到期自己消失；
+3. 业务库：版本号和内容的出处。版本号和内容在一个事务里读（同一时刻的），不会把新内容存到旧版本号下面。
+
+失效靠版本号，不靠通知：过了信任期就到业务库核对一次现行的版本号（按主键取一行）。一样就续上信任期；不一样就按新版本号到 Redis 取，没有再读库装配并写回 Redis。
+主数据变更在哪个实例、哪个应用上生效都一样：别的实例最迟一个信任期以后用上新版本，而且多半不用自己读库。变更生效的那个进程会听到四个模块的领域事件和行政区划同步的事件（`DictCacheInvalidator`），下一次查马上核对，不等信任期。没有用 Redis 的发布订阅。
+
+出错的时候：Redis 用不了只是少一级——记一次、歇 5 秒再试，各实例各自读库，查字典的人感觉不到。业务库核对不了版本号时，手里的内容上次核对成功还在 60 秒以内就先用着，超过了或者手里没有就报错。
+Redis 里的内容类型或版本对不上、读不懂的不认，读库以后用对的盖掉。发版改了条目的结构时把 `DictJson.FORMAT_REVISION` 加一（`DictJsonTest` 里钉着结构的指纹，忘了会红），新旧程序各用各的键。
+`DictCache.stats()` 是各条路径走了多少次（信任期内命中、核对版本号、从 Redis 取、读库、Redis 出错等），现在只在测试里用，还没有接到监控上。
+
+### Redis 客户端
+
+仓库里和本机的 Maven 仓库里都没有 Redis 客户端库，而构建要求离线，所以用 JDK 的 Socket 写了一个最小的（`com.sdp.masterdata.dict.redis`，RESP2）：单点地址、`AUTH`、`SELECT`、`GET`、带到期时间的 `SET`，空闲连接最多留 2 条。
+不支持集群、哨兵、TLS、发布订阅。它藏在 `DictSharedCache` 接口后面；以后全系统统一引入 Redis 客户端库时换掉 `RedisDictSharedCache` 一个类就行。没有新增第三方库。
+
+### 配置项
+
+前缀 `sdp.masterdata.dict`，都是部署时定的，不进参数中心。
+
+| 配置项 | 默认 | 含义 |
+|---|---|---|
+| `cache.local-trust` | `1s` | 信任期。配成 0 是每次查都核对版本号 |
+| `cache.max-stale` | `60s` | 业务库核对不了时，手里的内容最多再用多久 |
+| `cache.shared-ttl` | `1h` | Redis 里一个版本的内容留多久 |
+| `cache.shared-max-chars` | `4000000` | 文字超过这么多个字符的内容不往 Redis 里存 |
+| `cache.shared-retry-after` | `5s` | Redis 出错以后歇多久再试 |
+| `redis.address` | 空 | `主机:端口`。空着就不用 Redis，只有进程内和业务库两级 |
+| `redis.username`、`redis.password` | 空 | 只有密码时只填密码 |
+| `redis.database` | `0` | 第几个库 |
+| `redis.timeout` | `500ms` | 连接和等一个回复各自最多多久 |
+| `redis.key-prefix` | `sdp:dict:` | 键的前缀 |
+
+现在没有哪个应用的 `application.yml` 配了 `redis.address`：网关接进来的时候配（环境变量建议叫 `SDP_DICT_REDIS_ADDRESS`、`SDP_DICT_REDIS_PASSWORD`，第二步定）。
+
+### 错误码（x9xx 子段的 01 至 09）
+
+| 编号 | HTTP | 含义 | 网关对外映射成 |
+|---|---|---|---|
+| 2901 | 400 | 字典类型不对 | 2003 |
+| 2902 | 400 | 字典版本号的写法不对 | 2003 |
+| 2903 | 400 | 调用方的信息不全（企业标识、环境） | 不会对外：这是网关自己传错了 |
+| 3901 | 409 | 分段字典版本失效 | 3007 |
+
+### 第二步：网关里要加什么
+
+这一批没有动 `sdp-open-gateway`、`contracts/openapi/sdp-open-gateway.yaml`，也没有给 `sdp_gateway` 加授权。接的时候：
+
+- 地址：`GET /openapi/v1/dicts/{type}`，查询参数 `sinceVersion`（选填）。`GET /dicts/bands` 就是 `type` 为 `bands`。鉴权、签名、限流照网关已有的；
+- 入参怎么来：企业标识、环境、来源系统取自验签以后的调用上下文，组成 `DictCaller`；`type`、`sinceVersion` 原样传给 `DictQueryService.query`；
+- 出参：`DictResult` 的四个字段原样放进网关统一的返回包里（`type`、`version`、`changed`、`items`）；
+- 错误码：原型列的是 1001、1002、2003、4001。2901、2902 映射成 2003；3901 映射成 3007（上传接口用）；
+- `sdp_gateway` 要有下面 23 张表的只读授权（只到用到的列的话，列清单看 `JdbcDictSourceStore` 的每条语句）：
+  `md_dict_version`、`md_region_sync`、`md_category`、`md_product`、`md_dimension_template`、`md_dimension_template_dim`、`md_product_unit_conv`、`md_dim_def`、`md_dim_band_scheme`、`md_dim_band`、`md_dim_band_member`、
+  `md_dim_std_value`、`md_dim_std_alias`、`md_dim_dn_map`、`md_dim_merge_group`、`md_dim_theory_weight`、`md_material_grade`、`md_material_alias`、`md_mill`、`md_brand`、`md_brand_category`、`md_brand_alias`、`md_region`。
+  其中 `md_brand` 有品牌归属企业的列（`owner_enterprise_id`、`owner_basis`、`link_note`），`md_dim_std_alias` 有只对一家企业起作用的行：授权到列的话不要给这几列；
+- 网关的 `application.yml` 配 `sdp.masterdata.dict.redis.address` 等；网关那边要有 `bizJdbcTemplate`、`bizTransactionTemplate` 两个 Bean（`SdpDictAutoConfiguration` 的条件）；
+- 第九种 `dimension-values` 开不开、要不要把“匹配容差”一起下发，见任务汇报里的待确认问题。
+
+### 查询走不走索引
+
+`DictPlanIT` 在临时表上逐条看 `JdbcDictSourceStore` 的 24 条语句，结果在 `docs/dev/acceptance/T-M1-06/plan.txt`。
+核对版本号是按主键取一行（地区多一条按唯一索引倒着取一行）。读内容是“整张读出来在内存里拼”：字典本来就是小表，写成主键范围，扫描的行数就是表里的行数；
+分段的段按 `uk_md_dim_band_seq` 取现行那几套的（语句里指定了索引，历史版本攒多了也不会扫全表）。只有 `md_dim_band_scheme` 是连历史版本一起读再挑现行的（一年几十行）。
+耗时（p50，毫秒；初始数据和“行政区划 3376 行、标准取值 5256 行、分段 1020 套”两种数据量，都是测试环境单机的 TiDB 和 Redis，不是生产的量级和网络）见 `plan.txt`：信任期内不到 0.001；核对版本号 0.7 到 3；从 Redis 取 1 到 7；读库装配 3 到 27。每次跑都会有些出入，看数量级。
+
+### 测试
+
+- 单元测试（替身出处、可以拨的钟）：`DictCacheTest`（命中、信任期、版本一致和不一致、多实例经共用缓存、失效通知、核对期间来通知、Redis 出错和内容对不上、业务库出错、并发只读一次库）、
+  `DictQueryServiceTest`（入参、版本比对、3007）、`DictContentBuilderTest`（九种的装配规则、内容只依赖会涨版本号的数据）、`DictJsonTest`、`DictEnumsTest`（对照原型的枚举表）、
+  `DictVersionRuleTest`、`DictErrorCodeTest`（对照原型的 3007）、`DictCacheInvalidatorTest`（五类事件经 Spring 的事件机制）、`RespConnectionTest`（协议，对面是测试里起的假服务）。
+- 集成测试（真的 TiDB，临时表 `it_dic_` 开头；真的 Redis，键 `it:dic:` 开头，跑完都删）：`DictSourceStoreIT`（九种字典从库里读出来对不对、版本号的拼法、版本号和内容是同一时刻的）、
+  `RedisDictSharedCacheIT`（自己写的客户端连真的 Redis）、`DictCacheRedisIT`（两个实例共用一个 Redis：变更生效以后一个听事件、一个核对版本号后从 Redis 取、不读内容的表；Redis 连不上、密码不对）、`DictPlanIT`。
+- `MasterChangeModuleOpsIT` 里加的一条：二十八种操作各真的生效一遍，内容变了的字典版本号一定变，缓存听到真的事件以后就是新内容。
+- 没有测的：网关的接口（还没有）；Redis 集群、哨兵、TLS；多个 JVM 进程（“两个实例”是一个进程里两套缓存加两条 Redis 连接）；生产量级下的耗时。
+- 测试用的企业标识在 9625000 至 9629999 里。
+
+## 可见范围变更
+
+T-M1-09。已经有资格的厂家增加、减少资格大类的变更单（PRD 04 的 SM-02）、到生效日执行、执行以后发“范围变更”事件、范围异常的监控数据。代码在 `sdp-enterprise` 的 `com.sdp.enterprise.scope`（访问库的在它下面的 `persistence.biz`），自动配置是 `SdpScopeAutoConfiguration` 和 `SdpScopeStoreAutoConfiguration`。接口在两个应用里：厂家的五个在 `sdp-upstream-api` 的 `UpstreamScopeChangeController`（`com.sdp.app.upstream.scope`），运营的十二个在 `sdp-biz-api` 的 `AdminScopeController`（`com.sdp.app.biz.scope`）。
+
+这里说的是“厂家增减资格大类”。品类树自己的大类、品名变更是主数据变更流程（T-M1-05），不是一回事。
+
+### 表
+
+迁移脚本 V210 至 V214，四张新表，都在 `sdp_biz`；V214 只给 `qualification_application.type` 的列注释补上新的取值。
+
+| 表 | 放什么 |
+|---|---|
+| `scope_change` | 一张变更单：哪家企业、增加还是减少、谁发起的、状态、生效日、复核人；增加的带着对应的资格申请 |
+| `scope_change_category` | 变更单涉及的大类、自产品名、发起时算的受影响内容。`open_enterprise_id` 在变更单没办完时等于企业标识，办完置空，和大类一起做唯一键：同一家企业的同一个大类同时只能有一张没办完的变更单 |
+| `scope_change_record` | 操作记录，只增不改 |
+| `scope_out_request_daily` | 对范围外品类的请求，按天、企业、账号、大类、入口合计 |
+
+### 状态机
+
+严格按 SM-02，六个状态：待资格审核、待复核、待生效、已执行、已驳回、已撤回。八条转换写在 `ScopeChangeTransition` 里，起点、终点、谁能做都对着 PRD 原文有单元测试（`ScopeChangeStateMachineTest`）；不在表里的一律报 3911。改状态都是带原状态和版本号条件的更新，没改到报 3912。
+
+- 减少：厂家自己提交（要先确认看过受影响的内容，3915）或者运营发起（要写原因 3924、填生效日 3920），直接进待复核。不能把有效的资格大类减到一个不剩（3914，要全部移出走撤销资格）。
+- 增加：厂家提交时在同一个事务里生成一份“资格变更”的资格申请（`ApplicationType.CHANGE`，只含要增加的大类和各大类的自产证明），变更单进待资格审核。运营在厂家资格审核里照常初审、另一人复核；结论出来时 `QualificationReviewService` 经 `QualificationChangeReviewHook` 告诉这边：通过进待复核，不通过进已驳回。这种申请不改资格的状态和有效期，不支持“要求补充”。
+- 复核：复核人不能是发起人（3921），没有接通用的复核流程，模块里自己强制。通过时定生效日（减少的用发起时填的或者复核时改的，增加的不填就是当天），进待生效；生效日已经到了的当场执行。驳回要写原因（3922）。
+- 撤回：只在待复核时，谁发起的谁撤（3919）；运营发起的只有发起的那个人能撤。
+- 执行（`ScopeChangeExecutor`）：到生效日把大类登记进资格（增加）或者从资格里移出（减少），同一个事务里改变更单的状态、记操作记录；提交以后通知厂家、发事件。资格暂停期间到了生效日也照常执行：登记的大类照变更单改，恢复以后看到的是变更后的范围（有效的可见范围本来就要求资格是已通过的，暂停期间看不到任何大类）。新加的大类有效期跟着资格现在的有效期走。一张没执行成（例如资格刚被别的操作改了）整张回滚，下一轮再试。
+- 调度：`sdp.enterprise.scope.execute-interval` 大于 0 的应用里 `ScopeChangeExecuteScheduler` 按这个间隔把到了生效日的待生效变更单执行掉，一批 100 张，一轮里一批一批取到没有为止。只有 `sdp-biz-api` 配了（5 分钟）；别的应用不配，就不跑。
+
+### 范围变更事件
+
+执行的事务提交以后，在执行的线程里同步发 `VisibleScopeChanged`（购买主体、企业、变更单、增加还是减少、涉及的大类、生效日、执行以后这个购买主体的可见范围），经 Spring 的事件发布。订阅方出错只记日志，不重发。给后面的任务用：统计引擎的预聚合和缓存、导出文件和定时任务、查询方案、数据池（PRD 04 的联动表）。**这一批没有订阅方。** 订阅方要最新的范围问 `QualificationScopeQueries`，不要把事件里的当成现在的。
+
+`QualificationScopeQueries` 读的是登记的资格大类，执行以后它读到的跟着变，执行以前不变（`ScopeChangeLifecycleIT`、`AdminScopeApiTest` 里有测试）。
+
+### 受影响的内容、品类有效池从哪里来
+
+减少之前要给发起的人看“只因这个大类入池的企业数、含这个大类的导出文件、定时任务、查询方案”，这四个数由 `ScopeImpactLookup` 给；监控里的“品类有效池不足”由 `CategoryPoolLookup` 给。数据池、导出、查询方案都还没有做，两个应用里用的都是默认实现：如实回答“没有来源”，接口里 `available` 是 `false`、数是 `null`，不编数。后面的任务做出来以后各提供一个实现的 Bean 换掉默认的。
+
+### 范围异常的监控
+
+三项，都在 `ScopeChangeQueries` 里，运营后台的三个 `monitor` 接口和指标卡读它：
+
+- 对范围外品类的请求：近 N 天（`out-of-scope-window-days`，默认 7，含今天）记下的次数，按企业、账号、大类、入口合计。记录的入口是 `ScopeOutOfScopeRecorder.record(...)`：一天里同一个键第一次出现时通知安全审计员（`OP_SECURITY_REVIEW_PENDING`），以后只加次数。**现在没有调用方**——上游查询、导出、拉取接口做的时候，在挡住范围外请求的地方调它；调它的应用的数据库账号要有 `scope_out_request_daily` 的插入、更新权限（现在只有业务后台有）。
+- 短期内反复增减资格大类：近 N 天（`frequent-window-days`，默认 90，含今天，按生效日算）里同一家厂家的同一个大类，已执行的增加和减少合起来达到 M 次（`frequent-threshold`，默认 2）。
+- 品类有效池不足：见上一节，现在没有来源。
+
+### 通知和审计
+
+- 通知（PRD 08 第 8 节）：厂家提交减少、运营发起减少、资格审核通过进待复核时通知运营有新的复核（`OP_PENDING_REVIEW`）；复核通过、到生效日执行时通知厂家的企业管理员（`UP_SCOPE_CHANGE_PROGRESS`）；范围外请求通知安全审计员（`OP_SECURITY_REVIEW_PENDING`）。没有加新的通知事件。
+- 审计：提交、发起、复核、撤回、执行都留 `VISIBLE_SCOPE_CHANGE`；平台的人动的，填被操作的企业。留痕写不进去时操作不生效。
+
+### 权限和数据库账号
+
+厂家的接口用 `UP_QUALIFICATION`（企业管理员能操作，别的角色只读），并且受资格前置的限制（没有有效资格报 3750，没有标 `@QualificationExempt`）；运营的接口用 `OP_VISIBLE_SCOPE`（运营、超级管理员能操作，安全审计员只读）。没有加新的权限点。
+
+上游查询服务的账号 `sdp_upstream` 对 `scope_change`、`scope_change_category` 有查询、插入、更新，对 `scope_change_record` 有查询、插入（`deploy/init/tidb/90-table-grants.sql`）；都不能删除。
+
+### 错误码
+
+`ScopeChangeErrorCode`，3910 至 3924：3910 没有这张变更单；3911 状态不允许；3912 并发时没改到；3913 选的不是现在有效的资格大类（或者选重了）；3914 减完一个不剩；3915 没有确认受影响的内容；3916 这个大类已经有一张没办完的；3917 要增加的已经登记着；3918 这家企业没有厂家资格；3919 不是发起的一方；3920 生效日不对；3921 复核人就是发起人；3922 驳回没写原因；3923 资格现在不是有效的；3924 没写原因。
+
+### 测试
+
+```bash
+cd backend && export MAVEN_OPTS=-Xmx768m
+./mvnw -B -o test -pl sdp-enterprise -am -Dtest='Scope*Test,Scope*IT' -Dsurefire.failIfNoSpecifiedTests=false
+./mvnw -B -o test -pl sdp-biz-api,sdp-upstream-api -am -Dtest='AdminScopeApiTest,UpstreamScopeChangeApiTest' -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+模块里的集成测试用 `it_scp_` 开头的临时表（照迁移脚本建），不动正式的表。两个接口测试写正式的表：运营的用 9630201 起的几家企业；厂家的因为替身登录的账号固定在种子企业上，写的是 9200001 名下的变更单和“资格变更”的申请，用完按标识删掉，种子脚本写的行不动。
 
 ## 测试数据生成器
 

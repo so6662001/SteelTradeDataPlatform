@@ -9,6 +9,7 @@ import com.sdp.enterprise.qualification.FirstReviewCommand.CategoryConclusion;
 import com.sdp.enterprise.qualification.FirstReviewCommand.MaterialCheck;
 import com.sdp.enterprise.qualification.QualificationCategoryLookup.CategoryOption;
 import com.sdp.enterprise.qualification.QualificationCategoryLookup.ProductOption;
+import com.sdp.enterprise.qualification.QualificationChangeApplications.CheckedChange;
 import com.sdp.enterprise.qualification.QualificationRules.CheckedSubmission;
 import com.sdp.enterprise.qualification.QualificationSubmission.DeclaredBrand;
 import com.sdp.enterprise.qualification.QualificationSubmission.DeclaredCategory;
@@ -474,6 +475,71 @@ class QualificationRulesTest {
         draft.brands.add(new BrandLink(12, true));
         draft.validTo = TODAY.plusYears(1);
         return draft;
+    }
+
+    // ---------------------------------------------------------------- 资格变更：增加资格大类（T-M1-09）
+
+    @Test
+    void 资格变更_只交各大类的自产证明_通过并归整() {
+        CheckedChange checked = QualificationRules.validateChange(
+                List.of(new DeclaredCategory(PIPE, List.of(700501L)), new DeclaredCategory(NS, List.of(700901L))),
+                List.of(new DeclaredMaterial(101L, 7L, PIPE), new DeclaredMaterial(102L, 8L, NS)), CATALOG, ITEMS,
+                files(), ENT);
+
+        assertThat(checked.categories()).extracting(ApplicationCategory::categoryCode).containsExactly(PIPE, NS);
+        assertThat(checked.categories().get(0).declaredProductIds()).containsExactly(700501L);
+        assertThat(checked.materials()).containsExactly(new DeclaredMaterial(101L, 7L, PIPE),
+                new DeclaredMaterial(102L, 8L, NS));
+        assertThat(checked.hasSteel()).isTrue();
+        assertThat(checked.hasNonSteel()).isTrue();
+    }
+
+    @Test
+    void 资格变更_大类和品名的要求同首次申请_3755_3756() {
+        List<DeclaredMaterial> proof = List.of(new DeclaredMaterial(101L, 7L, PIPE));
+        assertError(() -> QualificationRules.validateChange(List.of(), List.of(), CATALOG, ITEMS, files(), ENT),
+                QualificationErrorCode.QUALIFICATION_CATEGORY_INVALID);
+        assertError(() -> QualificationRules.validateChange(List.of(new DeclaredCategory("NO_SUCH", List.of(1L))),
+                List.of(), CATALOG, ITEMS, files(), ENT), QualificationErrorCode.QUALIFICATION_CATEGORY_INVALID);
+        assertError(() -> QualificationRules.validateChange(
+                List.of(new DeclaredCategory("DISABLED_CAT", List.of(700990L))), List.of(), CATALOG, ITEMS, files(),
+                ENT), QualificationErrorCode.QUALIFICATION_CATEGORY_INVALID);
+        assertError(() -> QualificationRules.validateChange(
+                List.of(new DeclaredCategory(PIPE, List.of(700501L)), new DeclaredCategory(PIPE, List.of(700501L))),
+                proof, CATALOG, ITEMS, files(), ENT), QualificationErrorCode.QUALIFICATION_CATEGORY_INVALID);
+        assertError(() -> QualificationRules.validateChange(List.of(new DeclaredCategory(PIPE, List.of())), proof,
+                CATALOG, ITEMS, files(), ENT), QualificationErrorCode.QUALIFICATION_PRODUCT_INVALID);
+        assertError(() -> QualificationRules.validateChange(List.of(new DeclaredCategory(PIPE, List.of(700101L))),
+                proof, CATALOG, ITEMS, files(), ENT), QualificationErrorCode.QUALIFICATION_PRODUCT_INVALID);
+    }
+
+    @Test
+    void 资格变更_每个要增加的大类都要有自产证明_3757() {
+        assertError(() -> QualificationRules.validateChange(List.of(new DeclaredCategory(PIPE, List.of(700501L))),
+                List.of(), CATALOG, ITEMS, files(), ENT), QualificationErrorCode.QUALIFICATION_MATERIAL_MISSING);
+        assertError(() -> QualificationRules.validateChange(
+                List.of(new DeclaredCategory(PIPE, List.of(700501L)), new DeclaredCategory(NS, List.of(700901L))),
+                List.of(new DeclaredMaterial(101L, 7L, PIPE)), CATALOG, ITEMS, files(), ENT),
+                QualificationErrorCode.QUALIFICATION_MATERIAL_MISSING);
+    }
+
+    @Test
+    void 资格变更_不收不分大类的材料_别家的材料_和大类对不上的材料_3758() {
+        List<DeclaredCategory> pipe = List.of(new DeclaredCategory(PIPE, List.of(700501L)));
+        // 营业执照这一类不分大类的材料首次申请时已经交过，增加大类只收各大类的自产证明
+        assertError(() -> QualificationRules.validateChange(pipe,
+                List.of(new DeclaredMaterial(101L, 7L, PIPE), new DeclaredMaterial(102L, 1L, null)), CATALOG, ITEMS,
+                files(), ENT), QualificationErrorCode.QUALIFICATION_MATERIAL_INVALID);
+        assertError(() -> QualificationRules.validateChange(pipe, List.of(new DeclaredMaterial(901L, 7L, PIPE)),
+                CATALOG, ITEMS, files(), ENT), QualificationErrorCode.QUALIFICATION_MATERIAL_INVALID);
+        // 钢材的大类交了非钢材那一项、指给了没有申报的大类、同一份材料用了两次
+        assertError(() -> QualificationRules.validateChange(pipe, List.of(new DeclaredMaterial(101L, 8L, PIPE)),
+                CATALOG, ITEMS, files(), ENT), QualificationErrorCode.QUALIFICATION_MATERIAL_INVALID);
+        assertError(() -> QualificationRules.validateChange(pipe, List.of(new DeclaredMaterial(101L, 7L, STEEL)),
+                CATALOG, ITEMS, files(), ENT), QualificationErrorCode.QUALIFICATION_MATERIAL_INVALID);
+        assertError(() -> QualificationRules.validateChange(pipe,
+                List.of(new DeclaredMaterial(101L, 7L, PIPE), new DeclaredMaterial(101L, 7L, PIPE)), CATALOG, ITEMS,
+                files(), ENT), QualificationErrorCode.QUALIFICATION_MATERIAL_INVALID);
     }
 
     private static Map<Long, QualificationMaterial> files() {

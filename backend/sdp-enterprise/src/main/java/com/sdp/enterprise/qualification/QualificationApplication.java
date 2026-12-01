@@ -35,4 +35,9 @@ public record QualificationApplication(long applicationId, String applicationNo,
     public boolean renewal() {
         return type == ApplicationType.RENEWAL;
     }
+
+    /** 是不是资格变更（增加资格大类）的申请。 */
+    public boolean change() {
+        return type == ApplicationType.CHANGE;
+    }
 }

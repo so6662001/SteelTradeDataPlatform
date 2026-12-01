@@ -1,8 +1,11 @@
 <script setup lang="ts">
 /* 全品类总览：每个大类一行，深度、模板和计量、目标深度、映射率、“其他品名”占比，以及披露粒度、提升深度、拆分归口三个操作。
- * 最细披露粒度、上线门槛现在没有接口，写“—”；映射率、积压、“其他品名”占比接口给 null 时也写“—”，不写 0。 */
-import { ElButton, ElProgress, ElTable, ElTableColumn, vLoading } from 'element-plus'
-import type { Category } from '@/api/sdp-biz-api'
+ * 最细披露粒度取“分品类披露粒度”（T-M4-03）实际起作用的那一份；它要“防反推参数”的查看权限，主数据管理员没有（OQ-202），
+ * 没有权限时写“没有权限查看”，不当成出错。上线门槛现在没有接口，写“—”；映射率、积压、“其他品名”占比接口给 null 时也写“—”，不写 0。 */
+import { ElButton, ElProgress, ElTable, ElTableColumn, ElTag, vLoading } from 'element-plus'
+import { onMounted } from 'vue'
+import type { Category, DisclosureGranularityItem } from '@/api/sdp-biz-api'
+import { GRAIN_FORBIDDEN, grainText, inFlightTag } from './grain'
 import { useMasterCategory } from './store'
 import { LEVELS, NO_DATA, OPEN_DEPTH, WAITING, categoryUnit, countText, levelName, percentText } from './text'
 
@@ -26,6 +29,10 @@ function dimNames(c: Category): string {
   const list = templates(c)
   return list.length ? list[0].dims.map((d) => d.name).join(' + ') : ''
 }
+
+const grainOf = (c: Category): DisclosureGranularityItem | null => store.disclosureOf(c.categoryCode)
+
+onMounted(() => void store.loadDisclosure())
 
 function openGrain(c: Category): void {
   store.grain.category = c
@@ -70,7 +77,16 @@ function openSplit(c: Category): void {
       </ElTableColumn>
       <ElTableColumn label="目标深度" width="62" align="center"><template #default="{ row }"><span class="level-tag" style="margin-left:0">L{{ row.targetDepth }}</span></template></ElTableColumn>
       <ElTableColumn label="最细披露粒度（地区 / 时间 / 规格）" min-width="160">
-        <template #default><span class="muted" :title="WAITING.grain">{{ NO_DATA }}</span></template>
+        <template #default="{ row }">
+          <span v-if="store.disclosureState.value === 'loading'" class="muted">&nbsp;</span>
+          <span v-else-if="store.disclosureState.value === 'forbidden'" class="muted" data-role="grain-forbidden" :title="GRAIN_FORBIDDEN">没有权限查看</span>
+          <span v-else-if="store.disclosureState.value === 'failed'" class="muted" data-role="grain-failed">加载失败　<ElButton link type="primary" @click="store.loadDisclosure()">重试</ElButton></span>
+          <template v-else-if="grainOf(row as Category)">
+            <span :title="grainOf(row as Category)!.valueLabel">{{ grainText(store.disclosure.value!, grainOf(row as Category)!.effective) }}</span>
+            <ElTag v-if="grainOf(row as Category)!.inFlight" size="small" type="warning" style="margin-left:4px" :title="grainOf(row as Category)!.inFlight!.changeNo + '：' + grainOf(row as Category)!.inFlight!.valueLabel">{{ inFlightTag(grainOf(row as Category)!) }}</ElTag>
+          </template>
+          <span v-else class="muted" title="披露粒度的接口里没有这个大类">{{ NO_DATA }}</span>
+        </template>
       </ElTableColumn>
       <ElTableColumn label="映射率" width="120">
         <template #default="{ row }">

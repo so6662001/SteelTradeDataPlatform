@@ -64,3 +64,8 @@ masterChangeMocks(mocks)
 import { uploadSettingMocks } from './upload-setting'
 
 uploadSettingMocks(mocks)
+
+/* T-M1-09 可见范围变更（运营后台的可见范围管理、上游厂家端厂家资格认证里的提交变更） */
+import { scopeChangeMocks } from './scope-change'
+
+scopeChangeMocks(mocks)
