@@ -221,6 +221,7 @@ erDiagram
 erDiagram
   ENTERPRISE ||--o{ ACCESS_APP : "创建"
   ENTERPRISE ||--o{ UPLOAD_SETTING : "按来源系统设置"
+  ENTERPRISE ||--o{ SPEC_WRITING_DECLARATION : "规格写法声明"
   ENTERPRISE ||--o{ UPLOAD_RULE : "上传条件"
   ACCESS_APP ||--o{ UPLOAD_BATCH : "上传"
   UPLOAD_BATCH ||--o{ SALES_LINE : "含"
@@ -252,6 +253,14 @@ erDiagram
     string price_scope "价格上传范围"
     string price_usage "价格披露用途"
     string default_price_basis "默认价格口径"
+  }
+  SPEC_WRITING_DECLARATION {
+    string id PK
+    string enterprise_id FK
+    string product_id "适用的品名：焊管、镀锌管"
+    string env "正式、沙箱（待确认）"
+    string declaration "自动识别、公称口径、外径"
+    datetime effective_at "生效时间"
   }
   UPLOAD_RULE {
     string rule_id PK
@@ -384,6 +393,7 @@ erDiagram
 |---|---|---|---|
 | ACCESS_APP | 接入应用 | 附录 B、DN-10 | 密钥加密保存，只在创建时完整展示一次 |
 | UPLOAD_SETTING | 企业上传设置 | 附录 B（V0.2） | 按企业 × 来源系统。粒度和价格开关的变更留记录 |
+| SPEC_WRITING_DECLARATION | 规格写法声明（V1.3） | 14 章数据对象“规格写法声明”（V0.12）、DN-131、PV-131 | 企业、适用的品名、声明、生效时间。没有声明过的按自动识别。每次变更留一行记录，不改旧行；归一时取这批数据到平台那一刻生效的那一条。〔PRD 细化，待确认〕按企业 + 品名，不分来源系统；正式、沙箱各设各的；生效时间取保存的时间 |
 | UPLOAD_RULE | 上传规则 | 附录 B、DN-20 至 DN-26 | 同一企业同一数据类型同时只有一个版本生效 |
 | UPLOAD_BATCH | 上传批次 | 附录 B | |
 | SALES_LINE | 销售明细 | 附录 B、12.3 | 行级模式。业务主键：企业 + 来源系统 + 单据号 + 行号（DQ-02） |
