@@ -3024,6 +3024,155 @@ T-M1-05。品类树、统计维度（标准规格清单、标准取值表、对�
     生效日期填的是后天（大类变更是今天加公示期再加一天）、定时任务关着。
 - 测试用的企业标识在 9605000 至 9609999 里。
 
+## 开放接入网关
+
+T-M2-02。经销企业的 ERP 调的开放接口都从 `sdp-open-gateway` 进来，走独立的域名，地址都在 `/openapi/v1/` 下。这一批做的是**所有开放接口共用的那一部分**和一个接口 `GET /openapi/v1/ping`（连通性检查）；字典、上传设置、上传、对账这些接口由后面的任务照“怎么加一个开放接口”接进来。规格以原型“接口文档”页（`docs/prototype/downstream/api-docs.html`）为准，契约在 `contracts/open/sdp-open-gateway.yaml`。
+
+网关的账号 `sdp_gateway` 对业务库只读：它读接入应用和密钥（验签）、企业的板块状态和限流配额、平台参数，不写任何业务表。调用日志它不自己写，攒批发到消息队列，由数据处理服务落库（OQ-184）。网关不引用审计组件。
+
+### 代码在哪
+
+| 包 | 放什么 |
+|---|---|
+| `com.sdp.app.gateway.open` | 给写开放接口的人用的：`@OpenApi`（声明要哪些检查）、`OpenCaller`（验签通过后的调用方）、`OpenCall`（这次调用：请求体、幂等键、行数、批次号）、`OpenErrorCode`（原型的错误码）、`OpenIngestPublisher`（受理后写消息队列）、`OpenClock` |
+| `com.sdp.app.gateway.pipeline` | 过滤器 `OpenApiFilter` 和它用到的：接口登记表、应用凭证的本地缓存、企业状态和配额、来源地址、数行数、调用记录、计数、装配 |
+| `com.sdp.app.gateway.redis` | 随机串去重、幂等键、限流用的 Redis 存取（`GatewayStore`），和一个只实现了用到的几条命令的 Redis 客户端 |
+| `com.sdp.app.gateway.persistence.biz` | 读企业的板块状态和限流配额（两张表，只读） |
+| `com.sdp.app.gateway.web` | 开放接口的控制器。现在只有 `PingController` |
+| `com.sdp.common.mq`（`sdp-common`） | 消息队列的最小收发：`MqProducer`、`MqConsumer`，配了 `sdp.mq.name-server` 的应用自动有 |
+| `com.sdp.access.gateway`（`sdp-access`） | 给网关的只读入口（T-M2-01 写的）和调用记录在消息里的写法 `AccessCallLogCodec` |
+| `com.sdp.app.processor.accesslog`（`sdp-processor`） | 从消息队列里收调用记录，写进调用日志表 |
+
+### 一个请求进来以后发生什么
+
+过滤器按下面的顺序检查，哪一步不过就在哪一步返回，后面的不做。先做便宜的、不用查 Redis 的，验签通过以前不为这个请求花大的代价。
+
+| 顺序 | 查什么 | 不过时 |
+|---|---|---|
+| 1 | 地址和方法是不是登记过的开放接口 | 2101（HTTP 404）、2102（405） |
+| 2 | `X-App-Key`：有没有、格式、库里有没有这个应用 | 1001 |
+| 3 | 应用的环境和调用的地址是不是一个环境（配了沙箱域名才查）；应用是不是停用了；有没有还能用的密钥 | 1001 |
+| 4 | `X-Timestamp`：没带 2002，不是 13 位数字 2003，和平台时间差得超过参数“时间戳允许偏差” 1003 | |
+| 5 | `X-Nonce`：没带 2002，不是 16 至 32 位的字母数字下划线连字符 2003 | |
+| 6 | `X-Signature`：没带或者不是 64 位十六进制 | 1002 |
+| 7 | 来源地址在不在应用的 IP 白名单里（白名单空着就不限） | 1005 |
+| 8 | 请求体的大小：边读边数，超了就不读了 | 2001（HTTP 413） |
+| 9 | 验签：现行密钥和并行期里的旧密钥各试一次，恒定时间比较 | 1002 |
+| 10 | 随机串在有效期内用过没有（Redis） | 1004 |
+| 11 | 限流：一家企业一个环境一个令牌桶（Redis），额度是运营给这家企业单独定的值，没定用平台参数 | 4001，带 `Retry-After` |
+| 12 | 幂等键（接口声明了才查）：没带 2002，格式不对 2003；这个键受理过，原样返回第一次的响应，不进处理方法；同一个键的另一个请求还在处理 | 5002，带 `Retry-After: 1` |
+| 13 | 企业的板块状态：收数据的接口在已暂停、退出冷静期、已退出时拒收；别的接口只在已退出时拒绝；没有板块状态的企业一律拒绝 | 3002 |
+| 14 | 行数（接口声明了数哪个数组才数）：请求体不是合法的 JSON 2004；超过这家企业的单批最大行数 2001 | |
+| 15 | 进处理方法 | 处理方法抛的 `BizException` 照统一的错误格式返回 |
+
+要点：
+
+- **签名串**是 `方法 + "\n" + 路径（含查询串，原样）+ "\n" + 时间戳 + "\n" + 随机串 + "\n" + 请求体的 SHA-256（十六进制小写）`，用应用密钥做 HMAC-SHA256，十六进制小写。算法在 `sdp-access` 的 `AccessSignature`，和下游经销端“试算签名”用的是同一个。
+- **应用凭证的本地缓存**：密钥解密一次以后留在内存里，不是每个请求都查库、都解密。每隔 `credential-check-interval`（默认 5 秒）用应用的版本号去库里核对一次，变了才重读。所以停用、轮换、改白名单最迟 5 秒生效。核对时库不可用，这个请求返回 5002，不拿旧的凑合。
+- **Redis、业务库、消息队列不可用时不放行**：一律 5002（HTTP 503，带 `Retry-After`），对方照原型的说明退避重试。日志里记内部的原因码（5930 Redis、5931 消息队列、5932 业务库、5934 没有主密钥），对外不说。
+- **沙箱和正式**：数据进哪个主题只看应用的环境，处理方法传不了主题名，沙箱应用发的数据进不了正式的主题。配了 `sdp.gateway.sandbox-hosts` 以后还多一道：用沙箱域名调的只收沙箱应用，别的域名只收正式应用，串了返回 1001。
+- **没有主密钥也能启动**（各应用共用的边界测试要求不处理价格的应用没有主密钥能启动），但解不开应用密钥：启动时打一行 ERROR，所有开放接口返回 5002。部署时网关必须配主密钥。
+- 统一的响应结构和别的应用一样：`code`、`message`、`requestId`、`data`。被网关拒绝的请求也带请求追踪号。
+
+### 怎么加一个开放接口
+
+在 `com.sdp.app.gateway`（或者被网关引用的模块）里写一个普通的控制器方法，地址写全（`/openapi/v1/...`），标上 `@OpenApi`。`/openapi/` 下的处理方法没标 `@OpenApi`、没写请求方法、不在 `/openapi/v1/` 下，应用启动失败。
+
+```java
+@PostMapping("/openapi/v1/sales/batch")
+@OpenApi(acceptsData = true, idempotent = true, rowsField = "items")
+@Operation(operationId = "openUploadSales", summary = "上传销售明细")
+public ResponseEntity<ApiResponse<OpenUploadAccepted>> upload(OpenCall call) {
+    OpenCaller caller = call.caller();          // 哪家企业、哪个应用、哪个环境、来源系统：都来自验签，不来自请求
+    byte[] body = call.body();                  // 请求体的原始字节，网关已经读过、验过签
+    // ……解析、校验；不合规则抛 new BizException(OpenErrorCode.GRANULARITY_MISMATCH) 这一类
+    publisher.publish(caller, "SALES", call.batchNo(), payload);   // 消息队列收下了才返回
+    return ResponseEntity.accepted().body(ApiResponse.ok(new OpenUploadAccepted(call.batchNo()), "已受理"));
+}
+```
+
+- **`@OpenApi` 要声明的**：`acceptsData`（是不是收数据的接口，决定企业暂停时拒不拒）、`idempotent`（要不要幂等键）、`rateLimited`（算不算限流，默认算，只有连通性检查不算）、`maxBodyBytes`（请求体上限；不写时收数据的接口用平台参数“单次批量上限（大小）”，别的 64 KB）、`rowsField`（请求体顶层装明细行的数组叫什么，写了才数行数）。验签、时间戳、随机串、白名单每个开放接口都做，不用声明也关不掉。
+- **怎么取调用方**：方法参数写 `OpenCaller` 或者 `OpenCall`。企业标识、应用、环境只能从这里取，请求体和请求头里即使带了也不要用。
+- **成功的响应**：返回 `ApiResponse.ok(...)`；要 202 就包一层 `ResponseEntity.accepted()`。声明了幂等键的接口，网关把第一次的响应（状态和内容，64 KB 以内）记 24 小时，同一个键再来原样返回；没有受理成功的（返回的不是 2xx）不记，对方改好以后可以用同一个键重发。
+- **出错**：抛 `BizException`，错误码用 `OpenErrorCode`（原型的 1001 至 1005、2001、2005、3001 至 3008）和 `CommonErrorCode` 里原型也有的那几个（2002、2003、2004、4001、5001、5002）。**不要自己编新的对外错误码**：原型没列又确实要的，先提出来。
+- **受理后写消息队列**：注入 `OpenIngestPublisher`。同一家企业的消息进同一个队列，消费方按受理的顺序处理。价格这类不该进消息队列的字段，调用前去掉。消息有上限，见下面“没有做的和要知道的”。
+- **批次号**：`call.batchNo()` 默认是幂等键；接口另有批次号时用 `call.batchNo(批次号)` 改掉，调用日志里记的就是它。
+- **契约和文档**：先在 `contracts/open/sdp-open-gateway.yaml` 里加这个操作（四个签名用的请求头照 ping 抄一遍，要幂等键的再加 `X-Idempotency-Key`；`operationId` 以 `open` 开头，结构名以 `Open` 开头），再写实现。接口文档里的请求头由网关统一补，处理方法不用写。`GatewayOpenContractTest` 逐项比对。
+- **字典、上传设置这类已经写在别的模块里的服务**：在网关里加一个薄的控制器调它，不要让那个模块自己认请求头。那个模块要先能被网关引用（不带审计库、明细库的访问代码），并且在架构规则里放行。
+
+### 调用日志
+
+每次调用（通过的和被拒的）记一条技术记录：哪家企业、哪个应用、环境、接口、批次号、行数、HTTP 状态、错误码和固定文案、耗时、请求追踪号。不记请求和响应的内容。
+
+网关把记录放进内存里的队列（最多 1 万条），后台线程攒够 200 条或者过 1 秒发一条消息到 `SDP_ACCESS_CALL_LOG`。队列满了、消息队列发不出去，这些记录丢掉并计数（指标 `sdp.gateway.calllog.dropped`），**不拖慢也不拖垮受理**。所以调用日志在消息队列长时间不可用时会缺。应用标识都对不上的请求没法记到哪家企业名下，只进网关的日志和计数；对得上应用但没通过验签的，每个应用每分钟最多记 60 条，防止有人拿别人的应用标识刷日志。
+
+数据处理服务（`com.sdp.app.processor.accesslog`）从这个主题收，用 `sdp-access` 的 `AccessCallLogWriter` 写进 `access_call_log`，写完才提交消费位置。库写不进去就不提交、隔 5 秒再来；重复投递的靠调用标识（主键）认出来跳过；读不懂的消息记 ERROR 后丢掉。
+
+异常的调用（鉴权类的拒绝）网关打 WARN 日志，并按错误码计数（指标 `sdp.gateway.calls`，标签 `code`）。**往运营或者企业发告警这一批没有做。**
+
+### 消息队列和 Redis 里有什么
+
+| 主题 | 队列数 | 谁发 | 谁收 | 内容 |
+|---|---|---|---|---|
+| `SDP_INGEST` | 测试里用 4 | 网关 | 后面的上传处理任务（`sdp-processor`） | 正式环境受理的数据。属性里有 `env`、`enterpriseId`、`appId`、`sourceSystem`、`dataType`、`requestId`，业务键是批次号，标签是数据种类 |
+| `SDP_INGEST_SANDBOX` | 测试里用 4 | 网关 | 后面的沙箱处理任务 | 沙箱环境受理的数据，结构同上 |
+| `SDP_ACCESS_CALL_LOG` | 测试里用 4 | 网关 | `sdp-processor`（消费组 `GID_SDP_PROCESSOR_CALL_LOG`） | 调用记录，一条消息一批，JSON，带版本号 |
+
+测试环境的消息服务不自动建主题，这三个要先建好；没建时发送失败，上传类接口返回 5002，调用记录丢掉并计数。
+
+Redis 里的键（前缀 `gw:`，可配）：`gw:nonce:环境:应用标识:随机串`（保留两倍的时间戳允许偏差再加 1 分钟）、`gw:rate:环境:企业`（令牌桶）、`gw:idem:环境:企业:应用:接口:幂等键`（处理中 60 秒，受理后 24 小时）。
+
+### 配置项和环境变量
+
+| 配置项 | 环境变量 | 默认 | 含义 |
+|---|---|---|---|
+| `sdp.gateway.redis.address` | `SDP_REDIS_ADDRESS` | `127.0.0.1:6379` | Redis 的地址 |
+| `sdp.gateway.redis.password` | `SDP_REDIS_PASSWORD` | 空 | Redis 的密码 |
+| `sdp.mq.name-server` | `SDP_MQ_NAME_SERVER` | `127.0.0.1:9876` | 消息队列名称服务的地址（网关和数据处理服务都有） |
+| `sdp.gateway.sandbox-hosts` | `SDP_GATEWAY_SANDBOX_HOSTS` | 空 | 沙箱环境的域名，逗号分隔。空着就不核对应用的环境和调用地址 |
+| `sdp.gateway.trusted-proxies` | `SDP_GATEWAY_TRUSTED_PROXIES` | 空 | 网关前面的反向代理的地址或网段。对端是它们时才看 `X-Forwarded-For`、`X-Forwarded-Host`；空着只认直接连过来的地址 |
+| 主密钥 | `SDP_CRYPTO_LOCAL_MASTER_KEY` | 无 | 解开库里的应用密钥用。现在只有本地替身这一种来源，生产环境要接密钥管理服务 |
+| `sdp.gateway.credential-check-interval` | | 5 秒 | 应用凭证隔多久去库里核对一次版本号 |
+| `sdp.gateway.enterprise-cache-ttl` | | 5 秒 | 企业的板块状态和配额缓存多久 |
+| `sdp.gateway.idempotency.retention` | | 24 小时 | 幂等键记多久 |
+| `sdp.gateway.rate-burst-seconds` | | 1 | 令牌桶最多攒几秒的额度 |
+| `sdp.gateway.ingest.topic`、`.sandbox-topic`、`sdp.gateway.call-log.topic` | | 见上表 | 三个主题的名字 |
+| `sdp.processor.access-log.enabled` | `SDP_PROCESSOR_ACCESS_LOG_ENABLED` | `true` | 数据处理服务收不收调用记录 |
+
+其余的（连接数、超时、攒批的大小）见 `GatewayProperties`、`AccessCallLogConsumerProperties` 里的注释。时间戳允许偏差、限流、单批行数和大小来自平台参数，不在这里配。
+
+### 错误码
+
+对外的错误码是原型定的，`OpenErrorCodeTest` 从原型的 HTML 里把错误码表读出来，逐条对照编号、HTTP 状态和含义。网关内部用的在 x9xx 子段的 30 至 39（`GatewayErrorCode`：5930 Redis 不可用、5931 消息队列不可用、5932 业务库不可用、5933 同一个幂等键还在处理、5934 没有主密钥），只进日志，对外一律是 5002。
+
+原型没有列、这一批暂时这样处理的（都登记成了待确认问题）：地址不存在和方法不支持用的是页面接口的 2101、2102；企业已退出、没有板块状态用 3002；同一个幂等键并发提交用 5002。
+
+### 数据库授权
+
+`deploy/init/tidb/90-table-grants.sql` 末尾新增三条：`sdp_gateway` 对 `access_app`、`access_app_secret` 的 SELECT；`sdp_processor` 对 `access_call_log` 的 INSERT。网关对这三张表没有任何写权限，对调用日志连读都不行；数据处理服务读不了应用和密钥。`AccessGatewayGrantsIT` 用真的账号逐条核对。
+
+### 没有做的和要知道的
+
+- **消息队列的客户端是手写的最小实现**（`RemotingMqClient`，没有引入官方客户端）：只有同步发送、加锁拉取、提交位置。同一个消费组的几个实例不平分队列，先加上锁的占着，停了别的才接手；连接中途断了会重发一次，所以消费方要能认出重复的消息；应用要连得到消息服务登记的地址。不用弹出式消费：测试环境的消息服务只有 128 MB 堆外内存，弹出式消费会把它占满。
+- **Redis 的客户端也是手写的**（`RedisClient`）：只有 RESP2、密码登录、选库和用到的几条命令，单节点，没有集群和哨兵。
+- **单条消息的上限**：平台的单批上限是 5 MB，消息服务默认一条消息最多 4 MB。客户端对大于 4 KB 的消息会压缩，JSON 一般压得下去；压完还超过 4 MB 的发不出去，返回 5002。上传的任务要么拆开发，要么把消息服务的上限调大。
+- 上传、字典、上传设置的开放接口；异常调用的告警投递；按接口分别限流；调用日志缺口的补偿。
+
+### 测试
+
+| 测试 | 查什么 |
+|---|---|
+| `OpenApiFilterTest` | 过滤器的每一步和先后顺序，用内存里的替身和能拨的钟 |
+| `GatewayOpenApiIT` | 起真的网关，用只读账号连 TiDB，连真的 Redis 和 RocketMQ，每种拒绝各走一遍并对照原型的错误码表；沙箱分流、同一家企业保序、调用记录进了消息队列 |
+| `RedisGatewayStoreIT`、`RedisGatewayStoreTest` | 占位、过期、令牌桶；脚本缓存没了退回去重新装（替身） |
+| `CredentialCacheTest`、`OpenEndpointRegistryTest`、`MqIngestPublisherTest`、`MqCallLogSinkTest`、`OpenErrorCodeTest` | 缓存按版本号失效、接口登记的启动校验、主题按环境分、调用记录攒批和丢弃、错误码对照原型 |
+| `GatewayOpenContractTest`、`GatewayApiContractTest` | 实现和开放接口的契约一致；网关没有页面接口 |
+| `AccessGatewayGrantsIT`（`sdp-access`） | 三条授权逐条核对 |
+| `RemotingMqClientIT`（`sdp-common`） | 真的消息服务上发送、取、提交、重复投递、保序 |
+| `AccessCallLogConsumerTest`、`AccessCallLogConsumerIT`（`sdp-processor`） | 调用记录落库：写完才提交、重复的跳过、读不懂的丢掉；起真的数据处理服务从消息队列收到写进表 |
+
+集成测试往共用环境里放的东西都带自己的记号，跑完删掉：企业标识 9635000 至 9639999、Redis 键 `it:gw:` 开头、主题 `IT_GW_` 开头。
+
 ## 测试数据生成器
 
 `backend/sdp-datagen`（包 `com.sdp.datagen`）是给测试环境和压测造数据的命令行程序（T-M0-13）。它不是六个应用之一，不随应用部署：只依赖 `sdp-common`、`sdp-ports`、`sdp-masterdata`、`sdp-enterprise`，任何模块、任何应用都不许引用它（架构规则和 `DatagenArchitectureTest` 把着）。
