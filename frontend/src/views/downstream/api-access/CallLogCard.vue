@@ -56,12 +56,13 @@ async function load(more: boolean): Promise<void> {
 
 const reload = (): Promise<void> => load(false)
 
-/* 换了环境：来源系统的筛选回到全部（两个环境的来源系统不一定一样），重新取 */
+/* 换了环境：来源系统的筛选回到全部（两个环境的来源系统不一定一样），重新取。
+ * 筛选本来不是“全部”时，改回全部会让下面那个 watch 去取，这里不再取一遍 */
 watch(
   () => props.env,
   () => {
-    source.value = 'all'
-    void reload()
+    if (source.value !== 'all') source.value = 'all'
+    else void reload()
   },
 )
 watch([source, result], () => void reload())

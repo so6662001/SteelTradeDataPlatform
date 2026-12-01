@@ -68,11 +68,9 @@ beforeEach(() => {
 afterEach(() => {
   /* 底线：后端回过的每一把密钥，都不在浏览器的存储里，也没有打进控制台 */
   const stored = [window.localStorage, window.sessionStorage].map((s) => Array.from({ length: s.length }, (_, i) => `${s.key(i)}=${s.getItem(s.key(i)!)}`).join('\n')).join('\n')
-  for (const secret of issuedSecrets) {
-    expect(stored.includes(secret), '密钥明文不许写进 localStorage、sessionStorage').toBe(false)
-    expect(consoleCalls.some((line) => line.includes(secret)), '密钥明文不许打进控制台').toBe(false)
-    expect(document.cookie.includes(secret), '密钥明文不许写进 Cookie').toBe(false)
-  }
+  const cookie = document.cookie
+  const printed = [...consoleCalls]
+  /* 先收拾，再判断：判断不过也不把这个用例的页面、存储留给下一个用例 */
   vi.restoreAllMocks()
   wrapper?.unmount()
   wrapper = null
@@ -81,6 +79,12 @@ afterEach(() => {
   setRequestInterceptor(null)
   setApiErrorHandler(null)
   resetApp()
+  window.sessionStorage.clear()
+  for (const secret of issuedSecrets) {
+    expect(stored.includes(secret), '密钥明文不许写进 localStorage、sessionStorage').toBe(false)
+    expect(printed.some((line) => line.includes(secret)), '密钥明文不许打进控制台').toBe(false)
+    expect(cookie.includes(secret), '密钥明文不许写进 Cookie').toBe(false)
+  }
 })
 
 async function settle(times = 8): Promise<void> {
@@ -394,6 +398,12 @@ describe('ERP 接口接入：页面的区块', () => {
     await click(button('刷新', logs))
     expect(callsOf('listDownstreamAccessCallLogs')).toHaveLength(n + 1)
     expect(rows(logs)).toHaveLength(1)
+
+    /* 换环境：来源系统回到全部（两个环境的来源系统不一定一样），结果的筛选留着；只取一次 */
+    calls.length = 0
+    await switchEnv('SANDBOX')
+    expect(callsOf('listDownstreamAccessCallLogs').map((c) => c.query)).toEqual([{ env: 'SANDBOX', success: false, pageSize: 20 }])
+    expect(rows(logs).map((r) => r[5])).toEqual(['HTTP 400 · 2002 必填缺失：millName'])
   })
 
   it('调用日志一页一页取：还有下一页时给“加载更多”，带上游标接着取，取完按钮消失', async () => {
