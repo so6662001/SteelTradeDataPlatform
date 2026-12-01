@@ -164,7 +164,11 @@ public final class ParamChangeService {
         if (changes.findInFlight(type.code(), objectKey).isPresent()) {
             throw new BizException(ParamErrorCode.CHANGE_IN_FLIGHT);
         }
-        type.check(new Check(type, objectKey, after));
+        try {
+            type.check(new Check(type, objectKey, after));
+        } catch (BizException e) {
+            throw pairs.withPairHint(type, objectKey, e);
+        }
 
         ParamChangeStatus status = reviewRequired ? ParamTransition.SUBMIT.to()
                 : ParamTransition.SUBMIT_WITHOUT_REVIEW.to();

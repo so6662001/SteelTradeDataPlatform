@@ -461,9 +461,13 @@ class ParamPairApiTest {
     @Test
     void 生效后的一组取值仍要满足已有的约束_最小回补批量不小于新的k_k不高于k价和最小数据池企业数() {
         // 需求附录 C 的例子：k 5→8、批量 5→6 不能提交
-        denied(submitPair("op_super", pairBody("8", "6")), 409, 3533, "最小回补批量不能小于 k");
-        // k_价现行是 8：k 改成 9 被拒绝，哪怕最小回补批量也改成 9
-        submitPair("op_super", pairBody("9", "9")).denied(409, 3533);
+        Reply batchBelowK = submitPair("op_super", pairBody("8", "6"));
+        batchBelowK.denied(409, 3533);
+        assertThat(batchBelowK.body().get("message").asText()).isEqualTo("最小回补批量不能小于 k");
+        // k_价现行是 8：k 改成 9 被拒绝，哪怕最小回补批量也改成 9（k_价不在两项一起改里）
+        Reply abovePriceK = submitPair("op_super", pairBody("9", "9"));
+        abovePriceK.denied(409, 3533);
+        assertThat(abovePriceK.body().get("message").asText()).isEqualTo("价格的最小有价企业数 k_价不能低于 k");
         // 别的参数在途的值也要满足：k_价有一条调到 6 的在途变更（放宽，要指定时间、提前公告）时，k 改成 7 不行
         String priceK = client.post("op_super", CHANGES, submitAt("price.kPrice", "6", now().plusDays(8))).ok()
                 .get("change").get("changeId").asText();
@@ -580,7 +584,16 @@ class ParamPairApiTest {
 
     @Test
     void 已有的单项提交没有变_默认值上单独把k调大仍被3533拒绝_单项变更不带pair() {
-        client.post("op_super", CHANGES, single(K, "6")).denied(409, 3533);
+        // 拦不拦、错误码都没变；提示后面多了一句可以用两项一起改
+        Reply raiseK = client.post("op_super", CHANGES, single(K, "6"));
+        raiseK.denied(409, 3533);
+        assertThat(raiseK.body().get("message").asText())
+                .isEqualTo("最小回补批量不能小于 k。可以用“两项一起改”，在一张变更单里同时调大 k 和最小回补批量");
+        // 别的约束拦住的提示照原样：k_价现行是 8
+        Reply abovePriceK = client.post("op_super", CHANGES, single(K, "9"));
+        abovePriceK.denied(409, 3533);
+        assertThat(abovePriceK.body().get("message").asText()).isEqualTo("价格的最小有价企业数 k_价不能低于 k");
+        assertThat(allChanges()).isEmpty();
         JsonNode change = client.post("op_super", CHANGES, single(BATCH, "6")).ok().get("change");
         assertThat(change.has("pair")).isFalse();
         assertThat(item(BATCH).get("inFlight").has("pair")).isFalse();

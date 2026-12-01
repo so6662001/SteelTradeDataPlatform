@@ -11,6 +11,7 @@ import com.sdp.common.id.IdGenerator;
 import com.sdp.common.params.ChangeAccess;
 import com.sdp.common.params.ChangeDirection;
 import com.sdp.common.params.EffectiveContent;
+import com.sdp.common.params.ParamConstraint;
 import com.sdp.common.params.ParamErrorCode;
 import com.sdp.common.params.PlatformParams;
 import com.sdp.common.params.ReviewableChangeType;
@@ -51,6 +52,15 @@ final class ParamPairChanges {
     static final String LEAD_KEY = PlatformParams.DISCLOSURE_K.code();
     /** 随行的一条：最小回补批量。 */
     static final String COMPANION_KEY = PlatformParams.DISCLOSURE_MIN_BACKFILL_BATCH.code();
+    /** 单独调大 k 被“最小回补批量不能小于 k”拦住时，接在原来的提示后面的一句。 */
+    static final String SINGLE_K_HINT = "。可以用“两项一起改”，在一张变更单里同时调大 k 和最小回补批量";
+    /** k 和最小回补批量之间那条约束的提示，取自约束的定义，不在这里另抄一份。 */
+    private static final String PAIR_CONSTRAINT_MESSAGE = PlatformParams.constraints().stream()
+            .filter(constraint -> constraint.involves(PlatformParams.DISCLOSURE_K)
+                    && constraint.involves(PlatformParams.DISCLOSURE_MIN_BACKFILL_BATCH))
+            .map(ParamConstraint::message)
+            .findFirst()
+            .orElseThrow(() -> new IllegalStateException("没有找到 k 和最小回补批量之间的约束"));
 
     private static final int NUMBER_ATTEMPTS = 8;
     private static final DateTimeFormatter NUMBER_DATE = DateTimeFormatter.BASIC_ISO_DATE;
@@ -250,6 +260,22 @@ final class ParamPairChanges {
     private static BizException inFlight(Exception cause) {
         return new BizException(ParamErrorCode.CHANGE_IN_FLIGHT,
                 "格子阈值 k 或最小回补批量已经有一条在途的变更，要等它生效、被驳回或者撤回以后才能提交两项一起改", cause);
+    }
+
+    /**
+     * k 的单项变更提交时被约束拦住的，要不要在提示后面接一句“可以用两项一起改”（PG-O11）。只有这一种情形接：
+     * 拦住它的是“最小回补批量不能小于 k”这一条（别的约束先查，先拦住的提示不动），并且最小回补批量此刻没有在途的变更
+     * （有的话两项一起改也提交不了，不指一条走不通的路）。只改提示：拦不拦、什么错误码都照原来的。
+     * 最小回补批量的单项变更、两项一起改自己的检查、复核时的再查都不经过这里。
+     */
+    BizException withPairHint(ReviewableChangeType type, String objectKey, BizException rejected) {
+        if (!PlatformParams.CHANGE_TYPE.equals(type.code()) || !LEAD_KEY.equals(objectKey)
+                || rejected.errorCode() != ParamErrorCode.CONSTRAINT_CONFLICT
+                || !PAIR_CONSTRAINT_MESSAGE.equals(rejected.getMessage())
+                || changes.findInFlight(type.code(), COMPANION_KEY).isPresent()) {
+            return rejected;
+        }
+        return new BizException(ParamErrorCode.CONSTRAINT_CONFLICT, PAIR_CONSTRAINT_MESSAGE + SINGLE_K_HINT, rejected);
     }
 
     // ---------------------------------------------------------------- 复核、驳回

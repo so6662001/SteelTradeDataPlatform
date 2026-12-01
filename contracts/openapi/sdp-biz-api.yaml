@@ -1351,7 +1351,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: 这个对象已有在途的变更（3531）；新值和现行值相同（3532）；和相关参数的取值冲突（3533）
+          description: 这个对象已有在途的变更（3531）；新值和现行值相同（3532）；和相关参数的取值冲突（3533，单独调大 k 被“最小回补批量不能小于 k”拦住时，message 里带一句可以用两项一起改，见 submitParamPairChange）
           content:
             application/json:
               schema:

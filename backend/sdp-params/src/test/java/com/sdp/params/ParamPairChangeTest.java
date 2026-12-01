@@ -330,9 +330,10 @@ class ParamPairChangeTest {
 
     @Test
     void 已有的规则没有变_默认值上单独把k调大仍然不收_调小仍然走单项变更和原来的规则() {
-        // 单独调大 k：最小回补批量还是 5
+        // 单独调大 k：最小回补批量还是 5，照旧拦住（提示后面多的那一句见下一节）
         assertThat(kit.rejected(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "6")),
-                ParamErrorCode.CONSTRAINT_CONFLICT).getMessage()).isEqualTo("最小回补批量不能小于 k");
+                ParamErrorCode.CONSTRAINT_CONFLICT).getMessage())
+                .isEqualTo("最小回补批量不能小于 k" + ParamPairChanges.SINGLE_K_HINT);
 
         // 一起改生效以后（8 和 8），k 还是不能单独再调大；调小 k 是放宽，要指定时间、提前公告
         ChangeView view = submitPair(pairNow("8", "8"));
@@ -350,6 +351,102 @@ class ParamPairChangeTest {
         assertThat(loosen.change().direction()).isEqualTo(ChangeDirection.LOOSEN);
         assertThat(loosen.change().announceDays()).isEqualTo(7);
         assertThat(loosen.pair()).isNull();
+    }
+
+    // ---------------------------------------------------------------- 单独调大 k 被拦住时的提示（PG-O11）
+
+    @Test
+    void 单独调大k被最小回补批量拦住_提示里带上可以用两项一起改_拦不拦和错误码都没变() {
+        BizException error = kit.rejected(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "6")),
+                ParamErrorCode.CONSTRAINT_CONFLICT);
+        assertThat(error.getMessage())
+                .isEqualTo("最小回补批量不能小于 k。可以用“两项一起改”，在一张变更单里同时调大 k 和最小回补批量");
+        assertThat(ParamErrorCode.CONSTRAINT_CONFLICT.code()).isEqualTo(3533);
+        assertUntouched();
+        assertThat(kit.audit.rows()).isEmpty();
+        assertThat(kit.events).isEmpty();
+
+        // 指定生效时间的也一样拦、一样提示
+        assertThat(kit.rejected(AUDITOR, () -> kit.service.submit(kit.platform(K, "8", kit.now().plusDays(3), 0)),
+                ParamErrorCode.CONSTRAINT_CONFLICT).getMessage()).endsWith(ParamPairChanges.SINGLE_K_HINT);
+        // 提示的那条路走得通
+        assertThat(submitPair(pairNow("6", "6")).change().status()).isEqualTo(ParamChangeStatus.IN_REVIEW);
+    }
+
+    @Test
+    void 最小回补批量现行的值比k大时_k单独调到超过它_同样拦住同样提示_不超过的照常能提交() {
+        kit.withBackfillBatchHeadroom();
+        raisePriceKTo20();
+        // 最小回补批量现行 10
+        assertThat(kit.rejected(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "11")),
+                ParamErrorCode.CONSTRAINT_CONFLICT).getMessage())
+                .isEqualTo("最小回补批量不能小于 k" + ParamPairChanges.SINGLE_K_HINT);
+        assertThat(kit.as(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "10"))).change().status())
+                .isEqualTo(ParamChangeStatus.IN_REVIEW);
+    }
+
+    @Test
+    void 单独调小最小回补批量被同一条约束拦住_不带两项一起改那一句() {
+        kit.withBackfillBatchHeadroom();
+        ChangeView single = kit.as(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "8")));
+        kit.as(SUPER, () -> kit.service.approve(single.change().changeId(), "同意"));
+        assertThat(effective(PlatformParams.DISCLOSURE_K)).isEqualTo(8);
+
+        // 最小回补批量 10 调到 7：比现行的 k（8）小
+        assertThat(kit.rejected(AUDITOR,
+                () -> kit.service.submit(kit.platform(BATCH, "7", kit.now().plusDays(7), 7)),
+                ParamErrorCode.CONSTRAINT_CONFLICT).getMessage()).isEqualTo("最小回补批量不能小于 k");
+    }
+
+    @Test
+    void 别的约束拦住k的_提示照原样_不带两项一起改那一句() {
+        // k_价默认 8：k 调到 9，先被 k_价拦住（这时候最小回补批量也比 9 小）
+        assertThat(kit.rejected(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "9")),
+                ParamErrorCode.CONSTRAINT_CONFLICT).getMessage()).isEqualTo("价格的最小有价企业数 k_价不能低于 k");
+        // N_min 默认 20
+        raisePriceKTo20();
+        assertThat(kit.rejected(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "21")),
+                ParamErrorCode.CONSTRAINT_CONFLICT).getMessage()).isEqualTo("k 不能大于最小数据池企业数 N_min");
+        // 别的参数被和 k 有关的约束拦住的也不带
+        assertThat(kit.rejected(AUDITOR,
+                () -> kit.service.submit(kit.platform(PRICE_K, "4", kit.now().plusDays(7), 7)),
+                ParamErrorCode.CONSTRAINT_CONFLICT).getMessage()).isEqualTo("价格的最小有价企业数 k_价不能低于 k");
+    }
+
+    @Test
+    void 最小回补批量有在途的变更时_两项一起改也提交不了_单独调大k被拦住的提示不带那一句() {
+        // 最小回补批量在途：5 改成 8（待复核）。k 调到 6：比现行的 5 大，拦住
+        kit.as(SUPER, () -> kit.service.submit(kit.platformNow(BATCH, "8")));
+
+        assertThat(kit.rejected(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "6")),
+                ParamErrorCode.CONSTRAINT_CONFLICT).getMessage()).isEqualTo("最小回补批量不能小于 k");
+        kit.rejected(AUDITOR, () -> kit.service.submitPair(pairNow("6", "9")), ParamErrorCode.CHANGE_IN_FLIGHT);
+    }
+
+    @Test
+    void 复核时再查约束被拦住的_提示照原样_这时候k已经在途_两项一起改提交不了() {
+        kit.withBackfillBatchHeadroom();
+        ChangeView single = kit.as(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "8")));
+        // 模拟提交以后最小回补批量生效的值成了 7（正常的流程里提交不进来，这里直接写生效表）
+        kit.effective.platform().put(new EffectiveContent(PlatformParams.CHANGE_TYPE, BATCH, 2, "7", kit.now(), 0L),
+                kit.now());
+
+        assertThat(kit.rejected(SUPER, () -> kit.service.approve(single.change().changeId(), "同意"),
+                ParamErrorCode.CONSTRAINT_CONFLICT).getMessage()).isEqualTo("最小回补批量不能小于 k");
+    }
+
+    @Test
+    void 需求文档附录C的例子_k从5调到8_最小回补批量5调到6不能提交_5调到8可以() {
+        BizException error = kit.rejected(AUDITOR, () -> kit.service.submitPair(pairNow("8", "6")),
+                ParamErrorCode.CONSTRAINT_CONFLICT);
+        // 一起改里两个新值互相比不过的，提示是约束原来的那一句，不带“可以用两项一起改”
+        assertThat(error.getMessage()).isEqualTo("最小回补批量不能小于 k");
+        assertUntouched();
+
+        ChangeView view = submitPair(pairNow("8", "8"));
+        kit.as(SUPER, () -> kit.service.approve(view.change().changeId(), "同意"));
+        assertThat(effective(PlatformParams.DISCLOSURE_K)).isEqualTo(8);
+        assertThat(effective(PlatformParams.DISCLOSURE_MIN_BACKFILL_BATCH)).isEqualTo(8);
     }
 
     // ---------------------------------------------------------------- 规则：取值、必填、生效时间
@@ -475,6 +572,15 @@ class ParamPairChangeTest {
 
         kit.rejected(AUDITOR, () -> kit.service.submitPair(pairNow("8", "8")), ParamErrorCode.CHANGE_IN_FLIGHT);
         assertThat(kit.changes.findInFlight(PlatformParams.CHANGE_TYPE, K)).isEmpty();
+    }
+
+    @Test
+    void 有在途的先报在途_再看约束_和单项变更的顺序一样() {
+        kit.withBackfillBatchHeadroom();
+        kit.as(SUPER, () -> kit.service.submit(kit.platformNow(K, "6")));
+
+        // 这张单的 k（9）还高过 k_价（8）：报的是在途，不是约束
+        kit.rejected(AUDITOR, () -> kit.service.submitPair(pairNow("9", "12")), ParamErrorCode.CHANGE_IN_FLIGHT);
     }
 
     @Test
