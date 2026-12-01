@@ -40,7 +40,7 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 | `sdp-common` | `com.sdp.common` | 统一响应、错误码、异常处理、请求追踪号、请求上下文、各应用共用的默认配置；交易库多数据源、批量写入、键集分页、雪花标识、字段加密 | 不依赖其他模块 |
 | `sdp-ports` | `com.sdp.ports` | 货袋子能力的九个端口（八项业务能力加身份）、本地替身、按配置选实现。用法见 [`sdp-ports/README.md`](sdp-ports/README.md) | common |
 | `sdp-masterdata` | `com.sdp.masterdata` | 主数据。现在有行政区划字典与同步、标准仓库与别名（见“地区与标准仓库”），品类树、品名、计量与换算、品名和材质的兼容性规则（见“品类树、品名与计量”），统计维度、分段、标准取值表、规格归一和理论重量（见“统计维度、分段与取值表”），材质牌号、生产厂家与品牌（见“材质、生产厂家与品牌”） | common、ports |
-| `sdp-disclosure` | `com.sdp.disclosure` | 披露判定内核，纯函数（现在是空壳） | 不依赖其他模块，也不依赖 Spring 和数据库 |
+| `sdp-disclosure` | `com.sdp.disclosure` | 披露判定内核，纯函数（两级聚合的第二级、门槛判定、比率类指标、取整和企业数区间），见“披露判定内核” | 不依赖其他模块，也不依赖 Spring 和数据库 |
 | `sdp-engine` | `com.sdp.engine` | 聚合引擎，事实库只有它能访问。现在有分析库的访问组件（查询、Stream Load 导入），引擎本身还没做 | common、ports、masterdata、disclosure |
 | `sdp-detail` | `com.sdp.detail` | 需要访问明细库的公共代码。现在只有企业数据密钥的存取（字段加密用）。只有能访问明细库的三个应用引用它 | common |
 | `sdp-audit` | `com.sdp.audit` | 审计组件的实现和审计库的访问代码。只有能用审计库的五个应用引用它，网关不引用。用法见下面“审计留痕” | common |
