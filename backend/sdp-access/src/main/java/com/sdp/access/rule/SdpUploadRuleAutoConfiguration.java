@@ -1,6 +1,7 @@
 package com.sdp.access.rule;
 
 import com.sdp.access.AccessTime;
+import com.sdp.access.gateway.UploadRuleGatewayReader;
 import com.sdp.access.rule.persistence.biz.JdbcUploadRuleStore;
 import com.sdp.access.rule.persistence.biz.SdpUploadRuleStoreAutoConfiguration;
 import com.sdp.common.audit.AuditLogger;
@@ -49,6 +50,13 @@ public class SdpUploadRuleAutoConfiguration {
     @ConditionalOnMissingBean
     public UploadRuleQueryService sdpUploadRuleQueryService(JdbcUploadRuleStore versions) {
         return new UploadRuleQueryService(versions, CLOCK);
+    }
+
+    /** 给开放接入网关的只读入口：拉生效规则、上传时按规则过滤。 */
+    @Bean
+    @ConditionalOnMissingBean
+    public UploadRuleGatewayReader sdpUploadRuleGatewayReader(UploadRuleQueryService queries) {
+        return new UploadRuleGatewayReader(queries);
     }
 
     /** 应用里没有别的实现时，哪个维度的取值都核对不了：取值照存。 */

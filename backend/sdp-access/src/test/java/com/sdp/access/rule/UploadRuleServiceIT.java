@@ -57,6 +57,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionOperations;
 
@@ -1268,6 +1269,7 @@ class UploadRuleServiceIT {
     }
 
     @Test
+    @Timeout(180)
     void 两个人同时给没有草稿的规则建草稿_只有一份草稿_另一个报3963() throws Exception {
         int threads = 6;
         ExecutorService pool = Executors.newFixedThreadPool(threads);
@@ -1305,6 +1307,7 @@ class UploadRuleServiceIT {
     }
 
     @Test
+    @Timeout(180)
     void 两个人同时保存同一份草稿_只生成一个版本() throws Exception {
         saveNow(E1, SALES, ONLY_HRC);
         draft(E1, SALES, NO_BIG);

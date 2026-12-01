@@ -26,6 +26,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
@@ -267,6 +268,7 @@ class UploadRuleQueryPlanIT {
     }
 
     @Test
+    @Timeout(120)
     void 版本历史_一页一页翻到头_不重不漏_没有草稿_每一页耗时差不多() {
         List<Integer> numbers = new ArrayList<>();
         Integer after = null;
