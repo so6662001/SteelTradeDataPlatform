@@ -120,4 +120,37 @@ public interface ParamChangeStore {
 
     /** 这个对象生效过的版本（已生效、已被取代），新的在前。 */
     List<ParamChange> versions(String paramType, String objectKey);
+
+    // ---------------------------------------------------------------- 两项一起改（一张变更单两条变更）
+
+    /**
+     * 新建一张“两项一起改”的变更单：两条变更（都是待复核）在一条语句里写进去，要么都在、要么都不在。
+     * 两条各占各的在途键，任何一条撞上已有的在途变更，两条都不写。
+     *
+     * @param lead      主的一条；它的 pairId 是它自己的变更标识
+     * @param companion 随行的一条；pairId 是主的一条的变更标识
+     * @param notice    建出来就要发的通知，只记在主的一条上；没有要发的为 null
+     */
+    void insertPair(ParamChange lead, ParamChange companion, ParamNotice.Kind notice);
+
+    /** 一张“两项一起改”的变更单的两条变更，主的一条在前。没有这张变更单时为空。 */
+    List<ParamChange> findPair(long pairId);
+
+    /**
+     * 两条一起：待复核 → 待生效。一条语句改两行，只有不是提交人自己的才会改到。
+     *
+     * @param notice 进入待生效以后要发的通知，只记在主的一条上；随行的一条上的标记清空
+     * @return 改到了几行：两行是成了，零行是没有改到（状态已经变了，或者是提交人自己）
+     */
+    int approvePair(long pairId, Actor reviewer, LocalDateTime at, String comment, LocalDateTime effectiveAt,
+            ParamNotice.Kind notice);
+
+    /** 两条一起：待复核 → 已驳回。只有不是提交人自己的才会改到。返回改到了几行。 */
+    int rejectPair(long pairId, Actor reviewer, LocalDateTime at, String comment);
+
+    /** 两条一起：待复核 → 已撤回。只有提交人自己的才会改到。返回改到了几行。 */
+    int withdrawPair(long pairId, Actor submitter, LocalDateTime at);
+
+    /** 两条一起：待生效 → 已撤回（生效前撤销）。返回改到了几行。 */
+    int cancelPair(long pairId, Actor by, LocalDateTime at, String reason);
 }

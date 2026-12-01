@@ -55,6 +55,8 @@ public final class DisclosureApiItTables {
         createLike(DIR + "V30__param_change.sql", "param_change", change);
         alterLike(DIR + "V60__param_change_notice.sql", "param_change", change);
         alterLike(DIR + "V61__param_change_notice_index.sql", "param_change", change);
+        alterLike(DIR + "V240__param_change_pair.sql", "param_change", change);
+        alterLike(DIR + "V241__param_change_pair_index.sql", "param_change", change);
         createLike(DIR + "V31__param_effective.sql", "param_effective", effective);
         createLike(DIR + "V32__param_rule_effective.sql", "param_rule_effective", rule);
     }
