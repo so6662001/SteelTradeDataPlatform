@@ -27,6 +27,7 @@ case "${1:-}" in
     done
     echo "qualification_application_category $(run -N -e "SELECT COUNT(*) FROM qualification_application_category WHERE application_id BETWEEN 9675000 AND 9679999")"
     echo "qualification_application_material $(run -N -e "SELECT COUNT(*) FROM qualification_application_material WHERE application_id BETWEEN 9675000 AND 9679999")"
+    echo "notify_outbox(给运营的资格待办通知，不带企业标识) $(run -N -e "SELECT COUNT(*) FROM notify_outbox WHERE enterprise_id = 0 AND dedup_key LIKE 'qualification-app-%'")"
     echo "qualification_material_item(E2E-T-M1-17-) $(run -N -e "SELECT COUNT(*) FROM qualification_material_item WHERE name LIKE 'E2E-T-M1-17-%'")"
     echo "qualification_material_item(全部) $(run -N -e "SELECT COUNT(*) FROM qualification_material_item")"
     echo "mill_qualification(种子 9200001 等) $(run -N -e "SELECT COUNT(*) FROM mill_qualification WHERE enterprise_id BETWEEN 9200000 AND 9299999")"

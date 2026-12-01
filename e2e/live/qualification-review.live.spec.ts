@@ -10,9 +10,13 @@
  * 用例还会在“材料清单配置”里增加一项名称以 E2E-T-M1-17- 开头的材料，增加以后马上停用（后端没有删除的接口），clean 时删掉。
  *
  * 清不掉的：审计库里每次登录、每次查看详情和证明材料、每次变更各一条（审计只能追加）。
- * 没有走的：复核“通过，资格生效”。后端要求企业认证通过才能生效，登录替身里只有种子企业是认证过的，而种子企业的资格行不许动；
- * 这里只看对没认证的企业点“复核通过”后端拒绝、页面照实提示、状态不变。资格生效在组件测试和 mock 的端到端用例里走过。
- * 证明材料在对象存储里没有文件（和种子数据一样）：这里只看“查看”向后端要到了下载地址。 */
+ * 没有走的：复核“通过，资格生效”。资格生效时后端要核对企业认证，还会给这家企业建档案、建购买主体、发名录的匿名编号
+ *（购买主体的标识是后端发的号，不在 7E 线的号段里），在共用的测试库里收拾不干净，所以联调时不接企业认证：
+ * 这里看“复核通过”一路过了后端别的检查、到核对企业认证这一步被拒绝（5660，503）、页面照实提示、状态不变。
+ * 资格生效在组件测试和 mock 的端到端用例里走过，后端自己的接口测试里也有。
+ * 证明材料：后端要对象存储里有这份文件才给下载地址。起应用时把对象存储替身指到一个自己的目录
+ *（SDP_PORTS_OBJECTSTORAGE_STUB_DIRECTORY），先用 qualification-review.live.sh objects <目录> 往里放 12 份占位文件。
+ * 替身给的下载地址浏览器打不开，这里只看“查看”向后端要到了下载地址。 */
 import { test as base, type APIResponse, type Locator, type Page } from '@playwright/test'
 import { expect, expectPath } from '../support/fixtures'
 import { pagePath } from '../support/registry'
@@ -68,7 +72,7 @@ interface ApplicationDto {
   firstReviewerName?: string
   secondReviewerName?: string
   categories: { categoryCode: string; name: string; decision?: string }[]
-  brands: { brandId: string; brandName: string }[]
+  materials: { materialId: string; fileName: string; verdict?: string }[]
 }
 interface ApplicationItemDto {
   application: ApplicationDto
@@ -76,7 +80,6 @@ interface ApplicationItemDto {
 }
 interface ApplicationDetailDto {
   application: ApplicationDto
-  materials: { materialId: string; fileName: string; verdict?: string }[]
 }
 interface QualificationDto {
   qualificationId: string
@@ -84,7 +87,7 @@ interface QualificationDto {
   status: string
   validTo?: string
   remainingDays?: number
-  revokeProposedName?: string
+  revokeProposal?: { proposedByName: string }
 }
 interface QualificationItemDto {
   qualification: QualificationDto
@@ -215,10 +218,10 @@ test('初审通过：看材料要到下载地址，四项、大类、品牌、�
   await searchMine(page)
   const dlg = await openApplication(page, A.name, '初审')
   const detail = await api<ApplicationDetailDto>(page, `/api/biz/admin/qualification-applications/${A.application}`)
-  await expect(dlg.locator('[data-role=mat] b')).toHaveText(['营业执照', '排污许可证或排污登记回执', '商标注册证或授权文件', '产品检验报告或型式检验报告'])
-  expect(detail.materials.map((m) => m.fileName)).toEqual(['营业执照.pdf', '排污许可证.pdf', '商标注册证.pdf', '产品检验报告-配套辅材.pdf'])
+  await expect(dlg.locator('[data-role=mat] b')).toHaveText(['营业执照', '排污许可证或排污登记回执', '商标注册证或授权文件', '产品检验报告或型式检验报告（配套辅材）'])
+  expect(detail.application.materials.map((m) => m.fileName)).toEqual(['营业执照.pdf', '排污许可证.pdf', '商标注册证.pdf', '产品检验报告-配套辅材.pdf'])
 
-  /* 对象存储里没有这几个文件，新窗口开出来是存储的报错页，开了就关；这里看后端给了下载地址 */
+  /* 测试环境的对象存储是本地替身，给的下载地址是 sdp-stub-storage:// 开头的，浏览器打不开；新窗口开了就关，这里看后端给了下载地址 */
   context.on('page', (popup) => void popup.close())
   const mats = dlg.locator('[data-role=mat]')
   for (let i = 0; i < 4; i++) {
@@ -226,7 +229,7 @@ test('初审通过：看材料要到下载地址，四项、大类、品牌、�
       page.waitForResponse((r) => r.url().includes(`/qualification-applications/${A.application}/materials/`) && r.url().endsWith('/link')),
       mats.nth(i).getByRole('button', { name: '查看' }).click(),
     ])
-    expect((await body<{ url: string }>(link)).data.url, '下载地址').toMatch(/^https?:\/\//)
+    expect((await body<{ url: string }>(link)).data.url, '下载地址').toMatch(/^[a-z][a-z0-9+.-]*:\/\/\S+$/)
     await expect(mats.nth(i).getByRole('button', { name: '已查看' })).toBeVisible()
     await radio(mats.nth(i), '相符').click()
   }
@@ -262,7 +265,7 @@ test('初审通过：看材料要到下载地址，四项、大类、品牌、�
   expect((await applicationOf(page, A.application)).status).toBe('PENDING_SECOND')
 })
 
-test('另一人复核：没认证的企业“复核通过”后端拒绝；退回初审以后申请回到待初审', async ({ page, expected }) => {
+test('另一人复核：企业认证没有接入时“复核通过”后端拒绝；退回初审以后申请回到待初审', async ({ page, expected }) => {
   await openAs(page, 'op_super')
   await searchMine(page)
   const dlg = await openApplication(page, A.name, '复核')
@@ -278,9 +281,10 @@ test('另一人复核：没认证的企业“复核通过”后端拒绝；退�
     page.waitForResponse((r) => r.url().endsWith(`/qualification-applications/${A.application}/second-review`)),
     dlg.getByRole('button', { name: '提交复核结论' }).click(),
   ])
-  expected.push(`POST /api/biz/admin/qualification-applications/${A.application}/second-review ${refused.status()}`)
-  expect(refused.status(), '联调企业在登录替身里没有认证，后端不让资格生效').toBeGreaterThanOrEqual(400)
-  await expect(page.locator('.el-message--error').first()).toBeVisible()
+  expected.push(`POST /api/biz/admin/qualification-applications/${A.application}/second-review 503`)
+  expect(refused.status(), '联调的应用没有接企业认证，后端不让资格生效').toBe(503)
+  expect((await body<null>(refused)).code).toBe(5660)
+  await expect(page.locator('.el-message--error').first()).toContainText('企业认证服务没有接入，暂时不能办理')
   await expect(dlg).toBeVisible()
   expect((await applicationOf(page, A.application)).status).toBe('PENDING_SECOND')
 
@@ -361,7 +365,7 @@ test('到期复核与资格状态：发起复核、暂停、提出撤销；提�
   await revoke.locator('textarea').fill(`${PREFIX}${RUN} 联调提出撤销`)
   await revoke.getByRole('button', { name: '确认撤销' }).click()
   await expect(message(page, '已提交撤销，须另一人复核后生效')).toBeVisible()
-  expect((await qualificationOf(page, C.qualification)).revokeProposedName).toBe(OPERATOR)
+  expect((await qualificationOf(page, C.qualification)).revokeProposal?.proposedByName).toBe(OPERATOR)
   await expect(row.locator('td').nth(4)).toHaveText(`撤销待复核${OPERATOR} 提交撤销，待另一人复核`)
 
   await row.getByRole('button', { name: '确认撤销' }).click()
@@ -388,7 +392,7 @@ test('另一人不同意撤销，再恢复资格：资格回到有效', async ({
   await expect(message(page, '已取消这次撤销，资格状态不变')).toBeVisible()
   const kept = await qualificationOf(page, C.qualification)
   expect(kept.status).toBe('SUSPENDED')
-  expect(kept.revokeProposedName).toBeUndefined()
+  expect(kept.revokeProposal).toBeUndefined()
   await expect(row.locator('td').nth(4)).toContainText('已暂停')
 
   await row.getByRole('button', { name: '恢复' }).click()

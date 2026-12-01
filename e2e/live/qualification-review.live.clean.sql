@@ -1,6 +1,12 @@
 -- PG-O03 厂家资格审核联调（qualification-review.live.spec.ts）写进业务库的行，全部删掉。
 -- 只动 7E 线专用的企业标识段 9675000 至 9679999，和名称以 E2E-T-M1-17- 开头的材料清单项；
 -- 用应用自己的账号 sdp_biz 执行（见 qualification-review.live.sh）。种子数据（9200001 等五家）不动。
+-- 给运营的“有待初审、待复核的申请”通知不带企业标识（enterprise_id 是 0），去重键是 qualification-app-<申请标识>-…：
+-- 趁申请还在，按申请标识找出来删掉（到期复核的申请标识是后端发的号，不在专用段里，只能这样找）
+DELETE FROM notify_outbox
+ WHERE enterprise_id = 0 AND event_code = 'OP_PENDING_REVIEW' AND dedup_key LIKE 'qualification-app-%'
+   AND SUBSTRING_INDEX(SUBSTRING(dedup_key, 19), '-', 1)
+       IN (SELECT CAST(application_id AS CHAR) FROM qualification_application WHERE enterprise_id BETWEEN 9675000 AND 9679999);
 DELETE FROM qualification_application_material
  WHERE application_id IN (SELECT application_id FROM qualification_application WHERE enterprise_id BETWEEN 9675000 AND 9679999);
 DELETE FROM qualification_application_category
