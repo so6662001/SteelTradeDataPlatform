@@ -155,6 +155,7 @@ export const OPERATIONS: { readonly [K in OperationId]: OperationMeta } = {
   listAdminScopeOutOfScopeRequests: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/scope/monitor/out-of-scope-requests', status: 200, tags: [], summary: '平台运营后台 · 监控：对范围外品类的请求' },
   listAdminScopeFrequentChanges: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/scope/monitor/frequent-changes', status: 200, tags: [], summary: '平台运营后台 · 监控：短期内反复增减资格大类的厂家' },
   listAdminScopeLowPools: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/admin/scope/monitor/low-pools', status: 200, tags: [], summary: '平台运营后台 · 监控：品类有效池不足的厂家' },
+  submitParamPairChange: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/param-change-pairs', status: 200, tags: ['params'], summary: '提交两项一起改的变更单' },
   listDownstreamAdmissionCategoryOptions: { app: 'sdp-downstream-api', method: 'GET', path: '/api/downstream/admission/category-options', status: 200, tags: [], summary: '下游经销端 · 准入申请可以申报的经营大类' },
   getDownstreamAdmission: { app: 'sdp-downstream-api', method: 'GET', path: '/api/downstream/admission', status: 200, tags: [], summary: '下游经销端 · 本企业的准入申请' },
   submitDownstreamAdmission: { app: 'sdp-downstream-api', method: 'POST', path: '/api/downstream/admission/submit', status: 200, tags: [], summary: '下游经销端 · 提交准入申请' },

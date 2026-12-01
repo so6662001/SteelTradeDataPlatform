@@ -9,7 +9,10 @@
  * - 原型的“品名以下查询的整周期”（V0.13）同样是按大类的配置，后端没有登记成全局参数，这里也不返回；
  *   “最小回补批量”原型取的是 mock.js 里的 M.BACKFILL.minBatch，转写时写成它的值 5；“品名以下查询的整周期”“回补生效周期”的取值原型是由 M.DIM_OPT、M.BACKFILL 算出来的，转写时写成算出来的文字；
  * - 原型变更记录里的“初始参数集上线”“价格类参数首次配置”“新增三项量指标参数”是一次配置很多项，后端一条变更只改一个对象，这两条不返回；
- * - 原型里的示例身份是运营主管，能提交也能复核；真实的权限以后端按权限矩阵判断的为准。 */
+ * - 原型里的示例身份是运营主管，能提交也能复核；真实的权限以后端按权限矩阵判断的为准。
+ * “两项一起改”（submitParamPairChange，OQ-206）原型的这一页还没有对应的示例数据，规则照后端的写：一张变更单是连在一起的
+ * 两条变更（主的一条是格子阈值 k，另一条是最小回补批量），复核、驳回、撤回、撤销对哪一条做都是两条一起；
+ * 复核通过后即生效的变更单在复核通过时两条一起生效（单项变更的 mock 没有“生效”这一步，这一点两者不一样）。 */
 import type {
   ParamChange,
   ParamChangeDetail,
@@ -20,6 +23,8 @@ import type {
   ParamInFlight,
   ParamItem,
   ParamObject,
+  ParamPairInfo,
+  ParamPairSubmitRequest,
   ParamValueType,
   ParamVersion,
 } from '@/api/sdp-biz-api'
@@ -249,6 +254,12 @@ export function resetParamMocks(): void {
   state = null
 }
 
+/** 把一条变更所在的变更单的提交人改成另一个人。mock 里登录的人只有一个，示例和测试用它演示“提交人和复核人不是同一个人” */
+export function setParamMockSubmitter(changeId: string, name: string): void {
+  const st = load()
+  membersOf(st, changeOf(st, changeId)).forEach((d) => (d.change.submitterName = name))
+}
+
 function requireAdmin(): MockState {
   const s = readMockSession()
   if (!s.loggedIn) throw mockError(1101, '未登录或登录已失效，请重新登录')
@@ -264,6 +275,7 @@ function inFlightOf(st: MockState, code: string): ParamInFlight | undefined {
   if (!d) return undefined
   const f: ParamInFlight = { changeId: d.change.changeId, changeNo: d.change.changeNo, status: d.change.status, afterValue: d.afterValue, afterLabel: d.change.afterLabel, submittedByMe: d.change.submittedByMe }
   if (d.change.effectiveAt) f.effectiveAt = d.change.effectiveAt
+  if (d.change.pair) f.pair = d.change.pair
   return f
 }
 
@@ -320,6 +332,126 @@ const now = (): string => {
   return `${d.toISOString().slice(0, 19)}+08:00`
 }
 
+/* ---------- 两项一起改：一张变更单是连在一起的两条变更，主的一条（格子阈值 k）在前 ---------- */
+
+const PAIR_LEAD = 'k'
+const PAIR_COMPANION = 'bfBatch'
+/** k 的新值还要满足的别的约束：对方现行的值、在途的值都不能比 k 的新值小（和后端 PlatformParams 的约束一样） */
+const PAIR_K_LIMITS: [string, string][] = [
+  ['nMin', 'k 不能大于最小数据池企业数 N_min'],
+  ['kPrice', '价格的最小有价企业数 k_价不能低于 k'],
+]
+
+/** 这条变更所在的变更单的全部变更（主的一条在前）；单项变更就是它自己 */
+function membersOf(st: MockState, d: ParamChangeDetail): ParamChangeDetail[] {
+  const pairId = d.change.pair?.pairId
+  if (!pairId) return [d]
+  return st.changes.filter((x) => x.change.pair?.pairId === pairId).sort((a, b) => Number(b.change.pair!.lead) - Number(a.change.pair!.lead))
+}
+
+/** 两条变更各自带的“另一条”是一份副本，状态变了以后重写一遍 */
+function relink(members: ParamChangeDetail[]): void {
+  if (members.length !== 2) return
+  const [lead, companion] = members
+  const info = (self: ParamChangeDetail, other: ParamChangeDetail): ParamPairInfo => {
+    const partner: ParamPairInfo['partner'] = { changeId: other.change.changeId, changeNo: other.change.changeNo, objectKey: other.change.objectKey, objectName: other.change.objectName, status: other.change.status, afterLabel: other.change.afterLabel }
+    if (other.change.beforeLabel) partner.beforeLabel = other.change.beforeLabel
+    if (other.change.versionNo !== undefined) partner.versionNo = other.change.versionNo
+    return { pairId: lead.change.changeId, pairNo: lead.change.changeNo, lead: self === lead, partner }
+  }
+  lead.change.pair = info(lead, companion)
+  companion.change.pair = info(companion, lead)
+}
+
+/** 把这条变更所在的变更单的每一条都改成同样的状态（单项变更就是它自己） */
+function moveAll(st: MockState, d: ParamChangeDetail, patch: Partial<ParamChange>): ParamChangeDetail {
+  const members = membersOf(st, d)
+  members.forEach((m) => refresh(Object.assign(m, { change: Object.assign(m.change, patch) }), st.me))
+  relink(members)
+  return d
+}
+
+/** 生效：原来生效的那一条被取代，这一条得到版本号，参数的现行值换成新值 */
+function activate(st: MockState, d: ParamChangeDetail): void {
+  const sameObject = st.changes.filter((x) => x !== d && x.change.objectKey === d.change.objectKey)
+  const at = d.change.effectiveAt ?? now()
+  sameObject.filter((x) => x.change.status === 'EFFECTIVE').forEach((x) => Object.assign(x.change, { status: 'SUPERSEDED', supersededAt: at }))
+  const versions = sameObject.filter((x) => x.change.status === 'SUPERSEDED').length
+  Object.assign(d.change, { status: 'EFFECTIVE', activatedAt: at, versionNo: versions + 1 })
+  const p = registeredParams(st).find((x) => REGISTERED[x.id].code === d.change.objectKey)
+  if (p) p.v = p.type === 'num' ? Number(d.afterValue) : d.change.afterLabel
+}
+
+function pairInteger(p: ProtoParam, raw: string | undefined, missing: string): number {
+  if (!raw?.trim()) throw mockError(2002, missing)
+  const value = Number(raw.trim())
+  if (!/^\d+$/.test(raw.trim()) || (p.min !== undefined && value < p.min) || (p.max !== undefined && value > p.max)) {
+    throw mockError(2530, `${p.name}要填 ${p.min} 到 ${p.max} 之间的整数`)
+  }
+  return value
+}
+
+/** 提交一张两项一起改的变更单。规则和先后照后端：必填、取值范围、只用于收紧、生效时间、在途互斥、参数之间的约束 */
+function submitPair(st: MockState, body: ParamPairSubmitRequest): ParamChangeDetail {
+  const params = registeredParams(st)
+  const byId = (id: string): ProtoParam => params.find((x) => x.id === id)!
+  const k = byId(PAIR_LEAD)
+  const batch = byId(PAIR_COMPANION)
+  if (!body.reason?.trim()) throw mockError(2002, '请填写变更原因')
+  const newK = pairInteger(k, body.kValue, '请填写格子阈值 k 的新值')
+  const newBatch = pairInteger(batch, body.minBackfillBatchValue, '请填写最小回补批量的新值')
+  if (newK <= Number(k.v)) throw mockError(3535, '两项一起改只用于调大格子阈值 k：k 的新值要大于现行的值。调小 k 请提交 k 的单项变更', 409)
+  if (newBatch === Number(batch.v)) throw mockError(3532, '最小回补批量的新值和现行的值一样：只调大 k 请提交 k 的单项变更', 409)
+  if (newBatch < Number(batch.v)) throw mockError(3535, '两项一起改里最小回补批量的新值不能小于现行的值。调小最小回补批量请提交它的单项变更', 409)
+  if (body.effectiveMode === 'AT_TIME' && !body.effectiveAt) throw mockError(2531, '请填写生效时间')
+  if (body.effectiveMode === 'ON_APPROVAL' && body.effectiveAt) throw mockError(2531, '复核通过后即生效的变更不填生效时间')
+  if (body.effectiveMode === 'ON_APPROVAL' && (body.announceDays ?? 0) > 0) throw mockError(2531, '要提前公告的变更须指定生效时间')
+  if (inFlightOf(st, REGISTERED[PAIR_LEAD].code) || inFlightOf(st, REGISTERED[PAIR_COMPANION].code)) {
+    throw mockError(3531, '格子阈值 k 或最小回补批量已经有一条在途的变更，要等它生效、被驳回或者撤回以后才能提交两项一起改', 409)
+  }
+  for (const [id, message] of PAIR_K_LIMITS) {
+    const other = byId(id)
+    const flight = inFlightOf(st, REGISTERED[id].code)
+    if (newK > Number(other.v) || (flight && newK > Number(flight.afterValue))) throw mockError(3533, message, 409)
+  }
+  if (newBatch < newK) throw mockError(3533, '最小回补批量不能小于 k', 409)
+
+  const submittedAt = now()
+  const draft = (p: ProtoParam, value: number): ParamChangeDetail => {
+    st.seq += 1
+    const change: ParamChange = {
+      changeId: String(7410000000000000000n + BigInt(st.seq)),
+      changeNo: `CHG-${submittedAt.slice(0, 10).replaceAll('-', '')}-${String(st.seq).padStart(2, '0')}`,
+      paramType: PARAM_TYPE,
+      paramTypeName: PARAM_TYPE_NAME,
+      objectKey: REGISTERED[p.id].code,
+      objectName: p.name,
+      status: 'IN_REVIEW',
+      direction: 'TIGHTEN',
+      beforeLabel: labelOf(p, p.v),
+      afterLabel: labelOf(p, value),
+      reason: body.reason,
+      effectiveMode: body.effectiveMode,
+      announceDays: body.announceDays ?? 0,
+      reviewRequired: true,
+      submitterName: st.me,
+      submittedAt,
+      submittedByMe: true,
+      canApprove: false,
+      canWithdraw: true,
+      canCancel: false,
+    }
+    if (body.effectiveAt) change.effectiveAt = body.effectiveAt
+    return { change, beforeValue: valueOf(p, p.v), afterValue: String(value) }
+  }
+  const lead = draft(k, newK)
+  const companion = draft(batch, newBatch)
+  relink([lead, companion])
+  st.changes.unshift(companion)
+  st.changes.unshift(lead)
+  return lead
+}
+
 const FIRST_PENDING_ID = '7410000000000000001'
 const KNOWN_PARAM = { paramType: PARAM_TYPE, objectKey: 'price.kPrice' }
 const asAdmin = (): void => {
@@ -335,6 +467,22 @@ const asSubmitter = (): void => {
 const afterApproval = (): void => {
   asAdmin()
   load().changes[0].change.status = 'PENDING_EFFECTIVE'
+}
+const PAIR_BODY: ParamPairSubmitRequest = { kValue: '8', minBackfillBatchValue: '8', reason: '样本增加以后收紧格子阈值，最小回补批量同步调大。', effectiveMode: 'ON_APPROVAL' }
+/** 原型的示例数据里有 4 条变更，之后提交的第一张变更单：主的一条是第 5 条，另一条是第 6 条 */
+const PAIR_LEAD_ID = '7410000000000000005'
+const PAIR_COMPANION_ID = '7410000000000000006'
+/** 已经有一张自己提交的、待复核的两项一起改 */
+const withOwnPair = (body: ParamPairSubmitRequest = PAIR_BODY): void => {
+  asAdmin()
+  const st = load()
+  st.me = proto<string>('STP.PORTALS.admin.user')
+  submitPair(st, body)
+}
+/** 已经有一张别人提交的、待复核的两项一起改 */
+const withOthersPair = (body: ParamPairSubmitRequest = PAIR_BODY): void => {
+  withOwnPair(body)
+  setParamMockSubmitter(PAIR_LEAD_ID, '吴靖')
 }
 
 export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
@@ -386,11 +534,21 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
       const code = REGISTERED[paramOf(st, params.paramType, params.objectKey).id].code
       return st.changes
         .filter((d) => d.change.objectKey === code && (d.change.status === 'EFFECTIVE' || d.change.status === 'SUPERSEDED'))
-        .map((d): ParamVersion => ({ versionNo: d.change.versionNo ?? 1, value: d.afterValue, valueLabel: d.change.afterLabel, status: d.change.status, effectiveFrom: d.change.activatedAt ?? d.change.submittedAt, changeId: d.change.changeId, changeNo: d.change.changeNo }))
+        .map((d): ParamVersion => ({ versionNo: d.change.versionNo ?? 1, value: d.afterValue, valueLabel: d.change.afterLabel, status: d.change.status, effectiveFrom: d.change.activatedAt ?? d.change.submittedAt, changeId: d.change.changeId, changeNo: d.change.changeNo, ...(d.change.supersededAt ? { supersededAt: d.change.supersededAt } : {}), ...(d.change.pair ? { pair: d.change.pair } : {}) }))
     },
     examples: [
       { name: '生效过一次的参数', params: KNOWN_PARAM, before: asAdmin },
       { name: '没有改过的参数', params: { paramType: PARAM_TYPE, objectKey: 'disclosure.k' }, before: asAdmin },
+      {
+        name: '两项一起改生效以后的最小回补批量',
+        params: { paramType: PARAM_TYPE, objectKey: 'disclosure.minBackfillBatch' },
+        before: () => {
+          withOthersPair()
+          const st = load()
+          st.changes.filter((d) => d.change.pair).forEach((d) => activate(st, d))
+          relink(membersOf(st, changeOf(st, PAIR_LEAD_ID)))
+        },
+      },
     ],
   })
 
@@ -469,20 +627,47 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
     ],
   })
 
+  mocks.define('submitParamPairChange', {
+    handler({ body }) {
+      return submitPair(requireAdmin(), body)
+    },
+    examples: [
+      { name: '默认值上把 k 和最小回补批量一起调到 8', body: PAIR_BODY, before: asAdmin },
+      { name: '指定生效时间', body: { ...PAIR_BODY, kValue: '6', minBackfillBatchValue: '10', effectiveMode: 'AT_TIME', effectiveAt: '2026-12-15T00:00:00+08:00', announceDays: 7 }, before: asAdmin },
+      { name: 'k 没有调大', body: { ...PAIR_BODY, kValue: '5' }, before: asAdmin, error: 3535 },
+      { name: '最小回补批量没有变', body: { ...PAIR_BODY, kValue: '6', minBackfillBatchValue: '5' }, before: asAdmin, error: 3532 },
+      { name: '最小回补批量调小了', body: { ...PAIR_BODY, kValue: '6', minBackfillBatchValue: '4' }, before: asAdmin, error: 3535 },
+      { name: '最小回补批量小于新的 k', body: { ...PAIR_BODY, minBackfillBatchValue: '6' }, before: asAdmin, error: 3533 },
+      { name: 'k 超过了 k_价', body: { ...PAIR_BODY, kValue: '9', minBackfillBatchValue: '9' }, before: asAdmin, error: 3533 },
+      { name: '已经有一张在途的', body: { ...PAIR_BODY, kValue: '7', minBackfillBatchValue: '7' }, before: () => withOwnPair(), error: 3531 },
+      { name: '没有填原因', body: { ...PAIR_BODY, reason: ' ' }, before: asAdmin, error: 2002 },
+    ],
+  })
+
   mocks.define('approveParamChange', {
     handler({ params, body }) {
       const st = requireAdmin()
       const d = changeOf(st, params.changeId)
       if (d.change.submittedByMe) throw mockError(1530, '提交人不能复核自己提交的变更', 403)
       requireStatus(d, 'IN_REVIEW', '复核')
-      Object.assign(d.change, { status: 'PENDING_EFFECTIVE', reviewerName: st.me, reviewedAt: now() })
-      if (body?.comment) d.change.reviewComment = body.comment
-      if (!d.change.effectiveAt) d.change.effectiveAt = now()
+      const members = membersOf(st, d)
+      const reviewedAt = now()
+      for (const m of members) {
+        Object.assign(m.change, { status: 'PENDING_EFFECTIVE', reviewerName: st.me, reviewedAt })
+        if (body?.comment) m.change.reviewComment = body.comment
+        if (!m.change.effectiveAt) m.change.effectiveAt = reviewedAt
+      }
+      /* 两项一起改、复核通过后即生效的：两条在这一刻一起生效（先最小回补批量、再 k），各留一个版本 */
+      if (d.change.pair && d.change.effectiveMode === 'ON_APPROVAL') [...members].reverse().forEach((m) => activate(st, m))
+      members.forEach((m) => refresh(m, st.me))
+      relink(members)
       return refresh(d, st.me)
     },
     examples: [
       { name: '复核通过别人提交的变更', params: { changeId: FIRST_PENDING_ID }, body: {}, before: asAdmin },
       { name: '复核自己提交的变更', params: { changeId: FIRST_PENDING_ID }, body: {}, before: asSubmitter, error: 1530 },
+      { name: '复核通过别人提交的两项一起改，两条一起生效', params: { changeId: PAIR_LEAD_ID }, body: { comment: '同意' }, before: () => withOthersPair() },
+      { name: '复核自己提交的两项一起改', params: { changeId: PAIR_COMPANION_ID }, body: {}, before: () => withOwnPair(), error: 1530 },
     ],
   })
 
@@ -493,12 +678,12 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
       if (!body.comment?.trim()) throw mockError(2002, '请填写驳回的意见')
       if (d.change.submittedByMe) throw mockError(1530, '提交人不能复核自己提交的变更', 403)
       requireStatus(d, 'IN_REVIEW', '复核')
-      Object.assign(d.change, { status: 'REJECTED', reviewerName: st.me, reviewedAt: now(), reviewComment: body.comment })
-      return refresh(d, st.me)
+      return moveAll(st, d, { status: 'REJECTED', reviewerName: st.me, reviewedAt: now(), reviewComment: body.comment })
     },
     examples: [
       { name: '驳回', params: { changeId: FIRST_PENDING_ID }, body: { comment: '延迟 3 天的依据不充分，请补充法务的书面意见。' }, before: asAdmin },
       { name: '没有填意见', params: { changeId: FIRST_PENDING_ID }, body: { comment: '' }, before: asAdmin, error: 2002 },
+      { name: '驳回别人提交的两项一起改，两条一起驳回', params: { changeId: PAIR_COMPANION_ID }, body: { comment: '先不调。' }, before: () => withOthersPair() },
     ],
   })
 
@@ -508,12 +693,12 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
       const d = changeOf(st, params.changeId)
       if (!d.change.submittedByMe) throw mockError(1102, '只有提交人能撤回')
       requireStatus(d, 'IN_REVIEW', '撤回')
-      Object.assign(d.change, { status: 'WITHDRAWN', withdrawnByName: st.me, withdrawnAt: now() })
-      return refresh(d, st.me)
+      return moveAll(st, d, { status: 'WITHDRAWN', withdrawnByName: st.me, withdrawnAt: now() })
     },
     examples: [
       { name: '提交人撤回', params: { changeId: FIRST_PENDING_ID }, before: asSubmitter },
       { name: '不是提交人', params: { changeId: FIRST_PENDING_ID }, before: asAdmin, error: 1102 },
+      { name: '提交人撤回两项一起改，两条一起撤回', params: { changeId: PAIR_LEAD_ID }, before: () => withOwnPair() },
     ],
   })
 
@@ -523,12 +708,20 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
       const d = changeOf(st, params.changeId)
       if (!body.reason?.trim()) throw mockError(2002, '请填写撤销的原因')
       requireStatus(d, 'PENDING_EFFECTIVE', '撤销')
-      Object.assign(d.change, { status: 'WITHDRAWN', withdrawnByName: st.me, withdrawnAt: now(), withdrawReason: body.reason })
-      return refresh(d, st.me)
+      return moveAll(st, d, { status: 'WITHDRAWN', withdrawnByName: st.me, withdrawnAt: now(), withdrawReason: body.reason })
     },
     examples: [
       { name: '生效前撤销', params: { changeId: FIRST_PENDING_ID }, body: { reason: '法务意见有调整，先撤销。' }, before: afterApproval },
       { name: '还在待复核的不能撤销', params: { changeId: FIRST_PENDING_ID }, body: { reason: '先撤销' }, before: asAdmin, error: 3102 },
+      {
+        name: '生效前撤销两项一起改，两条一起撤销',
+        params: { changeId: PAIR_COMPANION_ID },
+        body: { reason: '样本的口径还要再核一遍，先撤销。' },
+        before: () => {
+          withOwnPair({ ...PAIR_BODY, effectiveMode: 'AT_TIME', effectiveAt: '2026-12-15T00:00:00+08:00' })
+          load().changes.filter((d) => d.change.pair).forEach((d) => (d.change.status = 'PENDING_EFFECTIVE'))
+        },
+      },
     ],
   })
 }
