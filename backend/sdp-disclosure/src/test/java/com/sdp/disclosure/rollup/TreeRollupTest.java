@@ -17,13 +17,16 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /**
  * 一棵树沿固定路径的判定：PRD 08 第 3.1、3.2 节，PV-121、PV-122、PV-85、PV-87、PV-88，
  * 附录 C“不分段”一组里落在合并上卷上的用例。树用管材的路径（品名 → 规格 → 规格 × 壁厚）举例，
  * 板材把规格换成厚度、壁厚换成宽度，建材是品名 → 规格段 → 规格，判定的办法相同。
  */
+@Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 class TreeRollupTest {
 
     private static RollupNode wall(String key, long sortNo, CellContributions contributions) {

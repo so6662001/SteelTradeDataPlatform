@@ -32,7 +32,10 @@ import java.util.TreeSet;
  *       不单独显示，数值相同取编码小的，直到满足。下级全部隐藏了还不满足（上级的这个格子正好就是唯一那个有数据的
  *       下级的格子），上级的这个格子也改为不单独显示〔自行决定：从严，PRD 没有写这种情形〕。</li>
  *   <li>被追加隐藏的格子，在它自己的地区里当作样本不足的成员重新合并或上卷（{@link TreeRollup}），
- *       这又可能让那个地区别的格子不再单独显示，所以整个过程反复做到不再有变化为止。追加的隐藏只增不减。</li>
+ *       这又可能让那个地区别的格子不再单独显示，所以整个过程反复做到不再有变化为止。追加的隐藏只增不减。
+ *       每追加一次，就有一个地区的一个格子从单独显示变成不单独显示，而且不会再变回来，所以追加的次数不超过
+ *       各地区格子数之和；代码里按这个上界数着轮数，每次追加以后还断言那个格子确实不再单独显示，
+ *       不成立就抛 {@link IllegalStateException}，不会一直转下去。</li>
  * </ol>
  *
  * <p>调用方必须把一个上级的<b>全部</b>直接下级的树都传进来，不能只传查询条件里选中的那几个（OQ-086）：
@@ -182,7 +185,8 @@ public final class RegionalRollup {
             return changed;
         }
         CellContributions parentCell = resolved.get(parent).node(cell).orElseThrow().source().contributions();
-        while (true) {
+        // 每一轮要么结束，要么让一个可见的下级变成不可见（hide 里有断言），所以最多 下级个数 + 1 轮
+        for (int round = 0; round <= children.size(); round++) {
             List<String> visible = new ArrayList<>();
             List<CellContributions> visibleCells = new ArrayList<>();
             int hiddenWithData = 0;
@@ -211,6 +215,7 @@ public final class RegionalRollup {
             hide(smallest(visible, cell, resolved), cell, trees, forced, resolved, params);
             changed = true;
         }
+        throw new IllegalStateException("地区方向的追加屏蔽没有进展：上级 " + parent + " 的格子 " + cell);
     }
 
     /** 数值最小的可见下级；数值相同取编码小的。 */
@@ -232,8 +237,14 @@ public final class RegionalRollup {
     private static void hide(String region, NodePath cell, Map<String, RollupNode> trees,
                              Map<String, Set<NodePath>> forced, Map<String, ResolvedTree> resolved,
                              RollupParams params) {
-        forced.get(region).add(cell);
-        resolved.put(region, TreeRollup.resolve(trees.get(region), forced.get(region), params));
+        boolean added = forced.get(region).add(cell);
+        ResolvedTree tree = TreeRollup.resolve(trees.get(region), forced.get(region), params);
+        resolved.put(region, tree);
+        // 整个算法靠“指定隐藏的格子只增不减、指定以后一定不再单独显示”收敛。这一条不成立就立刻停下，
+        // 不能在外面的循环里一直转
+        if (!added || tree.isStandalone(cell)) {
+            throw new IllegalStateException("指定不单独显示以后格子仍然单独显示：地区 " + region + " 的格子 " + cell);
+        }
     }
 
     /** 要逐个检查的格子：上级树里品名以下的全部格子，加上只在下级树里出现的格子，顺序固定。 */

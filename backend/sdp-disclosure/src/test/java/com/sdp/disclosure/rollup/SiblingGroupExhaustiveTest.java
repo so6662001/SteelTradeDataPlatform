@@ -15,7 +15,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /**
  * 一组同父成员的合并规则，穷举对照。几种有代表性的成员（没有数据、企业太少、优势度过高、刚好够、明显够）
@@ -25,6 +27,7 @@ import org.junit.jupiter.api.Test;
  * <p>对照的算法不照着被测代码一步一步拉成员，而是直接照规则的定义找答案：把可见成员按数值从小到大排好，
  * 逐个试“并进最小的 j 个”，取满足条件的最小的 j。
  */
+@Timeout(value = 180, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 class SiblingGroupExhaustiveTest {
 
     /** 成员的几种样子。企业编号故意有重叠，合并以后企业数不是简单相加。 */

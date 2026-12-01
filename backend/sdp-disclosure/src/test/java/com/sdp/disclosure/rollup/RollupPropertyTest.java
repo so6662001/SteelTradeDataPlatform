@@ -16,7 +16,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /**
  * 属性测试：随机造树、造地区关系、造几个周期，检查“厂家拿发布出来的数去减，得不到不该得到的东西”。
@@ -25,6 +27,7 @@ import org.junit.jupiter.api.Test;
  * <p>检查都重新调内核算（{@link RollupInvariants}），不看被测代码记下的中间结果。每条属性另外数一下
  * “真的发生了要检查的情形”的次数，免得造出来的数据太规整、断言一次都没有真正起作用。
  */
+@Timeout(value = 180, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 class RollupPropertyTest {
 
     private static final int CASES = 400;

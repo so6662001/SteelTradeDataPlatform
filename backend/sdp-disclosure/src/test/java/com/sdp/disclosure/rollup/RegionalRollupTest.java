@@ -19,7 +19,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /**
  * 上下级地区之间的追加屏蔽：PRD 08 第 1.1 节第 9a 步、第 1.7 节，PV-132，附录 C“不分段：地区方向”四条。
@@ -27,6 +29,7 @@ import org.junit.jupiter.api.Test;
  * <p>数据都是焊管，路径品名 → 规格 → 规格 × 壁厚，盯着 DN50 × 3.5 这个格子。各省的企业编号互不相同
  * （河北 100 起、山东 200 起、江苏 300 起、天津 400 起、山西 500 起），全国的树是各省的树按企业相加。
  */
+@Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 class RegionalRollupTest {
 
     private static final String NATION = "00";

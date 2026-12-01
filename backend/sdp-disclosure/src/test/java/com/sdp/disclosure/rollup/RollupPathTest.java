@@ -17,13 +17,16 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /**
  * 各模板的固定路径（PRD 08 第 3.2 节，PV-77、PV-121）和沿路径建树。
  */
+@Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 class RollupPathTest {
 
     private static final Path SEED = Path.of("..", "..", "deploy", "migration", "tidb", "biz",

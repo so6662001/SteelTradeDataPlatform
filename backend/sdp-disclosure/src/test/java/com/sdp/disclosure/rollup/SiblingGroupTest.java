@@ -19,11 +19,14 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /**
  * 一组同父成员的合并与上卷：PRD 08 第 3.1 节的五步、PV-10、PV-11、PV-82、PV-122，和第 1.1 节第 9 步的补充屏蔽。
  */
+@Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 class SiblingGroupTest {
 
     private static GroupOutcome category(List<GroupMember> members) {

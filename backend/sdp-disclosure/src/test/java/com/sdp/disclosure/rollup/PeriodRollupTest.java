@@ -15,12 +15,15 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /**
  * 时间方向：PRD 08 第 1.1 节第 11 步，PV-86、PV-127、PV-133 第 4 点，
  * 附录 C“不分段：时间序列”“不分段：跨周期的范围”“不分段：跨旬相减”。
  */
+@Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 class PeriodRollupTest {
 
     private static final NodePath DN50 = NodePath.of("DN50");
