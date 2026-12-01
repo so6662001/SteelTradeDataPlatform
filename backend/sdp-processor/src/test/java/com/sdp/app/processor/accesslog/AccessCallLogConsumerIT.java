@@ -35,8 +35,9 @@ import org.springframework.test.context.DynamicPropertySource;
  * 把数据处理服务真的起起来，用它自己的账号连测试环境的 TiDB，从真的 RocketMQ 里收调用记录写进调用日志表。
  * 消息是照网关的写法（{@link AccessCallLogCodec}）发的；网关那一头发没发、发的是什么，由网关的 GatewayOpenApiIT 查。
  *
- * <p>往共用环境里放的东西：企业 9636000 至 9636099 的调用日志（几十行）；主题 IT_GW_PROC_CALL_LOG 和它的消费组。
- * 开始前和结束后都删掉。查和删用迁移账号（数据处理服务的账号对这张表只能插入）。
+ * <p>往共用环境里放的东西：企业 9636000 至 9636099 的调用日志（几十行），开始前和结束后都删掉；
+ * 一个 IT_GW_PROC_CALL_LOG 开头的主题和它的消费组，名字后面接着这个测试进程的记号（每次运行都不同，
+ * 免得取到以前的运行留在同名主题里的消息），结束后删掉。查和删用迁移账号（数据处理服务的账号对这张表只能插入）。
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "sdp.processor.access-log.idle-wait=100ms",
@@ -45,8 +46,8 @@ import org.springframework.test.context.DynamicPropertySource;
 @SdpIntegrationTest
 class AccessCallLogConsumerIT {
 
-    private static final String TOPIC = "IT_GW_PROC_CALL_LOG";
-    private static final String GROUP = "GID_IT_GW_PROC_CALL_LOG";
+    private static final String TOPIC = ItMq.topicName("IT_GW_PROC_CALL_LOG");
+    private static final String GROUP = ItMq.groupName("GID_IT_GW_PROC_CALL_LOG");
     private static final long FIRST = 9_636_000L;
     private static final long LAST = 9_636_099L;
     private static final AtomicLong NEXT_CALL = new AtomicLong(System.currentTimeMillis() << 12);
@@ -71,8 +72,6 @@ class AccessCallLogConsumerIT {
         SdpTestEnv env = SdpTestEnv.get();
         env.requireUp();
         mq = ItMq.connect();
-        mq.deleteTopic(TOPIC);
-        mq.deleteGroup(GROUP);
         mq.createTopic(TOPIC, 4);
         sender = ItMq.client();
         dataSource = new HikariDataSource();
