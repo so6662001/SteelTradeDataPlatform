@@ -201,7 +201,7 @@ defineExpose({ squareSpecs, tryForm })
         <tr v-else-if="store.normState.value === 'failed'"><td :colspan="store.canEdit.value ? 6 : 5" class="muted" style="text-align:center" data-role="dn-failed">加载失败　<ElButton link type="primary" @click="load">重试</ElButton></td></tr>
       </tbody>
     </table>
-    <div class="small muted mt8">匹配顺序：写了 DN 的直接对照；写英制、俗称的查这张表；只写数值的，先看是不是表里的外径（容差内），再看是不是公称口径的数值。一个数值两边都对得上时（如 20：可能是 DN20，也可能是 DN15 的外径）不自动归一，进入下面的待归一队列。企业可以在“上传设置”里声明本企业的焊管规格报的是公称口径还是外径，声明后按声明处理。无缝管按外径，不用这张表。</div>
+    <div class="small muted mt8">匹配顺序：写了 DN 的直接对照；写英制、俗称的查这张表；只写数值的，先看是不是表里的外径（容差内），再看是不是公称口径的数值。一个数值两边都对得上时（如 20：可能是 DN20，也可能是 DN15 的外径）不自动归一，进入下面的待归一队列。企业可以在“上传设置”里声明本企业的焊管、镀锌管规格报的是公称口径还是外径，声明之后上传的数据按声明处理。无缝管按外径，不用这张表。</div>
     <div v-if="store.canEdit.value" class="small wait-note mt8" data-role="wait-note">{{ WAITING.tolerance }}</div>
 
     <div class="card-title" style="margin:20px 0 8px"><span>板材：厚度*宽度*长度<small>适用：热轧板卷、中厚板、冷轧及涂镀各品名</small></span></div>

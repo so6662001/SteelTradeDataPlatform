@@ -144,6 +144,8 @@ describe('规格归一：方矩管、公称口径对照、待归一的规格写�
     expect(button('调整容差', norm()).disabled).toBe(true)
     expect(button('调整容差', norm()).title).toBe(WAITING.tolerance)
     expect(all('[data-role="wait-note"]', norm()).map((n) => text(n))).toContain(WAITING.tolerance)
+    /* 表下面的说明照原型：声明管的是焊管、镀锌管，只对声明之后上传的数据起作用 */
+    expect(text(norm())).toContain('企业可以在“上传设置”里声明本企业的焊管、镀锌管规格报的是公称口径还是外径，声明之后上传的数据按声明处理。无缝管按外径，不用这张表。')
   })
 
   it('待归一的规格写法：队列还没有接口，表头照原型，表里写明在等什么', async () => {
