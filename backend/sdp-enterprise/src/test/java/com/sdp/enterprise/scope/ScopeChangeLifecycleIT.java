@@ -38,6 +38,7 @@ import com.sdp.enterprise.scope.ScopeChangeViews.ChangeDetail;
 import com.sdp.enterprise.scope.ScopeChangeViews.ChangeView;
 import com.sdp.enterprise.scope.ScopeChangeViews.ImpactPreview;
 import com.sdp.enterprise.scope.persistence.biz.JdbcScopeChangeStore.OpenCategory;
+import com.sdp.enterprise.scope.persistence.biz.ScopeTables;
 import com.sdp.testsupport.audit.InMemoryAuditLogger;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -78,6 +79,18 @@ class ScopeChangeLifecycleIT {
     static void dropTables() {
         if (db != null) {
             db.close();
+        }
+    }
+
+    /**
+     * 每个用例从空的变更单表开始：全类共用一套表和一个时钟，前面的用例留下的待生效变更单
+     * （并发复核那一个留不留、留哪一张是不定的）会在后面的用例拨时钟以后被执行掉，把“执行了几张”数错。
+     */
+    @BeforeEach
+    void emptyChangeTables() {
+        ScopeTables tables = db.scopeTables();
+        for (String table : List.of(tables.change(), tables.category(), tables.record(), tables.outRequest())) {
+            db.admin().update("DELETE FROM " + table);
         }
     }
 
