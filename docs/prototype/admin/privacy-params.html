@@ -50,7 +50,7 @@
     <div class="stat" style="cursor:pointer" @click="tab='pending'">
       <div class="label">待复核变更</div>
       <div class="value num">{{ pending.length }}<span class="unit">项</span></div>
-      <div class="foot"><span>提交人不能复核自己的申请</span></div>
+      <div class="foot"><span>提交人不能复核自己的申请</span><span v-if="queue.length" style="cursor:pointer" @click.stop="tab='queue'">另有 <b style="color:#b26a00">{{ queue.length }}</b> 张待生效</span></div>
       <div class="ico"><el-icon><Stamp /></el-icon></div>
     </div>
     <div class="stat" style="cursor:pointer" @click="tab='tests'">
@@ -87,7 +87,7 @@
                 <span class="p-val">{{ disp(row, row.v) }}</span>
                 <el-tag v-if="row.v !== row.def" size="small" type="warning" style="margin-left:6px">偏离建议值</el-tag>
                 <el-tag v-if="row.legal" size="small" type="info" style="margin-left:6px">待法务意见</el-tag>
-                <div v-if="row.next" class="small" style="color:#b26a00">{{ row.next.eff }} 起改为 {{ disp(row, row.next.v) }}</div>
+                <div v-if="row.next" class="small" style="color:#b26a00">{{ row.next.eff }} 起改为 {{ disp(row, row.next.v) }}　<a href="javascript:;" @click="tab='queue'">待生效</a></div>
                 <div v-if="pendingOf(row)" class="small" style="color:#409eff">有 1 项变更待复核</div>
               </template>
             </el-table-column>
@@ -139,7 +139,7 @@
           </el-table-column>
           <el-table-column prop="reason" label="变更原因" min-width="200" />
           <el-table-column label="生效时间" width="130"><template #default="{row}">{{ row.effMode==='now' ? '复核后下一发布批次' : row.eff }}</template></el-table-column>
-          <el-table-column label="提前公告" width="110"><template #default="{row}"><span v-if="row.notice">全部下游<br><span class="small muted">提前 {{ row.days }} 天</span></span><span v-else class="muted">不提前公告</span></template></el-table-column>
+          <el-table-column label="提前公告" width="110"><template #default="{row}"><span v-if="row.notice">全部下游<br><span class="small muted">提前 {{ row.days }} 天</span></span><template v-else><span class="muted">不提前公告，生效时通知</span><div v-if="row.noNoticeReason" class="small muted">原因：{{ row.noNoticeReason }}</div></template></template></el-table-column>
           <el-table-column label="提交人" width="130"><template #default="{row}">{{ row.by }}<div class="small muted num">{{ row.t }}</div></template></el-table-column>
           <el-table-column label="操作" width="200" align="center">
             <template #default="{row}">
@@ -155,7 +155,61 @@
             </template>
           </el-table-column>
         </el-table>
-        <div class="tip-box blue small mt12">复核通过后，变更按设定的生效时间进入聚合引擎的下一发布批次；需要提前公告的变更，系统在生效日前按提前天数向全部下游企业发送通知，并更新下游端“披露规则公示”。复核通过即视为参数发生变更，<b>须重新执行反推测试用例集并全部通过</b>。</div>
+        <div class="tip-box blue small mt12">复核通过后，变更按设定的生效时间进入聚合引擎的下一发布批次；需要提前公告的变更，系统在生效日前按提前天数向全部下游企业发送通知，并更新下游端“披露规则公示”。复核通过即视为参数发生变更，<b>须重新执行反推测试用例集并全部通过</b>。复核通过、还没到生效时间的变更列在“待生效变更”里，可以做生效前撤销。</div>
+      </el-tab-pane>
+
+      <!-- ============ 待生效变更（SM-26 的“待生效”；需求 V0.17 的 21.17：待生效期间该参数不能再提交新变更，要先做生效前撤销；一起改的变更单整单撤销）
+           业务方 2026-12-01 13:37 UTC 确认：撤销由申请撤销的人以外的另一人复核通过才算，复核前变更仍按原定时间生效；已发过公告的撤销后通知下游原公告作废，没发过的不通知。
+           仍待确认：撤销申请待复核时到了生效时间后怎么收尾；谁能申请撤销、撤销的复核人能否是原变更的提交人或复核人 ============ -->
+      <el-tab-pane name="queue">
+        <template #label>待生效变更<el-badge v-if="queue.length" :value="queue.length" type="warning" style="margin-left:6px" /></template>
+        <div class="tip-box blue small mb12">
+          这里是已经复核通过、还没到生效时间的变更。<b>待生效期间，变更涉及的参数不能再提交新变更</b>，单项修改和一起改都会拦住；要改，先做<b>生效前撤销</b>，撤销后再重新提交。<br>
+          一起改的变更单是一个申请编号，<b>只能整单撤销</b>，不能只撤其中一项。撤销后参数保持现行值，变更记为“已撤回”，写入变更历史。<br>
+          生效前撤销须填写原因，并由<b>申请撤销的人以外的另一人</b>复核通过才算撤销；复核前变更仍按原定时间生效。撤销后，<b>已经发过公告的</b>通知全部下游，说明原公告作废；<b>没发过公告的不通知</b>。
+        </div>
+        <div class="tip-box orange small mb12">
+          <el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>以下两处业务方尚未确认，页面不写结论。一、撤销申请还在待复核时到了生效时间，变更照常生效，这张撤销申请之后怎么收尾。二、谁能申请撤销，撤销的复核人能不能是原变更的提交人或复核人；页面暂不限制，只要求复核人不是申请撤销的人。
+        </div>
+        <el-table :data="queue" border size="small">
+          <template #empty><el-empty description="暂无待生效的参数变更" :image-size="70" /></template>
+          <el-table-column prop="id" label="申请编号" width="150" />
+          <el-table-column label="变更内容" min-width="230">
+            <template #default="{row}">
+              <b>{{ row.name }}</b><el-tag size="small" :type="row.dir==='放宽' ? 'danger' : row.dir==='收紧' ? 'success' : 'info'" style="margin-left:6px">{{ row.dir }}</el-tag>
+              <el-tag v-if="row.items" size="small" type="info" effect="plain" style="margin-left:6px">一张变更单，{{ row.items.length }} 项同时生效</el-tag>
+              <div v-for="it in (row.items || [row])" :key="it.pid" class="mt8"><span v-if="row.items" class="small muted">{{ it.name }}　</span><span class="code">{{ it.from }}</span> <el-icon style="vertical-align:-2px"><Right /></el-icon> <span class="code" style="color:#2b5d9b;background:#eef4fb">{{ it.to }}</span></div>
+            </template>
+          </el-table-column>
+          <el-table-column label="生效时间" width="110"><template #default="{row}">{{ row.eff }}</template></el-table-column>
+          <el-table-column label="提前公告" width="150"><template #default="{row}"><span v-if="row.notice">全部下游<br><span class="small muted">提前 {{ row.days }} 天，{{ noticeDate(row) }} {{ noticeSent(row) ? '已发出' : '发出' }}</span></span><template v-else><span class="muted">不提前公告，生效时通知</span><div v-if="row.noNoticeReason" class="small muted">原因：{{ row.noNoticeReason }}</div></template></template></el-table-column>
+          <el-table-column label="提交 / 复核" width="150"><template #default="{row}">{{ row.by }} 提交<div class="small muted num">{{ row.t }}</div>{{ row.rv }} 复核<div class="small muted num">{{ row.rvT }}</div></template></el-table-column>
+          <el-table-column label="状态" min-width="190">
+            <template #default="{row}">
+              <el-tag size="small" type="warning">待生效</el-tag>
+              <template v-if="row.revoke">
+                <el-tag size="small" type="danger" effect="plain" style="margin-left:6px">撤销待复核</el-tag>
+                <div class="small mt8">{{ row.revoke.by }} 申请撤销<span class="muted num">　{{ row.revoke.t }}</span></div>
+                <div class="small muted">撤销原因：{{ row.revoke.reason }}</div>
+              </template>
+              <div v-else-if="row.revokeNote" class="small muted mt8">{{ row.revokeNote }}</div>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="190" align="center">
+            <template #default="{row}">
+              <el-button v-if="!row.revoke" link type="danger" @click="openRevoke(row)">生效前撤销</el-button>
+              <template v-else-if="row.revoke.by===me">
+                <el-tooltip content="申请撤销的人不能复核自己的撤销申请，请切换为另一位复核人" placement="top"><span><el-button link type="primary" disabled>通过撤销</el-button></span></el-tooltip>
+                <el-button link type="info" @click="cancelRevoke(row)">撤回撤销申请</el-button>
+              </template>
+              <template v-else>
+                <el-button link type="success" @click="approveRevoke(row)">通过撤销</el-button>
+                <el-button link type="danger" @click="rejectRevoke(row)">驳回撤销</el-button>
+              </template>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div class="small muted mt8">当前操作人：<b style="color:#1f2d3d">{{ me }}</b>（{{ roleOf(me) }}）。可在页面右上角切换为另一位复核人。到了生效时间，变更自动生效并移出这个列表。</div>
       </el-tab-pane>
 
       <!-- ============ 变更历史 ============ -->
@@ -165,13 +219,13 @@
           <el-table-column label="变更内容" min-width="210">
             <template #default="{row}"><b>{{ row.name }}</b><div class="small" v-if="row.from"><span class="muted">{{ row.from }}</span> → {{ row.to }}</div><div class="small muted" v-else>{{ row.to }}</div></template>
           </el-table-column>
-          <el-table-column prop="reason" label="原因 / 复核意见" min-width="220"><template #default="{row}">{{ row.reason }}<div v-if="row.rejectReason" class="small" style="color:#e5484d">驳回意见：{{ row.rejectReason }}</div></template></el-table-column>
+          <el-table-column prop="reason" label="原因 / 复核意见" min-width="220"><template #default="{row}">{{ row.reason }}<div v-if="row.rejectReason" class="small" style="color:#e5484d">驳回意见：{{ row.rejectReason }}</div><div v-if="row.noNoticeReason" class="small muted">不提前公告的原因：{{ row.noNoticeReason }}</div><div v-if="row.revoked" class="small" style="color:#b26a00">生效前撤销：{{ row.revoked.reason }}（{{ row.revoked.by }} 申请，{{ row.revoked.rv }} 复核，{{ row.revoked.rvT }}）。{{ row.revoked.notified ? '已发过公告，已通知全部下游原公告作废' : '没发过公告，不通知下游' }}</div></template></el-table-column>
           <el-table-column label="提交" width="126"><template #default="{row}">{{ row.by }}<div class="small muted num">{{ row.t }}</div></template></el-table-column>
           <el-table-column label="复核" width="126"><template #default="{row}"><template v-if="row.rv">{{ row.rv }}<div class="small muted num">{{ row.rvT }}</div></template><span v-else class="muted">—</span></template></el-table-column>
           <el-table-column label="生效时间" width="110"><template #default="{row}">{{ row.status==='已驳回' || row.status==='已撤回' ? '—' : (row.effMode==='now' ? '下一发布批次' : row.eff) }}</template></el-table-column>
-          <el-table-column label="公告" width="86"><template #default="{row}"><span v-if="row.notice && row.rv && row.status!=='已驳回'">提前 {{ row.days }} 天</span><span v-else class="muted">—</span></template></el-table-column>
+          <el-table-column label="公告" width="86"><template #default="{row}"><span v-if="row.revoked && !row.revoked.notified" class="muted">未发出</span><span v-else-if="row.notice && row.rv && row.status!=='已驳回'">提前 {{ row.days }} 天</span><span v-else class="muted">—</span></template></el-table-column>
           <el-table-column label="状态" width="110" align="center">
-            <template #default="{row}"><el-tag size="small" :type="row.status==='已生效' ? 'success' : row.status==='已驳回' ? 'danger' : row.status==='已撤回' ? 'info' : 'warning'">{{ row.status }}</el-tag></template>
+            <template #default="{row}"><el-tag size="small" :type="row.status==='已生效' ? 'success' : row.status==='已驳回' ? 'danger' : row.status==='已撤回' ? 'info' : 'warning'">{{ row.status }}</el-tag><div v-if="row.revoked" class="small muted">生效前撤销</div><div v-else-if="row.revoke" class="small" style="color:#e5484d">撤销待复核</div></template>
           </el-table-column>
         </el-table>
         <div class="small muted mt8"><el-icon style="vertical-align:-2px"><Lock /></el-icon> 变更记录不可修改、不可删除，同步写入<a href="audit.html">审计日志</a>“后台参数变更”分类。</div>
@@ -287,7 +341,9 @@
           <span style="margin:0 8px 0 12px">向全部下游企业提前</span>
           <el-input-number v-model="form.days" :min="formDir==='放宽' ? 7 : 1" :max="60" :disabled="!form.notice" size="small" style="width:110px" />
           <span style="margin-left:8px">天公告</span>
+          <div class="small muted" style="width:100%">{{ formDir==='放宽' ? '放宽类最少 7 天，不能关闭' : '默认 7 天，天数由运营填写，最少 1 天' }}。天数上限待确认，页面暂为 60 天。</div>
         </el-form-item>
+        <el-form-item v-if="!form.notice" label="不公告的原因" required><el-input v-model="form.noNoticeReason" placeholder="关闭提前公告须填写原因，如监管要求、紧急收紧" /><div class="small muted" style="width:100%">只要求非空。有没有字数或固定选项的要求，待确认。</div></el-form-item>
         <el-form-item label="生效时间" required>
           <el-radio-group v-model="form.effMode">
             <el-radio value="date">指定日期</el-radio>
@@ -297,8 +353,9 @@
         </el-form-item>
       </el-form>
       <div v-if="formDir==='放宽'" class="tip-box red small">本次为<b>放宽</b>类变更，会降低对下游企业数据的保护强度：必须提前不少于 7 天公告全部下游企业，下游可在生效前暂停上传或退出。</div>
-      <div v-else-if="!form.notice" class="tip-box orange small">下游端公示的披露规则要求“参数调整前通知全部下游”。仅在监管要求或紧急收紧时可不提前公告，生效后系统仍会补发通知。</div>
+      <div v-else-if="!form.notice" class="tip-box orange small">下游端公示的披露规则要求“参数调整前通知全部下游”。收紧类变更默认在生效前提前 7 天公告并通知全部下游；可以关闭，<b>关闭时必须填写原因</b>，没填不能提交，原因随变更单给复核人看并留痕。关闭后不提前公告，<b>生效时照常通知全部下游</b>。</div>
       <div v-else class="tip-box blue small">提交后进入“待复核变更”列表，须由<b>另一位</b>平台人员复核通过后才会生效；系统将于 {{ noticeDate(form) }} 向全部 21,386 家下游企业发送公告。</div>
+      <div v-if="formDir==='调整'" class="tip-box orange small mt8"><el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>这项变更既不算收紧也不算放宽。公告暂按收紧类的做法（默认提前 7 天，可以关闭，关闭须填原因），是否沿用尚未确认。</div>
     </template>
     <template #footer>
       <el-button @click="dlg.show=false">取消</el-button>
@@ -312,7 +369,7 @@
        （k 不得高于 k_价，最小回补批量不得小于 k，k 不得高于最小数据池企业数）。只用于调大，调小仍各走各的变更单 -->
   <el-dialog v-model="both.show" title="一起改：格子阈值 k、k_价、最小回补批量" width="720px">
     <div class="tip-box blue small mb12">
-      一张变更单把格子阈值 k 和 k_价、最小回补批量一起调大：变更单里含 k，再加上 k_价、最小回补批量中的一项或两项。照常由另一人复核，放进变更单的各项<b>同时生效</b>，不会出现只生效一部分的中间状态。<br>
+      一张变更单把格子阈值 k 和 k_价、最小回补批量一起调大：变更单里含 k，再加上 k_价、最小回补批量中的一项或两项。照常由另一人复核，放进变更单的各项<b>同时生效</b>，不会出现只生效一部分的中间状态。一张变更单是<b>一个申请编号</b>，整单一起复核、一起撤回，驳回和生效前撤销也都是整单，不能只对其中一项做。<br>
       <b>既有约束都保留</b>：k 不得高于 k_价，最小回补批量不得小于 k，k 不得高于最小数据池企业数。提交后的组合要全部满足，不满足的不能提交。<br>
       只用于调大：放进变更单的每一项都必须比现行值大。调小，或只改一项，仍在参数表里各走各的变更单。
     </div>
@@ -323,12 +380,12 @@
           <td><b>单元格最小贡献企业数</b><span class="small muted">　k</span></td><td>{{ valOf('k') }}</td>
           <td><el-input-number v-model="both.k" :min="pOf('k').v" :max="pOf('k').max" style="width:140px" /> 家</td>
           <td><el-tag v-if="both.k > pOf('k').v" size="small" type="success">收紧</el-tag><span v-else class="muted small">没有调大</span></td></tr>
-        <tr><td><el-checkbox v-model="both.incP" :disabled="!!pendingOf(pOf('kPrice'))" @change="bothToggle('p')">放进</el-checkbox></td>
-          <td><b>价格单元格最小有价企业数</b><span class="small muted">　k_价</span><div v-if="pendingOf(pOf('kPrice'))" class="small muted">有变更待复核，不能放进</div></td><td>{{ valOf('kPrice') }}</td>
+        <tr><td><el-checkbox v-model="both.incP" :disabled="!!busyNote('kPrice')" @change="bothToggle('p')">放进</el-checkbox></td>
+          <td><b>价格单元格最小有价企业数</b><span class="small muted">　k_价</span><div v-if="busyNote('kPrice')" class="small muted">{{ busyNote('kPrice') }}</div></td><td>{{ valOf('kPrice') }}</td>
           <td><el-input-number v-model="both.p" :min="pOf('kPrice').v" :max="pOf('kPrice').max" :disabled="!both.incP" style="width:140px" /> 家</td>
           <td><template v-if="both.incP"><el-tag v-if="both.p > pOf('kPrice').v" size="small" type="success">收紧</el-tag><span v-else class="muted small">没有调大</span></template><span v-else class="muted small">不改</span></td></tr>
-        <tr><td><el-checkbox v-model="both.incB" :disabled="!!pendingOf(pOf('bfBatch'))" @change="bothToggle('b')">放进</el-checkbox></td>
-          <td><b>最小回补批量</b><span class="small muted">　归一回补门槛</span><div v-if="pendingOf(pOf('bfBatch'))" class="small muted">有变更待复核，不能放进</div></td><td>{{ valOf('bfBatch') }}</td>
+        <tr><td><el-checkbox v-model="both.incB" :disabled="!!busyNote('bfBatch')" @change="bothToggle('b')">放进</el-checkbox></td>
+          <td><b>最小回补批量</b><span class="small muted">　归一回补门槛</span><div v-if="busyNote('bfBatch')" class="small muted">{{ busyNote('bfBatch') }}</div></td><td>{{ valOf('bfBatch') }}</td>
           <td><el-input-number v-model="both.b" :min="pOf('bfBatch').v" :max="pOf('bfBatch').max" :disabled="!both.incB" style="width:140px" /> 家</td>
           <td><template v-if="both.incB"><el-tag v-if="both.b > pOf('bfBatch').v" size="small" type="success">收紧</el-tag><span v-else class="muted small">没有调大</span></template><span v-else class="muted small">不改</span></td></tr>
       </tbody>
@@ -341,7 +398,9 @@
         <span style="margin:0 8px 0 12px">向全部下游企业提前</span>
         <el-input-number v-model="form.days" :min="1" :max="60" :disabled="!form.notice" size="small" style="width:110px" />
         <span style="margin-left:8px">天公告</span>
+        <div class="small muted" style="width:100%">默认 7 天，天数由运营填写，最少 1 天。天数上限待确认，页面暂为 60 天。</div>
       </el-form-item>
+      <el-form-item v-if="!form.notice" label="不公告的原因" required><el-input v-model="form.noNoticeReason" placeholder="关闭提前公告须填写原因，如监管要求、紧急收紧" /><div class="small muted" style="width:100%">只要求非空。有没有字数或固定选项的要求，待确认。</div></el-form-item>
       <el-form-item label="生效时间" required>
         <el-radio-group v-model="form.effMode">
           <el-radio value="date">指定日期</el-radio>
@@ -351,12 +410,37 @@
         <div class="small muted" style="width:100%">放进变更单的各项用同一个生效时间。</div>
       </el-form-item>
     </el-form>
-    <div v-if="!form.notice" class="tip-box orange small">下游端公示的披露规则要求“参数调整前通知全部下游”。仅在监管要求或紧急收紧时可不提前公告，生效后系统仍会补发通知。</div>
+    <div v-if="!form.notice" class="tip-box orange small">下游端公示的披露规则要求“参数调整前通知全部下游”。收紧类变更默认在生效前提前 7 天公告并通知全部下游；可以关闭，<b>关闭时必须填写原因</b>，没填不能提交，原因随变更单给复核人看并留痕。关闭后不提前公告，<b>生效时照常通知全部下游</b>。</div>
     <div v-else class="tip-box blue small">提交后进入“待复核变更”列表，是一张变更单，须由<b>另一位</b>平台人员复核通过后才会生效；系统将于 {{ noticeDate(form) }} 向全部 21,386 家下游企业发送公告。</div>
     <template #footer>
       <el-button @click="both.show=false">取消</el-button>
       <el-button :disabled="!form.notice" @click="openNotice(bothDraft())">预览公告</el-button>
       <el-button type="primary" @click="submitBoth">提交复核</el-button>
+    </template>
+  </el-dialog>
+
+  <!-- 生效前撤销：整张变更单撤销，原因必填，另一人复核通过才算；已发过公告的撤销后通知下游原公告作废，没发过的不通知（业务方 2026-12-01 13:37 UTC 确认） -->
+  <el-dialog v-model="rv.show" title="生效前撤销" width="620px">
+    <template v-if="rv.row">
+      <el-descriptions :column="2" border size="small" class="mb12">
+        <el-descriptions-item label="申请编号">{{ rv.row.id }}</el-descriptions-item>
+        <el-descriptions-item label="原定生效时间">{{ rv.row.eff }}</el-descriptions-item>
+        <el-descriptions-item label="变更内容" :span="2">
+          <b>{{ rv.row.name }}</b>
+          <div v-for="it in (rv.row.items || [rv.row])" :key="it.pid" class="small"><span v-if="rv.row.items" class="muted">{{ it.name }}　</span>{{ it.from }} → {{ it.to }}</div>
+        </el-descriptions-item>
+      </el-descriptions>
+      <div v-if="rv.row.items" class="tip-box small mb12">这是一张一起改的变更单，<b>只能整单撤销</b>：{{ rv.row.items.length }} 项一起撤销，不能只撤其中一项。</div>
+      <el-form label-width="110px">
+        <el-form-item label="撤销原因" required><el-input v-model="rv.reason" type="textarea" :rows="2" placeholder="请说明为什么在生效前撤销" /></el-form-item>
+      </el-form>
+      <div class="tip-box blue small mb12">撤销须由<b>另一位</b>平台人员（申请撤销的人以外）复核通过才算撤销；<b>复核前变更仍按原定时间生效</b>。撤销后，变更涉及的参数保持现行值，这张变更单记为“已撤回”；之后可以重新提交新的变更，照常走提交、复核、公告。</div>
+      <div v-if="noticeSent(rv.row)" class="tip-box small">这张变更单的公告已于 {{ noticeDate(rv.row) }} 发出。撤销后，系统通知全部 21,386 家下游企业，说明<b>原公告作废</b>。</div>
+      <div v-else class="tip-box small">这张变更单<b>还没有发过公告</b>，撤销后不通知下游<template v-if="rv.row.notice">，原定 {{ noticeDate(rv.row) }} 的公告不再发出</template>。</div>
+    </template>
+    <template #footer>
+      <el-button @click="rv.show=false">取消</el-button>
+      <el-button type="primary" @click="submitRevoke">提交撤销申请</el-button>
     </template>
   </el-dialog>
 
@@ -366,7 +450,7 @@
       <el-descriptions :column="2" border size="small" class="mb12">
         <el-descriptions-item label="发送对象">全部已入驻下游企业（21,386 家）的企业管理员</el-descriptions-item>
         <el-descriptions-item label="发送渠道">站内信、短信、邮件；下游端工作台置顶</el-descriptions-item>
-        <el-descriptions-item label="发送时间">{{ notice.row.notice ? noticeDate(notice.row) + '（生效前 ' + notice.row.days + ' 天）' : '生效后补发' }}</el-descriptions-item>
+        <el-descriptions-item label="发送时间">{{ notice.row.notice ? noticeDate(notice.row) + '（生效前 ' + notice.row.days + ' 天）' : '不提前公告，生效时发送' }}</el-descriptions-item>
         <el-descriptions-item label="发送条件">变更经另一人复核通过后才会发送</el-descriptions-item>
       </el-descriptions>
       <div class="notice-paper">
@@ -381,7 +465,7 @@
         <p v-if="notice.row.dir==='放宽'">本次调整会放宽披露门槛。如贵司不同意，可在生效日前到“数据安全中心 → 暂停与退出”暂停上传或申请退出；暂停期间平台不再接收贵司数据。</p>
         <p v-else>本次调整不会降低对贵司数据的保护强度，贵司无需进行任何操作。</p>
         <p>无论参数如何调整，厂家在任何页面、导出文件和接口中都看不到单家企业的销量、库存和价格；已披露的历史聚合结果不回溯修改。当前生效的全部披露规则可随时在下游端“数据安全中心”查看。</p>
-        <div class="sign">货袋子平台 · 数据板块<br>{{ notice.row.notice ? noticeDate(notice.row) : '2026-11-24' }}</div>
+        <div class="sign">货袋子平台 · 数据板块<br>{{ notice.row.notice ? noticeDate(notice.row) : (notice.row.effMode==='now' ? '2026-11-24' : notice.row.eff) }}</div>
       </div>
     </template>
     <template #footer><el-button type="primary" @click="notice.show=false">关闭预览</el-button></template>
@@ -468,8 +552,9 @@
           { id: 'CHG-20260520-01', name: '价格类参数首次配置', from: '', to: '新增 8 项价格类参数，按待确认事项 N-03 的建议值配置（其中 k_价初始为 6 家）', reason: '下游价格上传功能上线前配置；上游价格功能闸口保持关闭。', by: '吴靖', t: '2026-05-20 10:00', rv: '唐蕾', rvT: '2026-05-21 15:30', effMode: 'date', eff: '2026-06-01', notice: true, days: 7, status: '已生效' },
           { id: 'CHG-20250620-01', name: '初始参数集上线', from: '', to: '12 项量指标参数按需求文档建议默认值配置（其中替换比例上限初始为 25%）', reason: '板块一期上线初始配置。', by: '吴靖', t: '2025-06-20 10:00', rv: '林若彤', rvT: '2025-06-20 16:10', effMode: 'date', eff: '2025-07-01', notice: false, days: 0, status: '已生效' }],
         both: { show: false, k: 5, p: 8, b: 5, incP: false, incB: true },
-        dlg: { show: false, p: null }, form: { v: null, reason: '', notice: true, days: 7, effMode: 'date', eff: '2026-12-01' },
+        dlg: { show: false, p: null }, form: { v: null, reason: '', notice: true, noNoticeReason: '', days: 7, effMode: 'date', eff: '2026-12-01' },
         notice: { show: false, row: null },
+        rv: { show: false, row: null, reason: '' },
         tests: TESTS, run: { on: false, done: false, pct: 0, cur: '' },
         runLog: [
           { t: '2026-11-24 10:05', why: '新增跨地区层级、整周期、归一回补三组用例后回归', by: '吴靖', n: 245 },
@@ -491,6 +576,8 @@
       caseTotal() { return this.tests.reduce((a, t) => a + t.n, 0); },
       passTotal() { return this.tests.filter((t) => t.st === 'pass').reduce((a, t) => a + t.n, 0); },
       formDir() { return this.dlg.p ? this.dirOf(this.dlg.p, this.form.v) : ''; },
+      /* 已复核、还没到生效时间的变更单 */
+      queue() { return this.history.filter((h) => h.status === '已复核，待生效'); },
       /* 一起改弹窗里随填随显的红色提示：只在 k 已经调大以后显示约束类的问题 */
       bothRuleErrs() { return this.both.show && this.both.k > this.pOf('k').v ? this.bothCheck().rule : []; },
       maskOption() {
@@ -511,6 +598,15 @@
       paramsOf(g) { return this.params.filter((p) => p.g === g); },
       pendingOf(p) { return this.pending.find((x) => x.pid === p.id || (x.items && x.items.some((it) => it.pid === p.id))); },
       pOf(id) { return this.params.find((x) => x.id === id); },
+      queueOf(p) { return this.queue.find((x) => x.pid === p.id || (x.items && x.items.some((it) => it.pid === p.id))); },
+      /* 参数有在途变更时不能再提交新变更：待复核的等复核完成；已复核待生效的先做生效前撤销 */
+      busyMsg(p) {
+        const n = p.code.length < 5 ? p.code + ' ' : '“' + p.name + '”', a = this.pendingOf(p), q = this.queueOf(p);
+        if (a) return n + '有变更待复核（' + a.id + '），复核完成后才能再提交';
+        if (q) return n + '有已复核、待生效的变更（' + q.id + '，' + q.eff + ' 生效），不能再提交新变更。请先到“待生效变更”做生效前撤销，撤销后再重新提交' + (q.items ? '；' + q.id + ' 是一张一起改的变更单，只能整单撤销' : '');
+        return '';
+      },
+      busyNote(id) { const p = this.pOf(id); return this.pendingOf(p) ? '有变更待复核，不能放进' : this.queueOf(p) ? '有变更待生效，先撤销才能放进' : ''; },
       /* 参数之间的约束，比的是对方的现行值和在途值（待复核、待生效的变更），取更严的一个：生效后的结果也要满足约束 */
       lim(id, pick) {
         const q = this.pOf(id), vs = [{ v: q.v, cur: true }];
@@ -528,24 +624,35 @@
         return '调整';
       },
       noticeDate(r) { return r.effMode === 'now' ? '2026-11-24' : STP.addDays(r.eff, -r.days); },
+      /* 公告发过没有：开着提前公告，且发送日不晚于今天 */
+      noticeSent(r) { return !!r.notice && this.noticeDate(r) <= M.TODAY; },
       openEdit(p) {
+        const busy = this.busyMsg(p);
+        if (busy) return ElementPlus.ElMessage({ message: busy, type: 'warning', duration: 6000 });
         this.dlg = { show: true, p };
-        this.form = { v: p.v, reason: '', notice: true, days: 7, effMode: 'date', eff: '2026-12-01' };
+        this.form = { v: p.v, reason: '', notice: true, noNoticeReason: '', days: 7, effMode: 'date', eff: '2026-12-01' };
       },
       draft() {
         const p = this.dlg.p, f = this.form;
-        return { pid: p.id, name: p.name + (p.code.length < 5 ? '（' + p.code + '）' : ''), from: this.disp(p, p.v), to: this.disp(p, f.v), raw: f.v, dir: this.formDir || '调整', reason: f.reason || '（未填写）', effMode: f.effMode, eff: f.eff, notice: f.notice, days: f.days };
+        return { pid: p.id, name: p.name + (p.code.length < 5 ? '（' + p.code + '）' : ''), from: this.disp(p, p.v), to: this.disp(p, f.v), raw: f.v, dir: this.formDir || '调整', reason: f.reason || '（未填写）', effMode: f.effMode, eff: f.eff, notice: f.notice, noNoticeReason: f.notice ? '' : (f.noNoticeReason || '').trim(), days: f.days };
       },
       submit() {
         const p = this.dlg.p, f = this.form, val = (id) => this.params.find((x) => x.id === id).v;
         const warn = (m) => ElementPlus.ElMessage({ message: m, type: 'warning' });
+        const busy = this.busyMsg(p);
+        if (busy) return warn(busy);
         if (f.v === p.v || f.v === '' || f.v === null) return warn('新值与当前值相同，无需提交');
         if (!f.reason.trim()) return warn('请填写变更原因');
+        if (this.formDir === '放宽' && (!f.notice || f.days < 7)) return warn('放宽类变更必须提前不少于 7 天公告全部下游企业');
+        if (!f.notice && !(f.noNoticeReason || '').trim()) return warn('关闭提前公告须填写原因');
         const kMax = this.lim('k', 'max');
         if (p.id === 'kPrice' && f.v < kMax.v) return warn('k_价不得低于 k（' + kMax.text + '）');
         if (p.id === 'k') {
-          const hit = [['k_价', this.lim('kPrice', 'min')], ['最小回补批量', this.lim('bfBatch', 'min')]].filter((h) => f.v > h[1].v);
+          const hit = [['k_价', this.lim('kPrice', 'min'), 'kPrice'], ['最小回补批量', this.lim('bfBatch', 'min'), 'bfBatch']].filter((h) => f.v > h[1].v);
           const sp = (n) => (/^[a-z]/i.test(n) ? ' ' : '');
+          /* 被越过的那一项自己有在途变更时，一起改同样提交不了，不提示可以一起改 */
+          const stuck = hit.filter((h) => this.busyNote(h[2]));
+          if (stuck.length) return warn('k 不得高于' + sp(hit[0][0]) + hit.map((h) => h[0] + '（' + h[1].text + '）').join('、') + '。' + stuck.map((h) => h[0]).join('、') + '有变更在途（待复核或待生效），现在不能一起改');
           if (hit.length) return warn('k 不得高于' + sp(hit[0][0]) + hit.map((h) => h[0] + '（' + h[1].text + '）').join('、') + '。可以用“一起改”，在一张变更单里把 k 和' + sp(hit[0][0]) + hit.map((h) => h[0]).join('、') + '一起调大');
         }
         if (p.id === 'bfBatch' && f.v < kMax.v) return warn('最小回补批量不得小于 k（' + kMax.text + '）');
@@ -563,11 +670,12 @@
       /* 一起改：一张变更单把 k 和 k_价、最小回补批量一起调大（含 k，加上另外两项中的一项或两项） */
       openBoth() {
         const k = this.pOf('k'), kp = this.pOf('kPrice'), b = this.pOf('bfBatch');
-        if (this.pendingOf(k)) return ElementPlus.ElMessage({ message: 'k 有变更待复核，复核完成后才能再提交', type: 'warning' });
-        if (this.pendingOf(kp) && this.pendingOf(b)) return ElementPlus.ElMessage({ message: 'k_价和最小回补批量都有变更待复核，复核完成后才能再提交', type: 'warning' });
+        const busy = this.busyMsg(k);
+        if (busy) return ElementPlus.ElMessage({ message: busy, type: 'warning', duration: 6000 });
+        if (this.busyNote('kPrice') && this.busyNote('bfBatch')) return ElementPlus.ElMessage({ message: 'k_价和最小回补批量都有变更在途，现在不能一起改。待复核的等复核完成；待生效的先到“待生效变更”做生效前撤销', type: 'warning', duration: 6000 });
         /* 默认放进现在就卡住 k 的那一项：它的现行值不比 k 大，k 一调大就越过它 */
-        this.both = { show: true, k: k.v, p: kp.v, b: b.v, incP: !this.pendingOf(kp) && kp.v <= k.v, incB: !this.pendingOf(b) && b.v <= k.v };
-        this.form = { v: null, reason: '', notice: true, days: 7, effMode: 'date', eff: '2026-12-01' };
+        this.both = { show: true, k: k.v, p: kp.v, b: b.v, incP: !this.busyNote('kPrice') && kp.v <= k.v, incB: !this.busyNote('bfBatch') && b.v <= k.v };
+        this.form = { v: null, reason: '', notice: true, noNoticeReason: '', days: 7, effMode: 'date', eff: '2026-12-01' };
       },
       bothToggle(w) { if (w === 'p' && !this.both.incP) this.both.p = this.pOf('kPrice').v; if (w === 'b' && !this.both.incB) this.both.b = this.pOf('bfBatch').v; },
       /* inc：放进变更单的项对不对（至少一项、每项都调大）；rule：提交后的组合是否满足全部既有约束 */
@@ -595,15 +703,17 @@
       bothDraft() {
         const f = this.form, items = this.bothItems();
         return { pid: '', items, name: '一起改：' + items.map((it) => it.short).join('、'), from: items.map((it) => it.short + ' ' + it.from).join('；'), to: items.map((it) => it.short + ' ' + it.to).join('；'),
-          dir: '收紧', reason: f.reason || '（未填写）', effMode: f.effMode, eff: f.eff, notice: f.notice, days: f.days };
+          dir: '收紧', reason: f.reason || '（未填写）', effMode: f.effMode, eff: f.eff, notice: f.notice, noNoticeReason: f.notice ? '' : (f.noNoticeReason || '').trim(), days: f.days };
       },
       submitBoth() {
         const f = this.form, c = this.bothCheck();
         const warn = (m) => ElementPlus.ElMessage({ message: m, type: 'warning' });
         if (c.inc.length) return warn(c.inc[0]);
         if (c.rule.length) return warn(c.rule[0]);
-        if (this.bothItems().some((it) => this.pendingOf(this.pOf(it.pid)))) return warn('放进变更单的参数里有变更待复核的，复核完成后才能再提交');
+        const busy = this.bothItems().map((it) => this.busyMsg(this.pOf(it.pid))).find(Boolean);
+        if (busy) return warn(busy);
         if (!f.reason.trim()) return warn('请填写变更原因');
+        if (!f.notice && !(f.noNoticeReason || '').trim()) return warn('关闭提前公告须填写原因');
         if (f.notice && f.effMode === 'now') f.effMode = 'date';
         if (f.effMode === 'date' && f.eff < STP.addDays(M.TODAY, f.notice ? f.days : 1)) return warn(f.notice ? '生效日期须不早于 ' + STP.addDays(M.TODAY, f.days) + '（今天起满 ' + f.days + ' 天公告期）' : '生效日期须晚于今天');
         const row = Object.assign(this.bothDraft(), { id: 'CHG-20261124-0' + (this.pending.length + this.history.filter((h) => h.id.indexOf('20261124') > 0).length + 1), by: this.me, t: nowStr() });
@@ -617,13 +727,14 @@
           const t = nowStr();
           (row.items || [row]).forEach((it) => {
             const p = this.params.find((x) => x.id === it.pid);
+            it.prevLast = p.last;
             p.last = { t, by: row.by, rv: this.me };
             if (row.effMode === 'now') { p.v = it.raw; p.next = null; } else p.next = { v: it.raw, eff: row.eff };
           });
           this.pending = this.pending.filter((x) => x !== row);
           this.history.unshift(Object.assign({}, row, { rv: this.me, rvT: t, status: row.effMode === 'now' ? '已生效' : '已复核，待生效' }));
           this.ver++; this.needRegress = true;
-          this.$demo('复核通过。' + (row.items ? row.items.length + ' 项' : '') + (row.effMode === 'now' ? '参数已更新，下一发布批次起适用。' : '将于 ' + row.eff + (row.items ? ' 同时' : '') + ' 生效' + (row.notice ? '，系统按期向全部下游发送公告。' : '。')) + '请回归反推测试用例集。');
+          this.$demo('复核通过。' + (row.items ? row.items.length + ' 项' : '') + (row.effMode === 'now' ? '参数已更新，下一发布批次起适用。' : '将于 ' + row.eff + (row.items ? ' 同时生效' : ' 生效') + (row.notice ? '，系统按期向全部下游发送公告。' : '；不提前公告，生效时通知全部下游。') + '生效前这' + (row.items ? '几项' : '项') + '参数不能再提交新变更，要改先做生效前撤销。') + '请回归反推测试用例集。');
         }).catch(() => {});
       },
       reject(row) {
@@ -637,6 +748,32 @@
         this.pending = this.pending.filter((x) => x !== row);
         this.history.unshift(Object.assign({}, row, { rv: '', rvT: '', status: '已撤回' }));
         this.$demo('已撤回申请');
+      },
+      /* 生效前撤销（SM-26：待生效 → 已撤回）。整张变更单撤销；由申请撤销的人以外的另一人复核通过才算，复核前变更仍按原定时间生效；
+         已发过公告的撤销后通知下游原公告作废，没发过的不通知（业务方 2026-12-01 13:37 UTC 确认） */
+      openRevoke(row) { this.rv = { show: true, row, reason: '' }; },
+      submitRevoke() {
+        const r = this.rv;
+        if (!r.reason.trim()) return ElementPlus.ElMessage({ message: '请填写撤销原因', type: 'warning' });
+        r.row.revoke = { by: this.me, t: nowStr(), reason: r.reason.trim() }; r.row.revokeNote = '';
+        r.show = false; this.tab = 'queue';
+        this.$demo('已提交撤销申请，等待另一位平台人员复核。复核通过前，原变更仍按原定时间生效。');
+      },
+      cancelRevoke(row) { row.revoke = null; this.$demo('已撤回撤销申请，变更仍按原定时间生效'); },
+      rejectRevoke(row) {
+        ElementPlus.ElMessageBox.prompt('请填写驳回意见（申请撤销的人可见）', '驳回撤销申请', { confirmButtonText: '确认驳回', cancelButtonText: '取消', inputPlaceholder: '驳回意见', inputValidator: (v) => !!(v && v.trim()) || '请填写驳回意见' }).then(({ value }) => {
+          row.revokeNote = row.revoke.by + ' 的撤销申请被 ' + this.me + ' 驳回：' + value; row.revoke = null;
+          this.$demo('已驳回撤销申请，变更仍按原定时间生效');
+        }).catch(() => {});
+      },
+      approveRevoke(row) {
+        if (row.revoke.by === this.me) return this.$info('申请撤销的人不能复核自己的撤销申请，请切换为另一位复核人');
+        ElementPlus.ElMessageBox.confirm('确认撤销“' + row.id + ' ' + row.name + '”？' + (row.items ? '这是一张一起改的变更单，' + row.items.length + ' 项一起撤销。' : '') + '撤销后参数保持现行值。' + (this.noticeSent(row) ? '公告已经发出，系统将通知全部下游原公告作废。' : '这张变更单没发过公告，不通知下游。'), '复核生效前撤销', { type: 'warning', confirmButtonText: '确认撤销', cancelButtonText: '取消' }).then(() => {
+          (row.items || [row]).forEach((it) => { const p = this.pOf(it.pid); p.next = null; p.last = it.prevLast || null; });
+          const sent = this.noticeSent(row);
+          row.revoked = Object.assign({}, row.revoke, { rv: this.me, rvT: nowStr(), notified: sent }); row.revoke = null; row.status = '已撤回';
+          this.$demo('撤销已复核通过。' + row.id + (row.items ? ' 整单' : ' ') + '不再生效，参数保持现行值，可以重新提交变更。' + (sent ? '公告已经发出，系统通知全部下游原公告作废。' : '这张变更单没发过公告，不通知下游。'));
+        }).catch(() => {});
       },
       openNotice(row) {
         const r = row || this.pending[0] || this.history.find((h) => h.from);
