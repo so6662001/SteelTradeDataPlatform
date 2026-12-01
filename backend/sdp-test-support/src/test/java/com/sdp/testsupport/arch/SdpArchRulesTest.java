@@ -92,6 +92,9 @@ class SdpArchRulesTest {
         EXPECTED.put("数据处理服务对 access 只用调用日志的写入入口（AccessCallLogWriter、调用记录和它在消息里的写法），不用应用和密钥的类",
                 List.of("ProcessorUsesAccessAdmin", "ProcessorUsesAccessReader"));
 
+        EXPECTED.put("给网关的只读入口（access.gateway 包）对上传设置只用只读的查询（UploadSettingQueryService 和它返回的值），不用改设置的类和数据访问类",
+                List.of("GatewayEntryUsesSettingAdmin", "GatewayEntryUsesSettingDao"));
+
     }
 
     @TestFactory

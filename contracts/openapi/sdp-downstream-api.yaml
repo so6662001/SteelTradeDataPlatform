@@ -1129,6 +1129,151 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/upload-settings/spec-writing:
+    get:
+      operationId: listDownstreamUploadSettingSpecWritings
+      summary: 下游经销端 · 焊管、镀锌管现在的规格写法声明
+      description: |
+        本企业在一个环境里对焊管、镀锌管规格写法的声明（DN-131，PRD V1.3 的 US-D36，PG-D05 的“规格写法声明”）：
+        只写数值的规格报的是公称口径还是外径。焊管、镀锌管各一条，焊管在前；没有声明过的是自动识别，没有生效时间。
+        业务方 2026-12-01 确认（需求文档 V0.15 的 DN-131）：按企业设置、不分来源系统；正式、沙箱各设各的。
+        要“规格写法声明”的查看权限：企业管理员、数据管理员、接口对接员能看；只读成员暂按看不到（OQ-261）。
+        返回里的 canChange 说明当前登录的人能不能改（企业管理员、数据管理员能改，接口对接员只能看）。
+      parameters:
+        - name: env
+          in: query
+          required: true
+          description: 哪个环境
+          schema:
+            $ref: '#/components/schemas/AccessEnv'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadSettingSpecWritingListResponse'
+        '400':
+          description: 参数格式不对（2002、2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/upload-settings/spec-writing/changes:
+    get:
+      operationId: listDownstreamUploadSettingSpecWritingChanges
+      summary: 下游经销端 · 规格写法声明的变更记录
+      description: |
+        本企业改过的规格写法声明，新的在前（US-D36 第 7 条“每次变更留痕”）。一次变更一条，两个品名一起设的是两条。
+        不写环境时两个环境的都返回。只要 nextCursor 有值就还有下一页。
+        要“规格写法声明”的查看权限（企业管理员、数据管理员、接口对接员；只读成员暂按看不到，OQ-261）。
+      parameters:
+        - name: env
+          in: query
+          required: false
+          description: 只看这个环境的；不写两个环境的都看
+          schema:
+            $ref: '#/components/schemas/AccessEnv'
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor；第一页不写
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，不写是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadSettingSpecWritingChangePageResponse'
+        '400':
+          description: 参数格式不对（2002、2003，例如游标无效、一页的大小超出范围）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: changeDownstreamUploadSettingSpecWriting
+      summary: 下游经销端 · 修改规格写法声明
+      description: |
+        把选的品名（焊管、镀锌管，可以两个一起）在一个环境里的声明改成同一种。没有状态机：保存即生效，每个改了的品名留一条变更记录。
+        只对之后上传的数据生效，已经上传的数据不会重新归类（PV-131）；“之后上传”按平台收到这批数据的时间算，
+        改声明以后再补传或更正的历史业务日期的数据按新声明归类（业务方 2026-12-01 确认）。
+        选的品名里声明已经是这一种的不动；一个都不用改时拒绝（3951）。
+        要“规格写法声明”的操作权限：企业管理员和数据管理员都能改，接口对接员不能改（1102）（业务方 2026-12-01 确认）。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadSettingSpecWritingChangeRequest'
+      responses:
+        '200':
+          description: 成功，返回改完以后这个环境里现在的声明
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadSettingSpecWritingListResponse'
+        '400':
+          description: |
+            品名不是焊管、镀锌管（3950）；和当前声明相同，无需保存（3951）；请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 声明刚被别的操作改过（3952）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
 components:
   schemas:
@@ -2465,3 +2610,135 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/UploadSettingGrainSwitchPage'
+
+    # ---- T-M2-03 第二步 规格写法声明（PRD V1.3） ----
+    UploadSettingSpecWriting:
+      type: string
+      description: |
+        焊管、镀锌管规格写法的声明（DN-131）：只写数值的规格报的是什么。AUTO 自动识别（默认，没有声明过就是它），
+        NOMINAL 公称口径，OUTER_DIAMETER 外径
+      enum: [AUTO, NOMINAL, OUTER_DIAMETER]
+    UploadSettingSpecWritingItem:
+      type: object
+      description: 一个品名现在的规格写法声明
+      required: [productId, productName, writing]
+      properties:
+        productId:
+          type: string
+          description: 品名的标识（主数据的品名标识），修改声明时用它
+        productName:
+          type: string
+          description: 品名：焊管、镀锌管
+        writing:
+          $ref: '#/components/schemas/UploadSettingSpecWriting'
+          description: 现在的声明
+        effectiveAt:
+          type: string
+          format: date-time
+          description: 现在的声明的生效时间（就是保存的时间）；没有声明过（按自动识别）时没有
+    UploadSettingSpecWritingList:
+      type: object
+      description: 一个环境里焊管、镀锌管现在的规格写法声明
+      required: [env, items, canChange]
+      properties:
+        env:
+          $ref: '#/components/schemas/AccessEnv'
+        items:
+          type: array
+          description: 焊管在前，镀锌管在后
+          items:
+            $ref: '#/components/schemas/UploadSettingSpecWritingItem'
+        canChange:
+          type: boolean
+          description: |
+            当前登录的人能不能改声明（有“规格写法声明”的操作权限）：企业管理员、数据管理员是 true，接口对接员是 false。
+            页面按它决定给不给修改的入口；数据管理员对上传粒度只能看，对声明能改，两块不一样
+    UploadSettingSpecWritingListResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/UploadSettingSpecWritingList'
+    UploadSettingSpecWritingChangeRequest:
+      type: object
+      description: 修改规格写法声明
+      required: [env, productIds, writing]
+      properties:
+        env:
+          $ref: '#/components/schemas/AccessEnv'
+        productIds:
+          type: array
+          description: 改哪些品名，写品名的标识；一个或者两个
+          minItems: 1
+          maxItems: 2
+          items:
+            type: string
+        writing:
+          $ref: '#/components/schemas/UploadSettingSpecWriting'
+          description: 改成哪一种
+    UploadSettingSpecWritingChangeStatus:
+      type: string
+      description: 一次声明变更的状态。只有 EFFECTIVE 已生效这一种：保存即生效（业务方 2026-12-01 确认）
+      enum: [EFFECTIVE]
+    UploadSettingSpecWritingChange:
+      type: object
+      description: 规格写法声明的一次变更
+      required: [changeId, env, productId, productName, fromWriting, toWriting, effectiveAt, status]
+      properties:
+        changeId:
+          type: string
+          description: 这次变更的标识
+        env:
+          $ref: '#/components/schemas/AccessEnv'
+        productId:
+          type: string
+          description: 品名的标识
+        productName:
+          type: string
+          description: 品名：焊管、镀锌管
+        fromWriting:
+          $ref: '#/components/schemas/UploadSettingSpecWriting'
+          description: 变更前的声明
+        toWriting:
+          $ref: '#/components/schemas/UploadSettingSpecWriting'
+          description: 变更后的声明
+        effectiveAt:
+          type: string
+          format: date-time
+          description: 变更的时间，也就是生效时间
+        operatorName:
+          type: string
+          description: 操作人的姓名；账号上没有登记姓名时没有
+        status:
+          $ref: '#/components/schemas/UploadSettingSpecWritingChangeStatus'
+    UploadSettingSpecWritingChangePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UploadSettingSpecWritingChange'
+        nextCursor:
+          type: string
+          description: 还有下一页时有，原样带回来取下一页
+    UploadSettingSpecWritingChangePageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/UploadSettingSpecWritingChangePage'

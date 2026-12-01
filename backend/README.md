@@ -3134,11 +3134,11 @@ DisclosureParams params = new DisclosureParams(
 
 ## 上传设置与粒度
 
-T-M2-03。经销企业的企业管理员按来源系统设置销售数据的上传粒度（行级、日汇总），切换按业务日期生效，有频率限制；另有按业务日期取粒度的只读入口（给开放接入网关和后面的上传任务用）和给 ERP 查上传设置的服务。代码在 `sdp-access` 的包 `com.sdp.access.setting`，和接入应用一样只依赖 `sdp-common`、`sdp-ports`。`sdp-downstream-api`（包 `com.sdp.app.downstream.uploadsetting`，四个接口）引用它；到期生效的定时任务在 `sdp-biz-api` 里跑。
+T-M2-03。经销企业的企业管理员按来源系统设置销售数据的上传粒度（行级、日汇总），切换按业务日期生效，有频率限制；另有按业务日期取粒度的只读入口（给开放接入网关和后面的上传任务用）和给 ERP 查上传设置的开放接口 `GET /openapi/v1/settings`（第二步接进了网关）。第二步还加了**规格写法声明**（PRD V1.3）：企业声明焊管、镀锌管只写数值的规格报的是公称口径还是外径，和给规格归一用的只读入口。代码在 `sdp-access` 的包 `com.sdp.access.setting`，和接入应用一样只依赖 `sdp-common`、`sdp-ports`。`sdp-downstream-api`（包 `com.sdp.app.downstream.uploadsetting`，粒度四个接口、声明三个接口）引用它；到期生效的定时任务在 `sdp-biz-api` 里跑；开放接口在 `sdp-open-gateway`。
 
 “来源系统”就是接入应用上登记的来源系统（`access_app.source_system`，一个环境里一个来源系统一个应用）。企业在一个环境里建了哪些应用，这个环境里就有哪些来源系统可以设粒度；应用停用了也能设〔自行决定〕。正式环境和沙箱环境各设各的〔自行决定〕。
 
-这一批**没有做**的：开放接口 `GET /openapi/v1/settings` 本身和上传时“粒度不符”（3004）的执行（见下面“留给网关的第二步”）；价格上传的开关和范围（T-M2-05）；上传设置页上“连续维度取值方式”“焊管规格写法”两项和模板说明；入驻步骤“上传设置”的完成标记（OQ）；造数。
+**没有做**的：上传时“粒度不符”（开放接口的 3004）的执行（上传接口是 T-M2-04 的事，办法见“按业务日期取粒度”）；价格上传的开关和范围（T-M2-05，位置留好了，见“给 ERP 的上传设置查询”）；规格归一用上声明（T-M2-09，`SpecNormalizer` 没有动）；运营对单家企业确认的写法和声明谁优先、已经在待归一队列里的行怎么办（N-92，OQ-225）；声明出现在开放接口里（N-93，OQ-223）；“连续维度的取值方式”不做成设置（OQ-220）；上传设置页的前端（T-M2-23，这里只有契约、生成的接口代码和 mock）；入驻步骤“上传设置”的完成标记（OQ）；造数。
 
 ### 表
 
@@ -3148,7 +3148,7 @@ T-M2-03。经销企业的企业管理员按来源系统设置销售数据的上�
 - `pending_marker`：待生效时是 1，别的状态是空。唯一索引 `(enterprise_id, env, source_system, pending_marker)` 保证一个来源系统同时最多一条待生效的（空值不参与唯一），两个人同时提交只有一个插得进去。
 - 按企业查的四条语句写了索引提示（指明用上面这个唯一索引）：一家企业的行在表里占得多的时候，优化器按代价算宁可扫全表，`UploadGrainQueryPlanIT` 查出来的。
 
-数据库账号：`sdp_biz` 对业务库本来就能读写；`sdp_downstream` 加了一条表级授权（`deploy/init/tidb/90-table-grants.sql` 末尾）：`upload_grain_switch` 能查、插、改，不给删除。`sdp_gateway`、`sdp_upstream` 没有授权。`UploadSettingGrantsIT` 用各个账号实际连库核对。
+数据库账号：`sdp_biz` 对业务库本来就能读写；`sdp_downstream` 加了一条表级授权（`deploy/init/tidb/90-table-grants.sql` 末尾）：`upload_grain_switch` 能查、插、改，不给删除。第二步给 `sdp_gateway` 加了这张表的查询（只读，给开放接口用）。`sdp_upstream` 没有授权。`UploadSettingGrantsIT` 用各个账号实际连库核对。
 
 ### 状态机
 
@@ -3177,7 +3177,7 @@ T-M2-03。经销企业的企业管理员按来源系统设置销售数据的上�
 
 ### 错误码
 
-x9xx 段的 40 至 59 归这里，现在用到 3940 至 3949，定义在 `UploadSettingErrorCode`：
+x9xx 段的 40 至 59 归这里，现在用到 3940 至 3952，定义在 `UploadSettingErrorCode`：
 
 | 码 | HTTP | 什么时候 |
 |---|---|---|
@@ -3191,6 +3191,9 @@ x9xx 段的 40 至 59 归这里，现在用到 3940 至 3949，定义在 `Upload
 | 3947 | 409 | 这个来源系统本月的切换次数到上限了 |
 | 3948 | 409 | 已经到了生效业务日期，不能撤销 |
 | 3949 | 400 | 没有写明环境、来源系统、粒度或生效业务日期（服务被直接调用时；页面接口缺字段报 2002） |
+| 3950 | 400 | 这个品名不能声明规格写法（只有焊管、镀锌管） |
+| 3951 | 400 | 选的品名的声明已经是要改成的那一种（“与当前声明相同，无需保存”） |
+| 3952 | 409 | 规格写法声明刚被别的操作改过（两个人同时改同一个品名，后到的） |
 
 ### 页面接口
 
@@ -3219,21 +3222,75 @@ UploadGrainTimeline timeline = reader.timeline(enterpriseId, env, sourceSystem);
 - 要缓存的话：对不晚于今天的业务日期，结果只会在有人提交、撤销切换时变，而提交的切换最早明天生效、撤销只能撤还没到生效业务日期的，所以**不晚于今天的业务日期的粒度当天之内不会变**；晚于今天的业务日期不能用缓存。
 - 切换日前后的边界测试在 `UploadGrainTimelineTest`、`UploadGrainServiceIT`（“切换日前一天是原粒度，当天和后一天是新粒度，不等任务跑”“切过去下个月又切回来”）。
 
-### 给 ERP 的上传设置查询（留给网关的第二步）
+### 给 ERP 的上传设置查询（开放接口）
 
-这一批只做了模块里的服务 `UploadSettingQueryService.query(enterpriseId, env, sourceSystem)`，不依赖登录态，也不依赖网关的类。返回的 `Snapshot` 字段名照原型 `downstream/api-docs.html` 的“上传设置查询”：`sourceSystem`、`grain`、`grainEffectiveFrom`、`pendingSwitch`（`toGrain`、`effectiveDate`；没有时是 null）、`priceUpload`（`enabled`、`scope`、`defaults`）。
+`GET /openapi/v1/settings`（US-D09 第 7 条，需求文档 12.2），第二步照“开放接入网关”一节的“怎么加一个开放接口”接进了网关：契约在 `contracts/open/sdp-open-gateway.yaml` 末尾（`openGetUploadSettings`，结构名 `OpenUploadSetting` 开头），控制器是 `sdp-open-gateway` 的 `UploadSettingController`。
 
-- `priceUpload` 通过小接口 `UploadSettingPriceLookup` 取，默认实现恒返回“未开启”（`enabled` 为 false，`scope`、`defaults` 为 null）。T-M2-05 做价格上传设置时提供自己的实现（声明一个这个类型的 Bean 就替换掉默认的）。
-- 原型里的 `reporting`（截止时点、应报送日规则、是否不参加评定）标着“v1.2 计划”，属于报送达标，这里没有。
+- 没有入参。企业、环境、来源系统都取自验签通过的应用，请求里带什么都不看。
+- 返回的字段照原型 `downstream/api-docs.html` 的“上传设置查询”：`sourceSystem`、`grain`、`grainEffectiveFrom`、`pendingSwitch`（`toGrain`、`effectiveDate`；没有时明写 null）、`priceUpload`（`enabled`、`scope`、`defaults`；没有开启时后两个是 null）。到了生效业务日期、任务还没标成已生效的切换不算“尚未生效”，`grain` 已经是新粒度。
+- **没有放规格写法声明**（需求文档 N-93 待确认，OQ-223）。原型里标“v1.2 计划”的 `reporting`（报送达标）也没有。
+- `priceUpload` 通过小接口 `UploadSettingPriceLookup` 取，默认实现恒返回“未开启”。**价格上传的开关和范围没有做**，T-M2-05 做的时候声明一个这个类型的 Bean 就替换掉默认的，开放接口不用改。
+- 错误码只用开放接口已有的：验签 1001、1002，限流 4001，企业状态 3002 等都由网关的过滤器给。已暂停的企业能查（不是上传数据的接口）。验签通过以后应用恰好被删了，答 1001〔自行决定：模块里的 3940 不漏给对方〕。
+- 网关怎么用到 `com.sdp.access.setting`：经 `com.sdp.access.gateway.UploadSettingGatewayReader`（放在网关本来就能用的那个只读包里，返回的是这个包自己的类型）。架构规则没有放宽，新加了一条：`access.gateway` 包对上传设置只能用 `UploadSettingQueryService` 和它返回的值（`UploadSettingPrice`、`UploadGrain`），不能用改设置的类和数据访问类；`SdpArchRulesTest` 里有两个故意违规的例子。
+- 网关的账号读两张表：`access_app`（T-M2-02 已有授权）和 `upload_grain_switch`（第二步加的 SELECT）。
+- 接口文档里“一个对象或者 null”的字段：字段上标 `@Schema(types = {"object", "null"})`，`OpenNullableRefDocConfiguration` 把生成的文档改成“这个结构或者 null 任选其一”，和契约的写法一致。以后别的开放接口有这样的字段照这个办法。
 
-网关接这个接口时（T-M2-02 的后续）要做的：
+### 规格写法声明
 
-- 地址：`GET /openapi/v1/settings`，没有入参。企业、环境、来源系统都从验签通过的应用上取，不从请求里取。
-- 调 `UploadSettingQueryService.query`，把 `Snapshot` 原样放进开放接口的统一返回结构；没有待生效的切换时 `pendingSwitch` 要输出 null（不是不输出）。
-- 错误码照原型：1001、1002（验签）、4001（限流）。服务抛的 3940 在网关里不该出现（应用在，来源系统就在），出现了按系统错误处理。
-- 上传接口的“粒度不符”（开放接口的 3004）：对一批里每个业务日期调 `UploadGrainReader`，和接口对应的粒度不一样就拒收。
-- 契约写进 `contracts/openapi/sdp-open-gateway.yaml`。
-- 授权：给 `sdp_gateway` 加 `upload_grain_switch` 的 SELECT；`access_app` 的 SELECT 如果网关验签时已经有了就不用再加。都只读。加了以后 `UploadSettingGrantsIT` 里“网关读不了”的断言和授权脚本的期望清单要跟着改。
+第二步（DN-131、PV-131；PRD V1.3 的 US-D36、PG-D05 的“规格写法声明”）。企业声明本企业焊管、镀锌管只写数值的规格报的是什么：自动识别（`AUTO`，默认，没有声明过就是它）、公称口径（`NOMINAL`）、外径（`OUTER_DIAMETER`）。
+
+**以下四点业务方 2026-12-01 确认**（需求文档 V0.15 的 DN-131 和 21.15；PRD V1.4 的 US-D36、PG-D05、08 第 3.3 节、09 第 6.4 节第 14 至 17 项；N-91 已由待确认改为已确认）。逐条和实现对过：
+
+| 确认的规则 | 实现在哪 | 对得上吗 |
+|---|---|---|
+| 1. 按企业设置，焊管、镀锌管各一条，不分来源系统 | 表的唯一键是（企业、环境、品名、第几次变更），没有来源系统一列；能声明的品名只有 `SpecWritingProduct` 的两个；三个接口的入参里没有来源系统；可以两个品名一起设 | 一致 |
+| 2. 正式环境、沙箱环境各设各的，沙箱的声明只影响沙箱的数据 | 表里有环境一列；看、改、只读入口都带环境；`SpecWritingReader` 按调用的一方给的环境取 | 一致 |
+| 3. 企业管理员和数据管理员都能改，接口对接员只能看 | 权限矩阵里单独的一行“规格写法声明”（`Feature.DN_SPEC_WRITING`，PRD 01 第 3.4 节：操作、操作、只读、不可见）；控制器三处、`SpecWritingService` 三处只认这一行，代码里没有写死“只有企业管理员”；不和上传粒度共用一行（上传粒度数据管理员只能看） | 一致（V1.3 的暂定做法是只有企业管理员能改，2026-12-01 改过来了） |
+| 4. “之后上传”按平台收到数据的时间算；改声明后再补传或更正的历史业务日期的数据按新声明归类（残余风险归 N-90，不另加限制） | 保存即生效，生效时间取保存的时间；改声明只往声明表里插一行，不碰任何已入库的数据、不触发重算；`SpecWritingReader.writingAt` 只拿平台收到数据的时间和生效时间比，不看业务日期，也没有另加限制 | 一致。**归一时用上声明还没有做**（T-M2-09），所以“按新声明归类”现在只到只读入口为止 |
+
+- 只读成员：业务方这次没有提到，**暂按看不到，OQ-261**（权限行第四格是不可见，三个接口都是 1102）。
+- 看声明的接口返回 `canChange`：当前登录的人能不能改（有“规格写法声明”的操作权限）。数据管理员对上传粒度只能看、对声明能改，页面（T-M2-23）按这个字段决定给不给修改的入口，不用自己再抄一份权限表〔自行决定〕。
+- 迁移脚本 V231 开头的注释还写着“暂定做法，待确认”：脚本已经执行，不能再改；以这里为准。
+
+存法：迁移脚本 V231，一张表 `spec_writing_declaration`，只插入：一家企业在一个环境里对一个品名的一次变更一行（第几次变更、原声明、新声明、生效时间、操作人），旧行不改不删；没有行就是自动识别。
+
+- 没有状态机：保存即生效，生效时间就是保存的时间（到毫秒），而且一定晚于同一个品名上一次的（同一毫秒里连着改、几台机器的钟差一点，都往后挪一毫秒）。
+- 同一个品名的“第几次变更”唯一：两个人同时改，后到的插不进去，报 3952；两个品名一起设的在一个事务里，要么都存上要么都不存。
+- 选的品名里声明已经是这一种的跳过；一个都不用改报 3951。改回自动识别也是一次变更。
+- 品名用主数据的品名标识（`md_product.product_id`）。`sdp-access` 不能引用 `sdp-masterdata`，所以焊管、镀锌管的标识（700501、700502，迁移 V78 的初始数据）写死在 `SpecWritingProduct` 里〔自行决定〕；`sdp-downstream-api` 的 `SpecWritingProductGuardTest` 对着库核对这两个标识确实是焊管、镀锌管，而且规格按公称口径归一的品名正好是这两个，主数据改了它会红。
+- 留痕：一次保存一条 `UPLOAD_SETTING_CHANGE`（对象类型 `SPEC_WRITING_DECLARATION`），记环境、每个改了的品名的原声明和新声明、生效时间。不发通知（PRD 08 第 8 节没有这样的通知事件）。
+- 只经营非钢材的企业页面上没有这一块；后端不认企业经营什么，这样的企业调了接口也只是存了一条用不上的声明〔没有做，见未决问题〕。
+- 数据库账号：`sdp_downstream` 对这张表能查、能插入，不能改、不能删；`sdp_gateway`、`sdp_upstream` 没有授权。`SpecWritingGrantsIT` 用各个账号实际连库核对。
+
+页面接口（契约里 `UploadSettingSpecWriting` 开头的三个操作，`DownstreamSpecWritingController`）：
+
+| 接口 | 做什么 | 权限 |
+|---|---|---|
+| `GET /api/downstream/upload-settings/spec-writing?env=` | 一个环境里焊管、镀锌管现在的声明和生效时间（没有声明过的没有生效时间），焊管在前；`canChange` 说明当前登录的人能不能改 | 看：企业管理员、数据管理员、接口对接员 |
+| `POST /api/downstream/upload-settings/spec-writing/changes` | 改声明：环境、品名标识（一个或两个）、改成哪一种；返回改完以后的声明 | 操作：企业管理员、数据管理员；接口对接员 1102 |
+| `GET /api/downstream/upload-settings/spec-writing/changes?env=&cursor=&pageSize=` | 变更记录，新的在前，键集分页；不写环境两个环境的都有；状态恒为已生效 | 看：企业管理员、数据管理员、接口对接员 |
+
+只读成员三个接口都是 1102（暂按看不到，OQ-261）。
+
+给规格归一的只读入口 `SpecWritingReader`（T-M2-09 来用；**`SpecNormalizer` 现在没有用它**）：
+
+```java
+SpecWriting writing = reader.writingAt(enterpriseId, env, productId, receivedAt);          // 平台收到这批数据的那一刻，这个品名生效的声明
+Map<SpecWritingProduct, SpecWriting> both = reader.writingsAt(enterpriseId, env, receivedAt); // 一批里问一次，焊管、镀锌管都取出来
+```
+
+- 不看登录态，企业、环境由调用的一方从验签通过的应用上取；`receivedAt` 是平台收到这批数据的时间。
+- 收到的时间不早于生效时间（正好相等也算〔开发设计〕）就用这条声明；那一刻还没有声明过的、不是焊管和镀锌管的品名，都是自动识别。所以声明只管之后收到的数据，已经入库的数据的归类不会变（PV-131）。
+- 一次查询在“企业、环境、品名、生效时间”的索引上只读一行。过去某一刻的结果以后不会变，可以按“企业、环境、收到的时间”记住；收到的时间比现在晚的不能记。
+- 数据处理服务要用它的时候：给处理服务的账号加这张表的 SELECT，架构规则里处理服务对 `sdp-access` 的白名单加上 `SpecWritingReader`、`SpecWriting`、`SpecWritingProduct`（都是 T-M2-09 的事）。
+
+**T-M2-09 接手时照这些做**（第 4 点业务方 2026-12-01 确认，PRD V1.4 的 08 第 3.3 节）：
+
+1. 归一一批数据时，拿**平台收到这批数据的时间**问 `writingsAt`，不拿业务日期。企业、环境取自验签通过的应用：沙箱的数据只用沙箱的声明。
+2. 企业改声明以后再补传或更正的历史业务日期的数据，收到的时间在新声明之后，就按新声明归类。这是业务方知道后果以后选的，前后差是残余风险，归 N-90，**不要另加限制**（不要按业务日期挡，也不要去找旧声明）。
+3. 已经入库的数据不重新归类：改声明不触发重算、不回补（PV-131）。重算、重放已入库的数据时如果要重新归一，要用这批数据当初收到的时间问，不能用重算时的时间，否则等于按新声明重新归类了。
+4. 结构化字段 `nominalSize`、`outerDiameter` 已分别填写的不受声明影响；方矩管、板材不看声明（`writingAt` 对别的品名一律答自动识别）。
+5. 还没有定的（不在这次确认里，PRD 08 第 3.3 节写着待确认，需求文档 N-92）：运营只对某一家企业确认的写法（MD-40）优先于企业的声明；企业改声明以后已经在待归一队列里的行不因声明自动放出。这两点 `SpecWritingReader` 都不管，归一的任务自己处理。
 
 ### 测试
 
@@ -3241,6 +3298,11 @@ UploadGrainTimeline timeline = reader.timeline(enterpriseId, env, sourceSystem);
 - `UploadGrainServiceIT`：真的 TiDB，照迁移脚本建的 `it_ups_svc_` 临时表，时钟可以拨。全部规则、并发、通知、留痕、只读入口的边界、给 ERP 的查询。
 - `UploadGrainQueryPlanIT`：`it_ups_perf_` 临时表，一万多行，逐条语句看执行计划和耗时，报告写到 `sdp-access/target/upload-setting-perf-report.txt`。
 - `UploadSettingGrantsIT`：正式表，各个账号实际连库。
+- `UploadSettingOpenApiIT`（`sdp-open-gateway`）：照 `GatewayOpenApiIT` 的办法起真的网关（真的 TiDB、Redis、RocketMQ），真的签名调 `GET /openapi/v1/settings`。企业标识 9640600 起，Redis 键带 `it:ups:`，主题和消费组带 `IT_UPS_`，后面再带这一次运行的 8 位随机串（每次运行都不同，跑完删掉）。`UploadSettingControllerTest`：不起网关，直接调处理方法（找不到来源系统答 1001、价格上传开启以后的字段、待生效的切换）。
+- `SpecWritingServiceIT`：`it_ups_spec_` 临时表，时钟可以拨。声明的全部规则、权限、并发、留痕、变更记录、只读入口的时间边界；另有一条直接看编译出来的类：服务里引用的权限点只有 `DN_SPEC_WRITING`。
+- `SpecWritingQueryPlanIT`：`it_ups_sperf_` 临时表，一万六千行，逐条语句看执行计划和耗时，报告写到 `sdp-access/target/spec-writing-perf-report.txt`。
+- `SpecWritingGrantsIT`：正式表，各个账号实际连库。
+- `DownstreamSpecWritingApiTest`、`SpecWritingProductGuardTest`、`DownstreamSpecWritingPermissionTest`（`sdp-downstream-api`）：声明的三个接口在真的应用上走真的 HTTP；写死的品名标识对着主数据核对；三个接口声明的权限点是 `DN_SPEC_WRITING`（“规格写法声明”和“上传粒度”两行现在一样，走 HTTP 分不出用的是哪一行，所以直接看控制器上的标注）。
 - `DownstreamUploadSettingApiTest`（`sdp-downstream-api`）：真的应用、真的 HTTP、替身登录、正式表、应用自己的账号。替身登录的账号固定在两家种子企业上，种子企业没有接入应用，来源系统由测试自己造、自己删。
 - `UploadGrainActivateJobTest`（`sdp-biz-api`）：真的业务后台应用里，定时任务装上了、到时间执行的入口在正式表上把到期的标成已生效。
 - 测试用的企业标识在 9640000 至 9644999 里。
