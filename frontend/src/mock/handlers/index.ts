@@ -59,3 +59,8 @@ accessMocks(mocks)
 import { masterChangeMocks } from './master-change'
 
 masterChangeMocks(mocks)
+
+/* T-M2-03 上传设置与粒度（下游经销端“上传设置”页的上传粒度） */
+import { uploadSettingMocks } from './upload-setting'
+
+uploadSettingMocks(mocks)

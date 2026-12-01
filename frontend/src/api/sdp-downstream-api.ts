@@ -601,6 +601,88 @@ export interface AccessCallLogPage {
 }
 
 /**
+ * 上传粒度（US-D08）。LINE 行级模式（按单据行上传），DAILY_SUMMARY 日汇总模式（按日汇总上传）。
+ * 和开放接口“上传设置查询”返回的 grain 是同一套取值
+ */
+export type UploadSettingGrain = 'LINE' | 'DAILY_SUMMARY'
+
+/** 一次粒度切换的状态（PRD 04 的 SM-10）。PENDING 待生效，ACTIVE 已生效（到了生效业务日期），CANCELLED 已取消（生效前撤销的） */
+export type UploadSettingGrainSwitchStatus = 'PENDING' | 'ACTIVE' | 'CANCELLED'
+
+/** 一个来源系统的一次粒度切换 */
+export interface UploadSettingGrainSwitch {
+  /** 切换的标识，撤销时用它 */
+  switchId: string
+  env: AccessEnv
+  /** 来源系统编码，例如 SRC-HQ */
+  sourceSystem: string
+  /** 切换前的粒度 */
+  fromGrain: UploadSettingGrain
+  /** 切换后的粒度 */
+  toGrain: UploadSettingGrain
+  /** 生效业务日期：从这一天的业务日期起用切换后的粒度 */
+  effectiveDate: string
+  status: UploadSettingGrainSwitchStatus
+  /** 现在还能不能撤销：待生效，而且还没有到生效业务日期 */
+  cancellable: boolean
+  /** 提交的时间 */
+  submittedAt: string
+  /** 提交人的姓名；账号上没有登记姓名时没有 */
+  submittedByName?: string
+  /** 已取消时有：撤销的时间 */
+  cancelledAt?: string
+  /** 已取消时有：撤销人的姓名；账号上没有登记姓名时没有 */
+  cancelledByName?: string
+}
+
+/** 一个来源系统现在的上传粒度 */
+export interface UploadSettingGrainSource {
+  /** 来源系统编码，例如 SRC-HQ */
+  sourceSystem: string
+  /** 来源系统的名称，例如“总部 ERP” */
+  sourceSystemName: string
+  /** 今天的业务日期用的粒度 */
+  grain: UploadSettingGrain
+  /** 现在的粒度从哪个业务日期起用的。没有切换过的来源系统是登记这个来源系统（创建应用）的那一天 */
+  grainEffectiveFrom: string
+  /** 有待生效的切换时有 */
+  pendingSwitch?: UploadSettingGrainSwitch
+  /** 这个来源系统本月已经提交过几次切换（撤销了的也算） */
+  switchesThisMonth: number
+  /** 现在能不能提交切换：没有待生效的切换，而且本月的次数还没有到上限 */
+  canSwitch: boolean
+}
+
+/** 一个环境里各来源系统的上传粒度，和页面上要用的两个数 */
+export interface UploadSettingGrainList {
+  env: AccessEnv
+  /** 现在提交切换，生效业务日期最早能选哪一天（明天） */
+  earliestEffectiveDate: string
+  /** 同一个来源系统每个自然月最多能提交几次切换（平台参数“粒度切换频率”） */
+  maxSwitchesPerMonth: number
+  /** 按来源系统编码排 */
+  items: UploadSettingGrainSource[]
+}
+
+/** 提交粒度切换 */
+export interface UploadSettingGrainSwitchRequest {
+  env: AccessEnv
+  /** 给哪个来源系统切换，写来源系统编码 */
+  sourceSystem: string
+  /** 切换成哪种粒度，要和生效业务日期那天本来用的不一样 */
+  toGrain: UploadSettingGrain
+  /** 生效业务日期，不早于明天 */
+  effectiveDate: string
+}
+
+export interface UploadSettingGrainSwitchPage {
+  /** 新提交的在前 */
+  items: UploadSettingGrainSwitch[]
+  /** 还有下一页时有值 */
+  nextCursor?: string
+}
+
+/**
  * 下游经销端 · 准入申请可以申报的经营大类。GET /api/downstream/admission/category-options
  *
  * 申报经营大类时的可选项（DN-129）：平台启用的大类，每个标出是不是钢材、现在在不在受理范围内。
@@ -895,6 +977,73 @@ export function listDownstreamAccessCallLogs(params: ListDownstreamAccessCallLog
   return request<AccessCallLogPage>('/downstream/access/call-logs', { ...options, method: 'GET', operationId: 'listDownstreamAccessCallLogs', query: { env: params.env, sourceSystem: params.sourceSystem, success: params.success, cursor: params.cursor, pageSize: params.pageSize } })
 }
 
+/** listDownstreamUploadSettingGrains 的参数 */
+export interface ListDownstreamUploadSettingGrainsParams {
+  /** 哪个环境 */
+  env: AccessEnv
+}
+
+/**
+ * 下游经销端 · 各来源系统的上传粒度。GET /api/downstream/upload-settings/grain
+ *
+ * 本企业在一个环境里的每个来源系统现在用的上传粒度、从哪个业务日期起用的、有没有待生效的切换、现在还能不能提交切换（US-D08，PG-D05 的“上传粒度”）。
+ * 来源系统就是这个环境里各个应用登记的来源系统（一个来源系统一个应用）；没有提交过切换的来源系统是行级模式。
+ * 要“上传粒度”的查看权限（企业管理员、数据管理员、接口对接员）。
+ */
+export function listDownstreamUploadSettingGrains(params: ListDownstreamUploadSettingGrainsParams, options?: ApiCallOptions): Promise<UploadSettingGrainList> {
+  return request<UploadSettingGrainList>('/downstream/upload-settings/grain', { ...options, method: 'GET', operationId: 'listDownstreamUploadSettingGrains', query: { env: params.env } })
+}
+
+/** listDownstreamUploadSettingGrainSwitches 的参数 */
+export interface ListDownstreamUploadSettingGrainSwitchesParams {
+  /** 哪个环境 */
+  env: AccessEnv
+  /** 只看这个来源系统的；不传是全部 */
+  sourceSystem?: string
+  /** 上一页返回的 nextCursor，原样传回；第一页不传 */
+  cursor?: string
+  /** 一页多少条，不传是 20 */
+  pageSize?: number
+}
+
+/**
+ * 下游经销端 · 粒度切换记录。GET /api/downstream/upload-settings/grain/switches
+ *
+ * 本企业在一个环境里提交过的粒度切换（US-D08 第 5 条“切换记录留痕”），新提交的在前。只要 nextCursor 有值就还有下一页。
+ * 要“上传粒度”的查看权限。
+ */
+export function listDownstreamUploadSettingGrainSwitches(params: ListDownstreamUploadSettingGrainSwitchesParams, options?: ApiCallOptions): Promise<UploadSettingGrainSwitchPage> {
+  return request<UploadSettingGrainSwitchPage>('/downstream/upload-settings/grain/switches', { ...options, method: 'GET', operationId: 'listDownstreamUploadSettingGrainSwitches', query: { env: params.env, sourceSystem: params.sourceSystem, cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/**
+ * 下游经销端 · 提交粒度切换。POST /api/downstream/upload-settings/grain/switches
+ *
+ * 给一个来源系统提交一次粒度切换，指定从哪个业务日期起改用新粒度（PRD 04 的 SM-10：提交后是“待生效”）。
+ * 生效业务日期不早于明天；到那一天自动生效，之前的业务日期保持原粒度，之后只接受新粒度。
+ * 一个来源系统同时只能有一条待生效的切换；同一个来源系统每个自然月能提交的次数有上限（平台参数，撤销不恢复次数）。
+ * 只有企业管理员能提交。
+ */
+export function submitDownstreamUploadSettingGrainSwitch(body: UploadSettingGrainSwitchRequest, options?: ApiCallOptions): Promise<UploadSettingGrainSwitch> {
+  return request<UploadSettingGrainSwitch>('/downstream/upload-settings/grain/switches', { ...options, method: 'POST', operationId: 'submitDownstreamUploadSettingGrainSwitch', body })
+}
+
+/** cancelDownstreamUploadSettingGrainSwitch 的参数 */
+export interface CancelDownstreamUploadSettingGrainSwitchParams {
+  /** 切换的标识 */
+  switchId: string
+}
+
+/**
+ * 下游经销端 · 撤销待生效的粒度切换。POST /api/downstream/upload-settings/grain/switches/{switchId}/cancel
+ *
+ * 在生效业务日期到来以前撤销一条待生效的切换（SM-10 的“生效前取消”），来源系统继续用原来的粒度。
+ * 撤销不恢复本月的切换次数。已经到了生效业务日期的、已经生效的、已经撤销的都不能再撤销。只有企业管理员能撤销。
+ */
+export function cancelDownstreamUploadSettingGrainSwitch(params: CancelDownstreamUploadSettingGrainSwitchParams, options?: ApiCallOptions): Promise<UploadSettingGrainSwitch> {
+  return request<UploadSettingGrainSwitch>(`/downstream/upload-settings/grain/switches/${encodeURIComponent(String(params.switchId))}/cancel`, { ...options, method: 'POST', operationId: 'cancelDownstreamUploadSettingGrainSwitch', pathParams: { switchId: String(params.switchId) } })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   listDownstreamAdmissionCategoryOptions: { params: undefined; body: undefined; data: AdmissionCategoryOptionList }
@@ -918,4 +1067,8 @@ export interface Operations {
   disableDownstreamAccessApp: { params: DisableDownstreamAccessAppParams; body: undefined; data: AccessApp }
   enableDownstreamAccessApp: { params: EnableDownstreamAccessAppParams; body: undefined; data: AccessApp }
   listDownstreamAccessCallLogs: { params: ListDownstreamAccessCallLogsParams; body: undefined; data: AccessCallLogPage }
+  listDownstreamUploadSettingGrains: { params: ListDownstreamUploadSettingGrainsParams; body: undefined; data: UploadSettingGrainList }
+  listDownstreamUploadSettingGrainSwitches: { params: ListDownstreamUploadSettingGrainSwitchesParams; body: undefined; data: UploadSettingGrainSwitchPage }
+  submitDownstreamUploadSettingGrainSwitch: { params: undefined; body: UploadSettingGrainSwitchRequest; data: UploadSettingGrainSwitch }
+  cancelDownstreamUploadSettingGrainSwitch: { params: CancelDownstreamUploadSettingGrainSwitchParams; body: undefined; data: UploadSettingGrainSwitch }
 }

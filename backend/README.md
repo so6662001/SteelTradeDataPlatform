@@ -3132,6 +3132,119 @@ DisclosureParams params = new DisclosureParams(
 - `UsS06AcceptanceTest`：US-S06 的验收标准和附录 C 的反推用例里落在内核的部分。
 - `ParamCodesMatchPlatformParamsTest`：上面那张对应表。
 
+## 上传设置与粒度
+
+T-M2-03。经销企业的企业管理员按来源系统设置销售数据的上传粒度（行级、日汇总），切换按业务日期生效，有频率限制；另有按业务日期取粒度的只读入口（给开放接入网关和后面的上传任务用）和给 ERP 查上传设置的服务。代码在 `sdp-access` 的包 `com.sdp.access.setting`，和接入应用一样只依赖 `sdp-common`、`sdp-ports`。`sdp-downstream-api`（包 `com.sdp.app.downstream.uploadsetting`，四个接口）引用它；到期生效的定时任务在 `sdp-biz-api` 里跑。
+
+“来源系统”就是接入应用上登记的来源系统（`access_app.source_system`，一个环境里一个来源系统一个应用）。企业在一个环境里建了哪些应用，这个环境里就有哪些来源系统可以设粒度；应用停用了也能设〔自行决定〕。正式环境和沙箱环境各设各的〔自行决定〕。
+
+这一批**没有做**的：开放接口 `GET /openapi/v1/settings` 本身和上传时“粒度不符”（3004）的执行（见下面“留给网关的第二步”）；价格上传的开关和范围（T-M2-05）；上传设置页上“连续维度取值方式”“焊管规格写法”两项和模板说明；入驻步骤“上传设置”的完成标记（OQ）；造数。
+
+### 表
+
+迁移脚本 V230，一张表 `upload_grain_switch`，在 `sdp_biz`。一次切换一行：哪家企业、哪个环境、哪个来源系统、从什么粒度切到什么粒度、生效业务日期、状态、谁什么时候提交的、谁什么时候撤销的、什么时候标成已生效的。
+
+- 没有切换过的来源系统没有行，粒度是行级（`UploadGrain.INITIAL`）〔自行决定：原型上新登记的来源系统默认行级〕。
+- `pending_marker`：待生效时是 1，别的状态是空。唯一索引 `(enterprise_id, env, source_system, pending_marker)` 保证一个来源系统同时最多一条待生效的（空值不参与唯一），两个人同时提交只有一个插得进去。
+- 按企业查的四条语句写了索引提示（指明用上面这个唯一索引）：一家企业的行在表里占得多的时候，优化器按代价算宁可扫全表，`UploadGrainQueryPlanIT` 查出来的。
+
+数据库账号：`sdp_biz` 对业务库本来就能读写；`sdp_downstream` 加了一条表级授权（`deploy/init/tidb/90-table-grants.sql` 末尾）：`upload_grain_switch` 能查、插、改，不给删除。`sdp_gateway`、`sdp_upstream` 没有授权。`UploadSettingGrantsIT` 用各个账号实际连库核对。
+
+### 状态机
+
+照 PRD 04 的 SM-10，三个状态：待生效（`PENDING`）、已生效（`ACTIVE`）、已取消（`CANCELLED`）。转换只有三条，写在 `UploadGrainSwitchStateMachine` 里，`UploadGrainSwitchStateMachineTest` 逐条对着：
+
+| 从 | 做什么 | 到 | 谁做 |
+|---|---|---|---|
+| （无） | 提交粒度切换 | 待生效 | 企业管理员 |
+| 待生效 | 到生效业务日期 | 已生效 | 系统（到时间执行） |
+| 待生效 | 生效前取消 | 已取消 | 企业管理员〔自行决定：SM-10 没写谁取消〕 |
+
+- 别的转换报 3942（已取消的再撤销、已生效的撤销）。改状态都是带条件的更新：撤销比着“待生效而且生效业务日期晚于今天”，标成已生效比着“待生效而且生效业务日期不晚于今天”，被别的操作抢先了报 3943。
+- **某个业务日期用哪种粒度不靠定时任务**：一律按没取消的切换的生效业务日期判断（`UploadGrainTimeline`），业务日期在生效业务日期之前用原粒度，当天和之后用新粒度（DN-82、DN-84）。任务晚几分钟只是状态晚几分钟标成已生效、通知晚几分钟发。
+- 所以到了生效业务日期、任务还没来得及标的那几分钟里：新粒度已经在用；这条切换不能撤销了（3948）；页面上不再把它当“待生效的切换”；这个来源系统暂时提交不了新的切换（3946），最多等任务一个间隔。
+- **到期生效**：`UploadGrainActivator.activateDue` 把到了生效业务日期的待生效切换标成已生效，逐条留痕（记在系统任务 `upload-grain-activate` 名下，替这家企业做的），正式环境的发通知“粒度切换生效提醒”（`NotifyEvent.DN_GRAIN_SWITCH_EFFECTIVE`，给企业管理员和接口对接员，变量是生效业务日期）。沙箱环境的只留痕不发通知〔自行决定：通知的内容分不出环境，沙箱的切换发出去会让人以为正式环境变了〕。`UploadGrainScheduler` 按 `sdp.access.setting.activate-interval` 定时调它，只有 `sdp-biz-api` 配了（5 分钟），别的应用不配就不跑；多个实例一起跑没关系，靠带条件的更新只有一个改得动，通知在同一个事务里发布，改不动的不发。
+- 提交、撤销不发通知：PRD 08 第 8 节里和粒度切换有关的通知事件只有“粒度切换生效提醒”一条。
+
+### 规则
+
+- 生效业务日期不早于明天（DN-84，3944）。“今天”“明天”都按东八区算。
+- 切换后的粒度要和生效业务日期那天本来用的不一样（3945）。
+- 一个来源系统同时只有一条待生效的切换（3946）；要改先撤销。
+- **频率限制**（N-09）：同一个企业、同一个环境、同一个来源系统，一个自然月里最多提交参数规定的次数（3947）。参数是 `ingest.granularitySwitchPerMonth`（PRD 08 第 7.2 节“粒度切换频率”，默认每月 1 次），每次提交时从参数中心读（`ParamReader`）。按**提交时间**所在的自然月算，**撤销了的也算**〔自行决定：不然可以靠反复提交又撤销绕过限制〕。两个人同时提交时，插入以后在同一个事务里再数一遍，超了整个回滚。
+- 留痕：提交、撤销、到期生效各一条 `UPLOAD_SETTING_CHANGE`（先留痕再动手），对象是这条切换，记环境、来源系统、原粒度、新粒度、生效业务日期、状态的前后值。
+- 权限照 PRD 01 第 3.4 节“上传粒度切换”（`Feature.DN_UPLOAD_GRAIN`）：企业管理员能操作，数据管理员、接口对接员只能看，只读成员进不来。企业标识只取登录态；别的企业的切换按不存在处理（3941）。上游看不到（PV-60）：这些接口只在下游经销端，上游的账号对这张表没有授权。
+
+### 错误码
+
+x9xx 段的 40 至 59 归这里，现在用到 3940 至 3949，定义在 `UploadSettingErrorCode`：
+
+| 码 | HTTP | 什么时候 |
+|---|---|---|
+| 3940 | 404 | 这家企业在这个环境里没有这个来源系统 |
+| 3941 | 404 | 没有这条粒度切换（或者不是本企业的） |
+| 3942 | 409 | 状态机不允许的转换 |
+| 3943 | 409 | 带条件的更新没改动（被别的操作抢先了） |
+| 3944 | 400 | 生效业务日期早于明天 |
+| 3945 | 400 | 切换后的粒度和那天本来用的一样 |
+| 3946 | 409 | 这个来源系统已经有一条待生效的切换 |
+| 3947 | 409 | 这个来源系统本月的切换次数到上限了 |
+| 3948 | 409 | 已经到了生效业务日期，不能撤销 |
+| 3949 | 400 | 没有写明环境、来源系统、粒度或生效业务日期（服务被直接调用时；页面接口缺字段报 2002） |
+
+### 页面接口
+
+下游经销端“上传设置”页（PG-D05），契约里 `UploadSetting` 开头的四个操作，都在 `DownstreamUploadSettingController`：
+
+| 接口 | 做什么 | 权限 |
+|---|---|---|
+| `GET /api/downstream/upload-settings/grain?env=` | 一个环境里各来源系统今天的粒度、现在的粒度从哪天起用的、待生效的切换、本月已提交几次、现在能不能提交；外加最早能选的生效业务日期和每月上限 | 看 |
+| `GET /api/downstream/upload-settings/grain/switches?env=&sourceSystem=&cursor=&pageSize=` | 切换记录，新提交的在前，键集分页 | 看 |
+| `POST /api/downstream/upload-settings/grain/switches` | 提交切换 | 操作 |
+| `POST /api/downstream/upload-settings/grain/switches/{switchId}/cancel` | 撤销还没生效的切换 | 操作 |
+
+没有切换过的来源系统，“现在的粒度从哪天起用的”取登记这个来源系统（创建应用）的那一天〔自行决定〕。
+
+### 按业务日期取粒度（给网关和上传任务）
+
+`UploadGrainReader`，只读，不看登录态，企业标识由调用的一方给（网关从验签通过的应用上取）：
+
+```java
+UploadGrain grain = reader.grainAt(enterpriseId, env, sourceSystem, bizDate);   // 这个业务日期用哪种粒度
+UploadGrainTimeline timeline = reader.timeline(enterpriseId, env, sourceSystem); // 一批里有多个业务日期时取一次，再逐个 timeline.grainAt(bizDate)
+```
+
+- 一次按“企业、环境、来源系统”走索引的查询，读的是这个来源系统没取消的全部切换（每月最多一次，一年十几行）。
+- 它不核对这个来源系统有没有应用（网关验签时已经知道）；没有切换过的一律是行级。
+- 要缓存的话：对不晚于今天的业务日期，结果只会在有人提交、撤销切换时变，而提交的切换最早明天生效、撤销只能撤还没到生效业务日期的，所以**不晚于今天的业务日期的粒度当天之内不会变**；晚于今天的业务日期不能用缓存。
+- 切换日前后的边界测试在 `UploadGrainTimelineTest`、`UploadGrainServiceIT`（“切换日前一天是原粒度，当天和后一天是新粒度，不等任务跑”“切过去下个月又切回来”）。
+
+### 给 ERP 的上传设置查询（留给网关的第二步）
+
+这一批只做了模块里的服务 `UploadSettingQueryService.query(enterpriseId, env, sourceSystem)`，不依赖登录态，也不依赖网关的类。返回的 `Snapshot` 字段名照原型 `downstream/api-docs.html` 的“上传设置查询”：`sourceSystem`、`grain`、`grainEffectiveFrom`、`pendingSwitch`（`toGrain`、`effectiveDate`；没有时是 null）、`priceUpload`（`enabled`、`scope`、`defaults`）。
+
+- `priceUpload` 通过小接口 `UploadSettingPriceLookup` 取，默认实现恒返回“未开启”（`enabled` 为 false，`scope`、`defaults` 为 null）。T-M2-05 做价格上传设置时提供自己的实现（声明一个这个类型的 Bean 就替换掉默认的）。
+- 原型里的 `reporting`（截止时点、应报送日规则、是否不参加评定）标着“v1.2 计划”，属于报送达标，这里没有。
+
+网关接这个接口时（T-M2-02 的后续）要做的：
+
+- 地址：`GET /openapi/v1/settings`，没有入参。企业、环境、来源系统都从验签通过的应用上取，不从请求里取。
+- 调 `UploadSettingQueryService.query`，把 `Snapshot` 原样放进开放接口的统一返回结构；没有待生效的切换时 `pendingSwitch` 要输出 null（不是不输出）。
+- 错误码照原型：1001、1002（验签）、4001（限流）。服务抛的 3940 在网关里不该出现（应用在，来源系统就在），出现了按系统错误处理。
+- 上传接口的“粒度不符”（开放接口的 3004）：对一批里每个业务日期调 `UploadGrainReader`，和接口对应的粒度不一样就拒收。
+- 契约写进 `contracts/openapi/sdp-open-gateway.yaml`。
+- 授权：给 `sdp_gateway` 加 `upload_grain_switch` 的 SELECT；`access_app` 的 SELECT 如果网关验签时已经有了就不用再加。都只读。加了以后 `UploadSettingGrantsIT` 里“网关读不了”的断言和授权脚本的期望清单要跟着改。
+
+### 测试
+
+- `UploadGrainSwitchStateMachineTest`、`UploadSettingErrorCodeTest`、`UploadGrainTimelineTest`：不连库。
+- `UploadGrainServiceIT`：真的 TiDB，照迁移脚本建的 `it_ups_svc_` 临时表，时钟可以拨。全部规则、并发、通知、留痕、只读入口的边界、给 ERP 的查询。
+- `UploadGrainQueryPlanIT`：`it_ups_perf_` 临时表，一万多行，逐条语句看执行计划和耗时，报告写到 `sdp-access/target/upload-setting-perf-report.txt`。
+- `UploadSettingGrantsIT`：正式表，各个账号实际连库。
+- `DownstreamUploadSettingApiTest`（`sdp-downstream-api`）：真的应用、真的 HTTP、替身登录、正式表、应用自己的账号。替身登录的账号固定在两家种子企业上，种子企业没有接入应用，来源系统由测试自己造、自己删。
+- `UploadGrainActivateJobTest`（`sdp-biz-api`）：真的业务后台应用里，定时任务装上了、到时间执行的入口在正式表上把到期的标成已生效。
+- 测试用的企业标识在 9640000 至 9644999 里。
+
 ## 测试数据生成器
 
 `backend/sdp-datagen`（包 `com.sdp.datagen`）是给测试环境和压测造数据的命令行程序（T-M0-13）。它不是六个应用之一，不随应用部署：只依赖 `sdp-common`、`sdp-ports`、`sdp-masterdata`、`sdp-enterprise`，任何模块、任何应用都不许引用它（架构规则和 `DatagenArchitectureTest` 把着）。

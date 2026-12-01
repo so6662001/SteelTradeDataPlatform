@@ -923,6 +923,212 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/upload-settings/grain:
+    get:
+      operationId: listDownstreamUploadSettingGrains
+      summary: 下游经销端 · 各来源系统的上传粒度
+      description: |
+        本企业在一个环境里的每个来源系统现在用的上传粒度、从哪个业务日期起用的、有没有待生效的切换、现在还能不能提交切换（US-D08，PG-D05 的“上传粒度”）。
+        来源系统就是这个环境里各个应用登记的来源系统（一个来源系统一个应用）；没有提交过切换的来源系统是行级模式。
+        要“上传粒度”的查看权限（企业管理员、数据管理员、接口对接员）。
+      parameters:
+        - name: env
+          in: query
+          required: true
+          description: 哪个环境
+          schema:
+            $ref: '#/components/schemas/AccessEnv'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadSettingGrainListResponse'
+        '400':
+          description: 参数格式不对（2002、2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/upload-settings/grain/switches:
+    get:
+      operationId: listDownstreamUploadSettingGrainSwitches
+      summary: 下游经销端 · 粒度切换记录
+      description: |
+        本企业在一个环境里提交过的粒度切换（US-D08 第 5 条“切换记录留痕”），新提交的在前。只要 nextCursor 有值就还有下一页。
+        要“上传粒度”的查看权限。
+      parameters:
+        - name: env
+          in: query
+          required: true
+          description: 哪个环境
+          schema:
+            $ref: '#/components/schemas/AccessEnv'
+        - name: sourceSystem
+          in: query
+          required: false
+          description: 只看这个来源系统的；不传是全部
+          schema:
+            type: string
+            maxLength: 32
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor，原样传回；第一页不传
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，不传是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadSettingGrainSwitchPageResponse'
+        '400':
+          description: 参数格式不对（2002、2003，例如游标无效、一页的大小超出范围）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: submitDownstreamUploadSettingGrainSwitch
+      summary: 下游经销端 · 提交粒度切换
+      description: |
+        给一个来源系统提交一次粒度切换，指定从哪个业务日期起改用新粒度（PRD 04 的 SM-10：提交后是“待生效”）。
+        生效业务日期不早于明天；到那一天自动生效，之前的业务日期保持原粒度，之后只接受新粒度。
+        一个来源系统同时只能有一条待生效的切换；同一个来源系统每个自然月能提交的次数有上限（平台参数，撤销不恢复次数）。
+        只有企业管理员能提交。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadSettingGrainSwitchRequest'
+      responses:
+        '200':
+          description: 成功，返回这次切换
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadSettingGrainSwitchResponse'
+        '400':
+          description: |
+            生效业务日期早于明天（3944）；目标粒度和现在用的一样（3945）；请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 本企业在这个环境里没有这个来源系统（3940）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 这个来源系统已经有一条待生效的切换（3946）；这个来源系统本月的切换次数已经到上限（3947）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/upload-settings/grain/switches/{switchId}/cancel:
+    post:
+      operationId: cancelDownstreamUploadSettingGrainSwitch
+      summary: 下游经销端 · 撤销待生效的粒度切换
+      description: |
+        在生效业务日期到来以前撤销一条待生效的切换（SM-10 的“生效前取消”），来源系统继续用原来的粒度。
+        撤销不恢复本月的切换次数。已经到了生效业务日期的、已经生效的、已经撤销的都不能再撤销。只有企业管理员能撤销。
+      parameters:
+        - name: switchId
+          in: path
+          required: true
+          description: 切换的标识
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功，返回撤销后的这次切换
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadSettingGrainSwitchResponse'
+        '400':
+          description: 标识的格式不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 本企业没有这次切换（3941）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: |
+            这次切换不是待生效的（3942）；已经到了生效业务日期，不能撤销（3948）；这次切换刚被别的操作改过（3943）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
 components:
   schemas:
@@ -2088,3 +2294,174 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/AccessCallLogPage'
+
+    # ---- T-M2-03 上传设置与粒度 ----
+    UploadSettingGrain:
+      type: string
+      description: |
+        上传粒度（US-D08）。LINE 行级模式（按单据行上传），DAILY_SUMMARY 日汇总模式（按日汇总上传）。
+        和开放接口“上传设置查询”返回的 grain 是同一套取值
+      enum: [LINE, DAILY_SUMMARY]
+    UploadSettingGrainSwitchStatus:
+      type: string
+      description: |
+        一次粒度切换的状态（PRD 04 的 SM-10）。PENDING 待生效，ACTIVE 已生效（到了生效业务日期），CANCELLED 已取消（生效前撤销的）
+      enum: [PENDING, ACTIVE, CANCELLED]
+    UploadSettingGrainSwitch:
+      type: object
+      description: 一个来源系统的一次粒度切换
+      required: [switchId, env, sourceSystem, fromGrain, toGrain, effectiveDate, status, cancellable, submittedAt]
+      properties:
+        switchId:
+          type: string
+          description: 切换的标识，撤销时用它
+        env:
+          $ref: '#/components/schemas/AccessEnv'
+        sourceSystem:
+          type: string
+          description: 来源系统编码，例如 SRC-HQ
+        fromGrain:
+          $ref: '#/components/schemas/UploadSettingGrain'
+          description: 切换前的粒度
+        toGrain:
+          $ref: '#/components/schemas/UploadSettingGrain'
+          description: 切换后的粒度
+        effectiveDate:
+          type: string
+          format: date
+          description: 生效业务日期：从这一天的业务日期起用切换后的粒度
+        status:
+          $ref: '#/components/schemas/UploadSettingGrainSwitchStatus'
+        cancellable:
+          type: boolean
+          description: 现在还能不能撤销：待生效，而且还没有到生效业务日期
+        submittedAt:
+          type: string
+          format: date-time
+          description: 提交的时间
+        submittedByName:
+          type: string
+          description: 提交人的姓名；账号上没有登记姓名时没有
+        cancelledAt:
+          type: string
+          format: date-time
+          description: 已取消时有：撤销的时间
+        cancelledByName:
+          type: string
+          description: 已取消时有：撤销人的姓名；账号上没有登记姓名时没有
+    UploadSettingGrainSwitchResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/UploadSettingGrainSwitch'
+    UploadSettingGrainSource:
+      type: object
+      description: 一个来源系统现在的上传粒度
+      required: [sourceSystem, sourceSystemName, grain, grainEffectiveFrom, switchesThisMonth, canSwitch]
+      properties:
+        sourceSystem:
+          type: string
+          description: 来源系统编码，例如 SRC-HQ
+        sourceSystemName:
+          type: string
+          description: 来源系统的名称，例如“总部 ERP”
+        grain:
+          $ref: '#/components/schemas/UploadSettingGrain'
+          description: 今天的业务日期用的粒度
+        grainEffectiveFrom:
+          type: string
+          format: date
+          description: 现在的粒度从哪个业务日期起用的。没有切换过的来源系统是登记这个来源系统（创建应用）的那一天
+        pendingSwitch:
+          $ref: '#/components/schemas/UploadSettingGrainSwitch'
+          description: 有待生效的切换时有
+        switchesThisMonth:
+          type: integer
+          format: int32
+          description: 这个来源系统本月已经提交过几次切换（撤销了的也算）
+        canSwitch:
+          type: boolean
+          description: 现在能不能提交切换：没有待生效的切换，而且本月的次数还没有到上限
+    UploadSettingGrainList:
+      type: object
+      description: 一个环境里各来源系统的上传粒度，和页面上要用的两个数
+      required: [env, earliestEffectiveDate, maxSwitchesPerMonth, items]
+      properties:
+        env:
+          $ref: '#/components/schemas/AccessEnv'
+        earliestEffectiveDate:
+          type: string
+          format: date
+          description: 现在提交切换，生效业务日期最早能选哪一天（明天）
+        maxSwitchesPerMonth:
+          type: integer
+          format: int32
+          description: 同一个来源系统每个自然月最多能提交几次切换（平台参数“粒度切换频率”）
+        items:
+          type: array
+          description: 按来源系统编码排
+          items:
+            $ref: '#/components/schemas/UploadSettingGrainSource'
+    UploadSettingGrainListResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/UploadSettingGrainList'
+    UploadSettingGrainSwitchRequest:
+      type: object
+      description: 提交粒度切换
+      required: [env, sourceSystem, toGrain, effectiveDate]
+      properties:
+        env:
+          $ref: '#/components/schemas/AccessEnv'
+        sourceSystem:
+          type: string
+          description: 给哪个来源系统切换，写来源系统编码
+        toGrain:
+          $ref: '#/components/schemas/UploadSettingGrain'
+          description: 切换成哪种粒度，要和生效业务日期那天本来用的不一样
+        effectiveDate:
+          type: string
+          format: date
+          description: 生效业务日期，不早于明天
+    UploadSettingGrainSwitchPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: 新提交的在前
+          items:
+            $ref: '#/components/schemas/UploadSettingGrainSwitch'
+        nextCursor:
+          type: string
+          description: 还有下一页时有值
+    UploadSettingGrainSwitchPageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/UploadSettingGrainSwitchPage'

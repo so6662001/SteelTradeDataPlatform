@@ -1,2 +1,4 @@
 com.sdp.access.persistence.biz.SdpAccessStoreAutoConfiguration
 com.sdp.access.SdpAccessAutoConfiguration
+com.sdp.access.setting.persistence.biz.SdpUploadSettingStoreAutoConfiguration
+com.sdp.access.setting.SdpUploadSettingAutoConfiguration
