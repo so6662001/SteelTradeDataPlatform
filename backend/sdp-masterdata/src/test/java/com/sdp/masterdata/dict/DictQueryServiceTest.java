@@ -82,10 +82,11 @@ class DictQueryServiceTest {
     }
 
     @Test
-    void 原型列的八种类型都有() {
-        // 原型“接口文档”页：type：category、material、mill、region、enum、dimension-templates、bands、units
+    void 原型列的九种类型都有() {
+        // 原型“接口文档”页：type：category、material、mill、region、enum、dimension-templates、bands、units、
+        // dimension-values（第九种是 2026-12-01 补上的，OQ-236 已确认九种都对 ERP 开放）
         for (String code : List.of("category", "material", "mill", "region", "enum", "dimension-templates", "bands",
-                "units")) {
+                "units", "dimension-values")) {
             assertThat(service.query(CALLER, code, null).type()).isEqualTo(code);
         }
     }

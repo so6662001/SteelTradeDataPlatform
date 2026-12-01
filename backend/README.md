@@ -3435,9 +3435,17 @@ T-M1-06。给 ERP 同步平台的标准字典（US-D09、原型“接口文档�
 | `dimension-templates` | 一个启用的品名 | `productCode`、`productName`、`template`、`templateName`、`measureType`（`TONNAGE`、`QUANTITY`）、`dims`（`seq`、`code`、`name`、`apiField`、`valueKind`、`unit`、`required`、`discloseMode`）、`secondDim`（`KG_BAND`、`NEG_BAND` 或 null）、`unitWeightBasis`（`PER_METER`、`PER_PIECE` 或 null） |
 | `bands` | 一个品名一个维度现行的一套分段 | `productCode`、`dimCode`、`apiField`、`kind`、`schemeVersion`、`effectiveDate`、`bands`（`seq`、`name`、`lower` 含、`upper` 不含、`specs` 按规格归组的成员）。按实际取值披露的维度（管材、板材，需求 V0.12）不下发 |
 | `units` | 一个按数量计量的启用品名 | `productCode`、`productName`、`standardUnit`、`conversions`（`uploadUnit`、`factor`） |
-| `dimension-values` | 四种条目，看 `kind` | `VALUES` 一个品名一个维度的标准规格或标准取值（`values`：`code`、`displayName`、`numValue`、`aliases`，另有 `specNorm`、`otherLabel`、`blankLabel`）；`DN_MAP` 公称口径与外径对照表；`MERGE_GROUPS` 规格合并组；`THEORY_WEIGHTS` 一个品名的型材理论重量。只对一家企业起作用的别名不下发 |
+| `dimension-values` | 四种条目，看 `kind` | `VALUES` 一个品名一个维度的标准规格或标准取值（`values`：`code`、`displayName`、`numValue`、`aliases`，另有 `specNorm`、`otherLabel`、`blankLabel`）；`DN_MAP` 公称口径与外径对照表；`MERGE_GROUPS` 规格合并组；`THEORY_WEIGHTS` 一个品名的型材理论重量。只下发启用的取值；只对一家企业起作用的别名不下发；外径的匹配容差没有下发 |
 
-原型的 `type` 只列了前八种；第九种 `dimension-values` 是 `DictType` 里有的（需求 12.8），网关九种都开了（待确认 OQ-236）。
+九种都对 ERP 开放，已确认（OQ-236；依据需求文档 12.8“字典接口新增的类型”、MD-08、MD-26；原型“接口文档”页列的也是这九种）。
+
+下发的内容和需求、原型的说明有五处对不上。上表写的是代码现在实际下发的，**实现没有改**，要不要照需求改待确认（OQ-262）：
+
+1. 匹配容差：需求 12.8 和原型写 `dimension-values` 含“公称口径与外径对照表和匹配容差”，代码没有下发容差。它是参数中心的平台参数 `ingest.outerDiameterToleranceMm`，改它不走主数据变更单、不涨字典版本号，放进字典以后 ERP 按版本号比对发现不了它变了；
+2. 标准取值的条目：是 `code`、`displayName`、`numValue`、`aliases`，没有单位（单位在 `dimension-templates` 的维度上）、没有启停状态（只下发启用的）；
+3. `dimension-values` 里多下发一种 `THEORY_WEIGHTS`（型材各型号的理论重量），需求和原型的说明里没有；
+4. 类型名和键名：需求里写的是“建议，联调前定稿”，上表的写法是开发时定的；
+5. 型材的公斤数区间：需求（12.8、MD-25，暂定）把“各型号的公斤数区间”放在 `dimension-templates` 里；代码下发的是各型号的理论重量（不是区间），放在 `dimension-values` 的 `THEORY_WEIGHTS` 里，公斤数区间没有下发。
 
 一条规矩：**每种字典的内容只依赖“会让这种字典的版本号变”的数据**。所以分段、标准取值的条目里只有品名的标识，没有品名名称；数量单位、统计维度模板不看大类启用没有；数量单位按品名的标识排序、不按大类排。
 `MasterChangeModuleOpsIT` 里有一条测试把变更单的二十八种操作各真的生效一遍，看“内容变了的字典、版本号一定变”。以后加新的操作种类、或者往条目里加字段，这条测试会拦住漏掉的。
@@ -3512,7 +3520,7 @@ Redis 里的内容类型或版本对不上、读不懂的不认，读库以后�
 
 ERP 调的地址是 `GET /openapi/v1/dicts/{type}`，在 `sdp-open-gateway` 的 `com.sdp.app.gateway.web.DictController`，照“开放接入网关”一节“怎么加一个开放接口”声明的（`@OpenApi`，都用默认值）。
 
-- **开哪几种**〔协调者定，待确认 OQ-236〕：九种都开，`type` 取 `category`、`material`、`mill`、`region`、`enum`、`dimension-templates`、`bands`、`units`、`dimension-values`。原型写的 `GET /dicts/bands` 就是 `type` 为 `bands`，不另有一个接口。外径的匹配容差不下发。
+- **开哪几种**（已确认，OQ-236）：九种都开，`type` 取 `category`、`material`、`mill`、`region`、`enum`、`dimension-templates`、`bands`、`units`、`dimension-values`。原型写的 `GET /dicts/bands` 就是 `type` 为 `bands`，不另有一个接口。外径的匹配容差没有下发（和需求对不上的几处见上面“九种字典各下发什么”，OQ-262）。
 - **入参**：`type` 是路径里的一段；`sinceVersion` 是查询参数，选填。企业标识、环境、来源系统取自验签以后的 `OpenCaller`，组成 `DictCaller` 传给 `DictQueryService.query`；请求里带什么企业标识都不认。
 - **出参**：统一响应的 `data` 里是 `type`、`version`、`changed`、`items` 四个字段。`sinceVersion` 和现行的版本号一样时 `changed` 是 false、`items` 是空数组；不一样或者没有带，给全部条目（不分页、没有增量）。
 - **契约**：`contracts/open/sdp-open-gateway.yaml` 的 `openQueryDict` 和 21 个 `OpenDict` 开头的结构。九种条目结构不一样，而契约比对器不认“几种结构任选其一”的写法，所以 `items` 在契约里只写成“对象的数组”，九种条目各有一个结构（`OpenDictCategoryItem` 等，对应关系写在接口的说明里）〔自行决定，待确认〕。
