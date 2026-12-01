@@ -38,11 +38,8 @@ function effectiveText(row: ChangeRow): string {
       <template #default="{ row }"><b>{{ row.name }}</b><div v-if="row.from" class="small"><span class="muted">{{ row.from }}</span> → {{ row.to }}</div><div v-else class="small muted">{{ row.to }}</div></template>
     </ElTableColumn>
     <ElTableColumn label="原因 / 复核意见" min-width="220">
-      <template #default="{ row }">
-        {{ row.change.reason }}
-        <div v-if="row.change.status === 'REJECTED' && row.change.reviewComment" class="small" style="color:#e5484d">驳回意见：{{ row.change.reviewComment }}</div>
-        <div v-if="row.change.withdrawReason" class="small muted">撤销原因：{{ row.change.withdrawReason }}</div>
-      </template>
+      <!-- 原因后面紧跟着下一行，中间不留空白：留了会多出一个空格 -->
+      <template #default="{ row }">{{ row.change.reason }}<div v-if="row.change.status === 'REJECTED' && row.change.reviewComment" class="small" style="color:#e5484d">驳回意见：{{ row.change.reviewComment }}</div><div v-if="row.change.withdrawReason" class="small muted">撤销原因：{{ row.change.withdrawReason }}</div></template>
     </ElTableColumn>
     <ElTableColumn label="提交" width="126"><template #default="{ row }">{{ row.change.submitterName }}<div class="small muted num">{{ timeText(row.change.submittedAt) }}</div></template></ElTableColumn>
     <ElTableColumn label="复核" width="126"><template #default="{ row }"><template v-if="row.change.reviewerName">{{ row.change.reviewerName }}<div class="small muted num">{{ timeText(row.change.reviewedAt) }}</div></template><span v-else class="muted">—</span></template></ElTableColumn>

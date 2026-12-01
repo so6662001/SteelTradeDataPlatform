@@ -201,7 +201,7 @@ describe('防反推参数：页面的区块', () => {
     expect(body.map((r) => r.slice(1))).toEqual(
       shown.map((x) => [
         `${x.name!.replace('（k_价）', '')}${x.from} → ${x.to}`,
-        x.reason + (x.rejectReason ? ` 驳回意见：${x.rejectReason}` : ''),
+        x.reason + (x.rejectReason ? `驳回意见：${x.rejectReason}` : ''),
         `${x.by}${x.t}`,
         `${x.rv}${x.rvT}`,
         x.status === '已驳回' ? '—' : x.eff,
@@ -455,7 +455,7 @@ describe('防反推参数：复核、驳回、撤回、生效前撤销', () => {
     expect(requested('cancelParamChange').map((c) => c.body)).toEqual([{ reason: '法务意见有调整' }])
     expect(lastMessage()).toBe('已撤销，参数保持不变')
     const first = rows(table('history'))[0]
-    expect(first[2]).toBe(`${P.reason} 撤销原因：法务意见有调整`)
+    expect(first[2]).toBe(`${P.reason}撤销原因：法务意见有调整`)
     expect(first.slice(5)).toEqual(['—', '—', '已撤回'])
     expect(rows(table('price'))[5][1]).toBe('日，T+1待法务意见')
     expect(editButton('价格最细时间粒度与延迟').disabled).toBe(false)
@@ -476,7 +476,7 @@ describe('防反推参数：复核、驳回、撤回、生效前撤销', () => {
     expect(lastMessage()).toBe('已驳回，参数保持不变')
     expect(rows(table('pending'))).toEqual([])
     const first = rows(table('history'))[0]
-    expect(first[2]).toBe(`${P.reason} 驳回意见：等法务的正式意见`)
+    expect(first[2]).toBe(`${P.reason}驳回意见：等法务的正式意见`)
     expect(first.slice(5)).toEqual(['—', '—', '已驳回'])
     expect(editButton('价格最细时间粒度与延迟').disabled).toBe(false)
   })
