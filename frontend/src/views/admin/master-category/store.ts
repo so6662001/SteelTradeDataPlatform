@@ -11,6 +11,7 @@ import {
   listCategories,
   listCategoryTemplates,
   listDimensionTemplates,
+  listDisclosureGranularity,
   listMasterChanges,
   listProductMaterialGrades,
   type Category,
@@ -18,6 +19,8 @@ import {
   type CategoryKgBasis,
   type CategoryProduct,
   type CategoryProductDetail,
+  type DisclosureGranularityItem,
+  type DisclosureGranularityList,
   type CategoryTemplate,
   type DimensionNormRules,
   type DimensionProduct,
@@ -28,6 +31,7 @@ import {
   type NormBackfillOverview,
 } from '@/api/sdp-biz-api'
 import { ROLE } from '@/config/roles'
+import { isApiError } from '@/request'
 import { roleAllowed } from '@/router/access'
 import { useSessionStore } from '@/session/store'
 import { OPEN_STATUSES, type EditorKind } from './changes'
@@ -83,6 +87,11 @@ export interface MasterCategoryStore {
   backfill: Ref<NormBackfillOverview | null>
   backfillState: Ref<'idle' | 'loading' | 'failed' | 'ok'>
   loadBackfill: () => Promise<void>
+  /** 各大类的披露粒度（T-M4-03）；没有查看权限时是 null，状态是 forbidden */
+  disclosure: Ref<DisclosureGranularityList | null>
+  disclosureState: Ref<'loading' | 'ok' | 'forbidden' | 'failed'>
+  loadDisclosure: () => Promise<void>
+  disclosureOf: (categoryCode: string) => DisclosureGranularityItem | null
   /** 规格归一的几个弹窗：新增标准规格、规格合并组（新建、编辑、解散）、公称口径对照 */
   sqSpec: { open: boolean }
   sqGroup: { open: boolean; groupId: string; drop: boolean; seed: string }
@@ -193,6 +202,26 @@ export function createMasterCategoryStore(): MasterCategoryStore {
   const backfillState = ref<'idle' | 'loading' | 'failed' | 'ok'>('idle')
   let backfillSeq = 0
 
+  const disclosure = ref<DisclosureGranularityList | null>(null)
+  const disclosureState = ref<'loading' | 'ok' | 'forbidden' | 'failed'>('loading')
+  let disclosureSeq = 0
+
+  /* 披露粒度要“防反推参数”的查看权限，主数据管理员没有（OQ-202）：1102 不是出错，页面写“没有权限查看” */
+  async function loadDisclosure(): Promise<void> {
+    const mine = ++disclosureSeq
+    disclosureState.value = 'loading'
+    try {
+      const list = await listDisclosureGranularity({ silent: true })
+      if (mine !== disclosureSeq) return
+      disclosure.value = list
+      disclosureState.value = 'ok'
+    } catch (err) {
+      if (mine !== disclosureSeq) return
+      disclosure.value = null
+      disclosureState.value = isApiError(err) && err.kind === 'forbidden' ? 'forbidden' : 'failed'
+    }
+  }
+
   async function loadBackfill(): Promise<void> {
     const mine = ++backfillSeq
     backfillState.value = 'loading'
@@ -238,6 +267,10 @@ export function createMasterCategoryStore(): MasterCategoryStore {
     backfill,
     backfillState,
     loadBackfill,
+    disclosure,
+    disclosureState,
+    loadDisclosure,
+    disclosureOf: (categoryCode) => disclosure.value?.items.find((i) => i.categoryCode === categoryCode) ?? null,
     sqSpec: reactive({ open: false }),
     sqGroup: reactive({ open: false, groupId: '', drop: false, seed: '' }),
     dnEdit: reactive({ open: false, dn: '' }),

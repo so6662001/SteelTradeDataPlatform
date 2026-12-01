@@ -12,6 +12,7 @@ import { closeOp } from '@/components/op-dialog'
 import type { RoleCode } from '@/config/roles'
 import { mocks } from '@/mock/handlers'
 import { resetMasterCategoryMock } from '@/mock/handlers/master-category'
+import { resetDisclosureMocks } from '@/mock/handlers/disclosure'
 import { resetMasterChangeMock } from '@/mock/handlers/master-change'
 import { resetMasterDimensionMock } from '@/mock/handlers/master-dimension'
 import { resetMasterMaterialMock } from '@/mock/handlers/master-material'
@@ -44,6 +45,7 @@ function ok(data: unknown): Response {
 beforeEach(() => {
   resetMasterCategoryMock()
   resetMasterChangeMock()
+  resetDisclosureMocks()
   resetMasterDimensionMock()
   resetMasterMaterialMock()
   writeMockSession({ loggedIn: true, portal: 'admin' })
@@ -276,12 +278,12 @@ describe('全品类主数据工作台：全品类总览', () => {
     expect(headers(overview())).toEqual(['大类', '当前标准化深度', '统计维度模板 / 计量', '目标深度', '最细披露粒度（地区 / 时间 / 规格）', '映射率', '待映射积压', '“其他品名”占比', '上线门槛', '操作'])
     const body = rows(overview())
     expect(body.map((r) => r[0])).toEqual(['建筑钢材', '热轧板卷', '中厚板', '冷轧及涂镀', '管材', '型钢', '优特钢', '不锈钢', '配套辅材'])
-    expect(body[0]).toEqual(['建筑钢材', 'L1L2L3L4L5到规格段', '建材吨规格', 'L5', '—', '98.4%', '38 项', '0.4%', '—', '披露粒度提升深度拆分归口'])
+    expect(body[0]).toEqual(['建筑钢材', 'L1L2L3L4L5到规格段', '建材吨规格', 'L5', '地级市 / 日 / 规格段', '98.4%', '38 项', '0.4%', '—', '披露粒度提升深度拆分归口'])
     /* 深度没到 L4 的：模板的维度先采集、暂不披露 */
     expect(body[3].slice(0, 4)).toEqual(['冷轧及涂镀', 'L1L2L3L4L5到材质', '板材吨厚度 + 宽度 · 采集中，未披露', 'L4'])
     expect(body[5][2]).toBe('型材吨规格 + 公斤段或负差段')
     /* 非钢材大类：按数量；映射率、积压、占比接口给的是空，写“—” */
-    expect(body[8]).toEqual(['配套辅材', 'L1L2L3L4L5到规格段', '其他品类数量规格', 'L4', '—', '—', '—', '—', '—', '披露粒度提升深度拆分归口'])
+    expect(body[8]).toEqual(['配套辅材', 'L1L2L3L4L5到规格段', '其他品类数量规格', 'L4', '省 / 日 / 规格段', '—', '—', '—', '—', '披露粒度提升深度拆分归口'])
   })
 
   it('深度的小标签：达到的是实的，没达到的是灰的', async () => {
@@ -302,24 +304,7 @@ describe('全品类主数据工作台：全品类总览', () => {
     expect(text(overview().querySelector('.tbl-foot + .small'))).toBe(WAITING.overview)
   })
 
-  it('配置披露粒度：三项现值没有接口，都空着；高于当前深度的规格层级不可选；提交点不了', async () => {
-    await open()
-    await click(button('披露粒度', rowOf(overview(), '冷轧及涂镀')))
-    const dlg = dialog()
-    expect(text(dlg.querySelector('.el-dialog__title'))).toBe('配置披露粒度 · 冷轧及涂镀')
-    expect(all('.el-form-item__label', dlg).map((l) => text(l))).toEqual(['最细地区', '最细时间', '最细规格层级', '变更原因'])
-    const radios = all<HTMLInputElement>('.el-radio-button input', dlg)
-    expect(all('.el-radio-button', dlg).map((r) => text(r))).toEqual(['地级市', '省', '日', '旬', '月', '品名', '材质', '规格段', '单规格'])
-    expect(radios.some((r) => r.checked)).toBe(false)
-    /* 冷轧及涂镀现在到 L3：规格段、单规格不可选 */
-    expect(radios.slice(5).map((r) => r.disabled)).toEqual([false, false, true, true])
-    expect(text(dlg)).toContain('受标准化深度约束：冷轧及涂镀当前为 L3，高于该深度的层级不可选。单规格仅在满足披露门槛时展示。')
-    expect(text(one('[data-role="waiting"]', dlg))).toBe(`${WAITING.grain}现在的披露粒度这里看不到，三项先空着。`)
-    expect(button('提交复核', dlg).disabled).toBe(true)
-
-    await click(button('取消', dlg))
-    expect(openTitles()).toEqual([])
-  })
+  /* “配置披露粒度”弹窗和“最细披露粒度”一列接上了分品类披露粒度（T-M4-03），用例在 master-category.grain.test.ts */
 
   it('提升标准化深度：从当前深度到下一级；影响和前置条件的结果等接口，接口里有的现值写出来', async () => {
     await open()
