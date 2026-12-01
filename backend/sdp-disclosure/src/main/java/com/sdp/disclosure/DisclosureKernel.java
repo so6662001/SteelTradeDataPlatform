@@ -123,6 +123,7 @@ public final class DisclosureKernel {
             return Verdict.SUPPRESSED;
         }
         BigDecimal total = stats.total();
+        // 合计不是正数时，下面按乘法比占比也一定是“超过”；这里单独写出来，是不让这条规则靠比较的写法顺带成立
         if (total.signum() <= 0) {
             return Verdict.SUPPRESSED;
         }
