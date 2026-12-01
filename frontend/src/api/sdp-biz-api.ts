@@ -2139,8 +2139,8 @@ export type QualificationStatus = 'NONE' | 'PENDING_FIRST' | 'SUPPLEMENT' | 'PEN
  */
 export type QualificationApplicationStatus = 'PENDING_FIRST' | 'SUPPLEMENT' | 'PENDING_SECOND' | 'APPROVED' | 'REJECTED'
 
-/** 申请的种类。FIRST 首次申请（含驳回、撤销后重新申请），RENEWAL 到期复核 */
-export type QualificationApplicationType = 'FIRST' | 'RENEWAL'
+/** 申请的种类。FIRST 首次申请（含驳回、撤销后重新申请），RENEWAL 到期复核，CHANGE 资格变更（增加资格大类，随可见范围变更单走） */
+export type QualificationApplicationType = 'FIRST' | 'RENEWAL' | 'CHANGE'
 
 /** 一个申报的大类的审核结论。REGISTER 登记，NOT_REGISTER 不登记 */
 export type QualificationCategoryDecision = 'REGISTER' | 'NOT_REGISTER'
@@ -3333,6 +3333,391 @@ export interface NormBackfillItem {
 export interface NormBackfillItemPage {
   items: NormBackfillItem[]
   nextCursor: string | null
+}
+
+/** 可见范围变更单的状态（PRD 04 的 SM-02）。PENDING_QUALIFICATION 待资格审核，PENDING_REVIEW 待复核，PENDING_EFFECTIVE 待生效，EXECUTED 已执行，REJECTED 已驳回，WITHDRAWN 已撤回 */
+export type ScopeChangeStatus = 'PENDING_QUALIFICATION' | 'PENDING_REVIEW' | 'PENDING_EFFECTIVE' | 'EXECUTED' | 'REJECTED' | 'WITHDRAWN'
+
+/** 变更类型。ADD 增加资格大类，REDUCE 减少资格大类 */
+export type ScopeChangeType = 'ADD' | 'REDUCE'
+
+/** 谁发起的。MILL 厂家的企业管理员，OPERATOR 平台运营 */
+export type ScopeChangeOrigin = 'MILL' | 'OPERATOR'
+
+/** 受影响的内容（UP-117、OP-26）。数字按提交时的情况统计，随变更单保存；available 是 false 时四个数都是 null：数据池、导出、定时任务、查询方案的来源还没有接入 */
+export interface ScopeChangeImpact {
+  /** 四个数有没有来源 */
+  available: boolean
+  /** 只因这些大类进入数据池的企业数 */
+  poolEnterprises: number | null
+  /** 内容含这些大类的导出文件数 */
+  exportFiles: number | null
+  /** 含这些大类的定时发送和拉取任务数 */
+  scheduledTasks: number | null
+  /** 涉及这些大类的查询方案数 */
+  queryPlans: number | null
+}
+
+/** 变更单涉及的一个资格大类 */
+export interface ScopeChangeCategory {
+  /** 大类编码 */
+  categoryCode: string
+  /** 大类名称 */
+  categoryName: string
+  /** 是不是钢材 */
+  steel: boolean
+  /** 自产的品名的标识。增加：资格审核通过以前是申报的，通过以后是核实的；减少：现在登记着的 */
+  productIds: string[]
+  /** 自产的品名的名称，和 productIds 一一对应 */
+  productNames: string[]
+  impact?: ScopeChangeImpact
+}
+
+/** 做了什么。SUBMIT 发起，QUALIFICATION_PASS 资格审核通过，QUALIFICATION_REJECT 资格审核不通过，REVIEW_APPROVE 复核通过，REVIEW_REJECT 复核驳回，WITHDRAW 发起人撤回，EXECUTE 到生效日执行 */
+export type ScopeChangeRecordAction = 'SUBMIT' | 'QUALIFICATION_PASS' | 'QUALIFICATION_REJECT' | 'REVIEW_APPROVE' | 'REVIEW_REJECT' | 'WITHDRAW' | 'EXECUTE'
+
+/** 一条操作记录 */
+export interface ScopeChangeRecord {
+  /** 记录标识 */
+  recordId: string
+  /** 变更单标识 */
+  changeId: string
+  /** 变更单编号 */
+  changeNo: string
+  /** 购买主体 */
+  buyerName: string
+  /** 资格登记在哪家企业名下 */
+  enterpriseName: string
+  action: ScopeChangeRecordAction
+  toStatus: ScopeChangeStatus
+  /** 操作人；调度任务做的是“系统” */
+  operatorName: string
+  /** 原因、依据、执行的结果 */
+  note?: string
+  /** 时间 */
+  createdAt: string
+}
+
+/** 列表里的一张范围变更单 */
+export interface ScopeChangeAdminItem {
+  /** 变更单标识 */
+  changeId: string
+  /** 变更单编号 */
+  changeNo: string
+  type: ScopeChangeType
+  origin: ScopeChangeOrigin
+  status: ScopeChangeStatus
+  /** 购买主体标识 */
+  buyerId: string
+  /** 购买主体 */
+  buyerName: string
+  /** 资格登记在哪家成员企业名下 */
+  enterpriseId: string
+  /** 那家企业的名称 */
+  enterpriseName: string
+  /** 涉及的资格大类 */
+  categories: ScopeChangeCategory[]
+  /** 发起时写的原因 */
+  reason?: string
+  impact?: ScopeChangeImpact
+  /** 生效日；还没有定的不带 */
+  effectiveDate?: string
+  /** 增加的变更单：对应的“资格变更”申请 */
+  applicationId?: string
+  /** 那份申请的编号 */
+  applicationNo?: string
+  /** 发起的时间 */
+  submittedAt: string
+  /** 发起的人 */
+  submittedByName: string
+  /** 复核的人 */
+  reviewerName?: string
+  /** 复核的时间 */
+  reviewedAt?: string
+  /** 驳回的原因；资格审核不通过时是审核的依据 */
+  reviewNote?: string
+  /** 执行的时间 */
+  executedAt?: string
+  /** 现在登录的人能不能复核（在待复核，他不是发起人，有操作权限） */
+  reviewable: boolean
+  /** 现在登录的人能不能撤回（在待复核，他是发起人） */
+  withdrawable: boolean
+}
+
+/** 范围变更单的一页 */
+export interface ScopeChangeAdminPage {
+  /** 这一页 */
+  items: ScopeChangeAdminItem[]
+  /** 下一页的游标；没有下一页是 null */
+  nextCursor: string | null
+}
+
+/** 一张范围变更单和它的操作记录 */
+export interface ScopeChangeAdminDetail {
+  /** 变更单标识 */
+  changeId: string
+  /** 变更单编号 */
+  changeNo: string
+  type: ScopeChangeType
+  origin: ScopeChangeOrigin
+  status: ScopeChangeStatus
+  /** 购买主体标识 */
+  buyerId: string
+  /** 购买主体 */
+  buyerName: string
+  /** 资格登记在哪家成员企业名下 */
+  enterpriseId: string
+  /** 那家企业的名称 */
+  enterpriseName: string
+  /** 涉及的资格大类 */
+  categories: ScopeChangeCategory[]
+  /** 发起时写的原因 */
+  reason?: string
+  impact?: ScopeChangeImpact
+  /** 生效日；还没有定的不带 */
+  effectiveDate?: string
+  /** 增加的变更单：对应的“资格变更”申请 */
+  applicationId?: string
+  /** 那份申请的编号 */
+  applicationNo?: string
+  /** 发起的时间 */
+  submittedAt: string
+  /** 发起的人 */
+  submittedByName: string
+  /** 复核的人 */
+  reviewerName?: string
+  /** 复核的时间 */
+  reviewedAt?: string
+  /** 驳回的原因；资格审核不通过时是审核的依据 */
+  reviewNote?: string
+  /** 执行的时间 */
+  executedAt?: string
+  /** 现在登录的人能不能复核（在待复核，他不是发起人，有操作权限） */
+  reviewable: boolean
+  /** 现在登录的人能不能撤回（在待复核，他是发起人） */
+  withdrawable: boolean
+  /** 这张变更单的操作记录，新的在前 */
+  records: ScopeChangeRecord[]
+}
+
+/** 操作记录的一页 */
+export interface ScopeChangeRecordPage {
+  /** 这一页 */
+  items: ScopeChangeRecord[]
+  /** 下一页的游标；没有下一页是 null */
+  nextCursor: string | null
+}
+
+/** 要移出哪些资格大类 */
+export interface ScopeChangeReducePreviewRequest {
+  /** 要移出的大类的编码 */
+  categoryCodes: string[]
+}
+
+/** 减少资格大类受影响的内容 */
+export interface ScopeChangeImpactPreview {
+  /** 逐个大类，各带自己的 impact */
+  categories: ScopeChangeCategory[]
+  total: ScopeChangeImpact
+}
+
+/** 运营发起的减少资格大类 */
+export interface ScopeChangeAdminReduceRequest {
+  /** 要移出的大类的编码 */
+  categoryCodes: string[]
+  /** 原因，如“年度复核不通过”“该大类已停产” */
+  reason: string
+  /** 生效日期，不早于今天；复核的人可以改 */
+  effectiveDate: string
+  /** 已经核对受影响的内容；不是 true 不能提交 */
+  impactConfirmed: boolean
+}
+
+/** 复核的结论 */
+export interface ScopeChangeReviewRequest {
+  /** true 复核通过，false 驳回 */
+  approve: boolean
+  /** 通过时定的生效日，不早于今天；不给就用发起时填的 */
+  effectiveDate?: string
+  /** 驳回的原因（驳回必填）；通过时的说明 */
+  note?: string
+}
+
+/** 可见范围管理的指标卡 */
+export interface ScopeChangeOverview {
+  /** 待资格审核的变更单 */
+  pendingQualification: number
+  /** 待复核的变更单 */
+  pendingReview: number
+  /** 待生效的变更单 */
+  pendingEffective: number
+  /** 近 7 日范围外品类的请求次数 */
+  outOfScopeRequests: number
+  /** 近 7 日发起过范围外请求的厂家数 */
+  outOfScopeEnterprises: number
+  /** 反复增减资格大类的厂家数 */
+  frequentChangeEnterprises: number
+  /** 品类有效池有没有来源（数据池做出来以前是 false） */
+  lowPoolAvailable: boolean
+  /** 品类有效池不足的购买主体数；没有来源是 null */
+  lowPoolBuyers: number | null
+}
+
+/** 购买主体的种类。SINGLE 单一企业，GROUP 关联集团 */
+export type ScopeChangeBuyerType = 'SINGLE' | 'GROUP'
+
+/** 这个大类在范围里的情况。EFFECTIVE 生效中，APPLYING 申请中（还不在范围里），PENDING_REMOVAL 已定移除、等生效日 */
+export type ScopeChangeCategoryState = 'EFFECTIVE' | 'APPLYING' | 'PENDING_REMOVAL'
+
+/** 资格来自谁。SELF 本部企业，GROUP_MEMBER 集团成员 */
+export type ScopeChangeSourceKind = 'SELF' | 'GROUP_MEMBER'
+
+/** 购买主体可见范围里的一个资格大类和它的来源 */
+export interface ScopeChangeBuyerCategory {
+  /** 大类编码 */
+  categoryCode: string
+  /** 大类名称 */
+  categoryName: string
+  /** 是不是钢材 */
+  steel: boolean
+  /** 资格登记在哪家成员企业名下 */
+  sourceEnterpriseId: string
+  /** 那家企业的名称 */
+  sourceEnterpriseName: string
+  sourceKind: ScopeChangeSourceKind
+  /** 登记这个大类的那份资格申请的编号；申请中的是在审的那一份 */
+  applicationNo?: string
+  /** 核实的自产品名 */
+  productIds: string[]
+  /** 品名的名称 */
+  productNames: string[]
+  /** 范围生效日；申请中的不带 */
+  validFrom?: string
+  /** 资格有效期至；申请中的不带 */
+  validTo?: string
+  state: ScopeChangeCategoryState
+  /** 申请中、待移除：是哪张变更单 */
+  pendingChangeId?: string
+  /** 待移除：哪天生效 */
+  pendingEffectiveDate?: string
+  /** 品类有效池的家数；没有来源是 null */
+  categoryPool: number | null
+}
+
+/** 一个购买主体的可见范围 */
+export interface ScopeChangeBuyerScope {
+  /** 购买主体标识 */
+  buyerId: string
+  /** 购买主体 */
+  buyerName: string
+  buyerType: ScopeChangeBuyerType
+  /** 成员企业数，含本部 */
+  memberCount: number
+  /** 可见范围里的大类，加上申请中的；同一个大类几家成员都有的各一行 */
+  categories: ScopeChangeBuyerCategory[]
+  /** 数据池内企业数；没有来源是 null */
+  poolEnterprises: number | null
+  /** 还没有办完的变更单数 */
+  pendingChanges: number
+}
+
+/** 购买主体的一页 */
+export interface ScopeChangeBuyerPage {
+  /** 这一页 */
+  items: ScopeChangeBuyerScope[]
+  /** 下一页的游标；没有下一页是 null */
+  nextCursor: string | null
+}
+
+/** 近 7 日一个账号对一个范围外大类的请求 */
+export interface ScopeChangeOutOfScopeItem {
+  /** 被变更可见范围的厂家（资格登记在它名下的那家成员企业） */
+  enterpriseId: string
+  /** 厂家名称 */
+  enterpriseName: string
+  /** 账号：人是姓名，接口应用是应用标识 */
+  account: string
+  /** 请求的大类 */
+  categoryCode: string
+  /** 大类名称 */
+  categoryName: string
+  /** 入口，如“数据拉取接口”“保存的查询方案” */
+  entry: string
+  /** 近 7 日的次数 */
+  count: number
+  /** 最近一次 */
+  lastAt: string
+}
+
+/** 对范围外品类的请求 */
+export interface ScopeChangeOutOfScope {
+  /** 统计近几天 */
+  windowDays: number
+  /** 最近的在前 */
+  items: ScopeChangeOutOfScopeItem[]
+}
+
+/** 轨迹里的一步 */
+export interface ScopeChangeFrequentStep {
+  /** 变更单编号 */
+  changeNo: string
+  type: ScopeChangeType
+  /** 哪天执行的 */
+  executedOn: string
+}
+
+/** 反复增减同一个大类的厂家 */
+export interface ScopeChangeFrequentItem {
+  /** 被变更可见范围的厂家（资格登记在它名下的那家成员企业） */
+  enterpriseId: string
+  /** 厂家名称 */
+  enterpriseName: string
+  /** 大类编码 */
+  categoryCode: string
+  /** 大类名称 */
+  categoryName: string
+  /** 窗口里已执行的增减，早的在前 */
+  steps: ScopeChangeFrequentStep[]
+  /** 期间的导出文件数；导出做出来以前是 null */
+  exportFiles: number | null
+}
+
+/** 短期内反复增减资格大类的厂家 */
+export interface ScopeChangeFrequent {
+  /** 看近多少天 */
+  windowDays: number
+  /** 增减达到几次算 */
+  threshold: number
+  /** 厂家和大类 */
+  items: ScopeChangeFrequentItem[]
+}
+
+/** 品类有效池不足的一个购买主体和大类 */
+export interface ScopeChangeLowPoolItem {
+  /** 购买主体标识 */
+  buyerId: string
+  /** 购买主体 */
+  buyerName: string
+  /** 资格大类 */
+  categoryCode: string
+  /** 大类名称 */
+  categoryName: string
+  /** 数据池内企业数 */
+  poolEnterprises: number
+  /** 品类有效池的家数 */
+  categoryPool: number
+  /** 离最小规模还差几家 */
+  shortfall: number
+  /** 名录里申报经营这个大类、可以选入的企业数 */
+  directoryCandidates: number
+}
+
+/** 品类有效池不足的厂家 */
+export interface ScopeChangeLowPool {
+  /** 有没有来源 */
+  available: boolean
+  /** 购买主体和大类 */
+  items: ScopeChangeLowPoolItem[]
 }
 
 /**
@@ -5248,6 +5633,187 @@ export function listNormBackfillItems(params: ListNormBackfillItemsParams, optio
   return request<NormBackfillItemPage>(`/biz/admin/norm-backfill/batches/${encodeURIComponent(String(params.batchId))}/items`, { ...options, method: 'GET', operationId: 'listNormBackfillItems', pathParams: { batchId: String(params.batchId) }, query: { cursor: params.cursor, pageSize: params.pageSize } })
 }
 
+/**
+ * 平台运营后台 · 可见范围管理的指标卡。GET /api/biz/admin/scope/overview
+ *
+ * 待处理的范围变更各有几张、近 7 日范围外品类的请求、反复增减资格大类的厂家数、品类有效池不足的厂家数。
+ * 要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+ */
+export function getAdminScopeOverview(options?: ApiCallOptions): Promise<ScopeChangeOverview> {
+  return request<ScopeChangeOverview>('/biz/admin/scope/overview', { ...options, method: 'GET', operationId: 'getAdminScopeOverview' })
+}
+
+/** listAdminScopeBuyers 的参数 */
+export interface ListAdminScopeBuyersParams {
+  /** 上一页返回的 nextCursor；不给是第一页 */
+  cursor?: string
+  /** 一页多少条，1 到 100，不给是 20 */
+  pageSize?: number
+}
+
+/**
+ * 平台运营后台 · 各购买主体的可见范围。GET /api/biz/admin/scope/buyers
+ *
+ * 有效的购买主体一页：可见范围（各成员企业有效资格大类的并集）和每个大类的来源（哪家成员企业的哪份资格申请），加上还在办的变更带来的“申请中”“待移除”。范围由资格登记得出，这里只看，改只能走变更单。
+ * 要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+ */
+export function listAdminScopeBuyers(params: ListAdminScopeBuyersParams = {}, options?: ApiCallOptions): Promise<ScopeChangeBuyerPage> {
+  return request<ScopeChangeBuyerPage>('/biz/admin/scope/buyers', { ...options, method: 'GET', operationId: 'listAdminScopeBuyers', query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** listAdminScopeChanges 的参数 */
+export interface ListAdminScopeChangesParams {
+  /** 购买主体或企业名称里含这几个字 */
+  keyword?: string
+  /** 只看这种类型 */
+  type?: ScopeChangeType
+  /** 只看这个状态 */
+  status?: ScopeChangeStatus
+  /** 上一页返回的 nextCursor；不给是第一页 */
+  cursor?: string
+  /** 一页多少条，1 到 100，不给是 20 */
+  pageSize?: number
+}
+
+/**
+ * 平台运营后台 · 范围变更单的列表。GET /api/biz/admin/scope/changes
+ *
+ * 变更单一页，新的在前。可以按购买主体名称、类型、状态筛。
+ * 要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+ */
+export function listAdminScopeChanges(params: ListAdminScopeChangesParams = {}, options?: ApiCallOptions): Promise<ScopeChangeAdminPage> {
+  return request<ScopeChangeAdminPage>('/biz/admin/scope/changes', { ...options, method: 'GET', operationId: 'listAdminScopeChanges', query: { keyword: params.keyword, type: params.type, status: params.status, cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** getAdminScopeChange 的参数 */
+export interface GetAdminScopeChangeParams {
+  /** 变更单标识 */
+  changeId: string
+}
+
+/**
+ * 平台运营后台 · 一张范围变更单。GET /api/biz/admin/scope/changes/{changeId}
+ *
+ * 变更单的内容、受影响的内容和它的操作记录。
+ * 要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+ */
+export function getAdminScopeChange(params: GetAdminScopeChangeParams, options?: ApiCallOptions): Promise<ScopeChangeAdminDetail> {
+  return request<ScopeChangeAdminDetail>(`/biz/admin/scope/changes/${encodeURIComponent(String(params.changeId))}`, { ...options, method: 'GET', operationId: 'getAdminScopeChange', pathParams: { changeId: String(params.changeId) } })
+}
+
+/** previewAdminScopeReduce 的参数 */
+export interface PreviewAdminScopeReduceParams {
+  /** 被变更可见范围的厂家（资格登记在它名下的那家成员企业） */
+  enterpriseId: string
+}
+
+/**
+ * 平台运营后台 · 发起减少以前看受影响的内容。POST /api/biz/admin/scope/enterprises/{enterpriseId}/reduce-preview
+ *
+ * 运营发起减少资格大类以前，按选的企业和大类算受影响的内容（OP-26）。只算不存。
+ * 要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+ */
+export function previewAdminScopeReduce(params: PreviewAdminScopeReduceParams, body: ScopeChangeReducePreviewRequest, options?: ApiCallOptions): Promise<ScopeChangeImpactPreview> {
+  return request<ScopeChangeImpactPreview>(`/biz/admin/scope/enterprises/${encodeURIComponent(String(params.enterpriseId))}/reduce-preview`, { ...options, method: 'POST', operationId: 'previewAdminScopeReduce', pathParams: { enterpriseId: String(params.enterpriseId) }, body })
+}
+
+/** submitAdminScopeReduce 的参数 */
+export interface SubmitAdminScopeReduceParams {
+  /** 被变更可见范围的厂家（资格登记在它名下的那家成员企业） */
+  enterpriseId: string
+}
+
+/**
+ * 平台运营后台 · 发起减少资格大类的范围变更。POST /api/biz/admin/scope/enterprises/{enterpriseId}/reduce
+ *
+ * 运营发起（年度复核不通过、该大类已停产等）。提交以后是“待复核”（SM-02），须由另一人复核；复核以前发起人可以撤回。
+ * 要写原因和生效日期（不早于今天），并确认已经核对受影响的内容。不能移出全部大类。留痕，记被操作的企业。
+ * 要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+ */
+export function submitAdminScopeReduce(params: SubmitAdminScopeReduceParams, body: ScopeChangeAdminReduceRequest, options?: ApiCallOptions): Promise<ScopeChangeAdminDetail> {
+  return request<ScopeChangeAdminDetail>(`/biz/admin/scope/enterprises/${encodeURIComponent(String(params.enterpriseId))}/reduce`, { ...options, method: 'POST', operationId: 'submitAdminScopeReduce', pathParams: { enterpriseId: String(params.enterpriseId) }, body })
+}
+
+/** reviewAdminScopeChange 的参数 */
+export interface ReviewAdminScopeChangeParams {
+  /** 变更单标识 */
+  changeId: string
+}
+
+/**
+ * 平台运营后台 · 复核范围变更。POST /api/biz/admin/scope/changes/{changeId}/review
+ *
+ * 复核通过（SM-02“待复核 → 待生效”）或驳回（“待复核 → 已驳回”）。复核人不能是发起人。通过时确定生效日：不给就用发起时填的；增加的变更单都没有填时是当天。驳回要写原因。通过以后通知厂家的企业管理员；生效日已经到了的当场执行。留痕，记被操作的企业。
+ * 要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+ */
+export function reviewAdminScopeChange(params: ReviewAdminScopeChangeParams, body: ScopeChangeReviewRequest, options?: ApiCallOptions): Promise<ScopeChangeAdminDetail> {
+  return request<ScopeChangeAdminDetail>(`/biz/admin/scope/changes/${encodeURIComponent(String(params.changeId))}/review`, { ...options, method: 'POST', operationId: 'reviewAdminScopeChange', pathParams: { changeId: String(params.changeId) }, body })
+}
+
+/** withdrawAdminScopeChange 的参数 */
+export interface WithdrawAdminScopeChangeParams {
+  /** 变更单标识 */
+  changeId: string
+}
+
+/**
+ * 平台运营后台 · 发起人撤回范围变更。POST /api/biz/admin/scope/changes/{changeId}/withdraw
+ *
+ * 发起的运营在复核以前撤回自己发起的变更单（SM-02“待复核 → 已撤回”）。厂家发起的由厂家自己撤回。留痕。
+ * 要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+ */
+export function withdrawAdminScopeChange(params: WithdrawAdminScopeChangeParams, options?: ApiCallOptions): Promise<ScopeChangeAdminDetail> {
+  return request<ScopeChangeAdminDetail>(`/biz/admin/scope/changes/${encodeURIComponent(String(params.changeId))}/withdraw`, { ...options, method: 'POST', operationId: 'withdrawAdminScopeChange', pathParams: { changeId: String(params.changeId) } })
+}
+
+/** listAdminScopeChangeRecords 的参数 */
+export interface ListAdminScopeChangeRecordsParams {
+  /** 上一页返回的 nextCursor；不给是第一页 */
+  cursor?: string
+  /** 一页多少条，1 到 100，不给是 20 */
+  pageSize?: number
+}
+
+/**
+ * 平台运营后台 · 范围变更的操作记录。GET /api/biz/admin/scope/records
+ *
+ * 全部变更单的提交、资格审核结论、复核、撤回、执行记录，新的在前。
+ * 要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+ */
+export function listAdminScopeChangeRecords(params: ListAdminScopeChangeRecordsParams = {}, options?: ApiCallOptions): Promise<ScopeChangeRecordPage> {
+  return request<ScopeChangeRecordPage>('/biz/admin/scope/records', { ...options, method: 'GET', operationId: 'listAdminScopeChangeRecords', query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/**
+ * 平台运营后台 · 监控：对范围外品类的请求。GET /api/biz/admin/scope/monitor/out-of-scope-requests
+ *
+ * 近 7 日厂家账号对资格大类之外的品类发起的请求（OP-26），按账号、大类、入口合计，最近的在前，最多 200 条。这些请求都已经被拒绝，没有数据返回。
+ * 要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+ */
+export function listAdminScopeOutOfScopeRequests(options?: ApiCallOptions): Promise<ScopeChangeOutOfScope> {
+  return request<ScopeChangeOutOfScope>('/biz/admin/scope/monitor/out-of-scope-requests', { ...options, method: 'GET', operationId: 'listAdminScopeOutOfScopeRequests' })
+}
+
+/**
+ * 平台运营后台 · 监控：短期内反复增减资格大类的厂家。GET /api/biz/admin/scope/monitor/frequent-changes
+ *
+ * 近若干天内（默认 90 天）对同一个大类已执行的增加、减少达到若干次（默认 2 次）的厂家和它的变更轨迹（OP-26）。
+ * 要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+ */
+export function listAdminScopeFrequentChanges(options?: ApiCallOptions): Promise<ScopeChangeFrequent> {
+  return request<ScopeChangeFrequent>('/biz/admin/scope/monitor/frequent-changes', { ...options, method: 'GET', operationId: 'listAdminScopeFrequentChanges' })
+}
+
+/**
+ * 平台运营后台 · 监控：品类有效池不足的厂家。GET /api/biz/admin/scope/monitor/low-pools
+ *
+ * 数据池里申报经营某个资格大类的企业不到最小规模的购买主体和大类（OP-26、PV-119）。数据池做出来以前没有来源：available 是 false，items 是空的。
+ * 要“可见范围管理”的权限（运营、超级管理员可操作，安全审计员只读）。
+ */
+export function listAdminScopeLowPools(options?: ApiCallOptions): Promise<ScopeChangeLowPool> {
+  return request<ScopeChangeLowPool>('/biz/admin/scope/monitor/low-pools', { ...options, method: 'GET', operationId: 'listAdminScopeLowPools' })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   getSession: { params: undefined; body: undefined; data: Session }
@@ -5369,4 +5935,16 @@ export interface Operations {
   getNormBackfillOverview: { params: undefined; body: undefined; data: NormBackfillOverview }
   listNormBackfillBatches: { params: ListNormBackfillBatchesParams; body: undefined; data: NormBackfillBatchPage }
   listNormBackfillItems: { params: ListNormBackfillItemsParams; body: undefined; data: NormBackfillItemPage }
+  getAdminScopeOverview: { params: undefined; body: undefined; data: ScopeChangeOverview }
+  listAdminScopeBuyers: { params: ListAdminScopeBuyersParams; body: undefined; data: ScopeChangeBuyerPage }
+  listAdminScopeChanges: { params: ListAdminScopeChangesParams; body: undefined; data: ScopeChangeAdminPage }
+  getAdminScopeChange: { params: GetAdminScopeChangeParams; body: undefined; data: ScopeChangeAdminDetail }
+  previewAdminScopeReduce: { params: PreviewAdminScopeReduceParams; body: ScopeChangeReducePreviewRequest; data: ScopeChangeImpactPreview }
+  submitAdminScopeReduce: { params: SubmitAdminScopeReduceParams; body: ScopeChangeAdminReduceRequest; data: ScopeChangeAdminDetail }
+  reviewAdminScopeChange: { params: ReviewAdminScopeChangeParams; body: ScopeChangeReviewRequest; data: ScopeChangeAdminDetail }
+  withdrawAdminScopeChange: { params: WithdrawAdminScopeChangeParams; body: undefined; data: ScopeChangeAdminDetail }
+  listAdminScopeChangeRecords: { params: ListAdminScopeChangeRecordsParams; body: undefined; data: ScopeChangeRecordPage }
+  listAdminScopeOutOfScopeRequests: { params: undefined; body: undefined; data: ScopeChangeOutOfScope }
+  listAdminScopeFrequentChanges: { params: undefined; body: undefined; data: ScopeChangeFrequent }
+  listAdminScopeLowPools: { params: undefined; body: undefined; data: ScopeChangeLowPool }
 }

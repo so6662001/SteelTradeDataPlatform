@@ -156,6 +156,203 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  # ---- T-M1-09 可见范围变更（上游厂家端 PG-U10 厂家资格认证里的“提交变更”）。企业和人都取自登录态 ----
+  /api/upstream/scope-changes:
+    get:
+      operationId: listUpstreamScopeChanges
+      summary: 上游厂家端 · 本企业的资格品类变更
+      description: |
+        本企业提交过的增加、减少资格大类的变更单（SM-02），新的在前，最多 50 张。企业取自登录态。
+        要“厂家资格认证”的查看权限；没有有效的厂家资格时报 3750。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeMineResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/upstream/scope-changes/reduce-preview:
+    post:
+      operationId: previewUpstreamScopeReduce
+      summary: 上游厂家端 · 减少资格大类之前看受影响的内容
+      description: |
+        提交减少资格大类的变更之前，先看受影响的内容（UP-117）：逐个大类给出只因它入池的企业数、含它的导出文件数、定时任务数、查询方案数。只算不存。只有企业管理员能调。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScopeChangeReducePreviewRequest'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeImpactPreviewResponse'
+        '400':
+          description: 参数不对（2002、2003）；大类不是本企业现在有效的资格大类（3913）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/upstream/scope-changes/reduce:
+    post:
+      operationId: submitUpstreamScopeReduce
+      summary: 上游厂家端 · 提交减少资格大类的变更
+      description: |
+        提交以后变更单是“待复核”（SM-02），由平台运营复核并确定生效日；生效以前按原来的资格继续使用。
+        提交以前必须先看过受影响的内容并确认（impactConfirmed 为 true）。不能把资格大类全部去掉。只有企业管理员能提交。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScopeChangeReduceRequest'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeViewResponse'
+        '400':
+          description: 参数不对（2002、2003）；大类不是本企业现在有效的资格大类（3913）；没有确认受影响的内容（3915）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 不能去掉全部资格大类（3914）；这个大类已经有一张没有办完的变更单（3916）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/upstream/scope-changes/add:
+    post:
+      operationId: submitUpstreamScopeAdd
+      summary: 上游厂家端 · 申请增加资格大类
+      description: |
+        申请增加资格大类（UP-113、UP-117）：逐个大类选自产的品名、交自产证明（先用上传材料的接口拿到材料标识）。
+        提交以后变更单是“待资格审核”（SM-02），同时生成一份“资格变更”的资格申请，由平台运营初审、复核；资格审核通过以后变更单进入“待复核”，复核通过并到生效日以后新大类才可以查看。只有企业管理员能提交。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScopeChangeAddRequest'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeViewResponse'
+        '400':
+          description: 参数不对（2002、2003）；大类不对或已经登记着（3917、3755）；品名不对（3756）；材料不对、不齐（3757、3758）；没有勾选承诺（3760）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 这个大类已经有一张没有办完的变更单（3916）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/upstream/scope-changes/{changeId}/withdraw:
+    post:
+      operationId: withdrawUpstreamScopeChange
+      summary: 上游厂家端 · 撤回变更
+      description: |
+        发起的企业在复核以前撤回变更单（SM-02“待复核 → 已撤回”），资格保持不变。只有企业管理员能撤回，只能撤回本企业自己发起的；待资格审核、待生效的不能撤回。
+      parameters:
+        - name: changeId
+          in: path
+          required: true
+          description: 变更单标识
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeChangeViewResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这张变更单（3910）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 现在的状态不能撤回（3911）；不是发起的一方（3919）；状态刚被别人改过（3912）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     ErrorResponse:
@@ -188,8 +385,8 @@ components:
       enum: [PENDING_FIRST, SUPPLEMENT, PENDING_SECOND, APPROVED, REJECTED]
     QualificationApplicationType:
       type: string
-      description: 申请的种类。FIRST 首次申请（含驳回、撤销后重新申请），RENEWAL 到期复核
-      enum: [FIRST, RENEWAL]
+      description: 申请的种类。FIRST 首次申请（含驳回、撤销后重新申请），RENEWAL 到期复核，CHANGE 资格变更（增加资格大类，随可见范围变更单走）
+      enum: [FIRST, RENEWAL, CHANGE]
     QualificationCategoryDecision:
       type: string
       description: 一个申报的大类的审核结论。REGISTER 登记，NOT_REGISTER 不登记
@@ -761,3 +958,272 @@ components:
         committed:
           type: boolean
           description: 有没有勾选承诺；没有勾选不能提交
+
+    # ---- T-M1-09 可见范围变更（上游厂家端 PG-U10 厂家资格认证里的“提交变更”）。企业和人都取自登录态 ----
+    ScopeChangeStatus:
+      type: string
+      description: 可见范围变更单的状态（PRD 04 的 SM-02）。PENDING_QUALIFICATION 待资格审核，PENDING_REVIEW 待复核，PENDING_EFFECTIVE 待生效，EXECUTED 已执行，REJECTED 已驳回，WITHDRAWN 已撤回
+      enum: [PENDING_QUALIFICATION, PENDING_REVIEW, PENDING_EFFECTIVE, EXECUTED, REJECTED, WITHDRAWN]
+    ScopeChangeType:
+      type: string
+      description: 变更类型。ADD 增加资格大类，REDUCE 减少资格大类
+      enum: [ADD, REDUCE]
+    ScopeChangeOrigin:
+      type: string
+      description: 谁发起的。MILL 厂家的企业管理员，OPERATOR 平台运营
+      enum: [MILL, OPERATOR]
+    ScopeChangeImpact:
+      type: object
+      description: 受影响的内容（UP-117、OP-26）。数字按提交时的情况统计，随变更单保存；available 是 false 时四个数都是 null：数据池、导出、定时任务、查询方案的来源还没有接入
+      required: [available, poolEnterprises, exportFiles, scheduledTasks, queryPlans]
+      properties:
+        available:
+          type: boolean
+          description: 四个数有没有来源
+        poolEnterprises:
+          type: [integer, 'null']
+          format: int32
+          description: 只因这些大类进入数据池的企业数
+        exportFiles:
+          type: [integer, 'null']
+          format: int32
+          description: 内容含这些大类的导出文件数
+        scheduledTasks:
+          type: [integer, 'null']
+          format: int32
+          description: 含这些大类的定时发送和拉取任务数
+        queryPlans:
+          type: [integer, 'null']
+          format: int32
+          description: 涉及这些大类的查询方案数
+    ScopeChangeCategory:
+      type: object
+      description: 变更单涉及的一个资格大类
+      required: [categoryCode, categoryName, steel, productIds, productNames]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码
+        categoryName:
+          type: string
+          description: 大类名称
+        steel:
+          type: boolean
+          description: 是不是钢材
+        productIds:
+          type: array
+          description: 自产的品名的标识。增加：资格审核通过以前是申报的，通过以后是核实的；减少：现在登记着的
+          items:
+            type: string
+        productNames:
+          type: array
+          description: 自产的品名的名称，和 productIds 一一对应
+          items:
+            type: string
+        impact:
+          $ref: '#/components/schemas/ScopeChangeImpact'
+    ScopeChangeView:
+      type: object
+      description: 一张可见范围变更单（厂家看到的样子）
+      required: [changeId, changeNo, type, origin, status, categories, submittedAt, withdrawable]
+      properties:
+        changeId:
+          type: string
+          description: 变更单标识
+        changeNo:
+          type: string
+          description: 给人看的变更单编号
+        type:
+          $ref: '#/components/schemas/ScopeChangeType'
+        origin:
+          $ref: '#/components/schemas/ScopeChangeOrigin'
+        status:
+          $ref: '#/components/schemas/ScopeChangeStatus'
+        categories:
+          type: array
+          description: 涉及的资格大类
+          items:
+            $ref: '#/components/schemas/ScopeChangeCategory'
+        reason:
+          type: string
+          description: 发起时写的原因；没有写的不带
+        impact:
+          $ref: '#/components/schemas/ScopeChangeImpact'
+        effectiveDate:
+          type: string
+          description: 生效日；还没有定的不带
+          format: date
+        applicationNo:
+          type: string
+          description: 增加的变更单：对应的“资格变更”申请的编号
+        submittedAt:
+          type: string
+          description: 发起的时间
+          format: date-time
+        submittedByName:
+          type: string
+          description: 发起的人；运营发起的不带
+        reviewedAt:
+          type: string
+          description: 复核的时间
+          format: date-time
+        reviewNote:
+          type: string
+          description: 驳回的原因
+        executedAt:
+          type: string
+          description: 执行的时间
+          format: date-time
+        withdrawable:
+          type: boolean
+          description: 现在能不能由本企业撤回（本企业发起、在待复核）
+    ScopeChangeMine:
+      type: object
+      description: 本企业的变更单
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: 新的在前，最多 50 张
+          items:
+            $ref: '#/components/schemas/ScopeChangeView'
+    ScopeChangeMineResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ScopeChangeMine'
+    ScopeChangeViewResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ScopeChangeView'
+    ScopeChangeReducePreviewRequest:
+      type: object
+      description: 要去掉哪些资格大类
+      required: [categoryCodes]
+      properties:
+        categoryCodes:
+          type: array
+          description: 要去掉的大类的编码
+          items:
+            type: string
+            maxLength: 64
+          minItems: 1
+          maxItems: 30
+    ScopeChangeImpactPreview:
+      type: object
+      description: 减少资格大类受影响的内容
+      required: [categories, total]
+      properties:
+        categories:
+          type: array
+          description: 逐个大类，各带自己的 impact
+          items:
+            $ref: '#/components/schemas/ScopeChangeCategory'
+        total:
+          $ref: '#/components/schemas/ScopeChangeImpact'
+    ScopeChangeImpactPreviewResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/ScopeChangeImpactPreview'
+    ScopeChangeReduceRequest:
+      type: object
+      description: 减少资格大类的变更
+      required: [categoryCodes, impactConfirmed]
+      properties:
+        categoryCodes:
+          type: array
+          description: 要去掉的大类的编码
+          items:
+            type: string
+            maxLength: 64
+          minItems: 1
+          maxItems: 30
+        reason:
+          type: string
+          description: 原因，如“冷轧产线已停产”
+          maxLength: 500
+        impactConfirmed:
+          type: boolean
+          description: 已经看过受影响的内容并确认；不是 true 不能提交
+    ScopeChangeAddCategory:
+      type: object
+      description: 要增加的一个资格大类
+      required: [categoryCode, productIds]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码
+          maxLength: 64
+        productIds:
+          type: array
+          description: 这个大类里本厂自己生产的品名
+          items:
+            type: string
+          minItems: 1
+          maxItems: 60
+    ScopeChangeAddMaterial:
+      type: object
+      description: 一份自产证明用在哪里
+      required: [materialId, itemId, categoryCode]
+      properties:
+        materialId:
+          type: string
+          description: 上传材料时拿到的材料标识
+        itemId:
+          type: string
+          description: 对应材料清单的哪一项（分大类的项）
+        categoryCode:
+          type: string
+          description: 证明的是哪个要增加的大类
+          maxLength: 64
+    ScopeChangeAddRequest:
+      type: object
+      description: 增加资格大类的申请
+      required: [categories, materials, committed]
+      properties:
+        categories:
+          type: array
+          description: 要增加的大类，不能是已经登记着的
+          items:
+            $ref: '#/components/schemas/ScopeChangeAddCategory'
+          minItems: 1
+          maxItems: 30
+        materials:
+          type: array
+          description: 各大类的自产证明
+          items:
+            $ref: '#/components/schemas/ScopeChangeAddMaterial'
+          maxItems: 100
+        reason:
+          type: string
+          description: 说明
+          maxLength: 500
+        committed:
+          type: boolean
+          description: 承诺内容和材料真实有效；不是 true 不能提交
