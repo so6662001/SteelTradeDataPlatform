@@ -16,7 +16,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 
 /**
  * 一个网关集成测试类用到的外部东西：测试环境的 TiDB（自己那一小段企业的行）、Redis（自己前缀下的键）、
- * RocketMQ（自己的三个 IT_GW_ 开头的主题和消费组）。开始时建，结束时删干净。
+ * RocketMQ（自己的三个 IT_GW_ 开头的主题和消费组，名字后面接着这个测试进程的记号，每次运行都不同）。
+ * 开始时建，结束时删干净。
  */
 public final class GatewayItStack implements AutoCloseable {
 
@@ -28,6 +29,9 @@ public final class GatewayItStack implements AutoCloseable {
     private final ItMq mq;
     private final RemotingMqClient mqClient;
     private final GatewayItData data;
+    private final String ingestTopic;
+    private final String sandboxTopic;
+    private final String callLogTopic;
 
     /**
      * @param name  这个测试类的名字，大写字母和数字，用在主题名和键前缀里
@@ -39,10 +43,12 @@ public final class GatewayItStack implements AutoCloseable {
             throw new IllegalArgumentException("名字只能是大写字母和数字：" + name);
         }
         this.name = name;
+        this.ingestTopic = ItMq.topicName("IT_GW_" + name + "_INGEST");
+        this.sandboxTopic = ItMq.topicName("IT_GW_" + name + "_INGEST_SBX");
+        this.callLogTopic = ItMq.topicName("IT_GW_" + name + "_CALL_LOG");
         this.redis = ItRedis.open(name.toLowerCase(Locale.ROOT));
         this.mq = ItMq.connect();
-        for (String topic : List.of(ingestTopic(), sandboxTopic(), callLogTopic())) {
-            mq.deleteTopic(topic);
+        for (String topic : List.of(ingestTopic, sandboxTopic, callLogTopic)) {
             mq.createTopic(topic, 4);
         }
         this.mqClient = ItMq.client();
@@ -51,19 +57,19 @@ public final class GatewayItStack implements AutoCloseable {
     }
 
     public String ingestTopic() {
-        return "IT_GW_" + name + "_INGEST";
+        return ingestTopic;
     }
 
     public String sandboxTopic() {
-        return "IT_GW_" + name + "_INGEST_SBX";
+        return sandboxTopic;
     }
 
     public String callLogTopic() {
-        return "IT_GW_" + name + "_CALL_LOG";
+        return callLogTopic;
     }
 
     public String group(String suffix) {
-        return "GID_IT_GW_" + name + "_" + suffix;
+        return ItMq.groupName("GID_IT_GW_" + name + "_" + suffix);
     }
 
     public ItRedis redis() {
@@ -118,11 +124,11 @@ public final class GatewayItStack implements AutoCloseable {
                 try {
                     mqClient.close();
                 } finally {
-                    for (String topic : List.of(ingestTopic(), sandboxTopic(), callLogTopic())) {
+                    for (String topic : List.of(ingestTopic, sandboxTopic, callLogTopic)) {
                         mq.deleteTopic(topic);
                     }
                     for (String group : mq.groups()) {
-                        if (group.startsWith("GID_IT_GW_" + name + "_")) {
+                        if (group.startsWith("GID_IT_GW_" + name + "_") && group.endsWith("_" + ItMq.runTag())) {
                             mq.deleteGroup(group);
                         }
                     }

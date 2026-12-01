@@ -41,7 +41,7 @@ deploy/env.sh logs tidb   # 看某个容器的日志
 |---|---|---|---|---|---|
 | 交易库 TiDB：调度 | `pd` | `pingcap/pd:v8.5.8` | 不对外 | 512 MB | 68 MB（2026-11-30 业务库到 100 多张表以后约 250 MB） |
 | 交易库 TiDB：存储 | `tikv` | `pingcap/tikv:v8.5.8` | 不对外 | 4 GB | 2.0 GB（跑测试时到 2.9 GB 以上） |
-| 交易库 TiDB：计算 | `tidb` | `pingcap/tidb:v8.5.8` | 4000 | 1 GB | 200 至 460 MB |
+| 交易库 TiDB：计算 | `tidb` | `pingcap/tidb:v8.5.8` | 4000 | 2 GB | 200 至 460 MB |
 | 分析库 StarRocks | `starrocks` | `starrocks/allin1-ubuntu:3.3.22` | 9030、8030、8035 | 3 GB | 1.5 GB |
 | 缓存 | `redis` | `redis:7.4.9-alpine` | 6379 | 256 MB | 3 MB |
 | 消息队列：名称服务 | `rocketmq-namesrv` | `apache/rocketmq:5.3.4` | 9876 | 256 MB | 152 MB |
@@ -52,6 +52,8 @@ deploy/env.sh logs tidb   # 看某个容器的日志
 “空载实测”是 2026-11-28 在一台 4 核、16 GB 内存的机器上，环境刚初始化完、没有业务数据时量的。合计约 5 GB。
 
 2026-11-30 调过两个上限：`pd` 从 256 MB 调到 512 MB，`tikv` 从 3 GB 调到 4 GB。原因：五份代码同时在这套环境上跑测试的一个小时里，`tikv` 三次、`pd` 四次、`tidb` 一次被内存上限杀掉重启（内核日志里是 Memory cgroup out of memory），正在跑的测试会连接中断或者被取消。`pd` 重启以后空着就占 253 MB，原来的上限已经不够；`tikv` 自己的 `memory-usage-limit` 是 2600 MB，实际会冲到 3.1 GB。在跑着的环境上可以不重启直接调：`docker update --memory 4g --memory-swap 4g sdp-test-tikv-1`。
+
+2026-12-01 又调了一个：`tidb` 从 1 GB 调到 2 GB（OQ-264）。原因：四份代码同时在这套环境上跑测试，08:19 UTC `tidb` 被内存上限杀掉重启了一次（内核日志里是 Memory cgroup out of memory，当时进程占 1044 MB）；此前同一天 `AuditQueryPlanIT` 的 `ANALYZE TABLE` 被 TiDB 自己的内存上限取消过（错误码 8176）。TiDB 自己的上限 `tidb_server_memory_limit` 是容器上限的 80%，原来约 819 MB，几个带 `ANALYZE TABLE` 的集成测试同时跑就不够。这次是在跑着的环境上调的，没有重启：`docker update --memory 2g --memory-swap 2g sdp-test-tidb-1`，一分钟以后 TiDB 自己看到的上限跟着变成 1.6 GB（`SELECT * FROM information_schema.memory_usage`）。这只是本机测试环境的上限，不是容量结论：跑性能门禁用多大的上限仍照下面“已知的限制”里说的另行实测。带 `ANALYZE TABLE` 的集成测试仍然不要几份代码同时跑。
 
 两套数据库都是单机单副本。端口只绑在 `127.0.0.1` 上，别的机器连不进来。
 
