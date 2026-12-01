@@ -6,7 +6,8 @@
 #   e2e/live/qualification-review.live.sh clean    跑完以后
 #   e2e/live/qualification-review.live.sh count    业务库里每一张带 enterprise_id 的表在这一段里还有几行，加上种子的行数
 #   e2e/live/qualification-review.live.sh objects <目录>   往对象存储替身的目录里放 12 份占位的证明材料（起应用时
-#       用 SDP_PORTS_OBJECTSTORAGE_STUB_DIRECTORY 指到同一个目录；用完把目录删掉）
+#       用 -Dsdp.ports.object-storage.provider=stub -Dsdp.ports.object-storage.stub.directory=<目录> 指到同一个目录；
+#       用完把目录删掉）
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)

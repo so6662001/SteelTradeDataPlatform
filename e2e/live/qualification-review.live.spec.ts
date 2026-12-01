@@ -14,8 +14,10 @@
  *（购买主体的标识是后端发的号，不在 7E 线的号段里），在共用的测试库里收拾不干净，所以联调时不接企业认证：
  * 这里看“复核通过”一路过了后端别的检查、到核对企业认证这一步被拒绝（5660，503）、页面照实提示、状态不变。
  * 资格生效在组件测试和 mock 的端到端用例里走过，后端自己的接口测试里也有。
- * 证明材料：后端要对象存储里有这份文件才给下载地址。起应用时把对象存储替身指到一个自己的目录
- *（SDP_PORTS_OBJECTSTORAGE_STUB_DIRECTORY），先用 qualification-review.live.sh objects <目录> 往里放 12 份占位文件。
+ * 证明材料：后端要对象存储里有这份文件才给下载地址。起应用时把对象存储换成替身、指到一个自己的目录
+ *（java -Dsdp.ports.object-storage.provider=stub -Dsdp.ports.object-storage.stub.directory=<目录>；
+ * 只指目录、不把 provider 设成 stub 不够，要不到下载地址），先用 qualification-review.live.sh objects <目录>
+ * 往里放 12 份占位文件。“板块状态变更事件补发”也要关（-Dsdp.enterprise.status-event.redispatch-interval=0）。
  * 替身给的下载地址浏览器打不开，这里只看“查看”向后端要到了下载地址。 */
 import { test as base, type APIResponse, type Locator, type Page } from '@playwright/test'
 import { expect, expectPath } from '../support/fixtures'
