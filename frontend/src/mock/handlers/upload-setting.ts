@@ -15,7 +15,12 @@
  * 第二步加的“规格写法声明”（PRD V1.3 的 US-D36，PG-D05 的“规格写法声明”区块）：示例数据也照抄原型页面脚本的 decl、declLog
  * （正式环境焊管、镀锌管都没有声明过；沙箱环境焊管 2026-11-20 10:12 由自动识别改成外径，一条变更记录）。
  * 原型没有的字段（品名的标识、变更的标识）：品名的标识是主数据里焊管、镀锌管的标识，变更的标识是编的。
- * 按企业加品名不分来源系统、正式和沙箱各设各的、保存即生效，这几点后端是按暂定做法做的（待确认）。 */
+ * 按企业设置不分来源系统、正式和沙箱各设各的、保存即生效，这几点业务方 2026-12-01 确认（需求文档 V0.15 的 DN-131）。
+ *
+ * 谁能改声明（业务方 2026-12-01 确认）：企业管理员和数据管理员都能改，接口对接员只能看；只读成员暂按看不到（OQ-261）。
+ * 看声明的接口返回 canChange（当前登录的人能不能改），页面按它给不给修改的入口；不能改的人调修改接口是 1102。
+ * mock 的会话只记“登录没有、在哪一端”，示例身份在下游经销端是企业管理员。要看别的下游角色的样子，
+ * 用 setSpecWritingMockRole 换（只影响声明这三个接口；上传粒度的 mock 不看它），resetUploadSettingMock 会换回来。 */
 import type {
   AccessEnv,
   UploadSettingGrain,
@@ -26,6 +31,7 @@ import type {
   UploadSettingSpecWritingItem,
 } from '@/api/sdp-downstream-api'
 import type { OperationTypes } from '@/api/operations'
+import { ROLE, type RoleCode } from '@/config/roles'
 import { proto } from '../prototype'
 import { mockError, type MockRegistry } from '../registry'
 import { readMockSession, writeMockSession } from '../session-state'
@@ -66,6 +72,20 @@ const SPEC_PRODUCTS = [
 let specChanges: UploadSettingSpecWritingChange[] | null = null
 let specSeq = 0
 
+/** 能看声明的下游角色、能改声明的下游角色（PRD 01 第 3.4 节“规格写法声明”一行） */
+const SPEC_READERS: readonly RoleCode[] = [ROLE.DN_ADMIN, ROLE.DN_DATA, ROLE.DN_INTEGRATOR]
+const SPEC_CHANGERS: readonly RoleCode[] = [ROLE.DN_ADMIN, ROLE.DN_DATA]
+
+let specRole: RoleCode | null = null
+
+/** 按哪个下游角色看声明、改声明。null 是照会话里的角色（示例身份是企业管理员） */
+export function setSpecWritingMockRole(role: RoleCode | null): void {
+  specRole = role
+}
+
+const specRoleNow = (): RoleCode => specRole ?? (mockSessionOf('downstream').roles[0] as RoleCode)
+const canChangeSpec = (): boolean => SPEC_CHANGERS.includes(specRoleNow())
+
 /** 还原成示例数据开始时的样子：原型的切换记录里唯一一条真正的切换 */
 export function resetUploadSettingMock(): void {
   switches = [
@@ -97,6 +117,7 @@ export function resetUploadSettingMock(): void {
     },
   ]
   specSeq = 0
+  specRole = null
 }
 
 function allSpecChanges(): UploadSettingSpecWritingChange[] {
@@ -131,6 +152,17 @@ function requireDownstream(): void {
 const asDownstream = (): void => {
   resetUploadSettingMock()
   writeMockSession({ loggedIn: true, portal: 'downstream' })
+}
+
+/** 声明的三个接口：登录了、在下游经销端、角色看得到声明 */
+function requireSpecReader(): void {
+  requireDownstream()
+  if (!SPEC_READERS.includes(specRoleNow())) throw mockError(1102, FORBIDDEN)
+}
+
+const asDownstreamRole = (role: RoleCode) => (): void => {
+  asDownstream()
+  setSpecWritingMockRole(role)
 }
 
 /** 一个来源系统没有取消的切换，生效日期早的在前 */
@@ -290,12 +322,15 @@ export function uploadSettingMocks(mocks: MockRegistry<OperationTypes>): void {
 
   mocks.define('listDownstreamUploadSettingSpecWritings', {
     handler({ params }) {
-      requireDownstream()
-      return { env: params.env, items: specItems(params.env) }
+      requireSpecReader()
+      return { env: params.env, items: specItems(params.env), canChange: canChangeSpec() }
     },
     examples: [
       { name: '正式环境：都没有声明过', params: { env: 'PROD' }, before: asDownstream },
       { name: '沙箱环境：焊管声明了外径', params: { env: 'SANDBOX' }, before: asDownstream },
+      { name: '数据管理员：看得到，canChange 是 true', params: { env: 'SANDBOX' }, before: asDownstreamRole(ROLE.DN_DATA) },
+      { name: '接口对接员：看得到，canChange 是 false', params: { env: 'SANDBOX' }, before: asDownstreamRole(ROLE.DN_INTEGRATOR) },
+      { name: '只读成员看不到（暂按看不到，OQ-261）', params: { env: 'PROD' }, before: asDownstreamRole(ROLE.DN_READONLY), error: 1102 },
       { name: '没有登录', params: { env: 'PROD' }, before: () => writeMockSession({ loggedIn: false }), error: 1101 },
       { name: '上游厂家端的人拿不到', params: { env: 'PROD' }, before: () => writeMockSession({ loggedIn: true, portal: 'upstream' }), error: 1102 },
     ],
@@ -303,7 +338,7 @@ export function uploadSettingMocks(mocks: MockRegistry<OperationTypes>): void {
 
   mocks.define('listDownstreamUploadSettingSpecWritingChanges', {
     handler({ params }) {
-      requireDownstream()
+      requireSpecReader()
       const size = params.pageSize ?? 20
       if (!Number.isInteger(size) || size < 1 || size > 100) throw mockError(2003, '请求参数格式不正确：pageSize')
       const from = params.cursor === undefined ? 0 : Number(params.cursor)
@@ -319,13 +354,16 @@ export function uploadSettingMocks(mocks: MockRegistry<OperationTypes>): void {
       { name: '两个环境的变更记录', before: asDownstream },
       { name: '只看正式环境：没有记录', params: { env: 'PROD' }, before: asDownstream },
       { name: '只看沙箱环境', params: { env: 'SANDBOX', pageSize: 10 }, before: asDownstream },
+      { name: '接口对接员也能看变更记录', params: { env: 'SANDBOX' }, before: asDownstreamRole(ROLE.DN_INTEGRATOR) },
+      { name: '只读成员看不到（暂按看不到，OQ-261）', before: asDownstreamRole(ROLE.DN_READONLY), error: 1102 },
       { name: '一页的大小超出范围', params: { pageSize: 500 }, before: asDownstream, error: 2003 },
     ],
   })
 
   mocks.define('changeDownstreamUploadSettingSpecWriting', {
     handler({ body }) {
-      requireDownstream()
+      requireSpecReader()
+      if (!canChangeSpec()) throw mockError(1102, FORBIDDEN)
       if (!Array.isArray(body.productIds) || body.productIds.length === 0) throw mockError(2002, '必填字段缺失：productIds')
       const picked = SPEC_PRODUCTS.filter((p) => body.productIds.includes(p.productId))
       if (picked.length !== new Set(body.productIds).size) throw mockError(3950, '这个品名不需要声明规格写法，只有焊管、镀锌管可以声明')
@@ -349,12 +387,15 @@ export function uploadSettingMocks(mocks: MockRegistry<OperationTypes>): void {
           status: 'EFFECTIVE',
         })
       })
-      return { env: body.env, items: specItems(body.env) }
+      return { env: body.env, items: specItems(body.env), canChange: true }
     },
     examples: [
       { name: '正式环境两个品名一起改成公称口径', body: { env: 'PROD', productIds: ['700501', '700502'], writing: 'NOMINAL' }, before: asDownstream },
       { name: '沙箱环境两个品名都改成外径：焊管已经是了，只改镀锌管', body: { env: 'SANDBOX', productIds: ['700501', '700502'], writing: 'OUTER_DIAMETER' }, before: asDownstream },
       { name: '沙箱环境焊管改回自动识别', body: { env: 'SANDBOX', productIds: ['700501'], writing: 'AUTO' }, before: asDownstream },
+      { name: '数据管理员也能改', body: { env: 'PROD', productIds: ['700502'], writing: 'OUTER_DIAMETER' }, before: asDownstreamRole(ROLE.DN_DATA) },
+      { name: '接口对接员不能改', body: { env: 'PROD', productIds: ['700501'], writing: 'NOMINAL' }, before: asDownstreamRole(ROLE.DN_INTEGRATOR), error: 1102 },
+      { name: '只读成员不能改', body: { env: 'PROD', productIds: ['700501'], writing: 'NOMINAL' }, before: asDownstreamRole(ROLE.DN_READONLY), error: 1102 },
       { name: '与当前声明相同', body: { env: 'PROD', productIds: ['700501'], writing: 'AUTO' }, before: asDownstream, error: 3951 },
       { name: '方矩管不需要声明', body: { env: 'PROD', productIds: ['700504'], writing: 'NOMINAL' }, before: asDownstream, error: 3950 },
     ],
