@@ -50,6 +50,14 @@ async function inBrowserStorage(page: Page, needle: string): Promise<boolean> {
   }, needle)
 }
 
+/** “请保存密钥”窗口里完整的密钥。样子不对只说不对：密钥不进断言的期望值和报错文字（先比成真假再断言），mock 现编的也照这个规矩 */
+async function readSecret(full: Locator): Promise<string> {
+  await expect(full).toBeVisible()
+  const text = ((await full.textContent()) ?? '').trim()
+  expect(/^sk_live_[0-9a-f]{32}$/.test(text), '窗口里的密钥应该是 sk_live_ 加 32 位十六进制').toBe(true)
+  return text
+}
+
 /* 这个文件里有会把密钥完整显示在页面上的用例。虽然 mock 的密钥是现编的，出错时也不留页面截图和操作录像，
  * 免得养成“密钥进了截图”的习惯；出错了看报错里的断言和行号。 */
 test.use({ trace: 'off', screenshot: 'off' })
@@ -110,8 +118,7 @@ test.describe('ERP 接口接入 · 接口对接员', () => {
     await expect(secretDlg).toBeVisible()
     await expect(dlg).toBeHidden()
     const full = secretDlg.locator('[data-role="secret-full"]')
-    await expect(full).toHaveText(/^sk_live_[0-9a-f]{32}$/)
-    const secret = (await full.textContent())!.trim()
+    const secret = await readSecret(full)
     await expect(secretDlg.locator('.el-dialog__headerbtn')).toHaveCount(0)
     /* 按 Esc、点遮罩都关不掉 */
     await page.keyboard.press('Escape')
@@ -126,12 +133,12 @@ test.describe('ERP 接口接入 · 接口对接员', () => {
     await expect(appRows(page)).toHaveCount(3)
     await expect(appRow(page, '上海分公司上传')).toContainText(`sk_live_••••••••${secret.slice(-4)}`)
     await expect(appRow(page, '上海分公司上传')).toContainText('到期 2028-11-24')
-    expect(await page.content(), '关窗以后页面上不应该再有完整的密钥').not.toContain(secret)
+    expect((await page.content()).includes(secret), '关窗以后页面上不应该再有完整的密钥').toBe(false)
     expect(await inBrowserStorage(page, secret), '密钥明文不许落进浏览器的存储').toBe(false)
     /* 刷新以后也要不回来：后端（这里是 mock）不再给完整的密钥 */
     await page.reload()
     await expect(appRows(page).first()).toBeVisible()
-    expect(await page.content()).not.toContain(secret)
+    expect((await page.content()).includes(secret), '刷新以后页面上也不应该有完整的密钥').toBe(false)
   })
 
   test('轮换密钥：选并行期，新密钥只展示一次并写明旧密钥有效到哪天；表里带“新旧并行至”，并行期内不能再轮换', async ({ page, shell }) => {
@@ -149,8 +156,7 @@ test.describe('ERP 接口接入 · 接口对接员', () => {
 
     const secretDlg = dialog(page, '密钥已轮换 · 请保存新密钥')
     const full = secretDlg.locator('[data-role="secret-full"]')
-    await expect(full).toHaveText(/^sk_live_[0-9a-f]{32}$/)
-    const secret = (await full.textContent())!.trim()
+    const secret = await readSecret(full)
     await expect(secretDlg.locator('.tip-box')).toHaveText('旧密钥继续有效至 2026-11-27 24:00（新旧并行 3 天），之后自动失效。')
     await secretDlg.locator('.el-checkbox').click()
     await secretDlg.getByRole('button', { name: '完成' }).click()
@@ -160,7 +166,7 @@ test.describe('ERP 接口接入 · 接口对接员', () => {
     await expect(row).toContainText(`sk_live_••••••••${secret.slice(-4)}`)
     await expect(row).toContainText('新旧并行至 2026-11-27')
     await expect(row.getByRole('button', { name: '轮换密钥' })).toBeDisabled()
-    expect(await page.content()).not.toContain(secret)
+    expect((await page.content()).includes(secret), '关窗以后页面上不应该再有完整的密钥').toBe(false)
     expect(await inBrowserStorage(page, secret)).toBe(false)
   })
 
