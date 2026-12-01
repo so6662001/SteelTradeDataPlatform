@@ -12,7 +12,10 @@
  * - 原型里的示例身份是运营主管，能提交也能复核；真实的权限以后端按权限矩阵判断的为准。
  * “两项一起改”（submitParamPairChange，OQ-206）原型的这一页还没有对应的示例数据，规则照后端的写：一张变更单是连在一起的
  * 两条变更（主的一条是格子阈值 k，另一条是最小回补批量），复核、驳回、撤回、撤销对哪一条做都是两条一起；
- * 复核通过后即生效的变更单在复核通过时两条一起生效（单项变更的 mock 没有“生效”这一步，这一点两者不一样）。 */
+ * 复核通过后即生效的变更（单项的和两项一起改的）在复核通过时就生效：后端是生效任务在半分钟以内做这一步，mock 没有定时任务，并在复核这一步里。
+ * 指定了生效时间的停在待生效，mock 里不会自己生效。
+ * 单项提交的检查照后端的先后和提示（T-M4-15 补的，OQ-287）：取值范围、方向、生效时间、提前公告的天数、在途互斥、参数之间的约束；
+ * 复核时“离生效时间不够公告天数”（3534）mock 不查：原型示例里那条待复核的变更生效日期是写死的，查了它就永远复核不了。 */
 import type {
   ParamChange,
   ParamChangeDetail,
@@ -332,6 +335,80 @@ const now = (): string => {
   return `${d.toISOString().slice(0, 19)}+08:00`
 }
 
+/* ---------- 单项提交时和后端一样的几条检查（OQ-287：mock 的规则向后端靠拢，不比后端松） ---------- */
+
+/** 放宽披露的、说不清方向的变更至少提前公告的天数（后端 PlatformParams.LOOSEN_ANNOUNCE_MIN_DAYS） */
+const LOOSEN_ANNOUNCE_MIN_DAYS = 7
+const ANNOUNCE_MAX_DAYS = 90
+const MAX_EFFECTIVE_AHEAD_DAYS = 366
+const DAY_MS = 24 * 3600 * 1000
+
+/** 参数之间的约束：前一个不能大于后一个（后端 PlatformParams.CONSTRAINTS，先后和提示都照它） */
+const CONSTRAINTS: [string, string, string][] = [
+  ['k', 'nMin', 'k 不能大于最小数据池企业数 N_min'],
+  ['k', 'kPrice', '价格的最小有价企业数 k_价不能低于 k'],
+  ['k', 'bfBatch', '最小回补批量不能小于 k'],
+  ['dom1', 'dom2', '优势度 1 不能大于优势度 2'],
+  ['pDom1', 'pDom2', '价格优势度 1 不能大于价格优势度 2'],
+]
+const PAIR_CONSTRAINT_MESSAGE = '最小回补批量不能小于 k'
+const SINGLE_K_HINT = '。可以用“两项一起改”，在一张变更单里同时调大 k 和最小回补批量'
+
+/** 这次变更是放宽还是收紧：整数看这个参数“改大是放宽还是改小是放宽”，选项越靠前越宽，一组整数说不清方向 */
+function submitDirection(p: ProtoParam, value: string): ParamChangeDirection {
+  const reg = REGISTERED[p.id]
+  if (reg.choices) return reg.choices.indexOf(value) < reg.choices.indexOf(valueOf(p, p.v)) ? 'LOOSEN' : 'TIGHTEN'
+  if (reg.type !== 'INTEGER' || !p.loose) return 'ADJUST'
+  return Number(value) > Number(p.v) === (p.loose === 'up') ? 'LOOSEN' : 'TIGHTEN'
+}
+
+/** 生效时间：指定时间的必填、要晚于现在、最晚 366 天以后；复核通过后即生效的不填 */
+function submitEffectiveAt(mode: ParamChange['effectiveMode'], effectiveAt: string | undefined): number | null {
+  if (mode === 'ON_APPROVAL') {
+    if (effectiveAt) throw mockError(2531, '复核通过后即生效的变更不填生效时间')
+    return null
+  }
+  if (!effectiveAt) throw mockError(2531, '请填写生效时间')
+  const at = Date.parse(effectiveAt)
+  if (Number.isNaN(at) || at <= Date.now()) throw mockError(2531, '生效时间要晚于现在')
+  if (at > Date.now() + MAX_EFFECTIVE_AHEAD_DAYS * DAY_MS) throw mockError(2531, `生效时间最晚是 ${MAX_EFFECTIVE_AHEAD_DAYS} 天以后`)
+  return at
+}
+
+/** 提前公告的天数：不是收紧的至少 7 天；填了天数就要指定生效时间，并且生效时间不早于现在加这么多天 */
+function submitAnnounceDays(direction: ParamChangeDirection, asked: number | undefined, effectiveAt: number | null): number {
+  const min = direction === 'TIGHTEN' ? 0 : LOOSEN_ANNOUNCE_MIN_DAYS
+  const days = asked ?? min
+  if (days < 0 || days > ANNOUNCE_MAX_DAYS) throw mockError(2003, `提前公告的天数要在 0 到 ${ANNOUNCE_MAX_DAYS} 之间`)
+  if (days < min) throw mockError(2532, `这条变更至少要提前 ${min} 天公告`)
+  if (days > 0) {
+    if (effectiveAt === null) throw mockError(2531, '要提前公告的变更须指定生效时间')
+    if (effectiveAt < Date.now() + days * DAY_MS) throw mockError(2531, `生效时间不能早于现在加提前公告的 ${days} 天`)
+  }
+  return days
+}
+
+/** 新值要同时满足相关参数现行的值和在途的值；k 被“最小回补批量不能小于 k”拦住、而最小回补批量没有在途的变更时，提示里接一句可以用两项一起改 */
+function checkConstraints(st: MockState, p: ProtoParam, value: number): void {
+  const params = registeredParams(st)
+  for (const [lower, upper, message] of CONSTRAINTS) {
+    if (p.id !== lower && p.id !== upper) continue
+    const other = params.find((x) => x.id === (p.id === lower ? upper : lower))!
+    const flight = inFlightOf(st, REGISTERED[other.id].code)
+    const against = [Number(other.v), ...(flight ? [Number(flight.afterValue)] : [])]
+    const broken = against.some((v) => (p.id === lower ? value > v : value < v))
+    if (!broken) continue
+    const hint = p.id === PAIR_LEAD && message === PAIR_CONSTRAINT_MESSAGE && !inFlightOf(st, REGISTERED[PAIR_COMPANION].code)
+    throw mockError(3533, hint ? message + SINGLE_K_HINT : message, 409)
+  }
+}
+
+/** 北京时间今天之后第几天的 0 时，写成接口要的时刻。例子里的生效时间都相对今天算，免得日子一过例子就不成立 */
+export function mockDayAfter(days: number): string {
+  const d = new Date(Date.now() + 8 * 3600 * 1000 + days * DAY_MS)
+  return `${d.toISOString().slice(0, 10)}T00:00:00+08:00`
+}
+
 /* ---------- 两项一起改：一张变更单是连在一起的两条变更，主的一条（格子阈值 k）在前 ---------- */
 
 const PAIR_LEAD = 'k'
@@ -403,9 +480,7 @@ function submitPair(st: MockState, body: ParamPairSubmitRequest): ParamChangeDet
   if (newK <= Number(k.v)) throw mockError(3535, '两项一起改只用于调大格子阈值 k：k 的新值要大于现行的值。调小 k 请提交 k 的单项变更', 409)
   if (newBatch === Number(batch.v)) throw mockError(3532, '最小回补批量的新值和现行的值一样：只调大 k 请提交 k 的单项变更', 409)
   if (newBatch < Number(batch.v)) throw mockError(3535, '两项一起改里最小回补批量的新值不能小于现行的值。调小最小回补批量请提交它的单项变更', 409)
-  if (body.effectiveMode === 'AT_TIME' && !body.effectiveAt) throw mockError(2531, '请填写生效时间')
-  if (body.effectiveMode === 'ON_APPROVAL' && body.effectiveAt) throw mockError(2531, '复核通过后即生效的变更不填生效时间')
-  if (body.effectiveMode === 'ON_APPROVAL' && (body.announceDays ?? 0) > 0) throw mockError(2531, '要提前公告的变更须指定生效时间')
+  const announceDays = submitAnnounceDays('TIGHTEN', body.announceDays, submitEffectiveAt(body.effectiveMode, body.effectiveAt))
   if (inFlightOf(st, REGISTERED[PAIR_LEAD].code) || inFlightOf(st, REGISTERED[PAIR_COMPANION].code)) {
     throw mockError(3531, '格子阈值 k 或最小回补批量已经有一条在途的变更，要等它生效、被驳回或者撤回以后才能提交两项一起改', 409)
   }
@@ -432,7 +507,7 @@ function submitPair(st: MockState, body: ParamPairSubmitRequest): ParamChangeDet
       afterLabel: labelOf(p, value),
       reason: body.reason,
       effectiveMode: body.effectiveMode,
-      announceDays: body.announceDays ?? 0,
+      announceDays,
       reviewRequired: true,
       submitterName: st.me,
       submittedAt,
@@ -585,13 +660,21 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
     handler({ body }) {
       const st = requireAdmin()
       const p = paramOf(st, body.paramType, body.objectKey)
+      /* 检查的先后照后端（ParamChangeService.submit）：原因、取值、和现行值相同、生效时间、公告天数、在途互斥、参数之间的约束 */
       if (!body.reason?.trim()) throw mockError(2002, '请填写变更原因')
-      if (inFlightOf(st, body.objectKey)) throw mockError(3531, '这个参数已有一条在途的变更，请先处理完再提交新的', 409)
-      if (body.value === valueOf(p, p.v)) throw mockError(3532, '新的取值和现行的取值相同', 409)
-      if (body.effectiveMode === 'AT_TIME' && !body.effectiveAt) throw mockError(2531, '请填写生效时间')
       const reg = REGISTERED[p.id]
+      if (reg.type === 'INTEGER') {
+        const value = Number(body.value)
+        if (!/^\d+$/.test(body.value) || (p.min !== undefined && value < p.min) || (p.max !== undefined && value > p.max)) throw mockError(2530, `${p.name}要填 ${p.min} 到 ${p.max} 之间的整数`)
+      }
       const shown = reg.choices ? (p.opts ?? [])[reg.choices.indexOf(body.value)] : body.value
       if (shown === undefined) throw mockError(2530, '取值不在可选的范围内')
+      if (body.value === valueOf(p, p.v)) throw mockError(3532, '新的取值和现行的取值相同', 409)
+      const direction = submitDirection(p, body.value)
+      const effectiveAt = submitEffectiveAt(body.effectiveMode, body.effectiveAt)
+      const announceDays = submitAnnounceDays(direction, body.announceDays, effectiveAt)
+      if (inFlightOf(st, body.objectKey)) throw mockError(3531, '这个参数已有一条在途的变更，请先处理完再提交新的', 409)
+      checkConstraints(st, p, Number(body.value))
       st.seq += 1
       const change: ParamChange = {
         changeId: String(7410000000000000000n + BigInt(st.seq)),
@@ -601,12 +684,12 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
         objectKey: reg.code,
         objectName: p.name,
         status: 'IN_REVIEW',
-        direction: 'ADJUST',
+        direction,
         beforeLabel: labelOf(p, p.v),
         afterLabel: labelOf(p, shown),
         reason: body.reason,
         effectiveMode: body.effectiveMode,
-        announceDays: body.announceDays ?? 0,
+        announceDays,
         reviewRequired: true,
         submitterName: st.me,
         submittedAt: now(),
@@ -621,7 +704,11 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
       return detail
     },
     examples: [
-      { name: '收紧 k', body: { ...KNOWN_PARAM, objectKey: 'disclosure.k', value: '6', reason: '按法务意见收紧', effectiveMode: 'AT_TIME', effectiveAt: '2026-12-15T00:00:00+08:00', announceDays: 7 }, before: asAdmin },
+      { name: '收紧 k_价', body: { ...KNOWN_PARAM, value: '9', reason: '按法务意见收紧', effectiveMode: 'AT_TIME', effectiveAt: mockDayAfter(14), announceDays: 7 }, before: asAdmin },
+      { name: '单独调大 k 被最小回补批量拦住，提示可以用两项一起改', body: { paramType: PARAM_TYPE, objectKey: 'disclosure.k', value: '6', reason: '按法务意见收紧', effectiveMode: 'ON_APPROVAL' }, before: asAdmin, error: 3533 },
+      { name: '放宽的没有提前 7 天公告', body: { ...KNOWN_PARAM, value: '7', reason: '样本不足，申请放宽', effectiveMode: 'ON_APPROVAL', announceDays: 0 }, before: asAdmin, error: 2532 },
+      { name: '生效时间已经过了', body: { ...KNOWN_PARAM, value: '9', reason: '按法务意见收紧', effectiveMode: 'AT_TIME', effectiveAt: mockDayAfter(-1) }, before: asAdmin, error: 2531 },
+      { name: '取值超出范围', body: { ...KNOWN_PARAM, value: '51', reason: '按法务意见收紧', effectiveMode: 'ON_APPROVAL' }, before: asAdmin, error: 2530 },
       { name: '这个参数已有在途的变更', body: { paramType: PARAM_TYPE, objectKey: 'price.finestTime', value: 'WEEK', reason: '再收紧一档', effectiveMode: 'ON_APPROVAL' }, before: asAdmin, error: 3531 },
       { name: '没有填原因', body: { ...KNOWN_PARAM, value: '9', reason: ' ', effectiveMode: 'ON_APPROVAL' }, before: asAdmin, error: 2002 },
     ],
@@ -633,7 +720,7 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
     },
     examples: [
       { name: '默认值上把 k 和最小回补批量一起调到 8', body: PAIR_BODY, before: asAdmin },
-      { name: '指定生效时间', body: { ...PAIR_BODY, kValue: '6', minBackfillBatchValue: '10', effectiveMode: 'AT_TIME', effectiveAt: '2026-12-15T00:00:00+08:00', announceDays: 7 }, before: asAdmin },
+      { name: '指定生效时间', body: { ...PAIR_BODY, kValue: '6', minBackfillBatchValue: '10', effectiveMode: 'AT_TIME', effectiveAt: mockDayAfter(14), announceDays: 7 }, before: asAdmin },
       { name: 'k 没有调大', body: { ...PAIR_BODY, kValue: '5' }, before: asAdmin, error: 3535 },
       { name: '最小回补批量没有变', body: { ...PAIR_BODY, kValue: '6', minBackfillBatchValue: '5' }, before: asAdmin, error: 3532 },
       { name: '最小回补批量调小了', body: { ...PAIR_BODY, kValue: '6', minBackfillBatchValue: '4' }, before: asAdmin, error: 3535 },
@@ -657,8 +744,8 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
         if (body?.comment) m.change.reviewComment = body.comment
         if (!m.change.effectiveAt) m.change.effectiveAt = reviewedAt
       }
-      /* 两项一起改、复核通过后即生效的：两条在这一刻一起生效（先最小回补批量、再 k），各留一个版本 */
-      if (d.change.pair && d.change.effectiveMode === 'ON_APPROVAL') [...members].reverse().forEach((m) => activate(st, m))
+      /* 复核通过后即生效的：在这一刻生效。两项一起改的两条一起（先最小回补批量、再 k），各留一个版本 */
+      if (d.change.effectiveMode === 'ON_APPROVAL') [...members].reverse().forEach((m) => activate(st, m))
       members.forEach((m) => refresh(m, st.me))
       relink(members)
       return refresh(d, st.me)
@@ -718,7 +805,7 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
         params: { changeId: PAIR_COMPANION_ID },
         body: { reason: '样本的口径还要再核一遍，先撤销。' },
         before: () => {
-          withOwnPair({ ...PAIR_BODY, effectiveMode: 'AT_TIME', effectiveAt: '2026-12-15T00:00:00+08:00' })
+          withOwnPair({ ...PAIR_BODY, effectiveMode: 'AT_TIME', effectiveAt: mockDayAfter(14) })
           load().changes.filter((d) => d.change.pair).forEach((d) => (d.change.status = 'PENDING_EFFECTIVE'))
         },
       },
