@@ -76,7 +76,7 @@
         </div>
         <template v-for="g in groups" :key="g.k">
           <div class="grp-title"><i></i>{{ g.t }}<small>{{ g.d }}</small>
-            <template v-if="g.k==='vol'"><span style="flex:1"></span><el-button size="small" @click="openBoth"><el-icon><Connection /></el-icon>两项一起改：k 和最小回补批量</el-button></template>
+            <template v-if="g.k==='vol'"><span style="flex:1"></span><el-button size="small" @click="openBoth"><el-icon><Connection /></el-icon>一起改：k、k_价、最小回补批量</el-button></template>
           </div>
           <el-table :data="paramsOf(g.k)" border size="small">
             <el-table-column label="参数" width="200">
@@ -133,7 +133,7 @@
           <el-table-column label="变更内容" min-width="220">
             <template #default="{row}">
               <b>{{ row.name }}</b><el-tag size="small" :type="row.dir==='放宽' ? 'danger' : row.dir==='收紧' ? 'success' : 'info'" style="margin-left:6px">{{ row.dir }}</el-tag>
-              <el-tag v-if="row.items" size="small" type="info" effect="plain" style="margin-left:6px">一张变更单，两项同时生效</el-tag>
+              <el-tag v-if="row.items" size="small" type="info" effect="plain" style="margin-left:6px">一张变更单，{{ row.items.length }} 项同时生效</el-tag>
               <div v-for="it in (row.items || [row])" :key="it.pid" class="mt8"><span v-if="row.items" class="small muted">{{ it.name }}　</span><span class="code">{{ it.from }}</span> <el-icon style="vertical-align:-2px"><Right /></el-icon> <span class="code" style="color:#2b5d9b;background:#eef4fb">{{ it.to }}</span></div>
             </template>
           </el-table-column>
@@ -270,7 +270,7 @@
         <el-descriptions-item label="建议默认值">{{ disp(dlg.p, dlg.p.def) }}</el-descriptions-item>
         <el-descriptions-item label="说明" :span="2">{{ dlg.p.desc }}</el-descriptions-item>
       </el-descriptions>
-      <div v-if="dlg.p.id==='k' || dlg.p.id==='bfBatch'" class="tip-box small mb12">最小回补批量不得小于 k。要把 k 调大到超过最小回补批量，用 <a href="javascript:;" @click="dlg.show=false; openBoth()">两项一起改</a>：一张变更单同时调大这两项，照常由另一人复核，两项同时生效。</div>
+      <div v-if="dlg.p.id==='k' || dlg.p.id==='bfBatch' || dlg.p.id==='kPrice'" class="tip-box small mb12">k 不得高于 k_价，最小回补批量不得小于 k。要把 k 调大到越过这两条约束，用 <a href="javascript:;" @click="dlg.show=false; openBoth()">一起改</a>：一张变更单把 k 和 k_价、最小回补批量一起调大，照常由另一人复核，同时生效。</div>
       <el-form label-width="110px">
         <el-form-item label="新值" required>
           <template v-if="dlg.p.type==='num'">
@@ -307,26 +307,33 @@
     </template>
   </el-dialog>
 
-  <!-- 两项一起改（PV-134、9.1、OP-09，业务方 2026-12-01 确认）：一张变更单同时调大 k 和最小回补批量，照常复核，两项同时生效；
-       “最小回补批量不得小于 k”的约束保留。只用于调大，调小仍各走各的变更单 -->
-  <el-dialog v-model="both.show" title="两项一起改：格子阈值 k 和最小回补批量" width="660px">
+  <!-- 一起改（业务方 2026-12-01 确认，先是 k 和最小回补批量两项，后扩成三项）：一张变更单把 k 和 k_价、最小回补批量一起调大，照常复核，同时生效。
+       读法从严：变更单里含 k，加上 k_价、最小回补批量中的一项或两项；放进去的每一项都必须比现行值大；提交后的组合要满足全部既有约束
+       （k 不得高于 k_价，最小回补批量不得小于 k，k 不得高于最小数据池企业数）。只用于调大，调小仍各走各的变更单 -->
+  <el-dialog v-model="both.show" title="一起改：格子阈值 k、k_价、最小回补批量" width="720px">
     <div class="tip-box blue small mb12">
-      一张变更单同时调大格子阈值 k 和最小回补批量，照常由另一人复核，<b>两项同时生效</b>，不会出现只生效一项的中间状态。<br>
-      <b>“最小回补批量不得小于 k”的约束保留</b>：生效后的结果仍要满足，新的最小回补批量小于新的 k 时不能提交。<br>
-      只用于调大。k 调小、最小回补批量调小，或只改其中一项，仍在参数表里各走各的变更单。
+      一张变更单把格子阈值 k 和 k_价、最小回补批量一起调大：变更单里含 k，再加上 k_价、最小回补批量中的一项或两项。照常由另一人复核，放进变更单的各项<b>同时生效</b>，不会出现只生效一部分的中间状态。<br>
+      <b>既有约束都保留</b>：k 不得高于 k_价，最小回补批量不得小于 k，k 不得高于最小数据池企业数。提交后的组合要全部满足，不满足的不能提交。<br>
+      只用于调大：放进变更单的每一项都必须比现行值大。调小，或只改一项，仍在参数表里各走各的变更单。
     </div>
     <table class="plain-table mb12">
-      <thead><tr><th>参数</th><th style="width:110px">当前值</th><th style="width:230px">新值</th><th style="width:90px">变化方向</th></tr></thead>
+      <thead><tr><th style="width:110px">放进变更单</th><th>参数</th><th style="width:90px">当前值</th><th style="width:200px">新值</th><th style="width:90px">变化方向</th></tr></thead>
       <tbody>
-        <tr><td><b>单元格最小贡献企业数</b><span class="small muted">　k</span></td><td>{{ valOf('k') }}</td>
-          <td><el-input-number v-model="both.k" :min="pOf('k').v" :max="pOf('k').max" style="width:150px" /> 家</td>
+        <tr><td><el-checkbox :model-value="true" disabled>必含</el-checkbox></td>
+          <td><b>单元格最小贡献企业数</b><span class="small muted">　k</span></td><td>{{ valOf('k') }}</td>
+          <td><el-input-number v-model="both.k" :min="pOf('k').v" :max="pOf('k').max" style="width:140px" /> 家</td>
           <td><el-tag v-if="both.k > pOf('k').v" size="small" type="success">收紧</el-tag><span v-else class="muted small">没有调大</span></td></tr>
-        <tr><td><b>最小回补批量</b><span class="small muted">　归一回补门槛</span></td><td>{{ valOf('bfBatch') }}</td>
-          <td><el-input-number v-model="both.b" :min="pOf('bfBatch').v" :max="pOf('bfBatch').max" style="width:150px" /> 家</td>
-          <td><el-tag v-if="both.b > pOf('bfBatch').v" size="small" type="success">收紧</el-tag><span v-else class="muted small">没有调大</span></td></tr>
+        <tr><td><el-checkbox v-model="both.incP" :disabled="!!pendingOf(pOf('kPrice'))" @change="bothToggle('p')">放进</el-checkbox></td>
+          <td><b>价格单元格最小有价企业数</b><span class="small muted">　k_价</span><div v-if="pendingOf(pOf('kPrice'))" class="small muted">有变更待复核，不能放进</div></td><td>{{ valOf('kPrice') }}</td>
+          <td><el-input-number v-model="both.p" :min="pOf('kPrice').v" :max="pOf('kPrice').max" :disabled="!both.incP" style="width:140px" /> 家</td>
+          <td><template v-if="both.incP"><el-tag v-if="both.p > pOf('kPrice').v" size="small" type="success">收紧</el-tag><span v-else class="muted small">没有调大</span></template><span v-else class="muted small">不改</span></td></tr>
+        <tr><td><el-checkbox v-model="both.incB" :disabled="!!pendingOf(pOf('bfBatch'))" @change="bothToggle('b')">放进</el-checkbox></td>
+          <td><b>最小回补批量</b><span class="small muted">　归一回补门槛</span><div v-if="pendingOf(pOf('bfBatch'))" class="small muted">有变更待复核，不能放进</div></td><td>{{ valOf('bfBatch') }}</td>
+          <td><el-input-number v-model="both.b" :min="pOf('bfBatch').v" :max="pOf('bfBatch').max" :disabled="!both.incB" style="width:140px" /> 家</td>
+          <td><template v-if="both.incB"><el-tag v-if="both.b > pOf('bfBatch').v" size="small" type="success">收紧</el-tag><span v-else class="muted small">没有调大</span></template><span v-else class="muted small">不改</span></td></tr>
       </tbody>
     </table>
-    <div v-if="both.b < both.k" class="tip-box red small mb12">新的最小回补批量（{{ both.b }} 家）小于新的 k（{{ both.k }} 家），不满足“最小回补批量不得小于 k”，不能提交。</div>
+    <div v-if="bothRuleErrs.length" class="tip-box red small mb12"><div v-for="e in bothRuleErrs" :key="e">{{ e }}</div><div>不能提交。</div></div>
     <el-form label-width="110px">
       <el-form-item label="变更原因" required><el-input v-model="form.reason" type="textarea" :rows="2" placeholder="请说明变更依据，如法务意见、业务方决策编号、监管要求等" /></el-form-item>
       <el-form-item label="提前公告">
@@ -341,7 +348,7 @@
           <el-radio value="now" :disabled="form.notice">复核通过后的下一发布批次</el-radio>
         </el-radio-group>
         <el-date-picker v-if="form.effMode==='date'" v-model="form.eff" type="date" value-format="YYYY-MM-DD" :clearable="false" style="width:160px;margin-left:12px" />
-        <div class="small muted" style="width:100%">两项用同一个生效时间。</div>
+        <div class="small muted" style="width:100%">放进变更单的各项用同一个生效时间。</div>
       </el-form-item>
     </el-form>
     <div v-if="!form.notice" class="tip-box orange small">下游端公示的披露规则要求“参数调整前通知全部下游”。仅在监管要求或紧急收紧时可不提前公告，生效后系统仍会补发通知。</div>
@@ -401,7 +408,7 @@
   const BF_OPTS = ['每旬 1 次，每旬首日（1 日、11 日、21 日）', '每自然月 1 次，每月 1 日', '每季度 1 次，每季度首月 1 日'];
   const PARAMS = [
     P({ id: 'nMin', g: 'vol', name: '最小数据池企业数', code: 'N_min', type: 'num', v: 20, def: 20, unit: ' 家', min: 5, max: 200, loose: 'down', desc: '上游数据池的有效企业数低于该值时，不提供任何聚合数据（PV-01）。也是首次购买的最小名额数。' }),
-    P({ id: 'k', g: 'vol', name: '单元格最小贡献企业数', code: 'k', type: 'num', v: 5, def: 5, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '单元格贡献企业数低于 k 时屏蔽（PV-02）。销量与库存分别判定。不得高于最小回补批量；要调大到超过它，用“两项一起改”。' }),
+    P({ id: 'k', g: 'vol', name: '单元格最小贡献企业数', code: 'k', type: 'num', v: 5, def: 5, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '单元格贡献企业数低于 k 时屏蔽（PV-02）。销量与库存分别判定。不得高于 k_价和最小回补批量；要调大到越过它们，用“一起改”。' }),
     P({ id: 'dom1', g: 'vol', name: '优势度 1', code: '最大一家占比上限', type: 'num', v: 50, def: 50, unit: '%', min: 20, max: 90, step: 5, loose: 'up', desc: '单元格内最大一家企业的占比超过该值时屏蔽（PV-03）。库存按库存吨位计算。' }),
     P({ id: 'dom2', g: 'vol', name: '优势度 2', code: '前两家合计占比上限', type: 'num', v: 80, def: 80, unit: '%', min: 30, max: 95, step: 5, loose: 'up', desc: '单元格内前两家企业合计占比超过该值时屏蔽（PV-03）。' }),
     P({ id: 'time', g: 'vol', name: '最细时间粒度', code: '量指标', type: 'select', v: '日（T+1）', def: '日（T+1）', opts: ['日（T+1）', '日（T+3）', '周', '旬', '月'], desc: '上游可查询的最细时间。日粒度本身须满足披露条件，否则该日只并入更长周期展示（PV-24）。' }),
@@ -416,8 +423,8 @@
        数值为业务方 2026-12-01 确认：整周期所有大类按旬；回补每旬 1 次、每旬首日生效；最小回补批量 5 家，等于 k、不得小于 k。取值来自 M.DIM_OPT、M.BACKFILL */
     P({ id: 'whole', g: 'vol', name: '品名以下查询的整周期', code: '按大类配置', type: 'select', v: WHOLE_V, def: WHOLE_V, opts: ['全部大类旬', '全部大类月', '全部大类季'].indexOf(WHOLE_V) < 0 ? [WHOLE_V, '全部大类旬', '全部大类月', '全部大类季'] : ['全部大类旬', '全部大类月', '全部大类季'], desc: '品名以下（规格级）的查询、看板、导出、定时发送和拉取接口，时间范围的起止只能选整周期（PV-133）。当前所有大类都按旬：起止落在整旬的边界上，也可以选整月、整季、整年；不能配到日，也不提供周。各大类的取值见下方“分品类披露粒度”。当期没有结束的周期不能选，跨多个周期的范围逐个周期判定。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '林若彤' } }),
     P({ id: 'bfCycle', g: 'vol', name: '回补生效周期', code: '归一回补', type: 'select', v: BF_V, def: BF_V, opts: BF_OPTS.indexOf(BF_V) < 0 ? [BF_V].concat(BF_OPTS) : BF_OPTS, desc: '规格归一引起的历史回补不是处理一条回补一条，在回补生效日集中生效（PV-134）。生效日取整周期的首日：每旬 1 次时是每月 1 日、11 日、21 日。批次在全品类主数据工作台的“归一回补批次”里查看，没有提前回补、强制回补的入口。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '林若彤' } }),
-    P({ id: 'bfBatch', g: 'vol', name: '最小回补批量', code: '归一回补门槛', type: 'num', v: M.BACKFILL.minBatch, def: M.BACKFILL.minBatch, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '一个历史格子里，本次待回补的数据涉及的企业数不少于该值，并且这部分数据整体满足优势度门槛，才回补；没达到的留到以后的回补生效日（PV-134）。当前等于格子阈值 k，不得小于 k：改成小于 k 的值提交时会被拦住。可以和 k 在一张变更单里一起调大（“两项一起改”），约束不变。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '林若彤' } }),
-    P({ id: 'kPrice', g: 'price', name: '价格单元格最小有价企业数', code: 'k_价', type: 'num', v: 8, def: 8, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '只统计上传了价格且同意参与披露的企业，有价企业数低于 k_价时价格屏蔽（PV-50）。不得低于 k。', last: { t: '2026-10-13 17:05', by: '吴靖', rv: '林若彤' } }),
+    P({ id: 'bfBatch', g: 'vol', name: '最小回补批量', code: '归一回补门槛', type: 'num', v: M.BACKFILL.minBatch, def: M.BACKFILL.minBatch, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '一个历史格子里，本次待回补的数据涉及的企业数不少于该值，并且这部分数据整体满足优势度门槛，才回补；没达到的留到以后的回补生效日（PV-134）。当前等于格子阈值 k，不得小于 k：取值下限是 5，改成小于 k 的值提交时会被拦住。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '林若彤' } }),
+    P({ id: 'kPrice', g: 'price', name: '价格单元格最小有价企业数', code: 'k_价', type: 'num', v: 8, def: 8, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '只统计上传了价格且同意参与披露的企业，有价企业数低于 k_价时价格屏蔽（PV-50）。不得低于 k。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-10-13 17:05', by: '吴靖', rv: '林若彤' } }),
     P({ id: 'pDom1', g: 'price', name: '价格优势度 1', code: '按有价销量，最大一家', type: 'num', v: 50, def: 50, unit: '%', min: 20, max: 90, step: 5, loose: 'up', desc: '按有价销量计算，最大一家占比超过该值时价格屏蔽（PV-51）。可比量指标单独收紧。' }),
     P({ id: 'pDom2', g: 'price', name: '价格优势度 2', code: '按有价销量，前两家合计', type: 'num', v: 80, def: 80, unit: '%', min: 30, max: 95, step: 5, loose: 'up', desc: '按有价销量计算，前两家合计占比超过该值时价格屏蔽（PV-51）。' }),
     P({ id: 'obN', g: 'price', name: '“其他品牌”最少品牌数', code: '其他品牌构成', type: 'num', v: 3, def: 3, unit: ' 个', min: 2, max: 10, loose: 'down', desc: '“其他品牌”合并均价至少由该数量的品牌构成，否则屏蔽（PV-57），避免合并项实际就是某一家竞品。' }),
@@ -460,7 +467,7 @@
           { id: 'CHG-20260918-02', name: '优势度 2', from: '80%', to: '85%', reason: '部分上游反馈管材品类屏蔽率偏高，申请放宽。', rejectReason: '放宽优势度会降低对头部企业的保护；屏蔽率应通过扩大样本或调粗披露粒度解决。', by: '林若彤', t: '2026-09-18 10:26', rv: '吴靖', rvT: '2026-09-18 11:52', effMode: 'date', eff: '—', notice: true, days: 7, status: '已驳回' },
           { id: 'CHG-20260520-01', name: '价格类参数首次配置', from: '', to: '新增 8 项价格类参数，按待确认事项 N-03 的建议值配置（其中 k_价初始为 6 家）', reason: '下游价格上传功能上线前配置；上游价格功能闸口保持关闭。', by: '吴靖', t: '2026-05-20 10:00', rv: '唐蕾', rvT: '2026-05-21 15:30', effMode: 'date', eff: '2026-06-01', notice: true, days: 7, status: '已生效' },
           { id: 'CHG-20250620-01', name: '初始参数集上线', from: '', to: '12 项量指标参数按需求文档建议默认值配置（其中替换比例上限初始为 25%）', reason: '板块一期上线初始配置。', by: '吴靖', t: '2025-06-20 10:00', rv: '林若彤', rvT: '2025-06-20 16:10', effMode: 'date', eff: '2025-07-01', notice: false, days: 0, status: '已生效' }],
-        both: { show: false, k: 5, b: 5 },
+        both: { show: false, k: 5, p: 8, b: 5, incP: false, incB: true },
         dlg: { show: false, p: null }, form: { v: null, reason: '', notice: true, days: 7, effMode: 'date', eff: '2026-12-01' },
         notice: { show: false, row: null },
         tests: TESTS, run: { on: false, done: false, pct: 0, cur: '' },
@@ -484,6 +491,8 @@
       caseTotal() { return this.tests.reduce((a, t) => a + t.n, 0); },
       passTotal() { return this.tests.filter((t) => t.st === 'pass').reduce((a, t) => a + t.n, 0); },
       formDir() { return this.dlg.p ? this.dirOf(this.dlg.p, this.form.v) : ''; },
+      /* 一起改弹窗里随填随显的红色提示：只在 k 已经调大以后显示约束类的问题 */
+      bothRuleErrs() { return this.both.show && this.both.k > this.pOf('k').v ? this.bothCheck().rule : []; },
       maskOption() {
         const open = this.$state.gate === 'open';
         const o = STP.chart.bar({ x: Object.keys(MASK), unit: '%', series: [{ name: '量指标（销量、库存）', data: Object.values(MASK).map((v) => v[0]) }, { name: open ? '价格指标' : '价格指标（引擎预演，闸口未开放）', data: Object.values(MASK).map((v) => v[1]), color: '#f7b500' }] });
@@ -502,6 +511,14 @@
       paramsOf(g) { return this.params.filter((p) => p.g === g); },
       pendingOf(p) { return this.pending.find((x) => x.pid === p.id || (x.items && x.items.some((it) => it.pid === p.id))); },
       pOf(id) { return this.params.find((x) => x.id === id); },
+      /* 参数之间的约束，比的是对方的现行值和在途值（待复核、待生效的变更），取更严的一个：生效后的结果也要满足约束 */
+      lim(id, pick) {
+        const q = this.pOf(id), vs = [{ v: q.v, cur: true }];
+        if (q.next) vs.push({ v: q.next.v });
+        this.pending.forEach((x) => (x.items || [x]).forEach((it) => { if (it.pid === id) vs.push({ v: it.raw }); }));
+        const b = vs.reduce((a, c) => ((pick === 'max' ? c.v > a.v : c.v < a.v) ? c : a));
+        return { v: b.v, text: (b.cur ? '当前 ' : '在途变更 ') + b.v + ' 家' };
+      },
       disp(p, v) { return p.type === 'num' ? v + p.unit : v; },
       valOf(id) { const p = this.params.find((x) => x.id === id); return this.disp(p, p.v); },
       dirOf(p, v) {
@@ -524,11 +541,16 @@
         const warn = (m) => ElementPlus.ElMessage({ message: m, type: 'warning' });
         if (f.v === p.v || f.v === '' || f.v === null) return warn('新值与当前值相同，无需提交');
         if (!f.reason.trim()) return warn('请填写变更原因');
-        if (p.id === 'kPrice' && f.v < val('k')) return warn('k_价不得低于 k（当前 ' + val('k') + ' 家）');
-        if (p.id === 'k' && f.v > val('kPrice')) return warn('k 不得高于 k_价（当前 ' + val('kPrice') + ' 家），请先调高 k_价');
-        if (p.id === 'bfBatch' && f.v < val('k')) return warn('最小回补批量不得小于 k（当前 ' + val('k') + ' 家）');
-        if (p.id === 'k' && f.v > val('bfBatch')) return warn('k 不得高于最小回补批量（当前 ' + val('bfBatch') + ' 家）。可以用“两项一起改”，在一张变更单里同时调大 k 和最小回补批量');
-        if (p.id === 'k' && f.v > val('nMin')) return warn('k 不得高于最小数据池企业数（当前 ' + val('nMin') + ' 家）');
+        const kMax = this.lim('k', 'max');
+        if (p.id === 'kPrice' && f.v < kMax.v) return warn('k_价不得低于 k（' + kMax.text + '）');
+        if (p.id === 'k') {
+          const hit = [['k_价', this.lim('kPrice', 'min')], ['最小回补批量', this.lim('bfBatch', 'min')]].filter((h) => f.v > h[1].v);
+          const sp = (n) => (/^[a-z]/i.test(n) ? ' ' : '');
+          if (hit.length) return warn('k 不得高于' + sp(hit[0][0]) + hit.map((h) => h[0] + '（' + h[1].text + '）').join('、') + '。可以用“一起改”，在一张变更单里把 k 和' + sp(hit[0][0]) + hit.map((h) => h[0]).join('、') + '一起调大');
+        }
+        if (p.id === 'bfBatch' && f.v < kMax.v) return warn('最小回补批量不得小于 k（' + kMax.text + '）');
+        if (p.id === 'k' && f.v > this.lim('nMin', 'min').v) return warn('k 不得高于最小数据池企业数（' + this.lim('nMin', 'min').text + '）');
+        if (p.id === 'nMin' && f.v < kMax.v) return warn('最小数据池企业数不得低于 k（' + kMax.text + '）');
         if ((p.id === 'dom1' && f.v > val('dom2')) || (p.id === 'dom2' && f.v < val('dom1'))) return warn('优势度 1 不得高于优势度 2');
         if ((p.id === 'pDom1' && f.v > val('pDom2')) || (p.id === 'pDom2' && f.v < val('pDom1'))) return warn('价格优势度 1 不得高于价格优势度 2');
         if (f.notice && f.effMode === 'now') f.effMode = 'date';
@@ -538,39 +560,60 @@
         this.dlg.show = false; this.tab = 'pending';
         this.$demo('已提交，等待另一位平台人员复核。提交人不能复核自己的申请。');
       },
-      /* 两项一起改：一张变更单同时调大 k 和最小回补批量 */
+      /* 一起改：一张变更单把 k 和 k_价、最小回补批量一起调大（含 k，加上另外两项中的一项或两项） */
       openBoth() {
-        const k = this.pOf('k'), b = this.pOf('bfBatch');
-        if (this.pendingOf(k) || this.pendingOf(b)) return ElementPlus.ElMessage({ message: 'k 或最小回补批量有变更待复核，复核完成后才能再提交', type: 'warning' });
-        this.both = { show: true, k: k.v, b: b.v };
+        const k = this.pOf('k'), kp = this.pOf('kPrice'), b = this.pOf('bfBatch');
+        if (this.pendingOf(k)) return ElementPlus.ElMessage({ message: 'k 有变更待复核，复核完成后才能再提交', type: 'warning' });
+        if (this.pendingOf(kp) && this.pendingOf(b)) return ElementPlus.ElMessage({ message: 'k_价和最小回补批量都有变更待复核，复核完成后才能再提交', type: 'warning' });
+        /* 默认放进现在就卡住 k 的那一项：它的现行值不比 k 大，k 一调大就越过它 */
+        this.both = { show: true, k: k.v, p: kp.v, b: b.v, incP: !this.pendingOf(kp) && kp.v <= k.v, incB: !this.pendingOf(b) && b.v <= k.v };
         this.form = { v: null, reason: '', notice: true, days: 7, effMode: 'date', eff: '2026-12-01' };
       },
+      bothToggle(w) { if (w === 'p' && !this.both.incP) this.both.p = this.pOf('kPrice').v; if (w === 'b' && !this.both.incB) this.both.b = this.pOf('bfBatch').v; },
+      /* inc：放进变更单的项对不对（至少一项、每项都调大）；rule：提交后的组合是否满足全部既有约束 */
+      bothCheck() {
+        const o = this.both, k = this.pOf('k'), kp = this.pOf('kPrice'), b = this.pOf('bfBatch'), inc = [], rule = [];
+        if (!o.incP && !o.incB) inc.push('变更单里除了 k，还要放进 k_价、最小回补批量中的至少一项。只改 k 的，请在参数表里单项修改');
+        if (o.k <= k.v) inc.push('k 的新值必须比现行值（' + k.v + ' 家）大');
+        if (o.incP && o.p <= kp.v) inc.push('k_价的新值必须比现行值（' + kp.v + ' 家）大；不调大 k_价的，不要把它放进变更单');
+        if (o.incB && o.b <= b.v) inc.push('最小回补批量的新值必须比现行值（' + b.v + ' 家）大；不调大最小回补批量的，不要把它放进变更单');
+        const P = o.incP ? { v: o.p, text: '新值 ' + o.p + ' 家' } : this.lim('kPrice', 'min');
+        const B = o.incB ? { v: o.b, text: '新值 ' + o.b + ' 家' } : this.lim('bfBatch', 'min');
+        const N = this.lim('nMin', 'min');
+        if (o.k > P.v) rule.push('k 不得高于 k_价：新的 k（' + o.k + ' 家）高于 k_价（' + P.text + '）' + (o.incP ? '' : '。可以把 k_价也放进这张变更单一起调大'));
+        if (B.v < o.k) rule.push('最小回补批量不得小于 k：最小回补批量（' + B.text + '）小于新的 k（' + o.k + ' 家）' + (o.incB ? '' : '。可以把最小回补批量也放进这张变更单一起调大'));
+        if (o.k > N.v) rule.push('k 不得高于最小数据池企业数（' + N.text + '）');
+        return { inc, rule };
+      },
+      bothItems() {
+        const o = this.both, k = this.pOf('k'), kp = this.pOf('kPrice'), b = this.pOf('bfBatch');
+        const items = [{ pid: 'k', short: 'k', name: '单元格最小贡献企业数（k）', from: this.disp(k, k.v), to: this.disp(k, o.k), raw: o.k }];
+        if (o.incP) items.push({ pid: 'kPrice', short: 'k_价', name: '价格单元格最小有价企业数（k_价）', from: this.disp(kp, kp.v), to: this.disp(kp, o.p), raw: o.p });
+        if (o.incB) items.push({ pid: 'bfBatch', short: '最小回补批量', name: '最小回补批量', from: this.disp(b, b.v), to: this.disp(b, o.b), raw: o.b });
+        return items;
+      },
       bothDraft() {
-        const k = this.pOf('k'), b = this.pOf('bfBatch'), o = this.both, f = this.form;
-        const items = [
-          { pid: 'k', name: '单元格最小贡献企业数（k）', from: this.disp(k, k.v), to: this.disp(k, o.k), raw: o.k },
-          { pid: 'bfBatch', name: '最小回补批量', from: this.disp(b, b.v), to: this.disp(b, o.b), raw: o.b }];
-        return { pid: '', items, name: '两项一起改：格子阈值 k、最小回补批量', from: 'k ' + items[0].from + '；最小回补批量 ' + items[1].from, to: 'k ' + items[0].to + '；最小回补批量 ' + items[1].to,
+        const f = this.form, items = this.bothItems();
+        return { pid: '', items, name: '一起改：' + items.map((it) => it.short).join('、'), from: items.map((it) => it.short + ' ' + it.from).join('；'), to: items.map((it) => it.short + ' ' + it.to).join('；'),
           dir: '收紧', reason: f.reason || '（未填写）', effMode: f.effMode, eff: f.eff, notice: f.notice, days: f.days };
       },
       submitBoth() {
-        const k = this.pOf('k'), b = this.pOf('bfBatch'), o = this.both, f = this.form, val = (id) => this.pOf(id).v;
+        const f = this.form, c = this.bothCheck();
         const warn = (m) => ElementPlus.ElMessage({ message: m, type: 'warning' });
-        if (o.k <= k.v || o.b <= b.v) return warn('两项一起改用于同时调大这两项。只改其中一项或要调小的，请在参数表里分别修改');
-        if (o.b < o.k) return warn('最小回补批量不得小于 k：新的最小回补批量（' + o.b + ' 家）小于新的 k（' + o.k + ' 家）');
-        if (o.k > val('kPrice')) return warn('k 不得高于 k_价（当前 ' + val('kPrice') + ' 家），请先调高 k_价');
-        if (o.k > val('nMin')) return warn('k 不得高于最小数据池企业数（当前 ' + val('nMin') + ' 家）');
+        if (c.inc.length) return warn(c.inc[0]);
+        if (c.rule.length) return warn(c.rule[0]);
+        if (this.bothItems().some((it) => this.pendingOf(this.pOf(it.pid)))) return warn('放进变更单的参数里有变更待复核的，复核完成后才能再提交');
         if (!f.reason.trim()) return warn('请填写变更原因');
         if (f.notice && f.effMode === 'now') f.effMode = 'date';
         if (f.effMode === 'date' && f.eff < STP.addDays(M.TODAY, f.notice ? f.days : 1)) return warn(f.notice ? '生效日期须不早于 ' + STP.addDays(M.TODAY, f.days) + '（今天起满 ' + f.days + ' 天公告期）' : '生效日期须晚于今天');
         const row = Object.assign(this.bothDraft(), { id: 'CHG-20261124-0' + (this.pending.length + this.history.filter((h) => h.id.indexOf('20261124') > 0).length + 1), by: this.me, t: nowStr() });
         this.pending.unshift(row);
         this.both.show = false; this.tab = 'pending';
-        this.$demo('已提交一张变更单（两项一起改），等待另一位平台人员复核。提交人不能复核自己的申请。');
+        this.$demo('已提交一张变更单（一起改，' + row.items.length + ' 项），等待另一位平台人员复核。提交人不能复核自己的申请。');
       },
       approve(row) {
         if (row.by === this.me) return this.$info('提交人不能复核自己的申请，请切换为另一位复核人');
-        ElementPlus.ElMessageBox.confirm('确认通过“' + row.name + '：' + row.from + ' → ' + row.to + '”？' + (row.items ? '两项同时生效。' : '') + '通过后将按生效时间进入聚合引擎，并须回归全部反推测试用例。', '复核参数变更', { type: 'warning', confirmButtonText: '确认通过', cancelButtonText: '取消' }).then(() => {
+        ElementPlus.ElMessageBox.confirm('确认通过“' + row.name + '：' + row.from + ' → ' + row.to + '”？' + (row.items ? row.items.length + ' 项同时生效。' : '') + '通过后将按生效时间进入聚合引擎，并须回归全部反推测试用例。', '复核参数变更', { type: 'warning', confirmButtonText: '确认通过', cancelButtonText: '取消' }).then(() => {
           const t = nowStr();
           (row.items || [row]).forEach((it) => {
             const p = this.params.find((x) => x.id === it.pid);
@@ -580,7 +623,7 @@
           this.pending = this.pending.filter((x) => x !== row);
           this.history.unshift(Object.assign({}, row, { rv: this.me, rvT: t, status: row.effMode === 'now' ? '已生效' : '已复核，待生效' }));
           this.ver++; this.needRegress = true;
-          this.$demo('复核通过。' + (row.items ? '两项' : '') + (row.effMode === 'now' ? '参数已更新，下一发布批次起适用。' : '将于 ' + row.eff + (row.items ? ' 同时' : '') + ' 生效' + (row.notice ? '，系统按期向全部下游发送公告。' : '。')) + '请回归反推测试用例集。');
+          this.$demo('复核通过。' + (row.items ? row.items.length + ' 项' : '') + (row.effMode === 'now' ? '参数已更新，下一发布批次起适用。' : '将于 ' + row.eff + (row.items ? ' 同时' : '') + ' 生效' + (row.notice ? '，系统按期向全部下游发送公告。' : '。')) + '请回归反推测试用例集。');
         }).catch(() => {});
       },
       reject(row) {

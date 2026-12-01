@@ -152,6 +152,7 @@
           <thead><tr><th style="width:90px">错误码</th><th style="width:100px">HTTP 状态</th><th>含义</th><th>处理建议</th></tr></thead>
           <tbody><tr v-for="c in api.errs" :key="c"><td class="f">{{ c }}</td><td>{{ errMap[c].http }}</td><td>{{ errMap[c].t }}</td><td>{{ errMap[c].fix }}</td></tr></tbody>
         </table>
+        <div class="small muted mt8">这里列的是本接口常见的错误码。鉴权与签名（1001 至 1005）、限流（4001）、平台内部（5001、5002）各接口都可能返回，完整列表见“错误码”。</div>
       </template>
 
       <!-- 字段字典 -->
@@ -413,7 +414,7 @@
       groups: [{ title: '路径与查询参数', fields: [['type', '是', 'category 品类；material 材质；mill 生产厂家；region 地区；enum 枚举；dimension-templates 统计维度模板；bands 分段字典；units 数量单位；dimension-values 标准取值表、标准规格清单、规格合并组、公称口径与外径对照表'], ['sinceVersion', '否', 'ERP 本地已有的字典版本；与平台一致时返回空列表']] }],
       req: http('GET', '/dicts/category?sinceVersion=2026.10.12'),
       res: res('200 OK', { type: 'category', version: '2026.11.02', changed: true, items: [{ code: 'C01', name: '建筑钢材', products: [{ code: 'C0101', name: '螺纹钢' }, { code: 'C0102', name: '盘螺' }, { code: 'C0103', name: '高线' }] }, { code: 'C02', name: '热轧板卷', products: [{ code: 'C0201', name: '热轧卷板' }, { code: 'C0202', name: '热轧带钢' }] }] }),
-      resNote: '示例只截取前两个大类。', errs: [1001, 1002, 2003, 4001] },
+      resNote: '示例是品类字典，只截取前两个大类。九种字典的外层结构相同：type、version、changed、items。sinceVersion 与平台现行版本一致时 changed 为 false、items 为空数组。type 不在九种之内、sinceVersion 写法不对时返回 2003。品类以外八种字典的条目结构以接口契约为准，联调前定稿，本页暂不给出示例。', errs: [1001, 1002, 1003, 1004, 1005, 2003, 4001, 5001, 5002] },
     { k: 'summary', m: 'GET', short: '/summary/daily', path: '/openapi/v1/summary/daily', t: '每日汇总与报送状态查询', changed: true, desc: '返回某业务日期平台实际接收的汇总，以及该日是否已计为报送。供 ERP 内提示“今天报了没有”，只返回本企业自己的数据。',
       notes: [['green', '当日报送的判定：不新增接口，也不新增上传字段，平台根据销售行级、销售日汇总、库存快照三个上传接口实际收到的数据判定。截止时点前收到该业务日期的库存快照或销售数据至少一条实际数据，任一即可；有多个来源系统的，任一来源系统有即可。只看有没有，不看多少；到达时间以平台受理时间为准，不采用报文中的时间。'],
         ['blue', '什么算实际数据：经上传条件过滤后入库、通过字段校验且量不为零的记录，处理状态为已入库、待映射、隔离待确认的都算。库存快照须是完整批次（已收到末片）且至少有一行；销售为行级销售行或日汇总记录，净量为零的日汇总记录不算。不含任何行的库存快照批次可以受理，表示当日库存为零，平台据此不沿用前一日库存，但不计为报送。校验失败的行、被上传条件过滤的行、整批被拒的批次、对账申报都不算。'],
