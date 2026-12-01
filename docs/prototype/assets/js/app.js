@@ -29,8 +29,9 @@
   const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return dateStr(d); };
   const dayList = (end, n) => Array.from({ length: n }, (_, i) => addDays(end, i - n + 1));
 
-  /* 防反推展示规则（与运营后台“防反推参数”页的默认值一致） */
-  const PV = { nMin: 20, k: 5, dom1: 50, dom2: 80, bands: ['5–9', '10–19', '20–49', '50+'], roundTon: 1, roundPrice: 10, kPrice: 8, rollKeep: 2, otherBrands: 3, coverBands: ['低于 30%', '30%–60%', '高于 60%'] };
+  /* 防反推展示规则（与运营后台“防反推参数”页的默认值一致）。
+     rollKeep：上卷保留成员数，业务方 2026-12-01 14:39 UTC 确认取 3（原示例值 2），以后调小算放宽类变更 */
+  const PV = { nMin: 20, k: 5, dom1: 50, dom2: 80, bands: ['5–9', '10–19', '20–49', '50+'], roundTon: 1, roundPrice: 10, kPrice: 8, rollKeep: 3, otherBrands: 3, coverBands: ['低于 30%', '30%–60%', '高于 60%'] };
   /* 价格覆盖率（有价销量 ÷ 全部销量）只以区间展示 */
   const coverBand = (r) => (r == null ? null : r < 0.3 ? '低于 30%' : r <= 0.6 ? '30%–60%' : '高于 60%');
   const band = (n) => (n == null || n < PV.k ? null : n < 10 ? '5–9' : n < 20 ? '10–19' : n < 50 ? '20–49' : '50+');

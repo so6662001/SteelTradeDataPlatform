@@ -26,6 +26,7 @@
 .period-block .pb-text { margin-top: 10px; line-height: 1.8; color: #3d4757; }
 .period-block .pb-act { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .blocked > *:not(.period-block) { display: none !important; }
+.geo-tip { margin-top: 4px; padding: 6px 8px; font-size: 12px; line-height: 1.6; color: #8a5a00; background: #fff8e6; border: 1px solid #ffe2a8; border-radius: 4px; }
 .period-tip { margin-top: 6px; padding: 6px 8px; font-size: 12px; line-height: 1.6; color: #1f5fbf; background: #f3f8ff; border: 1px solid #d6e6fb; border-radius: 4px; }
 </style>
 </head>
@@ -33,11 +34,11 @@
 <div id="app"></div>
 <script type="text/x-template" id="page">
 <app-layout portal="upstream" active="query" title="多维查询" watermark
-  desc="按时间、地区、品类、品牌等维度自由组合查询销量与库存；品类可从大类下钻到品名，再到品名之下的规格：管材直接显示单一规格 × 实际壁厚（如 50*100 × 2.75、DN50 × 3.5），板材直接显示实际厚度 × 实际宽度（如 2.0 × 1250），不分规格段、壁厚段、厚度段、宽度段；型材显示规格段 × 公斤段或负差段，建材和其他品类显示规格段，可再下钻到规格。选定单一品名后可按规格、壁厚（厚度、宽度）设条件，条件在任何行维度下都生效。需要按段汇总的，导出后自行处理。查到品名以下（规格级）时，时间范围只能选整周期（旬、月、季、年）。钢材按吨、非钢材按数量，分表展示、不合计。所有结果均经聚合引擎做披露判定。">
+  desc="按时间、地区、品类、品牌等维度自由组合查询销量与库存；品类可从大类下钻到品名，再到品名之下的规格：管材直接显示单一规格 × 实际壁厚（如 50*100 × 2.75、DN50 × 3.5），板材直接显示实际厚度 × 实际宽度（如 2.0 × 1250），不分规格段、壁厚段、厚度段、宽度段；型材显示规格段 × 公斤段或负差段，建材和其他品类显示规格段，可再下钻到规格。选定单一品名后可按规格、壁厚（厚度、宽度）设条件，条件在任何行维度下都生效。需要按段汇总的，导出后自行处理。查到品名以下（规格级）时，时间范围只能选整周期（旬、月、季、年）。规格明细只提供全国的，分地区只到品名：设了规格条件或查到品名以下时地区只能是全国，省、市、销售大区选不了；选了省、市或按地区展开时只出到品名。钢材按吨、非钢材按数量，分表展示、不合计。所有结果均经聚合引擎做披露判定。">
   <template #actions>
     <el-select v-model="scheme" style="width:230px" @change="loadScheme">
       <template #prefix><el-icon><Collection /></el-icon></template>
-      <el-option v-for="s in schemes" :key="s.k" :label="s.t" :value="s.k" :disabled="s.off"><span>{{ s.t }}</span><span v-if="s.mine" class="small muted" style="margin-left:8px">我保存的</span><el-tooltip v-if="s.off" placement="left" :content="s.why"><span class="miss-tag" style="margin-left:8px">条件失效</span></el-tooltip></el-option>
+      <el-option v-for="s in schemes" :key="s.k" :label="s.t" :value="s.k" :disabled="s.off"><span>{{ s.t }}</span><span v-if="s.mine" class="small muted" style="margin-left:8px">我保存的</span><span v-if="s.geoOld" class="miss-tag" style="margin-left:8px">含分地区规格明细，不能照原样查</span><el-tooltip v-if="s.off" placement="left" :content="s.why"><span class="miss-tag" style="margin-left:8px">条件失效</span></el-tooltip></el-option>
     </el-select>
     <el-button @click="saveDlg = true"><el-icon><Star /></el-icon>保存方案</el-button>
     <el-button type="primary" @click="exportDlg = true"><el-icon><Download /></el-icon>导出结果</el-button>
@@ -86,7 +87,9 @@
           <el-radio-group v-model="f.regionMode"><el-radio-button label="仓库所在地" value="仓库所在地" /><el-radio-button label="流向地" value="流向地" /></el-radio-group>
         </el-form-item>
         <el-form-item label="地区（省 / 地级市）">
-          <el-cascader v-model="f.regions" :options="regionOpts" :props="{multiple:true}" collapse-tags collapse-tags-tooltip clearable placeholder="全国" style="width:100%" />
+          <el-tooltip :disabled="!fCondOn" placement="top" content="已设规格条件，地区固定为全国。规格明细只提供全国的，分地区只到品名"><el-cascader v-model="f.regions" :options="regionOpts" :props="{multiple:true}" collapse-tags collapse-tags-tooltip clearable :placeholder="fCondOn ? '全国（已设规格条件，固定为全国）' : '全国'" :disabled="fCondOn && !fGeoClash" style="width:100%" /></el-tooltip>
+          <div class="small muted" style="line-height:1.5;margin-top:4px"><b>规格明细只提供全国的，分地区只到品名。</b>设了规格、壁厚等品类维度条件时，地区固定为全国，省、市、销售大区选不了；选了省、市时品类只下钻到品名。</div>
+          <div v-if="fGeoClash" class="geo-tip"><b>这样的查询会被拒绝：</b>{{ fGeoClash }}。规格明细只提供全国的，分地区只到品名。要看规格明细，把地区改为全国、行维度改为品类；要看分地区，去掉规格条件、只看到品名。</div>
         </el-form-item>
         <el-form-item>
           <template #label>品类（大类 / 品名）<a href="javascript:;" style="margin-left:8px;font-weight:400" @click="grainDlg = true">各品类可查粒度</a></template>
@@ -128,8 +131,9 @@
             <div v-if="fDim.valOpen" class="small" style="line-height:1.5;margin-top:4px;color:#1f5fbf">{{ fDim.name }}已开放实际取值：{{ fDim.valDims.join('、') }}可以直接选具体数值，只能从标准取值表中选，不能输入表外的数值。<template v-if="fDim.both && fV2">同时选具体{{ fDim.d1.name }}和具体{{ fDim.d2.name }}，即按具体规格设条件。</template></div>
             <div v-else-if="fDim.flat" class="small muted" style="line-height:1.5;margin-top:4px">{{ fDim.name }}不分段：{{ fDim.d1.name }}和{{ fDim.d2.name }}都直接选单一的实际取值，结果也按单一{{ fDim.d1.name }} × 单一{{ fDim.d2.name }}给出。</div>
             <div v-else-if="fDim.tplKey === '板材' || fDim.tplKey === '管材'" class="small muted" style="line-height:1.5;margin-top:4px">该品名暂只提供到段，条件只能按段选。</div>
-            <div v-if="fDim.d2 && !fValOn" class="small muted" style="line-height:1.5;margin-top:4px">设了{{ fDim.d2.segName }}条件时，{{ fDim.cat.name }}可组合到的最细粒度：地区到{{ fDim.combo.geo }}、时间到{{ fDim.combo.time }}<span class="ex-tag" style="margin-left:4px">示例参数</span></div>
-            <div v-if="fValOn" class="small muted" style="line-height:1.5;margin-top:4px">按具体数值设条件时，{{ fDim.name }}可组合到的最细粒度：地区到{{ fDim.vcombo.geo }}、时间到{{ fDim.vcombo.time }}<span class="ex-tag" style="margin-left:4px">示例参数</span></div>
+            <div v-if="fDim.d2 && !fValOn" class="small muted" style="line-height:1.5;margin-top:4px">设了{{ fDim.d2.segName }}条件时，只出全国的数，不能和省、市、销售大区组合；{{ fDim.cat.name }}的时间最细到{{ fDim.combo.time }}<span class="ex-tag" style="margin-left:4px">示例参数</span></div>
+            <div v-if="fValOn" class="small muted" style="line-height:1.5;margin-top:4px">按具体数值设条件时，只出全国的数，不能和省、市、销售大区组合；{{ fDim.name }}的时间最细到{{ fDim.vcombo.time }}<span class="ex-tag" style="margin-left:4px">示例参数</span></div>
+            <div v-if="!fDim.d2 && !fValOn" class="small muted" style="line-height:1.5;margin-top:4px">设了{{ fDim.d1.segName }}条件时，只出全国的数，不能和省、市、销售大区组合。</div>
           </template>
           <div v-else class="small" style="line-height:1.6;color:#9a6400">{{ fDim.cat.name }}的标准化深度尚未到规格段（L4），模板维度已随上传采集，暂不提供规格段层级和品类维度条件；达到后自动回补。</div>
         </div>
@@ -140,11 +144,12 @@
         <div class="side-panel-title">行 / 列布局</div>
         <el-form-item label="行维度（可逐级下钻）">
           <el-select v-model="f.rowDim" style="width:100%">
-            <el-option label="仓库所在地 / 流向地（省 → 市）" value="region" />
+            <el-option :label="'仓库所在地 / 流向地（省 → 市）' + (fCondOn ? '：已设规格条件，不能按地区展开' : '')" value="region" :disabled="fCondOn" />
             <el-option label="品类（大类 → 品名 → 规格）" value="cat" />
             <el-option label="时间（按所选粒度）" value="time" />
           </el-select>
-          <div v-if="f.rowDim==='cat'" class="small muted" style="line-height:1.5;margin-top:4px">品名之下按规格展示：<template v-if="fDim && fDim.open"><b>{{ fDim.name }}</b>显示 <b>{{ fTierName }}</b>{{ fDim.flat ? '，都是单一的实际取值，不分段' : '' }}。<template v-if="fDim.valOpen">该品名已开放实际取值，查询后默认落在实际取值层级，可切回按段。</template></template><template v-else>{{ segTierText }}。</template>未到 L4 的品名只到材质。</div>
+          <div v-if="f.rowDim==='cat'" class="small muted" style="line-height:1.5;margin-top:4px">品名之下按规格展示：<template v-if="fDim && fDim.open"><b>{{ fDim.name }}</b>显示 <b>{{ fTierName }}</b>{{ fDim.flat ? '，都是单一的实际取值，不分段' : '' }}。<template v-if="fDim.valOpen">该品名已开放实际取值，查询后默认落在实际取值层级，可切回按段。</template></template><template v-else>{{ segTierText }}。</template>未到 L4 的品名只到材质。<b>品名以下只出全国的</b>：选了省、市时，品类只下钻到品名。</div>
+          <div v-if="f.rowDim==='region'" class="small muted" style="line-height:1.5;margin-top:4px">按地区展开时只出到品名。设了规格、壁厚等品类维度条件后，行维度会改为品类、地区改为全国。</div>
         </el-form-item>
         <div v-if="secMix" class="small" style="line-height:1.6;margin:-6px 0 10px;color:#9a6400;background:#fff8eb;border:1px solid #f3dfb8;border-radius:4px;padding:6px 8px">所选型材品名的第二维度不同：{{ secMix.kg.join('、') }}用公斤段，{{ secMix.neg.join('、') }}用负差段。两种分段不合并展示，本次查询只提供公共维度；要看第二维度请逐个品名查询。</div>
         <div v-if="fDim && fDim.open && fDim.tplKey==='型材'" class="small muted" style="line-height:1.5;margin:-4px 0 8px">型材的第二维度按品名固定：{{ fDim.name }}用<b>{{ fDim.d2.segName }}</b>，由平台在品类主数据里逐个品名配置，查询时不能切换。</div>
@@ -172,6 +177,7 @@
           <span class="pivot-chip row" v-for="d in ['时间','仓库所在地','流向地','大类','品名','材质','品牌（本厂 / 其他）','客户类型','下游行业']" :key="d">{{ d }}</span>
           <el-tooltip :content="'品类下钻到品名之下的一级：' + segTierText + '。不再作为单独的行维度入口'" placement="top"><span class="pivot-chip row">品名之下的规格（随品类变化）</span></el-tooltip>
           <el-tooltip content="型材、建材、其他品类在规格段之下还可以看单一规格：型材为规格，可展开到公斤段或负差段，建材、其他品类为规格。管材、板材不分段，品名之下直接就是单一规格 × 实际壁厚、实际厚度 × 实际宽度" placement="top"><span class="pivot-chip row">型材、建材的单规格</span></el-tooltip>
+          <el-tooltip content="把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。所以品名以下的数只出全国的，分省、分市、分销售大区只出到品名。分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变" placement="top"><span class="pivot-chip disabled">分地区的规格明细（暂不提供）</span></el-tooltip>
           <el-tooltip content="分段和标准取值表由平台统一定义，条件只能从中多选，不能输入表外的数值或数值范围。自选边界等于提供了差分工具，两次查询的边界相差一点就能切出单家" placement="top"><span class="pivot-chip disabled">自定分段边界、数值范围（不提供）</span></el-tooltip>
           <el-tooltip content="“品名 × 壁厚”“品名 × 宽度”不在披露路径上。各规格的合并方式不同，列合计与格子相减可以倒推被合并的内容，因此不提供" placement="top"><span class="pivot-chip disabled">按第二维度的列合计（不提供）</span></el-tooltip>
           <el-tooltip content="为防止反推，平台不提供“按企业”维度，也不支持按企业筛选或排除" placement="top"><span class="pivot-chip disabled">企业（不提供）</span></el-tooltip>
@@ -185,7 +191,19 @@
     </div>
 
     <!-- 右侧：结果 -->
-    <div :class="{blocked: !!block}">
+    <div :class="{blocked: !!block || !!geoBlock}">
+      <!-- 品名以下 × 省、市（业务方 2026-12-01 14:39 UTC：先按 A，品名以下的数只出全国的；销售大区按 P 只出到品名）：不计算，提示改选 -->
+      <div v-if="geoBlock" class="card period-block">
+        <div class="pb-title"><el-icon><WarningFilled /></el-icon>规格明细只提供全国的，分地区只到品名</div>
+        <div class="pb-text">这次查询会查到 <b>{{ geoBlock.name }}</b> 品名以下的层级（规格、壁厚等），同时{{ geoBlock.how }}。品名以下的数只出全国的；分省、分市只出到品名，销售大区也只出到品名。这样的请求<b>被拒绝，没有计算</b>，不是屏蔽以后再显示。</div>
+        <div class="pb-act">
+          <el-button type="primary" @click="geoFix('nation')">改为全国，看 {{ geoBlock.name }} 的规格明细</el-button>
+          <el-button @click="geoFix('prod')">保留地区，只看到品名</el-button>
+          <el-button @click="geoBlock = null">返回原来的结果</el-button>
+        </div>
+        <div class="small muted mt12" style="line-height:1.7">原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。披露门槛没有变化，全国的规格明细、各地区到品名的数都照常提供。<b>分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变。</b>保存的查询方案、导出、定时发送和拉取接口同样处理。</div>
+        <div v-if="geoBlock.scheme" class="tip-box orange small mt12"><el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>这是以前保存的方案，里面含分地区的规格明细。这类已保存的方案和定时发送怎么处理（自动改成全国、停用，还是由用户改选），业务方尚未确认。页面暂按最保守的做法：不计算、不发送，提示改选；方案本身不改、不删。</div>
+      </div>
       <!-- 下钻到品名以下、或加上品类维度条件时，原来的起止不是整周期的：不计算，提示并可一键对齐（UP-126 之 3） -->
       <div v-if="block" class="card period-block">
         <div class="pb-title"><el-icon><WarningFilled /></el-icon>规格级查询只能选整周期</div>
@@ -210,13 +228,16 @@
             <template v-if="q.rowDim==='time' && res.missAll"><b style="color:#9a6400">所选项中有 {{ res.missAll }} 项因样本不足未计入</b>（各周期按同一披露层级计算）。</template>
             <template v-else-if="res.missRows">有 <b style="color:#9a6400">{{ res.missRows }}</b> 行存在未计入的项，见行内标注。</template>
           </template>
-          <template v-if="res.geoOn">分地区查看时，为了不让上下级地区相减得出样本不足的格子，个别地区的格子会一并不单独显示，同样算“未计入”。</template>
-          <template v-if="comboInfo">{{ comboInfo.why }}时可组合到：地区到{{ comboInfo.geo }}、时间到{{ comboInfo.time }}（{{ comboInfo.who }}，<span class="ex-tag">示例参数</span>）。</template>
+          <template v-if="comboInfo">{{ comboInfo.why }}时只出全国的数，时间最细到{{ comboInfo.time }}（{{ comboInfo.who }}，<span class="ex-tag">示例参数</span>）。</template>
+          <template v-if="cond">规格明细只提供全国的，分地区只到品名：设了品类维度条件，地区固定为全国。</template>
           条件随查询方案保存，并写入导出文件的查询条件说明。
         </div>
       </div>
       <el-alert v-if="res.partialD2.length" type="warning" show-icon :closable="false" style="margin-bottom:12px">
         <template #title>{{ comboInfo.why }}时，{{ comboInfo.who }}的地区最细到省。所选的 <b>{{ res.partialD2.join('、') }}</b> 只选了部分地级市，未计入；完整选中该省后按省统计。<a href="javascript:;" style="margin-left:6px" @click="wholeProv">改为整省查询</a></template>
+      </el-alert>
+      <el-alert v-if="geoNote" type="info" show-icon :closable="false" style="margin-bottom:12px">
+        <template #title>{{ geoNote }}，<b>只出到品名</b>。规格明细只提供全国的，分地区只到品名；销售大区同样只出到品名。原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变。<a v-if="q.regions.length && q.rowDim==='cat'" href="javascript:;" style="margin-left:6px" @click="widen('region')">改为全国</a></template>
       </el-alert>
       <el-alert v-if="res.excluded.length" type="warning" show-icon :closable="false">
         <template #title>所选 {{ res.selCount }} 个地区中有 <b>{{ res.excluded.length }}</b> 项（{{ res.excluded.join('、') }}）因样本不足未计入求和。只有完整选中上级地区时，才按上级地区整体计算。</template>
@@ -319,6 +340,7 @@
               <template #default="{row}">
                 <template v-if="row.merged"><el-tooltip placement="top" :content="'合并成员：' + row.members.join('、') + '。这些成员单独不满足披露条件，为防止用合计倒推，合并为一行披露。'"><span>其他<span class="merged-row-tag">合并披露</span></span></el-tooltip></template>
                 <template v-else-if="row.total"><b>合计</b><span v-if="row.note" class="small muted">（{{ row.note }}）</span></template>
+                <template v-else-if="row.child && geoStop">{{ row.name }}<el-tooltip placement="top" content="已选省、市，只出到品名。规格、壁厚等品名以下的明细只在全国范围出；把地区改为全国后可以下钻"><span class="miss-tag" style="margin-left:6px">规格明细只出全国</span></el-tooltip></template>
                 <a v-else-if="row.child" href="javascript:;" @click="drill(row)">{{ row.name }} <el-icon style="vertical-align:-2px"><ArrowRight /></el-icon></a>
                 <el-tooltip v-else-if="row.lock" placement="top" :content="row.lockTip || '该品类暂不提供此粒度'"><span>{{ row.name }} <span class="level-tag lock">{{ row.lock }}</span></span></el-tooltip>
                 <span v-else>{{ row.name }}</span>
@@ -390,7 +412,7 @@
             <td><b>{{ r.name }}</b></td><td class="c"><span class="unit-pill ns">{{ r.unit }}</span></td>
             <td class="r"><v-num :v="r.sales" /></td><td class="r"><v-num :v="r.avg" /></td><td class="r"><v-num :v="r.stock" /></td><td class="r"><v-num :v="r.days" :d="1" /></td>
             <td class="c"><contrib-tag :n="r.sales===null ? 0 : r.n" /></td>
-            <td><a href="javascript:;" @click="nsDrillTo(r.name)">下钻到规格段 ›</a><el-tooltip v-if="r.miss" placement="top" :content="'所选项中有 ' + r.miss + ' 项因样本不足未计入'"><span class="miss-tag">{{ r.miss }} 项未计入</span></el-tooltip></td>
+            <td><el-tooltip v-if="q.regions.length || q.rowDim==='region'" placement="top" content="分地区只出到品名。规格段等品名以下的明细只在全国范围出；把地区改为全国、行维度改为品类后可以下钻"><span class="miss-tag">规格明细只出全国</span></el-tooltip><a v-else href="javascript:;" @click="nsDrillTo(r.name)">下钻到规格段 ›</a><el-tooltip v-if="r.miss" placement="top" :content="'所选项中有 ' + r.miss + ' 项因样本不足未计入'"><span class="miss-tag">{{ r.miss }} 项未计入</span></el-tooltip></td>
           </tr></tbody>
         </table>
         <div class="tip-box small mt12">非钢材按数量统计，每个品名一个标准数量单位（示例：个、套、片）。<b>不同数量单位之间不相加</b>，因此没有合计行，也没有占比；数量与钢材的吨位不换算、不合计。<template v-if="nsRes.brand">非钢材不区分生产厂家的品牌，品牌筛选对本表不生效。</template>非钢材暂不提供价格指标；地区最细到省。披露门槛与钢材相同，按数量分别判定贡献企业数与优势度。</div>
@@ -450,7 +472,7 @@
       </template>
     </template>
     <div class="tip-box small mt12" style="line-height:1.8">
-      <b>分地区查看：</b>为了不让上下级地区相减得出样本不足的格子，个别地区的格子会一并不单独显示，显示方式与样本不足的格子相同。<br>
+      <b>分地区查看：</b>规格明细只提供全国的，分地区只到品名。设了规格条件或选了规格维度时，地区只能是全国，省、市、销售大区选不了。分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变。<br>
       <b>时间范围：</b>查到品名以下时只能选整周期（{{ wholeOf(bandDim ? bandDim.cat : null) }}，也可以选{{ wholeCoarser(bandDim ? bandDim.cat : null) }}），当期没有结束的周期本期结束后可查。<br>
       <b>历史数据回补：</b>企业上传的规格写法经平台归一后，历史数据按周期集中回补（{{ bfCycleText }}），回补生效日在趋势图上标注“历史数据回补”。最近几次回补生效日：{{ backfillDates }}；下一次：{{ backfillNext }}。回补生效日前后查到、导出的历史数据可能不同，不提供按回补前的口径查看。
     </div>
@@ -484,7 +506,7 @@
         <td class="muted small">{{ c.products.map((p) => p.name).join('、') }}</td>
       </tr></tbody>
     </table>
-    <div class="small muted mt12">品名之下的一级按该大类的统计维度模板展示（{{ segTierText }}）。管材、板材不分段，直接给到单一规格和实际取值；型材、建材、其他品类先到规格段，配置了单规格的品名可以再下钻。标准化深度未到规格段的大类，模板维度已采集、暂不披露。粒度随标准化进度与样本量扩大而放开，由运营后台“全品类主数据工作台”统一配置，调整前公告。<br>“时间最细”是查到大类、品名一级时的时间粒度，起止可以选任意一天。“品名以下的整周期”是查到品名以下（规格级）时起止日期要对齐的周期，也可以选更粗的月、季、年；不能到日，不提供周。现在所有大类都按旬。</div>
+    <div class="small muted mt12">品名之下的一级按该大类的统计维度模板展示（{{ segTierText }}）。管材、板材不分段，直接给到单一规格和实际取值；型材、建材、其他品类先到规格段，配置了单规格的品名可以再下钻。标准化深度未到规格段的大类，模板维度已采集、暂不披露。粒度随标准化进度与样本量扩大而放开，由运营后台“全品类主数据工作台”统一配置，调整前公告。<br><b>品名以下的规格明细只出全国的</b>；选了省、市或销售大区时只出到品名。分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变。<br>“时间最细”是查到大类、品名一级时的时间粒度，起止可以选任意一天。“品名以下的整周期”是查到品名以下（规格级）时起止日期要对齐的周期，也可以选更粗的月、季、年；不能到日，不提供周。现在所有大类都按旬。</div>
     <template #footer><el-button type="primary" @click="grainDlg=false">知道了</el-button></template>
   </el-dialog>
 
@@ -495,7 +517,7 @@
       <el-form-item v-if="qSpec && sendOn" label="发送的时间范围"><el-select v-model="sendRel" style="width:100%"><el-option v-for="o in qSendOpts" :key="o" :label="o" :value="o" /></el-select></el-form-item>
     </el-form>
     <div v-if="qSpec" class="period-tip" style="margin:0 0 8px">这个方案查到品名以下，保存的时间范围是整周期（{{ qRangeText }}）。定时发送的相对时间只能是“上一个整{{ qLevel }}”“最近 N 个整{{ qLevel }}”这一类，每个{{ qLevel }}结束后发一次；不提供按天、按周滚动的发送。</div>
-    <div class="small muted">方案保存当前的筛选条件（含规格、壁厚等品类维度条件）、行列布局和下钻位置。定时发送的内容同样经过聚合引擎，屏蔽与修约规则和页面一致。</div>
+    <div class="small muted">方案保存当前的筛选条件（含规格、壁厚等品类维度条件）、行列布局和下钻位置。定时发送的内容同样经过聚合引擎，屏蔽与修约规则和页面一致。<br>查到品名以下的方案只能是全国范围；带省、市的方案只保存到品名。定时发送、导出和拉取接口同样处理：品名以下的数只出全国的，分省、分市、销售大区只出到品名。</div>
     <template #footer><el-button @click="saveDlg=false">取消</el-button><el-button type="primary" :disabled="!saveName.trim()" @click="saveScheme">保存</el-button></template>
   </el-dialog>
 </app-layout>
@@ -538,19 +560,17 @@
     squareGalv: { t: '热镀锌方矩管 规格 × 壁厚（样本较少的示例）', f: { cats: [['管材', '热镀锌方矩管']], rowDim: 'cat', grain: LV, range: LAST1 }, p: ['管材', '热镀锌方矩管'], v: { segMode: 'x' } },
     pipeFold: { t: '焊管 各规格合计（收起壁厚）', f: { cats: [['管材', '焊管']], rowDim: 'cat', grain: LV, range: LAST1 }, p: ['管材', '焊管'], v: { segMode: 'fold' } },
     plate: { t: '热轧卷板 厚度 × 宽度（板材 · 如 2.0 × 1250）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'cat', grain: '旬', range: XUN3 }, p: ['热轧板卷', '热轧卷板'], v: { segMode: 'x' } },
-    plateJZ: { t: '江苏、浙江热轧卷板 厚度 × 宽度（范围小，合并较多）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'cat', grain: LV, range: LAST1, regions: JZ }, p: ['热轧板卷', '热轧卷板'], v: { segMode: 'x' } },
+    /* 含分地区规格明细的旧方案（业务方 2026-12-01 14:39 UTC 以前保存的）：载入后不计算，提示改选；怎么处理待确认 */
+    plateJZ: { t: '江苏、浙江热轧卷板 厚度 × 宽度（以前保存的方案）', geoOld: true, f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'cat', grain: LV, range: LAST1, regions: JZ }, p: ['热轧板卷', '热轧卷板'], v: { segMode: 'x' } },
     /* 品类维度条件与其他行维度组合（UP-106、PV-107）：条件直接选单一规格、实际壁厚 */
     pipeTime: { t: '焊管 · 壁厚 2.75、3.0、3.25 按月（条件 × 时间）', f: { cats: [['管材', '焊管']], rowDim: 'time', grain: '月', range: LAST6, dimD2: ['2.75', '3.0', '3.25'], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },
     pipeXun: { t: '焊管 · 壁厚 2.75、3.0、3.25 按旬（条件 × 时间，最近 9 个整旬）', f: { cats: [['管材', '焊管']], rowDim: 'time', grain: '旬', range: XUN9, dimD2: ['2.75', '3.0', '3.25'], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },
-    pipeProv: { t: '分省焊管 · 壁厚 2.75、3.0（条件 × 地区，样本不足示例）', f: { cats: [['管材', '焊管']], rowDim: 'region', grain: LV, range: LAST1, dimD2: ['2.75', '3.0'], metrics: ['sales', 'nSales', 'share', 'stock', 'days'] } },
-    /* 地区方向的追加屏蔽（N-86）：只选一个格子时最容易看清。这个格子全国可见，分省只有一个省样本不足，引擎再屏蔽数值最小的可见省份 */
-    pipeProv1: { t: '分省镀锌带方矩管 · 规格 20*40/30*30（条件 × 地区，追加屏蔽示例）', f: { cats: [['管材', '镀锌带方矩管']], rowDim: 'region', grain: LV, range: LAST1, dimSeg: ['20*40/30*30'], metrics: ['sales', 'nSales', 'share', 'stock', 'days'] } },
+    /* 地区方向的追加屏蔽（N-86、PV-132）规则没有作废，但分地区不再出品名以下的数，暂时用不上；原来的“条件 × 地区”示例方案只留这一个，作为旧方案 */
+    pipeProv1: { t: '分省镀锌带方矩管 · 规格 20*40/30*30（以前保存的方案）', geoOld: true, f: { cats: [['管材', '镀锌带方矩管']], rowDim: 'region', grain: LV, range: LAST1, dimSeg: ['20*40/30*30'], metrics: ['sales', 'nSales', 'share', 'stock', 'days'] } },
     pipeOld: { t: '焊管 规格 × 壁厚 · 近 90 天（V0.13 之前保存的方案，起止不是整' + LV + '）', f: { cats: [['管材', '焊管']], rowDim: 'cat', grain: '月', range: ['2026-08-26', '2026-11-23'] }, p: ['管材', '焊管'], v: { segMode: 'x' } },
     squareTime: { t: '方矩管 · 40*80/60*60、50*100 × 壁厚 2.75 按月（条件 × 时间）', f: { cats: [['管材', '方矩管']], rowDim: 'time', grain: '月', range: LAST6, dimSeg: ['40*80/60*60', '50*100'], dimD2: ['2.75'], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },
-    rebarProv: { t: '分省螺纹钢 · 规格段 Φ16–40（条件 × 地区）', f: { cats: [['建筑钢材', '螺纹钢']], rowDim: 'region', grain: LV, range: LAST1, dimSeg: ['Φ16–25', 'Φ28–40'], metrics: ['sales', 'nSales', 'share', 'mom', 'stock', 'days'] } },
-    plateProv: { t: '分省热轧卷板 · 厚度 2.0、2.75 × 宽度 1250（条件 × 地区）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'region', grain: LV, range: LAST1, dimSeg: ['2.0', '2.75'], dimD2: ['1250'], metrics: ['sales', 'nSales', 'share', 'stock', 'days'] } },
     plateTime: { t: '热轧卷板 厚度 5.5、5.75 × 宽度 1500 按旬（条件 × 时间）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'time', grain: '旬', range: ['2026-09-01', XUN3[1]], dimSeg: ['5.5', '5.75'], dimD2: ['1500'], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },
-    rebar: { t: '江苏螺纹钢分规格（建材 · 实际取值层级）', f: { cats: [['建筑钢材', '螺纹钢']], rowDim: 'cat', grain: LV, range: LAST1, regions: [['江苏', '苏州市'], ['江苏', '无锡市'], ['江苏', '南京市'], ['江苏', '常州市'], ['江苏', '徐州市'], ['江苏', '南通市'], ['江苏', '扬州市'], ['江苏', '连云港市'], ['江苏', '宿迁市']] }, p: ['建筑钢材', '螺纹钢', 'Φ16–25'] },
+    rebar: { t: '螺纹钢分规格（建材 · 实际取值层级）', f: { cats: [['建筑钢材', '螺纹钢']], rowDim: 'cat', grain: LV, range: LAST1 }, p: ['建筑钢材', '螺纹钢', 'Φ16–25'] },
     /* 型材（UP-112）：规格段层级带出公斤段或负差段；实际取值层级为规格合计，可展开到段 */
     angleSeg: { t: '角钢 规格段 × 公斤段（型材 · 规格段层级）', f: { cats: [['型钢', '角钢']], rowDim: 'cat', grain: LV, range: LAST1 }, p: ['型钢', '角钢'], v: { tier: 'seg', segMode: 'x' } },
     hbeamSeg: { t: 'H 型钢 规格段 × 负差段（型材 · 规格段层级）', f: { cats: [['型钢', 'H 型钢']], rowDim: 'cat', grain: LV, range: LAST1 }, p: ['型钢', 'H 型钢'], v: { tier: 'seg', segMode: 'x' } },
@@ -574,7 +594,7 @@
         /* 规格段层级、实际取值层级的展示状态。tierSel：品名一级默认看哪一层；segMode：规格段层级的第二维度按段（x）、按具体数值（v，管材）或收起（fold）；
            valMode：实际取值层级只看合计（sum）、展开到第二维度的段（x）或具体规格（xv，板材，valPick 为所选宽度段）；指标、是否平铺为行；非钢材的下钻位置 */
         dimMetric: 'sales', tierSel: 'seg', segMode: 'x', valMode: 'sum', valPick: '', flat: false, nsDrill: '', nsSeg: '',
-        nsNext: '', pUnit: '', block: null, sendOn: false, sendRel: '', exportDlg: false, saveDlg: false, agree: false, expFmt: 'xlsx', saveName: '华东螺纹钢周报', schemeVer: 0,
+        nsNext: '', pUnit: '', block: null, geoBlock: null, loadingScheme: '', sendOn: false, sendRel: '', exportDlg: false, saveDlg: false, agree: false, expFmt: 'xlsx', saveName: '华东螺纹钢周报', schemeVer: 0,
         metricDefs: [
           { k: 'sales', t: '销量' }, { k: 'stock', t: '期末库存' }, { k: 'avg', t: '日均销量' }, { k: 'days', t: '可销天数' },
           { k: 'mom', t: '销量环比' }, { k: 'yoy', t: '销量同比' }, { k: 'share', t: '销量占比' }, { k: 'nSales', t: '销量企业数' },
@@ -593,9 +613,21 @@
         const f = this.f, fc = f.cats.filter(isSteel);
         if (this.fCondOn) return this.fDim.name;
         if (f.rowDim !== 'cat') return '';
+        /* 选了省、市时品类只落到品名，不会查到品名以下 */
+        if (f.regions.length) return '';
         if (fc.length === 1 && fc[0][1] && M.categories.find((x) => x.name === fc[0][0]).depth >= 'L3') return fc[0][1];
         return f.cats.length === 1 && !fc.length && f.cats[0][1] ? f.cats[0][1] : '';
       },
+      /* 表单里“品类维度条件”和地区同时出现：这样查会被拦住，在地区筛选下面先提示 */
+      fGeoClash() {
+        if (!this.fCondOn) return '';
+        const f = this.f;
+        return f.rowDim === 'region' ? '设了' + this.fDim.name + '的规格条件，行维度又是地区' : f.regions.length ? '设了' + this.fDim.name + '的规格条件，又选了省、市' : '';
+      },
+      /* 已生效的结果带地区（选了省、市，或按地区展开）：只出到品名 */
+      /* 选了省、市时品类停在品名一级：品名行不再给下钻入口 */
+      geoStop() { return this.q.rowDim === 'cat' && this.path.length === 1 && this.q.regions.length > 0; },
+      geoNote() { const q = this.q; return q.rowDim === 'region' ? '按地区展开' : q.regions.length ? '已选省、市' : ''; },
       fSpecKey() { return this.fSpec ? this.fSpec + '|' + this.fLevel : ''; },
       fLevel() { return M.periodLevel(this.fSpec); },
       fCatName() { const d = this.fSpec ? M.dimsOf(this.fSpec) : null; return d && d.cat ? d.cat.name : '该大类'; },
@@ -917,7 +949,7 @@
           if (s.gone) return { k, t: s.t, off: true, why: '方案里的“' + s.gone + '”自 ' + s.goneAt + ' 起不在贵厂的可见范围内（资格品类减少），品类条件失效，不能载入。可以删除这个方案，或在资格恢复后重新使用。' };
           if (out) return null;
           if (this.noSteel && k !== 'default' && !cs.length) return null;
-          return { k, t: s.t, mine: !!s.mine };
+          return { k, t: s.t, mine: !!s.mine, geoOld: !!s.geoOld };
         }).filter(Boolean);
       },
       metricList() { return this.metricDefs.filter((m) => !m.price || this.priceOpen); },
@@ -1249,6 +1281,15 @@
     watch: {
       /* 表单进入规格级，或换了品名使整周期的级别变了：时间粒度不细于整周期的那一级；起止日期不自动改，不是整周期的在控件下提示，可一键对齐 */
       fSpecKey() { this.pUnit = ''; if (this.fSpec && this.grainOff(this.f.grain)) this.f.grain = this.fLevel; },
+      /* 需求 21.21、PG-U02：用了品名以下的条件时地区固定为全国。表单里设了品类维度条件，就把已选的省、市清掉，行维度是地区的改为品类。
+         载入以前保存的方案被拒绝时（geoBlock）不改表单，由拦截卡片上的两个按钮处理 */
+      fCondOn(v) {
+        if (!v || this.geoBlock || this.loading) return;
+        const f = this.f, did = [];
+        if (f.regions.length) { f.regions = []; did.push('地区已改为全国'); }
+        if (f.rowDim === 'region') { f.rowDim = 'cat'; did.push('行维度已改为品类'); }
+        if (did.length) this.$info('已设规格条件，' + did.join('，') + '。规格明细只提供全国的，分地区只到品名');
+      },
     },
     methods: {
       on(k) { return this.q.metrics.indexOf(k) >= 0; },
@@ -1261,8 +1302,21 @@
       alignForm() { if (this.fFix) this.f.range = this.fFix.slice(); },
       /* 没有计算的那次查询：把起止改为整周期后照原样再查 */
       alignRun(rg) { const b = this.block; this.f.range = rg.slice(); if (b.ns) this.nsNext = b.ns; this.block = null; this.run(b.p, b.view, b.keep); },
+      /* 被拦住的“品名以下 × 地区”查询：改为全国（保留规格条件和下钻位置），或保留地区、只看到品名（去掉规格条件，退回品名一级） */
+      geoFix(k) {
+        const b = this.geoBlock, f = this.f; this.geoBlock = null;
+        if (k === 'nation') {
+          f.regions = [];
+          if (f.rowDim === 'region') { f.rowDim = 'cat'; this.run(null, b.view); return; }
+          if (b.ns) this.nsNext = b.ns;
+          this.run(b.p, b.view, b.keep);
+        } else {
+          f.dimSeg = []; f.dimD2 = []; f.dimV1 = []; f.dimV2 = [];
+          this.run(f.rowDim === 'cat' ? b.p.slice(0, 1) : b.p, null);
+        }
+      },
       nsDrillTo(name) {
-        if (M.DIM_OPT.wholePeriod.on && !M.isWhole(this.q.range, M.periodLevel(name))) { this.f = JSON.parse(JSON.stringify(this.q)); this.nsNext = name; this.run(this.path.slice(), null, true); return; }
+        if (this.q.regions.length || this.q.rowDim === 'region' || (M.DIM_OPT.wholePeriod.on && !M.isWhole(this.q.range, M.periodLevel(name)))) { this.f = JSON.parse(JSON.stringify(this.q)); this.nsNext = name; this.run(this.path.slice(), null, true); return; }
         this.nsDrill = name; this.nsSeg = '';
       },
       tplOf(c) { return M.DIM_TPL[c.tpl]; },
@@ -1305,12 +1359,22 @@
         if (d && valOn && f.rowDim === 'time' && order.indexOf(f.grain) < order.indexOf(d.vcombo.time)) { f.grain = d.vcombo.time; this.$info('按具体数值设条件时，' + d.name + '按时间展开最细到' + d.vcombo.time + '，已按' + d.vcombo.time + '查询'); }
         let path = Array.isArray(p) ? p : [], nsDrill = '';
         if (!path.length && f.rowDim === 'cat') {
-          if (fc.length === 1 && fc[0][1] && M.categories.find((x) => x.name === fc[0][0]).depth >= 'L3') path = fc[0].slice(0, 2);
-          if (f.cats.length === 1 && !fc.length) nsDrill = f.cats[0][1];
+          /* 选了省、市时只落到品名一级（品名以下只出全国的） */
+          if (fc.length === 1 && fc[0][1] && M.categories.find((x) => x.name === fc[0][0]).depth >= 'L3') path = fc[0].slice(0, f.regions.length ? 1 : 2);
+          if (f.cats.length === 1 && !fc.length && !f.regions.length) nsDrill = f.cats[0][1];
         }
         /* 整周期（UP-126 之 3）：这次查询会查到品名以下（设了品类维度条件、落在或下钻到品名以下），起止不是整周期的不计算，
            在结果区提示“规格级查询只能选整周期”，可一键对齐到范围内所含的整周期；范围内不含整周期的提示改选 */
         if (this.nsNext) { nsDrill = this.nsNext; this.nsNext = ''; }
+        /* 业务方 2026-12-01 14:39 UTC（先按 A，销售大区按 P）：品名以下的数只出全国的，分省、分市、分销售大区只出到品名。
+           这次查询会查到品名以下（设了品类维度条件、落在或下钻到品名以下），同时选了省、市或按地区展开的，不计算，提示改选 */
+        const sch = this.loadingScheme; this.loadingScheme = '';
+        const below = (condOn && d ? d.name : '') || (f.rowDim === 'cat' && path.length >= 2 ? path[1] : '') || nsDrill;
+        if (below && (f.regions.length || f.rowDim === 'region')) {
+          this.geoBlock = { name: below, how: f.rowDim === 'region' ? '按地区展开' : '选了省、市', p: path, view, keep, ns: nsDrill, scheme: !!(sch && SCHEMES[sch] && SCHEMES[sch].geoOld) };
+          this.block = null; this.loading = false; return;
+        }
+        this.geoBlock = null;
         const spec = M.DIM_OPT.wholePeriod.on ? (condOn && d ? d.name : '') || (f.rowDim === 'cat' && path.length >= 2 ? path[1] : '') || nsDrill : '';
         if (spec) {
           const lv = M.periodLevel(spec);
@@ -1321,7 +1385,7 @@
         if (!keep && path.length >= 2) this.land(path[1], view, f);
         setTimeout(() => { this.q = JSON.parse(JSON.stringify(f)); this.path = path; this.nsDrill = nsDrill; this.nsSeg = ''; this.loading = false; }, 500);
       },
-      reset() { this.f = defaults(); this.scheme = 'default'; this.flat = false; this.dimMetric = 'sales'; this.run(); },
+      reset() { this.geoBlock = null; this.f = defaults(); this.scheme = 'default'; this.flat = false; this.dimMetric = 'sales'; this.run(); },
       /* 保存方案：把已生效的条件、下钻位置存成一个新方案，加到方案下拉里（不持久，刷新后恢复） */
       saveScheme() {
         const k = 'u' + (this.schemeVer + 1), t = this.saveName.trim();
@@ -1330,14 +1394,14 @@
         this.$demo('方案“' + t + '”已保存，可以在左上角的方案下拉里再次载入');
       },
       loadScheme(k) {
-        const s = SCHEMES[k]; this.f = Object.assign(defaults(), JSON.parse(JSON.stringify(s.f)));
+        const s = SCHEMES[k]; this.loadingScheme = k; this.f = Object.assign(defaults(), JSON.parse(JSON.stringify(s.f)));
         const out = this.f.cats.filter((c) => !M.findProd(c[1]));
         if (out.length) { this.f.cats = this.f.cats.filter((c) => M.findProd(c[1])); this.$info('方案里有 ' + out.length + ' 个品名不在贵厂的可见范围内，已从条件里去掉'); } this.flat = false; this.dimMetric = s.dimMetric || 'sales'; this.run(s.p ? s.p.slice() : null, s.v); },
       drillSeg(seg) { this.path = this.path.slice(0, 2).concat([seg]); },
       drill(row) {
         if (this.path.length === 1) {
           /* 从品名一级下钻到品名以下：起止不是整周期的不计算，由 run 给出提示和一键对齐（UP-126 之 3） */
-          if (this.q.rowDim === 'cat' && !M.isWhole(this.q.range, M.periodLevel(row.name))) { this.f = JSON.parse(JSON.stringify(this.q)); this.run(this.path.concat([row.name])); return; }
+          if (this.q.rowDim === 'cat' && (this.q.regions.length || !M.isWhole(this.q.range, M.periodLevel(row.name)))) { this.f = JSON.parse(JSON.stringify(this.q)); this.run(this.path.concat([row.name])); return; }
           this.land(row.name);
         }
         this.path = this.path.concat([row.name]);

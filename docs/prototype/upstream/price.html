@@ -86,16 +86,16 @@
           </el-select>
         </el-form-item>
         <el-form-item label="材质">
-          <el-tooltip :disabled="canMaterial" content="该品类暂不提供此粒度（标准化深度为品名级）" placement="top">
-            <el-select v-model="f.material" :disabled="!canMaterial" style="width:120px"><el-option label="全部材质" value="" /><el-option v-for="m in product.materials" :key="m" :label="m" :value="m" /></el-select>
+          <el-tooltip :disabled="canMaterial && !geoOn" :content="canMaterial ? geoTip : '该品类暂不提供此粒度（标准化深度为品名级）'" placement="top">
+            <el-select v-model="f.material" :disabled="!canMaterial || geoOn" style="width:120px"><el-option label="全部材质" value="" /><el-option v-for="m in product.materials" :key="m" :label="m" :value="m" /></el-select>
           </el-tooltip>
         </el-form-item>
         <el-form-item :label="dim.d1.segName">
-          <el-tooltip :disabled="canBand" content="该品类暂不提供此粒度（尚未完成规格段标准化）" placement="top">
-            <el-select v-model="f.band" :disabled="!canBand" style="width:140px"><el-option :label="'全部' + dim.d1.segName" value="" /><el-option v-for="b in product.bands" :key="b" :label="b" :value="b" /></el-select>
+          <el-tooltip :disabled="canBand && !geoOn" :content="canBand ? geoTip : '该品类暂不提供此粒度（尚未完成规格段标准化）'" placement="top">
+            <el-select v-model="f.band" :disabled="!canBand || geoOn" style="width:140px"><el-option :label="'全部' + dim.d1.segName" value="" /><el-option v-for="b in product.bands" :key="b" :label="b" :value="b" /></el-select>
           </el-tooltip>
         </el-form-item>
-        <el-form-item label="地区"><el-cascader v-model="f.region" :options="regionOpts" :props="{checkStrictly:true}" clearable placeholder="全国" style="width:150px" /></el-form-item>
+        <el-form-item label="地区"><el-tooltip :disabled="!below" content="已选定材质或规格段，查到品名以下，只出全国的量价。要看分地区，先把材质和规格段改为“全部”" placement="top"><el-cascader v-model="f.region" :options="regionOpts" :props="{checkStrictly:true}" clearable placeholder="全国" :disabled="below" style="width:150px" /></el-tooltip></el-form-item>
         <el-form-item label="计重"><el-radio-group v-model="f.weight"><el-radio-button label="全部" value="全部" /><el-radio-button label="理计" value="理计" /><el-radio-button label="磅计" value="磅计" /></el-radio-group></el-form-item>
         <el-form-item label="粒度">
           <el-radio-group v-model="f.grain">
@@ -105,7 +105,7 @@
       </el-form>
       <div class="small muted" style="margin-top:22px"><span class="dim-chip">{{ dim.tpl.name }}模板</span>统计维度：{{ dim.d1.name }}<template v-if="dim.d2"> + {{ dim.tplKey === '型材' ? dim.d2.segName + '（该品名固定）' : dim.d2.name }}（{{ canBand ? '选定' + dim.d1.segName + '后，见下方“按' + dim.d2.segName + '的均价”' : '已采集，暂不披露' }}）</template>。价格指标只对按吨位统计的钢材提供，非钢材暂不提供价格。</div>
       <div v-if="specOn" class="small" style="margin-top:8px;padding:6px 8px;line-height:1.6;color:#1f5fbf;background:#f3f8ff;border:1px solid #d6e6fb;border-radius:4px"><b>已选定{{ f.band ? dim.d1.segName : '材质' }}，查到品名以下，时间范围只能选整周期：</b>{{ product.cat.name }}配置到{{ wLevel }}，粒度最细到{{ wLevel }}，不提供日和周；指标卡和各表是上一个整{{ f.grain }}（{{ wholeText }}），当期没有结束，本期结束后可查。原因：规格级的格子细，相差一天的两个范围相减会得到单日的数。材质和{{ dim.d1.segName }}都选“全部”时不受这个限制。</div>
-      <div v-else-if="wholeOn" class="small muted" style="margin-top:6px"><el-icon style="vertical-align:-2px"><InfoFilled /></el-icon> 下方“地区 × {{ crossDim }} 均价”查到品名以下，按整周期给（{{ crossPeriod }}）；选定材质或{{ dim.d1.segName }}后，本页的时间范围都只能选整周期。</div>
+      <div class="small" style="margin-top:8px;padding:6px 8px;line-height:1.6;color:#8a5a00;background:#fff8e6;border:1px solid #ffe2a8;border-radius:4px"><b>规格明细只提供全国的，分地区只到品名。</b>材质、规格段等品名以下的量价只出全国的，分省、分市、销售大区只出到品名。选定材质或{{ dim.d1.segName }}后不能再选地区，选了地区后不能再选材质和{{ dim.d1.segName }}。原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。披露门槛不变。分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变。</div>
       <div v-if="coarse" class="small muted" style="margin-top:6px"><el-icon style="vertical-align:-2px"><InfoFilled /></el-icon> {{ product.cat.name }}样本较稀疏，当前最细披露粒度为“地区到省、时间到旬”，日、周粒度与地级市下钻暂不提供。</div>
     </div>
 
@@ -151,7 +151,12 @@
     <div class="grid c2">
       <div class="card">
         <div class="card-title"><span>分地区量价<small>{{ regionLevel }} · {{ periodLabel }}</small></span><span class="right small muted">量指标被屏蔽的地区，价格一并屏蔽</span></div>
-        <el-table :data="regionRows" size="small" height="372">
+        <div v-if="below" class="empty-block" style="padding:60px 24px;line-height:1.8">
+          <div class="big"><el-icon><Lock /></el-icon></div>
+          已选定{{ [f.material, f.band].filter(Boolean).join('、') }}，查到品名以下。<b>品名以下的量价只出全国的</b>，不按省、市、销售大区给出。<br>分地区量价只在品名一级（全部材质、全部{{ dim.d1.segName }}）提供。
+          <div style="margin-top:12px"><el-button size="small" type="primary" plain @click="toProd">改为看 {{ f.product }}（品名一级）的分地区量价</el-button></div>
+        </div>
+        <el-table v-else :data="regionRows" size="small" height="372">
           <el-table-column prop="name" label="地区" width="76" />
           <el-table-column label="销量(吨)" align="right" min-width="78"><template #default="{row}"><v-num :v="row.sales" /></template></el-table-column>
           <el-table-column label="加权均价" align="right" width="78"><template #default="{row}"><v-num :v="row.price" tip="有价企业样本不足，不予披露" /></template></el-table-column>
@@ -161,18 +166,11 @@
         </el-table>
       </div>
       <div class="card">
-        <div class="card-title"><span>地区 × {{ crossDim }} 均价<small>{{ crossTitle }} · 元/吨</small></span>
-          <span class="right small muted">屏蔽 {{ crossMasked }} / {{ cross.rows.length * cross.cols.length }} 个单元格</span></div>
-        <table class="plain-table" v-if="cross.cols.length">
-          <thead><tr><th>地区</th><th class="r" v-for="c in cross.cols" :key="c">{{ c }}</th></tr></thead>
-          <tbody>
-            <tr v-for="r in cross.rows" :key="r.name">
-              <td>{{ r.name }}</td>
-              <td class="r" v-for="(c,i) in r.cells" :key="i"><v-num :v="c" tip="有价企业样本不足，不予披露（含追加屏蔽）" /></td>
-            </tr>
-          </tbody>
-        </table>
-        <div v-else class="empty-block"><div class="big"><el-icon><Lock /></el-icon></div>该品类暂不提供材质与规格段粒度的价格</div>
+        <div class="card-title"><span>地区 × {{ crossDim }} 均价<small>暂不提供</small></span></div>
+        <div class="empty-block" style="padding:40px 24px;line-height:1.8">
+          <div class="big"><el-icon><Lock /></el-icon></div>
+          <b>分地区只出到品名。</b>{{ crossDim }}等品名以下的均价只在全国范围出，这张“地区 × {{ crossDim }}”的表暂不提供。<br>原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。<br>分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变。
+        </div>
         <div class="tip-box blue small mt12"><b>为什么价格的屏蔽比销量多？</b> 只有自愿上传价格的企业计入价格样本。每个价格单元格须满足：有价企业数 ≥ {{ $PV.kPrice }} 家；按有价销量计，最大一家占比 ≤ {{ $PV.dom1 }}%、前两家合计 ≤ {{ $PV.dom2 }}%；只剩 1 个被屏蔽单元格时追加屏蔽。</div>
       </div>
     </div>
@@ -181,7 +179,8 @@
         <span class="right small muted">{{ dim.flat ? '每个' + dim.d2.name : '每个段' }}须满足：有价企业数 ≥ {{ $PV.kPrice }} 家</span></div>
       <div v-if="!f.band" class="empty-block" style="padding:22px 16px">
         <div style="margin-bottom:10px">请先选定一个{{ dim.d1.segName }}。按{{ dim.d2.segName }}的均价只在{{ dim.d1.segName }}之下提供（{{ dim.d1.segName }} × {{ dim.d2.segName }}）；“品名 × {{ dim.d2.segName }}”不在披露路径上，不提供。</div>
-        <el-button v-for="b in product.bands" :key="b" size="small" @click="f.band = b">{{ b }}</el-button>
+        <el-button v-for="b in product.bands" :key="b" size="small" :disabled="geoOn" @click="f.band = b">{{ b }}</el-button>
+        <div v-if="geoOn" class="small" style="margin-top:8px;color:#8a5a00">已选地区，只出到品名；{{ dim.d1.segName }}之下的均价只在全国范围出，先把地区改为全国。</div>
       </div>
       <div v-else-if="!d2Price" class="empty-block"><div class="big"><el-icon><Lock /></el-icon></div>当前条件下加权均价不予披露，不再按{{ dim.d2.segName }}拆分</div>
       <table v-else class="plain-table">
@@ -266,7 +265,7 @@
     },
     watch: {
       'f.product'() {
-        this.f.material = this.canMaterial ? this.product.materials[0] : '';
+        this.f.material = this.canMaterial && !this.geoOn ? this.product.materials[0] : '';
         this.f.band = '';
         if (this.coarse) { if (this.f.grain === '日' || this.f.grain === '周') this.f.grain = '旬'; if (this.f.region.length > 1) this.f.region = [this.f.region[0]]; }
         this.fixGrain();
@@ -304,6 +303,11 @@
       wholeOn() { return M.DIM_OPT.wholePeriod.on; },
       backfillDates() { return M.BACKFILL.history.join('、'); },
       specOn() { return this.wholeOn && !!(this.f.band || this.f.material); },
+      /* 业务方 2026-12-01 14:39 UTC（先按 A，销售大区按 P）：品名以下（材质、规格段及以下）的量价只出全国的，分地区只出到品名。
+         below：已选材质或规格段；geoOn：已选省、市。两者不能同时成立，控件互相锁住 */
+      below() { return !!(this.f.band || this.f.material); },
+      geoOn() { return (this.f.region || []).length > 0; },
+      geoTip() { return '已选地区，只出到品名。材质、规格段等品名以下的量价只在全国范围出；把地区改为全国后可选'; },
       wLevel() { return M.periodLevel(this.f.product); },
       wholeText() { return M.rangeText(M.lastWhole(this.f.grain, 1), this.f.grain); },
       crossGrain() { return this.wholeOn && this.grainBad(this.f.grain) ? this.wLevel : this.f.grain; },
@@ -439,6 +443,7 @@
       /* 查到品名以下时的时间粒度：最细到整周期的那一级，不提供周 */
       grainBad(g) { const order = ['日', '周', '旬', '月']; return g === '周' || order.indexOf(g) < order.indexOf(this.wLevel); },
       grainOff(g) { return (this.coarse && (g === '日' || g === '周')) || (this.specOn && this.grainBad(g)); },
+      toProd() { this.f.material = ''; this.f.band = ''; },
       fixGrain() { if (this.specOn && this.grainBad(this.f.grain)) this.f.grain = this.wLevel; },
       depthText(d) { return d >= 'L4' ? '可到规格段' : d === 'L3' ? '可到材质' : '仅到品名'; },
       /* 某周期该条件下的销量：全国 → 省 → 市逐级拆分，下级合计等于上级 */

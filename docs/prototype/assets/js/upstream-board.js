@@ -452,6 +452,7 @@
         </el-table>
       </div>
       <div v-if="wp" class="small mt8" style="padding:6px 8px;line-height:1.6;color:#1f5fbf;background:#f3f8ff;border:1px solid #d6e6fb;border-radius:4px">品名以下的数按<b>整周期</b>给：这里是上一个整{{ wp.level }}（{{ wp.text }}，{{ wp.range[0] }} 至 {{ wp.range[1] }}），不是昨日的数；当期没有结束，本期结束后可查。原因：规格级的格子细，相差一天的两个范围相减会得到单日的数。大类、品名一级仍是昨日的数。</div>
+      <div class="small mt8" style="padding:6px 8px;line-height:1.6;color:#8a5a00;background:#fff8e6;border:1px solid #ffe2a8;border-radius:4px"><b>规格明细只提供全国的，分地区只到品名。</b>上面“地区分布”到省、市，只到品名这一级；这里品名以下的规格明细是全国的数，不随地区分布的下钻变化，销售大区同样只出到品名。原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。披露门槛不变。分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变。</div>
       <div class="small muted mt8">品名以下按该品类的统计维度查看：管材直接到单一规格 × 实际壁厚，板材直接到实际厚度 × 实际宽度，都不分段；建材为规格，型材为规格加公斤段或负差段（按品名固定其一）；不提供按壁厚、宽度的列合计；冷轧及涂镀的标准化深度到材质，模板维度已采集、暂不披露。优特钢、不锈钢样本较稀疏，最细披露粒度为“地区到省、时间到旬”；看板为日粒度，这两个大类合并为“其他”一行，分品类数据请到<a v-if="!demo" href="query.html">多维查询</a><template v-else>多维查询</template>按旬查看。</div>
     </div>
     <div class="card" v-if="priceOn">

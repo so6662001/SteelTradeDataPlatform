@@ -120,7 +120,7 @@
       </el-table-column>
     </el-table>
     <div class="tbl-foot">
-      <span>规格层级的开放与该品类的标准化深度挂钩：未完成规格段标准化的品类不开放规格段下钻；上游下钻到未开放层级时提示“该品类暂不提供此粒度”。各大类上线时的深度为初步判断，以主数据评审为准。模板第二维度的段在该品类达到 L4 后开放；接口从上线起就按模板采集维度，未达 L4 的先采集、暂不披露，达到后自动回补。</span>
+      <span><b>“最细地区”是品名这一级的；品名以下的层级地区只有全国</b>，不能配到省、市（临时限制），也不能配到销售大区（定稿），见需求 21.21。规格层级的开放与该品类的标准化深度挂钩：未完成规格段标准化的品类不开放规格段下钻；上游下钻到未开放层级时提示“该品类暂不提供此粒度”。各大类上线时的深度为初步判断，以主数据评审为准。模板第二维度的段在该品类达到 L4 后开放；接口从上线起就按模板采集维度，未达 L4 的先采集、暂不披露，达到后自动回补。</span>
     </div>
   </div>
 
@@ -275,6 +275,7 @@
       <el-tab-pane name="open">
         <template #label>品名披露粒度<span class="ex-tag" style="margin-left:6px">V0.8</span></template>
         <div class="tip-box blue small mb12"><b>管材、板材不分段</b>：各维度固定披露到实际取值（单一规格 × 实际壁厚、实际厚度 × 实际宽度），这里不需要配置。型材、建材、其他品类逐个品名配置最细披露到<b>段</b>还是<b>单规格</b>（MD-28）；公斤数、负差率不开放取值。<span class="ex-tag">首批开放的品名为示例</span></div>
+        <div class="tip-box orange small mb12"><b>品名以下的层级可组合的地区粒度只有全国</b>，不能配到省、市（临时限制：整张表联立检查做完、反推测试通过、业务方再次确认以后才放开），也不能配到销售大区（定稿）。下表“可组合的最细粒度”一列的地区因此都是全国，只有时间粒度可配（PV-112，需求 21.21）。</div>
         <table class="plain-table">
           <thead><tr><th style="width:120px">品名</th><th style="width:80px">模板</th><th>各维度最细披露到</th><th>披露层级路径</th><th style="width:150px">可组合的最细粒度</th><th style="width:80px">操作</th></tr></thead>
           <tbody>
@@ -282,7 +283,7 @@
               <td><b>{{ o.prod }}</b><div class="small muted">{{ o.cat }}</div></td><td>{{ o.tpl }}</td>
               <td><div v-for="x in o.dims" :key="x.dim" style="line-height:1.9">{{ x.dim }}：<el-tag size="small" :type="x.to === '实际取值' ? 'success' : 'info'" effect="plain">{{ x.to }}</el-tag><span v-if="x.why" class="small muted" style="margin-left:6px">{{ x.why }}</span></div></td>
               <td class="small">{{ o.path }}</td>
-              <td class="small">地区到{{ o.geo }}、时间到{{ o.time }}<div class="muted">{{ o.flat ? '设了' + o.dims[1].dim + '条件时，示例参数' : '取值层级，示例参数' }}</div></td>
+              <td class="small">地区只有全国、时间到{{ o.time }}<div class="muted">{{ o.flat ? '设了' + o.dims[1].dim + '条件时，示例参数' : '取值层级，示例参数' }}</div></td>
               <td><span v-if="o.flat" class="small muted">不分段</span><el-button v-else link type="primary" @click="openEd('open', o)">配置</el-button></td>
             </tr>
           </tbody>
@@ -710,6 +711,7 @@
       <el-form label-width="110px">
         <el-form-item label="最细地区">
           <el-radio-group v-model="gf.geo"><el-radio-button value="市" label="地级市" /><el-radio-button value="省" label="省" /></el-radio-group>
+          <div class="small muted" style="line-height:1.6;margin-top:4px">只管到品名这一级。品名以下（材质、规格段、规格等）只出全国的数，这里不能配到省、市、销售大区。</div>
         </el-form-item>
         <el-form-item label="最细时间">
           <el-radio-group v-model="gf.time"><el-radio-button value="日" label="日" /><el-radio-button value="旬" label="旬" /><el-radio-button value="月" label="月" /></el-radio-group>
