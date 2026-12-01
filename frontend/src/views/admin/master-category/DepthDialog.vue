@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* 提升标准化深度（一个大类）：从当前深度提到下一级，列出影响和前置条件。
- * 受影响的企业数、回补的数据量、前置条件的检查结果要等影响评估的接口（T-M1-05），现在写“—”，不能提交。 */
+ * 受影响的企业数、回补的数据量、前置条件的检查结果现在没有接口，写“—”；提交这一批没有接上（见 WAITING.depth），不能提交。 */
 import { Right } from '@element-plus/icons-vue'
 import { ElButton, ElDialog, ElIcon } from 'element-plus'
 import { computed } from 'vue'
