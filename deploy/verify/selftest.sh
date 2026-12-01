@@ -39,7 +39,13 @@ redis() { compose exec -T -e REDISCLI_AUTH="$REDIS_PASSWORD" redis redis-cli "$@
 minio() {
   compose exec -T -e MC_HOST_local="http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@127.0.0.1:9000" minio mc "$@"
 }
-mqadmin() { compose exec -T rocketmq-broker sh mqadmin "$@"; }
+# 不用镜像自带的 mqadmin 脚本：它把堆写死成 1 GB，占的内存算在消息服务容器的上限里（见 env.sh 的 mq_admin）
+mqadmin() {
+  compose exec -T rocketmq-broker sh -c 'exec java -Xms32m -Xmx96m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 \
+    -cp "$ROCKETMQ_HOME/conf:$ROCKETMQ_HOME/lib/*" -Drocketmq.home.dir="$ROCKETMQ_HOME" \
+    -Drmq.logback.configurationFile="$ROCKETMQ_HOME/conf/rmq.tools.logback.xml" \
+    org.apache.rocketmq.tools.command.MQAdminStartup "$@"' mqadmin "$@"
+}
 
 run_env() { # 说明 期望的退出码(0 或 nonzero) 子命令
   local what=$1 want=$2 cmd=$3 log rc

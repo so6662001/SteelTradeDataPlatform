@@ -8,7 +8,7 @@
 | `openapi/sdp-upstream-api.yaml` | 上游查询服务 `sdp-upstream-api` | `/api/upstream/` |
 | `openapi/sdp-downstream-api.yaml` | 下游服务 `sdp-downstream-api` | `/api/downstream/` |
 
-开放接口（ERP 上传）的规格以原型“接口文档”页为准，由网关的任务另建契约文件，走独立的域名，不在上表的前缀里。
+开放接口（ERP 上传）的规格以原型“接口文档”页为准，走独立的域名，不在上表的前缀里。它的契约在 `open/sdp-open-gateway.yaml`（T-M2-02 建的，现在只有公共部分和 `GET /openapi/v1/ping`）：单独放一个目录，是因为前端的契约工具只认上表三个应用，开放接口也不生成前端代码；实现和这份契约是否一致由网关模块的 `GatewayOpenContractTest` 核对。后面每加一个开放接口都加在这个文件里。
 
 ## 约定
 

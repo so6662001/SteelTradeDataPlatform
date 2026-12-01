@@ -145,6 +145,37 @@ init_starrocks() {
   ./starrocks-ddl.sh apply
 }
 
+# 消息队列的主题：broker 不允许发送时自动创建，这里显式建。重复执行不会出错，也不会动已有的消息。
+#   SDP_INGEST、SDP_INGEST_SANDBOX：开放接入网关受理的上传数据（正式、沙箱各一个），后面的上传处理任务收
+#   SDP_ACCESS_CALL_LOG：网关的调用记录，数据处理服务收下来写进调用日志表（T-M2-02）
+# 同一家企业的消息进同一个队列，队列数决定一个主题最多几个消费线程并行；4 是测试环境的取值
+MQ_TOPICS=(SDP_INGEST SDP_INGEST_SANDBOX SDP_ACCESS_CALL_LOG)
+MQ_TOPIC_QUEUES=4
+
+# 管理工具在消息服务的容器里跑，占的内存算在这个容器的上限里。镜像自带的 mqadmin 脚本把堆写死成 1 GB，
+# 消息服务自己占到 590 MB 左右时再起一个就会超过上限，被杀的是消息服务（2026-12-01 遇到过一次）。
+# 所以这里不用那个脚本，直接起同一个入口类，堆最多 96 MB。
+mq_admin() {
+  compose exec -T rocketmq-broker sh -c 'exec java -Xms32m -Xmx96m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 \
+    -cp "$ROCKETMQ_HOME/conf:$ROCKETMQ_HOME/lib/*" -Drocketmq.home.dir="$ROCKETMQ_HOME" \
+    -Drmq.logback.configurationFile="$ROCKETMQ_HOME/conf/rmq.tools.logback.xml" \
+    org.apache.rocketmq.tools.command.MQAdminStartup "$@"' mqadmin "$@" -n rocketmq-namesrv:9876 2>/dev/null
+}
+mq_broker_registered() { mq_admin clusterList | grep -q 'broker-a'; }
+mq_topic_queues() { mq_admin topicRoute -t "$1" | grep -o '"writeQueueNums":[0-9]*' | head -1 | cut -d: -f2; }
+
+init_rocketmq() {
+  step "初始化消息队列（RocketMQ）"
+  wait_for "消息服务已注册到名称服务" 120 mq_broker_registered \
+    || die "RocketMQ 的消息服务没有注册到名称服务。看日志：deploy/env.sh logs rocketmq-namesrv rocketmq-broker"
+  local t
+  for t in "${MQ_TOPICS[@]}"; do
+    mq_admin updateTopic -c sdp-test -t "$t" -r "$MQ_TOPIC_QUEUES" -w "$MQ_TOPIC_QUEUES" >/dev/null \
+      || die "建主题 $t 失败"
+    say "主题 $t 已就绪（$MQ_TOPIC_QUEUES 个队列）"
+  done
+}
+
 xxl_job_up() { [[ "$(http_code http://xxl-job:8080/xxl-job-admin/)" =~ ^(200|302)$ ]]; }
 
 # 启动数据库和中间件并完成初始化。up 和 up-all 共用
@@ -162,6 +193,7 @@ infra_up() {
   init_tidb
   migrate_tidb
   init_starrocks
+  init_rocketmq
 
   step "启动任务调度（XXL-Job）"
   compose up -d xxl-job
@@ -787,9 +819,15 @@ check_middleware() {
   expect_not "Redis 不带密码连不上" bash -c "docker compose -f docker-compose.yml exec -T redis redis-cli ping | grep -q PONG"
 
   local cluster
-  cluster=$(compose exec -T rocketmq-broker sh mqadmin clusterList -n rocketmq-namesrv:9876 2>/dev/null || true)
+  cluster=$(mq_admin clusterList || true)
   expect "RocketMQ 的消息服务已注册到名称服务" grep -q 'broker-a' <<<"$cluster"
   expect "RocketMQ 的代理端口在监听" bash -c "exec 3<>/dev/tcp/${BIND_ADDR/0.0.0.0/127.0.0.1}/${ROCKETMQ_PROXY_PORT}"
+  local t queues
+  for t in "${MQ_TOPICS[@]}"; do
+    queues=$(mq_topic_queues "$t" || true)
+    if [ "$queues" = "$MQ_TOPIC_QUEUES" ]; then pass "消息队列的主题 $t 已建（$MQ_TOPIC_QUEUES 个队列）"
+    else fail "消息队列的主题 $t 已建（$MQ_TOPIC_QUEUES 个队列）。实际：${queues:-没有这个主题}。补建：deploy/env.sh up"; fi
+  done
 
   if [ "$(http_code http://minio:9000/minio/health/live)" = 200 ]; then pass "对象存储在运行"; else fail "对象存储在运行"; fi
   expect "对象存储的 S3 接口可用（带密钥）" minio_client ls local/
