@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /* PG-O07 全品类主数据工作台。原型见 docs/prototype/admin/master-category.html，页面规格见 docs/prd/07-page-specs.md。
- * 这个页面分两个任务做：这里是 T-M1-13 的部分——标题区、指标卡、全品类总览、统计维度模板、品名归属与计量单位、
- * 分段字典、大类变更、品类受理范围、主数据维护（材质、规格段方案、兼容性规则等）、生产厂家与品牌、变更日志。
- * 标准取值表、品名披露粒度、规格归一和归一回补批次、草稿与待复核的变更、待映射队列归 T-M1-14，这里留位置和一句说明。
- * 数据都取只读接口；改动要走“保存草稿 → 影响评估 → 提交 → 另一人复核 → 到生效日期生效”（MD-29），
- * 那一套接口（T-M1-05）还没有：编辑的按钮、弹窗和表单照原型做，做到提交那一步为止并说明在等什么。
- * 主数据管理员和超级管理员可以改，运营专员只读（PRD 01 第 3.4 节）。 */
+ * 页面分两个任务做完：T-M1-13 做了标题区、指标卡、全品类总览、统计维度模板、品名归属与计量单位、分段字典、大类变更、
+ * 品类受理范围、主数据维护（材质、规格段方案、兼容性规则等）、生产厂家与品牌、变更日志；
+ * T-M1-14 做了标准取值表、品名披露粒度、规格归一和归一回补批次、草稿与待复核的变更、待映射队列，以及编辑器的影响评估和提交复核。
+ * 改动走“保存草稿 → 影响评估 → 提交 → 另一人复核 → 到生效日期生效”（MD-29，SM-25），接口是主数据变更流程那一套；
+ * 页面要而接口没有的数据写“—”并说明在等什么（text.ts 的 WAITING）。
+ * 主数据管理员和超级管理员可以改，运营专员只读（PRD 01 第 3.4 节）；权限以后端为准。 */
 import { Download, Promotion } from '@element-plus/icons-vue'
 import { ElButton, ElIcon, ElMessage } from 'element-plus'
 import { computed, onMounted, provide, ref } from 'vue'
@@ -25,6 +25,7 @@ import LogCard from './master-category/LogCard.vue'
 import MaintainCard from './master-category/MaintainCard.vue'
 import NewProductDialog from './master-category/NewProductDialog.vue'
 import OverviewCard from './master-category/OverviewCard.vue'
+import PendCard from './master-category/PendCard.vue'
 import ScopeCard from './master-category/ScopeCard.vue'
 import ScopeDialog from './master-category/ScopeDialog.vue'
 import SplitDialog from './master-category/SplitDialog.vue'
@@ -137,10 +138,7 @@ onMounted(() => {
 
     <div class="grid c2">
       <ScopeCard />
-      <div id="pend" class="card" data-block="pend">
-        <div class="card-title"><span>草稿与待复核的变更<small>保存草稿 → 影响评估 → 提交 → 另一人复核 → 到生效日期生效；提交前可修改和放弃，复核前可撤回</small></span></div>
-        <div class="tip-box blue small" style="margin-top:0" data-role="waiting-pend">{{ WAITING.pending }}</div>
-      </div>
+      <PendCard />
     </div>
 
     <MaintainCard />

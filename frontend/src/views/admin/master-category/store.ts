@@ -1,6 +1,7 @@
 /* “全品类主数据工作台”页面上几块卡片和弹窗共用的数据和状态：品类树、两套模板、按品名取的详情（带缓存）、
- * 哪个弹窗开着。页面建一份，用 provide 交给各个组件。
- * 数据都是只读接口取的；改动要走主数据变更流程（T-M1-05），这里没有改数据的方法。 */
+ * 还没有生效的变更单、哪个弹窗开着。页面建一份，用 provide 交给各个组件。
+ * 主数据都是只读接口取的；改动一律走主数据变更流程（SM-25）：各个弹窗建变更单、提交，由另一人复核，到生效日期才生效，
+ * 所以提交以后这里的主数据不变，变的是“草稿与待复核的变更”那张单子。 */
 import { computed, inject, reactive, ref, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import {
   getCategoryProduct,
@@ -8,6 +9,7 @@ import {
   listCategories,
   listCategoryTemplates,
   listDimensionTemplates,
+  listMasterChanges,
   listProductMaterialGrades,
   type Category,
   type CategoryDim2Type,
@@ -17,22 +19,28 @@ import {
   type CategoryTemplate,
   type DimensionProduct,
   type DimensionTemplate,
+  type MasterChangeSummary,
   type MaterialGrade,
   type MillBrand,
 } from '@/api/sdp-biz-api'
 import { ROLE } from '@/config/roles'
 import { roleAllowed } from '@/router/access'
 import { useSessionStore } from '@/session/store'
+import { OPEN_STATUSES, type EditorKind } from './changes'
 
-export type EditorKind = 'tpl' | 'unit' | 'sec' | 'band' | 'brand'
+export type { EditorKind }
 
-/** 打开主数据编辑器时带的东西，按编辑的对象不同 */
+/** “草稿与待复核的变更”每种状态最多列多少张 */
+export const CHANGE_PAGE_SIZE = 50
+
+/** 打开主数据编辑器时带的东西，按编辑的对象不同；change 是打开一张已有的变更单（继续编辑，或者只看） */
 export type EditorSource =
   | { kind: 'tpl'; templateCode: string }
   | { kind: 'unit'; categoryId: string }
   | { kind: 'sec'; productId: string; dim2Type?: CategoryDim2Type | null; kgBasis?: CategoryKgBasis | null }
   | { kind: 'band'; productId: string; seq: number }
   | { kind: 'brand'; brand: MillBrand | null; categoryCode?: string }
+  | { kind: 'change'; changeId: string; view: boolean }
 
 export type CategoryChangeType = 'move' | 'split' | 'merge' | 'add'
 
@@ -57,6 +65,12 @@ export interface MasterCategoryStore {
   dimProduct: (productId: string) => Promise<DimensionProduct>
   productDetail: (productId: string) => Promise<CategoryProductDetail>
   productGrades: (productId: string) => Promise<MaterialGrade[]>
+  /** 还没有生效的变更单（草稿、影响评估、待复核、待生效、已驳回、已撤回），从新到旧 */
+  changes: Ref<MasterChangeSummary[]>
+  changesState: Ref<'loading' | 'failed' | 'ok'>
+  /** 有哪一种状态的变更单多于一页，没有列全 */
+  changesMore: Ref<boolean>
+  loadChanges: () => Promise<void>
   /** “主数据维护”里选中的品名 */
   selectedProductId: Ref<string>
   /** “统计维度模板、计量单位与分段字典”卡片当前的页签 */
@@ -120,6 +134,28 @@ export function createMasterCategoryStore(): MasterCategoryStore {
     }
   }
 
+  const changes = ref<MasterChangeSummary[]>([])
+  const changesState = ref<'loading' | 'failed' | 'ok'>('loading')
+  const changesMore = ref(false)
+  let changeSeq = 0
+
+  /* 接口一次只能按一种状态筛，已生效的会越积越多，所以六种没生效的状态各取一页再合起来 */
+  async function loadChanges(): Promise<void> {
+    const mine = ++changeSeq
+    changesState.value = 'loading'
+    try {
+      const pages = await Promise.all(OPEN_STATUSES.map((status) => listMasterChanges({ status, pageSize: CHANGE_PAGE_SIZE }, { silent: true })))
+      if (mine !== changeSeq) return
+      changes.value = pages
+        .flatMap((p) => p.items)
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || Number(b.changeId) - Number(a.changeId))
+      changesMore.value = pages.some((p) => p.nextCursor !== null)
+      changesState.value = 'ok'
+    } catch {
+      if (mine === changeSeq) changesState.value = 'failed'
+    }
+  }
+
   const editor = reactive<MasterCategoryStore['editor']>({ open: false, source: null })
 
   return {
@@ -142,6 +178,10 @@ export function createMasterCategoryStore(): MasterCategoryStore {
     dimProduct: (productId) => cached(dimProducts, productId, () => getDimensionProduct({ productId })),
     productDetail: (productId) => cached(details, productId, () => getCategoryProduct({ productId })),
     productGrades: (productId) => cached(grades, productId, () => listProductMaterialGrades({ productId }).then((r) => r.items)),
+    changes,
+    changesState,
+    changesMore,
+    loadChanges,
     selectedProductId: ref(''),
     dimTab: ref('tpl'),
     editor,
