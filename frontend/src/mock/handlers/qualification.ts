@@ -135,6 +135,8 @@ const ME = '林若彤'
 const OTHER_REVIEWER = '赵启明'
 const MILL_ADMIN = '企业管理员'
 const REMIND_DAYS = [60, 30, 7]
+/** 通过率、在审时长、按品类的统计看最近多少天（后端 QualificationStatistics.RECENT_DAYS） */
+const RECENT_DAYS = 90
 const CHECKS: QualificationCheckResult['check'][] = ['CAPACITY', 'IN_SCOPE', 'BRAND_OWNED', 'AFFILIATES_CHECKED']
 const REASONS: QualificationSuspendReason[] = ['MATERIAL_EXPIRED', 'PRODUCTION_STOPPED', 'FALSE_DECLARATION', 'SCOPE_CHANGED', 'OTHER']
 const PROOFS: QualificationBrandProofType[] = ['TRADEMARK_CERTIFICATE', 'TRADEMARK_LICENSE', 'QUALITY_CERTIFICATE']
@@ -194,7 +196,7 @@ function load(): MockState {
   }
   state = s
 
-  const names = proto<(n: number, seed: number) => { name: string }[]>('M.enterprises')(7, 20261208).map((e) => e.name)
+  const names = proto<(n: number, seed: number) => { name: string }[]>('M.enterprises')(8, 20261208).map((e) => e.name)
   const seed = (i: number, codes: string[], upTo: 'PENDING_FIRST' | 'PENDING_SECOND' | 'SUPPLEMENT' | 'REJECTED' | 'APPROVED', daysAgo: number, validTo?: string): MockQualification => {
     const q = newQualification(`E3000${i + 1}`, names[i])
     const day = addDays(today(), -daysAgo)
@@ -220,6 +222,13 @@ function load(): MockState {
   change(suspended, 'SUSPEND', 'SUSPENDED', 'SCOPE_CHANGED', '工商登记的经营范围已去掉“制造”，通知企业 10 个工作日内补充材料', OTHER_REVIEWER, at(addDays(today(), -3), '16:40:00'))
 
   loadMine(s)
+
+  /* 资格变更：已经有资格的厂家申请增加一个大类（随可见范围变更单来的）。申请里只有要增加的大类和它的自产证明，
+   * 没有品牌；在审的时候资格照常有效。放在最后建，前面那些样例的标识不变 */
+  const changing = seed(7, ['HOT_ROLLED_COIL'], 'APPROVED', 200)
+  const changeDay = addDays(today(), -1)
+  const added = newApplication(changing, 'CHANGE', declaredOf(['MEDIUM_PLATE']), [], materialsOf(['MEDIUM_PLATE'], at(changeDay, '11:00:00'), false), [], at(changeDay, '11:20:00'))
+  record(changing, added, 'SUBMIT', changing.status, changing.status, { actor: 'ENTERPRISE_ADMIN', createdAt: added.submittedAt })
   return s
 }
 
@@ -276,7 +285,7 @@ const brandOf = (name: string, codes: string[], proofType: QualificationBrandPro
   registered: false,
 })
 
-function materialsOf(codes: string[], uploadedAt: string): QualificationApplicationMaterial[] {
+function materialsOf(codes: string[], uploadedAt: string, withCommon = true): QualificationApplicationMaterial[] {
   const file = (itemId: string, fileName: string, categoryCode?: string): QualificationApplicationMaterial => ({
     materialId: nextId(7530000000000000000n),
     fileName,
@@ -290,7 +299,7 @@ function materialsOf(codes: string[], uploadedAt: string): QualificationApplicat
     const cat = data().categories.find((c) => c.code === code)
     return file(cat?.steel ? '7' : '8', `${cat?.name ?? code}-${cat?.steel ? '质量证明书样本' : '检验报告'}.pdf`, code)
   })
-  return [file('1', '营业执照.pdf'), file('2', '排污许可证.pdf'), file('5', '商标注册证.pdf'), ...each]
+  return withCommon ? [file('1', '营业执照.pdf'), file('2', '排污许可证.pdf'), file('5', '商标注册证.pdf'), ...each] : each
 }
 
 function newApplication(q: MockQualification, type: QualificationApplicationType, categories: MockDeclared[], brands: QualificationBrand[], materials: QualificationApplicationMaterial[], affiliates: string[], submittedAt: string): MockApplication {
@@ -353,13 +362,13 @@ function applyFirst(q: MockQualification, a: MockApplication, result: 'REJECT' |
 }
 
 /** 初审通过：材料都相符、四项都满足、申报的大类都登记、品牌都关联 */
-function passFirst(q: MockQualification, a: MockApplication, basis: string, by: string, when: string, validTo: string): void {
+function passFirst(q: MockQualification, a: MockApplication, basis: string, by: string, when: string, validTo?: string): void {
   const from = q.status
   a.status = 'PENDING_SECOND'
   a.reviewNote = basis
   a.firstReviewerName = by
   a.firstReviewedAt = when
-  a.grantedValidTo = validTo
+  if (validTo) a.grantedValidTo = validTo
   if (!a.checks.length) {
     a.checks = CHECKS.map((check) => ({ check, satisfied: true }))
     a.materials.forEach((m) => (m.verdict = 'MATCHED'))
@@ -386,6 +395,10 @@ function applySecond(q: MockQualification, a: MockApplication, result: 'PASS' | 
     a.status = 'REJECTED'
     a.decidedAt = when
     if (a.type === 'FIRST') setStatus(q, 'REJECTED', when, undefined, basis)
+  } else if (a.type === 'CHANGE') {
+    /* 资格变更通过了资格也不动：新大类由可见范围变更单在生效日登记 */
+    a.status = 'APPROVED'
+    a.decidedAt = when
   } else {
     a.status = 'APPROVED'
     a.decidedAt = when
@@ -569,6 +582,8 @@ function summaryOf(q: MockQualification): Qualification {
 const applicationsOf = (q: MockQualification): MockApplication[] => data().applications.filter((a) => a.qualificationId === q.qualificationId)
 const latestOf = (q: MockQualification): MockApplication | undefined => applicationsOf(q).at(-1)
 const openOf = (q: MockQualification): MockApplication | undefined => applicationsOf(q).find((a) => a.status !== 'APPROVED' && a.status !== 'REJECTED')
+/** 还没有结论的到期复核；同时在审的资格变更不算 */
+const openRenewalOf = (q: MockQualification): MockApplication | undefined => applicationsOf(q).find((a) => a.type === 'RENEWAL' && a.status !== 'APPROVED' && a.status !== 'REJECTED')
 const registeredBrands = (q: MockQualification): QualificationBrand[] => applicationsOf(q).flatMap((a) => a.brands.filter((b) => b.registered).map((b) => ({ ...b })))
 
 function hintsOf(a: MockApplication): string[] {
@@ -602,10 +617,10 @@ function qualificationDetail(q: MockQualification): QualificationDetail {
 }
 
 function listItemOf(q: MockQualification): QualificationListItem {
-  const open = openOf(q)
+  const open = openRenewalOf(q)
   const signals: string[] = []
   if (q.revokeProposal) signals.push(`${q.revokeProposal.proposedByName} 已提出撤销，等另一人确认`)
-  return { qualification: summaryOf(q), ...(open?.type === 'RENEWAL' ? { openRenewalId: open.applicationId, openRenewalStatus: open.status } : {}), signals }
+  return { qualification: summaryOf(q), ...(open ? { openRenewalId: open.applicationId, openRenewalStatus: open.status } : {}), signals }
 }
 
 const mineOf = (): MockQualification | undefined => data().qualifications.find((q) => q.qualificationId === MINE_ID)
@@ -684,7 +699,7 @@ export function qualificationMocks(mocks: MockRegistry<OperationTypes>): void {
   const suspended = (): MockQualification => data().qualifications.find((q) => q.status === 'SUSPENDED') as MockQualification
   /* 示例请求里的标识要在登记时就定下来：这里先造一遍数据取出标识，每个示例跑之前 asAdmin 会重造，标识不变 */
   reset()
-  const ids = { first: pendingFirst().applicationId, second: pendingSecond().applicationId, material: pendingFirst().materials[0].materialId, granted: granted().qualificationId, suspended: suspended().qualificationId }
+  const ids = { first: pendingFirst().applicationId, second: pendingSecond().applicationId, change: (data().applications.find((a) => a.type === 'CHANGE') as MockApplication).applicationId, material: pendingFirst().materials[0].materialId, granted: granted().qualificationId, suspended: suspended().qualificationId }
   reset()
 
   // ---------------------------------------------------------------- 运营后台：申请
@@ -719,6 +734,7 @@ export function qualificationMocks(mocks: MockRegistry<OperationTypes>): void {
     examples: [
       { name: '待初审的', params: { applicationId: ids.first }, before: asAdmin },
       { name: '待复核的', params: { applicationId: ids.second }, before: asAdmin },
+      { name: '资格变更的', params: { applicationId: ids.change }, before: asAdmin },
       { name: '没有这份申请', params: { applicationId: '7599999999999999999' }, before: asAdmin, error: 3752 },
       { name: '标识不对', params: { applicationId: 'abc' }, before: asAdmin, error: 2003 },
     ],
@@ -746,6 +762,8 @@ export function qualificationMocks(mocks: MockRegistry<OperationTypes>): void {
       if (!body.result) throw mockError(2002, '必填字段缺失：result')
       if (body.result === 'RETURN') throw mockError(2003, '初审不能退回')
       if (a.status !== 'PENDING_FIRST') throw notAllowed('这份申请现在不在待初审')
+      const change = a.type === 'CHANGE'
+      if (change && body.result === 'SUPPLEMENT') throw notAllowed('资格变更的申请不能要求补充：材料不够就驳回，由厂家重新申请')
       const basis = basisOf(body.basis)
       if (body.result !== 'PASS') {
         applyFirst(q, a, body.result, basis, ME, now())
@@ -756,8 +774,9 @@ export function qualificationMocks(mocks: MockRegistry<OperationTypes>): void {
       if (a.materials.some((m) => body.materials?.find((x) => x.materialId === m.materialId)?.verdict !== 'MATCHED')) blockers.push('每份材料须核对相符')
       if (a.categories.some((c) => !body.categories?.some((x) => x.categoryCode === c.code))) blockers.push('每个申报的大类须有结论')
       if (!body.categories?.some((x) => x.decision === 'REGISTER' && x.productIds?.length)) blockers.push('至少登记一个大类并核实自产品名')
-      if (!body.brands?.some((b) => b.link)) blockers.push('至少关联一个品牌')
-      if (!body.validTo || body.validTo <= today()) blockers.push('有效期至须晚于今天')
+      /* 资格变更只增加大类，品牌和有效期不在这里定 */
+      if (!change && !body.brands?.some((b) => b.link)) blockers.push('至少关联一个品牌')
+      if (!change && (!body.validTo || body.validTo <= today())) blockers.push('有效期至须晚于今天')
       if (blockers.length) throw mockError(3762, `初审通过的条件还没有满足：${blockers.join('；')}`, 409)
       a.checks = body.checks ?? []
       a.materials.forEach((m) => (m.verdict = 'MATCHED'))
@@ -767,8 +786,8 @@ export function qualificationMocks(mocks: MockRegistry<OperationTypes>): void {
         c.verifiedIds = x?.decision === 'REGISTER' ? (x.productIds ?? []) : []
       })
       a.brands.forEach((b) => (b.linkDecision = body.brands?.find((x) => x.brandId === b.brandId)?.link ?? false))
-      a.registeredAffiliates = body.affiliates ?? []
-      passFirst(q, a, basis, ME, now(), body.validTo as string)
+      a.registeredAffiliates = change ? [] : (body.affiliates ?? [])
+      passFirst(q, a, basis, ME, now(), change ? undefined : (body.validTo as string))
       return applicationDetail(a)
     },
     examples: [
@@ -777,6 +796,8 @@ export function qualificationMocks(mocks: MockRegistry<OperationTypes>): void {
       { name: '没有写依据', params: { applicationId: ids.first }, body: { result: 'REJECT' }, before: asAdmin, error: 3761 },
       { name: '通过的内容不全', params: { applicationId: ids.first }, body: { result: 'PASS', basis: '核对相符' }, before: asAdmin, error: 3762 },
       { name: '不在待初审', params: { applicationId: ids.second }, body: { result: 'REJECT', basis: '不让审' }, before: asAdmin, error: 3753 },
+      { name: '资格变更不能要求补充', params: { applicationId: ids.change }, body: { result: 'SUPPLEMENT', basis: '请补充检验报告' }, before: asAdmin, error: 3753 },
+      { name: '资格变更驳回', params: { applicationId: ids.change }, body: { result: 'REJECT', basis: '质量证明书厂名为其他企业' }, before: asAdmin },
     ],
   })
 
@@ -789,6 +810,7 @@ export function qualificationMocks(mocks: MockRegistry<OperationTypes>): void {
       if (a.status !== 'PENDING_SECOND') throw notAllowed('这份申请现在不在待复核')
       const basis = basisOf(body.basis)
       if (a.firstReviewerName === ME) throw mockError(3763, '复核人不能是初审人', 409)
+      if (a.type === 'CHANGE' && body.result === 'PASS' && qualificationOf(a).status !== 'APPROVED') throw notAllowed('厂家资格现在不是有效的，资格变更不能通过')
       applySecond(qualificationOf(a), a, body.result, basis, ME, now())
       return applicationDetail(a)
     },
@@ -840,8 +862,9 @@ export function qualificationMocks(mocks: MockRegistry<OperationTypes>): void {
       requirePortal('admin')
       const q = findQualification(params.qualificationId)
       if (q.status !== 'APPROVED' && q.status !== 'EXPIRED') throw notAllowed('只有已通过、已到期的资格可以发起到期复核')
-      if (openOf(q)) throw mockError(3766, '已经有一份到期复核在审', 409)
-      const last = latestOf(q)
+      if (openRenewalOf(q)) throw mockError(3766, '已经有一份到期复核在审', 409)
+      /* 材料照上一份首次申请或到期复核的抄；资格变更的申请只有新增大类的证明，不算 */
+      const last = applicationsOf(q).filter((x) => x.type !== 'CHANGE').at(-1)
       const categories = q.categories.map((c): MockDeclared => ({ code: c.code, productIds: c.productIds, verifiedIds: [] }))
       const brands = registeredBrands(q).map((b) => brandOf(b.name, b.categoryCodes, b.proofType, b.aliases))
       const materials = (last?.materials ?? []).map(({ verdict: _verdict, ...m }) => m)
@@ -957,7 +980,7 @@ export function qualificationMocks(mocks: MockRegistry<OperationTypes>): void {
       const s = data()
       const first = s.applications.filter((a) => a.status === 'PENDING_FIRST')
       const grantedRows = s.qualifications.filter((q) => q.status === 'APPROVED').map(summaryOf)
-      const recent = s.applications.filter((a) => a.decidedAt && daysBetween(a.decidedAt.slice(0, 10), today()) <= 30)
+      const recent = s.applications.filter((a) => a.decidedAt && daysBetween(a.decidedAt.slice(0, 10), today()) <= RECENT_DAYS)
       return {
         pendingFirst: first.length,
         ...(first.length ? { oldestPendingFirst: first.map((a) => a.submittedAt).sort()[0] } : {}),
@@ -968,7 +991,7 @@ export function qualificationMocks(mocks: MockRegistry<OperationTypes>): void {
         grantedSteelOnly: grantedRows.filter((q) => q.hasSteel && !q.hasNonSteel).length,
         grantedNonSteelOnly: grantedRows.filter((q) => !q.hasSteel && q.hasNonSteel).length,
         grantedBoth: grantedRows.filter((q) => q.hasSteel && q.hasNonSteel).length,
-        recentDays: 30,
+        recentDays: RECENT_DAYS,
         recentPassed: recent.filter((a) => a.status === 'APPROVED').length,
         recentRejected: recent.filter((a) => a.status === 'REJECTED').length,
         ...(recent.length ? { averageReviewHours: 7.5 } : {}),
@@ -986,10 +1009,10 @@ export function qualificationMocks(mocks: MockRegistry<OperationTypes>): void {
       requirePortal('admin')
       const cats = data().categories
       return {
-        days: 30,
+        days: RECENT_DAYS,
         categories: cats.map((c) => statOf(c.name, c.steel, [c.code], c.code)),
-        steelTotal: statOf('钢材合计', true, cats.filter((c) => c.steel).map((c) => c.code)),
-        nonSteelTotal: statOf('非钢材合计', false, cats.filter((c) => !c.steel).map((c) => c.code)),
+        steelTotal: statOf('钢材小计', true, cats.filter((c) => c.steel).map((c) => c.code)),
+        nonSteelTotal: statOf('非钢材小计', false, cats.filter((c) => !c.steel).map((c) => c.code)),
         truncated: false,
       }
     },
