@@ -179,8 +179,9 @@ describe('厂家资格审核：资格申请', () => {
     expect(last('listAdminQualificationApplications').query).toEqual({ status: 'PENDING_FIRST', type: 'CHANGE', pageSize: 20 })
     expect(queueRows().map((r) => r[0])).toEqual([`${ENT.change}QA202611230010 · 资格变更`])
 
-    status.vm.$emit('update:modelValue', '')
-    kind.vm.$emit('update:modelValue', '')
+    /* 点下拉框的清除按钮，组件给的是 undefined，不是空串 */
+    status.vm.$emit('update:modelValue', undefined)
+    kind.vm.$emit('update:modelValue', undefined)
     steel.vm.$emit('update:modelValue', 'ns')
     await settle()
     expect(last('listAdminQualificationApplications').query).toEqual({ steel: false, pageSize: 20 })
@@ -189,8 +190,10 @@ describe('厂家资格审核：资格申请', () => {
     await settle()
     expect(last('listAdminQualificationApplications').query).toEqual({ steel: true, pageSize: 20 })
 
-    steel.vm.$emit('update:modelValue', '')
+    steel.vm.$emit('update:modelValue', undefined)
     await settle()
+    expect(last('listAdminQualificationApplications').query).toEqual({ pageSize: 20 })
+    expect(queueRows()).toHaveLength(10)
     const before = count('listAdminQualificationApplications')
     await type(bar.querySelector('.el-input__inner')!, ' 苏州 ')
     expect(count('listAdminQualificationApplications')).toBe(before)

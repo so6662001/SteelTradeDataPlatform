@@ -36,7 +36,8 @@ async function load(more = false): Promise<void> {
     const page = await listAdminQualificationApplications({
       status: f.status || undefined,
       type: f.type || undefined,
-      steel: f.kind === '' ? undefined : f.kind === 'steel',
+      /* 点清除按钮以后下拉框给的是 undefined，不是空串 */
+      steel: f.kind ? f.kind === 'steel' : undefined,
       keyword: f.kw.trim() || undefined,
       cursor: more ? nextCursor.value : undefined,
       pageSize: PAGE_SIZE,
