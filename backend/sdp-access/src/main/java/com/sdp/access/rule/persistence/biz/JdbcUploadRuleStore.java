@@ -6,7 +6,9 @@ import com.sdp.access.rule.UploadRuleStatus;
 import com.sdp.access.rule.UploadRuleVersion;
 import com.sdp.common.paging.KeysetSpec;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -81,13 +83,15 @@ public final class JdbcUploadRuleStore {
         this.openSql = "SELECT " + COLUMNS + " FROM " + table
                 + " WHERE enterprise_id = ? AND data_type = ? AND open_marker = 1";
         // 一家企业的行在表里占得多的时候优化器按代价算宁可扫全表；指明用“企业、数据类型”开头的索引
+        // 草稿的生效时间一定是空的（新建时不给，取消待生效时清掉），所以按生效时间找的两条不用再比状态，
+        // 只在索引上读一行
         String byEffective = "/*+ USE_INDEX(" + table + ", idx_upload_rule_version_effective) */ ";
         String byNo = "/*+ USE_INDEX(" + table + ", uk_upload_rule_version_no) */ ";
         this.effectiveAtSql = "SELECT " + byEffective + COLUMNS + " FROM " + table
-                + " WHERE enterprise_id = ? AND data_type = ? AND effective_at <= ? AND status <> 'DRAFT'"
+                + " WHERE enterprise_id = ? AND data_type = ? AND effective_at <= ?"
                 + " ORDER BY effective_at DESC LIMIT 1";
         this.nextAfterSql = "SELECT " + byEffective + COLUMNS + " FROM " + table
-                + " WHERE enterprise_id = ? AND data_type = ? AND effective_at > ? AND status <> 'DRAFT'"
+                + " WHERE enterprise_id = ? AND data_type = ? AND effective_at > ?"
                 + " ORDER BY effective_at LIMIT 1";
         this.maxVersionNoSql = "SELECT " + byNo + "MAX(version_no) FROM " + table
                 + " WHERE enterprise_id = ? AND data_type = ?";
@@ -110,8 +114,9 @@ public final class JdbcUploadRuleStore {
                 + "updated_at = ? WHERE version_id = ? AND status = 'PENDING' AND effective_at <= ?";
         this.dueSql = "SELECT " + COLUMNS + " FROM " + table
                 + " WHERE status = 'PENDING' AND effective_at <= ? ORDER BY effective_at, version_id LIMIT ?";
+        // 不在语句里比状态：那样“只取一页”推不到索引上。草稿最多一行，多取一行，读出来以后再去掉它
         String pageHead = "SELECT " + byNo + COLUMNS + " FROM " + table
-                + " WHERE enterprise_id = ? AND data_type = ? AND status <> 'DRAFT'";
+                + " WHERE enterprise_id = ? AND data_type = ? AND version_no > 0";
         String pageTail = " ORDER BY " + ORDER.orderBy() + " LIMIT ?";
         this.pageSql = pageHead + pageTail;
         this.pageAfterSql = pageHead + " AND " + ORDER.predicate() + pageTail;
@@ -119,8 +124,8 @@ public final class JdbcUploadRuleStore {
 
     /** 插入一份草稿。这种数据类型已经有草稿或者待生效的版本，抛 DuplicateKeyException。 */
     public void insertDraft(UploadRuleVersion draft) {
-        if (draft.status() != UploadRuleStatus.DRAFT) {
-            throw new IllegalArgumentException("新建的版本只能是草稿");
+        if (draft.status() != UploadRuleStatus.DRAFT || draft.effectiveAt() != null) {
+            throw new IllegalArgumentException("新建的版本只能是草稿，草稿没有生效时间");
         }
         jdbcTemplate.update(insertDraftSql, draft.versionId(), draft.enterpriseId(), draft.dataType().name(),
                 draft.versionNo(), draft.status().name(), UploadRuleConditions.toJson(draft.conditions()),
@@ -242,9 +247,33 @@ public final class JdbcUploadRuleStore {
      */
     public List<UploadRuleVersion> page(long enterpriseId, UploadRuleDataType dataType, Integer afterVersionNo,
             int fetchSize) {
-        if (afterVersionNo == null) {
-            return jdbcTemplate.query(pageSql, MAPPER, enterpriseId, dataType.name(), fetchSize);
-        }
-        return jdbcTemplate.query(pageAfterSql, MAPPER, enterpriseId, dataType.name(), afterVersionNo, fetchSize);
+        // 取消待生效退回来的草稿还留着原来的版本号，会混在里面，最多一行
+        List<UploadRuleVersion> rows = afterVersionNo == null
+                ? jdbcTemplate.query(pageSql, MAPPER, enterpriseId, dataType.name(), fetchSize + 1)
+                : jdbcTemplate.query(pageAfterSql, MAPPER, enterpriseId, dataType.name(), afterVersionNo,
+                        fetchSize + 1);
+        return rows.stream().filter(row -> row.status() != UploadRuleStatus.DRAFT).limit(fetchSize).toList();
+    }
+
+    /** 给执行计划的自检用：这个类用到的全部语句，按名字。 */
+    Map<String, String> statements() {
+        Map<String, String> all = new LinkedHashMap<>();
+        all.put("insertDraft", insertDraftSql);
+        all.put("find", findSql);
+        all.put("findOwn", findOwnSql);
+        all.put("open", openSql);
+        all.put("effectiveAt", effectiveAtSql);
+        all.put("nextAfter", nextAfterSql);
+        all.put("maxVersionNo", maxVersionNoSql);
+        all.put("replaceDraft", replaceDraftSql);
+        all.put("markTrialed", markTrialedSql);
+        all.put("save", saveSql);
+        all.put("retireActive", retireActiveSql);
+        all.put("cancel", cancelSql);
+        all.put("activate", activateSql);
+        all.put("due", dueSql);
+        all.put("page", pageSql);
+        all.put("pageAfter", pageAfterSql);
+        return all;
     }
 }

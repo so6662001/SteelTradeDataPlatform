@@ -2,7 +2,7 @@
 -- 一行是一家企业一种数据类型（销售、库存分别配置，DN-20）的规则的一个版本，草稿也是一行。没有行的企业没有设过条件，全量上传。
 -- 规则对本企业的全部来源系统统一生效，不分正式环境和沙箱环境。
 -- 小表：只有企业改规则时才多一行，一家企业一种数据类型一年几行到几十行。
--- 某一刻执行哪个版本只看生效时间：不是草稿、生效时间不晚于那一刻的最后一个（idx_upload_rule_version_effective）；
+-- 某一刻执行哪个版本只看生效时间：生效时间不晚于那一刻的最后一个（草稿没有生效时间）（idx_upload_rule_version_effective）；
 -- 页面按企业和数据类型列出版本、按版本号倒着翻页（uk_upload_rule_version_no）；到生效时间的任务按状态和时间找（idx_upload_rule_version_due）。
 CREATE TABLE upload_rule_version (
     version_id             BIGINT       NOT NULL COMMENT '版本的内部标识（雪花）',
@@ -17,9 +17,9 @@ CREATE TABLE upload_rule_version (
     trial_digest           CHAR(64)     NULL COMMENT '最近一次试算时条件内容的指纹；和 content_digest 一样才算试算过（DN-24：保存前必须试算）',
     trialed_at             DATETIME(3)  NULL COMMENT '最近一次试算的时间',
     rollback_of_version_no INT          NULL COMMENT '内容取自哪个历史版本（回滚生成的草稿才有）；草稿又被改过以后为空',
-    change_summary         VARCHAR(2000) NULL COMMENT '变更摘要：相对保存时执行的那个版本增减了哪些条件，加上变更说明；保存时才有',
+    change_summary         VARCHAR(2000) NULL COMMENT '变更摘要：相对保存时执行的那个版本增减了哪些条件；保存时才有',
     change_note            VARCHAR(200) NULL COMMENT '保存时填的变更说明',
-    effective_at           DATETIME(3)  NULL COMMENT '生效时间（东八区）；保存时才有，取消待生效退回草稿时清空',
+    effective_at           DATETIME(3)  NULL COMMENT '生效时间（东八区）；保存时才有，取消待生效退回草稿时清空。草稿的这一列一定为空',
     edited_by              BIGINT       NOT NULL COMMENT '修改人：草稿是最近改它的人，保存以后是保存的人',
     edited_by_name         VARCHAR(64)  NULL COMMENT '修改人当时的姓名；账号上没有登记姓名时为空',
     edited_by_role         VARCHAR(32)  NULL COMMENT '修改人当时的角色编码',
