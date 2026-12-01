@@ -226,6 +226,15 @@ class DictSourceStoreIT {
         db.admin.update("UPDATE " + db.t("md_dim_band_scheme") + " SET status = 'RETIRED' WHERE product_id = 700101");
         assertThat(DictSourceStoreIT.<BandSchemeItem>build(DictType.BANDS)).hasSize(19)
                 .extracting(BandSchemeItem::productCode).doesNotContain("700101");
+
+        // 初始数据里按实际取值披露的维度本来就没有分段。这里让盘螺的规格另有定义、改成按实际取值披露：
+        // 它那一套分段在库里还是现行的，但不下发；同一个维度上别的品名不受影响
+        db.admin.update("INSERT INTO " + db.t("md_dim_def") + " (dim_id, product_id, disclose_mode, value_source, "
+                + "spec_norm, round_scale, other_label, blank_label, updated_by, updated_at) VALUES "
+                + "(71011, 700102, 'ACTUAL', 'SPEC_LIST', 'EXACT', NULL, NULL, NULL, 0, NOW(3))");
+        assertThat(count("md_dim_band_scheme", "status = 'ACTIVE' AND product_id = 700102")).isEqualTo(1);
+        assertThat(DictSourceStoreIT.<BandSchemeItem>build(DictType.BANDS)).hasSize(18)
+                .extracting(BandSchemeItem::productCode).doesNotContain("700102").contains("700103");
     }
 
     @Test
