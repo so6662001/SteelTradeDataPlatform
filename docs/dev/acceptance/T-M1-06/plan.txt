@@ -1,0 +1,98 @@
+T-M1-06 字典接口与缓存：执行计划和耗时（证据文件）
+
+怎么来的：DictPlanIT 跑完写的 backend/sdp-masterdata/target/dict-plan-report.txt，原样贴在分隔线下面。
+哪一次：2026-12-01 04:21 UTC，提交 7d134c1（主代码和测试就是这个提交的），命令
+  cd backend && flock /tmp/sdp-mvn.lock ./mvnw -B -o -pl sdp-masterdata -am \
+    -Dtest='Dict*Test,RespConnectionTest,Dict*IT,RedisDictSharedCacheIT,MasterChangeModuleOpsIT#T_M1_06*' \
+    -Dsurefire.failIfNoSpecifiedTests=false test
+  结果 BUILD SUCCESS，240 个测试 0 失败（DictPlanIT 4 个）。
+在哪跑的：共用测试环境单机的 TiDB 和 Redis（和另外四条线同时在用），不是生产的量级和网络。
+表：照迁移脚本建的临时表（it_dic_plan_ 开头，访问对象里的表名已经去掉），业务账号 sdp_biz 连库；跑完删掉。
+数据量：先是迁移里的初始数据（和现在的测试环境一样大）；再把会长大的几张灌大——行政区划加 3000 个县级、
+  标准取值加 5000 个、分段加 1000 套已被取代的历史版本（每套 3 段、3 个成员）。最多的一张 5256 行，没有在更大的量上看过。
+
+怎么读：
+- 执行计划一行是 JdbcDictSourceStore 的一条语句（一共 24 条）：语句名、实际扫描的行数/预算、扫描算子（走的索引）。
+  预算：按主键、唯一索引取的是 1 或 2；整张读的是这张表的行数；分段的段是“现行那两套的行数乘 2”（先走索引再回表）。
+  超过预算、或者出现全表扫描算子，测试就红。TableRangeScan() 是主键上的一段范围（WHERE 主键 > 0），不是全表扫描算子。
+- 每次过了信任期都要做的只有前三条（核对版本号）：按主键取一行或两行；地区多一条按唯一索引倒着取一行。
+- activeBandSchemes 是连历史版本一起读、在程序里挑现行的（灌大以后扫 1020 行）；bands、bandMembers 只取现行那几套的，
+  历史版本多了也不跟着涨。这两条看计划时带的是两套现行分段的标识（所以是 10 行、11 行，灌大前后一样）；
+  真的读字典时带的是全部现行的（初始数据 20 套），一条语句最多带 500 个。
+- 耗时四列是四条路径，每条量 30 次，写的是 p50/p95，单位毫秒：
+  三级都没有（新实例、Redis 里也没有：读库装配再存进 Redis）｜进程内没有、Redis 有｜过了信任期、版本号没变（只核对版本号）｜信任期内（不读不写）。
+  数字每次跑都会有些出入；测试里的上限放得很宽（3000、1500、300、5 毫秒），只用来发现数量级的问题。
+
+------------------------------------------------------------------------
+-- 数据量（初始数据）：md_dimension_template_dim 8，md_dimension_template 5，md_dim_theory_weight 13，md_product_unit_conv 3，md_dict_version_log 9，md_dim_band_member 47，md_dim_band_scheme 20，md_dim_merge_group 6，md_brand_category 13，md_material_alias 102，md_material_grade 23，md_product_compat 47，md_product_config 38，md_dim_std_alias 0，md_dim_std_value 256，md_dict_version 9，md_brand_alias 43，md_region_sync 1，md_dim_dn_map 61，md_dim_rollup 17，md_category 9，md_dim_band 56，md_dim_def 13，md_product 38，md_region 376，md_brand 9，md_mill 7
+-- 执行计划（初始数据）：语句名  扫描行数/预算  扫描算子(访问对象)
+  version                1/1     Batch_Point_Get(clustered index:PRIMARY(dict_type))
+  versionPair            2/2     Batch_Point_Get(clustered index:PRIMARY(dict_type))
+  latestSync             1/1     IndexRangeScan(index:uk_md_region_sync_seq(sync_seq))
+  categories             9/9     TableRangeScan()
+  products              38/38    TableRangeScan()
+  templates              5/5     TableRangeScan()
+  templateDims           8/8     TableRangeScan()
+  unitConversions        3/3     TableRangeScan()
+  dimDefs               13/13    TableRangeScan()
+  activeBandSchemes     20/20    TableRangeScan()
+  bands                 10/10    IndexRangeScan(index:uk_md_dim_band_seq(scheme_id, seq)) + TableRowIDScan()
+  bandMembers           11/11    TableRangeScan()
+  enabledStdValues     256/256   TableRangeScan()
+  sharedStdAliases       0/0     TableRangeScan()
+  dnEntries             61/61    TableRangeScan()
+  mergeGroups            6/6     TableRangeScan()
+  theoryWeights         13/13    TableRangeScan()
+  enabledGrades         23/23    TableRangeScan()
+  gradeAliases         102/102   TableRangeScan()
+  mills                  7/7     TableRangeScan()
+  enabledBrands          9/9     TableRangeScan()
+  brandCategories       13/13    TableRangeScan()
+  brandAliases          43/43    TableRangeScan()
+  enabledRegions       376/376   TableRangeScan()
+-- 耗时（初始数据，毫秒，每条 30 次，p50/p95）：字典  条目数  文字长度  | 三级都没有（读库装配并存进 Redis） | 进程内没有、Redis 有 | 过了信任期、版本号没变 | 信任期内
+  category                 9     1728 |     6.0/8.3     |    1.9/2.7    |  0.87/1.30  | 0.0002/0.0003
+  material                23     2339 |     6.5/8.8     |    1.7/3.7    |  0.98/1.78  | 0.0001/0.0002
+  mill                     9     2907 |     9.2/22.1    |    2.0/3.3    |  0.88/1.58  | 0.0001/0.0002
+  region                 376    23871 |     9.1/12.1    |    3.5/5.6    |  1.79/2.09  | 0.0001/0.0002
+  enum                    11     1451 |     3.4/6.0     |    1.5/1.8    |  0.79/0.87  | 0.0001/0.0004
+  dimension-templates     38    13841 |     8.7/11.4    |    1.9/5.1    |  0.89/1.60  | 0.0001/0.0002
+  bands                   20     6705 |     9.6/13.8    |    1.8/3.4    |  0.76/1.30  | 0.0001/0.0004
+  units                    3      384 |     5.0/6.1     |    1.3/1.5    |  0.74/0.93  | 0.0001/0.0004
+  dimension-values        36    25596 |    12.3/20.5    |    2.1/4.4    |  0.74/0.88  | 0.0001/0.0003
+-- 数据量（灌大以后）：md_region 3376，md_dim_std_value 5256，md_dim_band_scheme 1020，md_dim_band 3056，md_dim_band_member 3047，别的不变
+-- 执行计划（灌大以后）：语句名  扫描行数/预算  扫描算子(访问对象)
+  version                1/1     Batch_Point_Get(clustered index:PRIMARY(dict_type))
+  versionPair            2/2     Batch_Point_Get(clustered index:PRIMARY(dict_type))
+  latestSync             1/1     IndexRangeScan(index:uk_md_region_sync_seq(sync_seq))
+  categories             9/9     TableRangeScan()
+  products              38/38    TableRangeScan()
+  templates              5/5     TableRangeScan()
+  templateDims           8/8     TableRangeScan()
+  unitConversions        3/3     TableRangeScan()
+  dimDefs               13/13    TableRangeScan()
+  activeBandSchemes   1020/1020  TableRangeScan()
+  bands                 10/10    IndexRangeScan(index:uk_md_dim_band_seq(scheme_id, seq)) + TableRowIDScan()
+  bandMembers           11/11    TableRangeScan()
+  enabledStdValues    5256/5256  TableRangeScan()
+  sharedStdAliases       0/0     TableRangeScan()
+  dnEntries             61/61    TableRangeScan()
+  mergeGroups            6/6     TableRangeScan()
+  theoryWeights         13/13    TableRangeScan()
+  enabledGrades         23/23    TableRangeScan()
+  gradeAliases         102/102   TableRangeScan()
+  mills                  7/7     TableRangeScan()
+  enabledBrands          9/9     TableRangeScan()
+  brandCategories       13/13    TableRangeScan()
+  brandAliases          43/43    TableRangeScan()
+  enabledRegions      3376/3376  TableRangeScan()
+-- 耗时（灌大以后，毫秒，每条 30 次，p50/p95）：字典  条目数  文字长度  | 三级都没有（读库装配并存进 Redis） | 进程内没有、Redis 有 | 过了信任期、版本号没变 | 信任期内
+  category                 9     1728 |     9.1/15.4    |    2.6/9.0    |  0.89/5.67  | 0.0001/0.0004
+  material                23     2339 |    11.8/21.6    |    1.6/3.8    |  1.01/1.82  | 0.0001/0.0002
+  mill                     9     2907 |    11.4/17.3    |    2.1/5.6    |  0.99/2.29  | 0.0001/0.0001
+  region                3376   256761 |    26.6/35.4    |    7.0/12.5   |  2.75/6.57  | 0.0001/0.0004
+  enum                    11     1451 |     2.8/4.3     |    1.4/5.3    |  0.73/0.90  | 0.0001/0.0001
+  dimension-templates     38    13841 |     8.4/10.0    |    1.4/1.9    |  0.82/1.20  | 0.0001/0.0004
+  bands                   20     6705 |    10.1/13.6    |    1.3/2.3    |  0.71/0.81  | 0.0001/0.0001
+  units                    3      384 |     4.8/8.6     |    1.2/1.4    |  0.74/0.92  | 0.0001/0.0001
+  dimension-values        38   373596 |    22.9/41.7    |    4.1/5.8    |  0.73/0.84  | 0.0001/0.0014
