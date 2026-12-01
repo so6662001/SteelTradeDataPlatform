@@ -519,7 +519,7 @@ export function submitUpstreamQualification(body: QualificationSubmitRequest, op
  * 上游厂家端 · 本企业的资格品类变更。GET /api/upstream/scope-changes
  *
  * 本企业提交过的增加、减少资格大类的变更单（SM-02），新的在前，最多 50 张。企业取自登录态。
- * 要“厂家资格认证”的查看权限；没有有效的厂家资格时报 3750。
+ * 要“厂家资格认证”的查看权限。这一组五个接口都要本企业现在有有效的厂家资格，没有时报 3750。
  */
 export function listUpstreamScopeChanges(options?: ApiCallOptions): Promise<ScopeChangeMine> {
   return request<ScopeChangeMine>('/upstream/scope-changes', { ...options, method: 'GET', operationId: 'listUpstreamScopeChanges' })

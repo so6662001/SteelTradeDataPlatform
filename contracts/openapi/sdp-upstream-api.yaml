@@ -163,7 +163,7 @@ paths:
       summary: 上游厂家端 · 本企业的资格品类变更
       description: |
         本企业提交过的增加、减少资格大类的变更单（SM-02），新的在前，最多 50 张。企业取自登录态。
-        要“厂家资格认证”的查看权限；没有有效的厂家资格时报 3750。
+        要“厂家资格认证”的查看权限。这一组五个接口都要本企业现在有有效的厂家资格，没有时报 3750。
       responses:
         '200':
           description: 成功
@@ -178,7 +178,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: 没有权限（1102）
+          description: 没有权限（1102）；本企业现在没有有效的厂家资格（3750）
           content:
             application/json:
               schema:
@@ -215,7 +215,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: 没有权限（1102）
+          description: 没有权限（1102）；本企业现在没有有效的厂家资格（3750）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 选的大类减完一个不剩（3914）；这个大类已经有一张没有办完的变更单（3916）
           content:
             application/json:
               schema:
@@ -241,7 +247,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ScopeChangeViewResponse'
         '400':
-          description: 参数不对（2002、2003）；大类不是本企业现在有效的资格大类（3913）；没有确认受影响的内容（3915）
+          description: 参数不对（2002、2003）；大类不是本企业现在有效的资格大类，或者选重了（3913）；没有确认受影响的内容（3915）
           content:
             application/json:
               schema:
@@ -253,7 +259,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: 没有权限（1102）
+          description: 没有权限（1102）；本企业现在没有有效的厂家资格（3750）
           content:
             application/json:
               schema:
@@ -285,7 +291,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ScopeChangeViewResponse'
         '400':
-          description: 参数不对（2002、2003）；大类不对或已经登记着（3917、3755）；品名不对（3756）；材料不对、不齐（3757、3758）；没有勾选承诺（3760）
+          description: 参数不对（2002、2003）；大类已经登记着（3917）；大类不对（3755）；品名不对（3756）；材料不对、不齐（3757、3758）；没有勾选承诺（3760）
           content:
             application/json:
               schema:
@@ -297,7 +303,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: 没有权限（1102）
+          description: 没有权限（1102）；本企业现在没有有效的厂家资格（3750）
           content:
             application/json:
               schema:
@@ -335,7 +341,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: 没有权限（1102）
+          description: 没有权限（1102）；本企业现在没有有效的厂家资格（3750）
           content:
             application/json:
               schema:
