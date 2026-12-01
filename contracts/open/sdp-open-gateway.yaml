@@ -1,0 +1,131 @@
+openapi: 3.1.0
+info:
+  title: sdp-open-gateway
+  version: 0.1.0
+  description: |
+    开放接入网关（sdp-open-gateway）的开放接口契约：经销企业的 ERP 等系统调用的接口，走独立的域名，不是页面接口。
+    规格以原型“接口文档”页（docs/prototype/downstream/api-docs.html）为准，这个文件是它落到实现上的样子。
+    先改这个文件，再改后端实现；后端的 GatewayOpenContractTest 逐项比对。前端不由它生成代码。
+
+    每个接口都要带下面四个请求头（上传类接口另加 X-Idempotency-Key：必带，同一个键重复提交返回第一次的结果），
+    每个操作里都照样写一遍（后端的比对器不认参数的引用），缺了、格式不对、验签不过时的错误码见原型的错误码表：
+      X-App-Key      应用标识
+      X-Timestamp    13 位毫秒时间戳，和平台时间的偏差不能超过平台参数规定的范围
+      X-Nonce        16 至 32 位的随机串（字母、数字、下划线、连字符），同一个应用在有效期内不能重复
+      X-Signature    HMAC-SHA256 的十六进制（64 位），签名串是
+                     方法 + "\n" + 路径（含查询串）+ "\n" + 时间戳 + "\n" + 随机串 + "\n" + SHA-256(请求体) 的十六进制
+    响应是统一结构：code、message、requestId、data。成功时 code 是 0；出错时 code 是原型错误码表里的编号，data 为空。
+
+paths:
+  /openapi/v1/ping:
+    get:
+      operationId: openPing
+      summary: 连通性检查
+      description: |
+        验证密钥、签名、IP 白名单是否配置正确。不写任何数据，不算限流；企业已暂停时也能调（已退出的不行）。
+      parameters:
+        - name: X-App-Key
+          in: header
+          required: true
+          description: 应用标识
+          schema:
+            type: string
+        - name: X-Timestamp
+          in: header
+          required: true
+          description: 13 位毫秒时间戳
+          schema:
+            type: string
+        - name: X-Nonce
+          in: header
+          required: true
+          description: 16 至 32 位的随机串
+          schema:
+            type: string
+        - name: X-Signature
+          in: header
+          required: true
+          description: HMAC-SHA256 签名的十六进制
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenPingResponse'
+        '401':
+          description: 应用标识不对、应用已停用、没有可用的密钥（1001），签名不对（1002），时间戳超出范围（1003），随机串重复（1004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenErrorResponse'
+        '403':
+          description: 来源地址不在白名单里（1005）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenErrorResponse'
+        '500':
+          description: 系统内部错误（5001）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenErrorResponse'
+        '503':
+          description: 服务暂时不可用，稍后重试（5002）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenErrorResponse'
+
+components:
+  schemas:
+    OpenErrorResponse:
+      type: object
+      description: 出错时的统一响应。code 是原型错误码表里的编号，data 为空
+      required: [code, message, requestId]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          type: 'null'
+
+    OpenPingResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/OpenPingResult'
+    OpenPingResult:
+      type: object
+      description: 连通性检查的结果
+      required: [appKey, sourceSystem, env, serverTime]
+      properties:
+        appKey:
+          type: string
+          description: 应用标识
+        sourceSystem:
+          type: string
+          description: 来源系统编码
+        env:
+          type: string
+          description: 应用的环境。PROD 正式环境，SANDBOX 沙箱环境
+          enum: [PROD, SANDBOX]
+        serverTime:
+          type: string
+          format: date-time
+          description: 平台的当前时间（东八区）
