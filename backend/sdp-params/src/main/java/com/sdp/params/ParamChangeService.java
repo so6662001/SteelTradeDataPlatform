@@ -58,7 +58,9 @@ import org.slf4j.LoggerFactory;
  *   <li>改状态都是带条件的更新，改不到就是别人已经先动过了，按“当前状态不允许这个操作”报错；</li>
  *   <li>同一个对象同时只能有一条在途（待复核、待生效）的变更；</li>
  *   <li>要公告的变更，公告期从复核通过那一刻算起：复核时离生效时间不足公告天数的不能通过，只能驳回后重新提交；</li>
- *   <li>生效以后的版本不能改，要改只能再提交一条新的变更。</li>
+ *   <li>生效以后的版本不能改，要改只能再提交一条新的变更；</li>
+ *   <li>“两项一起改”的变更单是连在一起的两条变更（{@link ParamPairChanges}）：对其中任何一条做复核、驳回、撤回、
+ *       生效前撤销，都是两条一起，规则和上面的一样。</li>
  * </ul>
  *
  * <p>每个动作都先留痕再动手（{@link AuditLogger}），业务库的事务提交以后再发领域事件。
@@ -85,7 +87,7 @@ public final class ParamChangeService {
     }
 
     private static final int MAX_OBJECT_KEY = 64;
-    private static final int MAX_OBJECT_NAME = 128;
+    static final int MAX_OBJECT_NAME = 128;
     private static final int NUMBER_ATTEMPTS = 8;
     /** 列表按权限筛掉一部分行以后不够一页时，最多再往下取几次。 */
     private static final int LIST_ROUNDS = 10;
@@ -101,6 +103,7 @@ public final class ParamChangeService {
     private final ParamActivator activator;
     private final ParamNoticeDispatcher notices;
     private final ParamClock clock;
+    private final ParamPairChanges pairs;
 
     public ParamChangeService(ChangeTypeRegistry types, ParamChangeStore changes, EffectiveStores effective,
             IdGenerator ids, AuditLogger audit, ParamEventPublisher events, ParamActivator activator,
@@ -114,9 +117,21 @@ public final class ParamChangeService {
         this.activator = activator;
         this.notices = notices;
         this.clock = clock;
+        this.pairs = new ParamPairChanges(types, changes, effective, ids, audit, events, activator, notices, clock);
     }
 
     // ---------------------------------------------------------------- 提交
+
+    /**
+     * 提交一张“两项一起改”的变更单：同时调大格子阈值 k 和最小回补批量，一次复核、一起生效（{@link ParamPairChanges}）。
+     * 返回主的那一条变更（k），{@link ChangeView#pair()} 里是另一条。之后对两条里任何一条做复核、驳回、撤回、
+     * 生效前撤销，都是两条一起。
+     */
+    public ChangeView submitPair(PairSubmitCommand command) {
+        CurrentUser user = RequestContext.requireSide(PortalSide.PLATFORM);
+        ParamChange lead = pairs.submit(command, user);
+        return view(types.require(lead.paramType()), reload(lead.changeId()), user);
+    }
 
     /** 提交一条变更（SM-26：提交变更，填写原因和生效时间）。 */
     public ChangeView submit(SubmitCommand command) {
@@ -149,7 +164,11 @@ public final class ParamChangeService {
         if (changes.findInFlight(type.code(), objectKey).isPresent()) {
             throw new BizException(ParamErrorCode.CHANGE_IN_FLIGHT);
         }
-        type.check(new Check(type, objectKey, after));
+        try {
+            type.check(new Check(type, objectKey, after));
+        } catch (BizException e) {
+            throw pairs.withPairHint(type, objectKey, e);
+        }
 
         ParamChangeStatus status = reviewRequired ? ParamTransition.SUBMIT.to()
                 : ParamTransition.SUBMIT_WITHOUT_REVIEW.to();
@@ -220,7 +239,7 @@ public final class ParamChangeService {
         throw new BizException(CommonErrorCode.SERVICE_UNAVAILABLE, "现在提交的人太多，请稍后再试");
     }
 
-    private static LocalDateTime effectiveAt(SubmitCommand command, LocalDateTime now) {
+    static LocalDateTime effectiveAt(SubmitCommand command, LocalDateTime now) {
         if (command.effectiveMode() == EffectiveMode.ON_APPROVAL) {
             if (command.effectiveAt() != null) {
                 throw new BizException(ParamErrorCode.EFFECTIVE_TIME_INVALID, "复核通过后即生效的变更不填生效时间");
@@ -241,7 +260,7 @@ public final class ParamChangeService {
         return effectiveAt;
     }
 
-    private static int announceDays(ReviewableChangeType type, String objectKey, ChangeDirection direction,
+    static int announceDays(ReviewableChangeType type, String objectKey, ChangeDirection direction,
             SubmitCommand command, LocalDateTime effectiveAt, LocalDateTime now) {
         if (!type.announces(objectKey)) {
             if (command.announceDays() != null && command.announceDays() != 0) {
@@ -277,6 +296,10 @@ public final class ParamChangeService {
         CurrentUser user = RequestContext.requireSide(PortalSide.PLATFORM);
         ParamChange change = require(changeId);
         ReviewableChangeType type = types.require(change.paramType());
+        if (change.paired()) {
+            pairs.approve(change, comment, user);
+            return view(type, reload(changeId), user);
+        }
         requireReviewer(type, change, user, "复核通过");
         String opinion = optionalText(comment);
         LocalDateTime now = clock.now();
@@ -313,6 +336,10 @@ public final class ParamChangeService {
         CurrentUser user = RequestContext.requireSide(PortalSide.PLATFORM);
         ParamChange change = require(changeId);
         ReviewableChangeType type = types.require(change.paramType());
+        if (change.paired()) {
+            pairs.reject(change, comment, user);
+            return view(type, reload(changeId), user);
+        }
         requireReviewer(type, change, user, "复核驳回");
         String opinion = requiredText(comment, "请填写驳回的意见");
         LocalDateTime now = clock.now();
@@ -366,6 +393,10 @@ public final class ParamChangeService {
         CurrentUser user = RequestContext.requireSide(PortalSide.PLATFORM);
         ParamChange change = require(changeId);
         ReviewableChangeType type = types.require(change.paramType());
+        if (change.paired()) {
+            pairs.withdraw(change, user);
+            return view(type, reload(changeId), user);
+        }
         ChangeAccess access = type.access(change.objectKey());
         Permissions.require(access.feature(), AccessLevel.READ);
         if (change.submitter().id() != user.userId()) {
@@ -397,6 +428,10 @@ public final class ParamChangeService {
         CurrentUser user = RequestContext.requireSide(PortalSide.PLATFORM);
         ParamChange change = require(changeId);
         ReviewableChangeType type = types.require(change.paramType());
+        if (change.paired()) {
+            pairs.cancel(change, reason, user);
+            return view(type, reload(changeId), user);
+        }
         ChangeAccess access = type.access(change.objectKey());
         Permissions.require(access.feature(), AccessLevel.READ);
         if (change.submitter().id() != user.userId() && !access.canReview()) {
@@ -603,7 +638,7 @@ public final class ParamChangeService {
         String key = objectKey(objectKey);
         Permissions.require(type.access(key).feature(), AccessLevel.READ);
         return changes.versions(type.code(), key).stream()
-                .map(change -> new VersionView(change, change.afterLabel())).toList();
+                .map(change -> new VersionView(change, change.afterLabel(), pairs.viewOf(change))).toList();
     }
 
     // ---------------------------------------------------------------- 内部
@@ -615,7 +650,8 @@ public final class ParamChangeService {
         return new ChangeView(change, type.label(), mine,
                 change.status() == ParamChangeStatus.IN_REVIEW && !mine && canReview,
                 change.status() == ParamChangeStatus.IN_REVIEW && mine,
-                change.status() == ParamChangeStatus.PENDING_EFFECTIVE && (mine || canReview));
+                change.status() == ParamChangeStatus.PENDING_EFFECTIVE && (mine || canReview),
+                pairs.viewOf(change));
     }
 
     /** 变更的对象归哪项功能管；这个对象后来不在登记里了（参数被删掉了）时为 null，按看不到处理。 */
@@ -650,14 +686,14 @@ public final class ParamChangeService {
         return objectKey;
     }
 
-    private static String requiredText(String text, String missing) {
+    static String requiredText(String text, String missing) {
         if (text == null || text.isBlank()) {
             throw new BizException(CommonErrorCode.REQUIRED_FIELD_MISSING, missing);
         }
         return checkedText(text);
     }
 
-    private static String optionalText(String text) {
+    static String optionalText(String text) {
         return text == null || text.isBlank() ? null : checkedText(text);
     }
 
@@ -669,7 +705,7 @@ public final class ParamChangeService {
         return trimmed;
     }
 
-    private static String limit(String text, int max) {
+    static String limit(String text, int max) {
         if (text == null) {
             return "";
         }

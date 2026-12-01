@@ -310,6 +310,37 @@ class ParamQueryPlanIT {
         }
     }
 
+    // ---------------------------------------------------------------- 两项一起改
+
+    @Test
+    void 按变更单取两条_按变更单改两行_都走变更单标识上的索引_不随表的大小长() {
+        // 表里近两万行都不是两项一起改的，给其中两行连成一张变更单
+        long pairId = FIRST_ID + 300;
+        admin.update("UPDATE " + tables.change() + " SET pair_id = ? WHERE change_id IN (?, ?)", pairId, pairId,
+                pairId + 1);
+        try {
+            ExplainGuard.Plan plan = check("按变更单取两条变更", 4, changes.findPairSql(), pairId);
+            assertThat(plan.hasFullScan()).isFalse();
+            assertThat(changes.findPair(pairId)).extracting(ParamChange::changeId)
+                    .containsExactly(pairId, pairId + 1);
+            report("按变更单取两条变更耗时：中位数 %.2f 毫秒", medianMillis(30, () -> changes.findPair(pairId)));
+
+            // 写入的语句只看计划、不执行：参数的个数各不一样，按问号的个数补
+            for (String sql : changes.pairUpdateSqls()) {
+                Object[] args = new Object[(int) sql.chars().filter(c -> c == '?').count()];
+                Arrays.fill(args, 1);
+                ExplainGuard.Plan update = guard.explain(sql, args);
+                report("按变更单改两行：算子 %s｜%s", update.operators().stream().map(ExplainGuard.Operator::name)
+                        .toList(), sql.substring(0, Math.min(60, sql.length())));
+                assertThat(update.hasFullScan()).as(sql).isFalse();
+                assertThat(update.operators()).as(sql).anySatisfy(operator ->
+                        assertThat(operator.accessObject()).contains("idx_param_change_pair"));
+            }
+        } finally {
+            admin.update("UPDATE " + tables.change() + " SET pair_id = NULL WHERE pair_id IS NOT NULL");
+        }
+    }
+
     // ---------------------------------------------------------------- 历史版本
 
     @Test

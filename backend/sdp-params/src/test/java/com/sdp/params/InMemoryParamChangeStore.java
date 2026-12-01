@@ -193,6 +193,103 @@ public final class InMemoryParamChangeStore implements ParamChangeStore {
                 .sorted(Comparator.comparing(ParamChange::changeId).reversed()).toList();
     }
 
+    // ---------------------------------------------------------------- 两项一起改
+
+    @Override
+    public synchronized void insertPair(ParamChange lead, ParamChange companion, ParamNotice.Kind notice) {
+        if (!lead.pairLead() || companion.pairId() == null || companion.pairId() != lead.changeId()
+                || companion.changeId() == lead.changeId()) {
+            throw new IllegalArgumentException("两条变更的 pairId 都要是主的一条的变更标识");
+        }
+        // 先把两条都查一遍再写：任何一条进不去，两条都不写
+        List<ParamChange> existing = new ArrayList<>(rows.values());
+        existing.add(lead);
+        for (ParamChange change : List.of(lead, companion)) {
+            for (ParamChange row : existing) {
+                if (row == change) {
+                    continue;
+                }
+                if (row.changeNo().equals(change.changeNo())) {
+                    throw new ChangeNoConflictException(null);
+                }
+                if (row.status().inFlight() && row.paramType().equals(change.paramType())
+                        && row.objectKey().equals(change.objectKey())) {
+                    throw new InFlightConflictException(null);
+                }
+            }
+            if (rows.containsKey(change.changeId())) {
+                throw new IllegalStateException("主键重复");
+            }
+        }
+        rows.put(lead.changeId(), lead);
+        rows.put(companion.changeId(), companion);
+        if (notice != null) {
+            notices.put(lead.changeId(), notice);
+        }
+    }
+
+    @Override
+    public synchronized List<ParamChange> findPair(long pairId) {
+        return rows.values().stream().filter(row -> row.pairId() != null && row.pairId() == pairId)
+                .sorted(Comparator.comparing((ParamChange row) -> !row.pairLead())
+                        .thenComparing(ParamChange::changeId))
+                .toList();
+    }
+
+    @Override
+    public synchronized int approvePair(long pairId, Actor reviewer, LocalDateTime at, String comment,
+            LocalDateTime effectiveAt, ParamNotice.Kind notice) {
+        int changed = 0;
+        for (ParamChange member : findPair(pairId)) {
+            if (update(member.changeId(),
+                    row -> row.status() == ParamChangeStatus.IN_REVIEW && row.submitter().id() != reviewer.id(),
+                    row -> row.toBuilder().status(ParamChangeStatus.PENDING_EFFECTIVE).reviewer(reviewer)
+                            .reviewedAt(at).reviewComment(comment).effectiveAt(effectiveAt).build())) {
+                changed++;
+                notices.remove(member.changeId());
+                if (notice != null && member.pairLead()) {
+                    notices.put(member.changeId(), notice);
+                }
+            }
+        }
+        return changed;
+    }
+
+    @Override
+    public synchronized int rejectPair(long pairId, Actor reviewer, LocalDateTime at, String comment) {
+        return updatePair(pairId,
+                row -> row.status() == ParamChangeStatus.IN_REVIEW && row.submitter().id() != reviewer.id(),
+                row -> row.toBuilder().status(ParamChangeStatus.REJECTED).reviewer(reviewer).reviewedAt(at)
+                        .reviewComment(comment).build());
+    }
+
+    @Override
+    public synchronized int withdrawPair(long pairId, Actor submitter, LocalDateTime at) {
+        return updatePair(pairId,
+                row -> row.status() == ParamChangeStatus.IN_REVIEW && row.submitter().id() == submitter.id(),
+                row -> row.toBuilder().status(ParamChangeStatus.WITHDRAWN).withdrawnBy(submitter).withdrawnAt(at)
+                        .build());
+    }
+
+    @Override
+    public synchronized int cancelPair(long pairId, Actor by, LocalDateTime at, String reason) {
+        return updatePair(pairId, row -> row.status() == ParamChangeStatus.PENDING_EFFECTIVE,
+                row -> row.toBuilder().status(ParamChangeStatus.WITHDRAWN).withdrawnBy(by).withdrawnAt(at)
+                        .withdrawReason(reason).build());
+    }
+
+    /** 离开在途状态的转换：改到的行上没发出去的通知作废。 */
+    private int updatePair(long pairId, Predicate<ParamChange> condition, UnaryOperator<ParamChange> change) {
+        int changed = 0;
+        for (ParamChange member : findPair(pairId)) {
+            if (update(member.changeId(), condition, change)) {
+                changed++;
+                notices.remove(member.changeId());
+            }
+        }
+        return changed;
+    }
+
     private boolean update(long changeId, Predicate<ParamChange> condition, UnaryOperator<ParamChange> change) {
         ParamChange row = rows.get(changeId);
         if (row == null || !condition.test(row)) {

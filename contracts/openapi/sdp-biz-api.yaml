@@ -1351,7 +1351,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: 这个对象已有在途的变更（3531）；新值和现行值相同（3532）；和相关参数的取值冲突（3533）
+          description: 这个对象已有在途的变更（3531）；新值和现行值相同（3532）；和相关参数的取值冲突（3533，单独调大 k 被“最小回补批量不能小于 k”拦住时，message 里带一句可以用两项一起改，见 submitParamPairChange）
           content:
             application/json:
               schema:
@@ -6336,6 +6336,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/param-change-pairs:
+    post:
+      operationId: submitParamPairChange
+      tags: [params]
+      summary: 提交两项一起改的变更单
+      description: |
+        一张变更单同时调大格子阈值 k（disclosure.k）和最小回补批量（disclosure.minBackfillBatch），照常由另一个人复核，
+        两项在同一时刻一起生效、各留一个版本（OQ-206）。只用于收紧：k 的新值要大于现行值，最小回补批量的新值要大于现行值
+        并且不小于 k 的新值；调小仍然提交各自的单项变更（submitParamChange），规则不变。“最小回补批量不能小于 k”、
+        “k 不能大于 N_min”、“k_价不能低于 k”这几条约束照旧检查（相关参数的现行值和在途值都要满足），只是 k 和最小回补批量
+        这一对按这张变更单上的两个新值互相比。变更单在途期间这两个参数都不能再有别的在途变更，反过来其中一个已有在途变更时
+        也不能提交。返回主的那一条变更（k），它的 pair 里是另一条；之后的复核、驳回、撤回、生效前撤销用已有的操作，
+        对两条里哪一条的标识做都是两条一起。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParamPairSubmitRequest'
+      responses:
+        '200':
+          description: 成功，返回变更单里主的那一条变更（k）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParamChangeDetailResponse'
+        '400':
+          description: 必填缺失（2002）、格式错误（2003）、取值不合法（2530）、生效时间不合要求（2531）、提前公告的天数不够（2532）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有提交披露参数变更的权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: k 或最小回补批量已有在途的变更（3531）；最小回补批量的新值和现行值相同（3532）；和相关参数的取值冲突（3533）；不是收紧（3535）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
 components:
   schemas:
@@ -7509,6 +7559,8 @@ components:
         submittedByMe:
           type: boolean
           description: 是不是当前登录的人提交的。是的话页面上禁用复核并说明原因
+        pair:
+          $ref: '#/components/schemas/ParamPairInfo'
     ParamItem:
       type: object
       description: 一个键值型参数：定义和此刻生效的取值
@@ -7650,6 +7702,8 @@ components:
         changeNo:
           type: string
           description: 对应的申请编号
+        pair:
+          $ref: '#/components/schemas/ParamPairInfo'
     ParamChange:
       type: object
       description: 一条变更
@@ -7750,6 +7804,8 @@ components:
         canCancel:
           type: boolean
           description: 当前登录的人现在能不能在生效前撤销这条变更
+        pair:
+          $ref: '#/components/schemas/ParamPairInfo'
     ParamChangeDetail:
       type: object
       description: 一条变更的详情：在列表项的基础上带变更前后的内容原文
@@ -13774,3 +13830,74 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/ScopeChangeLowPool'
+    ParamPairSubmitRequest:
+      type: object
+      description: 提交两项一起改的变更单：格子阈值 k 和最小回补批量各一个新值，原因、生效方式两条共用
+      required: [kValue, minBackfillBatchValue, reason, effectiveMode]
+      properties:
+        kValue:
+          type: string
+          description: 格子阈值 k（disclosure.k）的新值，必须大于现行值
+        minBackfillBatchValue:
+          type: string
+          description: 最小回补批量（disclosure.minBackfillBatch）的新值，必须大于现行值并且不小于 k 的新值
+        reason:
+          type: string
+          description: 变更原因
+        effectiveMode:
+          $ref: '#/components/schemas/ParamEffectiveMode'
+        effectiveAt:
+          type: string
+          format: date-time
+          description: 生效时间。生效方式是 AT_TIME 时必填，必须晚于现在；ON_APPROVAL 时不填
+        announceDays:
+          type: integer
+          format: int32
+          description: 提前公告的天数；不填是 0（收紧的变更不要求提前天数）。填了的话生效时间不能早于现在加这么多天
+    ParamPairInfo:
+      type: object
+      description: |
+        一条变更所属的“两项一起改”的变更单。一张变更单是连在一起的两条变更（主的一条是格子阈值 k，另一条是最小回补批量），
+        复核、驳回、撤回、生效前撤销、生效都是两条一起。单项变更没有这一项
+      required: [pairId, pairNo, lead, partner]
+      properties:
+        pairId:
+          type: string
+          description: 变更单标识，就是主的那一条变更的变更标识
+        pairNo:
+          type: string
+          description: 变更单编号，就是主的那一条变更的申请编号
+        lead:
+          type: boolean
+          description: 这一条是不是主的那一条（k）
+        partner:
+          $ref: '#/components/schemas/ParamPairPartner'
+    ParamPairPartner:
+      type: object
+      description: “两项一起改”的变更单里的另一条变更
+      required: [changeId, changeNo, objectKey, objectName, status, afterLabel]
+      properties:
+        changeId:
+          type: string
+          description: 另一条变更的变更标识
+        changeNo:
+          type: string
+          description: 另一条变更的申请编号
+        objectKey:
+          type: string
+          description: 另一条变更的对象键（参数编码）
+        objectName:
+          type: string
+          description: 另一条变更的对象的名称
+        status:
+          $ref: '#/components/schemas/ParamChangeStatus'
+        beforeLabel:
+          type: string
+          description: 另一条变更前的内容，显示用
+        afterLabel:
+          type: string
+          description: 另一条变更后的内容，显示用
+        versionNo:
+          type: integer
+          format: int32
+          description: 另一条变更生效后得到的版本号；没有生效过的没有

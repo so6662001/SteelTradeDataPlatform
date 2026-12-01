@@ -17,7 +17,8 @@ public record ParamInFlightDto(
         @Schema(requiredMode = RequiredMode.REQUIRED) String afterValue,
         @Schema(requiredMode = RequiredMode.REQUIRED) String afterLabel,
         OffsetDateTime effectiveAt,
-        @Schema(requiredMode = RequiredMode.REQUIRED) boolean submittedByMe) {
+        @Schema(requiredMode = RequiredMode.REQUIRED) boolean submittedByMe,
+        ParamPairInfoDto pair) {
 
     static ParamInFlightDto of(ChangeView view) {
         if (view == null) {
@@ -26,6 +27,6 @@ public record ParamInFlightDto(
         ParamChange change = view.change();
         return new ParamInFlightDto(Long.toString(change.changeId()), change.changeNo(), change.status(),
                 change.afterValue(), change.afterLabel(), ParamTimes.toApi(change.effectiveAt()),
-                view.submittedByMe());
+                view.submittedByMe(), ParamPairInfoDto.of(view.pair()));
     }
 }

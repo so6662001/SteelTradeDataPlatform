@@ -29,12 +29,23 @@ public final class ParamApiItTables {
     /** 建表以后改过 param_change 的迁移脚本，按版本号的先后。 */
     private static final List<String> CHANGE_ALTER_SCRIPTS = List.of(
             "deploy/migration/tidb/biz/V60__param_change_notice.sql",
-            "deploy/migration/tidb/biz/V61__param_change_notice_index.sql");
+            "deploy/migration/tidb/biz/V61__param_change_notice_index.sql",
+            "deploy/migration/tidb/biz/V240__param_change_pair.sql",
+            "deploy/migration/tidb/biz/V241__param_change_pair_index.sql");
     private final String prefix;
 
     /** @param name 这组表的名字，表名是 it_params_ 加上它再加上 _change、_effective、_rule */
     public ParamApiItTables(String name) {
-        this.prefix = SdpTestEnv.requireItName("it_params_" + name);
+        this("it_params_", name);
+    }
+
+    private ParamApiItTables(String head, String name) {
+        this.prefix = SdpTestEnv.requireItName(head + name);
+    }
+
+    /** 表名以 it_par_ 加上 name 开头的一组（“两项一起改”的测试用的）。 */
+    public static ParamApiItTables par(String name) {
+        return new ParamApiItTables("it_par_", name);
     }
 
     /** 用迁移账号建表；已经有就先删掉。 */

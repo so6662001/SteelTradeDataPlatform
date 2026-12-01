@@ -30,9 +30,21 @@ public final class ParamViews {
      * @param canApprove 能复核（通过或驳回）：待复核、不是自己提交的、有复核的权限
      * @param canWithdraw 能撤回：待复核、是自己提交的
      * @param canCancel  能在生效前撤销：待生效，是自己提交的或者有复核的权限
+     * @param pair       这条变更是“两项一起改”的变更单里的一条时，这张变更单和另一条变更；单项变更为 null
      */
     public record ChangeView(ParamChange change, String typeLabel, boolean submittedByMe, boolean canApprove,
-            boolean canWithdraw, boolean canCancel) {
+            boolean canWithdraw, boolean canCancel, PairView pair) {
+    }
+
+    /**
+     * 一条变更所属的“两项一起改”的变更单：一张变更单是两条变更，复核、驳回、撤回、撤销、生效都是两条一起。
+     *
+     * @param pairId  变更单标识，就是主的一条（格子阈值 k）的变更标识
+     * @param pairNo  变更单编号，就是主的一条的申请编号
+     * @param lead    这一条是不是主的一条
+     * @param partner 同一张变更单里的另一条变更
+     */
+    public record PairView(long pairId, String pairNo, boolean lead, ParamChange partner) {
     }
 
     /**
@@ -73,7 +85,11 @@ public final class ParamViews {
             int versionNo, LocalDateTime effectiveFrom, ChangeView inFlight) {
     }
 
-    /** 一个生效过的版本。 */
-    public record VersionView(ParamChange change, String valueLabel) {
+    /**
+     * 一个生效过的版本。
+     *
+     * @param pair 这个版本来自“两项一起改”的变更单时，这张变更单和同时生效的另一条变更；否则为 null
+     */
+    public record VersionView(ParamChange change, String valueLabel, PairView pair) {
     }
 }

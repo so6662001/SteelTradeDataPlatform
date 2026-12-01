@@ -36,6 +36,7 @@ public final class ParamChange {
     private final LocalDateTime activatedAt;
     private final LocalDateTime supersededAt;
     private final Long supersededBy;
+    private final Long pairId;
 
     private ParamChange(Builder builder) {
         this.changeId = builder.changeId;
@@ -66,6 +67,7 @@ public final class ParamChange {
         this.activatedAt = builder.activatedAt;
         this.supersededAt = builder.supersededAt;
         this.supersededBy = builder.supersededBy;
+        this.pairId = builder.pairId;
     }
 
     public static Builder builder() {
@@ -102,6 +104,7 @@ public final class ParamChange {
         builder.activatedAt = activatedAt;
         builder.supersededAt = supersededAt;
         builder.supersededBy = supersededBy;
+        builder.pairId = pairId;
         return builder;
     }
 
@@ -221,6 +224,24 @@ public final class ParamChange {
         return supersededBy;
     }
 
+    /**
+     * “两项一起改”的变更单标识：一张变更单是两条变更（格子阈值 k 一条、最小回补批量一条），
+     * 两条都填主的那一条（k）的变更标识。单项变更为 null。
+     */
+    public Long pairId() {
+        return pairId;
+    }
+
+    /** 是不是“两项一起改”的变更单里的一条。 */
+    public boolean paired() {
+        return pairId != null;
+    }
+
+    /** 是不是“两项一起改”的变更单里主的那一条（k）：申请编号、待发的通知都记在它上面。 */
+    public boolean pairLead() {
+        return pairId != null && pairId == changeId;
+    }
+
     /** 在途键：变更类型:对象键。 */
     public static String inFlightKey(String paramType, String objectKey) {
         return paramType + ":" + objectKey;
@@ -262,6 +283,7 @@ public final class ParamChange {
         private LocalDateTime activatedAt;
         private LocalDateTime supersededAt;
         private Long supersededBy;
+        private Long pairId;
 
         private Builder() {
         }
@@ -403,6 +425,11 @@ public final class ParamChange {
 
         public Builder supersededBy(Long value) {
             this.supersededBy = value;
+            return this;
+        }
+
+        public Builder pairId(Long value) {
+            this.pairId = value;
             return this;
         }
 

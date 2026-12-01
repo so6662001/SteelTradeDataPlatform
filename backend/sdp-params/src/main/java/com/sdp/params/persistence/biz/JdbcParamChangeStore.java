@@ -28,6 +28,9 @@ import org.springframework.jdbc.core.RowMapper;
  * （submitter_id &lt;&gt; ?），服务层的判断被绕过也改不动。
  * 在途的变更在 in_flight_key 上有值（变更类型:对象键），这一列有唯一索引，所以同一个对象同时只能有一条在途的变更；
  * 离开在途状态时把它清成 NULL。
+ *
+ * <p>“两项一起改”的变更单是两行（pair_id 相同），各占各的在途键：提交是一条语句写两行，复核、驳回、撤回、撤销
+ * 是一条语句按 pair_id 改两行，所以两行要么一起动、要么都不动。
  */
 public final class JdbcParamChangeStore implements ParamChangeStore {
 
@@ -38,7 +41,7 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
             + "announce_days, review_required, status, version_no, submitter_id, submitter_account, submitter_name, "
             + "submitted_at, reviewer_id, reviewer_account, reviewer_name, reviewed_at, review_comment, "
             + "withdrawn_by_id, withdrawn_by_account, withdrawn_by_name, withdrawn_at, withdraw_reason, "
-            + "activated_at, superseded_at, superseded_by";
+            + "activated_at, superseded_at, superseded_by, pair_id";
 
     private static final Object[] NOTICE_KINDS = Arrays.stream(ParamNotice.Kind.values()).map(Enum::name).toArray();
     private static final KeysetSpec NEWEST_FIRST = KeysetSpec.descending("change_id");
@@ -62,6 +65,12 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
     private final String findNoticePendingSql;
     private final String noticePendingSql;
     private final String clearNoticeSql;
+    private final String insertPairSql;
+    private final String findPairSql;
+    private final String approvePairSql;
+    private final String rejectPairSql;
+    private final String withdrawPairSql;
+    private final String cancelPairSql;
 
     public JdbcParamChangeStore(JdbcTemplate bizJdbcTemplate) {
         this(bizJdbcTemplate, DEFAULT_TABLE);
@@ -116,6 +125,30 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
         this.versionsSql = "SELECT " + COLUMNS + " FROM " + table
                 + " WHERE param_type = ? AND object_key = ? AND status IN ('EFFECTIVE', 'SUPERSEDED') "
                 + "ORDER BY change_id DESC LIMIT 500";
+
+        String pairRow = "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        this.insertPairSql = "INSERT INTO " + table + " (change_id, change_no, param_type, object_key, object_name, "
+                + "before_value, after_value, before_label, after_label, direction, reason, effective_mode, "
+                + "effective_at, announce_days, review_required, status, in_flight_key, submitter_id, "
+                + "submitter_account, submitter_name, submitted_at, created_at, updated_at, notice_pending, pair_id) "
+                + "VALUES " + pairRow + ", " + pairRow;
+        this.findPairSql = "SELECT " + COLUMNS + " FROM " + table + " WHERE pair_id = ? ORDER BY change_id LIMIT 10";
+        // 待发的通知只记在主的一条上（change_id 等于 pair_id 的那一行）
+        this.approvePairSql = "UPDATE " + table + " SET status = 'PENDING_EFFECTIVE', reviewer_id = ?, "
+                + "reviewer_account = ?, reviewer_name = ?, reviewed_at = ?, review_comment = ?, effective_at = ?, "
+                + "notice_pending = CASE WHEN change_id = pair_id THEN ? ELSE NULL END, updated_at = ? "
+                + "WHERE pair_id = ? AND status = 'IN_REVIEW' AND submitter_id <> ?";
+        this.rejectPairSql = "UPDATE " + table + " SET status = 'REJECTED', in_flight_key = NULL, "
+                + "notice_pending = NULL, reviewer_id = ?, reviewer_account = ?, reviewer_name = ?, reviewed_at = ?, "
+                + "review_comment = ?, updated_at = ? "
+                + "WHERE pair_id = ? AND status = 'IN_REVIEW' AND submitter_id <> ?";
+        this.withdrawPairSql = "UPDATE " + table + " SET status = 'WITHDRAWN', in_flight_key = NULL, "
+                + "notice_pending = NULL, withdrawn_by_id = ?, withdrawn_by_account = ?, withdrawn_by_name = ?, "
+                + "withdrawn_at = ?, updated_at = ? WHERE pair_id = ? AND status = 'IN_REVIEW' AND submitter_id = ?";
+        this.cancelPairSql = "UPDATE " + table + " SET status = 'WITHDRAWN', in_flight_key = NULL, "
+                + "notice_pending = NULL, withdrawn_by_id = ?, withdrawn_by_account = ?, withdrawn_by_name = ?, "
+                + "withdrawn_at = ?, withdraw_reason = ?, updated_at = ? "
+                + "WHERE pair_id = ? AND status = 'PENDING_EFFECTIVE'";
     }
 
     @Override
@@ -243,6 +276,72 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
         return jdbcTemplate.query(versionsSql, MAPPER, paramType, objectKey);
     }
 
+    @Override
+    public void insertPair(ParamChange lead, ParamChange companion, ParamNotice.Kind notice) {
+        if (!lead.pairLead() || companion.pairId() == null || companion.pairId() != lead.changeId()
+                || companion.changeId() == lead.changeId()) {
+            throw new IllegalArgumentException("两条变更的 pairId 都要是主的一条的变更标识");
+        }
+        List<Object> args = new ArrayList<>();
+        addPairRow(args, lead, notice);
+        addPairRow(args, companion, null);
+        try {
+            jdbcTemplate.update(insertPairSql, args.toArray());
+        } catch (DuplicateKeyException e) {
+            String message = String.valueOf(e.getMostSpecificCause().getMessage());
+            if (message.contains("uk_param_change_no")) {
+                throw new ChangeNoConflictException(e);
+            }
+            if (message.contains("uk_param_change_in_flight")) {
+                throw new InFlightConflictException(e);
+            }
+            throw e;
+        }
+    }
+
+    private static void addPairRow(List<Object> args, ParamChange change, ParamNotice.Kind notice) {
+        LocalDateTime now = change.submittedAt();
+        args.addAll(Arrays.asList(change.changeId(), change.changeNo(), change.paramType(), change.objectKey(),
+                change.objectName(), change.beforeValue(), change.afterValue(), change.beforeLabel(),
+                change.afterLabel(), change.direction().name(), change.reason(), change.effectiveMode().name(),
+                change.effectiveAt(), change.announceDays(), change.reviewRequired() ? 1 : 0,
+                change.status().name(), ParamChange.inFlightKey(change.paramType(), change.objectKey()),
+                change.submitter().id(), change.submitter().account(), change.submitter().name(),
+                change.submittedAt(), now, now, notice == null ? null : notice.name(), change.pairId()));
+    }
+
+    @Override
+    public List<ParamChange> findPair(long pairId) {
+        List<ParamChange> members = new ArrayList<>(jdbcTemplate.query(findPairSql, MAPPER, pairId));
+        // 主的一条在前
+        members.sort((a, b) -> Boolean.compare(b.pairLead(), a.pairLead()));
+        return members;
+    }
+
+    @Override
+    public int approvePair(long pairId, Actor reviewer, LocalDateTime at, String comment,
+            LocalDateTime effectiveAt, ParamNotice.Kind notice) {
+        return jdbcTemplate.update(approvePairSql, reviewer.id(), reviewer.account(), reviewer.name(), at, comment,
+                effectiveAt, notice == null ? null : notice.name(), at, pairId, reviewer.id());
+    }
+
+    @Override
+    public int rejectPair(long pairId, Actor reviewer, LocalDateTime at, String comment) {
+        return jdbcTemplate.update(rejectPairSql, reviewer.id(), reviewer.account(), reviewer.name(), at, comment,
+                at, pairId, reviewer.id());
+    }
+
+    @Override
+    public int withdrawPair(long pairId, Actor submitter, LocalDateTime at) {
+        return jdbcTemplate.update(withdrawPairSql, submitter.id(), submitter.account(), submitter.name(), at, at,
+                pairId, submitter.id());
+    }
+
+    @Override
+    public int cancelPair(long pairId, Actor by, LocalDateTime at, String reason) {
+        return jdbcTemplate.update(cancelPairSql, by.id(), by.account(), by.name(), at, reason, at, pairId);
+    }
+
     /**
      * 列表的语句。条件按筛选项拼，值都走参数；args 里放进筛选条件的值，后面还要接游标和行数两个参数。
      * 带对象的走（变更类型，对象键，标识）的索引，带状态的走（状态，标识，变更类型）的索引，
@@ -310,6 +409,15 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
         return findSql;
     }
 
+    String findPairSql() {
+        return findPairSql;
+    }
+
+    /** 按变更单改两行的四条语句：复核通过、驳回、撤回、撤销。 */
+    List<String> pairUpdateSqls() {
+        return List.of(approvePairSql, rejectPairSql, withdrawPairSql, cancelPairSql);
+    }
+
     private static ParamChange map(ResultSet rs, int rowNum) throws SQLException {
         return ParamChange.builder()
                 .changeId(rs.getLong("change_id"))
@@ -341,6 +449,7 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
                 .activatedAt(rs.getObject("activated_at", LocalDateTime.class))
                 .supersededAt(rs.getObject("superseded_at", LocalDateTime.class))
                 .supersededBy(longOrNull(rs, "superseded_by"))
+                .pairId(longOrNull(rs, "pair_id"))
                 .build();
     }
 

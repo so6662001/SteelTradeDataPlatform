@@ -445,4 +445,316 @@ public abstract class ParamChangeStoreContract {
         assertThat(store.findNoticePending(10)).extracting(pending -> pending.change().changeId())
                 .containsExactly(toAnnounce.changeId(), own.changeId());
     }
+
+    // ---------------------------------------------------------------- 两项一起改（一张变更单两条变更）
+
+    private static final String PAIR_K = "disclosure.k";
+    private static final String PAIR_BATCH = "disclosure.minBackfillBatch";
+
+    /** 一张变更单的两条草稿：主的一条在前，两条的 pairId 都是主的一条的变更标识。 */
+    protected List<ParamChange> pairDrafts(LocalDateTime effectiveAt) {
+        ParamChange lead = draft(PAIR_K, ParamChangeStatus.IN_REVIEW, effectiveAt);
+        ParamChange companion = draft(PAIR_BATCH, ParamChangeStatus.IN_REVIEW, effectiveAt);
+        return List.of(lead.toBuilder().pairId(lead.changeId()).build(),
+                companion.toBuilder().pairId(lead.changeId()).build());
+    }
+
+    private List<ParamChange> insertedPair(ParamChangeStore store, LocalDateTime effectiveAt) {
+        List<ParamChange> drafts = pairDrafts(effectiveAt);
+        store.insertPair(drafts.get(0), drafts.get(1), ParamNotice.Kind.REVIEW_PENDING);
+        return drafts;
+    }
+
+    /** 把一张变更单摆到指定的状态上（只到待复核、待生效、已驳回、已撤回）。 */
+    private List<ParamChange> pairInStatus(ParamChangeStore store, ParamChangeStatus status) {
+        List<ParamChange> pair = insertedPair(store, T0.plusDays(1));
+        long pairId = pair.get(0).changeId();
+        switch (status) {
+            case IN_REVIEW -> {
+            }
+            case PENDING_EFFECTIVE -> assertThat(store.approvePair(pairId, BOB, T0, null, T0.plusDays(1), null))
+                    .isEqualTo(2);
+            case REJECTED -> assertThat(store.rejectPair(pairId, BOB, T0, "不同意")).isEqualTo(2);
+            case WITHDRAWN -> assertThat(store.withdrawPair(pairId, ALICE, T0)).isEqualTo(2);
+            case EFFECTIVE -> {
+                assertThat(store.approvePair(pairId, BOB, T0, null, T0.plusDays(1), null)).isEqualTo(2);
+                assertThat(store.activate(pair.get(1).changeId(), T0.plusDays(1), 1)).isTrue();
+                assertThat(store.activate(pairId, T0.plusDays(1), 1)).isTrue();
+            }
+            default -> throw new AssertionError(status);
+        }
+        assertThat(store.findPair(pairId)).extracting(ParamChange::status).containsExactly(status, status);
+        return store.findPair(pairId);
+    }
+
+    @Test
+    void 一起改_两条一起写进去_读回来都带着变更单标识_主的一条在前_通知只记在主的一条上() {
+        ParamChangeStore store = store();
+        ParamChange single = draft("disclosure.nMin", ParamChangeStatus.IN_REVIEW, null);
+        store.insert(single, ParamNotice.Kind.REVIEW_PENDING);
+        List<ParamChange> drafts = insertedPair(store, T0.plusDays(3));
+        long pairId = drafts.get(0).changeId();
+        long companionId = drafts.get(1).changeId();
+
+        List<ParamChange> read = store.findPair(pairId);
+        assertThat(read).extracting(ParamChange::changeId).containsExactly(pairId, companionId);
+        assertThat(read).extracting(ParamChange::objectKey).containsExactly(PAIR_K, PAIR_BATCH);
+        assertThat(read).allSatisfy(change -> {
+            assertThat(change.pairId()).isEqualTo(pairId);
+            assertThat(change.paired()).isTrue();
+            assertThat(change.status()).isEqualTo(ParamChangeStatus.IN_REVIEW);
+            assertThat(change.submitter()).isEqualTo(ALICE);
+            assertThat(change.submittedAt()).isEqualTo(T0);
+            assertThat(change.effectiveAt()).isEqualTo(T0.plusDays(3));
+            assertThat(change.afterValue()).isEqualTo("6");
+            assertThat(change.reviewRequired()).isTrue();
+        });
+        assertThat(read.get(0).pairLead()).isTrue();
+        assertThat(read.get(1).pairLead()).isFalse();
+        assertThat(store.find(companionId).orElseThrow().pairId()).isEqualTo(pairId);
+        assertThat(store.findInFlight(TYPE, PAIR_K).orElseThrow().changeId()).isEqualTo(pairId);
+        assertThat(store.findInFlight(TYPE, PAIR_BATCH).orElseThrow().changeId()).isEqualTo(companionId);
+
+        assertThat(store.noticePending(pairId)).contains(ParamNotice.Kind.REVIEW_PENDING);
+        assertThat(store.noticePending(companionId)).isEmpty();
+
+        // 单项变更没有变更单标识；按变更单标识找不到它，也找不到不存在的
+        assertThat(store.find(single.changeId()).orElseThrow().pairId()).isNull();
+        assertThat(store.find(single.changeId()).orElseThrow().paired()).isFalse();
+        assertThat(store.findPair(single.changeId())).isEmpty();
+        assertThat(store.findPair(companionId)).isEmpty();
+        assertThat(store.findPair(-1L)).isEmpty();
+    }
+
+    @Test
+    void 一起改_两个对象里任何一个已有在途的变更_两条都写不进去() {
+        for (String taken : List.of(PAIR_K, PAIR_BATCH)) {
+            ParamChangeStore store = store();
+            ParamChange existing = draft(taken, ParamChangeStatus.IN_REVIEW, null);
+            store.insert(existing);
+            List<ParamChange> drafts = pairDrafts(null);
+
+            assertThatThrownBy(() -> store.insertPair(drafts.get(0), drafts.get(1), ParamNotice.Kind.REVIEW_PENDING))
+                    .as(taken).isInstanceOf(InFlightConflictException.class);
+
+            assertThat(store.find(drafts.get(0).changeId())).as(taken).isEmpty();
+            assertThat(store.find(drafts.get(1).changeId())).as(taken).isEmpty();
+            assertThat(store.findPair(drafts.get(0).changeId())).isEmpty();
+            assertThat(store.findInFlightOfType(TYPE)).extracting(ParamChange::changeId)
+                    .containsExactly(existing.changeId());
+            assertThat(store.findNoticePending(10)).isEmpty();
+        }
+    }
+
+    @Test
+    void 一起改_在途的时候两个对象都占着_单项的和另一张都进不来_结束了才放开() {
+        ParamChangeStore store = store();
+        List<ParamChange> pair = insertedPair(store, null);
+        long pairId = pair.get(0).changeId();
+
+        assertThatThrownBy(() -> store.insert(draft(PAIR_K, ParamChangeStatus.IN_REVIEW, null)))
+                .isInstanceOf(InFlightConflictException.class);
+        assertThatThrownBy(() -> store.insert(draft(PAIR_BATCH, ParamChangeStatus.IN_REVIEW, null)))
+                .isInstanceOf(InFlightConflictException.class);
+        List<ParamChange> second = pairDrafts(null);
+        assertThatThrownBy(() -> store.insertPair(second.get(0), second.get(1), null))
+                .isInstanceOf(InFlightConflictException.class);
+        assertThat(store.find(second.get(0).changeId())).isEmpty();
+        assertThat(store.find(second.get(1).changeId())).isEmpty();
+
+        // 待生效的时候同样占着
+        assertThat(store.approvePair(pairId, BOB, T0, null, T0.plusDays(1), null)).isEqualTo(2);
+        assertThatThrownBy(() -> store.insert(draft(PAIR_BATCH, ParamChangeStatus.IN_REVIEW, null)))
+                .isInstanceOf(InFlightConflictException.class);
+        // 撤销以后两个对象都放开
+        assertThat(store.cancelPair(pairId, BOB, T0, "再议")).isEqualTo(2);
+        assertThat(store.findInFlightOfType(TYPE)).isEmpty();
+        List<ParamChange> third = pairDrafts(null);
+        store.insertPair(third.get(0), third.get(1), null);
+        assertThat(store.findInFlightOfType(TYPE)).hasSize(2);
+    }
+
+    @Test
+    void 一起改_申请编号撞了_两条都写不进去() {
+        ParamChangeStore store = store();
+        ParamChange existing = draft("disclosure.nMin", ParamChangeStatus.IN_REVIEW, null);
+        store.insert(existing);
+        for (int which = 0; which < 2; which++) {
+            List<ParamChange> drafts = new ArrayList<>(pairDrafts(null));
+            drafts.set(which, drafts.get(which).toBuilder().changeNo(existing.changeNo()).build());
+            assertThatThrownBy(() -> store.insertPair(drafts.get(0), drafts.get(1), null))
+                    .isInstanceOf(ChangeNoConflictException.class);
+            assertThat(store.find(drafts.get(0).changeId())).isEmpty();
+            assertThat(store.find(drafts.get(1).changeId())).isEmpty();
+        }
+        assertThat(store.findInFlightOfType(TYPE)).hasSize(1);
+    }
+
+    @Test
+    void 一起改_两条的变更单标识要对得上才收() {
+        ParamChangeStore store = store();
+        List<ParamChange> drafts = pairDrafts(null);
+        ParamChange lead = drafts.get(0);
+        ParamChange companion = drafts.get(1);
+        // 主的一条的标识不是它自己；随行的一条没有标识、指着别的；两条是同一条
+        assertThatThrownBy(() -> store.insertPair(lead.toBuilder().pairId(companion.changeId()).build(), companion,
+                null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> store.insertPair(lead.toBuilder().pairId(null).build(), companion, null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> store.insertPair(lead, companion.toBuilder().pairId(null).build(), null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> store.insertPair(lead, companion.toBuilder().pairId(companion.changeId()).build(),
+                null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> store.insertPair(lead, lead, null)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(store.findInFlightOfType(TYPE)).isEmpty();
+    }
+
+    @Test
+    void 一起改_复核通过_提交人自己的一行都改不到_别人的两行一起改_公告只记在主的一条上() {
+        ParamChangeStore store = store();
+        List<ParamChange> pair = insertedPair(store, T0.plusDays(3));
+        long pairId = pair.get(0).changeId();
+        long companionId = pair.get(1).changeId();
+
+        assertThat(store.approvePair(pairId, ALICE, T0.plusHours(1), "自己", T0.plusDays(3),
+                ParamNotice.Kind.ANNOUNCEMENT)).isZero();
+        assertThat(store.findPair(pairId)).extracting(ParamChange::status)
+                .containsExactly(ParamChangeStatus.IN_REVIEW, ParamChangeStatus.IN_REVIEW);
+        assertThat(store.noticePending(pairId)).contains(ParamNotice.Kind.REVIEW_PENDING);
+        // 按随行的那一条的标识改不到（变更单标识是主的一条的）
+        assertThat(store.approvePair(companionId, BOB, T0, null, T0.plusDays(3), null)).isZero();
+
+        assertThat(store.approvePair(pairId, BOB, T0.plusHours(1), "同意", T0.plusDays(3),
+                ParamNotice.Kind.ANNOUNCEMENT)).isEqualTo(2);
+        assertThat(store.findPair(pairId)).allSatisfy(change -> {
+            assertThat(change.status()).isEqualTo(ParamChangeStatus.PENDING_EFFECTIVE);
+            assertThat(change.reviewer()).isEqualTo(BOB);
+            assertThat(change.reviewedAt()).isEqualTo(T0.plusHours(1));
+            assertThat(change.reviewComment()).isEqualTo("同意");
+            assertThat(change.effectiveAt()).isEqualTo(T0.plusDays(3));
+        });
+        assertThat(store.noticePending(pairId)).contains(ParamNotice.Kind.ANNOUNCEMENT);
+        assertThat(store.noticePending(companionId)).isEmpty();
+        assertThat(store.findNoticePending(10)).extracting(pending -> pending.change().changeId())
+                .containsExactly(pairId);
+        // 再来一次改不到
+        assertThat(store.approvePair(pairId, BOB, T0, null, T0.plusDays(3), null)).isZero();
+        assertThat(store.noticePending(pairId)).contains(ParamNotice.Kind.ANNOUNCEMENT);
+    }
+
+    @Test
+    void 一起改_驳回撤回撤销_两行一起改_在途的位置和没发的通知一起清掉() {
+        ParamChangeStore store = store();
+        List<ParamChange> rejected = insertedPair(store, null);
+        long rejectedId = rejected.get(0).changeId();
+        assertThat(store.rejectPair(rejectedId, ALICE, T0, "自己驳回")).isZero();
+        assertThat(store.rejectPair(rejectedId, BOB, T0.plusHours(1), "不同意")).isEqualTo(2);
+        assertThat(store.findPair(rejectedId)).allSatisfy(change -> {
+            assertThat(change.status()).isEqualTo(ParamChangeStatus.REJECTED);
+            assertThat(change.reviewer()).isEqualTo(BOB);
+            assertThat(change.reviewComment()).isEqualTo("不同意");
+            assertThat(change.reviewedAt()).isEqualTo(T0.plusHours(1));
+        });
+        assertThat(store.noticePending(rejectedId)).isEmpty();
+        assertThat(store.findInFlightOfType(TYPE)).isEmpty();
+
+        List<ParamChange> withdrawn = insertedPair(store, null);
+        long withdrawnId = withdrawn.get(0).changeId();
+        assertThat(store.withdrawPair(withdrawnId, BOB, T0)).isZero();
+        assertThat(store.withdrawPair(withdrawnId, ALICE, T0.plusHours(2))).isEqualTo(2);
+        assertThat(store.findPair(withdrawnId)).allSatisfy(change -> {
+            assertThat(change.status()).isEqualTo(ParamChangeStatus.WITHDRAWN);
+            assertThat(change.withdrawnBy()).isEqualTo(ALICE);
+            assertThat(change.withdrawnAt()).isEqualTo(T0.plusHours(2));
+        });
+        assertThat(store.noticePending(withdrawnId)).isEmpty();
+        assertThat(store.findInFlightOfType(TYPE)).isEmpty();
+
+        List<ParamChange> cancelled = insertedPair(store, T0.plusDays(1));
+        long cancelledId = cancelled.get(0).changeId();
+        assertThat(store.cancelPair(cancelledId, BOB, T0, "还没复核")).isZero();
+        assertThat(store.approvePair(cancelledId, BOB, T0, null, T0.plusDays(1), ParamNotice.Kind.ANNOUNCEMENT))
+                .isEqualTo(2);
+        assertThat(store.cancelPair(cancelledId, ALICE, T0.plusHours(3), "再议")).isEqualTo(2);
+        assertThat(store.findPair(cancelledId)).allSatisfy(change -> {
+            assertThat(change.status()).isEqualTo(ParamChangeStatus.WITHDRAWN);
+            assertThat(change.withdrawnBy()).isEqualTo(ALICE);
+            assertThat(change.withdrawReason()).isEqualTo("再议");
+            assertThat(change.withdrawnAt()).isEqualTo(T0.plusHours(3));
+        });
+        assertThat(store.noticePending(cancelledId)).isEmpty();
+        assertThat(store.findNoticePending(10)).isEmpty();
+        assertThat(store.findInFlightOfType(TYPE)).isEmpty();
+        // 撤销了的到时间不生效
+        assertThat(store.activate(cancelledId, T0.plusDays(1), 1)).isFalse();
+        assertThat(store.findDue(T0.plusDays(2), 10)).isEmpty();
+    }
+
+    @Test
+    void 一起改_每个转换只有从它的原状态出发才改得动() {
+        for (ParamChangeStatus from : List.of(ParamChangeStatus.IN_REVIEW, ParamChangeStatus.PENDING_EFFECTIVE,
+                ParamChangeStatus.REJECTED, ParamChangeStatus.WITHDRAWN, ParamChangeStatus.EFFECTIVE)) {
+            boolean inReview = from == ParamChangeStatus.IN_REVIEW;
+            boolean pending = from == ParamChangeStatus.PENDING_EFFECTIVE;
+
+            ParamChangeStore store = store();
+            long approve = pairInStatus(store, from).get(0).changeId();
+            assertThat(store.approvePair(approve, BOB, T0, null, T0.plusDays(1), null)).as("复核 " + from)
+                    .isEqualTo(inReview ? 2 : 0);
+
+            store = store();
+            long reject = pairInStatus(store, from).get(0).changeId();
+            assertThat(store.rejectPair(reject, BOB, T0, "不同意")).as("驳回 " + from).isEqualTo(inReview ? 2 : 0);
+
+            store = store();
+            long withdraw = pairInStatus(store, from).get(0).changeId();
+            assertThat(store.withdrawPair(withdraw, ALICE, T0)).as("撤回 " + from).isEqualTo(inReview ? 2 : 0);
+
+            store = store();
+            long cancel = pairInStatus(store, from).get(0).changeId();
+            assertThat(store.cancelPair(cancel, ALICE, T0, "再议")).as("撤销 " + from).isEqualTo(pending ? 2 : 0);
+            if (!pending) {
+                assertThat(store.findPair(cancel)).extracting(ParamChange::status).containsExactly(from, from);
+            }
+        }
+    }
+
+    @Test
+    void 一起改_只动自己这张变更单的两行_别的变更不受影响() {
+        ParamChangeStore store = store();
+        ParamChange single = draft("disclosure.nMin", ParamChangeStatus.IN_REVIEW, T0.plusDays(1));
+        store.insert(single, ParamNotice.Kind.REVIEW_PENDING);
+        List<ParamChange> pair = insertedPair(store, T0.plusDays(1));
+        long pairId = pair.get(0).changeId();
+
+        assertThat(store.approvePair(pairId, BOB, T0, null, T0.plusDays(1), null)).isEqualTo(2);
+        assertThat(store.find(single.changeId()).orElseThrow().status()).isEqualTo(ParamChangeStatus.IN_REVIEW);
+        assertThat(store.noticePending(single.changeId())).contains(ParamNotice.Kind.REVIEW_PENDING);
+        assertThat(store.cancelPair(pairId, BOB, T0, "再议")).isEqualTo(2);
+        assertThat(store.find(single.changeId()).orElseThrow().status()).isEqualTo(ParamChangeStatus.IN_REVIEW);
+        // 按单项变更的标识调成对的方法，什么都改不到
+        assertThat(store.approvePair(single.changeId(), BOB, T0, null, T0.plusDays(1), null)).isZero();
+        assertThat(store.rejectPair(single.changeId(), BOB, T0, "不同意")).isZero();
+        assertThat(store.withdrawPair(single.changeId(), ALICE, T0)).isZero();
+        assertThat(store.find(single.changeId()).orElseThrow().status()).isEqualTo(ParamChangeStatus.IN_REVIEW);
+    }
+
+    @Test
+    void 一起改_到时间两条都在到期的清单里_各自生效各留版本() {
+        ParamChangeStore store = store();
+        List<ParamChange> pair = pairInStatus(store, ParamChangeStatus.PENDING_EFFECTIVE);
+        long pairId = pair.get(0).changeId();
+        long companionId = pair.get(1).changeId();
+
+        assertThat(store.findDue(T0.plusDays(1).minusSeconds(1), 10)).isEmpty();
+        assertThat(store.findDue(T0.plusDays(1), 10)).extracting(ParamChange::changeId)
+                .containsExactlyInAnyOrder(pairId, companionId);
+        assertThat(store.activate(companionId, T0.plusDays(1), 4)).isTrue();
+        assertThat(store.activate(pairId, T0.plusDays(1), 2)).isTrue();
+        assertThat(store.versions(TYPE, PAIR_K)).extracting(ParamChange::versionNo).containsExactly(2);
+        assertThat(store.versions(TYPE, PAIR_BATCH)).extracting(ParamChange::versionNo).containsExactly(4);
+        assertThat(store.versions(TYPE, PAIR_K).get(0).pairId()).isEqualTo(pairId);
+        assertThat(store.versions(TYPE, PAIR_BATCH).get(0).pairId()).isEqualTo(pairId);
+        assertThat(store.findInFlightOfType(TYPE)).isEmpty();
+    }
 }

@@ -3,9 +3,9 @@
  * 这里每次读原型的那一页逐项比，原型改了就失败，回去照着改 mock 里 PROTO_ 开头的常量。
  * 二是几条和后端一样的规则在 mock 里也成立，页面照着 mock 做出来换到后端不用改。 */
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { ParamChangeDetail, ParamChangePage, ParamList } from '@/api/sdp-biz-api'
+import type { ParamChangeDetail, ParamChangePage, ParamList, ParamVersion } from '@/api/sdp-biz-api'
 import { mocks } from '@/mock/handlers'
-import { PROTO_HISTORY, PROTO_ME, PROTO_PARAMS, PROTO_PENDING, PROTO_VERSION, resetParamMocks } from '@/mock/handlers/params'
+import { PROTO_HISTORY, PROTO_ME, PROTO_PARAMS, PROTO_PENDING, PROTO_VERSION, resetParamMocks, setParamMockSubmitter } from '@/mock/handlers/params'
 import { prototypeGlobals } from '@/mock/prototype'
 import { writeMockSession } from '@/mock/session-state'
 import { callMock } from '@/mock/transport'
@@ -113,5 +113,107 @@ describe('参数变更的 mock 和后端一样的规则', () => {
     expect(await callMock(mocks, 'submitParamChange', { body: submit })).toMatchObject({ status: 403, body: { code: 1102 } })
     writeMockSession({ loggedIn: false })
     expect(await callMock(mocks, 'listParamChanges', {})).toMatchObject({ status: 401, body: { code: 1101 } })
+  })
+})
+
+describe('两项一起改的 mock 和后端一样的规则', () => {
+  const pair = { kValue: '8', minBackfillBatchValue: '8', reason: '样本增加以后收紧', effectiveMode: 'ON_APPROVAL' }
+  /* mock 里登录的人只有一个。要演示“另一个人复核”，把这张变更单的提交人改成别人（mock 自己的示例也是这样做的） */
+  const asOther = (changeId: string): void => setParamMockSubmitter(changeId, '吴靖')
+
+  it('提交：一张变更单是两条待复核的变更，主的一条是 k，互相带着另一条；两个参数都显示有在途的变更', async () => {
+    const created = await data<ParamChangeDetail>('submitParamPairChange', { body: pair })
+    expect(created).toMatchObject({ beforeValue: '5', afterValue: '8' })
+    expect(created.change).toMatchObject({ objectKey: 'disclosure.k', status: 'IN_REVIEW', direction: 'TIGHTEN', beforeLabel: '5 家', afterLabel: '8 家', reviewRequired: true, submittedByMe: true, canApprove: false, canWithdraw: true })
+    expect(created.change.pair).toMatchObject({ pairId: created.change.changeId, pairNo: created.change.changeNo, lead: true, partner: { objectKey: 'disclosure.minBackfillBatch', status: 'IN_REVIEW', beforeLabel: '5 家', afterLabel: '8 家' } })
+    const partner = await data<ParamChangeDetail>('getParamChange', { params: { changeId: created.change.pair!.partner.changeId } })
+    expect(partner.change).toMatchObject({ objectKey: 'disclosure.minBackfillBatch', status: 'IN_REVIEW', direction: 'TIGHTEN', reason: pair.reason })
+    expect(partner.change.pair).toMatchObject({ pairId: created.change.changeId, pairNo: created.change.changeNo, lead: false, partner: { changeId: created.change.changeId, objectKey: 'disclosure.k' } })
+    const { items } = await data<ParamList>('listParams')
+    for (const code of ['disclosure.k', 'disclosure.minBackfillBatch']) {
+      expect(items.find((i) => i.code === code)).toMatchObject({ value: '5', inFlight: { status: 'IN_REVIEW', afterValue: '8', pair: { pairNo: created.change.changeNo } } })
+    }
+  })
+
+  it('只用于收紧：k 没有调大 3535；最小回补批量没有变 3532、调小 3535；都不留下变更', async () => {
+    const reject = async (body: object, status: number, code: number): Promise<void> => {
+      expect(await callMock(mocks, 'submitParamPairChange', { body: { ...pair, ...body } })).toMatchObject({ status, body: { code } })
+    }
+    await reject({ kValue: '5' }, 409, 3535)
+    await reject({ kValue: '4', minBackfillBatchValue: '9' }, 409, 3535)
+    await reject({ kValue: '6', minBackfillBatchValue: '5' }, 409, 3532)
+    await reject({ kValue: '6', minBackfillBatchValue: '4' }, 409, 3535)
+    expect((await data<ParamChangePage>('listParamChanges')).items).toHaveLength(4)
+  })
+
+  it('生效后的一组取值仍要满足已有的约束：最小回补批量不小于新的 k、k 不大于 k_价（8）、取值范围，不满足的 3533 或 2530', async () => {
+    expect(await callMock(mocks, 'submitParamPairChange', { body: { ...pair, kValue: '8', minBackfillBatchValue: '6' } })).toMatchObject({ status: 409, body: { code: 3533, message: '最小回补批量不能小于 k' } })
+    expect(await callMock(mocks, 'submitParamPairChange', { body: { ...pair, kValue: '9', minBackfillBatchValue: '9' } })).toMatchObject({ status: 409, body: { code: 3533 } })
+    expect(await callMock(mocks, 'submitParamPairChange', { body: { ...pair, kValue: '51', minBackfillBatchValue: '50' } })).toMatchObject({ status: 400, body: { code: 2530 } })
+    expect(await callMock(mocks, 'submitParamPairChange', { body: { ...pair, kValue: '六' } })).toMatchObject({ status: 400, body: { code: 2530 } })
+    expect(await callMock(mocks, 'submitParamPairChange', { body: { ...pair, effectiveMode: 'AT_TIME' } })).toMatchObject({ status: 400, body: { code: 2531 } })
+    expect((await data<ParamChangeDetail>('submitParamPairChange', { body: { ...pair, kValue: '6', minBackfillBatchValue: '10' } })).change.status).toBe('IN_REVIEW')
+  })
+
+  it('在途互斥：变更单在途时两项都不能再提交别的变更；任一项有在途的单项变更时不能提交两项一起改（3531）', async () => {
+    const single = (objectKey: string, value: string): object => ({ paramType: 'PLATFORM_PARAM', objectKey, value, reason: '单项', effectiveMode: 'ON_APPROVAL' })
+    const created = await data<ParamChangeDetail>('submitParamPairChange', { body: pair })
+    expect(await callMock(mocks, 'submitParamPairChange', { body: { ...pair, kValue: '7', minBackfillBatchValue: '7' } })).toMatchObject({ status: 409, body: { code: 3531 } })
+    expect(await callMock(mocks, 'submitParamChange', { body: single('disclosure.k', '4') })).toMatchObject({ status: 409, body: { code: 3531 } })
+    expect(await callMock(mocks, 'submitParamChange', { body: single('disclosure.minBackfillBatch', '9') })).toMatchObject({ status: 409, body: { code: 3531 } })
+    await data<ParamChangeDetail>('withdrawParamChange', { params: { changeId: created.change.changeId } })
+    for (const [objectKey, value] of [['disclosure.minBackfillBatch', '9'], ['disclosure.k', '4']]) {
+      const one = await data<ParamChangeDetail>('submitParamChange', { body: single(objectKey, value) })
+      expect(await callMock(mocks, 'submitParamPairChange', { body: pair })).toMatchObject({ status: 409, body: { code: 3531 } })
+      await data<ParamChangeDetail>('withdrawParamChange', { params: { changeId: one.change.changeId } })
+    }
+    expect((await data<ParamChangeDetail>('submitParamPairChange', { body: pair })).change.status).toBe('IN_REVIEW')
+  })
+
+  it('提交人不能复核自己的变更单（对哪一条做都是 1530）；撤回是两条一起撤回', async () => {
+    const created = await data<ParamChangeDetail>('submitParamPairChange', { body: pair })
+    const ids = [created.change.changeId, created.change.pair!.partner.changeId]
+    for (const changeId of ids) {
+      expect(await callMock(mocks, 'approveParamChange', { params: { changeId }, body: {} })).toMatchObject({ status: 403, body: { code: 1530 } })
+      expect(await callMock(mocks, 'rejectParamChange', { params: { changeId }, body: { comment: '不同意' } })).toMatchObject({ status: 403, body: { code: 1530 } })
+    }
+    const withdrawn = await data<ParamChangeDetail>('withdrawParamChange', { params: { changeId: ids[1] } })
+    expect(withdrawn.change).toMatchObject({ objectKey: 'disclosure.minBackfillBatch', status: 'WITHDRAWN', pair: { lead: false, partner: { changeId: ids[0], status: 'WITHDRAWN' } } })
+    expect((await data<ParamChangeDetail>('getParamChange', { params: { changeId: ids[0] } })).change.status).toBe('WITHDRAWN')
+  })
+
+  it('别人复核通过：复核通过后即生效的两条一起生效，各留一个版本，两个参数的现行值都是新值；之后单独调大 k 仍受最小回补批量约束', async () => {
+    const created = await data<ParamChangeDetail>('submitParamPairChange', { body: pair })
+    const ids = [created.change.changeId, created.change.pair!.partner.changeId]
+    asOther(ids[0])
+    const approved = await data<ParamChangeDetail>('approveParamChange', { params: { changeId: ids[1] }, body: { comment: '同意' } })
+    expect(approved.change).toMatchObject({ objectKey: 'disclosure.minBackfillBatch', status: 'EFFECTIVE', versionNo: 1, reviewerName: PROTO_ME, canCancel: false, pair: { partner: { changeId: ids[0], status: 'EFFECTIVE', versionNo: 1 } } })
+    const { items } = await data<ParamList>('listParams')
+    for (const code of ['disclosure.k', 'disclosure.minBackfillBatch']) {
+      const item = items.find((i) => i.code === code)!
+      expect(item).toMatchObject({ value: '8', valueLabel: '8 家', usingDefault: false, versionNo: 1 })
+      expect(item.inFlight).toBeUndefined()
+      const versions = await data<ParamVersion[]>('listParamVersions', { params: { paramType: 'PLATFORM_PARAM', objectKey: code } })
+      expect(versions).toMatchObject([{ versionNo: 1, value: '8', status: 'EFFECTIVE', pair: { pairNo: created.change.changeNo } }])
+    }
+    expect(await callMock(mocks, 'approveParamChange', { params: { changeId: ids[0] }, body: {} })).toMatchObject({ status: 409, body: { code: 3102 } })
+  })
+
+  it('指定生效时间的：复核通过以后两条都是待生效，生效前撤销是两条一起撤销；驳回也是两条一起', async () => {
+    const timed = { ...pair, effectiveMode: 'AT_TIME', effectiveAt: '2026-12-15T00:00:00+08:00', announceDays: 7 }
+    const created = await data<ParamChangeDetail>('submitParamPairChange', { body: timed })
+    const ids = [created.change.changeId, created.change.pair!.partner.changeId]
+    asOther(ids[0])
+    const approved = await data<ParamChangeDetail>('approveParamChange', { params: { changeId: ids[0] }, body: {} })
+    expect(approved.change).toMatchObject({ status: 'PENDING_EFFECTIVE', effectiveAt: timed.effectiveAt, canCancel: true, pair: { partner: { status: 'PENDING_EFFECTIVE' } } })
+    expect((await data<ParamList>('listParams')).items.find((i) => i.code === 'disclosure.k')).toMatchObject({ value: '5', inFlight: { status: 'PENDING_EFFECTIVE' } })
+    const cancelled = await data<ParamChangeDetail>('cancelParamChange', { params: { changeId: ids[1] }, body: { reason: '先撤销' } })
+    expect(cancelled.change).toMatchObject({ status: 'WITHDRAWN', withdrawReason: '先撤销', pair: { partner: { changeId: ids[0], status: 'WITHDRAWN' } } })
+
+    const again = await data<ParamChangeDetail>('submitParamPairChange', { body: pair })
+    asOther(again.change.changeId)
+    const rejected = await data<ParamChangeDetail>('rejectParamChange', { params: { changeId: again.change.changeId }, body: { comment: '先不调' } })
+    expect(rejected.change).toMatchObject({ status: 'REJECTED', reviewComment: '先不调', pair: { partner: { status: 'REJECTED' } } })
+    expect((await data<ParamChangeDetail>('getParamChange', { params: { changeId: again.change.pair!.partner.changeId } })).change).toMatchObject({ status: 'REJECTED', reviewComment: '先不调' })
   })
 })

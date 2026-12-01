@@ -14,6 +14,7 @@ import java.time.OffsetDateTime;
 /**
  * 一条变更（契约的 ParamChange）。列表里不带内容的原文，只带给人看的写法；原文在详情里。
  * 人只给姓名，不给账号和用户标识。“能不能”的三个字段只用来决定页面上显示什么，执行时服务端再判。
+ * 是“两项一起改”的变更单里的一条时带 pair：这张变更单和同一张单子里的另一条变更。
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ParamChangeDto(
@@ -46,7 +47,8 @@ public record ParamChangeDto(
         OffsetDateTime supersededAt,
         @Schema(requiredMode = RequiredMode.REQUIRED) boolean canApprove,
         @Schema(requiredMode = RequiredMode.REQUIRED) boolean canWithdraw,
-        @Schema(requiredMode = RequiredMode.REQUIRED) boolean canCancel) {
+        @Schema(requiredMode = RequiredMode.REQUIRED) boolean canCancel,
+        ParamPairInfoDto pair) {
 
     static ParamChangeDto of(ChangeView view) {
         ParamChange change = view.change();
@@ -58,7 +60,8 @@ public record ParamChangeDto(
                 view.submittedByMe(), name(change.reviewer()), ParamTimes.toApi(change.reviewedAt()),
                 change.reviewComment(), name(change.withdrawnBy()), ParamTimes.toApi(change.withdrawnAt()),
                 change.withdrawReason(), ParamTimes.toApi(change.activatedAt()),
-                ParamTimes.toApi(change.supersededAt()), view.canApprove(), view.canWithdraw(), view.canCancel());
+                ParamTimes.toApi(change.supersededAt()), view.canApprove(), view.canWithdraw(), view.canCancel(),
+                ParamPairInfoDto.of(view.pair()));
     }
 
     private static String name(Actor actor) {

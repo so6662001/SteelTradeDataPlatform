@@ -27,7 +27,9 @@ public final class ParamsItDb {
     /** 建表以后改过 param_change 的迁移脚本，按版本号的先后。 */
     private static final List<String> CHANGE_ALTER_SCRIPTS = List.of(
             "deploy/migration/tidb/biz/V60__param_change_notice.sql",
-            "deploy/migration/tidb/biz/V61__param_change_notice_index.sql");
+            "deploy/migration/tidb/biz/V61__param_change_notice_index.sql",
+            "deploy/migration/tidb/biz/V240__param_change_pair.sql",
+            "deploy/migration/tidb/biz/V241__param_change_pair_index.sql");
     private static final String EFFECTIVE_SCRIPT = "deploy/migration/tidb/biz/V31__param_effective.sql";
     private static final String RULE_SCRIPT = "deploy/migration/tidb/biz/V32__param_rule_effective.sql";
 
@@ -62,8 +64,16 @@ public final class ParamsItDb {
     }
 
     public static Tables create(String name) {
-        Tables tables = new Tables("it_params_" + name + "_change", "it_params_" + name + "_effective",
-                "it_params_" + name + "_rule");
+        return createWithPrefix("it_params_" + name);
+    }
+
+    /** 一套临时表，名字以 it_par_ 加上 name 开头（“两项一起改”的测试用的）。 */
+    public static Tables createPar(String name) {
+        return createWithPrefix("it_par_" + name);
+    }
+
+    private static Tables createWithPrefix(String prefix) {
+        Tables tables = new Tables(prefix + "_change", prefix + "_effective", prefix + "_rule");
         createLike(CHANGE_SCRIPT, "param_change", tables.change());
         for (String script : CHANGE_ALTER_SCRIPTS) {
             alterLike(script, "param_change", tables.change());

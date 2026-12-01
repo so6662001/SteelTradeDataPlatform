@@ -549,6 +549,7 @@ export interface ParamInFlight {
   effectiveAt?: string
   /** 是不是当前登录的人提交的。是的话页面上禁用复核并说明原因 */
   submittedByMe: boolean
+  pair?: ParamPairInfo
 }
 
 /** 一个键值型参数：定义和此刻生效的取值 */
@@ -635,6 +636,7 @@ export interface ParamVersion {
   changeId: string
   /** 对应的申请编号 */
   changeNo: string
+  pair?: ParamPairInfo
 }
 
 /** 一条变更 */
@@ -696,6 +698,7 @@ export interface ParamChange {
   canWithdraw: boolean
   /** 当前登录的人现在能不能在生效前撤销这条变更 */
   canCancel: boolean
+  pair?: ParamPairInfo
 }
 
 /** 一条变更的详情：在列表项的基础上带变更前后的内容原文 */
@@ -3720,6 +3723,54 @@ export interface ScopeChangeLowPool {
   items: ScopeChangeLowPoolItem[]
 }
 
+/** 提交两项一起改的变更单：格子阈值 k 和最小回补批量各一个新值，原因、生效方式两条共用 */
+export interface ParamPairSubmitRequest {
+  /** 格子阈值 k（disclosure.k）的新值，必须大于现行值 */
+  kValue: string
+  /** 最小回补批量（disclosure.minBackfillBatch）的新值，必须大于现行值并且不小于 k 的新值 */
+  minBackfillBatchValue: string
+  /** 变更原因 */
+  reason: string
+  effectiveMode: ParamEffectiveMode
+  /** 生效时间。生效方式是 AT_TIME 时必填，必须晚于现在；ON_APPROVAL 时不填 */
+  effectiveAt?: string
+  /** 提前公告的天数；不填是 0（收紧的变更不要求提前天数）。填了的话生效时间不能早于现在加这么多天 */
+  announceDays?: number
+}
+
+/**
+ * 一条变更所属的“两项一起改”的变更单。一张变更单是连在一起的两条变更（主的一条是格子阈值 k，另一条是最小回补批量），
+ * 复核、驳回、撤回、生效前撤销、生效都是两条一起。单项变更没有这一项
+ */
+export interface ParamPairInfo {
+  /** 变更单标识，就是主的那一条变更的变更标识 */
+  pairId: string
+  /** 变更单编号，就是主的那一条变更的申请编号 */
+  pairNo: string
+  /** 这一条是不是主的那一条（k） */
+  lead: boolean
+  partner: ParamPairPartner
+}
+
+/** “两项一起改”的变更单里的另一条变更 */
+export interface ParamPairPartner {
+  /** 另一条变更的变更标识 */
+  changeId: string
+  /** 另一条变更的申请编号 */
+  changeNo: string
+  /** 另一条变更的对象键（参数编码） */
+  objectKey: string
+  /** 另一条变更的对象的名称 */
+  objectName: string
+  status: ParamChangeStatus
+  /** 另一条变更前的内容，显示用 */
+  beforeLabel?: string
+  /** 另一条变更后的内容，显示用 */
+  afterLabel: string
+  /** 另一条变更生效后得到的版本号；没有生效过的没有 */
+  versionNo?: number
+}
+
 /**
  * 取当前会话。GET /api/biz/session
  *
@@ -5814,6 +5865,21 @@ export function listAdminScopeLowPools(options?: ApiCallOptions): Promise<ScopeC
   return request<ScopeChangeLowPool>('/biz/admin/scope/monitor/low-pools', { ...options, method: 'GET', operationId: 'listAdminScopeLowPools' })
 }
 
+/**
+ * 提交两项一起改的变更单。POST /api/biz/param-change-pairs
+ *
+ * 一张变更单同时调大格子阈值 k（disclosure.k）和最小回补批量（disclosure.minBackfillBatch），照常由另一个人复核，
+ * 两项在同一时刻一起生效、各留一个版本（OQ-206）。只用于收紧：k 的新值要大于现行值，最小回补批量的新值要大于现行值
+ * 并且不小于 k 的新值；调小仍然提交各自的单项变更（submitParamChange），规则不变。“最小回补批量不能小于 k”、
+ * “k 不能大于 N_min”、“k_价不能低于 k”这几条约束照旧检查（相关参数的现行值和在途值都要满足），只是 k 和最小回补批量
+ * 这一对按这张变更单上的两个新值互相比。变更单在途期间这两个参数都不能再有别的在途变更，反过来其中一个已有在途变更时
+ * 也不能提交。返回主的那一条变更（k），它的 pair 里是另一条；之后的复核、驳回、撤回、生效前撤销用已有的操作，
+ * 对两条里哪一条的标识做都是两条一起。
+ */
+export function submitParamPairChange(body: ParamPairSubmitRequest, options?: ApiCallOptions): Promise<ParamChangeDetail> {
+  return request<ParamChangeDetail>('/biz/param-change-pairs', { ...options, method: 'POST', operationId: 'submitParamPairChange', body })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   getSession: { params: undefined; body: undefined; data: Session }
@@ -5947,4 +6013,5 @@ export interface Operations {
   listAdminScopeOutOfScopeRequests: { params: undefined; body: undefined; data: ScopeChangeOutOfScope }
   listAdminScopeFrequentChanges: { params: undefined; body: undefined; data: ScopeChangeFrequent }
   listAdminScopeLowPools: { params: undefined; body: undefined; data: ScopeChangeLowPool }
+  submitParamPairChange: { params: undefined; body: ParamPairSubmitRequest; data: ParamChangeDetail }
 }

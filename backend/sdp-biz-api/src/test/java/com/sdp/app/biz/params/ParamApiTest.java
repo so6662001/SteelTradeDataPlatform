@@ -364,7 +364,7 @@ class ParamApiTest {
                 loginOnly++;
             }
         }
-        assertThat(loginOnly).isEqualTo(10);
+        assertThat(loginOnly).isEqualTo(11);
         assertThat(declared).isEqualTo(PlatformParams.all().stream().map(ParamDefinition::feature)
                 .collect(Collectors.toCollection(TreeSet::new)));
     }
