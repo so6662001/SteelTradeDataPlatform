@@ -1,0 +1,136 @@
+<script setup lang="ts">
+/* 修改一项参数（提交复核）。提交前照原型的写法校验和提示；后端再查一遍，它的提示由请求层统一弹出来作兜底。
+ * 放宽的、说不清方向的变更后端都要求至少提前 7 天公告，所以这两种情形公告开关是锁住的。 */
+import { ElButton, ElDatePicker, ElDescriptions, ElDescriptionsItem, ElDialog, ElForm, ElFormItem, ElInput, ElInputNumber, ElMessage, ElOption, ElRadio, ElRadioGroup, ElSelect, ElSwitch, ElTag } from 'element-plus'
+import { computed, reactive, ref, watch } from 'vue'
+import { submitParamChange, type ParamItem } from '@/api/sdp-biz-api'
+import { DIR_TAG, LOOSEN_MIN_DAYS, checkSingle, dirOf, effectiveOf, newCommonForm, noticeDate, withUnit, type CommonForm, type NoticeModel, type ParamRow } from './model'
+import { BATCH_CODE, K_CODE, NO_DATA, PLATFORM_PARAM, WAITING } from './text'
+
+const props = defineProps<{ modelValue: boolean; row: ParamRow | null; items: ParamItem[]; today: string }>()
+const emit = defineEmits<{ 'update:modelValue': [open: boolean]; submitted: []; preview: [model: NoticeModel]; both: [] }>()
+
+const open = computed({ get: () => props.modelValue, set: (v) => emit('update:modelValue', v) })
+const item = computed(() => props.row?.item ?? null)
+const numeric = computed(() => item.value?.valueType === 'INTEGER' || item.value?.valueType === 'DECIMAL')
+
+/* 数值用数字输入框，选项和别的类型用文字；提交时都写成接口要的原文 */
+const num = ref<number | undefined>(undefined)
+const text = ref('')
+const form = reactive<CommonForm>(newCommonForm(props.today))
+const submitting = ref(false)
+
+watch(
+  () => [props.modelValue, props.row] as const,
+  ([shown, row]) => {
+    if (!shown || !row?.item) return
+    num.value = numeric.value ? Number(row.item.value) : undefined
+    text.value = row.item.value
+    Object.assign(form, newCommonForm(props.today))
+  },
+)
+
+const valueText = computed(() => (numeric.value ? (num.value === undefined || num.value === null ? '' : String(num.value)) : text.value))
+const dir = computed(() => (props.row ? dirOf(props.row, valueText.value) : ''))
+/** 放宽的、说不清方向的：必须提前公告，开关锁在开着 */
+const mustAnnounce = computed(() => dir.value === '放宽' || dir.value === '调整')
+
+watch(mustAnnounce, (must) => {
+  if (!must) return
+  form.notice = true
+  if (form.days < LOOSEN_MIN_DAYS) form.days = LOOSEN_MIN_DAYS
+})
+/* 开着提前公告就只能指定日期 */
+watch(
+  () => form.notice,
+  (notice) => {
+    if (notice) form.effMode = 'date'
+  },
+)
+
+function label(v: string): string {
+  const it = item.value
+  if (!it) return v
+  if (it.valueType === 'CHOICE') return it.options?.find((o) => o.value === v)?.label ?? v
+  return numeric.value ? withUnit(v, it.unit) : v
+}
+
+function draft(): NoticeModel {
+  const row = props.row!
+  const name = row.copy.name + (row.copy.sub.length < 5 ? `（${row.copy.sub}）` : '')
+  return { items: [{ name, from: row.valueText, to: label(valueText.value) }], dir: dir.value || '调整', reason: form.reason || '（未填写）', effMode: form.effMode, eff: form.eff, notice: form.notice, days: form.days }
+}
+
+async function submit(): Promise<void> {
+  const row = props.row
+  if (!row?.item || submitting.value) return
+  const problem = checkSingle(row, valueText.value, form, props.items, props.today)
+  if (problem) {
+    ElMessage({ message: problem, type: 'warning' })
+    return
+  }
+  submitting.value = true
+  try {
+    await submitParamChange({ paramType: PLATFORM_PARAM, objectKey: row.item.code, value: valueText.value, reason: form.reason.trim(), ...effectiveOf(form) })
+    open.value = false
+    emit('submitted')
+  } catch {
+    /* 后端不收：提示已经由请求层弹出来了，弹窗留着让人改 */
+  } finally {
+    submitting.value = false
+  }
+}
+
+function toBoth(): void {
+  open.value = false
+  emit('both')
+}
+</script>
+
+<template>
+  <ElDialog v-model="open" :title="'修改参数：' + (row ? row.copy.name : '')" width="640px">
+    <template v-if="row && item">
+      <ElDescriptions :column="2" border size="small" class="mb12">
+        <ElDescriptionsItem label="当前值"><b>{{ row.valueText }}</b></ElDescriptionsItem>
+        <ElDescriptionsItem label="建议默认值">{{ row.defaultText }}</ElDescriptionsItem>
+        <ElDescriptionsItem label="说明" :span="2">{{ row.copy.desc }}</ElDescriptionsItem>
+      </ElDescriptions>
+      <div v-if="item.code === K_CODE || item.code === BATCH_CODE" class="tip-box small mb12">最小回补批量不得小于 k。要把 k 调大到超过最小回补批量，用 <a href="javascript:;" @click="toBoth">两项一起改</a>：一张变更单同时调大这两项，照常由另一人复核，两项同时生效。</div>
+      <ElForm label-width="110px">
+        <ElFormItem label="新值" required>
+          <template v-if="numeric">
+            <ElInputNumber v-model="num" :min="item.min === undefined ? undefined : Number(item.min)" :max="item.max === undefined ? undefined : Number(item.max)" :step="row.copy.step || 1" style="width:160px" />
+            <span style="margin-left:8px">{{ item.unit }}</span>
+          </template>
+          <ElSelect v-else-if="item.valueType === 'CHOICE'" v-model="text" style="width:340px"><ElOption v-for="o in item.options ?? []" :key="o.value" :label="o.label" :value="o.value" /></ElSelect>
+          <ElInput v-else v-model="text" style="width:340px" />
+          <ElTag v-if="dir" :type="DIR_TAG[dir]" style="margin-left:10px">{{ dir }}</ElTag>
+        </ElFormItem>
+        <ElFormItem label="变更原因" required><ElInput v-model="form.reason" type="textarea" :rows="2" placeholder="请说明变更依据，如法务意见、业务方决策编号、监管要求等" /></ElFormItem>
+        <ElFormItem label="提前公告">
+          <ElSwitch v-model="form.notice" :disabled="mustAnnounce" />
+          <span style="margin:0 8px 0 12px">向全部下游企业提前</span>
+          <ElInputNumber v-model="form.days" :min="mustAnnounce ? LOOSEN_MIN_DAYS : 1" :max="60" :disabled="!form.notice" size="small" style="width:110px" />
+          <span style="margin-left:8px">天公告</span>
+        </ElFormItem>
+        <ElFormItem label="生效时间" required>
+          <ElRadioGroup v-model="form.effMode">
+            <ElRadio value="date">指定日期</ElRadio>
+            <ElRadio value="now" :disabled="form.notice">复核通过后的下一发布批次</ElRadio>
+          </ElRadioGroup>
+          <ElDatePicker v-if="form.effMode === 'date'" v-model="form.eff" type="date" value-format="YYYY-MM-DD" :clearable="false" style="width:160px;margin-left:12px" />
+        </ElFormItem>
+      </ElForm>
+      <div v-if="dir === '放宽'" class="tip-box red small">本次为<b>放宽</b>类变更，会降低对下游企业数据的保护强度：必须提前不少于 7 天公告全部下游企业，下游可在生效前暂停上传或退出。</div>
+      <div v-else-if="!form.notice" class="tip-box orange small">下游端公示的披露规则要求“参数调整前通知全部下游”。仅在监管要求或紧急收紧时可不提前公告，生效后系统仍会补发通知。</div>
+      <div v-else class="tip-box blue small">提交后进入“待复核变更”列表，须由<b>另一位</b>平台人员复核通过后才会生效；系统将于 {{ noticeDate(form, today) }} 向全部 <span :title="WAITING.downstreamCount">{{ NO_DATA }}</span> 家下游企业发送公告。</div>
+    </template>
+    <template #footer>
+      <ElButton @click="open = false">取消</ElButton>
+      <ElButton :disabled="!form.notice" @click="emit('preview', draft())">预览公告</ElButton>
+      <ElButton type="primary" :loading="submitting" @click="submit">提交复核</ElButton>
+    </template>
+  </ElDialog>
+</template>
+
+<style scoped src="./privacy-params.css"></style>
