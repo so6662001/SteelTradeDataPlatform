@@ -1,0 +1,32 @@
+{
+ "scope": "dialog-cfg",
+ "title": "弹窗：编辑材料",
+ "how": "点“材料清单配置”页签，点第一项材料（营业执照）的“编辑”。",
+ "screenshots": [
+  {
+   "block": "弹窗：编辑材料",
+   "proto": "screenshots/12-dialog-checklist-item.prototype.png",
+   "project": "screenshots/12-dialog-checklist-item.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 35,
+  "project": 35
+ },
+ "compared": 1653,
+ "diffs": [],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：编辑材料",
+   "protoSize": "520×350",
+   "projectSize": "520×350",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 182000,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}
