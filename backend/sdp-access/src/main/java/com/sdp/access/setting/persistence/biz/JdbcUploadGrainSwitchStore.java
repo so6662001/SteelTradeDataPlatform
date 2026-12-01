@@ -77,15 +77,18 @@ public final class JdbcUploadGrainSwitchStore {
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         this.findSql = "SELECT " + COLUMNS + " FROM " + table + " WHERE switch_id = ?";
         this.findOwnSql = "SELECT " + COLUMNS + " FROM " + table + " WHERE switch_id = ? AND enterprise_id = ?";
-        this.liveOfSourceSql = "SELECT " + COLUMNS + " FROM " + table
+        // 一家企业的行在表里占得多的时候优化器按代价算宁可扫全表；指明用“企业、环境、来源系统”开头的索引
+        String bySource = "/*+ USE_INDEX(" + table + ", uk_upload_grain_switch_pending) */ ";
+        this.liveOfSourceSql = "SELECT " + bySource + COLUMNS + " FROM " + table
                 + " WHERE enterprise_id = ? AND env = ? AND source_system = ? AND status <> 'CANCELLED'"
                 + " ORDER BY effective_date, switch_id";
-        this.liveOfEnvSql = "SELECT " + COLUMNS + " FROM " + table
+        this.liveOfEnvSql = "SELECT " + bySource + COLUMNS + " FROM " + table
                 + " WHERE enterprise_id = ? AND env = ? AND status <> 'CANCELLED'"
                 + " ORDER BY source_system, effective_date, switch_id";
-        this.countSubmittedSql = "SELECT COUNT(switch_id) FROM " + table
+        this.countSubmittedSql = "SELECT " + bySource + "COUNT(switch_id) FROM " + table
                 + " WHERE enterprise_id = ? AND env = ? AND source_system = ? AND submitted_at >= ? AND submitted_at < ?";
-        this.countSubmittedBySourceSql = "SELECT source_system, COUNT(switch_id) AS submitted FROM " + table
+        this.countSubmittedBySourceSql = "SELECT " + bySource + "source_system, COUNT(switch_id) AS submitted FROM "
+                + table
                 + " WHERE enterprise_id = ? AND env = ? AND submitted_at >= ? AND submitted_at < ?"
                 + " GROUP BY source_system";
         this.cancelSql = "UPDATE " + table + " SET status = 'CANCELLED', pending_marker = NULL, cancelled_by = ?, "
