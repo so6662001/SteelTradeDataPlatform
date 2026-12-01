@@ -57,7 +57,7 @@ cursor:
 
 | 应用 | 包含的模块 | 能用的数据库 |
 |---|---|---|
-| `sdp-open-gateway` | 开放接入网关、接入服务（验签、规则过滤、写消息队列） | 业务库（只读规则、应用、设置） |
+| `sdp-open-gateway` | 开放接入网关、接入服务（验签、规则过滤、写消息队列）；字典下发调主数据模块的字典查询入口（只读，T-M1-06） | 业务库（只读规则、应用、设置、字典用到的主数据表） |
 | `sdp-processor` | 数据处理（标准化、映射、校验、隔离、写明细、归档） | 业务库、明细库 |
 | `sdp-aggregator` | 事实构建、汇总立方、每日聚合与发布、看板预计算、重算 | 明细库（只读）、事实库、数据池结果库、业务库（只读） |
 | `sdp-upstream-api` | 聚合引擎、上游查询、导出 | 事实库（只读）、数据池结果库（只读）、业务库 |
@@ -125,7 +125,7 @@ docs/               需求文档、PRD、原型、开发文档
 
 | 账号 | `sdp_biz` | `sdp_audit` | `sdp_detail` | `sdp_pool` |
 |---|---|---|---|---|
-| `sdp_gateway` | 只读（应用、规则、设置、企业状态） | 无 | 无 | 无 |
+| `sdp_gateway` | 只读（应用、规则、设置、企业状态、字典用到的主数据表） | 无 | 无 | 无 |
 | `sdp_processor` | 读主数据和映射，写批次 | 追加 | 读写 | 无 |
 | `sdp_aggregator` | 只读 | 追加 | 只读（待重算清单可写） | 读写 |
 | `sdp_upstream` | 读写自己的表，读资格、订阅、池成员 | 追加 | **无** | 只读 |
@@ -192,6 +192,19 @@ docs/               需求文档、PRD、原型、开发文档
 | `sdp_biz.access_app`、`access_app_secret` | `sdp_downstream` | 查询、插入、更新 | 经销企业在下游经销端自己建接入应用、轮换密钥、配 IP 白名单、停用和重新启用。密钥列是主密钥加密后的密文（T-M2-01） |
 | `sdp_biz.access_call_log` | `sdp_downstream` | 只查询 | 企业在页面上看自己的接口调用日志。写入方（网关或数据处理服务）由 T-M2-02 定，这一批没有给任何应用账号写权限（T-M2-01） |
 | `sdp_biz.enterprise_ingest_quota` | `sdp_downstream` | 只查询 | 下游经销端“ERP 接口接入”页显示本企业现在生效的限流配额。上面 T-M1-12 那一行原来只给网关；调整仍然只在业务后台（T-M2-01） |
+
+2026-12-01 第六批新增的表级授权〔开发设计，待用户确认，见 open-questions.md 的 OQ-215、OQ-226、OQ-244、OQ-265、OQ-266、OQ-276〕，同样写在 `deploy/init/tidb/90-table-grants.sql`：
+
+| 表 | 账号 | 操作 | 为什么（任务） |
+|---|---|---|---|
+| `sdp_biz.upload_grain_switch` | `sdp_downstream` | 查询、插入、更新 | 企业管理员在下游经销端“上传设置”页按来源系统切换上传粒度、撤销还没生效的切换（T-M2-03，OQ-215） |
+| `sdp_biz.access_app`、`access_app_secret` | `sdp_gateway` | 只查询 | 网关读应用和密钥来验签。密钥列是主密钥加密后的密文（T-M2-02，OQ-226） |
+| `sdp_biz.access_call_log` | `sdp_processor` | 只插入 | 调用日志由网关攒批发消息、数据处理服务落库；网关对这张表读写都不行（T-M2-02，OQ-226） |
+| `sdp_biz.scope_change`、`scope_change_category` | `sdp_upstream` | 查询、插入、更新 | 厂家在上游厂家端自己提交减少、增加资格大类的可见范围变更单，撤回（T-M1-09，OQ-244） |
+| `sdp_biz.scope_change_record` | `sdp_upstream` | 查询、插入 | 变更单的操作记录，只加不改（T-M1-09，OQ-244） |
+| `sdp_biz.upload_grain_switch` | `sdp_gateway` | 只查询 | ERP 调 `GET /openapi/v1/settings` 查现在的上传粒度和还没生效的切换（T-M2-03 第二步，OQ-265） |
+| `sdp_biz.spec_writing_declaration` | `sdp_downstream` | 查询、插入 | 经销企业在“上传设置”页声明焊管、镀锌管只写数值的规格报的是什么；一次变更插一行，旧记录不改不删。上游查询服务、网关都不给（T-M2-03 第二步，OQ-266） |
+| 字典用到的 23 张 `md_` 主数据表（清单见授权脚本） | `sdp_gateway` | 只查询 | ERP 调 `GET /openapi/v1/dicts/{type}` 拉九种字典。21 张整表只读；`md_brand` 只给下发要用的五列（品牌归哪家企业的三列不给），`md_dim_std_alias` 只给四列。授权管不到行：`md_dim_std_alias` 里只对一家企业起作用的别名靠代码里的条件不读（OQ-277）。网关的代码只能用字典查询的入口，有架构规则管着（T-M1-06 第二步，OQ-276） |
 
 `sdp_aggregator` 对业务库本来就整库只读，上面的表它都读得到，不另授。按表授权意味着这些账号读得到整张表：四个应用读得到全部平台参数（不只是自己用的那几组）。
 

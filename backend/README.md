@@ -3309,7 +3309,7 @@ Map<SpecWritingProduct, SpecWriting> both = reader.writingsAt(enterpriseId, env,
 
 ## 开放接入网关
 
-T-M2-02。经销企业的 ERP 调的开放接口都从 `sdp-open-gateway` 进来，走独立的域名，地址都在 `/openapi/v1/` 下。这一批做的是**所有开放接口共用的那一部分**和一个接口 `GET /openapi/v1/ping`（连通性检查）；字典、上传设置、上传、对账这些接口由后面的任务照“怎么加一个开放接口”接进来。规格以原型“接口文档”页（`docs/prototype/downstream/api-docs.html`）为准，契约在 `contracts/open/sdp-open-gateway.yaml`。
+T-M2-02。经销企业的 ERP 调的开放接口都从 `sdp-open-gateway` 进来，走独立的域名，地址都在 `/openapi/v1/` 下。这一批做的是**所有开放接口共用的那一部分**和一个接口 `GET /openapi/v1/ping`（连通性检查）；字典、上传设置、上传、对账这些接口由后面的任务照“怎么加一个开放接口”接进来：上传设置查询 `GET /openapi/v1/settings`（T-M2-03，见“上传设置与粒度”一节）和字典下发 `GET /openapi/v1/dicts/{type}`（T-M1-06，见“字典接口与缓存”一节）已经接进来，上传、对账还没有。网关因此依赖 `sdp-access`（验签的只读入口、上传设置的只读查询）和 `sdp-masterdata`（只用字典查询的入口），都有架构规则管着。规格以原型“接口文档”页（`docs/prototype/downstream/api-docs.html`）为准，契约在 `contracts/open/sdp-open-gateway.yaml`。
 
 网关的账号 `sdp_gateway` 对业务库只读：它读接入应用和密钥（验签）、企业的板块状态和限流配额、平台参数，不写任何业务表。调用日志它不自己写，攒批发到消息队列，由数据处理服务落库（OQ-184）。网关不引用审计组件。
 
@@ -3321,7 +3321,7 @@ T-M2-02。经销企业的 ERP 调的开放接口都从 `sdp-open-gateway` 进来
 | `com.sdp.app.gateway.pipeline` | 过滤器 `OpenApiFilter` 和它用到的：接口登记表、应用凭证的本地缓存、企业状态和配额、来源地址、数行数、调用记录、计数、装配 |
 | `com.sdp.app.gateway.redis` | 随机串去重、幂等键、限流用的 Redis 存取（`GatewayStore`），和一个只实现了用到的几条命令的 Redis 客户端 |
 | `com.sdp.app.gateway.persistence.biz` | 读企业的板块状态和限流配额（两张表，只读） |
-| `com.sdp.app.gateway.web` | 开放接口的控制器。现在只有 `PingController` |
+| `com.sdp.app.gateway.web` | 开放接口的控制器：`PingController`、`UploadSettingController`（T-M2-03）、`DictController`（T-M1-06） |
 | `com.sdp.common.mq`（`sdp-common`） | 消息队列的最小收发：`MqProducer`、`MqConsumer`，配了 `sdp.mq.name-server` 的应用自动有 |
 | `com.sdp.access.gateway`（`sdp-access`） | 给网关的只读入口（T-M2-01 写的）和调用记录在消息里的写法 `AccessCallLogCodec` |
 | `com.sdp.app.processor.accesslog`（`sdp-processor`） | 从消息队列里收调用记录，写进调用日志表 |
@@ -3422,6 +3422,8 @@ Redis 里的键（前缀 `gw:`，可配）：`gw:nonce:环境:应用标识:随�
 | `sdp.gateway.ingest.topic`、`.sandbox-topic`、`sdp.gateway.call-log.topic` | | 见上表 | 三个主题的名字 |
 | `sdp.processor.access-log.enabled` | `SDP_PROCESSOR_ACCESS_LOG_ENABLED` | `true` | 数据处理服务收不收调用记录 |
 
+字典下发的缓存（`sdp-masterdata` 的字典缓存）也放在同一个 Redis 里，用的是同一组环境变量 `SDP_REDIS_ADDRESS`、`SDP_REDIS_PASSWORD`，键前缀是字典缓存默认的 `sdp:dict:`，和网关自己的 `gw:` 分开。
+
 其余的（连接数、超时、攒批的大小）见 `GatewayProperties`、`AccessCallLogConsumerProperties` 里的注释。时间戳允许偏差、限流、单批行数和大小来自平台参数，不在这里配。
 
 ### 错误码
@@ -3434,12 +3436,14 @@ Redis 里的键（前缀 `gw:`，可配）：`gw:nonce:环境:应用标识:随�
 
 `deploy/init/tidb/90-table-grants.sql` 末尾新增三条：`sdp_gateway` 对 `access_app`、`access_app_secret` 的 SELECT；`sdp_processor` 对 `access_call_log` 的 INSERT。网关对这三张表没有任何写权限，对调用日志连读都不行；数据处理服务读不了应用和密钥。`AccessGatewayGrantsIT` 用真的账号逐条核对。
 
+后来接进来的两个接口各加了网关的只读授权（都写在同一个脚本里，都要用户确认）：上传设置查询要读粒度切换表 `upload_grain_switch`（T-M2-03 第二步，OQ-265）；字典下发要读字典用到的 23 张 `md_` 主数据表，其中 `md_brand`、`md_dim_std_alias` 按列给（T-M1-06 第二步，OQ-276）。网关对业务库仍然只读。
+
 ### 没有做的和要知道的
 
 - **消息队列的客户端是手写的最小实现**（`RemotingMqClient`，没有引入官方客户端）：只有同步发送、加锁拉取、提交位置。同一个消费组的几个实例不平分队列，先加上锁的占着，停了别的才接手；连接中途断了会重发一次，所以消费方要能认出重复的消息；应用要连得到消息服务登记的地址。不用弹出式消费：测试环境的消息服务只有 128 MB 堆外内存，弹出式消费会把它占满。
 - **Redis 的客户端也是手写的**（`RedisClient`）：只有 RESP2、密码登录、选库和用到的几条命令，单节点，没有集群和哨兵。
 - **单条消息的上限**：平台的单批上限是 5 MB，消息服务默认一条消息最多 4 MB。客户端对大于 4 KB 的消息会压缩，JSON 一般压得下去；压完还超过 4 MB 的发不出去，返回 5002。上传的任务要么拆开发，要么把消息服务的上限调大。
-- 上传、字典、上传设置的开放接口；异常调用的告警投递；按接口分别限流；调用日志缺口的补偿。
+- 上传、对账的开放接口（字典、上传设置已经接进来）；异常调用的告警投递；按接口分别限流；调用日志缺口的补偿。
 
 ### 测试
 
