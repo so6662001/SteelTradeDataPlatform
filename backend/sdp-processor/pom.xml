@@ -46,6 +46,12 @@
             <artifactId>sdp-params</artifactId>
         </dependency>
 
+        <!-- T-M2-02：替开放接入网关把调用记录写进调用日志表，只用 sdp-access 里写调用日志的入口 -->
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-access</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>

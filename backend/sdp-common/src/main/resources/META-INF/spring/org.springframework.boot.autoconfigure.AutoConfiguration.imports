@@ -5,3 +5,4 @@ com.sdp.common.id.persistence.biz.SdpIdAutoConfiguration
 com.sdp.common.crypto.SdpCryptoAutoConfiguration
 com.sdp.common.auth.persistence.biz.SdpAuthPersistenceAutoConfiguration
 com.sdp.common.auth.web.SdpAuthAutoConfiguration
+com.sdp.common.mq.SdpMqAutoConfiguration

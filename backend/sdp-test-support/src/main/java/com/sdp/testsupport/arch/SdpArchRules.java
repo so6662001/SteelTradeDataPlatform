@@ -112,6 +112,9 @@ public final class SdpArchRules {
         rules.add(accessDependsOnlyOnCommonAndPorts());
         rules.add(onlyAppsDependOnAccess());
 
+        rules.add(gatewayUsesAccessOnlyToVerify());
+        rules.add(processorUsesAccessOnlyToWriteCallLog());
+
         return rules;
     }
 
@@ -445,5 +448,69 @@ public final class SdpArchRules {
                 .should().dependOnClassesThat().resideInAPackage(pkg("datagen"))
                 .as("测试数据生成器（datagen）不随应用部署，任何模块和应用都不能引用它")
                 .allowEmptyShould(true);
+    }
+
+    /**
+     * 开放接入网关引用 access 只为了验签（T-M2-02）：它自己的代码只能用 access.gateway 包里的只读入口，
+     * 加上根包里几个不带行为的值类型（环境、应用状态、调用记录、时间、白名单）。
+     * 创建应用、轮换密钥、停用启用、密钥保管箱、调用日志的读写这些类它不能用：网关对业务库只读，不管理应用，也不自己写日志。
+     */
+    private ArchRule gatewayUsesAccessOnlyToVerify() {
+        return noClasses().that().resideInAPackage(root + ".app.gateway..")
+                .should().dependOnClassesThat(accessClassesOtherThan(true,
+                        List.of("AccessEnv", "AccessAppStatus", "AccessCallRecord", "AccessTime", "IpWhitelist")))
+                .as("开放接入网关对 access 只用验签的只读入口（access.gateway 包）和几个值类型，不用管理应用、保管密钥、读写调用日志的类")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * 数据处理服务引用 access 只为了替网关把调用记录写进调用日志表（T-M2-02）：它自己的代码只能用写入入口、
+     * 调用记录和环境这两个值类型、消息里调用记录的写法。应用和密钥的类它不能用：它的账号对这两张表没有任何权限。
+     */
+    private ArchRule processorUsesAccessOnlyToWriteCallLog() {
+        com.tngtech.archunit.base.DescribedPredicate<JavaClass> other =
+                new com.tngtech.archunit.base.DescribedPredicate<>("access 里写调用日志用不到的类") {
+                    @Override
+                    public boolean test(JavaClass target) {
+                        if (!(target.getPackageName() + ".").startsWith(root + ".access.")) {
+                            return false;
+                        }
+                        String name = outermostName(target);
+                        if (target.getPackageName().equals(root + ".access")) {
+                            return !List.of("AccessCallLogWriter", "AccessCallRecord", "AccessEnv").contains(name);
+                        }
+                        return !(target.getPackageName().equals(root + ".access.gateway")
+                                && name.equals("AccessCallLogCodec"));
+                    }
+                };
+        return noClasses().that().resideInAPackage(root + ".app.processor..")
+                .should().dependOnClassesThat(other)
+                .as("数据处理服务对 access 只用调用日志的写入入口（AccessCallLogWriter、调用记录和它在消息里的写法），不用应用和密钥的类")
+                .allowEmptyShould(true);
+    }
+
+    /** access 模块里的类，除了（可选）access.gateway 包里的和根包里点了名的那几个。 */
+    private com.tngtech.archunit.base.DescribedPredicate<JavaClass> accessClassesOtherThan(boolean gatewayPackage,
+            List<String> rootTypes) {
+        return new com.tngtech.archunit.base.DescribedPredicate<>("access 里没有点名允许的类") {
+            @Override
+            public boolean test(JavaClass target) {
+                String pkg = target.getPackageName();
+                if (!(pkg + ".").startsWith(root + ".access.")) {
+                    return false;
+                }
+                if (gatewayPackage && (pkg + ".").startsWith(root + ".access.gateway.")) {
+                    return false;
+                }
+                return !(pkg.equals(root + ".access") && rootTypes.contains(outermostName(target)));
+            }
+        };
+    }
+
+    /** 类的名字；嵌套类算它最外层的那个类。 */
+    private static String outermostName(JavaClass target) {
+        String name = target.getName().substring(target.getPackageName().length() + 1);
+        int nested = name.indexOf('$');
+        return nested < 0 ? name : name.substring(0, nested);
     }
 }

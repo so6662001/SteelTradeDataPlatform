@@ -22,3 +22,11 @@ sdp:
       url: jdbc:mysql://${SDP_TIDB_ADDRESS:127.0.0.1:4000}/sdp_detail
       username: sdp_processor
       password: ${SDP_TIDB_PASSWORD:}
+
+  # 消息队列：收开放接入网关发来的调用记录，写进调用日志表（T-M2-02）。用到时才连，连不上隔一会儿再试。
+  mq:
+    name-server: ${SDP_MQ_NAME_SERVER:127.0.0.1:9876}
+    producer-group: GID_SDP_PROCESSOR
+  processor:
+    access-log:
+      enabled: ${SDP_PROCESSOR_ACCESS_LOG_ENABLED:true}

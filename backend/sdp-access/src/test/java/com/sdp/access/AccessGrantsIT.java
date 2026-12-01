@@ -33,7 +33,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * 核对 T-M2-01 加的表级授权，一条不多一条不少：
  * 下游业务服务的账号对应用表、密钥表能查询、插入、更新，对调用日志只能查询，三张表都不能删除；
- * 上游查询服务和开放接入网关的账号这三张表一张都读不了（网关的授权留给 T-M2-02，到时候这里的断言跟着改）。
+ * 上游查询服务的账号这三张表一张都读不了；开放接入网关的账号只读得了应用和密钥（T-M2-02 加的，这里的断言跟着改了）。
  *
  * <p>用的是正式表（迁移 V170 至 V172 建的）。写进去的企业标识是 9615301 至 9615303（测试专用段 9615000 至 9619999 里的），
  * 开始前和结束后都用迁移账号把这几家的行删掉，最多几十行。
@@ -162,11 +162,19 @@ class AccessGrantsIT {
         assertDenied("不能清空", () -> downstream.execute("TRUNCATE TABLE access_app"));
     }
 
+    /**
+     * T-M2-02 起网关能读应用和密钥（验签要用），调用日志仍然读不了；三张表它都写不了。
+     * 网关和数据处理服务的授权另有 AccessGatewayGrantsIT 逐条核对。
+     */
     @Test
-    void 上游查询服务和开放接入网关的账号_三张表一张都读不了也写不了() {
+    void 上游查询服务的账号_三张表一张都读不了也写不了_开放接入网关只读得了应用和密钥_也写不了() {
         for (String table : TABLES) {
             assertDenied("上游读 " + table, () -> upstream.queryForList(firstRowSql(table)));
-            assertDenied("网关读 " + table, () -> gateway.queryForList(firstRowSql(table)));
+            if (table.equals(JdbcAccessCallLogStore.DEFAULT_LOG)) {
+                assertDenied("网关读 " + table, () -> gateway.queryForList(firstRowSql(table)));
+            } else {
+                assertThat(gateway.queryForList(firstRowSql(table))).as("网关读 " + table).isEmpty();
+            }
         }
         assertDenied("网关写调用日志", () -> new AccessCallLogWriter(
                 new JdbcAccessCallLogStore(gateway,
@@ -223,18 +231,21 @@ class AccessGrantsIT {
     }
 
     @Test
-    void 授权脚本里_这三张表的授权正好是给下游业务服务的三条() {
+    void 授权脚本里_这三张表的授权正好是给下游业务服务的三条_加上T_M2_02给网关和数据处理服务的三条() {
         List<String> grants = RepoFiles.read("deploy/init/tidb/90-table-grants.sql").lines()
                 .filter(line -> line.startsWith("GRANT ") && line.contains(" sdp_biz.access_")).toList();
         assertThat(grants).containsExactly(
                 "GRANT SELECT, INSERT, UPDATE ON sdp_biz.access_app TO 'sdp_downstream'@'%';",
                 "GRANT SELECT, INSERT, UPDATE ON sdp_biz.access_app_secret TO 'sdp_downstream'@'%';",
-                "GRANT SELECT ON sdp_biz.access_call_log TO 'sdp_downstream'@'%';");
+                "GRANT SELECT ON sdp_biz.access_call_log TO 'sdp_downstream'@'%';",
+                "GRANT SELECT ON sdp_biz.access_app TO 'sdp_gateway'@'%';",
+                "GRANT SELECT ON sdp_biz.access_app_secret TO 'sdp_gateway'@'%';",
+                "GRANT INSERT ON sdp_biz.access_call_log TO 'sdp_processor'@'%';");
     }
 
     /** 各账号看自己的授权（迁移账号看不了别人的，所以不用它来看）。 */
     @Test
-    void 库里实际的授权_下游业务服务对这三张表也正好是这三条_上游和网关一条都没有() {
+    void 库里实际的授权_下游业务服务对这三张表也正好是这三条_上游一条都没有_网关正好是两条查询() {
         List<String> actual = downstream.queryForList("SHOW GRANTS", String.class).stream()
                 .filter(line -> line.contains("`access_")).sorted().toList();
         assertThat(actual).containsExactly(
@@ -243,8 +254,10 @@ class AccessGrantsIT {
                 "GRANT SELECT,INSERT,UPDATE ON `sdp_biz`.`access_app` TO 'sdp_downstream'@'%'");
         assertThat(upstream.queryForList("SHOW GRANTS", String.class)).as("上游查询服务")
                 .isNotEmpty().noneMatch(line -> line.contains("`access_"));
-        assertThat(gateway.queryForList("SHOW GRANTS", String.class)).as("开放接入网关")
-                .isNotEmpty().noneMatch(line -> line.contains("`access_"));
+        assertThat(gateway.queryForList("SHOW GRANTS", String.class).stream()
+                .filter(line -> line.contains("`access_")).sorted().toList()).as("开放接入网关（T-M2-02 加的两条）")
+                .containsExactly("GRANT SELECT ON `sdp_biz`.`access_app_secret` TO 'sdp_gateway'@'%'",
+                        "GRANT SELECT ON `sdp_biz`.`access_app` TO 'sdp_gateway'@'%'");
     }
 
     private static AccessCallRecord record(long enterpriseId, long seq) {

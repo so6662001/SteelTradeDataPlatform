@@ -24,6 +24,12 @@
             <artifactId>sdp-params</artifactId>
         </dependency>
 
+        <!-- 接入应用与密钥（T-M2-02）：网关只用 com.sdp.access.gateway 里的只读入口验签、判断白名单，架构规则管着 -->
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-access</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>

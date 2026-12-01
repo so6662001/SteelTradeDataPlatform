@@ -176,3 +176,13 @@ GRANT SELECT ON sdp_biz.enterprise_ingest_quota TO 'sdp_downstream'@'%';
 -- 开放接入网关按业务日期取粒度、给 ERP 查上传设置要读这张表，这一批没有给 sdp_gateway 加授权，
 -- 留给网关接这个接口的时候加（见 backend/README.md“上传设置与粒度”）。
 GRANT SELECT, INSERT, UPDATE ON sdp_biz.upload_grain_switch TO 'sdp_downstream'@'%';
+
+-- 开放接入网关（T-M2-02）：
+--   网关验签要读应用（状态、环境、IP 白名单、版本号）和密钥（主密钥加密后的密文，网关用主密钥解开后只放在内存里）。
+--     两张表都只给查询，代码里只有 sdp-access 的 AccessCredentialReader 读（按应用标识点查、按应用的内部标识查它的密钥）。
+--     网关对业务库仍然只读：不给插入、更新、删除，调用日志表不给任何权限。
+--   调用日志由网关攒批发到消息队列，数据处理服务收下来写进调用日志表（AccessCallLogWriter），所以写入的授权给 sdp_processor。
+--     只给插入：日志只追加，数据处理服务不读、不改、不删它。
+GRANT SELECT ON sdp_biz.access_app TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.access_app_secret TO 'sdp_gateway'@'%';
+GRANT INSERT ON sdp_biz.access_call_log TO 'sdp_processor'@'%';

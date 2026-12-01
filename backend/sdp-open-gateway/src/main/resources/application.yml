@@ -14,3 +14,18 @@ sdp:
       url: jdbc:mysql://${SDP_TIDB_ADDRESS:127.0.0.1:4000}/sdp_biz
       username: sdp_gateway
       password: ${SDP_TIDB_PASSWORD:}
+
+  # 消息队列：受理的数据、调用记录都发到这里。用到时才连，连不上时开放接口返回 5002。
+  mq:
+    name-server: ${SDP_MQ_NAME_SERVER:127.0.0.1:9876}
+    producer-group: GID_SDP_GATEWAY
+
+  # 开放接入网关自己的配置，各项的含义见 backend/README.md“开放接入网关”。
+  gateway:
+    redis:
+      address: ${SDP_REDIS_ADDRESS:127.0.0.1:6379}
+      password: ${SDP_REDIS_PASSWORD:}
+    # 沙箱环境的域名，逗号分隔。不配就不核对“应用的环境和调用地址是不是一个环境”。
+    sandbox-hosts: ${SDP_GATEWAY_SANDBOX_HOSTS:}
+    # 网关前面的反向代理的地址或网段，逗号分隔。不配就只认直接连过来的对端地址。
+    trusted-proxies: ${SDP_GATEWAY_TRUSTED_PROXIES:}
