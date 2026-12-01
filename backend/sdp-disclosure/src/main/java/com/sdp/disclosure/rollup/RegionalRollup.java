@@ -29,7 +29,8 @@ import java.util.TreeSet;
  *   <li>上级的这个格子单独显示：算“上级的数减去各可见下级的数”（按企业相减，{@link CellContributions#minus}）。
  *       差里没有任何企业的数据，不用处理。否则差要重新聚合以后满足 k 和优势度，并且被隐藏的有数据的下级不能正好只有一个
  *       （只有一个时差出来的就是它；照原型，〔自行决定：从严〕）。不满足，就把这个格子在数值最小的可见下级里也改为
- *       不单独显示，数值相同取编码小的，直到满足或者没有可见的下级。</li>
+ *       不单独显示，数值相同取编码小的，直到满足。下级全部隐藏了还不满足（上级的这个格子正好就是唯一那个有数据的
+ *       下级的格子），上级的这个格子也改为不单独显示〔自行决定：从严，PRD 没有写这种情形〕。</li>
  *   <li>被追加隐藏的格子，在它自己的地区里当作样本不足的成员重新合并或上卷（{@link TreeRollup}），
  *       这又可能让那个地区别的格子不再单独显示，所以整个过程反复做到不再有变化为止。追加的隐藏只增不减。</li>
  * </ol>
@@ -199,8 +200,13 @@ public final class RegionalRollup {
             boolean safe = difference.hasNoData()
                     || (hiddenWithData != 1 && DisclosureKernel
                             .judge(DisclosureKernel.aggregate(difference), params.disclosure()).disclosable());
-            if (safe || visible.isEmpty()) {
+            if (safe) {
                 return changed;
+            }
+            if (visible.isEmpty()) {
+                // 下级已经全部隐藏还不行：上级的这个格子正好就是唯一那个有数据的下级的格子，上级也不能单独显示
+                hide(parent, cell, trees, forced, resolved, params);
+                return true;
             }
             hide(smallest(visible, cell, resolved), cell, trees, forced, resolved, params);
             changed = true;

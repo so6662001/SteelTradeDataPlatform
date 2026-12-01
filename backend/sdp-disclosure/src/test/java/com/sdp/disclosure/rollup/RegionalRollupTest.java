@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.sdp.disclosure.CellContributions;
 import com.sdp.disclosure.CellDisclosure;
 import com.sdp.disclosure.Measure;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -366,6 +367,37 @@ class RegionalRollupTest {
     }
 
     @Test
+    void parentCellEqualToItsOnlyHiddenChild_isHiddenToo() {
+        // 〔自行决定：从严，PRD 没有写这种情形〕南京的 3.5 只有 2 家，4.0 是陪它并进“其他”的；苏州没有 4.0 的货。
+        // 江苏的 4.0 就是南京的 4.0：江苏照常显示的话，南京的规格合计减各可见壁厚再减它，就是南京的 3.5。
+        // 下级已经没有可以再隐藏的，所以江苏的 4.0 也不单独显示
+        RollupNode nanjing = region(300, 2, "30");
+        RollupNode suzhou = RollupNode.branch("焊管", 1, List.of(
+                RollupNode.branch("DN40", 40, List.of(
+                        RollupNode.leaf("3.0", 20, even(310, 6, "70")),
+                        RollupNode.leaf("3.5", 30, even(310, 6, "90")))),
+                RollupNode.branch("DN50", 50, List.of(
+                        RollupNode.leaf("2.75", 10, even(310, 6, "100")),
+                        RollupNode.leaf("3.0", 20, even(310, 6, "80")),
+                        RollupNode.leaf("3.5", 30, even(310, 6, "40"))))));
+        Map<String, RollupNode> trees = new LinkedHashMap<>();
+        trees.put(JIANGSU, RollupNode.combine(List.of(nanjing, suzhou)));
+        trees.put(NANJING, nanjing);
+        trees.put(SUZHOU, suzhou);
+        RegionHierarchy hierarchy = RegionHierarchy.of(Map.of(JIANGSU, List.of(NANJING, SUZHOU)));
+
+        // 单看江苏，4.0 满足门槛、是单独显示的；单看南京，4.0 并进了“其他”
+        assertThat(TreeRollup.resolve(trees.get(JIANGSU), params()).isStandalone(WALL_40)).isTrue();
+        assertThat(TreeRollup.resolve(nanjing, params()).isStandalone(WALL_40)).isFalse();
+
+        RegionalResult result = RegionalRollup.resolve(hierarchy, trees, params());
+        assertThat(result.isStandalone(NANJING, WALL_40)).isFalse();
+        assertThat(result.isStandalone(JIANGSU, WALL_40)).isFalse();
+        assertThat(result.tree(JIANGSU).orElseThrow().present(WALL_40)).isSameAs(CellDisclosure.MASKED);
+        RollupInvariants.assertRegionsAreSafe(hierarchy, result, params());
+    }
+
+    @Test
     void salesRegionMadeOfWholeProvinces_listedAsATree_isSafeAcrossBothLevels() {
         // 自定义销售大区（华东 = 江苏 + 山东）列成一棵树：全国 → 华东、河北、天津；华东 → 江苏、山东
         Map<String, RollupNode> provinces = fourProvinces();
@@ -471,6 +503,75 @@ class RegionalRollupTest {
         }
         // 品名以下照常检查：天津的 DN50 × 3.5 不可见，江苏的被追加隐藏
         assertThat(result.isStandalone(JIANGSU, CELL)).isFalse();
+    }
+
+    // ------------------------------------------------------------ 已知的缺口
+
+    @Test
+    void knownGap_rowAndRegionEquationsSolvedTogether_revealASumBelowTheThreshold() {
+        // 这一条记的是 PRD 的规则（逐行合并 + 逐对地区追加屏蔽）挡不住的一种减法，不是想要的结果。
+        // 每一行、每一对上下级单独看都满足要求（下面先断言这一点），但把两个方向的等式联立：
+        //   河北 X + 河北 Y = (全国 X − 各可见省 X) + (全国 Y − 各可见省 Y) − 山西这一行的“其他”
+        // 得到河北 X、Y 两个壁厚的合计，它只有 3 家企业。补上这个缺口要对“地区 × 壁厚”整张表做联立检查，
+        // PRD 没有这一步（见汇报“没解决的问题”和待确认问题）。哪天补上了，这一条的最后几行断言要反过来
+        Map<String, RollupNode> provinces = new LinkedHashMap<>();
+        provinces.put(HEBEI, walls(100, some(100, 3, "10"), some(100, 3, "10"), some(100, 6, "20"), some(100, 6, "50")));
+        provinces.put(SHANXI, walls(200, some(200, 3, "10"), some(200, 6, "20"), some(200, 6, "50"), some(200, 6, "50")));
+        provinces.put(JIANGSU, walls(300, some(300, 6, "50"), some(300, 6, "50"), some(300, 3, "10"), some(300, 6, "20")));
+        provinces.put(SHANDONG, walls(400, some(400, 6, "50"), some(400, 6, "50"), some(400, 6, "20"), some(400, 3, "10")));
+        Map<String, RollupNode> trees = nationOf(provinces);
+        RegionHierarchy hierarchy = nationOver(HEBEI, SHANXI, JIANGSU, SHANDONG);
+        RegionalResult result = RegionalRollup.resolve(hierarchy, trees, params());
+
+        // 逐行、逐对的要求都满足
+        RollupInvariants.assertRegionsAreSafe(hierarchy, result, params());
+        NodePath row = NodePath.of("DN50");
+        NodePath x = row.child("X");
+        NodePath y = row.child("Y");
+        assertThat(result.isStandalone(HEBEI, x)).isFalse();
+        assertThat(result.isStandalone(HEBEI, y)).isFalse();
+        assertThat(result.isStandalone(NATION, x)).isTrue();
+        assertThat(result.isStandalone(NATION, y)).isTrue();
+
+        // 只用发布出来的数做减法
+        BigDecimal derived = published(result, NATION, x).add(published(result, NATION, y));
+        for (String province : List.of(SHANXI, JIANGSU, SHANDONG)) {
+            for (NodePath cellPath : List.of(x, y)) {
+                if (result.isStandalone(province, cellPath)) {
+                    derived = derived.subtract(published(result, province, cellPath));
+                }
+            }
+        }
+        CellDisclosure otherOfShanxi = result.tree(SHANXI).orElseThrow().presentOther(row).orElseThrow();
+        derived = derived.subtract(((CellDisclosure.Shown) otherOfShanxi).value());
+
+        CellContributions hebeiXAndY = CellContributions.combine(List.of(
+                provinces.get(HEBEI).children().get(0).children().get(2).contributions(),
+                provinces.get(HEBEI).children().get(0).children().get(3).contributions()));
+        assertThat(derived).isEqualByComparingTo(total(hebeiXAndY)).isEqualByComparingTo("60");
+        assertThat(passes(hebeiXAndY)).isFalse();
+    }
+
+    /** 一个规格 DN50，六个壁厚：V1、V2 各省都明显满足门槛，X、Y、Z、W 由入参给。 */
+    private static RollupNode walls(int firstEnterprise, CellContributions x, CellContributions y,
+                                    CellContributions z, CellContributions w) {
+        return RollupNode.branch("焊管", 1, List.of(RollupNode.branch("DN50", 50, List.of(
+                RollupNode.leaf("V1", 1, some(firstEnterprise, 6, "500")),
+                RollupNode.leaf("V2", 2, some(firstEnterprise, 6, "400")),
+                RollupNode.leaf("X", 3, x),
+                RollupNode.leaf("Y", 4, y),
+                RollupNode.leaf("Z", 5, z),
+                RollupNode.leaf("W", 6, w)))));
+    }
+
+    private static CellContributions some(int firstEnterprise, int count, String amount) {
+        return some(Measure.salesTonnage(), firstEnterprise, count, amount);
+    }
+
+    private static BigDecimal published(RegionalResult result, String region, NodePath path) {
+        CellDisclosure disclosure = result.tree(region).orElseThrow().present(path);
+        assertThat(disclosure).isInstanceOf(CellDisclosure.Shown.class);
+        return ((CellDisclosure.Shown) disclosure).value();
     }
 
     // ------------------------------------------------------------ 入参
