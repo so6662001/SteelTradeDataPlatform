@@ -37,6 +37,7 @@ public enum Feature {
     DN_API_DOCS(PortalSide.DOWNSTREAM, "接口文档中心"),
     DN_UPLOAD_RULES(PortalSide.DOWNSTREAM, "上传条件规则"),
     DN_UPLOAD_GRAIN(PortalSide.DOWNSTREAM, "上传粒度"),
+    DN_SPEC_WRITING(PortalSide.DOWNSTREAM, "规格写法声明"),
     DN_PRICE_UPLOAD(PortalSide.DOWNSTREAM, "价格上传开关、范围、清除"),
     DN_DAILY_SUMMARY(PortalSide.DOWNSTREAM, "每日上传汇总"),
     DN_DATA_CHECK(PortalSide.DOWNSTREAM, "已上传数据自查、物料映射、作废"),
