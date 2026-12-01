@@ -116,6 +116,7 @@ public final class SdpArchRules {
         rules.add(processorUsesAccessOnlyToWriteCallLog());
 
         rules.add(gatewayEntryUsesUploadSettingOnlyToRead());
+        rules.add(gatewayUsesMasterdataOnlyToQueryDict());
 
         return rules;
     }
@@ -539,5 +540,31 @@ public final class SdpArchRules {
         String name = target.getName().substring(target.getPackageName().length() + 1);
         int nested = name.indexOf('$');
         return nested < 0 ? name : name.substring(0, nested);
+    }
+
+    /**
+     * 开放接入网关引用 masterdata 只为了给 ERP 查字典（T-M1-06 第二步）：它自己的代码只能用字典查询的入口
+     * （masterdata.dict 这一个包里点了名的几个类：查询服务、调用方、结果和条目、错误码、分段字典版本的核对结果）。
+     * 字典的缓存、装配、数据访问（masterdata.dict 里别的类和它的子包）、主数据的维护和变更（masterdata 别的包）都不能用：
+     * 网关的账号对字典的表只有查询权限，改主数据只发生在业务后台。
+     */
+    private ArchRule gatewayUsesMasterdataOnlyToQueryDict() {
+        com.tngtech.archunit.base.DescribedPredicate<JavaClass> other =
+                new com.tngtech.archunit.base.DescribedPredicate<>("masterdata 里查字典的入口以外的类") {
+                    @Override
+                    public boolean test(JavaClass target) {
+                        String pkg = target.getPackageName();
+                        if (!(pkg + ".").startsWith(root + ".masterdata.")) {
+                            return false;
+                        }
+                        return !(pkg.equals(root + ".masterdata.dict")
+                                && List.of("DictQueryService", "DictCaller", "DictResult", "DictItems", "DictErrorCode",
+                                        "BandVersionCheck").contains(outermostName(target)));
+                    }
+                };
+        return noClasses().that().resideInAPackage(root + ".app.gateway..")
+                .should().dependOnClassesThat(other)
+                .as("开放接入网关对 masterdata 只用字典查询的入口（masterdata.dict 包里的查询服务和它的参数、结果、错误码），不用字典的缓存和数据访问、不用维护主数据的类")
+                .allowEmptyShould(true);
     }
 }

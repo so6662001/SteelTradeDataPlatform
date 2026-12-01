@@ -154,6 +154,112 @@ paths:
               schema:
                 $ref: '#/components/schemas/OpenErrorResponse'
 
+  /openapi/v1/dicts/{type}:
+    get:
+      operationId: openQueryDict
+      summary: 字典下发
+      description: |
+        拉取一种字典现行的版本和条目（需求 MD-08、MD-26、12.8；原型“接口文档”页的 GET /dicts/{type}，原型另写的 GET /dicts/bands
+        就是 type 取 bands，不另有一个接口）。只读，不写任何数据；算限流。
+        九种字典都对 ERP 开放（已确认，OQ-236；原型“接口文档”页列的也是这九种）。
+        字典是平台级的：每家企业、正式环境和沙箱环境拿到的都一样。
+        带上本地已有的版本号 sinceVersion：和平台现行的一样时 changed 是 false、items 是空的；不一样或者没有带时
+        changed 是 true、items 是全部条目（不分页、不给增量）。版本号只用来比“一样不一样”，不要比大小。
+        九种字典的条目结构不一样，items 里每一条的结构按 type 对应下面的结构：
+          category             OpenDictCategoryItem      品类字典：大类和它下面的品名
+          material             OpenDictMaterialItem      材质字典：标准牌号和别名
+          mill                 OpenDictMillItem          生产厂家与品牌字典：品牌、所属生产厂家、别名
+          region               OpenDictRegionItem        地区字典：省、地、县三级
+          enum                 OpenDictEnumItem          枚举字典：上传字段可以填的值
+          dimension-templates  OpenDictTemplateItem      统计维度模板：品名归哪个模板、有哪些维度、怎么计量
+          bands                OpenDictBandSchemeItem    分段字典：品名的维度现行的分段。归段后上传要带它的版本号
+          units                OpenDictUnitItem          数量单位字典：标准数量单位和可以换算的上传单位
+          dimension-values     OpenDictDimValuesItem     标准规格清单与标准取值表、公称口径与外径对照表、规格合并组、理论重量
+        下发的内容和需求、原型的说明有几处对不上，这里写的是现在实际下发的（要不要照需求改，待确认，OQ-262）：
+        外径的匹配容差没有下发；标准取值的条目没有单位和启停状态，只下发启用的；dimension-values 里多下发型材各型号的理论重量；
+        型材各型号的公斤数区间没有下发；type 的取值和各键名在需求里是建议、联调前定稿。
+      parameters:
+        - name: type
+          in: path
+          required: true
+          description: 字典类型
+          schema:
+            type: string
+            enum: [category, material, mill, region, enum, dimension-templates, bands, units, dimension-values]
+        - name: sinceVersion
+          in: query
+          required: false
+          description: 本地已有的版本号（上一次拉取时响应里的 version，原样带回来）。和平台现行的一样时不返回条目
+          schema:
+            type: string
+        - name: X-App-Key
+          in: header
+          required: true
+          description: 应用标识
+          schema:
+            type: string
+        - name: X-Timestamp
+          in: header
+          required: true
+          description: 13 位毫秒时间戳
+          schema:
+            type: string
+        - name: X-Nonce
+          in: header
+          required: true
+          description: 16 至 32 位的随机串
+          schema:
+            type: string
+        - name: X-Signature
+          in: header
+          required: true
+          description: HMAC-SHA256 签名的十六进制
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenDictResponse'
+        '400':
+          description: 字典类型不是上面九种之一、sinceVersion 的写法不对（2003）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenErrorResponse'
+        '401':
+          description: 应用标识不对、应用已停用、没有可用的密钥（1001），签名不对（1002），时间戳超出范围（1003），随机串重复（1004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenErrorResponse'
+        '403':
+          description: 来源地址不在白名单里（1005），企业已退出（3002；企业已暂停上传、在退出冷静期时仍然可以查字典）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenErrorResponse'
+        '429':
+          description: 调用过于频繁（4001），按响应头 Retry-After 等一会儿再调
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenErrorResponse'
+        '500':
+          description: 系统内部错误（5001）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenErrorResponse'
+        '503':
+          description: 服务暂时不可用，稍后重试（5002）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenErrorResponse'
+
 components:
   schemas:
     OpenErrorResponse:
@@ -311,3 +417,457 @@ components:
         weightMode:
           type: string
           description: 计重方式
+
+    OpenDictResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/OpenDictResult'
+    OpenDictResult:
+      type: object
+      description: 一种字典现行的版本和条目
+      required: [type, version, changed, items]
+      properties:
+        type:
+          type: string
+          description: 字典类型
+          enum: [category, material, mill, region, enum, dimension-templates, bands, units, dimension-values]
+        version:
+          type: string
+          description: 现行的版本号
+        changed:
+          type: boolean
+          description: 和请求带来的 sinceVersion 比变了没有；没有带 sinceVersion 时是 true
+        items:
+          type: array
+          description: |
+            条目；changed 是 false 时是空的。每一条的结构按 type 对应 OpenDictCategoryItem、OpenDictMaterialItem、
+            OpenDictMillItem、OpenDictRegionItem、OpenDictEnumItem、OpenDictTemplateItem、OpenDictBandSchemeItem、
+            OpenDictUnitItem、OpenDictDimValuesItem（对应关系见这个接口的说明）。
+            这里只写成“对象”：后端的比对器不认“几种结构任选其一”的写法；九种结构由后端的测试逐个字段对着核对。
+          items:
+            type: object
+
+    OpenDictCategoryItem:
+      type: object
+      description: 品类字典（type=category）的一条：一个启用的、在受理范围内的大类和它下面启用的品名
+      required: [code, name, products]
+      properties:
+        code:
+          type: string
+          description: 大类编码
+        name:
+          type: string
+          description: 大类名称
+        products:
+          type: array
+          description: 这个大类下面启用的品名
+          items:
+            $ref: '#/components/schemas/OpenDictProductRef'
+    OpenDictProductRef:
+      type: object
+      description: 品名
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          description: 品名编码。别的字典里的 productCode 指的就是它
+        name:
+          type: string
+          description: 品名
+
+    OpenDictMaterialItem:
+      type: object
+      description: 材质字典（type=material）的一条：一个启用的标准牌号
+      required: [code, steelFamily, standard, aliases]
+      properties:
+        code:
+          type: string
+          description: 标准牌号
+        steelFamily:
+          type: [string, 'null']
+          description: 钢种；没有登记时是 null
+        standard:
+          type: [string, 'null']
+          description: 执行标准；没有登记时是 null
+        aliases:
+          type: array
+          description: 别名、等价写法
+          items:
+            type: string
+
+    OpenDictMillItem:
+      type: object
+      description: 生产厂家与品牌字典（type=mill）的一条：一个启用的品牌和它所属的生产厂家。上传的 millName 归到的是品牌
+      required: [code, name, noBrand, millCode, millName, groupName, categoryCodes, aliases]
+      properties:
+        code:
+          type: string
+          description: 品牌编码
+        name:
+          type: string
+          description: 品牌名称
+        noBrand:
+          type: boolean
+          description: 是不是标准值“无品牌”。它没有所属的生产厂家
+        millCode:
+          type: [string, 'null']
+          description: 所属生产厂家的编码；“无品牌”是 null
+        millName:
+          type: [string, 'null']
+          description: 所属生产厂家的名称；“无品牌”是 null
+        groupName:
+          type: [string, 'null']
+          description: 生产厂家所属的集团；没有登记或“无品牌”是 null
+        categoryCodes:
+          type: array
+          description: 这个品牌有哪些大类的产品（大类编码）
+          items:
+            type: string
+        aliases:
+          type: array
+          description: 别名。品牌的别名只在一个大类里匹配
+          items:
+            $ref: '#/components/schemas/OpenDictBrandAlias'
+    OpenDictBrandAlias:
+      type: object
+      description: 品牌在一个大类里的别名
+      required: [categoryCode, alias]
+      properties:
+        categoryCode:
+          type: string
+          description: 大类编码
+        alias:
+          type: string
+          description: 别名
+
+    OpenDictRegionItem:
+      type: object
+      description: 地区字典（type=region）的一条：一个启用的行政区划
+      required: [code, name, level, parentCode]
+      properties:
+        code:
+          type: string
+          description: 行政区划代码（6 位）
+        name:
+          type: string
+          description: 名称
+        level:
+          type: integer
+          format: int32
+          description: 级别。1 省级，2 地级，3 县级
+        parentCode:
+          type: [string, 'null']
+          description: 上级的行政区划代码；省级是 null
+
+    OpenDictEnumItem:
+      type: object
+      description: 枚举字典（type=enum）的一条：一个上传字段可以填哪些值
+      required: [field, values]
+      properties:
+        field:
+          type: string
+          description: 上传字段的名字
+        values:
+          type: array
+          description: 可以填的值
+          items:
+            $ref: '#/components/schemas/OpenDictEnumValue'
+    OpenDictEnumValue:
+      type: object
+      description: 枚举的一个取值
+      required: [value, label]
+      properties:
+        value:
+          type: string
+          description: 上传时填的值
+        label:
+          type: string
+          description: 显示的文字
+
+    OpenDictTemplateItem:
+      type: object
+      description: |
+        统计维度模板（type=dimension-templates）的一条：一个启用的品名归哪个模板、有哪些维度、按什么计量。
+        需求（12.8、MD-25，暂定）说配置为公斤段的品名在这里另下发各型号的公斤数区间：现在没有下发，下发的是各型号的理论重量，
+        在 dimension-values 的 THEORY_WEIGHTS 里（待确认，OQ-262）。
+      required: [productCode, productName, template, templateName, measureType, dims, secondDim, unitWeightBasis]
+      properties:
+        productCode:
+          type: string
+          description: 品名编码
+        productName:
+          type: string
+          description: 品名
+        template:
+          type: string
+          description: 模板编码
+        templateName:
+          type: string
+          description: 模板名称
+        measureType:
+          type: string
+          description: 计量方式。TONNAGE 按吨位，QUANTITY 按数量
+          enum: [TONNAGE, QUANTITY]
+        dims:
+          type: array
+          description: 这个模板的维度，按顺序
+          items:
+            $ref: '#/components/schemas/OpenDictTemplateDim'
+        secondDim:
+          type: [string, 'null']
+          description: 型材品名的第二维度。KG_BAND 公斤段，NEG_BAND 负差段；没有配置或不是型材是 null
+          enum: [KG_BAND, NEG_BAND, null]
+        unitWeightBasis:
+          type: [string, 'null']
+          description: 公斤数的口径。PER_METER 每米重量，PER_PIECE 单支重量；第二维度不是公斤段时是 null
+          enum: [PER_METER, PER_PIECE, null]
+    OpenDictTemplateDim:
+      type: object
+      description: 模板的一个维度
+      required: [seq, code, name, apiField, valueKind, unit, required, discloseMode]
+      properties:
+        seq:
+          type: integer
+          format: int32
+          description: 第几个维度
+        code:
+          type: string
+          description: 维度编码
+        name:
+          type: string
+          description: 维度名称
+        apiField:
+          type: string
+          description: 上传时 specAttrs 里用的字段名
+        valueKind:
+          type: string
+          description: 取值的种类。DISCRETE 离散，CONTINUOUS 连续
+          enum: [DISCRETE, CONTINUOUS]
+        unit:
+          type: [string, 'null']
+          description: 单位；没有单位是 null
+        required:
+          type: boolean
+          description: 上传时是不是必填
+        discloseMode:
+          type: string
+          description: 这个品名的这个维度对上游怎么披露。BANDED 分段，ACTUAL 按实际取值
+          enum: [BANDED, ACTUAL]
+
+    OpenDictBandSchemeItem:
+      type: object
+      description: 分段字典（type=bands）的一条：一个品名一个维度现行的那一版分段
+      required: [productCode, dimCode, apiField, kind, schemeVersion, effectiveDate, bands]
+      properties:
+        productCode:
+          type: string
+          description: 品名编码
+        dimCode:
+          type: string
+          description: 维度编码
+        apiField:
+          type: string
+          description: 上传时 specAttrs 里用的字段名
+        kind:
+          type: string
+          description: 分段的方式。CUT 按数值的分段点，GROUP 把规格逐个归到段，RATIO 按“实际单重 ÷ 理论单重”的比值
+          enum: [CUT, GROUP, RATIO]
+        schemeVersion:
+          type: integer
+          format: int32
+          description: 这个品名这个维度的分段是第几版
+        effectiveDate:
+          type: string
+          format: date
+          description: 这一版的生效日期
+        bands:
+          type: array
+          description: 各个段，按顺序
+          items:
+            $ref: '#/components/schemas/OpenDictBand'
+    OpenDictBand:
+      type: object
+      description: 一个段
+      required: [seq, name, lower, upper, specs]
+      properties:
+        seq:
+          type: integer
+          format: int32
+          description: 第几段
+        name:
+          type: string
+          description: 段的名称。归段后上传时填它
+        lower:
+          type: [number, 'null']
+          description: 下界（含）；开口的首段、按规格归组的段是 null
+        upper:
+          type: [number, 'null']
+          description: 上界（不含）；开口的末段、按规格归组的段是 null
+        specs:
+          type: array
+          description: 按规格归组的段里有哪些规格；别的分段方式是空的
+          items:
+            type: string
+
+    OpenDictUnitItem:
+      type: object
+      description: 数量单位字典（type=units）的一条：一个启用的、按数量计量的品名的标准数量单位和可以换算的上传单位
+      required: [productCode, productName, standardUnit, conversions]
+      properties:
+        productCode:
+          type: string
+          description: 品名编码
+        productName:
+          type: string
+          description: 品名
+        standardUnit:
+          type: string
+          description: 标准数量单位
+        conversions:
+          type: array
+          description: 可以换算的上传单位
+          items:
+            $ref: '#/components/schemas/OpenDictUnitConversion'
+    OpenDictUnitConversion:
+      type: object
+      description: 1 个上传单位等于 factor 个标准数量单位
+      required: [uploadUnit, factor]
+      properties:
+        uploadUnit:
+          type: string
+          description: 上传单位
+        factor:
+          type: number
+          description: 换算系数
+
+    OpenDictDimValuesItem:
+      type: object
+      description: |
+        标准取值字典（type=dimension-values）的一条。kind 说明是哪一种，用不到的字段不出现：
+          VALUES          一个品名一个维度的标准规格清单或标准取值表：productCode、dimCode、apiField、values，
+                          有配置时还有 specNorm、otherLabel、blankLabel
+          DN_MAP          公称口径与外径对照表，全平台一份：dnMap
+          MERGE_GROUPS    一个品名族的规格合并组：specNorm、mergeGroups
+          THEORY_WEIGHTS  一个型材品名的理论重量表：productCode、theoryWeights
+        和需求、原型的说明对不上的地方（写的是现在实际下发的，待确认，OQ-262）：
+          外径的匹配容差没有下发。需求 12.8 和原型把它写在这种字典里；它是参数中心的平台参数，改它不涨字典的版本号。
+          THEORY_WEIGHTS 是多下发的：需求和原型的说明里没有这一种。
+          kind 的四个取值和各键名是开发时定的；需求里类型名和键名是建议、联调前定稿。
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          description: 这一条是哪一种
+          enum: [VALUES, DN_MAP, MERGE_GROUPS, THEORY_WEIGHTS]
+        productCode:
+          type: string
+          description: 品名编码
+        dimCode:
+          type: string
+          description: 维度编码
+        apiField:
+          type: string
+          description: 上传时 specAttrs 里用的字段名
+        specNorm:
+          type: string
+          description: 规格的归一方式
+        otherLabel:
+          type: string
+          description: 不在取值表里的归到哪个成员，例如“其他壁厚”；没有这个成员时不出现
+        blankLabel:
+          type: string
+          description: 没有填的归到哪个成员，例如“未填壁厚”；没有这个成员时不出现
+        values:
+          type: array
+          description: 标准规格、标准取值
+          items:
+            $ref: '#/components/schemas/OpenDictStdValue'
+        dnMap:
+          type: array
+          description: 公称口径与外径的对照
+          items:
+            $ref: '#/components/schemas/OpenDictDnMapEntry'
+        mergeGroups:
+          type: array
+          description: 规格合并组
+          items:
+            $ref: '#/components/schemas/OpenDictMergeGroup'
+        theoryWeights:
+          type: array
+          description: 理论重量
+          items:
+            $ref: '#/components/schemas/OpenDictTheoryWeight'
+    OpenDictStdValue:
+      type: object
+      description: |
+        一个标准规格或标准取值。只下发启用的；条目里没有单位（单位在 dimension-templates 的维度上）、没有启停状态（OQ-262）。
+      required: [code, displayName, numValue, aliases]
+      properties:
+        code:
+          type: string
+          description: 编码
+        displayName:
+          type: string
+          description: 显示的名称
+        numValue:
+          type: [number, 'null']
+          description: 数值取值的数值；规格是 null
+        aliases:
+          type: array
+          description: 对全部企业起作用的别名、等价写法
+          items:
+            type: string
+    OpenDictDnMapEntry:
+      type: object
+      description: 公称口径的一种写法
+      required: [dn, kind, text, value]
+      properties:
+        dn:
+          type: string
+          description: 公称口径
+        kind:
+          type: string
+          description: 写法的种类。STD_OD 标准外径，OD 企业常报的外径写法，INCH 英制或俗称
+          enum: [STD_OD, OD, INCH]
+        text:
+          type: string
+          description: 写法的文字
+        value:
+          type: [number, 'null']
+          description: 外径的数值，毫米；英制或俗称是 null
+    OpenDictMergeGroup:
+      type: object
+      description: 一个规格合并组：组里的规格算同一个规格
+      required: [groupCode, specs]
+      properties:
+        groupCode:
+          type: string
+          description: 合并组编码
+        specs:
+          type: array
+          description: 组里的规格
+          items:
+            type: string
+    OpenDictTheoryWeight:
+      type: object
+      description: 一个型号的理论重量（每米多少公斤，不是公斤数区间；OQ-262）
+      required: [model, kgPerMeter, standard]
+      properties:
+        model:
+          type: string
+          description: 型号
+        kgPerMeter:
+          type: number
+          description: 每米重量，公斤
+        standard:
+          type: [string, 'null']
+          description: 标准号；没有登记时是 null

@@ -95,6 +95,9 @@ class SdpArchRulesTest {
         EXPECTED.put("给网关的只读入口（access.gateway 包）对上传设置只用只读的查询（UploadSettingQueryService 和它返回的值），不用改设置的类和数据访问类",
                 List.of("GatewayEntryUsesSettingAdmin", "GatewayEntryUsesSettingDao"));
 
+        EXPECTED.put("开放接入网关对 masterdata 只用字典查询的入口（masterdata.dict 包里的查询服务和它的参数、结果、错误码），不用字典的缓存和数据访问、不用维护主数据的类",
+                List.of("GatewayUsesMasterdataAdmin", "GatewayUsesDictCache", "GatewayUsesDictDao"));
+
     }
 
     @TestFactory

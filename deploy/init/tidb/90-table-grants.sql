@@ -211,3 +211,37 @@ GRANT SELECT ON sdp_biz.upload_grain_switch TO 'sdp_gateway'@'%';
 -- 不给更新、删除：旧的变更记录不改不删。上游查询服务、开放接入网关都不给：声明不对上游披露，也不出现在开放接口里。
 -- 数据处理服务以后做规格归一（T-M2-09）要读这张表时，由那个任务加它的查询授权。
 GRANT SELECT, INSERT ON sdp_biz.spec_writing_declaration TO 'sdp_downstream'@'%';
+
+-- 字典下发接进开放接入网关（T-M1-06 第二步）：ERP 调 GET /openapi/v1/dicts/{type} 拉九种字典，网关要读字典用到的 23 张主数据表。
+--   只给查询：代码里只有 sdp-masterdata 的 JdbcDictSourceStore 读（整张小表一次读出来，装配好以后放缓存），
+--   网关自己的代码只能用字典查询的入口（架构规则管着）。网关对业务库仍然只读：不给插入、更新、删除。
+--   字典的版本记录表 md_dict_version_log、主数据变更单的表不给：下发字典用不到。
+--   两张表按列给（TiDB 的列级授权实测生效：没有授权的列读、筛选、排序都会被拒绝）：
+--     md_brand 不给“品牌归哪家企业”的三列（owner_enterprise_id、owner_basis、link_note）和操作人、时间这几列，
+--       只给下发要用的五列。品牌和企业的关联不下发，网关也读不到。
+--     md_dim_std_alias 只给下发要用的四列。这张表里有只对一家企业起作用的别名（enterprise_id 不是 0 的行），
+--       授权管不到行：靠代码里的条件 enterprise_id = 0 只读对全部企业起作用的行（有测试盯着）。
+--   列级授权的列要按字母顺序写：SHOW GRANTS 是按字母顺序给的，deploy/env.sh check 逐条对照时才对得上。
+GRANT SELECT ON sdp_biz.md_dict_version TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_region_sync TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_category TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_product TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_dimension_template TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_dimension_template_dim TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_product_unit_conv TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_dim_def TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_dim_band_scheme TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_dim_band TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_dim_band_member TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_dim_std_value TO 'sdp_gateway'@'%';
+GRANT SELECT (alias_id, alias_text, enterprise_id, value_id) ON sdp_biz.md_dim_std_alias TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_dim_dn_map TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_dim_merge_group TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_dim_theory_weight TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_material_grade TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_material_alias TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_mill TO 'sdp_gateway'@'%';
+GRANT SELECT (brand_id, mill_id, name, standard_value, status) ON sdp_biz.md_brand TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_brand_category TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_brand_alias TO 'sdp_gateway'@'%';
+GRANT SELECT ON sdp_biz.md_region TO 'sdp_gateway'@'%';

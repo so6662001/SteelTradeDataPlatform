@@ -30,6 +30,12 @@
             <artifactId>sdp-access</artifactId>
         </dependency>
 
+        <!-- 字典下发（T-M1-06）：网关只用 com.sdp.masterdata.dict 里查字典的入口，架构规则管着 -->
+        <dependency>
+            <groupId>com.sdp</groupId>
+            <artifactId>sdp-masterdata</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
