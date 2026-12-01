@@ -10,76 +10,97 @@
   }
  ],
  "elements": {
-  "proto": 54,
-  "project": 55
+  "proto": 55,
+  "project": 60
  },
- "compared": 1929,
+ "compared": 1939,
  "diffs": [
   {
    "key": "弹窗",
    "prop": "高",
    "proto": "478.66",
-   "project": "550.84",
-   "step": "waiting-notes"
+   "project": "514.66",
+   "step": "grain-interface-options"
   },
   {
    "key": "弹窗/内容",
    "prop": "高",
    "proto": "358.66",
-   "project": "430.84",
-   "step": "waiting-notes"
+   "project": "394.66",
+   "step": "grain-interface-options"
   },
   {
-   "key": "弹窗/选项[地级市]/选中",
-   "prop": "文字",
-   "proto": "true",
-   "project": "false",
-   "step": "grain-current-no-api"
+   "key": "弹窗/选项[旬]",
+   "prop": "位置 x",
+   "proto": "170",
+   "project": "214",
+   "step": "grain-interface-options"
   },
   {
-   "key": "弹窗/选项[日]/选中",
-   "prop": "文字",
-   "proto": "true",
-   "project": "false",
-   "step": "grain-current-no-api"
-  },
-  {
-   "key": "弹窗/选项[材质]/选中",
-   "prop": "文字",
-   "proto": "true",
-   "project": "false",
-   "step": "grain-current-no-api"
+   "key": "弹窗/选项[月]",
+   "prop": "位置 x",
+   "proto": "214",
+   "project": "258",
+   "step": "grain-interface-options"
   },
   {
    "key": "弹窗/全部文字",
    "prop": "文字",
    "proto": "最细地区 地级市 省 最细时间 日 旬 月 最细规格层级 品名 材质 规格段 单规格 受标准化深度约束：冷轧及涂镀当前为 L3，高于该深度的层级不可选。单规格仅在满足披露门槛时展示。 变更原因 样本稀疏的品类默认更粗（如地区到省、时间到旬），以降低屏蔽率。披露粒度属于关键配置：提交后须由另一人复核方可生效，变更留痕，并在生效前向上游公告。价格指标的粒度不得比量指标更细。",
-   "project": "最细地区 地级市 省 最细时间 日 旬 月 最细规格层级 品名 材质 规格段 单规格 受标准化深度约束：冷轧及涂镀当前为 L3，高于该深度的层级不可选。单规格仅在满足披露门槛时展示。 变更原因 样本稀疏的品类默认更粗（如地区到省、时间到旬），以降低屏蔽率。披露粒度属于关键配置：提交后须由另一人复核方可生效，变更留痕，并在生效前向上游公告。价格指标的粒度不得比量指标更细。 披露粒度的现值和修改还没有接口，等“披露参数与分品类披露粒度”（T-M4-03）。现在的披露粒度这里看不到，三项先空着。",
-   "step": "waiting-notes"
+   "project": "最细地区 地级市 省 最细时间 日 周 旬 月 最细规格层级 品名 材质 规格段 单规格 受标准化深度约束：冷轧及涂镀当前为 L3，高于该深度的层级不可选。单规格仅在满足披露门槛时展示。 变更原因 样本稀疏的品类默认更粗（如地区到省、时间到旬），以降低屏蔽率。披露粒度属于关键配置：提交后须由另一人复核方可生效，变更留痕，并在生效前向上游公告。价格指标的粒度不得比量指标更细。 品名以下层级可组合的最细地区、整周期不在这里改（在“防反推参数”页），提交时原样带上；现在的配置：品名一级：地级市、日；规格层级：材质；品名以下：省、整旬。",
+   "step": "grain-interface-options"
   },
   {
    "key": "底栏",
    "prop": "位置 y",
    "proto": "414.66",
-   "project": "486.84",
-   "step": "waiting-notes"
+   "project": "450.66",
+   "step": "grain-interface-options"
   },
   {
    "key": "底栏/按钮[取消]",
    "prop": "位置 y",
    "proto": "430.66",
-   "project": "502.84",
-   "step": "waiting-notes"
+   "project": "466.66",
+   "step": "grain-interface-options"
   },
   {
    "key": "底栏/按钮[提交复核]",
    "prop": "位置 y",
    "proto": "430.66",
-   "project": "502.84",
-   "step": "waiting-notes"
+   "project": "466.66",
+   "step": "grain-interface-options"
   },
   {
-   "key": "弹窗/说明[披露粒度的现值和修改还没…]",
+   "key": "弹窗/说明[品名以下层级可组合的最细…]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-interface-options"
+  },
+  {
+   "key": "弹窗/选项[周]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-interface-options"
+  },
+  {
+   "key": "弹窗/选项[周]/选中",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-interface-options"
+  },
+  {
+   "key": "弹窗/选项[周]/不可选",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-interface-options"
+  },
+  {
+   "key": "底栏/文字[还没有修改]",
    "prop": "存在",
    "proto": "没有",
    "project": "有",

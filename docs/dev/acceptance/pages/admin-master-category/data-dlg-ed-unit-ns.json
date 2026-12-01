@@ -10,122 +10,59 @@
   }
  ],
  "elements": {
-  "proto": 56,
+  "proto": 57,
   "project": 58
  },
- "compared": 2770,
+ "compared": 2775,
  "diffs": [
-  {
-   "key": "弹窗",
-   "prop": "高",
-   "proto": "564.19",
-   "project": "618.28",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "弹窗/内容",
-   "prop": "高",
-   "proto": "444.19",
-   "project": "498.28",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "弹窗/全部文字",
-   "prop": "文字",
-   "proto": "编辑 影响评估 填写原因和生效日期，提交 大类 配套辅材 钢筋连接套筒、脚手架扣件、法兰 统计维度模板 其他品类（规格） 计量类型 数量 该大类的品名已有数据，计量类型不能改；要改须新建品名并迁移映射 数量单位 品名 标准数量单位 可换算的上传单位（写法 = 换算成多少个标准单位） 钢筋连接套筒 个 = 个 = 个 + 换算关系 脚手架扣件 套 + 换算关系 法兰 片 = 片 + 换算关系 上传单位与标准单位不同、且这里没有换算关系的，拒收（UNIT_MISMATCH）。吨位与数量不互相换算。",
-   "project": "编辑 影响评估 填写原因和生效日期，提交 大类 配套辅材 钢筋连接套筒、脚手架扣件、法兰 统计维度模板 其他品类（规格） 计量类型 数量 该大类的品名已有数据，计量类型不能改；要改须新建品名并迁移映射 数量单位 品名 标准数量单位 可换算的上传单位（写法 = 换算成多少个标准单位） 钢筋连接套筒 个 = 个 = 个 + 换算关系 脚手架扣件 套 + 换算关系 法兰 片 = 片 + 换算关系 上传单位与标准单位不同、且这里没有换算关系的，拒收（UNIT_MISMATCH）。吨位与数量不互相换算。 保存草稿、影响评估、提交复核还没有接口，等“主数据变更流程”（T-M1-05）；这几步的页面由 T-M1-14 接上。",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "底栏",
-   "prop": "位置 y",
-   "proto": "500.19",
-   "project": "554.28",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "底栏/文字[尚未保存草稿]",
-   "prop": "位置 y",
-   "proto": "525.19",
-   "project": "579.28",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "底栏/按钮[放弃]",
-   "prop": "位置 y",
-   "proto": "516.19",
-   "project": "570.28",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "底栏/按钮[保存草稿]",
-   "prop": "位置 y",
-   "proto": "516.19",
-   "project": "570.28",
-   "step": "waiting-notes"
-  },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "color",
    "proto": "rgb(96, 98, 102)",
    "project": "rgb(168, 171, 178)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "borderTopColor",
    "proto": "rgb(220, 223, 230)",
    "project": "rgb(228, 231, 237)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "borderRightColor",
    "proto": "rgb(220, 223, 230)",
    "project": "rgb(228, 231, 237)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "borderBottomColor",
    "proto": "rgb(220, 223, 230)",
    "project": "rgb(228, 231, 237)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "borderLeftColor",
    "proto": "rgb(220, 223, 230)",
    "project": "rgb(228, 231, 237)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "cursor",
    "proto": "pointer",
    "project": "not-allowed",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]/不可点",
    "prop": "文字",
    "proto": "false",
    "project": "true",
-   "step": "editor-submit-no-api"
-  },
-  {
-   "key": "底栏/按钮[下一步：影响评估]",
-   "prop": "位置 y",
-   "proto": "516.19",
-   "project": "570.28",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "弹窗/说明[保存草稿、影响评估、提交…]",
-   "prop": "存在",
-   "proto": "没有",
-   "project": "有",
-   "step": "waiting-notes"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/文字[还没有修改]",

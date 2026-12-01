@@ -10,25 +10,11 @@
   }
  ],
  "elements": {
-  "proto": 62,
+  "proto": 63,
   "project": 64
  },
- "compared": 2966,
+ "compared": 2971,
  "diffs": [
-  {
-   "key": "弹窗",
-   "prop": "高",
-   "proto": "580.38",
-   "project": "634.47",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "弹窗/内容",
-   "prop": "高",
-   "proto": "460.38",
-   "project": "514.47",
-   "step": "waiting-notes"
-  },
   {
    "key": "弹窗/横排[品名 H 型钢维度 规格…]",
    "prop": "文字",
@@ -40,99 +26,57 @@
    "key": "弹窗/全部文字",
    "prop": "文字",
    "proto": "编辑 影响评估 填写原因和生效日期，提交 品名 H 型钢 维度 规格段（第一维度，即规格段方案） 当前版本 BD-2026.11： HW 系列 HM 系列 HN 系列 序号 段的显示名称 包含的规格 操作 1 HW100×100 HW150×150 HW200×200 + 2 删除 2 HM148×100 HM194×150 HM244×175 + 2 删除 3 HN150×75 HN200×100 HN250×125 + 4 删除 新增一段 恢复为当前版本 这个维度按系列归组，没有数值边界：每一段是一组规格。把规格选进另一段时自动从原来的段移出；删除一段时它的规格并入上一段。 修改后的各段（实时） 1 HW 系列 5 个规格 2 HM 系列 5 个规格 3 HN 系列 7 个规格 校验 各段都有名称，且不重复 每个规格只属于一个段 覆盖全部规格 变更类型：只改显示名称，分段点没有变化",
-   "project": "编辑 影响评估 填写原因和生效日期，提交 品名 H 型钢 维度 规格段（第一维度，即规格段方案） 当前版本 V1： HW 系列 HM 系列 HN 系列 序号 段的显示名称 包含的规格 操作 1 HW100×100 HW150×150 HW200×200 + 2 删除 2 HM148×100 HM194×150 HM244×175 + 2 删除 3 HN150×75 HN200×100 HN250×125 + 4 删除 新增一段 恢复为当前版本 这个维度按系列归组，没有数值边界：每一段是一组规格。把规格选进另一段时自动从原来的段移出；删除一段时它的规格并入上一段。 修改后的各段（实时） 1 HW 系列 5 个规格 2 HM 系列 5 个规格 3 HN 系列 7 个规格 校验 各段都有名称，且不重复 每个规格只属于一个段 覆盖全部规格 变更类型：只改显示名称，分段点没有变化 保存草稿、影响评估、提交复核还没有接口，等“主数据变更流程”（T-M1-05）；这几步的页面由 T-M1-14 接上。",
+   "project": "编辑 影响评估 填写原因和生效日期，提交 品名 H 型钢 维度 规格段（第一维度，即规格段方案） 当前版本 V1： HW 系列 HM 系列 HN 系列 序号 段的显示名称 包含的规格 操作 1 HW100×100 HW150×150 HW200×200 + 2 删除 2 HM148×100 HM194×150 HM244×175 + 2 删除 3 HN150×75 HN200×100 HN250×125 + 4 删除 新增一段 恢复为当前版本 这个维度按系列归组，没有数值边界：每一段是一组规格。把规格选进另一段时自动从原来的段移出；删除一段时它的规格并入上一段。 修改后的各段（实时） 1 HW 系列 5 个规格 2 HM 系列 5 个规格 3 HN 系列 7 个规格 校验 各段都有名称，且不重复 每个规格只属于一个段 覆盖全部规格 变更类型：只改显示名称，分段点没有变化",
    "step": "band-version"
-  },
-  {
-   "key": "底栏",
-   "prop": "位置 y",
-   "proto": "516.38",
-   "project": "570.47",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "底栏/文字[尚未保存草稿]",
-   "prop": "位置 y",
-   "proto": "541.38",
-   "project": "595.47",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "底栏/按钮[放弃]",
-   "prop": "位置 y",
-   "proto": "532.38",
-   "project": "586.47",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "底栏/按钮[保存草稿]",
-   "prop": "位置 y",
-   "proto": "532.38",
-   "project": "586.47",
-   "step": "waiting-notes"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "color",
    "proto": "rgb(96, 98, 102)",
    "project": "rgb(168, 171, 178)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "borderTopColor",
    "proto": "rgb(220, 223, 230)",
    "project": "rgb(228, 231, 237)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "borderRightColor",
    "proto": "rgb(220, 223, 230)",
    "project": "rgb(228, 231, 237)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "borderBottomColor",
    "proto": "rgb(220, 223, 230)",
    "project": "rgb(228, 231, 237)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "borderLeftColor",
    "proto": "rgb(220, 223, 230)",
    "project": "rgb(228, 231, 237)",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]",
    "prop": "cursor",
    "proto": "pointer",
    "project": "not-allowed",
-   "step": "editor-submit-no-api"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/按钮[保存草稿]/不可点",
    "prop": "文字",
    "proto": "false",
    "project": "true",
-   "step": "editor-submit-no-api"
-  },
-  {
-   "key": "底栏/按钮[下一步：影响评估]",
-   "prop": "位置 y",
-   "proto": "532.38",
-   "project": "586.47",
-   "step": "waiting-notes"
-  },
-  {
-   "key": "弹窗/说明[保存草稿、影响评估、提交…]",
-   "prop": "存在",
-   "proto": "没有",
-   "project": "有",
-   "step": "waiting-notes"
+   "step": "editor-save-unchanged"
   },
   {
    "key": "底栏/文字[还没有修改]",
