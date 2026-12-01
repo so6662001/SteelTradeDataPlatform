@@ -929,6 +929,43 @@ class ScopeChangeLifecycleIT {
         assertThat(fx.scopeCodes(ent)).containsExactly(STEEL);
     }
 
+    // ---------------------------------------------------------------- 调度
+
+    @Test
+    void 调度_间隔是零不跑_配了间隔就隔一会儿把到了生效日的执行掉_一轮出错下一轮照跑() throws Exception {
+        long ent = fx.approved(STEEL, PIPE);
+        long changeId = fx.reduce(ent, PIPE).change().changeId();
+        fx.approve(changeId, fx.today().plusDays(1));
+        fx.clock.advance(Duration.ofDays(1));
+
+        ScopeChangeExecuteScheduler off = new ScopeChangeExecuteScheduler(fx.executor, Duration.ZERO);
+        off.start();
+        assertThat(off.isRunning()).as("间隔是 0 的应用不跑").isFalse();
+
+        ScopeChangeExecuteScheduler scheduler = new ScopeChangeExecuteScheduler(fx.executor, Duration.ofMillis(50));
+        fx.audit.failWrites(true);
+        try {
+            scheduler.start();
+            assertThat(scheduler.isRunning()).isTrue();
+            Thread.sleep(400);
+            assertThat(fx.change(changeId).status()).as("留痕写不进去的那几轮执行不了")
+                    .isEqualTo(ScopeChangeStatus.PENDING_EFFECTIVE);
+            fx.audit.failWrites(false);
+            long deadline = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+            while (fx.change(changeId).status() != ScopeChangeStatus.EXECUTED && System.nanoTime() < deadline) {
+                Thread.sleep(50);
+            }
+            assertThat(fx.change(changeId).status()).as("前面几轮出过错，后面的照跑").isEqualTo(ScopeChangeStatus.EXECUTED);
+        } finally {
+            fx.audit.failWrites(false);
+            scheduler.stop();
+        }
+        assertThat(scheduler.isRunning()).isFalse();
+        assertThat(fx.scopeCodes(ent)).containsExactly(STEEL);
+        assertThat(fx.changeStore.recordsOf(changeId, 10)).filteredOn(r -> r.action() == ScopeChangeAction.EXECUTE)
+                .hasSize(1);
+    }
+
     // ---------------------------------------------------------------- 集团
 
     @Test

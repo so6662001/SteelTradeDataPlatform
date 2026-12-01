@@ -10,6 +10,7 @@ import com.sdp.common.app.SdpDatabase;
 import com.sdp.common.audit.AuditAction;
 import com.sdp.common.audit.AuditOutcome;
 import com.sdp.common.notify.NotifyEvent;
+import com.sdp.enterprise.scope.ScopeChangeExecuteScheduler;
 import com.sdp.testsupport.audit.InMemoryAuditConfig;
 import com.sdp.testsupport.audit.InMemoryAuditLogger;
 import com.sdp.testsupport.audit.InMemoryAuditLogger.Row;
@@ -35,6 +36,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -87,6 +89,9 @@ class UpstreamScopeChangeApiTest {
 
     @Autowired
     private InMemoryNotificationPublisher notifications;
+
+    @Autowired
+    private ApplicationContext context;
 
     private JdbcTemplate admin;
     private ScopeApiClient client;
@@ -202,6 +207,15 @@ class UpstreamScopeChangeApiTest {
                 + "WHERE record_id BETWEEN ? AND ? ORDER BY record_id", SeedScripts.MILL_QUALIFICATION_FIRST_ID,
                 SeedScripts.MILL_QUALIFICATION_LAST_ID));
         return rows;
+    }
+
+    // ---------------------------------------------------------------- 调度
+
+    @Test
+    void 上游查询服务里不跑到生效日执行的调度() {
+        assertThat(context.getEnvironment().getProperty("sdp.enterprise.scope.execute-interval")).isNull();
+        assertThat(context.getBeansOfType(ScopeChangeExecuteScheduler.class).values())
+                .allSatisfy(scheduler -> assertThat(scheduler.isRunning()).isFalse());
     }
 
     // ---------------------------------------------------------------- 登录、资格前置、权限

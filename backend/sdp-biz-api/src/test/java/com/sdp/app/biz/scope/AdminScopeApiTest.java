@@ -22,6 +22,7 @@ import com.sdp.enterprise.qualification.QualificationSubmission.DeclaredCategory
 import com.sdp.enterprise.qualification.QualificationSubmission.DeclaredMaterial;
 import com.sdp.enterprise.qualification.QualificationCategoryLookup.CategoryOption;
 import com.sdp.enterprise.qualification.QualificationScopeQueries;
+import com.sdp.enterprise.scope.ScopeChangeExecuteScheduler;
 import com.sdp.enterprise.scope.ScopeChangeExecutor;
 import com.sdp.enterprise.scope.ScopeChangeService;
 import com.sdp.enterprise.scope.ScopeChangeType;
@@ -57,6 +58,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -145,6 +147,9 @@ class AdminScopeApiTest {
 
     @Autowired
     private ScopeChangeExecutor executor;
+
+    @Autowired
+    private ApplicationContext context;
 
     @Autowired
     private QualificationScopeQueries scopeQueries;
@@ -348,6 +353,15 @@ class AdminScopeApiTest {
                 "SC-IT-" + changeId, enterpriseId, type, java.sql.Date.valueOf(effective));
         admin.update("INSERT INTO scope_change_category (change_id, category_code, enterprise_id, steel, product_ids, "
                 + "created_at, updated_at) VALUES (?, ?, ?, 1, '', NOW(3), NOW(3))", changeId, code, enterpriseId);
+    }
+
+    // ---------------------------------------------------------------- 调度
+
+    @Test
+    void 业务后台里到生效日执行的调度在跑_五分钟一遍() {
+        assertThat(context.getEnvironment().getProperty("sdp.enterprise.scope.execute-interval")).isEqualTo("5m");
+        assertThat(context.getBeansOfType(ScopeChangeExecuteScheduler.class).values())
+                .hasSize(1).allSatisfy(scheduler -> assertThat(scheduler.isRunning()).isTrue());
     }
 
     // ---------------------------------------------------------------- 登录、权限
