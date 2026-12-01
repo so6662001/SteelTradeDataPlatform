@@ -3561,6 +3561,7 @@ ERP 调的地址是 `GET /openapi/v1/dicts/{type}`，在 `sdp-open-gateway` 的 
     它有自己的基座 `DictGatewayItStack`：主题 `IT_DIC_GW_<每次不同>_…`、消费组 `GID_IT_DIC_GW_…`、Redis 键 `it:dic:gw:<每次不同>:`，企业标识 9626600 至 9626699，跑完自己清并核对没有残留。
   - `OpenDictContractTest`（不起应用）：九种类型在 `DictType`、契约、控制器的文档三处一样；契约里九种条目的结构和 `DictItems` 的记录逐个字段一样。
   - `DictErrorTranslatorTest`：字典模块的每个错误码换完以后都在对外的清单里。
+  - `DictRedisConfigTest`：网关的 `application.yml` 里字典缓存的 Redis 地址、密码和网关自己用的是同一组环境变量（`DictOpenApiIT` 自己注册了这几项，盖住了文件里的，所以另外看着）。
   - `DictGatewayGrantsIT`（在 `sdp-masterdata`）：用 `sdp_gateway` 的真账号对正式表只读地核对授权——九种字典装配得出来；23 张表各自插入、更新、删除、清空、改表结构都被拒绝；两张按列授权的表里没给的列读不了；字典用不到的主数据表读不了；`SHOW GRANTS` 里 `md_` 开头的正好是脚本里那 23 条。
     试“读不了”的语句要点到列：这个版本的 TiDB 对一列都不引用的查询（`SELECT 1 FROM 表`、`SELECT COUNT(*) FROM 表`）不检查表的查询权限（OQ-064），没有授权的账号数得出行数、读不到内容。
 - 没有测的：业务库读不了时网关的接口返回什么；上传接口用 3007（还没有接口用到）；Redis 集群、哨兵、TLS；多个 JVM 进程（“两个实例”是一个进程里两套缓存加两条 Redis 连接）；生产量级下的耗时；起两个网关共用一个 Redis（两个实例共用缓存只在第一步的 `DictCacheRedisIT` 里用两套缓存测过）。
