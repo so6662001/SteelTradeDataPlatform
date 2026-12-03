@@ -73,7 +73,7 @@ cursor:
 
 ### PG-U02 多维查询
 
-原型：`upstream/query.html`　截图：[方矩管按规格和壁厚](../../media/prototype/upstream-query-square-tube-spec-by-wall-thickness.png)、[管材按实际壁厚](../../media/prototype/upstream-query-pipe-by-actual-wall-thickness.png)、[板材厚度 × 宽度](../../media/prototype/upstream-query-plate-thickness-width.png)、[型材规格段 × 公斤段](../../media/prototype/upstream-query-section-spec-band-by-kg-band.png)、[交叉表屏蔽](../../media/prototype/upstream-query-cross-table-masking.png)、[壁厚条件按月](../../media/prototype/upstream-query-wall-thickness-condition-by-month.png)
+原型：`upstream/query.html`　截图：[方矩管按规格和壁厚](../../media/prototype/upstream-query-square-tube-spec-by-wall-thickness.png)、[管材按实际壁厚](../../media/prototype/upstream-query-pipe-by-actual-wall-thickness.png)、[板材厚度 × 宽度](../../media/prototype/upstream-query-plate-thickness-width.png)、[型材规格段 × 公斤段](../../media/prototype/upstream-query-section-spec-band-by-kg-band.png)、[交叉表屏蔽（全国，热镀锌方矩管 规格 × 壁厚，样本少的规格整行上卷；V1.13 补记：原来这张图是“省 × 大类”，那张表现在不出数）](../../media/prototype/upstream-query-cross-table-masking.png)、[分省、分市、销售大区暂不提供（临时限制）](../../media/prototype/upstream-query-regional-hold-notice.png)、[壁厚条件按月](../../media/prototype/upstream-query-wall-thickness-condition-by-month.png)
 
 **目的**：按时间、地区、品类、品牌等维度自由组合，查销量和库存。
 

@@ -1,0 +1,105 @@
+deploy/env.sh check（只读），2026-12-03 11:39 UTC，7M 线在工作树 /home/ubuntu/wt/m1-qualextra 里跑的。
+下面是检查项的部分；后面“访问地址”“三个端的页面和后端应用”两段是地址和替身账号的清单，不是检查项，这里略去。
+
+== 容器
+通过  容器 pd 在运行，没有异常重启，内存上限 512 MB
+通过  容器 tikv 在运行，没有异常重启，内存上限 4096 MB
+通过  容器 tidb 在运行，没有异常重启，内存上限 2048 MB
+通过  容器 starrocks 在运行，没有异常重启，内存上限 3072 MB
+通过  容器 redis 在运行，没有异常重启，内存上限 256 MB
+通过  容器 rocketmq-namesrv 在运行，没有异常重启，内存上限 256 MB
+通过  容器 rocketmq-broker 在运行，没有异常重启，内存上限 768 MB
+通过  容器 minio 在运行，没有异常重启，内存上限 256 MB
+通过  容器 xxl-job 在运行，没有异常重启，内存上限 384 MB
+通过  整套环境里没有 MySQL（镜像清单：xuxueli/xxl-job-admin:3.5.0 sdp-test/sdp-biz-api:local pingcap/pd:v8.5.8 starrocks/allin1-ubuntu:3.3.22 sdp-test/sdp-downstream-api:local apache/rocketmq:5.3.4 sdp-test/frontend:local sdp-test/sdp-processor:local pingcap/tikv:v8.5.8 sdp-test/sdp-upstream-api:local coollabsio/minio:RELEASE.2025-10-15T17-29-55Z sdp-test/sdp-aggregator:local redis:7.4.9-alpine pingcap/tidb:v8.5.8 apache/rocketmq:5.3.4 sdp-test/sdp-open-gateway:local )
+通过  镜像都写明了版本号
+
+== 交易库（TiDB）
+通过  连上的是 TiDB（8.0.11-TiDB-v8.5.8）
+通过  库 sdp_biz 存在
+通过  库 sdp_audit 存在
+通过  库 sdp_detail 存在
+通过  库 sdp_pool 存在
+通过  库 xxl_job 存在
+通过  单机单副本（存储节点 1 个，副本数 1）
+通过  库 sdp_biz 的迁移已执行到最新（107 个版本，都成功）
+通过  库 sdp_audit 的迁移已执行到最新（2 个版本，都成功）
+通过  库 sdp_detail 的迁移已执行到最新（1 个版本，都成功）
+通过  按月分区的表都已提前建好分区（deploy/migrate.sh partitions check）
+通过  种子企业已经在企业表里（脚本里 7 家，库里 7 家）
+通过  账号 sdp_gateway 的库级权限与清单一致：biz=- audit=- detail=- pool=- 
+通过  账号 sdp_processor 的库级权限与清单一致：biz=- audit=W detail=RWUD pool=- 
+通过  账号 sdp_aggregator 的库级权限与清单一致：biz=R audit=W detail=R pool=RWUD 
+通过  账号 sdp_upstream 的库级权限与清单一致：biz=- audit=W detail=- pool=R 
+通过  账号 sdp_downstream 的库级权限与清单一致：biz=- audit=W detail=R pool=- 
+通过  账号 sdp_biz 的库级权限与清单一致：biz=RWUD audit=RW detail=- pool=- 
+通过  账号 sdp_gateway 在四个库里都不能建表、改表、建索引、删表
+通过  账号 sdp_processor 在四个库里都不能建表、改表、建索引、删表
+通过  账号 sdp_aggregator 在四个库里都不能建表、改表、建索引、删表
+通过  账号 sdp_upstream 在四个库里都不能建表、改表、建索引、删表
+通过  账号 sdp_downstream 在四个库里都不能建表、改表、建索引、删表
+通过  账号 sdp_biz 在四个库里都不能建表、改表、建索引、删表
+通过  边界：上游查询服务的账号看不到明细库
+通过  边界：业务服务（含渠道带动）的账号看不到明细库
+通过  边界：业务服务（含渠道带动）的账号看不到数据池结果库
+通过  账号 sdp_gateway 的授权与授权脚本逐条一致（32 条，含表级授权）
+通过  账号 sdp_processor 的授权与授权脚本逐条一致（6 条，含表级授权）
+通过  账号 sdp_aggregator 的授权与授权脚本逐条一致（5 条，含表级授权）
+通过  账号 sdp_upstream 的授权与授权脚本逐条一致（25 条，含表级授权）
+通过  账号 sdp_downstream 的授权与授权脚本逐条一致（35 条，含表级授权）
+通过  账号 sdp_biz 的授权与授权脚本逐条一致（2 条，含表级授权）
+通过  表级授权：账号 sdp_gateway 对机器号租约表的权限是 RWU
+通过  表级授权：账号 sdp_processor 对机器号租约表的权限是 RWU
+通过  表级授权：账号 sdp_aggregator 对机器号租约表的权限是 RWU
+通过  表级授权：账号 sdp_upstream 对机器号租约表的权限是 RWU
+通过  表级授权：账号 sdp_downstream 对机器号租约表的权限是 RWU
+通过  表级授权：账号 sdp_biz 对机器号租约表的权限是 RWUD
+
+== 分析库（StarRocks）
+通过  连上的是 StarRocks（3.3.22-753696f）
+通过  单机单副本（计算存储节点 1 个，在线）
+通过  库 sdp_fact 存在
+通过  账号 sdp_fact_writer 能查询事实库
+通过  账号 sdp_fact_writer 能写入事实库
+通过  账号 sdp_fact_writer 不能建表
+通过  账号 sdp_fact_writer 不能删表
+通过  账号 sdp_fact_writer 能导入（Stream Load）
+通过  账号 sdp_fact_reader 能查询事实库
+通过  账号 sdp_fact_reader 不能导入（Stream Load）
+通过  账号 sdp_fact_reader 不能写入事实库
+通过  账号 sdp_fact_reader 不能删表
+通过  交易库的六个账号都登录不了分析库
+通过  分析库的建表脚本已执行到最新，已执行的脚本没有被改动（deploy/starrocks-ddl.sh status）
+通过  分析库里没有外部目录
+
+== 中间件
+通过  Redis 可用（带密码）
+通过  Redis 不带密码连不上
+通过  RocketMQ 的消息服务已注册到名称服务
+通过  RocketMQ 的代理端口在监听
+通过  消息队列的主题 SDP_INGEST 已建（4 个队列）
+通过  消息队列的主题 SDP_INGEST_SANDBOX 已建（4 个队列）
+通过  消息队列的主题 SDP_ACCESS_CALL_LOG 已建（4 个队列）
+通过  对象存储在运行
+通过  对象存储的 S3 接口可用（带密钥）
+通过  对象存储不带密钥访问被拒绝
+通过  XXL-Job 的管理页面可以访问
+通过  XXL-Job 的调度库在 TiDB 上（xxl_job 库）
+
+== 六个后端应用和前端
+跳过  六个后端应用和前端的容器没有启动，这一组不检查。要启动：deploy/env.sh up-apps（或者 up-all）
+
+== 内存占用
+NAME                          MEM USAGE / LIMIT   MEM %     CPU %
+sdp-test-minio-1              99.75MiB / 256MiB   38.96%    0.01%
+sdp-test-pd-1                 271.5MiB / 512MiB   53.02%    14.43%
+sdp-test-redis-1              7.957MiB / 256MiB   3.11%     0.31%
+sdp-test-rocketmq-broker-1    630.9MiB / 768MiB   82.15%    4.70%
+sdp-test-rocketmq-namesrv-1   192.8MiB / 256MiB   75.33%    0.63%
+sdp-test-starrocks-1          1.572GiB / 3GiB     52.40%    1.00%
+sdp-test-tidb-1               1.685GiB / 2GiB     84.24%    129.40%
+sdp-test-tikv-1               2.974GiB / 4GiB     74.34%    29.59%
+sdp-test-xxl-job-1            201.7MiB / 384MiB   52.52%    0.12%
+
+
+检查全部通过
