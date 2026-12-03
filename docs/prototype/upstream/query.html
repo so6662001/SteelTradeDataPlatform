@@ -202,7 +202,7 @@
           <el-button @click="geoBlock = null">返回原来的结果</el-button>
         </div>
         <div class="small muted mt12" style="line-height:1.7">原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。披露门槛没有变化，全国的规格明细、各地区到品名的数都照常提供。<b>分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变。</b>保存的查询方案、导出、定时发送和拉取接口同样处理。</div>
-        <div v-if="geoBlock.scheme" class="tip-box orange small mt12"><el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>这是以前保存的方案，里面含分地区的规格明细。这类已保存的方案和定时发送怎么处理（自动改成全国、停用，还是由用户改选），业务方尚未确认。页面暂按最保守的做法：不计算、不发送，提示改选；方案本身不改、不删。</div>
+        <div v-if="geoBlock.scheme" class="tip-box orange small mt12">这是以前保存的方案，里面含分地区的规格明细。这类方案<b>不计算</b>，设了定时发送的<b>不发送</b>，由你自己改选（上面两个按钮）；<b>方案本身不改、不删</b>，平台不替你改成全国。改选后可以另存为新的方案。</div>
       </div>
       <!-- 下钻到品名以下、或加上品类维度条件时，原来的起止不是整周期的：不计算，提示并可一键对齐（UP-126 之 3） -->
       <div v-if="block" class="card period-block">
@@ -560,7 +560,7 @@
     squareGalv: { t: '热镀锌方矩管 规格 × 壁厚（样本较少的示例）', f: { cats: [['管材', '热镀锌方矩管']], rowDim: 'cat', grain: LV, range: LAST1 }, p: ['管材', '热镀锌方矩管'], v: { segMode: 'x' } },
     pipeFold: { t: '焊管 各规格合计（收起壁厚）', f: { cats: [['管材', '焊管']], rowDim: 'cat', grain: LV, range: LAST1 }, p: ['管材', '焊管'], v: { segMode: 'fold' } },
     plate: { t: '热轧卷板 厚度 × 宽度（板材 · 如 2.0 × 1250）', f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'cat', grain: '旬', range: XUN3 }, p: ['热轧板卷', '热轧卷板'], v: { segMode: 'x' } },
-    /* 含分地区规格明细的旧方案（业务方 2026-12-01 14:39 UTC 以前保存的）：载入后不计算，提示改选；怎么处理待确认 */
+    /* 含分地区规格明细的旧方案（业务方 2026-12-01 14:39 UTC 以前保存的）：载入后不计算、设了定时发送的不发送，提示用户自己改选；方案本身不改不删（业务方 2026-12-03 07:09 UTC 确认） */
     plateJZ: { t: '江苏、浙江热轧卷板 厚度 × 宽度（以前保存的方案）', geoOld: true, f: { cats: [['热轧板卷', '热轧卷板']], rowDim: 'cat', grain: LV, range: LAST1, regions: JZ }, p: ['热轧板卷', '热轧卷板'], v: { segMode: 'x' } },
     /* 品类维度条件与其他行维度组合（UP-106、PV-107）：条件直接选单一规格、实际壁厚 */
     pipeTime: { t: '焊管 · 壁厚 2.75、3.0、3.25 按月（条件 × 时间）', f: { cats: [['管材', '焊管']], rowDim: 'time', grain: '月', range: LAST6, dimD2: ['2.75', '3.0', '3.25'], metrics: ['sales', 'nSales', 'avg', 'mom', 'stock', 'days'] } },

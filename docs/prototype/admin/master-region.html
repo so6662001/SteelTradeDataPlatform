@@ -131,12 +131,34 @@
     <div class="card">
       <div class="card-title"><span>上游自定义销售大区<small>由各上游维护，平台只读</small></span><span class="right"><el-tag size="small" type="info"><el-icon style="vertical-align:-2px"><View /></el-icon> 只读</el-tag></span></div>
       <el-table :data="zones" size="small" border>
-        <el-table-column prop="up" label="购买主体" width="110" />
-        <el-table-column prop="name" label="大区名称" width="150" />
-        <el-table-column prop="members" label="包含的省、市" min-width="190" />
-        <el-table-column label="状态" min-width="150"><template #default="{row}"><el-tag size="small" :type="row.ok ? 'success' : 'danger'">{{ row.ok ? '可用' : '不可用' }}</el-tag><div v-if="!row.ok" class="small muted" style="margin-top:2px">{{ row.why }}</div></template></el-table-column>
+        <el-table-column prop="up" label="购买主体" width="92" />
+        <el-table-column prop="name" label="大区名称" width="128" />
+        <el-table-column min-width="300">
+          <template #header>包含的省、市 / 最近一次改划分<el-tooltip placement="top" content="修改已有大区的划分，按新建一个分组检查：改之后的划分和改之前的划分、和本厂其他大区的差集都要满足披露门槛，不满足的不能保存"><el-icon style="margin-left:4px;vertical-align:-2px;color:#909399"><QuestionFilled /></el-icon></el-tooltip></template>
+          <template #default="{row}">
+            {{ row.members }}
+            <div v-if="row.note" class="small muted" style="margin-top:2px">{{ row.note }}</div>
+            <div v-if="row.edit" class="small" style="margin-top:4px;padding:4px 6px;line-height:1.6;border-radius:4px" :style="row.edit.pass ? 'background:#f6f8fa;color:#606266' : 'background:#fff8e6;color:#8a5a00'">
+              <el-tag size="small" :type="row.edit.pass ? 'success' : 'warning'" effect="plain" style="margin-right:4px">{{ row.edit.pass ? '改划分：检查通过，已保存' : '改划分：检查不通过，未保存' }}</el-tag>{{ row.edit.time }}<br>
+              {{ row.edit.pass ? '原划分：' + row.edit.from : '想改为：' + row.edit.to }}。{{ row.edit.why }}
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="150"><template #default="{row}"><el-tag size="small" :type="row.ok ? 'success' : 'danger'">{{ row.ok ? '可用' : '不可用' }}</el-tag><div v-if="!row.ok" class="small muted" style="margin-top:2px">{{ row.why }}</div></template></el-table-column>
       </el-table>
-      <div class="tip-box blue small mt12">各厂家的大区划分不同，自定义销售大区（省、市的分组）由上游自行创建和维护，平台不代为修改。<b>销售大区只出到品名，品名以下（规格、壁厚、材质等）不按大区出数；大区怎么划不加限制</b>，可以含整省，也可以含个别地级市，可以改（业务方 2026-12-01 定稿；以后放开分省、分市的规格明细，销售大区仍只到品名）。品名这一级：大区视为新的层级成员，<b>按分组整体做披露判定</b>：大区内贡献企业数仍受 k = {{ $PV.k }} 门槛与优势度约束；同一上游的两个大区若只相差少量成员，差集须同样满足门槛，否则后创建的大区不可用。</div>
+      <!-- 业务方 2026-12-03 12:32 UTC：差集检查不取消。“不限制”只指不要求大区由整省组成、互不重叠；差集检查保留，同一大区改划分也按新建分组检查 -->
+      <div class="tip-box blue small mt12" style="line-height:1.75">
+        各厂家的大区划分不同，自定义销售大区（省、市的分组）由上游自行创建和维护，平台不代为修改。<br>
+        <b>1. 销售大区只出到品名。</b>品名以下（规格、壁厚、材质等）不按大区出数（业务方 2026-12-01 定稿；以后放开分省、分市的规格明细，销售大区仍只到品名）。<br>
+        <b>2. 大区的组成方式不限制，差集检查保留</b>（业务方 2026-12-03 12:32 UTC）。“不限制”只指两点：不要求大区由整省组成，可以含整省，也可以含个别地级市；不要求各大区互不重叠。它不是取消差集检查。<br>
+        <b>3. 品名这一级按分组整体做披露判定。</b>大区视为新的层级成员，大区内贡献企业数仍受 k = {{ $PV.k }} 门槛与优势度约束。<br>
+        <b>4. 差集检查。</b>同一上游的两个大区若只相差少量成员，差集须同样满足门槛，否则后创建的大区不可用。<br>
+        <b>5. 修改已有大区的划分，按新建一个分组检查。</b>改之后的划分和改之前的划分、和本厂其他大区的差集都要满足门槛；不满足的，<b>这次改动不能保存</b>，大区保持原来的划分。原因：改划分前后的数相减，得到的就是改动的那几个省、市在品名这一级的数。
+      </div>
+      <div class="tip-box orange small mt8" style="line-height:1.75"><el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>改划分的检查，业务方没有说的细节，页面按最保守的画：<br>
+        （1）<b>被拦时给厂家什么提示。</b>暂按只告知“这次改动涉及的地区不满足披露条件，改动没有保存，大区仍按原来的划分使用”，不说差几家，也不说是企业数不够还是占比过高。<br>
+        （2）<b>已经在用的大区怎么处理。</b>暂按改动被拦时大区保持原划分、照常可用，引用它的查询方案和定时发送不受影响；不画“保存后整个大区不可用”。<br>
+        （3）<b>删掉一个大区再新建一个只相差少量成员的</b>，要不要和删掉的那个比，业务方没有说，页面没有画。</div>
     </div>
     <!-- 地区口径 -->
     <div class="card">
@@ -284,10 +306,12 @@
         whDlg: false, wf: { code: '', name: '', region: [], addr: '', alias: [], newAlias: '', status: '启用', fromQ: null },
         mergeDlg: false, mg: { src: null, target: '' },
         regionOpts: tree.map((p) => ({ value: p.name, label: p.name, children: p.children.map((c) => ({ value: c.name, label: c.name, children: c.children.length ? c.children.map((d) => ({ value: d.name, label: d.name })) : undefined })) })),
+        /* edit：最近一次改划分。按新建一个分组检查（和改之前的划分、和本厂其他大区的差集都要满足门槛），不通过的不能保存、大区保持原划分 */
         zones: [
-          { up: '东岳钢铁', name: '苏南大区', members: '苏州、无锡、常州', ok: true },
-          { up: '东岳钢铁', name: '苏中苏北大区', members: '南通、扬州、徐州、连云港、宿迁', ok: true },
+          { up: '东岳钢铁', name: '苏南大区', members: '苏州、无锡、常州', ok: true, edit: { time: '2026-11-21 10:42', pass: false, to: '苏州、无锡、常州、镇江', why: '和改之前的划分只相差镇江，差集不满足披露门槛。大区仍按原划分使用' } },
+          { up: '东岳钢铁', name: '苏中苏北大区', members: '南通、扬州、徐州、连云港、宿迁、盐城、淮安', ok: true, edit: { time: '2026-11-18 16:05', pass: true, from: '南通、扬州、徐州、连云港、宿迁', why: '和改之前的划分相差盐城、淮安，差集满足披露门槛；和本厂其他大区的差集也满足' } },
           { up: '东岳钢铁', name: '沪杭大区', members: '上海、杭州、嘉兴', ok: true },
+          { up: '东岳钢铁', name: '长三角大区', members: '上海市、浙江省、苏州、无锡', ok: true, note: '含整省，也含个别地级市；和苏南大区、沪杭大区有重叠，差集满足披露门槛' },
           { up: '金江钢铁', name: '华南一区', members: '广州、佛山', ok: true },
           { up: '金江钢铁', name: '华南一区（含东莞）', members: '广州、佛山、东莞', ok: false, why: '与“华南一区”只相差东莞，差集不满足披露门槛' },
           { up: '北辰钢铁', name: '京津冀大区', members: '天津、唐山、石家庄、邯郸', ok: true },

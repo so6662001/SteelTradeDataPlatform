@@ -59,7 +59,9 @@
    * ent：下游示例企业（steel 经营钢材的经销企业、ns 只经营非钢材的经销商），用于演示非钢材经销商的页面（V0.11，AUTH-14、DN-130）；
    * qual：上游示例厂家的资格状态（ok 已通过、none 未申请、wait 审核中、rejected 已驳回），未通过时只能看演示看板（AUTH-12）。
    * 同时写入 localStorage 与链接 hash，保证在各浏览器以 file:// 打开时都能跨页保持。 */
-  const STATE_DEFAULT = { gate: 'closed', dnPrice: 'off', ns: 'off', mfr: 'steel', qual: 'ok', ent: 'steel' };
+  /* td：导出文件下架的演示状态（业务方 2026-12-03 12:35 UTC）。none 没有下架申请；wait 已申请、待另一人复核，文件仍可下载；down 复核通过，已下架。
+     在运营后台“防反推参数”页的“导出文件下架”里操作，上游“导出中心”跟着变 */
+  const STATE_DEFAULT = { gate: 'closed', dnPrice: 'off', ns: 'off', mfr: 'steel', qual: 'ok', ent: 'steel', td: 'none' };
   const state = Vue.reactive(Object.assign({}, STATE_DEFAULT));
   const stateHash = () => {
     const diff = Object.keys(STATE_DEFAULT).filter((k) => state[k] !== STATE_DEFAULT[k]).map((k) => k + ':' + state[k]);

@@ -88,7 +88,7 @@
         </el-table-column>
         <el-table-column label="导出内容" min-width="210">
           <template #default="{row}">
-            <div><el-tag size="small" :type="SRC_TYPE[row.src]" effect="plain">{{ row.src }}</el-tag> {{ row.title }}</div>
+            <div><el-tag size="small" :type="SRC_TYPE[row.src]" effect="plain">{{ row.src }}</el-tag> {{ row.title }}<el-tooltip v-if="row.geoOld" placement="top" :content="GEO_OLD_TIP"><el-tag size="small" type="warning" effect="plain" style="margin-left:6px">规则前生成</el-tag></el-tooltip></div>
             <el-tooltip placement="top-start" :content="row.cond.join('；')"><div class="exp-cond">{{ row.cond.join('；') }}</div></el-tooltip>
           </template>
         </el-table-column>
@@ -108,6 +108,9 @@
             <el-tooltip v-else-if="row.status === 'revoked'" placement="top" :content="'“' + row.gone + '”自 ' + row.revokedAt.slice(0, 10) + ' 起不在贵厂的可见范围内（资格品类减少）。含这个大类的文件已停止下载，也不能重新生成；任务与审计记录保留。'">
               <el-tag type="warning" size="small" style="height:auto;line-height:16px;padding:3px 7px;white-space:normal">因范围变更<br>停止下载</el-tag>
             </el-tooltip>
+            <el-tooltip v-else-if="row.status === 'down'" placement="top" :content="DOWN_TIP + '下架时间 ' + row.downAt + '。'">
+              <el-tag type="danger" size="small">已下架</el-tag>
+            </el-tooltip>
             <el-tag v-else :type="ST[row.status].type" size="small" :effect="row.status === 'expired' ? 'plain' : 'light'">{{ ST[row.status].t }}</el-tag>
           </template>
         </el-table-column>
@@ -115,7 +118,7 @@
         <el-table-column label="提交时间" width="98"><template #default="{row}"><div class="exp-time num">{{ row.at.slice(0, 10) }}<span>{{ row.at.slice(11) }}</span></div></template></el-table-column>
         <el-table-column label="过期时间" width="98">
           <template #default="{row}">
-            <div v-if="row.expire" class="exp-time num" :class="{muted: row.status === 'expired'}">{{ row.expire.slice(0, 10) }}<span>{{ row.expire.slice(11) }}{{ row.status === 'expired' ? ' 已过期' : '' }}</span></div>
+            <div v-if="row.expire" class="exp-time num" :class="{muted: row.status === 'expired'}">{{ row.expire.slice(0, 10) }}<span>{{ row.expire.slice(11) }}{{ row.status === 'expired' ? ' 已过期' : '' }}</span><span v-if="row.status === 'down'" style="color:#e5484d">已提前下架</span></div>
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
@@ -160,7 +163,10 @@
         <li>设了规格、壁厚（板材为厚度、宽度）等品类维度条件的导出：条件逐项写入文件首页的“查询条件说明”，写明所选的取值，并注明所选项中因样本不足未计入的项数。</li>
         <li><b>规格级的导出只能选整周期</b>（整{{ wLevel }}，也可以选{{ wCoarser }}）：文件首页的“查询条件说明”写明“时间范围按整周期”。品名一级和以上的导出不受限制。定时发送的相对时间只能是“上一{{ wLevel }}”“最近 N 个整{{ wLevel }}”“上一个整月”这一类，不提供按天、按周滚动的发送。</li>
         <li><b>规格明细只提供全国的，分地区只到品名。</b>品名以下的数只出全国的，分省、分市、销售大区只出到品名。带省、市或销售大区的导出，维度最细到品名，不含规格、壁厚等品名以下的列；要导出规格明细，地区只能是全国。定时发送和拉取接口同样处理，含分地区规格明细的请求一律拒绝，不计算、不出文件，不是屏蔽以后再给。原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。披露门槛不变。分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变。</li>
-        <li><el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>这条规则之前已经生成的文件、已经设好的定时发送里含分地区规格明细的怎么处理（文件是否撤回，定时发送是停用还是自动改成全国），业务方尚未确认。页面暂按最保守的做法：这类定时发送不再发出，这类文件不再提供下载，下面的记录里不放这类示例。</li>
+        <li><b>这条规则之前已经生成、含分地区规格明细的文件：保留到原定有效期，期间仍可下载。</b>文件生成后保留 7 天，一般不提前撤回（例外见下一条）；任务列表里标“规则前生成”。过期后不能照原样重新生成：重新生成是一次新的请求，按现在的规则被拒绝。</li>
+        <li>已经设好的、含分地区规格明细的定时发送：<b>不计算、不发送</b>，由用户自己到多维查询改选（改为全国看规格明细，或保留地区只看到品名）；方案和定时发送的设置不改、不删。</li>
+        <li><b>例外：因为发现了能反推的缺口而停掉某一类数据时，平台可以把已经生成、还在有效期内的这类文件提前下架。</b>下架须由平台的另一人复核通过后才执行，复核通过前文件仍可下载；下架后文件显示“已下架”，不能下载，也不能重新生成，任务与审计记录保留。一般情况仍是保留到原定有效期。</li>
+        <li><el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>文件被下架以后，平台要不要另行通知生成这份文件的用户，业务方没有说。页面暂不画通知：用户在这里看到文件状态变为“已下架”。</li>
         <li>文件首页写明<b>导出时间</b>和<b>最近一次回补生效日</b>：企业上传的规格写法经平台归一后，历史数据按周期集中回补（{{ bf.cycleText }}，{{ bf.dayText }}），回补生效日前后导出的历史数据可能不同；已经导出的文件不变。</li>
         <li>钢材（吨）与非钢材（数量）分工作表；任何工作表都没有跨吨位与数量的合计，不同数量单位之间也不合计。</li>
         <li>贡献企业数只给区间；文件首页带口径说明：“本数据池共 186 家企业，名单见数据来源企业名单页面”。</li>
@@ -221,6 +227,8 @@
         </div>
       </div>
       <el-alert v-if="cur.status === 'fail'" class="mt12" type="error" show-icon :closable="false" :title="'生成失败：' + cur.failReason" />
+      <el-alert v-if="cur.status === 'down'" class="mt12" type="error" show-icon :closable="false" :title="DOWN_TIP + '下架时间 ' + cur.downAt + '。'" />
+      <el-alert v-else-if="cur.geoOld" class="mt12" type="warning" show-icon :closable="false" :title="GEO_OLD_TIP" />
 
       <div class="drawer-sec">查询条件与结果</div>
       <el-descriptions :column="2" border size="small">
@@ -238,7 +246,7 @@
         </el-descriptions-item>
         <el-descriptions-item label="提交人">{{ cur.by }}{{ cur.byNote ? '（' + cur.byNote + '）' : '' }}</el-descriptions-item>
         <el-descriptions-item label="提交时间"><span class="num">{{ cur.at }}</span></el-descriptions-item>
-        <el-descriptions-item label="过期时间" :span="2"><span v-if="cur.expire" class="num">{{ cur.expire }}{{ cur.status === 'expired' ? '（已过期，文件已删除）' : '（保留 7 天）' }}</span><span v-else class="muted">生成后保留 7 天</span></el-descriptions-item>
+        <el-descriptions-item label="过期时间" :span="2"><span v-if="cur.expire" class="num">{{ cur.expire }}{{ cur.status === 'expired' ? '（已过期，文件已删除）' : cur.status === 'down' ? '（原定有效期；文件已于 ' + cur.downAt + ' 提前下架）' : cur.geoOld ? '（保留 7 天；规则前生成的文件保留到这个时间，期间仍可下载）' : '（保留 7 天）' }}</span><span v-else class="muted">生成后保留 7 天</span></el-descriptions-item>
         <el-descriptions-item label="文件指纹" :span="2">
           <span v-if="cur.fp" class="exp-fp" style="word-break:break-all">SHA-256：{{ cur.fp }}</span><span v-else class="muted">生成后计算</span>
         </el-descriptions-item>
@@ -315,6 +323,7 @@
     if (t.src === '定时发送') list.push({ at: t.doneAt, t: '已发送到订阅邮箱', who: '系统', d: '收件人 1 位（周立明）；附件与导出中心文件一致' });
     (t.downloads || []).forEach((d) => list.push({ at: d.at, t: '下载文件', who: d.who + ' · ' + ACC[d.who] + ' · ' + IP[d.who], d: '已确认使用条款（禁止再识别、禁止转售）', type: 'primary' }));
     if (t.status === 'expired') list.push({ at: t.expire, t: '文件过期，已自动删除', who: '系统', d: '任务与审计记录继续保留', type: 'info' });
+    if (t.status === 'down') list.push({ at: t.downAt, t: '文件下架，停止下载', who: '平台', d: '平台已停止提供这类数据，经平台两人（申请、复核）确认后下架。文件不能下载，也不能重新生成；任务与审计记录继续保留', type: 'danger' });
     if (t.status === 'revoked') list.push({ at: t.revokedAt, t: '可见范围变更，文件停止下载', who: '系统', d: '“' + t.gone + '”自 ' + t.revokedAt.slice(0, 10) + ' 起不在贵厂的可见范围内（资格品类减少）。含这个大类的文件停止下载，不能重新生成；任务与审计记录继续保留', type: 'warning' });
     return list;
   };
@@ -363,6 +372,10 @@
     { id: 'EXP-20261123-0012', cats: ['建筑钢材'], src: '定时发送', title: '华东螺纹钢周报（每周一 8:30）', cond: ['时间：2026-11-16 至 2026-11-22（周粒度）', '地区：江苏、浙江、上海 → 地级市', '品类：建筑钢材 → 螺纹钢', '品牌：本厂（东岳）、其他品牌'], cols: VOL, fmt: 'Excel', rows: 72, cells: 432, masked: 38, merged: 3, status: 'done', by: '系统', byNote: '定时发送', at: '2026-11-23 08:30', doneAt: '2026-11-23 08:30' },
     { id: SEND_ID, cats: ['管材'], src: '定时发送', title: '焊管 规格 × 壁厚' + SEND_NAME, cond: [WPT, '定时发送的相对时间：上一个整' + LV + '（规格级的定时发送只能按整周期）', '地区：全国（按仓库所在地）', '品类：管材 → 焊管', '披露层级：管材模板，请求层级“' + pipe.lv.t + '”'], cols: '维度列（规格、壁厚）、销量、单位列、披露层级列（实际取值、合并披露、已上卷）、贡献企业数区间',
       sheets: [{ name: '钢材（吨）', head: pipe.head, rows: pipe.rows }], fmt: 'Excel', rows: pipe.rows.length, cells: pipe.rows.length, masked: 0, merged: pipe.rows.filter((r) => String(r[5]).indexOf('合并') >= 0).length, status: 'done', by: '系统', byNote: '定时发送', at: SEND_AT + ' 08:30', doneAt: SEND_AT + ' 08:30' },
+    /* “规格明细只提供全国的”这条规则之前生成、含分地区规格明细的文件（业务方 2026-12-03 07:09 UTC）：保留到原定有效期，期间仍可下载；
+       过期后不能照原样重新生成。不带文件内容预览 */
+    { id: 'EXP-20261122-0058', cats: ['热轧板卷'], geoOld: true, src: '多维查询', title: '热轧卷板 厚度 × 宽度（江苏、浙江，2026-11 上旬 销量）', cond: ['时间：2026-11 上旬（旬粒度，时间范围按整周期）', '地区：江苏、浙江（整省，按仓库所在地）', '品类：热轧板卷 → 热轧卷板', '品类维度条件：厚度 不限；宽度 不限'], cols: '维度列（厚度、宽度）、销量、单位列、披露层级列、贡献企业数区间', fmt: 'Excel', rows: 46, cells: 46, masked: 0, merged: 7, status: 'done', by: '郑晓岚', at: '2026-11-22 11:18', doneAt: '2026-11-22 11:18', downloads: [{ who: '郑晓岚', at: '2026-11-22 11:20' }] },
+    { id: 'EXP-20261116-0041', cats: ['管材'], geoOld: true, src: '多维查询', title: '分省焊管 · 壁厚 2.75、3.0（2026-11 上旬 销量与库存）', cond: ['时间：2026-11 上旬（旬粒度，时间范围按整周期）', '地区：全国（按仓库所在地，省级）', '品类：管材 → 焊管', '品类维度条件：规格 不限；壁厚 2.75、3.0（多选，实际数值）'], cols: VOL, fmt: 'Excel', rows: 31, cells: 124, masked: 22, merged: 0, status: 'expired', by: '周立明', at: '2026-11-16 16:05', doneAt: '2026-11-16 16:05', downloads: [{ who: '周立明', at: '2026-11-16 16:07' }] },
     { id: 'EXP-20261123-0092', cats: ['建筑钢材'], price: true, src: '量价视图', title: '螺纹钢 · 华东分省月度量价', cond: ['时间：2026-05 至 2026-10（月粒度）', '地区：华东各省（按仓库所在地；分地区只出到品名）', '品名：螺纹钢（品名一级，不分材质和规格段）', '品牌：本厂（东岳）、其他品牌', '口径：含税、自提、非暂估'], cols: '销量、加权均价（取整到 10 元/吨）、涨跌额、涨跌幅、价格覆盖率区间、有价企业数区间', fmt: 'Excel', rows: 210, cells: 840, masked: 96, merged: 6, status: 'done', by: '周立明', at: '2026-11-23 15:30', doneAt: '2026-11-23 15:31', downloads: [{ who: '周立明', at: '2026-11-23 15:32' }] },
     { id: 'EXP-20261121-0065', src: '数据来源企业名单', title: '数据池企业名单（186 家）', cond: ['范围：当前数据池全部在池企业（含冻结 2 家）', '名单版本：2026-11-21'], cols: '', fmt: 'Excel', rows: 186, status: 'done', by: '郑晓岚', at: '2026-11-21 16:20', doneAt: '2026-11-21 16:20', downloads: [{ who: '郑晓岚', at: '2026-11-21 16:21' }, { who: '周立明', at: '2026-11-22 09:03' }] },
     { id: 'EXP-20261120-0031', src: '多维查询', title: '省 × 大类交叉表（近 90 日销量）', cond: ['时间：2026-08-22 至 2026-11-19（日粒度）', '地区：全国（按仓库所在地，省级）', '品类：全部资格大类', '布局：省 × 大类交叉表'], cols: '销量（交叉表，含追加屏蔽）', fmt: 'CSV', rows: 0, status: 'fail', failReason: '生成超时，文件未生成，本次不占用导出配额。可直接重新生成。', by: '郑晓岚', at: '2026-11-20 17:48', failAt: '2026-11-20 17:58' },
@@ -376,7 +389,9 @@
   const RAW = RAW0.concat([REVOKED]).filter((t) => (!t.only || t.only.indexOf(MK) >= 0) && (!t.cats || t.cats.every((c) => STP.scope.cats.indexOf(c) >= 0))).sort((a, b) => (a.at < b.at ? 1 : -1));
   RAW.forEach((t) => {
     t.account = ACC[t.by];
-    if (t.status === 'done' || t.status === 'expired' || t.status === 'revoked') { t.fp = fpOf(t.id); t.expire = plus7(t.doneAt); }
+    /* 导出文件下架（业务方 2026-12-03 12:35 UTC）：运营后台申请、另一人复核通过后，还在有效期内的这类文件变为“已下架”；复核通过前（td 为 wait）仍可下载，这里不显示有下架申请 */
+    if (t.geoOld && t.status === 'done' && STP.state.td === 'down') { t.status = 'down'; t.downAt = '2026-11-24 15:10'; }
+    if (t.status === 'done' || t.status === 'expired' || t.status === 'revoked' || t.status === 'down') { t.fp = fpOf(t.id); t.expire = plus7(t.doneAt); }
   });
 
   STP.mount({
@@ -384,7 +399,9 @@
       return {
         tab: 'all', f: { src: '', status: '', kw: '' }, all: RAW, seq: 47,
         quota: { times: 3, maxTimes: 20, rows: 1286, maxRows: 200000 },
-        ST: { queue: { t: '排队中', type: 'info' }, run: { t: '生成中', type: 'primary' }, done: { t: '已完成', type: 'success' }, expired: { t: '已过期', type: 'info' }, fail: { t: '生成失败', type: 'danger' }, revoked: { t: '因范围变更停止下载', type: 'warning' } },
+        ST: { queue: { t: '排队中', type: 'info' }, run: { t: '生成中', type: 'primary' }, done: { t: '已完成', type: 'success' }, expired: { t: '已过期', type: 'info' }, fail: { t: '生成失败', type: 'danger' }, revoked: { t: '因范围变更停止下载', type: 'warning' }, down: { t: '已下架', type: 'danger' } },
+        DOWN_TIP: '平台已停止提供这类数据，这份文件已下架：不能下载，也不能重新生成；任务与审计记录保留。',
+        GEO_OLD_TIP: '这份文件在“规格明细只提供全国的，分地区只到品名”这条规则之前生成，含分地区的规格明细。已生成的文件保留到原定有效期，期间仍可下载；过期后不能照原样重新生成。',
         SRC_TYPE: { 聚合看板: 'primary', 多维查询: 'success', 数据来源企业名单: 'warning', 定时发送: 'info', 量价视图: 'danger' },
         dlDlg: false, dlTask: null, dlAgree: false, drawer: false, curId: null,
       };
@@ -456,6 +473,7 @@
       },
       openDetail(t) { this.curId = t.id; this.drawer = true; },
       regen(t) {
+        if (t.geoOld) { this.$info('这份文件含分地区的规格明细。重新生成是一次新的请求，按现在的规则被拒绝：规格明细只提供全国的，分地区只到品名。可以到多维查询改为全国或只看到品名后重新导出'); return; }
         if (this.quota.times >= this.quota.maxTimes) { this.$info('今日导出次数已达上限，需提交申请由企业管理员审批'); return; }
         this.seq += 1;
         const id = 'EXP-20261124-' + ('0000' + this.seq).slice(-4);
