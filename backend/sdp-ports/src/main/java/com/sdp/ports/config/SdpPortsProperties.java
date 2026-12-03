@@ -107,6 +107,9 @@ public class SdpPortsProperties {
             private String creditCode;
             private CertificationStatus status = CertificationStatus.CERTIFIED;
 
+            /** 营业执照经营范围。不配就用替身的示例文字。 */
+            private String businessScope;
+
             public long getEnterpriseId() {
                 return enterpriseId;
             }
@@ -137,6 +140,14 @@ public class SdpPortsProperties {
 
             public void setStatus(CertificationStatus status) {
                 this.status = status;
+            }
+
+            public String getBusinessScope() {
+                return businessScope;
+            }
+
+            public void setBusinessScope(String businessScope) {
+                this.businessScope = businessScope;
             }
         }
     }

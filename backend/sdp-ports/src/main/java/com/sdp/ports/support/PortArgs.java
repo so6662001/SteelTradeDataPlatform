@@ -42,6 +42,18 @@ public final class PortArgs {
         return value.trim();
     }
 
+    /** 可以没有的文字：没有给或者全是空白的当作没有（null）；给了就去掉首尾空白，超过 maxLength 个字不收。 */
+    public static String optionalText(String value, int maxLength, String field) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String text = value.trim();
+        if (text.length() > maxLength) {
+            throw invalid(field);
+        }
+        return text;
+    }
+
     /** 幂等键：1 到 64 位的字母、数字、下划线、点、冒号、连字符。由调用方生成，同一次业务操作重试时保持不变。 */
     public static String requireIdempotencyKey(String value) {
         if (value == null || value.isBlank()) {
