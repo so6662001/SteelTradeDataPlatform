@@ -44,6 +44,12 @@ const who = computed(() => {
   if (!c) return ''
   return c.reviewerName ? `提交人 ${c.submitterName}，复核人 ${c.reviewerName}` : `提交人 ${c.submitterName}`
 })
+/* 整句拼成一段文字再放进页面：分成几段的话，“生效”和后面的括号之间字距会和原型差一点 */
+const line = computed(() => {
+  const f = props.flight
+  const eff = f.effectiveAt ? `，${dateText(f.effectiveAt)} 生效` : ''
+  return `${CHANGE_STATUS_TEXT[f.status]}的调整：${props.what ? `${props.what} ` : ''}${after.value}${eff}${who.value ? `（${who.value}）` : ''}。`
+})
 
 async function withdraw(): Promise<void> {
   if (busy.value) return
@@ -64,7 +70,7 @@ const done = (): void => emit('changed')
 
 <template>
   <span data-role="pending-change">
-    {{ CHANGE_STATUS_TEXT[flight.status] }}的调整：{{ what ? `${what} ` : '' }}{{ after }}<template v-if="flight.effectiveAt">，{{ dateText(flight.effectiveAt) }} 生效</template><template v-if="who">（{{ who }}）</template>。
+    {{ line }}
     <template v-if="change && canOperate">
       <template v-if="change.canApprove"><a href="javascript:;" @click="openApproveChange(change, detail?.afterValue, done)">复核通过</a>　<a href="javascript:;" @click="openRejectChange(change, detail?.afterValue, done)">驳回</a></template>
       <a v-if="change.canWithdraw" href="javascript:;" @click="withdraw">撤回</a>
