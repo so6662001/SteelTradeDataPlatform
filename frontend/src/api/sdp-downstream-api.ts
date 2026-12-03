@@ -1012,6 +1012,163 @@ export interface UploadRuleVersionPage {
 }
 
 /**
+ * 价格上传的状态（PRD 04 的 SM-11）。OFF 关闭（默认），ON_SHARE 开启·参与对上游的聚合披露，
+ * ON_SELF 开启·仅用于本企业自查与行业对标（本版暂未开放，不会出现）
+ */
+export type PriceUploadStatus = 'OFF' | 'ON_SHARE' | 'ON_SELF'
+
+/** 价格的披露用途（US-D14 第 2 条）。SHARE 参与对上游的聚合披露；SELF 仅用于本企业自查与行业对标（本版暂未开放，选它返回 3973） */
+export type PriceUploadUsage = 'SHARE' | 'SELF'
+
+/**
+ * 价格上传范围（US-D14 第 3 条）。四个维度之间是“并且”，一个维度里的多个取值是“或者”；空数组表示这个维度不限。
+ * 用的编码和上传条件规则里的是同一套，也就是字典下发给 ERP 的写法
+ */
+export interface PriceUploadScope {
+  /** 大类编码（例如 PIPE）；必须是受理范围内的钢材大类，否则 3975 */
+  categories: string[]
+  /** 品名编码（字典里品名的编码，一串数字）；只核对写法，不核对字典里有没有 */
+  products: string[]
+  /** 品牌（生产厂家）编码（字典里品牌的编码，一串数字）；字典里没有的拒绝（3975） */
+  mills: string[]
+  /** ERP 自己的仓库编码，和上传数据里的 warehouseCode 比；只核对写法 */
+  warehouses: string[]
+}
+
+/** 价格条件。EX_WAREHOUSE 仓库自提价，DELIVERED 送到价 */
+export type PriceUploadPriceTerm = 'EX_WAREHOUSE' | 'DELIVERED'
+
+/** 计重方式。THEORETICAL 理计，SCALE 磅计 */
+export type PriceUploadWeightMode = 'THEORETICAL' | 'SCALE'
+
+/** 价格口径默认值（US-D14 第 4 条）：上传的行里没有写口径时按它算 */
+export interface PriceUploadDefaults {
+  /** 是否含税 */
+  taxIncluded: boolean
+  priceTerm: PriceUploadPriceTerm
+  weightMode: PriceUploadWeightMode
+}
+
+/** 本企业价格上传现在的设置 */
+export interface PriceUploadView {
+  status: PriceUploadStatus
+  /** 开没开（status 不是 OFF） */
+  enabled: boolean
+  /** 现在的披露用途；关闭着的时候没有 */
+  usage?: PriceUploadUsage
+  /** 上传范围；关闭着的时候是上次开启时的范围（再开启时带出来），从来没有设过的是四个维度都不限 */
+  scope: PriceUploadScope
+  /** 价格口径默认值；从来没有设过的是含税、仓库自提价、理计 */
+  defaults: PriceUploadDefaults
+  /** 最近一次开启时确认《价格数据授权条款》的时间；从来没有开启过时没有 */
+  termsConfirmedAt?: string
+  /** 最近一次开启的时间；从来没有开启过时没有 */
+  openedAt?: string
+  /** 最近一次开启的操作人的姓名；账号上没有登记姓名、或者从来没有开启过时没有 */
+  openedByName?: string
+  /** 最近一次关闭的时间；开启着、或者从来没有关闭过时没有 */
+  closedAt?: string
+  /** 本企业有没有价格上传这一块；只经营非钢材的企业是 false（US-D04），页面不展示这一块 */
+  applicable: boolean
+  /** “仅用于本企业自查与行业对标”这个用途现在能不能选；本版是 false */
+  selfUsageAvailable: boolean
+  /** 当前登录的人能不能改（有“价格上传开关、范围、清除”的操作权限）：企业管理员是 true */
+  canOperate: boolean
+}
+
+/** 开启价格上传 */
+export interface PriceUploadOpenRequest {
+  /** 已阅读并确认《价格数据授权条款》；不是 true 就拒绝（3972） */
+  termsConfirmed: boolean
+  usage: PriceUploadUsage
+  /** 上传范围；不写沿用上次的 */
+  scope?: PriceUploadScope
+  /** 价格口径默认值；不写沿用上次的 */
+  defaults?: PriceUploadDefaults
+}
+
+/** 关闭价格上传 */
+export interface PriceUploadCloseRequest {
+  /** 是不是同时清除已上传数据中的价格与金额字段（全部）；不写是 false */
+  purgeUploaded?: boolean
+}
+
+/** 修改披露用途 */
+export interface PriceUploadUsageRequest {
+  usage: PriceUploadUsage
+}
+
+/** 清除范围。ALL 全部已上传的，BEFORE_DATE 业务日期早于指定这一天的 */
+export type PricePurgeRange = 'ALL' | 'BEFORE_DATE'
+
+/** 清除请求走到了哪一步。REQUESTED 已登记，DISPATCHED 已交给数据处理服务，COMPLETED 已清除完 */
+export type PricePurgeStatus = 'REQUESTED' | 'DISPATCHED' | 'COMPLETED'
+
+/** 提交清除已上传的价格 */
+export interface PricePurgeSubmitRequest {
+  range: PricePurgeRange
+  /** range 是 BEFORE_DATE 时必填：清业务日期早于这一天的，不能晚于今天；ALL 时不写 */
+  beforeDate?: string
+}
+
+/** 一个清除已上传价格的请求 */
+export interface PricePurge {
+  /** 请求的标识 */
+  requestId: string
+  range: PricePurgeRange
+  /** range 是 BEFORE_DATE 时有 */
+  beforeDate?: string
+  status: PricePurgeStatus
+  /** 提交时间；清的是平台在这之前收到的数据 */
+  requestedAt: string
+  /** 提交的人的姓名；账号上没有登记姓名时没有 */
+  requestedByName?: string
+  /** 交给数据处理服务的时间；还没有交出去时没有 */
+  dispatchedAt?: string
+  /** 清除完成的时间；还没有清完时没有 */
+  completedAt?: string
+}
+
+export interface PricePurgePage {
+  items: PricePurge[]
+  /** 还有下一页时有，原样带回来取下一页 */
+  nextCursor?: string
+}
+
+/** 关闭以后的设置；一并提交了清除请求时带着这个请求 */
+export interface PriceUploadCloseResult {
+  setting: PriceUploadView
+  /** 关闭时一并提交的清除请求；没有选清除时没有 */
+  purge?: PricePurge
+}
+
+/** 变更的类型。SWITCH 开关，SCOPE 范围，USAGE 用途，DEFAULTS 口径默认值，PURGE 清除 */
+export type PriceUploadChangeType = 'SWITCH' | 'SCOPE' | 'USAGE' | 'DEFAULTS' | 'PURGE'
+
+/** 价格上传的一次变更 */
+export interface PriceUploadChange {
+  /** 这次变更的标识 */
+  changeId: string
+  type: PriceUploadChangeType
+  /** 变更内容的一句话说明，例如“开启价格上传（参与对上游的聚合披露）” */
+  summary: string
+  /** 类型是 SCOPE 时有：改成了什么范围 */
+  scope?: PriceUploadScope
+  /** 类型是 DEFAULTS 时有：改成了什么口径默认值 */
+  defaults?: PriceUploadDefaults
+  /** 变更的时间 */
+  changedAt: string
+  /** 操作人的姓名；账号上没有登记姓名时没有 */
+  operatorName?: string
+}
+
+export interface PriceUploadChangePage {
+  items: PriceUploadChange[]
+  /** 还有下一页时有，原样带回来取下一页 */
+  nextCursor?: string
+}
+
+/**
  * 下游经销端 · 准入申请可以申报的经营大类。GET /api/downstream/admission/category-options
  *
  * 申报经营大类时的可选项（DN-129）：平台启用的大类，每个标出是不是钢材、现在在不在受理范围内。
@@ -1568,6 +1725,137 @@ export function rollbackDownstreamUploadRuleVersion(params: RollbackDownstreamUp
   return request<UploadRuleVersion>(`/downstream/upload-rules/versions/${encodeURIComponent(String(params.versionId))}/rollback`, { ...options, method: 'POST', operationId: 'rollbackDownstreamUploadRuleVersion', pathParams: { versionId: String(params.versionId) } })
 }
 
+/**
+ * 下游经销端 · 价格上传现在的设置。GET /api/downstream/upload-settings/price
+ *
+ * 本企业的价格上传设置（US-D14，PG-D05 的“价格上传”一块，状态机 SM-11）：开没开、披露用途、上传范围、价格口径默认值。
+ * 价格上传默认关闭；从来没有设过的企业返回关闭、范围四个维度都不限、口径默认值是含税、仓库自提价、理计。
+ * 设置是企业一级的，不分正式环境和沙箱环境，也不分来源系统（DN-70）。
+ * 只经营非钢材的企业没有这一块：applicable 是 false，各个修改接口一律拒绝（3979）。
+ * 要“价格上传开关、范围、清除”的查看权限：只有企业管理员（权限表里别的角色都看不到）。
+ */
+export function getDownstreamPriceUpload(options?: ApiCallOptions): Promise<PriceUploadView> {
+  return request<PriceUploadView>('/downstream/upload-settings/price', { ...options, method: 'GET', operationId: 'getDownstreamPriceUpload' })
+}
+
+/**
+ * 下游经销端 · 开启价格上传。POST /api/downstream/upload-settings/price/open
+ *
+ * 把价格上传从关闭改成开启（SM-11 的“关闭 → 开启·参与披露”“关闭 → 开启·仅自查与对标”）。
+ * 必须带上“已阅读并确认《价格数据授权条款》”（termsConfirmed 是 true），否则拒绝（3972）；平台记下确认的时间。
+ * usage 选披露用途：SHARE 参与对上游的聚合披露；SELF 仅用于本企业自查与行业对标，本版暂未开放（3973）。
+ * scope、defaults 可以不写：不写范围时沿用上次的（从来没有设过的是四个维度都不限），不写口径默认值时沿用上次的。
+ * 开启只对之后上传的数据生效；开启以前上传的数据没有价格，平台不会补。
+ * 已经开启时再开启拒绝（3970）。成功以后留一条变更记录和操作审计，并通知本企业的企业管理员（站内信、邮件）。
+ * 要“价格上传开关、范围、清除”的操作权限：只有企业管理员。
+ */
+export function openDownstreamPriceUpload(body: PriceUploadOpenRequest, options?: ApiCallOptions): Promise<PriceUploadView> {
+  return request<PriceUploadView>('/downstream/upload-settings/price/open', { ...options, method: 'POST', operationId: 'openDownstreamPriceUpload', body })
+}
+
+/**
+ * 下游经销端 · 关闭价格上传。POST /api/downstream/upload-settings/price/close
+ *
+ * 把价格上传从开启改成关闭（SM-11 的两条“开启 → 关闭”）。关闭即时生效：之后上传的数据里的价格和金额字段在平台入口就丢弃，
+ * 不进消息队列、不进原始归档（US-D15）。范围和口径默认值留着，再开启时带出来。
+ * purgeUploaded 是 true 时同时提交一个“清除已上传数据中的价格与金额字段（全部）”的请求（US-D15 第 2 条）；
+ * 不写或者是 false 时已上传的价格保留。已披露的历史价格聚合不回溯（PV-58）。
+ * 已经关闭时再关闭拒绝（3970）。成功以后留变更记录和操作审计，并通知本企业的企业管理员。
+ * 要“价格上传开关、范围、清除”的操作权限：只有企业管理员。
+ */
+export function closeDownstreamPriceUpload(body: PriceUploadCloseRequest, options?: ApiCallOptions): Promise<PriceUploadCloseResult> {
+  return request<PriceUploadCloseResult>('/downstream/upload-settings/price/close', { ...options, method: 'POST', operationId: 'closeDownstreamPriceUpload', body })
+}
+
+/**
+ * 下游经销端 · 修改价格的披露用途。POST /api/downstream/upload-settings/price/usage
+ *
+ * 价格上传开着的时候在“参与披露”和“仅自查与对标”之间改（SM-11 的两条“开启 ⇄ 开启”）。
+ * “仅用于本企业自查与行业对标”本版暂未开放（3973）。关闭着的时候不能改（3970）；改成现在的用途也拒绝（3970）。
+ * 成功以后留变更记录和操作审计，并通知本企业的企业管理员。
+ * 要“价格上传开关、范围、清除”的操作权限：只有企业管理员。
+ */
+export function changeDownstreamPriceUploadUsage(body: PriceUploadUsageRequest, options?: ApiCallOptions): Promise<PriceUploadView> {
+  return request<PriceUploadView>('/downstream/upload-settings/price/usage', { ...options, method: 'POST', operationId: 'changeDownstreamPriceUploadUsage', body })
+}
+
+/**
+ * 下游经销端 · 修改价格上传范围。PUT /api/downstream/upload-settings/price/scope
+ *
+ * 整个换掉上传范围（US-D14 第 3 条：按大类、品名、品牌、仓库限定）。四个维度之间是“并且”，一个维度里的多个取值是“或者”；
+ * 哪个维度是空的就是这个维度不限。范围以外的行，价格和金额字段在平台入口丢弃，销量照收。
+ * 只有开启着的时候能改（3974）。和现在的范围一样时拒绝（3976）。保存即生效，只对之后上传的数据生效。
+ * 成功以后留变更记录（记下改成了什么）和操作审计，并通知本企业的企业管理员。
+ * 要“价格上传开关、范围、清除”的操作权限：只有企业管理员。
+ */
+export function changeDownstreamPriceUploadScope(body: PriceUploadScope, options?: ApiCallOptions): Promise<PriceUploadView> {
+  return request<PriceUploadView>('/downstream/upload-settings/price/scope', { ...options, method: 'PUT', operationId: 'changeDownstreamPriceUploadScope', body })
+}
+
+/**
+ * 下游经销端 · 修改价格口径默认值。PUT /api/downstream/upload-settings/price/defaults
+ *
+ * 整个换掉价格口径默认值（US-D14 第 4 条：是否含税、价格条件、计重方式）。上传的行里没有写口径时按默认值算，行里写了的以行里的为准。
+ * 只有开启着的时候能改（3974）。和现在的一样时拒绝（3976）。保存即生效，只对之后上传的数据生效。
+ * 成功以后留变更记录和操作审计；改口径默认值不发通知（通知只有开关、范围、用途三种）。
+ * 要“价格上传开关、范围、清除”的操作权限：只有企业管理员。
+ */
+export function changeDownstreamPriceUploadDefaults(body: PriceUploadDefaults, options?: ApiCallOptions): Promise<PriceUploadView> {
+  return request<PriceUploadView>('/downstream/upload-settings/price/defaults', { ...options, method: 'PUT', operationId: 'changeDownstreamPriceUploadDefaults', body })
+}
+
+/** listDownstreamPriceUploadChanges 的参数 */
+export interface ListDownstreamPriceUploadChangesParams {
+  /** 上一页返回的 nextCursor；第一页不写 */
+  cursor?: string
+  /** 一页多少条，不写是 20 */
+  pageSize?: number
+}
+
+/**
+ * 下游经销端 · 价格上传的变更记录。GET /api/downstream/upload-settings/price/changes
+ *
+ * 本企业价格上传的变更记录，新的在前（US-D14 第 7 条，PG-D05 价格上传一块的“开关、范围、用途的变更记录”）。
+ * 一次变更一条：开关、范围、用途、口径默认值、清除。只要 nextCursor 有值就还有下一页。
+ * 要“价格上传开关、范围、清除”的查看权限：只有企业管理员。
+ */
+export function listDownstreamPriceUploadChanges(params: ListDownstreamPriceUploadChangesParams = {}, options?: ApiCallOptions): Promise<PriceUploadChangePage> {
+  return request<PriceUploadChangePage>('/downstream/upload-settings/price/changes', { ...options, method: 'GET', operationId: 'listDownstreamPriceUploadChanges', query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/** listDownstreamPricePurges 的参数 */
+export interface ListDownstreamPricePurgesParams {
+  /** 上一页返回的 nextCursor；第一页不写 */
+  cursor?: string
+  /** 一页多少条，不写是 20 */
+  pageSize?: number
+}
+
+/**
+ * 下游经销端 · 清除已上传价格的请求。GET /api/downstream/upload-settings/price/purges
+ *
+ * 本企业提交过的“清除已上传数据中的价格与金额字段”的请求和它们走到了哪一步，新的在前（US-D15 第 2 条）。
+ * 只要 nextCursor 有值就还有下一页。不返回清了多少行。
+ * 要“价格上传开关、范围、清除”的查看权限：只有企业管理员。
+ */
+export function listDownstreamPricePurges(params: ListDownstreamPricePurgesParams = {}, options?: ApiCallOptions): Promise<PricePurgePage> {
+  return request<PricePurgePage>('/downstream/upload-settings/price/purges', { ...options, method: 'GET', operationId: 'listDownstreamPricePurges', query: { cursor: params.cursor, pageSize: params.pageSize } })
+}
+
+/**
+ * 下游经销端 · 提交清除已上传的价格。POST /api/downstream/upload-settings/price/purges
+ *
+ * 提交一个“清除已上传数据中的价格与金额字段”的请求（US-D15 第 2 条，DN-74）。只清价格、金额和它们的口径，销量保留；
+ * 清的是平台在提交这一刻以前收到的数据；已披露的历史价格聚合不回溯（PV-58）。清除不可恢复，页面要二次确认。
+ * range 是 ALL 清全部已上传的；BEFORE_DATE 清业务日期早于 beforeDate 的，这时 beforeDate 必填、不能晚于今天（3978）。
+ * 价格上传开着、关着都可以提交。平台登记请求、留变更记录和操作审计以后，把请求交给数据处理服务去清；
+ * 返回里的 status 是 REQUESTED（已登记，等着交出去）或者 DISPATCHED（已交给数据处理服务），清完以后是 COMPLETED。
+ * 要“价格上传开关、范围、清除”的操作权限：只有企业管理员。
+ */
+export function submitDownstreamPricePurge(body: PricePurgeSubmitRequest, options?: ApiCallOptions): Promise<PricePurge> {
+  return request<PricePurge>('/downstream/upload-settings/price/purges', { ...options, method: 'POST', operationId: 'submitDownstreamPricePurge', body })
+}
+
 /** 这份契约里每个操作的参数、请求体、成功时返回的 data */
 export interface Operations {
   listDownstreamAdmissionCategoryOptions: { params: undefined; body: undefined; data: AdmissionCategoryOptionList }
@@ -1607,4 +1895,13 @@ export interface Operations {
   getDownstreamUploadRuleVersion: { params: GetDownstreamUploadRuleVersionParams; body: undefined; data: UploadRuleVersion }
   cancelDownstreamUploadRuleVersion: { params: CancelDownstreamUploadRuleVersionParams; body: undefined; data: UploadRuleVersion }
   rollbackDownstreamUploadRuleVersion: { params: RollbackDownstreamUploadRuleVersionParams; body: undefined; data: UploadRuleVersion }
+  getDownstreamPriceUpload: { params: undefined; body: undefined; data: PriceUploadView }
+  openDownstreamPriceUpload: { params: undefined; body: PriceUploadOpenRequest; data: PriceUploadView }
+  closeDownstreamPriceUpload: { params: undefined; body: PriceUploadCloseRequest; data: PriceUploadCloseResult }
+  changeDownstreamPriceUploadUsage: { params: undefined; body: PriceUploadUsageRequest; data: PriceUploadView }
+  changeDownstreamPriceUploadScope: { params: undefined; body: PriceUploadScope; data: PriceUploadView }
+  changeDownstreamPriceUploadDefaults: { params: undefined; body: PriceUploadDefaults; data: PriceUploadView }
+  listDownstreamPriceUploadChanges: { params: ListDownstreamPriceUploadChangesParams; body: undefined; data: PriceUploadChangePage }
+  listDownstreamPricePurges: { params: ListDownstreamPricePurgesParams; body: undefined; data: PricePurgePage }
+  submitDownstreamPricePurge: { params: undefined; body: PricePurgeSubmitRequest; data: PricePurge }
 }

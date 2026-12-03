@@ -74,3 +74,8 @@ scopeChangeMocks(mocks)
 import { uploadRuleMocks } from './upload-rule'
 
 uploadRuleMocks(mocks)
+
+/* T-M2-05 价格上传开关、范围、清除（下游经销端“上传设置”页的“价格与金额上传”区块的九个接口；页面是 T-M2-23 的） */
+import { priceUploadMocks } from './price-upload'
+
+priceUploadMocks(mocks)
