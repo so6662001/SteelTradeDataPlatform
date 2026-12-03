@@ -191,6 +191,18 @@ describe('谁在操作：按开发会话的角色对到原型的示例人员，�
     await refused('submitParamChange', { body: submit }, 403, 1102)
   })
 
+  it('按变更标识进来的操作照后端的次序：先找这条变更（没有就是 3101），再判权限（1102）', async () => {
+    devRole('OP_MASTER')
+    await refused('getParamChange', { params: { changeId: '1' } }, 404, 3101)
+    await refused('approveParamChange', { params: { changeId: '1' }, body: {} }, 404, 3101)
+    await refused('withdrawParamChange', { params: { changeId: '1' } }, 404, 3101)
+    await refused('cancelParamChange', { params: { changeId: '1' }, body: { reason: '先撤销' } }, 404, 3101)
+    await refused('approveParamChangeCancel', { params: { changeId: '1' }, body: {} }, 404, 3101)
+    await refused('rejectParamChangeCancel', { params: { changeId: '1' }, body: { comment: '不同意' } }, 404, 3101)
+    await refused('approveParamChangeCancel', { params: { changeId: '7410000000000000001' }, body: {} }, 403, 1102)
+    await refused('rejectParamChangeCancel', { params: { changeId: '7410000000000000001' }, body: { comment: '不同意' } }, 403, 1102)
+  })
+
   it('不是运营后台的人一律 1102，没有登录 1101', async () => {
     writeMockSession({ loggedIn: true, portal: 'downstream' })
     await refused('listParams', {}, 403, 1102)

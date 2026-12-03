@@ -388,14 +388,17 @@ export function setParamMockSubmitter(changeId: string, name: string): void {
 /** 进一个接口：登录没有、是不是运营后台的人、对防反推参数有没有要的权限；顺手把到了时间的事办掉。
  * read：列表类的，不拒绝（别的页面也经这几个接口）；object：看一个对象或一条变更；operate：提交、复核、撤回、撤销。
  * 参数列表对运营后台的人都给（各项不能提交）：地区与仓库页面给主数据管理员写“k = 5”靠它。后端按参数所属的功能过滤，
- * 没有防反推参数权限的人拿不到这几项——这一处 mock 比后端松，和主干原来一样；变更记录对没有权限的人是空的。 */
-function enter(need: 'read' | 'object' | 'operate'): Ctx {
+ * 没有防反推参数权限的人拿不到这几项——这一处 mock 比后端松，和主干原来一样；变更记录对没有权限的人是空的。
+ * 按变更标识进来的（changeId）：照后端的次序，先找这条变更（没有就是 3101），再判权限——权限是按变更的对象判的。
+ * 非钢材下游准入页的 mock 把不是它的变更交回这里，不认识的标识要回 3101。 */
+function enter(need: 'read' | 'object' | 'operate', changeId?: string): Ctx {
   const s = readMockSession()
   if (!s.loggedIn) throw mockError(1101, '未登录或登录已失效，请重新登录')
   if (s.portal !== 'admin') throw mockError(1102, '没有权限执行这个操作')
   const who = operator()
-  if ((need === 'object' && who.perm === 'none') || (need === 'operate' && who.perm !== 'op')) throw mockError(1102, '没有权限执行这个操作')
   const st = load()
+  if (changeId !== undefined) changeOf(st, changeId)
+  if ((need === 'object' && who.perm === 'none') || (need === 'operate' && who.perm !== 'op')) throw mockError(1102, '没有权限执行这个操作')
   settle(st)
   st.changes.forEach((c) => refresh(c, who))
   return { st, who }
@@ -978,7 +981,7 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
 
   mocks.define('getParamChange', {
     handler({ params }) {
-      const ctx = enter('object')
+      const ctx = enter('object', params.changeId)
       return leave(ctx, changeOf(ctx.st, params.changeId))
     },
     examples: [
@@ -1030,7 +1033,7 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
 
   mocks.define('approveParamChange', {
     handler({ params, body }) {
-      const ctx = enter('operate')
+      const ctx = enter('operate', params.changeId)
       return leave(ctx, approve(ctx, params.changeId, body?.comment))
     },
     examples: [
@@ -1045,7 +1048,7 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
 
   mocks.define('rejectParamChange', {
     handler({ params, body }) {
-      const ctx = enter('operate')
+      const ctx = enter('operate', params.changeId)
       const d = changeOf(ctx.st, params.changeId)
       if (d.change.submittedByMe) throw mockError(1530, '提交人不能复核自己提交的变更', 403)
       if (!body.comment?.trim()) throw mockError(2002, '请填写驳回的意见')
@@ -1061,7 +1064,7 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
 
   mocks.define('withdrawParamChange', {
     handler({ params }) {
-      const ctx = enter('operate')
+      const ctx = enter('operate', params.changeId)
       const d = changeOf(ctx.st, params.changeId)
       if (!d.change.submittedByMe) throw mockError(1102, '只有提交人可以撤回')
       requireStatus(d, 'IN_REVIEW')
@@ -1076,7 +1079,7 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
 
   mocks.define('cancelParamChange', {
     handler({ params, body }) {
-      const ctx = enter('operate')
+      const ctx = enter('operate', params.changeId)
       return leave(ctx, applyCancel(ctx, params.changeId, body.reason))
     },
     examples: [
@@ -1099,7 +1102,7 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
 
   mocks.define('approveParamChangeCancel', {
     handler({ params, body }) {
-      const ctx = enter('operate')
+      const ctx = enter('operate', params.changeId)
       return leave(ctx, approveCancel(ctx, params.changeId, body?.comment))
     },
     examples: [
@@ -1113,7 +1116,7 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
 
   mocks.define('rejectParamChangeCancel', {
     handler({ params, body }) {
-      const ctx = enter('operate')
+      const ctx = enter('operate', params.changeId)
       return leave(ctx, rejectCancel(ctx, params.changeId, body.comment))
     },
     examples: [
