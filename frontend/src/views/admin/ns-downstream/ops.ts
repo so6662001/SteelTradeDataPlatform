@@ -7,15 +7,19 @@
  * - “通知可以接入”“批量通知”原型要选通知方式，接口不收，通知经通知中心按模板发；单个通知原型要选开放了哪些，接口自己判断。
  * - 申报核对的两个阈值原型写“调整须另一人复核”，后端现在把它们登记成不须复核的参数（提交以后直接待生效）。
  *   要不要复核是业务上的事，没有定以前取保守的做法：接口说不须复核时不给调整的入口（CheckTab.vue），说须复核时照原型提交复核。
- * - 规模档分界值的上下限照后端（1 到 10000000 万元），原型每个分界各有一个示例范围。 */
+ * - 规模档分界值的上下限照后端（1 到 10000000 万元），原型每个分界各有一个示例范围。
+ * - 须复核的变更“生效前撤销”后端只是申请撤销，另一人复核通过才算撤销。申请、复核通过撤销、驳回撤销的三个弹窗原型都没有画，
+ *   照这一页“复核通过”“驳回变更”的样子做。 */
 import { ElMessage } from 'element-plus'
 import {
   approveParamChange,
+  approveParamChangeCancel,
   cancelParamChange,
   explainAdminDeclarationCheck,
   notifyAdminAdmissionScopeOpened,
   notifyAdminAdmissionScopeOpenedByCategories,
   rejectParamChange,
+  rejectParamChangeCancel,
   remindAdminDeclarationCheck,
   reopenAdminAdmission,
   reviewAdminAdmission,
@@ -41,6 +45,7 @@ import {
   CONCLUSION_TEXT,
   MAX_BOUNDARY_WAN,
   MAX_NOTE,
+  NO_DATA,
   OUTCOME_OPTIONS,
   PLATFORM_PARAM,
   REVIEW_DONE_TEXT,
@@ -381,7 +386,7 @@ export function openEditBand(cuts: number[], done: () => void): void {
   })
 }
 
-// ---------------------------------------------------------------- 在途变更的复核、驳回、生效前撤销
+// ---------------------------------------------------------------- 在途变更的复核、驳回、生效前撤销（申请、复核、驳回）
 
 /** 变更改成什么：规模档写成各档，参数写接口给的写法 */
 export const changeAfterText = (c: Pick<ParamChange, 'paramType' | 'afterLabel'>, afterValue?: string): string => (c.paramType === BAND_TYPE ? bandsLine(afterValue, c.afterLabel) : c.afterLabel)
@@ -441,23 +446,87 @@ export function openRejectChange(c: ParamChange, afterValue: string | undefined,
   })
 }
 
+/** 上一次撤销申请被驳回了的，再申请时把它带出来 */
+function lastCancelInfo(c: ParamChange): [string, string][] {
+  if (c.cancelStatus !== 'REJECTED') return []
+  return [['上次申请撤销', `${c.cancelApplicantName ?? NO_DATA} 申请，${c.cancelReviewerName ?? NO_DATA} 驳回${c.cancelReviewComment ? `：${c.cancelReviewComment}` : ''}`]]
+}
+
+function cancelInfo(c: ParamChange): [string, string][] {
+  return [
+    ['申请撤销', `${c.cancelApplicantName ?? NO_DATA} · ${timeText(c.cancelAppliedAt)}`],
+    ['撤销原因', c.cancelReason ?? NO_DATA],
+  ]
+}
+
+/** 生效前撤销。须复核的变更只是申请撤销：另一人复核通过才算撤销，复核以前仍按原定时间生效；不须复核的一个人就能撤销 */
 export function openCancelChange(c: ParamChange, afterValue: string | undefined, done: () => void): void {
+  const apply = c.reviewRequired
   openOp({
-    title: '生效前撤销',
-    okText: '撤销',
+    title: apply ? '申请生效前撤销' : '生效前撤销',
+    okText: apply ? '申请撤销' : '撤销',
     danger: true,
     width: '600px',
-    info: changeInfo(c, afterValue),
-    fields: [{ k: 'reason', label: '撤销原因', type: 'textarea', rows: 2, required: true, placeholder: '写明原因（必填），留痕' }],
-    tip: '撤销以后这条变更作废，现行的取值不变。',
+    info: [...changeInfo(c, afterValue), ...lastCancelInfo(c)],
+    fields: [{ k: 'reason', label: '撤销原因', type: 'textarea', rows: 2, required: true, placeholder: apply ? '写明原因（必填），复核的人看得到' : '写明原因（必填），留痕' }],
+    tip: apply ? '另一人复核通过才算撤销，复核以前仍按原定时间生效。撤销以后这条变更作废，现行的取值不变。' : '撤销以后这条变更作废，现行的取值不变。',
     tipType: 'orange',
     onOk: (f) => {
       const reason = text(f, 'reason')
       if (tooLong(reason, '撤销原因')) return false
       return submit(
         () => cancelParamChange({ changeId: c.changeId }, { reason }),
+        (detail) => {
+          /* 按后端回来的状态说话：没有真的撤销就不说“已撤销” */
+          ElMessage.success(detail.change.status === 'CANCEL_REVIEW' ? '已申请撤销，等另一人复核；复核以前仍按原定时间生效' : '已撤销，现行的取值不变')
+          done()
+        },
+      )
+    },
+  })
+}
+
+/** 复核通过别人提出的撤销申请，变更这才算撤销。申请撤销的人自己不能复核，后端拦（1530） */
+export function openApproveCancel(c: ParamChange, afterValue: string | undefined, done: () => void): void {
+  openOp({
+    title: '复核通过撤销',
+    okText: '复核通过撤销',
+    danger: true,
+    width: '600px',
+    info: [...changeInfo(c, afterValue), ...cancelInfo(c)],
+    fields: [{ k: 'comment', label: '复核意见', type: 'textarea', rows: 2, placeholder: '可不填，留痕' }],
+    tip: '复核通过以后这条变更作废，现行的取值不变。复核须由申请撤销的人以外的另一人完成。',
+    tipType: 'orange',
+    onOk: (f) => {
+      const comment = text(f, 'comment')
+      if (tooLong(comment, '复核意见')) return false
+      return submit(
+        () => approveParamChangeCancel({ changeId: c.changeId }, comment ? { comment } : {}),
         () => {
-          ElMessage.success('已撤销，现行的取值不变')
+          ElMessage.success('已复核通过撤销，现行的取值不变')
+          done()
+        },
+      )
+    },
+  })
+}
+
+export function openRejectCancel(c: ParamChange, afterValue: string | undefined, done: () => void): void {
+  openOp({
+    title: '驳回撤销',
+    okText: '驳回撤销',
+    danger: true,
+    width: '600px',
+    info: [...changeInfo(c, afterValue), ...cancelInfo(c)],
+    fields: [{ k: 'comment', label: '驳回意见', type: 'textarea', rows: 2, required: true, placeholder: '写明驳回的原因（必填），申请撤销的人看得到' }],
+    tip: '驳回以后这条变更回到待生效，仍按原定时间生效；以后可以再次申请撤销。',
+    onOk: (f) => {
+      const comment = text(f, 'comment')
+      if (tooLong(comment, '驳回意见')) return false
+      return submit(
+        () => rejectParamChangeCancel({ changeId: c.changeId }, { comment }),
+        () => {
+          ElMessage.success('已驳回撤销，变更仍按原定时间生效')
           done()
         },
       )

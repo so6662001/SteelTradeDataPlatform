@@ -6,7 +6,9 @@
  *
  * 参数中心的十一个操作已经由 params.ts 登记（它只有“防反推参数”页的那些参数）。一个操作只能登记一个 mock，
  * 所以这里不重新登记，而是把已经登记的处理包一层：请求说的是上面三个对象（或者是它们的变更）才由这里回，
- * 别的原样交回原来的处理，原来的返回一个字不变。两处例外是往原来的返回里“加”东西：
+ * 别的原样交回原来的处理，原来的返回一个字不变。复核撤销申请的两个操作（approveParamChangeCancel、
+ * rejectParamChangeCancel）params.ts 现在还没有登记：没登记时由这里登记（不是这里的变更回“数据不存在”），
+ * 以后 params.ts 登记了就和别的操作一样包一层，两边谁先谁后都不冲突。两处例外是往原来的返回里“加”东西：
  *   - listParamChangeTypes 多返回 NS_SCALE_BAND 这个类型（后端也是把登记了的类型全部返回）；
  *   - listParams 只在 group=OTHER 时多返回那两个参数（原来这一组是空的）。不带 group 时不加：
  *     “防反推参数”“地区与标准仓库”两页都是不带 group 取全部，加了会改变它们在 mock 下看到的内容。
@@ -18,7 +20,10 @@
  *   - 两个阈值照原型的 chk：连续 3 个月、占比 10%（也是后端的默认值），没有改过。
  * 规则照后端的写：分界值是 1 到 9 个从小到大的正整数（万元，最大 10000000），JSON 数组和逗号分开两种写法都收；
  * 须复核的（规模档）提交后待复核，提交人自己不能复核（1530）；不须复核的（两个阈值）提交后直接待生效。
- * “复核通过后即生效”的在 mock 里当场生效（后端是生效任务在半分钟以内做），指定了生效时间的停在待生效。 */
+ * “复核通过后即生效”的在 mock 里当场生效（后端是生效任务在半分钟以内做），指定了生效时间的停在待生效。
+ * 生效前撤销（后端 ParamChangeService.cancel、approveCancel、rejectCancel）：须复核的变更只是申请撤销，进入“撤销待复核”，
+ * 仍算在途；申请人以外的另一人复核通过才算撤销（申请人自己复核报 1530），驳回（意见必填）回到待生效，可以再申请。
+ * 不须复核的变更一个人就能撤销。“撤销待复核时到了生效时间照常生效”mock 里没有做（mock 里没有到时间生效这回事）。 */
 import type {
   ParamChange,
   ParamChangeDetail,
@@ -149,6 +154,12 @@ export function setNsParamMockStatus(changeId: string, status: ParamChangeStatus
   if (d) d.change.status = status
 }
 
+/** 把一条变更的撤销申请人改成另一个人。mock 里登录的人只有一个，示例和测试用它演示“申请撤销的人和复核撤销的人不是同一个人” */
+export function setNsParamMockCancelApplicant(changeId: string, name: string): void {
+  const d = data().changes.find((x) => x.change.changeId === changeId)
+  if (d) d.change.cancelApplicantName = name
+}
+
 /** 把申报核对的两个阈值改成须复核（或改回不须复核）。后端现在登记成不须复核；测试用它看“后端改成须复核以后”页面怎么走 */
 export function setNsCheckMockReviewRequired(required: boolean): void {
   data()
@@ -172,6 +183,7 @@ function refresh(st: MockState, d: ParamChangeDetail): ParamChangeDetail {
   c.canApprove = c.status === 'IN_REVIEW' && !c.submittedByMe
   c.canWithdraw = c.status === 'IN_REVIEW' && c.submittedByMe
   c.canCancel = c.status === 'PENDING_EFFECTIVE'
+  c.canReviewCancel = c.status === 'CANCEL_REVIEW' && c.cancelApplicantName !== st.me
   return d
 }
 
@@ -189,8 +201,10 @@ function requireAdmin(): MockState {
 const objectOf = (paramType: string | undefined, objectKey: string | undefined): MockObject | undefined => data().objects.find((o) => o.paramType === paramType && o.objectKey === objectKey)
 const changeOf = (changeId: string | undefined): ParamChangeDetail | undefined => data().changes.find((d) => d.change.changeId === changeId)
 
+const IN_FLIGHT: ParamChangeStatus[] = ['IN_REVIEW', 'PENDING_EFFECTIVE', 'CANCEL_REVIEW']
+
 function inFlightOf(st: MockState, o: MockObject): ParamInFlight | undefined {
-  const d = st.changes.find((x) => x.change.paramType === o.paramType && x.change.objectKey === o.objectKey && (x.change.status === 'IN_REVIEW' || x.change.status === 'PENDING_EFFECTIVE'))
+  const d = st.changes.find((x) => x.change.paramType === o.paramType && x.change.objectKey === o.objectKey && IN_FLIGHT.includes(x.change.status))
   if (!d) return undefined
   const f: ParamInFlight = { changeId: d.change.changeId, changeNo: d.change.changeNo, status: d.change.status, afterValue: d.afterValue, afterLabel: d.change.afterLabel, submittedByMe: d.change.submittedByMe }
   if (d.change.effectiveAt) f.effectiveAt = d.change.effectiveAt
@@ -246,6 +260,32 @@ function activate(st: MockState, d: ParamChangeDetail, when: string): void {
   Object.assign(d.change, { status: 'EFFECTIVE', activatedAt: when, versionNo: o.versionNo })
 }
 
+/** 已有在途的变更时的提示，照后端 ParamChangeService.inFlightMessage：按那一条的状态说该怎么办 */
+function inFlightMessage(status: ParamChangeStatus): string {
+  if (status === 'PENDING_EFFECTIVE') return '这个对象已有一条复核通过、还没有生效的变更，要先撤销待生效的变更再重新提交'
+  if (status === 'CANCEL_REVIEW') return '这个对象已有一条复核通过、还没有生效的变更，它的撤销申请正在等另一人复核，撤销复核通过以后才能重新提交'
+  return '这个对象已有一条待复核的变更，要等它复核通过并生效、被驳回或者撤回以后才能提交新的'
+}
+
+/** 申请生效前撤销。须复核的进入撤销待复核，变更单上只留最近一次申请；不须复核的直接撤销 */
+function requestCancel(st: MockState, d: ParamChangeDetail, reason: string): void {
+  const c = d.change
+  if (!c.reviewRequired) {
+    Object.assign(c, { status: 'WITHDRAWN', withdrawnByName: st.me, withdrawnAt: now(), withdrawReason: reason })
+    return
+  }
+  Object.assign(c, { status: 'CANCEL_REVIEW', cancelStatus: 'APPLIED', cancelApplicantName: st.me, cancelAppliedAt: now(), cancelReason: reason })
+  delete c.cancelReviewerName
+  delete c.cancelReviewedAt
+  delete c.cancelReviewComment
+}
+
+/** 复核撤销申请的前提，先后照后端：现在是撤销待复核；不是申请撤销的人自己 */
+function requireCancelReviewer(st: MockState, d: ParamChangeDetail): void {
+  requireStatus(d, 'CANCEL_REVIEW', '复核撤销')
+  if (d.change.cancelApplicantName === st.me) throw mockError(1530, '申请撤销的人不能复核自己提出的撤销申请，要由另一人复核', 403)
+}
+
 function normalize(o: MockObject, raw: string): string {
   if (o.paramType === NS_BAND_TYPE) {
     const list = parseBoundaries(raw)
@@ -268,7 +308,8 @@ function submit(st: MockState, o: MockObject, body: OperationTypes['submitParamC
     if (when <= Date.now()) throw mockError(2531, '生效时间要晚于现在')
     if (when > Date.now() + MAX_EFFECTIVE_AHEAD_DAYS * DAY_MS) throw mockError(2531, `生效时间最晚是 ${MAX_EFFECTIVE_AHEAD_DAYS} 天以后`)
   }
-  if (inFlightOf(st, o)) throw mockError(3531, '这个参数已有一条在途的变更，请先处理完再提交新的', 409)
+  const flight = inFlightOf(st, o)
+  if (flight) throw mockError(3531, inFlightMessage(flight.status), 409)
   st.seq += 1
   const stamp = now()
   const change: ParamChange = {
@@ -313,6 +354,19 @@ function extend<K extends keyof OperationTypes & string>(mocks: MockRegistry<Ope
   def.examples.push(...examples)
 }
 
+/** 已经登记了的包一层；还没有登记的由这里登记，不是这里的变更回“数据不存在”（和 params.ts 对不认识的变更的回法一样） */
+function extendOrDefine<K extends keyof OperationTypes & string>(mocks: MockRegistry<OperationTypes>, operationId: K, wrap: (base: Handler<K>) => Handler<K>, examples: MockExample<OperationTypes[K]>[]): void {
+  if (mocks.get(operationId)) {
+    extend(mocks, operationId, wrap, examples)
+    return
+  }
+  const base: Handler<K> = () => {
+    requireAdmin()
+    throw mockError(3101, '数据不存在')
+  }
+  mocks.define(operationId, { handler: wrap(base), examples } as MockDefinition<OperationTypes[K]>)
+}
+
 const BAND = { paramType: NS_BAND_TYPE, objectKey: NS_BAND_KEY }
 const MONTHS = { paramType: PLATFORM_PARAM, objectKey: CHECK_MONTHS_CODE }
 const FIRST_BAND_CHANGE = '7420000000000000001'
@@ -338,6 +392,22 @@ export function withNsBandMockChange(by?: string): void {
   const st = requireAdmin()
   submit(st, st.objects[0], bandBody())
   if (by) setNsParamMockSubmitter(NS_NEXT_CHANGE, by)
+}
+
+const CANCEL_REASON = '分界值还要再核一遍，先撤销。'
+
+/** 示例和测试里用：恢复示例数据，赵启明提交、当前的人复核通过了一条规模档的调整，等生效日期 */
+export function withNsBandMockPendingEffective(): void {
+  withNsBandMockChange('赵启明')
+  const st = requireAdmin()
+  Object.assign(changeOf(NS_NEXT_CHANGE)!.change, { status: 'PENDING_EFFECTIVE', reviewerName: st.me, reviewedAt: now() })
+}
+
+/** 示例和测试里用：在上面的基础上申请了生效前撤销，等另一人复核。applicant 给了就把申请人改成那个人（当前的人就能复核） */
+export function withNsBandMockCancelRequest(applicant?: string): void {
+  withNsBandMockPendingEffective()
+  requestCancel(requireAdmin(), changeOf(NS_NEXT_CHANGE)!, CANCEL_REASON)
+  if (applicant) setNsParamMockCancelApplicant(NS_NEXT_CHANGE, applicant)
 }
 
 export function nsDownstreamMocks(mocks: MockRegistry<OperationTypes>): void {
@@ -377,6 +447,7 @@ export function nsDownstreamMocks(mocks: MockRegistry<OperationTypes>): void {
     [
       { name: '规模档（非钢材）现行的分界值', params: BAND, before: asAdmin },
       { name: '规模档有待复核的调整', params: BAND, before: () => withNsBandMockChange() },
+      { name: '规模档有撤销待复核的调整（仍算在途）', params: BAND, before: () => withNsBandMockCancelRequest() },
       { name: '申报核对的连续月数', params: MONTHS, before: asAdmin },
       { name: '规模档：没有登录', params: BAND, before: () => writeMockSession({ loggedIn: false }), error: 1101 },
     ],
@@ -411,14 +482,15 @@ export function nsDownstreamMocks(mocks: MockRegistry<OperationTypes>): void {
       const items = requireAdmin()
         .changes.map((d) => d.change)
         .filter((c) => c.paramType === o.paramType && c.objectKey === o.objectKey)
-        .filter((c) => !req.params.status || c.status === req.params.status)
-        .filter((c) => req.params.scope !== 'TO_REVIEW' || c.canApprove)
+        .filter((c) => !req.params.status || c.status === req.params.status || (req.params.status === 'PENDING_EFFECTIVE' && c.status === 'CANCEL_REVIEW'))
+        .filter((c) => req.params.scope !== 'TO_REVIEW' || c.canApprove || c.canReviewCancel)
         .filter((c) => req.params.scope !== 'MINE' || c.submittedByMe)
       return { items }
     },
     [
       { name: '规模档的变更记录', params: BAND, before: asAdmin },
       { name: '规模档待我复核的', params: { ...BAND, scope: 'TO_REVIEW' }, before: () => withNsBandMockChange('赵启明') },
+      { name: '规模档待我复核的：别人提出的撤销申请', params: { ...BAND, scope: 'TO_REVIEW' }, before: () => withNsBandMockCancelRequest('赵启明') },
     ],
   )
 
@@ -433,6 +505,7 @@ export function nsDownstreamMocks(mocks: MockRegistry<OperationTypes>): void {
     [
       { name: '规模档现行版本的那一条变更', params: { changeId: FIRST_BAND_CHANGE }, before: asAdmin },
       { name: '规模档待复核的调整', params: { changeId: NS_NEXT_CHANGE }, before: () => withNsBandMockChange() },
+      { name: '规模档撤销待复核的调整：带撤销申请', params: { changeId: NS_NEXT_CHANGE }, before: () => withNsBandMockCancelRequest('赵启明') },
     ],
   )
 
@@ -450,6 +523,7 @@ export function nsDownstreamMocks(mocks: MockRegistry<OperationTypes>): void {
       { name: '规模档：和现行的一样', body: { ...BAND_BODY, value: '500,2000,10000' }, before: asAdmin, error: 3532 },
       { name: '规模档：生效日期已经过了', body: { ...BAND_BODY, effectiveAt: nsMockDayAfter(-1) }, before: asAdmin, error: 2531 },
       { name: '规模档：已经有一条在途的调整', body: { ...BAND_BODY, value: '[400,1000]' }, before: () => withNsBandMockChange(), error: 3531 },
+      { name: '规模档：撤销待复核的调整也算在途', body: { ...BAND_BODY, value: '[400,1000]' }, before: () => withNsBandMockCancelRequest(), error: 3531 },
       { name: '规模档：没有填原因', body: { ...BAND_BODY, reason: ' ' }, before: asAdmin, error: 2002 },
       { name: '申报核对的连续月数：不须复核，提交即生效', body: { ...MONTHS, value: '4', reason: '3 个月太短，季节性的品类会被误列', effectiveMode: 'ON_APPROVAL' }, before: asAdmin },
       { name: '申报核对的连续月数：超出范围', body: { ...MONTHS, value: '25', reason: '试一下', effectiveMode: 'ON_APPROVAL' }, before: asAdmin, error: 2530 },
@@ -524,22 +598,56 @@ export function nsDownstreamMocks(mocks: MockRegistry<OperationTypes>): void {
       const d = changeOf(req.params.changeId)
       if (!d) return base(req)
       const st = requireAdmin()
-      if (!req.body.reason?.trim()) throw mockError(2002, '请填写撤销的原因')
       requireStatus(d, 'PENDING_EFFECTIVE', '撤销')
-      Object.assign(d.change, { status: 'WITHDRAWN', withdrawnByName: st.me, withdrawnAt: now(), withdrawReason: req.body.reason })
+      if (!req.body.reason?.trim()) throw mockError(2002, '请填写撤销的原因')
+      requestCancel(st, d, req.body.reason)
       return refresh(st, d)
     },
     [
-      {
-        name: '生效前撤销规模档调整',
-        params: { changeId: NS_NEXT_CHANGE },
-        body: { reason: '分界值还要再核一遍，先撤销。' },
-        before: () => {
-          withNsBandMockChange('赵启明')
-          setNsParamMockStatus(NS_NEXT_CHANGE, 'PENDING_EFFECTIVE')
-        },
-      },
+      { name: '申请生效前撤销规模档调整，进入撤销待复核', params: { changeId: NS_NEXT_CHANGE }, body: { reason: CANCEL_REASON }, before: withNsBandMockPendingEffective },
+      { name: '申请撤销规模档调整没有填原因', params: { changeId: NS_NEXT_CHANGE }, body: { reason: ' ' }, before: withNsBandMockPendingEffective, error: 2002 },
       { name: '还在待复核的规模档调整不能撤销', params: { changeId: NS_NEXT_CHANGE }, body: { reason: '先撤销' }, before: () => withNsBandMockChange(), error: 3102 },
+      { name: '已经在撤销待复核的不能再申请', params: { changeId: NS_NEXT_CHANGE }, body: { reason: '再申请一次' }, before: () => withNsBandMockCancelRequest(), error: 3102 },
+    ],
+  )
+
+  extendOrDefine(
+    mocks,
+    'approveParamChangeCancel',
+    (base) => (req) => {
+      const d = changeOf(req.params.changeId)
+      if (!d) return base(req)
+      const st = requireAdmin()
+      requireCancelReviewer(st, d)
+      const c = d.change
+      /* 照后端：撤销的人记申请人，撤销的原因记申请时填的 */
+      Object.assign(c, { status: 'WITHDRAWN', cancelStatus: 'APPROVED', cancelReviewerName: st.me, cancelReviewedAt: now(), withdrawnByName: c.cancelApplicantName, withdrawnAt: now(), withdrawReason: c.cancelReason })
+      if (req.body?.comment?.trim()) c.cancelReviewComment = req.body.comment
+      return refresh(st, d)
+    },
+    [
+      { name: '复核通过别人提出的规模档撤销申请，变更撤销', params: { changeId: NS_NEXT_CHANGE }, body: {}, before: () => withNsBandMockCancelRequest('赵启明') },
+      { name: '申请撤销的人复核自己的撤销申请', params: { changeId: NS_NEXT_CHANGE }, body: {}, before: () => withNsBandMockCancelRequest(), error: 1530 },
+      { name: '没有申请撤销的规模档调整不能复核撤销', params: { changeId: NS_NEXT_CHANGE }, body: {}, before: withNsBandMockPendingEffective, error: 3102 },
+    ],
+  )
+
+  extendOrDefine(
+    mocks,
+    'rejectParamChangeCancel',
+    (base) => (req) => {
+      const d = changeOf(req.params.changeId)
+      if (!d) return base(req)
+      const st = requireAdmin()
+      requireCancelReviewer(st, d)
+      if (!req.body.comment?.trim()) throw mockError(2002, '请填写驳回撤销的意见')
+      Object.assign(d.change, { status: 'PENDING_EFFECTIVE', cancelStatus: 'REJECTED', cancelReviewerName: st.me, cancelReviewedAt: now(), cancelReviewComment: req.body.comment })
+      return refresh(st, d)
+    },
+    [
+      { name: '驳回别人提出的规模档撤销申请，回到待生效', params: { changeId: NS_NEXT_CHANGE }, body: { comment: '新档位已经和业务方对过，按原定时间生效。' }, before: () => withNsBandMockCancelRequest('赵启明') },
+      { name: '驳回规模档撤销申请没有填意见', params: { changeId: NS_NEXT_CHANGE }, body: { comment: ' ' }, before: () => withNsBandMockCancelRequest('赵启明'), error: 2002 },
+      { name: '申请撤销的人驳回自己的撤销申请', params: { changeId: NS_NEXT_CHANGE }, body: { comment: '不撤了' }, before: () => withNsBandMockCancelRequest(), error: 1530 },
     ],
   )
 }
