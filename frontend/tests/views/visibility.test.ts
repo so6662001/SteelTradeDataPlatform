@@ -964,6 +964,37 @@ describe('加载中、出错、后端拒绝', () => {
     expect(callsOf('listDownstreamListingTargetOptions')).toHaveLength(2)
   })
 
+  it('可选的厂家很多（接口一直说还有下一页）：一页 100 家取到第 30 页为止，白名单下面写明只列出了前多少家', async () => {
+    let n = 0
+    override = (req) => {
+      if (req.operationId !== 'listDownstreamListingTargetOptions') return undefined
+      n++
+      return { items: [{ buyerId: `B${n}`, name: `厂家${n}`, categoryOverlap: true }], nextCursor: `c${n}` }
+    }
+    await open()
+    await settle(40)
+    const asked = callsOf('listDownstreamListingTargetOptions')
+    expect(asked).toHaveLength(30)
+    expect(asked.map((c) => c.query.pageSize)).toEqual(Array(30).fill(100))
+    expect(asked.slice(0, 3).map((c) => c.query.cursor)).toEqual([undefined, 'c1', 'c2'])
+    expect(text(role('targets-truncated'))).toBe('可选的厂家很多，这里只列出了前 30 家。')
+    expect(errors).toEqual([])
+  })
+
+  it('可选的厂家一次取完时（示例数据）没有“只列出了前多少家”这句话', async () => {
+    await open()
+    expect(callsOf('listDownstreamListingTargetOptions')).toHaveLength(1)
+    expect(hasRole('targets-truncated')).toBe(false)
+  })
+
+  it('白名单最多能选几家照后端给的（maxTargets），交给下拉去限制', async () => {
+    const options = await mock<Record<string, unknown>>('getDownstreamListingOptions')
+    override = (req) => (req.operationId === 'getDownstreamListingOptions' ? { ...options, maxTargets: 2 } : undefined)
+    await open()
+    const white = wrapper!.findAllComponents(ElSelect).find((s) => (s.element as HTMLElement).closest?.('[data-role="white"]'))
+    expect(white?.props('multipleLimit')).toBe(2)
+  })
+
   it('变更记录没有取到：表格下面写明并给“重新加载”，别的照常', async () => {
     fault = { code: 5001, operationId: 'listDownstreamListingChanges' }
     await open()
