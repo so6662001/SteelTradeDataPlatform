@@ -1,0 +1,68 @@
+{
+ "scope": "dialog-explain",
+ "title": "弹窗：记录企业的说明",
+ "how": "点“申报核对”页签，点第一家（昆山正大钢铁有限公司）的“记录说明”。",
+ "screenshots": [
+  {
+   "block": "弹窗：记录企业的说明",
+   "proto": "screenshots/13-dialog-explain.prototype.png",
+   "project": "screenshots/13-dialog-explain.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 37,
+  "project": 37
+ },
+ "compared": 1773,
+ "diffs": [
+  {
+   "key": "属性/属性[企业]/名称",
+   "prop": "宽",
+   "proto": "102.5",
+   "project": "133.36",
+   "step": "check-mismatch-text"
+  },
+  {
+   "key": "属性/属性[企业]/取值",
+   "prop": "宽",
+   "proto": "464.5",
+   "project": "433.64",
+   "step": "check-mismatch-text"
+  },
+  {
+   "key": "属性/属性[不符的地方]/名称",
+   "prop": "宽",
+   "proto": "102.5",
+   "project": "133.36",
+   "step": "check-mismatch-text"
+  },
+  {
+   "key": "属性/属性[不符的地方]/取值",
+   "prop": "文字",
+   "proto": "连续 4 个月上传了没有申报的“配套辅材”（钢筋连接套筒）",
+   "project": "连续 3 个月上传了没有申报的“配套辅材”",
+   "step": "check-mismatch-text"
+  },
+  {
+   "key": "属性/属性[不符的地方]/取值",
+   "prop": "宽",
+   "proto": "464.5",
+   "project": "433.64",
+   "step": "check-mismatch-text"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：记录企业的说明",
+   "protoSize": "600×329",
+   "projectSize": "600×329",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 197400,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

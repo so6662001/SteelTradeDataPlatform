@@ -1,0 +1,32 @@
+{
+ "scope": "dialog-band",
+ "title": "弹窗：调整非钢材规模档",
+ "how": "点“非钢材规模档”页签，点“调整档位”。两边都是刚打开、什么都没改的样子。",
+ "screenshots": [
+  {
+   "block": "弹窗：调整非钢材规模档",
+   "proto": "screenshots/14-dialog-band.prototype.png",
+   "project": "screenshots/14-dialog-band.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 39,
+  "project": 39
+ },
+ "compared": 1893,
+ "diffs": [],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：调整非钢材规模档",
+   "protoSize": "600×501",
+   "projectSize": "600×501",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 300600,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

@@ -1,0 +1,1325 @@
+{
+ "scope": "page",
+ "title": "页面：标题区、指标卡、“准入审核”页签",
+ "how": "两边都是打开页面的样子（“准入审核”页签）。",
+ "screenshots": [
+  {
+   "block": "标题区",
+   "proto": "screenshots/01-page-head.prototype.png",
+   "project": "screenshots/01-page-head.project.png"
+  },
+  {
+   "block": "指标卡",
+   "proto": "screenshots/02-stat-cards.prototype.png",
+   "project": "screenshots/02-stat-cards.project.png"
+  },
+  {
+   "block": "页签栏和“准入审核”页签",
+   "proto": "screenshots/03-tab-admission.prototype.png",
+   "project": "screenshots/03-tab-admission.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 235,
+  "project": 233
+ },
+ "compared": 12420,
+ "diffs": [
+  {
+   "key": "标题区/按钮[登记意向]",
+   "prop": "backgroundColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "add-intent-no-api"
+  },
+  {
+   "key": "标题区/按钮[登记意向]",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "add-intent-no-api"
+  },
+  {
+   "key": "标题区/按钮[登记意向]",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "add-intent-no-api"
+  },
+  {
+   "key": "标题区/按钮[登记意向]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "add-intent-no-api"
+  },
+  {
+   "key": "标题区/按钮[登记意向]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "add-intent-no-api"
+  },
+  {
+   "key": "标题区/按钮[登记意向]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "add-intent-no-api"
+  },
+  {
+   "key": "标题区/按钮[登记意向]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "add-intent-no-api"
+  },
+  {
+   "key": "标题区/按钮[登记意向]/图标",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "add-intent-no-api"
+  },
+  {
+   "key": "指标卡",
+   "prop": "高",
+   "proto": "134.89",
+   "project": "106.89",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "指标卡1",
+   "prop": "高",
+   "proto": "134.89",
+   "project": "106.89",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "指标卡1/数值",
+   "prop": "文字",
+   "proto": "1,260家",
+   "project": "—家",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "指标卡1/单位",
+   "prop": "位置 x",
+   "proto": "86.08",
+   "project": "47",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "指标卡1/脚注",
+   "prop": "高",
+   "proto": "42",
+   "project": "14",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "指标卡1/脚注1",
+   "prop": "文字",
+   "proto": "只经营非钢材 412",
+   "project": "只经营非钢材 —",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "指标卡1/脚注1",
+   "prop": "宽",
+   "proto": "94.95",
+   "project": "87.13",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "指标卡1/脚注2",
+   "prop": "文字",
+   "proto": "两类都经营 848",
+   "project": "两类都经营 —",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "指标卡1/脚注2",
+   "prop": "位置 x",
+   "proto": "17",
+   "project": "118.13",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "指标卡1/脚注2",
+   "prop": "位置 y",
+   "proto": "105.89",
+   "project": "77.89",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "指标卡1/脚注2",
+   "prop": "宽",
+   "proto": "82.95",
+   "project": "75.13",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "指标卡2",
+   "prop": "高",
+   "proto": "134.89",
+   "project": "106.89",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "指标卡2/数值",
+   "prop": "文字",
+   "proto": "5家",
+   "project": "4家",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡2/脚注1",
+   "prop": "文字",
+   "proto": "原型展示 6 条示例",
+   "project": "全部申请 6 份",
+   "step": "stat-demo-footnote"
+  },
+  {
+   "key": "指标卡2/脚注1",
+   "prop": "宽",
+   "proto": "96.86",
+   "project": "72.86",
+   "step": "stat-demo-footnote"
+  },
+  {
+   "key": "指标卡3",
+   "prop": "高",
+   "proto": "134.89",
+   "project": "106.89",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "指标卡3/数值",
+   "prop": "文字",
+   "proto": "3家",
+   "project": "1家",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡3/脚注1",
+   "prop": "文字",
+   "proto": "已通知 1",
+   "project": "已通知 0",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "指标卡4",
+   "prop": "高",
+   "proto": "134.89",
+   "project": "106.89",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "指标卡5",
+   "prop": "高",
+   "proto": "134.89",
+   "project": "106.89",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "指标卡5/数值",
+   "prop": "文字",
+   "proto": "14.7万行",
+   "project": "—万行",
+   "step": "stat-backlog-no-api"
+  },
+  {
+   "key": "指标卡5/单位",
+   "prop": "位置 x",
+   "proto": "71.61",
+   "project": "47",
+   "step": "stat-backlog-no-api"
+  },
+  {
+   "key": "指标卡5/脚注",
+   "prop": "高",
+   "proto": "28",
+   "project": "14",
+   "step": "stat-backlog-no-api"
+  },
+  {
+   "key": "指标卡5/脚注1",
+   "prop": "文字",
+   "proto": "原型展示前 6 个原文品名，共 12.4 万行",
+   "project": "等数据接入以后才有",
+   "step": "stat-backlog-no-api"
+  },
+  {
+   "key": "指标卡5/脚注1",
+   "prop": "宽",
+   "proto": "191.61",
+   "project": "108",
+   "step": "stat-backlog-no-api"
+  },
+  {
+   "key": "指标卡5/脚注1",
+   "prop": "高",
+   "proto": "28",
+   "project": "14",
+   "step": "stat-backlog-no-api"
+  },
+  {
+   "key": "指标卡5/脚注1/数",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-backlog-no-api"
+  },
+  {
+   "key": "页签卡片",
+   "prop": "位置 y",
+   "proto": "250.48",
+   "project": "222.48",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "页签卡片",
+   "prop": "高",
+   "proto": "600.16",
+   "project": "655.16",
+   "step": "application-no"
+  },
+  {
+   "key": "页签[准入审核]/角标",
+   "prop": "文字",
+   "proto": "5",
+   "project": "4",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "申请表",
+   "prop": "高",
+   "proto": "388.52",
+   "project": "443.52",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/表",
+   "prop": "高",
+   "proto": "388.52",
+   "project": "443.52",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第1行",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第1行/第1格",
+   "prop": "文字",
+   "proto": "NA-20261124-0062026-11-24 09:12",
+   "project": "74000000000000000012026-11-24 09:30",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第1行/第1格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第1行/第2格",
+   "prop": "文字",
+   "proto": "无锡恒固紧固件销售有限公司江苏 · 无锡 · 只经营非钢材",
+   "project": "潍坊兴盛金属材料有限公司— · 钢材和非钢材都经营",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第1行/第2格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第1行/第3格",
+   "prop": "文字",
+   "proto": "配套辅材全部在受理范围内",
+   "project": "建筑钢材配套辅材全部在受理范围内",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第1行/第3格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第1行/第3格/大类[配套辅材]",
+   "prop": "宽",
+   "proto": "92",
+   "project": "66",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第1行/第3格/大类[配套辅材]",
+   "prop": "高",
+   "proto": "25",
+   "project": "24",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第1行/第3格/大类[配套辅材]/主营",
+   "prop": "文字",
+   "proto": "true",
+   "project": "false",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第1行/第4格",
+   "prop": "文字",
+   "proto": "非钢材 500–2000 万元",
+   "project": "",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第1行/第4格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第1行/第5格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第1行/第6格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第1行/第7格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第1行/第8格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第2行",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第2行/第1格",
+   "prop": "文字",
+   "proto": "NA-20261124-0042026-11-24 08:40",
+   "project": "74000000000000000022026-11-23 09:30",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第2行/第1格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第2行/第2格",
+   "prop": "文字",
+   "proto": "常州凯盛钢管扣件有限公司江苏 · 常州 · 钢材和非钢材都经营",
+   "project": "南京鼎力实业有限公司— · 只经营非钢材",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第2格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第2行/第3格",
+   "prop": "文字",
+   "proto": "管材配套辅材全部在受理范围内",
+   "project": "配套辅材五金工具部分不在受理范围内，只接收范围内的",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第3格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第2行/第3格/大类[管材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第3格/大类[管材]/主营",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第3格/大类[配套辅材]",
+   "prop": "宽",
+   "proto": "66",
+   "project": "92",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第3格/大类[配套辅材]",
+   "prop": "高",
+   "proto": "24",
+   "project": "25",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第3格/大类[配套辅材]/主营",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第4格",
+   "prop": "文字",
+   "proto": "非钢材 500 万元以下钢材 5–10 万吨",
+   "project": "",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第4格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第2行/第5格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第2行/第6格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第2行/第7格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第2行/第8格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第3行",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第3行/第1格",
+   "prop": "文字",
+   "proto": "NA-20261123-0112026-11-23 16:25",
+   "project": "74000000000000000032026-11-22 09:30",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第3行/第1格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第3行/第2格",
+   "prop": "文字",
+   "proto": "徐州广厦建材有限公司江苏 · 徐州 · 只经营非钢材",
+   "project": "南京广源金属材料有限公司— · 只经营非钢材",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第2格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第3行/第3格",
+   "prop": "文字",
+   "proto": "配套辅材水泥部分不在受理范围内，只接收范围内的",
+   "project": "水泥砂石全部不在受理范围内",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第3格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第3行/第3格/大类[配套辅材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第3格/大类[配套辅材]/主营",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第3格/大类[水泥]",
+   "prop": "宽",
+   "proto": "42",
+   "project": "68",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第3格/大类[水泥]",
+   "prop": "高",
+   "proto": "24",
+   "project": "25",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第3格/大类[水泥]/主营",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第4格",
+   "prop": "文字",
+   "proto": "非钢材 2000 万–1 亿元",
+   "project": "",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第4格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第3行/第5格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第3行/第6格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第3行/第7格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第3行/第8格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第4行",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第4行/第1格",
+   "prop": "文字",
+   "proto": "NA-20261123-0072026-11-23 11:03",
+   "project": "74000000000000000042026-11-21 09:30",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第4行/第1格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第4行/第2格",
+   "prop": "文字",
+   "proto": "南通瑞达五金机电有限公司江苏 · 南通 · 只经营非钢材",
+   "project": "成都裕丰实业有限公司— · 加工企业",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第2格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第4行/第3格",
+   "prop": "文字",
+   "proto": "五金工具电线电缆全部不在受理范围内",
+   "project": "中厚板全部在受理范围内",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第3格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第4行/第3格/大类[五金工具]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第3格/大类[五金工具]/主营",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第3格/大类[电线电缆]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第3格/大类[电线电缆]/主营",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第4格",
+   "prop": "文字",
+   "proto": "非钢材 500–2000 万元",
+   "project": "",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第4格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第4行/第5格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第4行/第6格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第4行/第7格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第4行/第8格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第5行",
+   "prop": "高",
+   "proto": "58",
+   "project": "69.52",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第1格",
+   "prop": "文字",
+   "proto": "NA-20261122-0032026-11-22 14:48",
+   "project": "74000000000000000052026-11-20 09:30",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第5行/第1格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69.52",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第2格",
+   "prop": "文字",
+   "proto": "扬州金桥金属加工厂江苏 · 扬州 · 加工企业",
+   "project": "天津汇通物资有限公司— · 只经营钢材",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第2格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69.52",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第3格",
+   "prop": "文字",
+   "proto": "热轧板卷配套辅材全部在受理范围内",
+   "project": "管材全部在受理范围内",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第3格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69.52",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第3格/大类[热轧板卷]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第3格/大类[热轧板卷]/主营",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第3格/大类[配套辅材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第3格/大类[配套辅材]/主营",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第4格",
+   "prop": "文字",
+   "proto": "非钢材 500 万元以下钢材 1–5 万吨",
+   "project": "",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第4格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69.52",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第5格",
+   "prop": "文字",
+   "proto": "已通过",
+   "project": "未通过",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第5格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69.52",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第5格/标签",
+   "prop": "color",
+   "proto": "rgb(103, 194, 58)",
+   "project": "rgb(245, 108, 108)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第5格/标签",
+   "prop": "borderTopColor",
+   "proto": "rgb(179, 225, 157)",
+   "project": "rgb(250, 182, 182)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第5格/标签",
+   "prop": "borderRightColor",
+   "proto": "rgb(179, 225, 157)",
+   "project": "rgb(250, 182, 182)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第5格/标签",
+   "prop": "borderBottomColor",
+   "proto": "rgb(179, 225, 157)",
+   "project": "rgb(250, 182, 182)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第5格/标签",
+   "prop": "borderLeftColor",
+   "proto": "rgb(179, 225, 157)",
+   "project": "rgb(250, 182, 182)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第6格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69.52",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第7格",
+   "prop": "文字",
+   "proto": "待审核",
+   "project": "已退回2026-11-24 退回，等企业补充",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第7格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69.52",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第7格/标签",
+   "prop": "color",
+   "proto": "rgb(230, 162, 60)",
+   "project": "rgb(144, 147, 153)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第7格/标签",
+   "prop": "backgroundColor",
+   "proto": "rgb(253, 246, 236)",
+   "project": "rgb(244, 244, 245)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第7格/标签",
+   "prop": "borderTopColor",
+   "proto": "rgb(250, 236, 216)",
+   "project": "rgb(233, 233, 235)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第7格/标签",
+   "prop": "borderRightColor",
+   "proto": "rgb(250, 236, 216)",
+   "project": "rgb(233, 233, 235)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第7格/标签",
+   "prop": "borderBottomColor",
+   "proto": "rgb(250, 236, 216)",
+   "project": "rgb(233, 233, 235)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第7格/标签",
+   "prop": "borderLeftColor",
+   "proto": "rgb(250, 236, 216)",
+   "project": "rgb(233, 233, 235)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第8格",
+   "prop": "文字",
+   "proto": "审核",
+   "project": "查看",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第8格",
+   "prop": "高",
+   "proto": "58",
+   "project": "69.52",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第8格/按钮[审核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "69",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第1格",
+   "prop": "文字",
+   "proto": "NA-20261120-0092026-11-20 10:17",
+   "project": "74000000000000000062026-11-19 09:30",
+   "step": "application-no"
+  },
+  {
+   "key": "申请表/第6行/第1格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "69",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第2格",
+   "prop": "文字",
+   "proto": "苏州固联建筑配件有限公司江苏 · 苏州 · 只经营非钢材",
+   "project": "邯郸盛达钢铁贸易有限公司— · 只经营非钢材",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第2格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "69",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第3格",
+   "prop": "文字",
+   "proto": "配套辅材全部在受理范围内",
+   "project": "电线电缆全部不在受理范围内",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第3格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "69",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第3格/大类[配套辅材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第3格/大类[配套辅材]/主营",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第4格",
+   "prop": "文字",
+   "proto": "非钢材 2000 万–1 亿元",
+   "project": "",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第4格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "69",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第5格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "69",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第6格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "69",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第7格",
+   "prop": "文字",
+   "proto": "已通过2026-08-05 入驻（示例企业）",
+   "project": "已登记意向已转入意向登记",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第7格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "69",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第7格/标签",
+   "prop": "color",
+   "proto": "rgb(103, 194, 58)",
+   "project": "rgb(144, 147, 153)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第7格/标签",
+   "prop": "backgroundColor",
+   "proto": "rgb(240, 249, 235)",
+   "project": "rgb(244, 244, 245)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第7格/标签",
+   "prop": "borderTopColor",
+   "proto": "rgb(225, 243, 216)",
+   "project": "rgb(233, 233, 235)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第7格/标签",
+   "prop": "borderRightColor",
+   "proto": "rgb(225, 243, 216)",
+   "project": "rgb(233, 233, 235)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第7格/标签",
+   "prop": "borderBottomColor",
+   "proto": "rgb(225, 243, 216)",
+   "project": "rgb(233, 233, 235)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第7格/标签",
+   "prop": "borderLeftColor",
+   "proto": "rgb(225, 243, 216)",
+   "project": "rgb(233, 233, 235)",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第8格",
+   "prop": "文字",
+   "proto": "重新审核",
+   "project": "查看",
+   "step": "admission-view-not-rereview"
+  },
+  {
+   "key": "申请表/第6行/第8格",
+   "prop": "高",
+   "proto": "69.52",
+   "project": "69",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第8格/按钮[重新审核]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "admission-view-not-rereview"
+  },
+  {
+   "key": "申请表/第1行/第3格/大类[建筑钢材]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第1行/第3格/大类[建筑钢材]/主营",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第3格/大类[五金工具]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第2行/第3格/大类[五金工具]/主营",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第3格/大类[砂石]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第3行/第3格/大类[砂石]/主营",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第3格/大类[中厚板]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第4行/第3格/大类[中厚板]/主营",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第3格/大类[管材]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第3格/大类[管材]/主营",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第7格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第5行/第8格/按钮[查看]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第3格/大类[电线电缆]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第3格/大类[电线电缆]/主营",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "admission-sample-rows"
+  },
+  {
+   "key": "申请表/第6行/第8格/按钮[查看]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "admission-view-not-rereview"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "标题区",
+   "protoSize": "1184×72",
+   "projectSize": "1184×72",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 85248,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "指标卡",
+   "protoSize": "1184×136",
+   "projectSize": "1184×136",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 161024,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "页签栏和“准入审核”页签",
+   "protoSize": "1184×300",
+   "projectSize": "1184×300",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 355200,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

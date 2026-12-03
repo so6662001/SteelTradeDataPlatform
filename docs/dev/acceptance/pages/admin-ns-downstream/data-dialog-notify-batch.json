@@ -1,0 +1,173 @@
+{
+ "scope": "dialog-notify-batch",
+ "title": "弹窗：受理范围扩大后批量通知",
+ "how": "点“意向登记”页签，点“受理范围扩大后批量通知”。",
+ "screenshots": [
+  {
+   "block": "弹窗：受理范围扩大后批量通知",
+   "proto": "screenshots/11-dialog-notify-batch.prototype.png",
+   "project": "screenshots/11-dialog-notify-batch.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 29,
+  "project": 19
+ },
+ "compared": 869,
+ "diffs": [
+  {
+   "key": "弹窗/水平居中",
+   "prop": "高",
+   "proto": "290.59",
+   "project": "304.78",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "弹窗",
+   "prop": "高",
+   "proto": "290.59",
+   "project": "304.78",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "弹窗/内容",
+   "prop": "高",
+   "proto": "152.59",
+   "project": "184.78",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "表单/位置",
+   "prop": "高",
+   "proto": "82",
+   "project": "32",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "表单[通知方式]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "表单[通知方式]/必填",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "表单[通知方式]/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "表单[通知方式]/内容",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "表单[通知方式]/选项",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "表单[通知方式]/选项[短信]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "表单[通知方式]/选项[短信]/文字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "表单[通知方式]/选项[短信]/选中",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "表单[通知方式]/选项[邮件]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "表单[通知方式]/选项[邮件]/文字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "表单[通知方式]/选项[邮件]/选中",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "底栏",
+   "prop": "位置 y",
+   "proto": "226.59",
+   "project": "240.78",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "底栏/提示",
+   "prop": "位置 y",
+   "proto": "251.34",
+   "project": "265.53",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "底栏/按钮[取消]",
+   "prop": "位置 y",
+   "proto": "242.59",
+   "project": "256.78",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "底栏/按钮[发送通知]",
+   "prop": "位置 y",
+   "proto": "242.59",
+   "project": "256.78",
+   "step": "notify-batch-no-channel"
+  },
+  {
+   "key": "提示1",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "notify-batch-no-channel"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：受理范围扩大后批量通知",
+   "protoSize": "600×241",
+   "projectSize": "600×241",
+   "differing": 19,
+   "clearlyDiffering": 0,
+   "maxDelta": 20,
+   "total": 144600,
+   "box": "x 0–599，y 0–240",
+   "diffImage": "pixel-diff/11-dialog-notify-batch.png"
+  }
+ ]
+}

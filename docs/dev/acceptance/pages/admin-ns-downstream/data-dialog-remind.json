@@ -1,0 +1,96 @@
+{
+ "scope": "dialog-remind",
+ "title": "弹窗：提醒企业更正经营大类申报",
+ "how": "点“申报核对”页签，点第一家（昆山正大钢铁有限公司）的“提醒企业”。",
+ "screenshots": [
+  {
+   "block": "弹窗：提醒企业更正经营大类申报",
+   "proto": "screenshots/12-dialog-remind.prototype.png",
+   "project": "screenshots/12-dialog-remind.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 41,
+  "project": 41
+ },
+ "compared": 2013,
+ "diffs": [
+  {
+   "key": "属性/属性[企业]/名称",
+   "prop": "宽",
+   "proto": "132.42",
+   "project": "169.5",
+   "step": "check-mismatch-text"
+  },
+  {
+   "key": "属性/属性[企业]/取值",
+   "prop": "宽",
+   "proto": "454.58",
+   "project": "417.5",
+   "step": "check-mismatch-text"
+  },
+  {
+   "key": "属性/属性[申报的经营大类]/名称",
+   "prop": "宽",
+   "proto": "132.42",
+   "project": "169.5",
+   "step": "check-mismatch-text"
+  },
+  {
+   "key": "属性/属性[申报的经营大类]/取值",
+   "prop": "宽",
+   "proto": "454.58",
+   "project": "417.5",
+   "step": "check-mismatch-text"
+  },
+  {
+   "key": "属性/属性[不符的地方]/名称",
+   "prop": "宽",
+   "proto": "132.42",
+   "project": "169.5",
+   "step": "check-mismatch-text"
+  },
+  {
+   "key": "属性/属性[不符的地方]/取值",
+   "prop": "文字",
+   "proto": "连续 4 个月上传了没有申报的“配套辅材”（钢筋连接套筒）",
+   "project": "连续 3 个月上传了没有申报的“配套辅材”",
+   "step": "check-mismatch-text"
+  },
+  {
+   "key": "属性/属性[不符的地方]/取值",
+   "prop": "宽",
+   "proto": "454.58",
+   "project": "417.5",
+   "step": "check-mismatch-text"
+  },
+  {
+   "key": "属性/属性[已提醒]/名称",
+   "prop": "宽",
+   "proto": "132.42",
+   "project": "169.5",
+   "step": "check-mismatch-text"
+  },
+  {
+   "key": "属性/属性[已提醒]/取值",
+   "prop": "宽",
+   "proto": "454.58",
+   "project": "417.5",
+   "step": "check-mismatch-text"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：提醒企业更正经营大类申报",
+   "protoSize": "620×458",
+   "projectSize": "620×458",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 283960,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}
