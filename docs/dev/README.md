@@ -182,7 +182,8 @@ cursor:
   - **T-M4-20 可以开工**（业务方 14:58 UTC）：第一个交付项是真实大小表上的耗时试算，算不完就停下来回报，结论回报后才往下做（OQ-453）。T-M4-20、T-M4-21 的范围加了品名一级和“省 × 大类”这类表、“逐对追加屏蔽隐藏的格子一律保持隐藏”、分地区的品名查询只能选整周期。进入实现不等于放开。
   - T-M4-19 的后续（已加进交付项）：从严口径下只凭合计就能算出的表连合计一起隐藏的设计（OQ-452）；全国带时间的表可选的补法（OQ-454）。
   - 放开不自动：甲通过反推测试以后，结果报业务方、得到答复再拿掉暂定规则（OQ-455）。
-  - 还等业务方的：销售大区（OQ-413 至 OQ-416、OQ-426）、OQ-433、OQ-434、OQ-440（授权内容已交协调者去问，答复以前不加授权）。还没有问的：走退路的表比例高到多少算不能接受（OQ-424），等真实大小的试算结果。
+  - 业务方 2026-12-03 15:06 UTC 批准 OQ-440（原文：“批准：只给这一张表的只读权限”）：`sdp_upstream` 对 `sdp_biz.disclosure_granularity` 只查询，不含别的表和别的操作；清单在 `architecture.md` 第 3.2 节，脚本和权限测试随 T-M4-06 的跟进改。
+  - 还等业务方的：销售大区（OQ-413 至 OQ-416、OQ-426）、OQ-433、OQ-434。还没有问的：走退路的表比例高到多少算不能接受（OQ-424），等真实大小的试算结果。
 - **原型同步（2026-12-03 14:40 UTC，13:10:05 和 14:14:40 UTC 两轮一起）**：仓库里的 `docs/prototype/` 已和 store 逐文件一致。改到的 16 个文件：`admin/audit.html`、`admin/master-category.html`、`admin/master-region.html`、`admin/privacy-params.html`、`admin/workbench.html`、`assets/css/app.css`、`assets/js/app.js`、`assets/js/upstream-board.js`、`downstream/ledger.html`、`index.html`、`upstream/dashboard.html`、`upstream/demo.html`、`upstream/directory.html`、`upstream/export.html`、`upstream/price.html`、`upstream/query.html`。
   - 13:10 UTC 那一轮：按业务方 12:54 UTC 的四处去掉“待确认”；防反推参数页“导出文件下架”页签多了“运营”视角（能申请、不能复核）。
   - 14:14 UTC 那一轮：**上游所有分省、分市、销售大区的出数都画成“暂不提供”，全国照常**（平台加的临时限制，不是业务方的选择；待确认，需求 N-103、OQ-412、OQ-448）。看板的地区分布、多维查询的地区下拉和“省 × 大类”、量价视图的分地区量价、导出中心的规则说明、透明账本的公示和预览都改了；反推用例集加了“分组差分：改划分”一行（252 条）；入口页版本到 V0.24。原型没有动的：全国范围内两个方向都出合计的表（OQ-449）、下游行业对标（OQ-450）。原型自己取的几处画法登记在 OQ-451。
