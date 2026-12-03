@@ -208,6 +208,21 @@ test.describe('上传条件规则 · 联调', () => {
     await dlg.locator('[data-role="dim"]').click()
     await expect(dropdownItems(page)).toHaveCount(sales.items.length)
     await page.keyboard.press('Escape')
+
+    /* 窗口默认停在“只上传 · 大类”。大类的可选项来自企业画像的选项接口：取得到就和后端给的一样，取不到就改成自己填编码 */
+    const listing = await page.request.get('/api/downstream/listing/options')
+    if (listing.status() === 200) {
+      const categories = ((await listing.json()) as { data: { categories: { name: string }[] } }).data.categories
+      console.log(`企业画像的选项接口取得到：大类 ${categories.length} 个`)
+      expect(categories.length).toBeGreaterThan(0)
+      await dlg.locator('[data-role="values"]').click()
+      await expect(dropdownItems(page)).toHaveText(categories.map((c) => c.name))
+      await page.keyboard.press('Escape')
+      await expect(dlg.locator('[data-role="free-entry"]')).toHaveCount(0)
+    } else {
+      console.log(`企业画像的选项接口取不到（${listing.status()}）：大类改成自己填编码`)
+      await expect(dlg.locator('[data-role="free-entry"]')).toBeVisible()
+    }
     await dlg.getByRole('button', { name: '取消' }).click()
 
     await typeTab(page, '库存数据规则').click()
