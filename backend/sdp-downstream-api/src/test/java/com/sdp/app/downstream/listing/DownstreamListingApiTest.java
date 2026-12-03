@@ -265,8 +265,10 @@ class DownstreamListingApiTest {
         assertThat(mine.get("requestedMode").asText()).isEqualTo("REAL_NAME");
         assertThat(mine.get("canApply").asBoolean()).isFalse();
         JsonNode pending = mine.get("pendingProfile");
+        // providesPrice 跟着价格上传开关走（T-M2-05 接上了来源）：这家企业没有开过价格上传，是 false
         assertThat(fieldNames(pending)).containsExactly("version", "state", "region", "categories", "brands",
-                "steelScaleBand", "coverage", "confirmedAt");
+                "steelScaleBand", "coverage", "providesPrice", "confirmedAt");
+        assertThat(pending.get("providesPrice").asBoolean()).isFalse();
         assertThat(pending.get("region").toString()).isEqualTo("{\"provinceCode\":\"320000\",\"provinceName\":"
                 + "\"江苏省\",\"cityCode\":\"320500\",\"cityName\":\"苏州市\",\"area\":\"华东\"}");
         assertThat(pending.get("categories").get(0).get("main").asBoolean()).isTrue();
