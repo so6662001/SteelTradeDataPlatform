@@ -1,0 +1,26 @@
+/* 原型 docs/prototype/admin/ns-downstream.html 页面自带的样式，原样搬过来。
+ * 页面和它的页签各是一个组件，都用 <style scoped src> 引这一份。 */
+.ent-name b { font-weight: 600; }
+.ent-name span { display: block; font-size: 12px; color: var(--stp-sub); margin-top: 2px; }
+.c-tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 12px; line-height: 20px; margin: 2px 6px 2px 0; background: #eef4ff; color: #2b5fb8; border: 1px solid #d5e3fb; }
+.c-tag.ns { background: #f0faf4; color: #1c7a47; border-color: #cfead9; }
+.c-tag.no { background: #f5f6f8; color: #8a94a3; border-color: #e3e6eb; border-style: dashed; }
+.c-tag.bad { background: #fff3f3; color: #c0392b; border-color: #f6d2d2; }
+.c-tag.main::after { content: "主营"; font-size: 11px; margin-left: 4px; opacity: .75; }
+.ex-tag { font-size: 11px; color: #b26a00; background: #fff8eb; border: 1px solid #f5dfb5; border-radius: 3px; padding: 0 5px; margin-left: 6px; font-weight: 400; }
+.bar { display: inline-block; height: 8px; border-radius: 4px; background: #409eff; vertical-align: middle; margin-right: 6px; }
+.bar.ns { background: #18a058; }
+.band-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.band-row .box { border: 1px solid var(--stp-border); border-radius: 6px; padding: 12px 14px; }
+.band-row .box span { font-size: 12px; color: var(--stp-sub); }
+.band-row .box b { display: block; font-size: 16px; font-weight: 600; margin: 2px 0 6px; }
+.band-row .box em { font-style: normal; font-size: 12px; color: var(--stp-sub); }
+.rule-list { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.9; }
+.sub-h { font-size: 14px; font-weight: 600; margin: 18px 0 8px; }
+.sub-h small { font-weight: 400; color: var(--stp-sub); margin-left: 8px; font-size: 12px; }
+
+/* 以下是原型没有的 */
+/* 列表取不到、取不完时表下面的那一行说明 */
+.more-note { margin-top: 10px; }
+/* 不能点的“调整核对参数”：原型上是链接，这里灰掉 */
+.link-off { color: #a8abb2; cursor: not-allowed; }
