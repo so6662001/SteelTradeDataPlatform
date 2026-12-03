@@ -99,7 +99,7 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     scopes: PAGES,
     title: '状态条“当前被 N 家厂家订阅”：原型写 23，工程写“—”',
     reason: '被订阅的厂家家数现在没有接口（厂家选购、订阅是 M3 的功能）。写“—”，鼠标停上去说明，不编数。',
-    ref: 'RULES-BATCH7“接口没有或不够用的地方照实写，页面上按规则处理”；T-M1-21 汇报“没有接口的数据位”；T-M1-21.oq.md',
+    ref: 'RULES-BATCH7“接口没有或不够用的地方照实写，页面上按规则处理”；T-M1-21 的记录“没有数据的位置”；OQ-386',
     async apply(proto, project) {
       await copyText(proto, project, '.status-line > span:nth-child(3) > b')
     },
@@ -109,7 +109,7 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     scopes: ALL,
     title: '“下一个数据池调整周期”的日期：原型写 2026-12-01，工程写“—”（经营大类的用途框、切换弹窗的“已订阅你的厂家”和影响第二条、去掉经营大类的说明）',
     reason: '下一个数据池调整周期从哪一天起现在没有接口（数据池调整周期是 M3 的功能）；原型的日期是示例。写“—”，不编日期。',
-    ref: 'T-M1-21 汇报“没有接口的数据位”；T-M1-21.oq.md',
+    ref: 'T-M1-21 的记录“没有数据的位置”；OQ-386',
     async apply(proto, project) {
       const date = await protoCycle(proto)
       if (!date) return
@@ -124,7 +124,7 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     scopes: PAGES,
     title: '数据覆盖声明下面“应与上传条件规则一致：”后面：原型写着现行规则的内容（“当前 v7 为……”），工程写“—”',
     reason: '上传条件规则现行的内容是“上传条件规则”页面的数据（那一页是另一条线在做的 T-M2-22），这一页没有接它；原型的是示例。写“—”，旁边的链接能到那一页。',
-    ref: 'T-M1-21 汇报“没有接口的数据位”；T-M1-21.oq.md',
+    ref: 'T-M1-21 的记录“没有数据的位置”；OQ-386',
     async apply(proto, project) {
       const now = await proto.evaluate(() => {
         const smalls = Array.from(document.querySelectorAll('.el-form-item__content > .small.muted'))
@@ -170,7 +170,7 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     scopes: PAGES,
     title: '名录预览里平台记录、评定的三项：原型写“质量评级 A”“活跃”“接入时长 14 个月”，工程两个标签写“质量评级 —”“活跃等级 —”，三项取值写“—”',
     reason: '接入时长、数据质量评级、近 3 个月活跃等级由平台记录和评定，现在没有接口（质量评级、活跃等级是 M2、M3 的功能）；原型的是示例。写“—”，不编。第二个标签原型只写取值“活跃”，取值没有了以后只剩一个“—”看不出是什么，所以写成“活跃等级 —”。',
-    ref: 'T-M1-21 汇报“没有接口的数据位”；T-M1-21.oq.md',
+    ref: 'T-M1-21 的记录“没有数据的位置”；OQ-386',
     async apply(proto, project) {
       const read = (): { tags: string[]; values: string[] } => {
         const tags = Array.from(document.querySelectorAll('.dir-card .tags .el-tag'))

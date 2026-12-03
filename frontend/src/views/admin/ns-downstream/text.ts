@@ -298,6 +298,7 @@ export function bandsLine(value: string | undefined, fallback?: string): string 
 export const CHANGE_STATUS_TEXT: Record<ParamChangeStatus, string> = {
   IN_REVIEW: '待复核',
   PENDING_EFFECTIVE: '待生效',
+  CANCEL_REVIEW: '撤销待复核',
   EFFECTIVE: '已生效',
   REJECTED: '已驳回',
   WITHDRAWN: '已撤回',

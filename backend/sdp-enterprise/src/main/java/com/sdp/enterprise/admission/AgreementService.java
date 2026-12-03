@@ -86,21 +86,31 @@ public class AgreementService {
         AuditEvent event = AuditEvent.of(AuditAction.AGREEMENT_CONFIRM)
                 .object(OBJECT_AGREEMENT, type.name() + ":" + version)
                 .summary("在线确认《" + type.label() + "》").build();
-        AgreementSigning signing = auditLogger.call(event, op -> bizTransaction.execute(tx -> {
-            LocalDateTime now = EnterpriseTime.now(clock);
-            AgreementSigning created = new AgreementSigning(ids.nextId(), enterpriseId, type, version,
-                    admin.userId(), nameOf(admin), now);
-            try {
-                agreements.insertSigning(created);
-            } catch (DuplicateKeyException e) {
-                // 同一时刻另一个请求已经确认了：以那一条为准
-                return agreements.findSigning(enterpriseId, type, version).orElseThrow(() -> e);
+        AgreementSigning signing = auditLogger.call(event, op -> {
+            DuplicateKeyException[] duplicate = new DuplicateKeyException[1];
+            AgreementSigning created = bizTransaction.execute(tx -> {
+                LocalDateTime now = EnterpriseTime.now(clock);
+                AgreementSigning mine = new AgreementSigning(ids.nextId(), enterpriseId, type, version,
+                        admin.userId(), nameOf(admin), now);
+                try {
+                    agreements.insertSigning(mine);
+                } catch (DuplicateKeyException e) {
+                    duplicate[0] = e;
+                    tx.setRollbackOnly();
+                    return null;
+                }
+                onboarding.markCompleted(enterpriseId, OnboardingStep.AGREEMENT);
+                op.after(AuditValues.builder().put("协议", type.label()).put("协议版本", version)
+                        .put("确认时间", now).build());
+                return mine;
+            });
+            if (created != null) {
+                return created;
             }
-            onboarding.markCompleted(enterpriseId, OnboardingStep.AGREEMENT);
-            op.after(AuditValues.builder().put("协议", type.label()).put("协议版本", version)
-                    .put("确认时间", now).build());
-            return created;
-        }));
+            // 同一时刻另一个请求已经确认了：以那一条为准。要等自己的事务结束以后再读——
+            // 可重复读下事务里看到的是事务开始时的数据，读不到对方刚提交的那一行。
+            return agreements.findSigning(enterpriseId, type, version).orElseThrow(() -> duplicate[0]);
+        });
         return new AgreementStatus(current, signing);
     }
 
