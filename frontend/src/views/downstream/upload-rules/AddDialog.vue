@@ -114,7 +114,7 @@ watch(
 // ---------------------------------------------------------------- 表单
 
 /** 规则里已经有的同一格（条件类型、维度、运算都一样）的条件；整份替换时不看 */
-const existing = computed(() => (replaceAll.value ? undefined : props.list.find((c) => slotKey(c) === slotKey(form))))
+const existing = computed(() => (replaceAll.value || !def.value ? undefined : props.list.find((c) => slotKey(c) === slotKey(form))))
 
 /** 上一次从规则里带出来的取值。原样没有动过时，换到空着的一格要清掉：不把这一格的取值带到别的格里去 */
 let prefilled = ''

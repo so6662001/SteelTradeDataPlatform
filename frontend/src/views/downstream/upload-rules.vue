@@ -211,9 +211,10 @@ function openAdd(preset: AddPreset | null = null): void {
 
 async function onAdd(condition: UploadRuleConditionInput, replaceAll: boolean): Promise<void> {
   const t = dtype.value
-  const kept = replaceAll ? [] : list.value.filter((c) => slotKey(c) !== slotKey(condition)).map(inputOf)
-  const replaced = !replaceAll && kept.length < list.value.length
-  if (!(await putDraft(t, [...kept, condition]))) return
+  const replaced = !replaceAll && list.value.some((c) => slotKey(c) === slotKey(condition))
+  /* 替换的留在原来的位置 */
+  const next = replaceAll ? [condition] : replaced ? list.value.map((c) => (slotKey(c) === slotKey(condition) ? condition : inputOf(c))) : [...list.value.map(inputOf), condition]
+  if (!(await putDraft(t, next))) return
   addOpen.value = false
   ElMessage({ message: replaceAll ? '已套用模板，请试算后保存' : replaced ? '条件已替换，保存前需试算' : '条件已添加到规则草稿，保存前需试算', type: 'success' })
 }
