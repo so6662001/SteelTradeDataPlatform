@@ -102,7 +102,9 @@ test.describe('地区与仓库 · 主数据管理员', () => {
     const zones = card(page, '上游自定义销售大区')
     await expect(zones.locator('.card-title .el-tag')).toHaveText('只读')
     await expect(zones.locator('.el-table__empty-block')).toContainText('上游的自定义销售大区还没有上线')
-    await expect(zones.locator('.tip-box')).toContainText('大区内贡献企业数仍受 k = 5 门槛与优势度约束')
+    /* 主数据管理员没有防反推参数的权限，看不到 k 的数值（业务方 2026-12-03 确认，OQ-466） */
+    await expect(zones.locator('.tip-box')).toContainText('大区内贡献企业数仍受 最小贡献企业数门槛与优势度约束')
+    await expect(zones.locator('.tip-box')).not.toContainText('k = ')
     await expect(zones.getByRole('button')).toHaveCount(0)
 
     await expect(card(page, '地区口径说明').locator('.cal-list li')).toHaveCount(5)
