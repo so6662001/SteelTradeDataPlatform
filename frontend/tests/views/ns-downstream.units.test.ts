@@ -3,11 +3,13 @@
  * 包在参数中心已有的 mock 外面那一层不改变别的页面在 mock 下看到的内容。 */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdmissionCategory, AdmissionDetail, AdmissionListItem, ListingCheck, ParamChangeDetail, ParamChangePage, ParamChangeType, ParamList, ParamObject, ParamVersion } from '@/api/sdp-biz-api'
+import { OPERATIONS, type OperationTypes } from '@/api/operations'
 import { mocks } from '@/mock/handlers'
 import {
   NS_NEXT_CHANGE,
   PROTO_BAND,
   PROTO_CHECK,
+  nsDownstreamMocks,
   nsMockDayAfter,
   parseBoundaries,
   resetNsDownstreamMock,
@@ -17,7 +19,8 @@ import {
   withNsBandMockChange,
   withNsBandMockPendingEffective,
 } from '@/mock/handlers/ns-downstream'
-import { resetParamMocks } from '@/mock/handlers/params'
+import { paramsMocks, resetParamMocks } from '@/mock/handlers/params'
+import { createMockRegistry, mockError } from '@/mock/registry'
 import { prototypeGlobals } from '@/mock/prototype'
 import { writeMockSession } from '@/mock/session-state'
 import { callMock } from '@/mock/transport'
@@ -438,6 +441,32 @@ describe('这一页的 mock', () => {
     expect((await call('rejectParamChangeCancel', { params: { changeId: '1' }, body: { comment: '不同意' } })).code).toBe(3101)
     withNsBandMockCancelRequest('赵启明')
     expect((await call('approveParamChangeCancel', { params: { changeId: '1' }, body: {} })).code).toBe(3101)
+  })
+
+  it('参数中心的 mock 以后自己登记了复核撤销的两个操作：这一页包在外面，不重复登记，别的变更交回参数中心', async () => {
+    const registry = createMockRegistry<OperationTypes>(OPERATIONS)
+    paramsMocks(registry)
+    /* 参数中心的 mock 现在没有这两个操作时，先替它登记上（它已经登记了就用它的）：演的是“params.ts 先登记、这一页后包”的次序 */
+    const stub = (): never => {
+      throw mockError(3101, '参数中心自己回的')
+    }
+    const before: Record<string, number> = {}
+    for (const id of ['approveParamChangeCancel', 'rejectParamChangeCancel'] as const) {
+      if (!registry.get(id)) registry.define(id, { handler: stub, examples: [{ name: '不认识的变更', params: { changeId: '1' }, body: { comment: '意见' }, error: 3101 }] })
+      before[id] = registry.get(id)!.examples.length
+    }
+    nsDownstreamMocks(registry)
+    expect(registry.get('approveParamChangeCancel')!.examples).toHaveLength(before.approveParamChangeCancel + 3)
+    expect(registry.get('rejectParamChangeCancel')!.examples).toHaveLength(before.rejectParamChangeCancel + 3)
+
+    const other = await callMock(registry, 'approveParamChangeCancel', { params: { changeId: '1' }, body: {} })
+    expect((other.body as { code: number }).code).not.toBe(0)
+    withNsBandMockCancelRequest('赵启明')
+    const mine = await callMock(registry, 'approveParamChangeCancel', { params: { changeId: NS_NEXT_CHANGE }, body: {} })
+    expect(mine.body).toMatchObject({ code: 0, data: { change: { status: 'WITHDRAWN', cancelStatus: 'APPROVED' } } })
+    withNsBandMockCancelRequest('赵启明')
+    const back = await callMock(registry, 'rejectParamChangeCancel', { params: { changeId: NS_NEXT_CHANGE }, body: { comment: '按原定时间生效' } })
+    expect(back.body).toMatchObject({ code: 0, data: { change: { status: 'PENDING_EFFECTIVE', cancelStatus: 'REJECTED' } } })
   })
 
   it('阈值不须复核：提交以后直接生效，没有待复核这一步；改成须复核以后就要等复核', async () => {
