@@ -36,7 +36,7 @@ final class JointFixtures {
         for (int i = 0; i < amounts.length; i++) {
             rows.add(new EnterpriseContribution(firstEnterprise + i, new BigDecimal(amounts[i])));
         }
-        return CellContributions.of(Measure.salesTonnage(), rows);
+        return Ledger.sales(rows);
     }
 
     /** count 家企业（从第 firstEnterprise 家起），每家都是 amount。 */

@@ -1,8 +1,6 @@
 package com.sdp.disclosure.jointcheck;
 
-import com.sdp.disclosure.CellContributions;
 import com.sdp.disclosure.EnterpriseContribution;
-import com.sdp.disclosure.Measure;
 import com.sdp.disclosure.rollup.RegionHierarchy;
 import com.sdp.disclosure.rollup.RollupNode;
 import java.math.BigDecimal;
@@ -108,7 +106,7 @@ final class Scenarios {
                 List<RollupNode> wallNodes = new ArrayList<>();
                 for (int w = 0; w < walls; w++) {
                     wallNodes.add(RollupNode.leaf(String.format("W%02d", w + 1), w + 1,
-                            CellContributions.of(Measure.salesTonnage(), cells.get(r).get(s).get(w))));
+                            Ledger.sales(cells.get(r).get(s).get(w))));
                 }
                 specNodes.add(RollupNode.branch(String.format("S%02d", s + 1), s + 1, wallNodes));
             }

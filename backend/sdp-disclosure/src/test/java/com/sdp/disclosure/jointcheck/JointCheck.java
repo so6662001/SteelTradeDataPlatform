@@ -1,5 +1,6 @@
 package com.sdp.disclosure.jointcheck;
 
+import com.sdp.disclosure.CellContributions;
 import com.sdp.disclosure.DisclosureKernel;
 import com.sdp.disclosure.rollup.GroupMember;
 import com.sdp.disclosure.rollup.NodePath;
@@ -31,9 +32,11 @@ import java.util.TreeMap;
  *   <li>把结果列成等式做联立检查（{@link LinearAudit}）；</li>
  *   <li>查出的问题里，去掉“品名以下只出全国的、各地区只出品名合计”（做法 A）时就已经能算出来的——那不是分地区的
  *       规格明细带来的，在这里修不了，单独报；</li>
- *   <li>剩下的每个问题，挑一个和它在同一行或同一列上、数值最小的可见的下级地区格子，指定它不单独显示；回到第 2 步。</li>
+ *   <li>剩下的每个问题，在和它同一行或同一列上的可见的下级地区格子里挑一个指定不单独显示：先挑并进去以后这个合计
+ *       就满足门槛的，其中数值最小的；没有这样的格子时挑数值最大的；回到第 2 步。</li>
  * </ol>
- * 指定隐藏的格子只增不减，所以一定会停。停不下来的退路是把下级地区品名以下的格子全部隐藏，那就是做法 A。
+ * 指定隐藏的格子只增不减，所以一定会停。联立检查查不完（超过节点数上限）、或者挑不出可以隐藏的格子、或者轮数
+ * 超过上限时走退路：把下级地区品名以下的格子全部隐藏，那就是做法 A。
  * 每一步的选择只由数据决定（数值、地区编码、路径），同样的输入结果相同。
  */
 final class JointCheck {
@@ -46,15 +49,25 @@ final class JointCheck {
      * @param protectCells 够门槛的格子被隐藏以后能被唯一算出来，也算问题（PV-130 第一句的字面）
      * @param nodeCap      联立检查每一块搜索的节点数上限，超过按不通过处理
      * @param maxRounds    修补的轮数上限，超过就退到做法 A
+     * @param exhaustive   为真时把能加减出来的集合全部列一遍再判（小表上对照用，大表上走不完）
      * @param budgetMillis 试算用的时间上限，超过就抛 {@link OverBudget}；0 表示不限。只为了试算不占着机器，
      *                     正式实现不能按时间截断（那样同样的输入结果会不同），只能用轮数和节点数
      */
-    record Options(boolean zerosKnown, boolean protectCells, long nodeCap, int maxRounds, long budgetMillis) {
+    record Options(boolean zerosKnown, boolean protectCells, long nodeCap, int maxRounds, long budgetMillis,
+                   boolean exhaustive) {
+
+        /** 默认只找不够门槛的集合（{@link LinearAudit.Analysis#findFailing}）。 */
+        Options(boolean zerosKnown, boolean protectCells, long nodeCap, int maxRounds, long budgetMillis) {
+            this(zerosKnown, protectCells, nodeCap, maxRounds, budgetMillis, false);
+        }
 
         static Options strict() {
-            return new Options(true, false, 200_000, 2_000, 0);
+            return new Options(true, false, 2_000_000, 2_000, 0);
         }
     }
+
+    /** 不为空时，每一轮往里记一行耗时和规模（只给试算看哪里慢用）。 */
+    static List<String> trace;
 
     /** 试算超过了时间上限。 */
     static final class OverBudget extends RuntimeException {
@@ -94,16 +107,29 @@ final class JointCheck {
             if (options.budgetMillis() > 0 && (System.nanoTime() - started) / 1_000_000 > options.budgetMillis()) {
                 throw new OverBudget("第 " + round + " 轮时超过了试算的时间上限，已指定隐藏 " + hides + " 个格子");
             }
+            long t0 = System.nanoTime();
             Map<String, ResolvedTree> resolved = PairwiseReplica.resolve(hierarchy, trees, forced, params, top);
             List<LinearAudit.Finding> inherent = new ArrayList<>();
             List<LinearAudit.Finding> issues = new ArrayList<>();
             boolean tooHard = false;
             try {
+                long t1 = System.nanoTime();
                 LinearAudit.Analysis analysis = table.analyze(resolved, options.zerosKnown(), false);
+                long t2 = System.nanoTime();
                 largest = Math.max(largest, analysis.largestComponent());
-                LinearAudit.Report report = analysis.enumerate(params.disclosure(),
-                        options.protectCells() ? table.hiddenCells(resolved) : List.of(), options.nodeCap(), false);
+                List<int[]> protect = options.protectCells() ? table.hiddenCells(resolved) : List.of();
+                LinearAudit.Report report = options.exhaustive()
+                        ? analysis.enumerate(params.disclosure(), protect, options.nodeCap(), false)
+                        : analysis.findFailing(params.disclosure(), protect, options.nodeCap());
                 nodes += report.nodes();
+                if (trace != null) {
+                    trace.add("第 " + round + " 轮：逐对 " + (t1 - t0) / 1_000_000 + " ms，列等式和行化简 "
+                            + (t2 - t1) / 1_000_000 + " ms，搜索 " + (System.nanoTime() - t2) / 1_000_000 + " ms；"
+                            + analysis.componentCount() + " 块，最大一块 " + analysis.largestComponent()
+                            + " 个类；搜索节点 " + report.nodes() + "，查出 " + report.findings().size() + " 处；企业数少的搜索累计 "
+                            + LinearAudit.fewNodes + " 节点 " + LinearAudit.fewSets + " 个集合，优势度的搜索累计 "
+                            + LinearAudit.dominatedNodes + " 节点 " + LinearAudit.dominatedSets + " 个集合");
+                }
                 for (LinearAudit.Finding finding : report.findings()) {
                     if (finding.kind() != LinearAudit.Kind.NOT_FINISHED
                             && approachA.isDeterminable(finding.unknowns())) {
@@ -126,8 +152,13 @@ final class JointCheck {
             if (fellBack) {
                 throw new IllegalStateException("退到做法 A 以后仍然查出问题：" + issues);
             }
+            boolean unfinished = tooHard;
+            for (LinearAudit.Finding finding : issues) {
+                unfinished |= finding.kind() == LinearAudit.Kind.NOT_FINISHED;
+            }
             int added = 0;
-            if (!tooHard && round < options.maxRounds()) {
+            // 查不完的不一格一格试：直接走退路。查不完是按节点数判的，同样的输入每次都一样
+            if (!unfinished && round < options.maxRounds()) {
                 Set<Integer> touched = new HashSet<>();
                 for (LinearAudit.Finding finding : issues) {
                     boolean overlaps = false;
@@ -137,7 +168,9 @@ final class JointCheck {
                     if (overlaps) {
                         continue;
                     }
-                    Candidate candidate = pick(table, resolved, finding.unknowns());
+                    CellContributions sum = finding.kind() == LinearAudit.Kind.BELOW_THRESHOLD
+                            ? CellContributions.combine(dataOf(table, finding.unknowns())) : null;
+                    Candidate candidate = pick(table, resolved, finding.unknowns(), sum, params);
                     if (candidate != null && forced.get(candidate.region()).add(candidate.path())) {
                         added++;
                         for (int atom : finding.unknowns()) {
@@ -212,11 +245,25 @@ final class JointCheck {
         return alone;
     }
 
-    private record Candidate(String region, NodePath path, BigDecimal total, boolean related) {
+    private record Candidate(String region, NodePath path, BigDecimal total, boolean related, boolean fixes) {
     }
 
-    /** 挑一个下级地区里可见的格子去隐藏：先挑和这个问题同一行、同一列的，数值最小的；数值相同取地区编码小、路径小的。 */
-    private static Candidate pick(RegionTable table, Map<String, ResolvedTree> resolved, int[] atoms) {
+    private static List<CellContributions> dataOf(RegionTable table, int[] atoms) {
+        List<CellContributions> data = new ArrayList<>(atoms.length);
+        for (int atom : atoms) {
+            data.add(table.atomData(atom));
+        }
+        return data;
+    }
+
+    /**
+     * 挑一个下级地区里可见的格子去隐藏。先挑和这个问题同一行、同一列的；其中先挑“并进去以后这个合计就满足门槛”的，
+     * 这样的格子里取数值最小的；一个这样的格子都没有时取数值最大的（离满足门槛最近）。数值相同取地区编码小、路径小的。
+     *
+     * @param sum 这个问题的合计；为 null 时不看“并进去以后满不满足”，只取最小的
+     */
+    private static Candidate pick(RegionTable table, Map<String, ResolvedTree> resolved, int[] atoms,
+                                  CellContributions sum, RollupParams params) {
         Set<Integer> regionsOfIssue = new HashSet<>();
         Set<Integer> leavesOfIssue = new HashSet<>();
         for (int atom : atoms) {
@@ -239,8 +286,14 @@ final class JointCheck {
                 boolean related = sameRegion
                         ? intersects(table.leavesUnder(node.path().parent()), leavesOfIssue)
                         : siblingRegion && intersects(table.leavesUnder(node.path()), leavesOfIssue);
-                Candidate candidate = new Candidate(region, node.path(),
-                        DisclosureKernel.aggregate(node.source().contributions()).total(), related);
+                if (!related && best != null && best.related()) {
+                    continue;
+                }
+                CellContributions own = node.source().contributions();
+                boolean fixes = sum == null || (related && !LinearAudit.belowThreshold(
+                        CellContributions.combine(List.of(sum, own)), params.disclosure()));
+                Candidate candidate = new Candidate(region, node.path(), DisclosureKernel.aggregate(own).total(),
+                        related, fixes);
                 if (best == null || better(candidate, best)) {
                     best = candidate;
                 }
@@ -253,9 +306,12 @@ final class JointCheck {
         if (one.related() != other.related()) {
             return one.related();
         }
+        if (one.fixes() != other.fixes()) {
+            return one.fixes();
+        }
         int byTotal = one.total().compareTo(other.total());
         if (byTotal != 0) {
-            return byTotal < 0;
+            return one.fixes() ? byTotal < 0 : byTotal > 0;
         }
         int byRegion = one.region().compareTo(other.region());
         if (byRegion != 0) {

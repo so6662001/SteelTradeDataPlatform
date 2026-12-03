@@ -129,6 +129,7 @@ class LinearAuditTest {
         Random random = new Random(20261201L);
         int withFindings = 0;
         int determinableSets = 0;
+        int failingMinimal = 0;
         int rounds = 1500;
         for (int round = 0; round < rounds; round++) {
             int n = 2 + random.nextInt(9);
@@ -188,12 +189,43 @@ class LinearAuditTest {
             }
             assertThat(report.has(LinearAudit.Kind.BELOW_THRESHOLD))
                     .as("第 %d 轮：有没有不够门槛的合计，两种办法结论要一样", round).isEqualTo(anyBad);
+            // 只找不够门槛的集合的那种搜法：报出来的都是真的能算出来而且不够门槛的；最小的不够门槛的集合一个不漏
+            LinearAudit.Report failing = analysis.findFailing(disclosure(), List.of(), CAP);
+            assertThat(failing.has(LinearAudit.Kind.NOT_FINISHED)).isFalse();
+            Set<Integer> reported = new TreeSet<>();
+            for (LinearAudit.Finding finding : failing.findings()) {
+                int mask = 0;
+                for (int unknown : finding.unknowns()) {
+                    mask |= 1 << unknown;
+                }
+                assertThat(determinable).as("第 %d 轮", round).contains(mask);
+                assertThat(LinearAudit.belowThreshold(analysis.sumOf(members(mask, n)), disclosure())).isTrue();
+                reported.add(mask);
+            }
+            for (int mask : determinable) {
+                if (!LinearAudit.belowThreshold(analysis.sumOf(members(mask, n)), disclosure())) {
+                    continue;
+                }
+                boolean minimal = true;
+                for (int other : determinable) {
+                    if (other != mask && (other & mask) == other) {
+                        minimal = false;
+                        break;
+                    }
+                }
+                if (minimal) {
+                    assertThat(reported).as("第 %d 轮，不够门槛的最小集合 %s，等式 %s", round,
+                            Integer.toBinaryString(mask), describe(rows)).contains(mask);
+                    failingMinimal++;
+                }
+            }
             withFindings += anyBad ? 1 : 0;
             determinableSets += determinable.size();
         }
         // 防止这条用例空转：确实比过有问题的和没问题的两种
         assertThat(withFindings).isBetween(100, rounds - 100);
         assertThat(determinableSets).isGreaterThan(3000);
+        assertThat(failingMinimal).isGreaterThan(200);
     }
 
     private static CellContributions randomCell(Random random) {

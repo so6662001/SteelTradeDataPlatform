@@ -3,14 +3,18 @@ package com.sdp.disclosure.jointcheck;
 import com.sdp.disclosure.CellContributions;
 import com.sdp.disclosure.DisclosureKernel;
 import com.sdp.disclosure.DisclosureParams;
+import java.math.BigDecimal;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * 联立检查的原型（T-M4-19 的试算用，不是正式实现）：给一组未知数和一组发布出来的等式，找出“能用发布的数加减出来”的
@@ -36,6 +40,12 @@ import java.util.Map;
  * <p>搜索的节点数有上限，超过算“查不完”，调用方按不通过处理；上限是节点数不是时间，所以同样的输入结果相同。
  */
 final class LinearAudit {
+
+    /** 只给试算看哪里慢用：两种搜索各走了多少节点，各找到多少个能加减出来的集合。 */
+    static long fewNodes;
+    static long dominatedNodes;
+    static long fewSets;
+    static long dominatedSets;
 
     private LinearAudit() {
     }
@@ -437,7 +447,11 @@ final class LinearAudit {
             }
             for (Component component : components) {
                 Search search = new Search(component, params, nodeCap, collectAll);
-                boolean finished = search.run();
+                List<Integer> roots = new ArrayList<>(component.size);
+                for (int local = 0; local < component.size; local++) {
+                    roots.add(local);
+                }
+                boolean finished = search.run(roots);
                 nodes += search.nodes;
                 sets += search.sets;
                 findings.addAll(search.findings);
@@ -454,6 +468,122 @@ final class LinearAudit {
                 }
             }
             return new Report(findings, nodes, sets, leaves);
+        }
+
+        /**
+         * 和 {@link #enumerate} 查的是同一件事，但只找“不够门槛”的集合，不把能加减出来的集合全部列一遍。
+         * 大表上全部列一遍走不完；不够门槛的集合有两种，各用一个上界把搜索剪短：
+         * <ul>
+         *   <li>企业数不到 k 的：集合里每一类的企业数都不到 k，合起来也不到 k。搜索时企业数一到 k 就不再往下；</li>
+         *   <li>企业数够、优势度不过的：占比最大的那一家 e，在集合里的占比一定大于 min(优势度 1, 优势度 2 的一半)。
+         *       对每一家可能的 e，把“e 的量 − 按这个比例折算的全部量”记成一个余量，余量加上还能加进来的正的部分
+         *       不大于零时，这一支再怎么加也不会不过，剪掉。</li>
+         * </ul>
+         * 两条都是必要条件，剪掉的分支里没有不够门槛的最小集合；搜到的集合最后都用真正的判定再判一次。
+         * 要求贡献都不是负数，而且各未知数的企业明细都记在 {@link Ledger} 里。
+         */
+        Report findFailing(DisclosureParams params, List<int[]> protectedSets, long nodeCap) {
+            List<Finding> findings = new ArrayList<>();
+            long nodes = 0;
+            long sets = 0;
+            for (int c = 0; c < classMembers.size(); c++) {
+                if (known[c] && belowThreshold(classData[c], params)) {
+                    sets++;
+                    findings.add(new Finding(Kind.BELOW_THRESHOLD, classMembers.get(c).clone()));
+                }
+            }
+            for (Component component : components) {
+                List<Map<Long, BigDecimal>> detail = new ArrayList<>(component.size);
+                BigDecimal[] total = new BigDecimal[component.size];
+                for (int local = 0; local < component.size; local++) {
+                    Map<Long, BigDecimal> own = new TreeMap<>();
+                    for (int unknown : classMembers.get(component.classes.get(local))) {
+                        for (Map.Entry<Long, BigDecimal> entry : Ledger.detail(unknowns.get(unknown)).entrySet()) {
+                            if (entry.getValue().signum() < 0) {
+                                throw new TooHard("有负数的贡献，这个办法不适用");
+                            }
+                            own.merge(entry.getKey(), entry.getValue(), BigDecimal::add);
+                        }
+                    }
+                    detail.add(own);
+                    BigDecimal sum = BigDecimal.ZERO;
+                    for (BigDecimal amount : own.values()) {
+                        sum = sum.add(amount);
+                    }
+                    total[local] = sum;
+                }
+                Set<List<Integer>> seen = new HashSet<>();
+                long used = 0;
+                boolean finished = true;
+                List<Finding> own = new ArrayList<>();
+
+                // 企业数不到 k 的
+                int few = params.k() - 1;
+                List<Integer> smallRoots = new ArrayList<>();
+                for (int local = 0; local < component.size; local++) {
+                    if (detail.get(local).size() <= few) {
+                        smallRoots.add(local);
+                    }
+                }
+                if (!smallRoots.isEmpty()) {
+                    Search search = new Search(component, params, nodeCap - used, false);
+                    search.seen = seen;
+                    search.detail = detail;
+                    search.maxEnterprises = few;
+                    finished = search.run(smallRoots);
+                    fewNodes += search.nodes;
+                    fewSets += search.sets;
+                    used += search.nodes;
+                    sets += search.sets;
+                    own.addAll(search.findings);
+                }
+
+                // 优势度不过的：按占比最大的那一家分别搜
+                BigDecimal share = BigDecimal.valueOf(Math.min(2L * params.dominance1Percent(),
+                        params.dominance2Percent()));
+                BigDecimal twoHundred = BigDecimal.valueOf(200);
+                Map<Long, List<Integer>> rootsOfEnterprise = new TreeMap<>();
+                for (int local = 0; local < component.size; local++) {
+                    for (Map.Entry<Long, BigDecimal> entry : detail.get(local).entrySet()) {
+                        if (entry.getValue().multiply(twoHundred).compareTo(total[local].multiply(share)) > 0) {
+                            rootsOfEnterprise.computeIfAbsent(entry.getKey(), key -> new ArrayList<>()).add(local);
+                        }
+                    }
+                }
+                for (Map.Entry<Long, List<Integer>> entry : rootsOfEnterprise.entrySet()) {
+                    if (!finished) {
+                        break;
+                    }
+                    BigDecimal[] gain = new BigDecimal[component.size];
+                    for (int local = 0; local < component.size; local++) {
+                        BigDecimal mine = detail.get(local).getOrDefault(entry.getKey(), BigDecimal.ZERO);
+                        gain[local] = mine.multiply(twoHundred).subtract(total[local].multiply(share));
+                    }
+                    Search search = new Search(component, params, nodeCap - used, false);
+                    search.seen = seen;
+                    search.gain = gain;
+                    search.positives = entry.getValue();
+                    finished = search.run(entry.getValue());
+                    dominatedNodes += search.nodes;
+                    dominatedSets += search.sets;
+                    used += search.nodes;
+                    sets += search.sets;
+                    own.addAll(search.findings);
+                }
+                nodes += used;
+                findings.addAll(own);
+                if (!finished) {
+                    findings.add(new Finding(Kind.NOT_FINISHED, unknownsOf(component.classes)));
+                }
+            }
+            for (int[] cell : protectedSets) {
+                if (isDeterminable(cell)) {
+                    int[] sorted = cell.clone();
+                    Arrays.sort(sorted);
+                    findings.add(new Finding(Kind.CELL_COMPUTABLE, sorted));
+                }
+            }
+            return new Report(findings, nodes, sets, List.of());
         }
 
         private int[] unknownsOf(List<Integer> classes) {
@@ -494,6 +624,16 @@ final class LinearAudit {
             private final List<int[]> leaves = new ArrayList<>();
             private long nodes;
             private long sets;
+            /** 不为空时：同一个集合只报一次（几次搜索共用）。 */
+            private Set<List<Integer>> seen;
+            /** 不为空时：只找企业数不超过 maxEnterprises 的集合；各类的企业明细。 */
+            private List<Map<Long, BigDecimal>> detail;
+            private int maxEnterprises;
+            private final Map<Long, Integer> present = new HashMap<>();
+            /** 不为空时：只找余量可能为正的集合；各类的余量，和余量为正的那些类。 */
+            private BigDecimal[] gain;
+            private List<Integer> positives;
+            private BigDecimal margin = BigDecimal.ZERO;
 
             Search(Component component, DisclosureParams params, long nodeCap, boolean collectAll) {
                 this.component = component;
@@ -505,9 +645,9 @@ final class LinearAudit {
                 this.sums = new long[component.vectorIndex.size()];
             }
 
-            /** 搜完返回 true；超过节点数上限返回 false。 */
-            boolean run() {
-                for (int root = 0; root < component.size; root++) {
+            /** 从给定的各个类出发搜。搜完返回 true；超过节点数上限返回 false。 */
+            boolean run(List<Integer> roots) {
+                for (int root : roots) {
                     add(root);
                     boolean finished = extend();
                     remove(root);
@@ -523,6 +663,18 @@ final class LinearAudit {
             private boolean extend() {
                 if (++nodes > nodeCap) {
                     return false;
+                }
+                if (gain != null) {
+                    BigDecimal reachable = margin;
+                    for (int local : positives) {
+                        if (!inSet[local] && !excluded[local]) {
+                            reachable = reachable.add(gain[local]);
+                        }
+                    }
+                    if (reachable.signum() <= 0) {
+                        // 再怎么加，这一家的占比也到不了会不过的程度
+                        return true;
+                    }
                 }
                 int best = -1;
                 int bestCount = Integer.MAX_VALUE;
@@ -579,19 +731,55 @@ final class LinearAudit {
 
             /** 一个类能不能用来把这个向量上的和往零拉：不在集合里、没被排除、系数和现在的和异号。 */
             private boolean usable(int local, long coefficient, long sum) {
-                return !inSet[local] && !excluded[local] && (coefficient > 0) != (sum > 0);
+                return !inSet[local] && !excluded[local] && (coefficient > 0) != (sum > 0) && fits(local);
+            }
+
+            /** 只找企业数少的集合时：加进这一类以后企业数还在上限以内。 */
+            private boolean fits(int local) {
+                if (detail == null) {
+                    return true;
+                }
+                Map<Long, BigDecimal> own = detail.get(local);
+                if (own.size() > maxEnterprises) {
+                    return false;
+                }
+                int count = present.size();
+                for (Long enterprise : own.keySet()) {
+                    if (!present.containsKey(enterprise) && ++count > maxEnterprises) {
+                        return false;
+                    }
+                }
+                return true;
             }
 
             private void add(int local) {
                 inSet[local] = true;
                 chosen.add(local);
                 adjust(local, 1);
+                if (detail != null) {
+                    for (Long enterprise : detail.get(local).keySet()) {
+                        present.merge(enterprise, 1, Integer::sum);
+                    }
+                }
+                if (gain != null) {
+                    margin = margin.add(gain[local]);
+                }
             }
 
             private void remove(int local) {
                 inSet[local] = false;
                 chosen.remove(chosen.size() - 1);
                 adjust(local, -1);
+                if (detail != null) {
+                    for (Long enterprise : detail.get(local).keySet()) {
+                        if (present.merge(enterprise, -1, Integer::sum) == 0) {
+                            present.remove(enterprise);
+                        }
+                    }
+                }
+                if (gain != null) {
+                    margin = margin.subtract(gain[local]);
+                }
             }
 
             private void adjust(int local, int sign) {
@@ -603,6 +791,13 @@ final class LinearAudit {
             }
 
             private void leaf() {
+                if (seen != null) {
+                    List<Integer> key = new ArrayList<>(chosen);
+                    key.sort(null);
+                    if (!seen.add(key)) {
+                        return;
+                    }
+                }
                 sets++;
                 List<CellContributions> cells = new ArrayList<>(chosen.size());
                 List<Integer> classes = new ArrayList<>(chosen.size());

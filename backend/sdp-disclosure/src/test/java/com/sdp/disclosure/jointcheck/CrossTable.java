@@ -35,7 +35,8 @@ final class CrossTable {
     private final boolean[] rowTotalShown;
     private final boolean[] colTotalShown;
 
-    private CrossTable(CellContributions[][] cells, DisclosureParams params, Mode mode) {
+    private CrossTable(CellContributions[][] cells, DisclosureParams params, Mode mode, boolean publishRowTotals,
+                       boolean publishColTotals, boolean[][] forced) {
         this.cells = cells;
         this.params = params;
         this.rows = cells.length;
@@ -49,16 +50,16 @@ final class CrossTable {
             colTotals.add(JointFixtures.sum(line(j, false)));
         }
         this.grandShown = passes(JointFixtures.sum(rowTotals));
-        // 各行的合计、各列的合计自己也各是一条线（总计下面的各地区、各成员），同样做第 9 步
-        this.rowTotalShown = marginal(rowTotals);
-        this.colTotalShown = marginal(colTotals);
+        // 各行的合计、各列的合计自己也各是一条线（总计下面的各地区、各成员），同样做第 9 步。不发布的方向没有这条线
+        this.rowTotalShown = publishRowTotals ? marginal(rowTotals) : new boolean[rows];
+        this.colTotalShown = publishColTotals ? marginal(colTotals) : new boolean[cols];
         boolean[][] hidden = new boolean[rows][cols];
         for (int i = 0; i < rows; i++) {
             for (int j = 0; j < cols; j++) {
-                hidden[i][j] = !passes(cells[i][j]);
+                hidden[i][j] = !passes(cells[i][j]) || (forced != null && forced[i][j]);
                 if (mode == Mode.CONSISTENT) {
                     // 最严的读法：合计不显示的线，它上面的格子都不显示（和品名以下“上一级不显示、下面都不显示”一样）
-                    hidden[i][j] |= !rowTotalShown[i] || !colTotalShown[j];
+                    hidden[i][j] |= (publishRowTotals && !rowTotalShown[i]) || (publishColTotals && !colTotalShown[j]);
                 }
             }
         }
@@ -80,6 +81,9 @@ final class CrossTable {
                 }
             }
         } else {
+            if (!publishRowTotals || !publishColTotals) {
+                throw new IllegalArgumentException("各看各的读法只在两个方向都出合计时有意义");
+            }
             boolean[][] byRow = copy(hidden);
             boolean[][] byCol = copy(hidden);
             for (int i = 0; i < rows; i++) {
@@ -113,7 +117,86 @@ final class CrossTable {
     }
 
     static CrossTable resolve(CellContributions[][] cells, DisclosureParams params, Mode mode) {
-        return new CrossTable(cells, params, mode);
+        return new CrossTable(cells, params, mode, true, true, null);
+    }
+
+    /** 处处一致的读法，只发布列合计（和总计），不发布行合计：PV-124 对“规格 × 壁厚”的做法搬到这张表上。 */
+    static CrossTable resolveWithColumnTotalsOnly(CellContributions[][] cells, DisclosureParams params) {
+        return new CrossTable(cells, params, Mode.CONSISTENT, false, true, null);
+    }
+
+    /**
+     * 把联立检查用到这张表上的结果（处处一致的读法之上）。
+     *
+     * @param table       最后的表
+     * @param shownBefore 只做逐条线的规则时单独显示的格子数
+     * @param fellBack    退到了“格子都不显示，只出两个方向的合计”
+     * @param clean       最后查不出问题。退到只出合计以后仍然可能查得出：那是合计之间的加减，隐藏格子修不了
+     */
+    record Repair(CrossTable table, int shownBefore, boolean fellBack, boolean clean) {
+    }
+
+    /**
+     * 联立检查加修补：查出能加减出来而不满足门槛的合计，就在它涉及的行、列上，把数值最小的可见格子也隐藏，
+     * 一个不够接着隐藏下一个最小的，直到这个合计加上新隐藏的格子满足门槛（PV-11 的办法）；重新做逐条线的规则，再查。
+     * 挑不出格子或者查不完时，格子全部不显示。数值相同取行号小、列号小的，同样的输入结果相同。
+     */
+    static Repair repair(CellContributions[][] cells, DisclosureParams params, boolean zerosKnown, long nodeCap) {
+        int rows = cells.length;
+        int cols = cells[0].length;
+        boolean[][] forced = new boolean[rows][cols];
+        int shownBefore = -1;
+        boolean fellBack = false;
+        while (true) {
+            CrossTable table = new CrossTable(cells, params, Mode.CONSISTENT, true, true, forced);
+            if (shownBefore < 0) {
+                shownBefore = table.shownCount();
+            }
+            LinearAudit.Report report = table.audit(nodeCap, zerosKnown);
+            if (report.clean() || fellBack) {
+                return new Repair(table, shownBefore, fellBack, report.clean());
+            }
+            int added = 0;
+            if (!report.has(LinearAudit.Kind.NOT_FINISHED)) {
+                for (LinearAudit.Finding finding : report.findings()) {
+                    Set<Integer> rowsOfIssue = new HashSet<>();
+                    Set<Integer> colsOfIssue = new HashSet<>();
+                    List<CellContributions> sum = new ArrayList<>();
+                    for (int unknown : finding.unknowns()) {
+                        rowsOfIssue.add(unknown / cols);
+                        colsOfIssue.add(unknown % cols);
+                        sum.add(cells[unknown / cols][unknown % cols]);
+                    }
+                    while (LinearAudit.belowThreshold(CellContributions.combine(sum), params)) {
+                        int best = -1;
+                        for (int i = 0; i < rows; i++) {
+                            for (int j = 0; j < cols; j++) {
+                                if (!table.shown[i][j] || forced[i][j]
+                                        || !(rowsOfIssue.contains(i) || colsOfIssue.contains(j))) {
+                                    continue;
+                                }
+                                if (best < 0 || JointFixtures.total(cells[i][j])
+                                        .compareTo(JointFixtures.total(cells[best / cols][best % cols])) < 0) {
+                                    best = i * cols + j;
+                                }
+                            }
+                        }
+                        if (best < 0) {
+                            break;
+                        }
+                        forced[best / cols][best % cols] = true;
+                        sum.add(cells[best / cols][best % cols]);
+                        added++;
+                    }
+                }
+            }
+            if (added == 0) {
+                fellBack = true;
+                for (boolean[] row : forced) {
+                    java.util.Arrays.fill(row, true);
+                }
+            }
+        }
     }
 
     /** 一条线上做第 9 步；合计不显示的线不做。把这条线上不单独显示的格子记进 into，有新增时返回 true。 */

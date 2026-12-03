@@ -14,12 +14,20 @@ import com.sdp.disclosure.rollup.ResolvedNode;
 import com.sdp.disclosure.rollup.ResolvedTree;
 import com.sdp.disclosure.rollup.RollupNode;
 import com.sdp.disclosure.rollup.TreeRollup;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -155,6 +163,82 @@ class JointCheckTest {
     }
 
     @Test
+    void onMediumTables_theTargetedSearchMissesNoneOfTheFailingSetsTheFullEnumerationFinds() throws IOException {
+        // 只找不够门槛的那种搜法（大表上用的）和“全部列一遍”的搜法，在逐对追加屏蔽之后的中等大小的表上逐张比对：
+        // 全部列一遍报出的不够门槛的最小的组，只找不够门槛的那种一个不漏；它多报的（不是最小的，里面包着一个更小的）
+        // 也都真的能加减出来、真的不够门槛。全部列一遍查不完的表不比，记下张数
+        int compared = 0;
+        int extra = 0;
+        int unfinished = 0;
+        int tablesWithFailingSets = 0;
+        for (int enterprises : new int[] {80, 160}) {
+            for (int seed = 1; seed <= 30; seed++) {
+                Ledger.reset();
+                Scenarios.Scenario scenario = Scenarios.random("扫", 90_000L + seed, 6, 0, 6, 6, enterprises, 2.5);
+                RegionTable table = RegionTable.of(scenario.hierarchy(), Scenarios.TOP, scenario.trees());
+                Map<String, ResolvedTree> pairwise = PairwiseReplica.resolve(scenario.hierarchy(), scenario.trees(),
+                        JointCheck.productLevel(scenario.hierarchy(), Scenarios.TOP, scenario.trees(), params()),
+                        params(), Scenarios.TOP);
+                for (boolean zerosKnown : new boolean[] {true, false}) {
+                    LinearAudit.Analysis analysis = table.analyze(pairwise, zerosKnown, false);
+                    LinearAudit.Report full = analysis.enumerate(params().disclosure(), List.of(), 3_000_000, false);
+                    if (full.has(LinearAudit.Kind.NOT_FINISHED)) {
+                        unfinished++;
+                        continue;
+                    }
+                    LinearAudit.Report targeted = analysis.findFailing(params().disclosure(), List.of(), 3_000_000);
+                    assertThat(targeted.has(LinearAudit.Kind.NOT_FINISHED)).isFalse();
+                    Set<List<Integer>> minimal = setsOf(full);
+                    Set<List<Integer>> found = setsOf(targeted);
+                    assertThat(found).as("%d 家，种子 %d，知道=%s", enterprises, seed, zerosKnown).containsAll(minimal);
+                    for (List<Integer> set : found) {
+                        if (minimal.contains(set)) {
+                            continue;
+                        }
+                        extra++;
+                        int[] atoms = new int[set.size()];
+                        List<CellContributions> data = new ArrayList<>();
+                        for (int i = 0; i < atoms.length; i++) {
+                            atoms[i] = set.get(i);
+                            data.add(table.atomData(atoms[i]));
+                        }
+                        assertThat(analysis.isDeterminable(atoms)).isTrue();
+                        assertThat(LinearAudit.belowThreshold(CellContributions.combine(data), params().disclosure()))
+                                .isTrue();
+                        assertThat(minimal).as("多报的组里面包着一个最小的").anyMatch(set::containsAll);
+                    }
+                    compared++;
+                    tablesWithFailingSets += full.clean() ? 0 : 1;
+                }
+            }
+        }
+        Path file = Path.of("target", "jointcheck", "audit-crosscheck.txt");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, "6 省 x 36 格，80 家和 160 家各 30 张，两种口径，逐对追加屏蔽之后的表\n"
+                + "比对了的表数（两种搜法都查完）\t" + compared + "\n全部列一遍在 300 万节点里查不完、没有比的表数\t" + unfinished
+                + "\n其中查得出不够门槛的合计的表数\t" + tablesWithFailingSets
+                + "\n只找不够门槛的那种搜法多报的组数（不是最小的，都核对过是真的）\t" + extra + "\n", StandardCharsets.UTF_8);
+        assertThat(extra).as("多报的确实出现过，否则上面那一段是空转").isPositive();
+        assertThat(compared).isGreaterThanOrEqualTo(100);
+        assertThat(tablesWithFailingSets).isGreaterThanOrEqualTo(20);
+        assertThat(unfinished).isLessThanOrEqualTo(20);
+    }
+
+    private static Set<List<Integer>> setsOf(LinearAudit.Report report) {
+        Set<List<Integer>> sets = new TreeSet<>(Comparator.comparing(Object::toString));
+        for (LinearAudit.Finding finding : report.findings()) {
+            assertThat(finding.kind()).isEqualTo(LinearAudit.Kind.BELOW_THRESHOLD);
+            List<Integer> sorted = new ArrayList<>();
+            for (int unknown : finding.unknowns()) {
+                sorted.add(unknown);
+            }
+            Collections.sort(sorted);
+            sets.add(sorted);
+        }
+        return sets;
+    }
+
+    @Test
     void approachA_whenTheAttackerKnowsWhichCellsAreEmpty_aProvinceTotalMinusANationalCellCanFallBelowTheThreshold() {
         // 做法 A：规格的数只出全国的，各省只出品名合计。规格 X 只有甲省有货（6 家），甲省的规格 Y 只有 2 家。
         // 厂家如果知道 X 只在甲省卖：甲省的品名合计 − 全国的 X = 甲省的 Y，2 家企业。
@@ -196,7 +280,7 @@ class JointCheckTest {
             List<Map<String, RollupNode>> periods = new ArrayList<>();
             Scenarios.Scenario first = null;
             for (int t = 0; t < 3; t++) {
-                Scenarios.Scenario period = Scenarios.random("旬", 5000 + seed * 10L + t, 5, 0, 4, 4, 150, 2.5);
+                Scenarios.Scenario period = Scenarios.random("旬", 5000 + seed * 10L + t, 5, 0, 2, 6, 150, 2.5);
                 first = first == null ? period : first;
                 periods.add(period.trees());
             }

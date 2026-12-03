@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.sdp.disclosure.CellContributions;
 import com.sdp.disclosure.EnterpriseContribution;
-import com.sdp.disclosure.Measure;
 import com.sdp.disclosure.rollup.GroupMember;
 import com.sdp.disclosure.rollup.GroupOutcome;
 import com.sdp.disclosure.rollup.SiblingGroup;
@@ -130,6 +129,11 @@ class ProductLevelProbeTest {
                 + "\t能算出不够门槛的合计的表数\t没查完的表数\n");
         StringBuilder examples = new StringBuilder("每种形状、每种读法下第一张能算出不够门槛的合计的表（构造的随机数据）\n");
         Map<String, Integer> leaks = new LinkedHashMap<>();
+        StringBuilder repairs = new StringBuilder("行数\t列数\t厂家知不知道哪些格子没有数据\t表数\t有数据的格子合计"
+                + "\t逐条线之后可见的格子合计\t再做联立检查之后可见的格子合计\t联立检查之后格子全部不显示的表数"
+                + "\t只出两个方向的合计仍能算出不够门槛的合计的表数\t只出列合计(不出行合计)时能算出不够门槛的合计的表数"
+                + "\t只出列合计时可见的格子合计\n");
+        Map<String, Integer> oneDirection = new LinkedHashMap<>();
         for (int[] shape : shapes) {
             for (CrossTable.Mode mode : CrossTable.Mode.values()) {
                 for (boolean zerosKnown : new boolean[] {true, false}) {
@@ -155,6 +159,9 @@ class ProductLevelProbeTest {
                         unfinished += report.has(LinearAudit.Kind.NOT_FINISHED) ? 1 : 0;
                     }
                     String known = zerosKnown ? "知道" : "不知道";
+                    if (mode == CrossTable.Mode.CONSISTENT) {
+                        repairLine(repairs, oneDirection, shape, zerosKnown, tables);
+                    }
                     leaks.put(shape[0] + "x" + shape[1] + " " + mode + " " + known, leaking);
                     out.append(shape[0]).append('\t').append(shape[1]).append('\t').append(mode).append('\t')
                             .append(known).append('\t').append(tables).append('\t').append(leaking).append('\t')
@@ -168,10 +175,96 @@ class ProductLevelProbeTest {
         Files.writeString(file, out.toString(), StandardCharsets.UTF_8);
         Files.writeString(file.resolveSibling("product-level-first-leaks.txt"), examples.toString(),
                 StandardCharsets.UTF_8);
+        Files.writeString(file.resolveSibling("product-level-repair.tsv"), repairs.toString(), StandardCharsets.UTF_8);
+        // 只出一个方向的合计、只凭发布的数：每个隐藏的格子只在一条线上，第 9 步管得住，一张也不应该有
+        for (int[] shape : shapes) {
+            assertThat(oneDirection.get(shape[0] + "x" + shape[1] + " 不知道")).isZero();
+        }
         // 三个以上成员的维度：两种读法都有表能算出不够门槛的合计
-        assertThat(leaks.get("3x3 PER_VIEW 不知道")).isPositive();
-        assertThat(leaks.get("4x4 CONSISTENT 知道")).isPositive();
-        assertThat(leaks.get("6x5 CONSISTENT 知道")).isPositive();
+        // 随机数的种子是固定的，所以表数是确定的；钉住，免得模型或者审计改了而没有人发现
+        assertThat(leaks).containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
+                Map.entry("3x3 PER_VIEW 知道", 1801),
+                Map.entry("3x3 PER_VIEW 不知道", 1708),
+                Map.entry("3x3 CONSISTENT 知道", 268),
+                Map.entry("3x3 CONSISTENT 不知道", 96),
+                Map.entry("4x4 PER_VIEW 知道", 1948),
+                Map.entry("4x4 PER_VIEW 不知道", 1899),
+                Map.entry("4x4 CONSISTENT 知道", 224),
+                Map.entry("4x4 CONSISTENT 不知道", 69),
+                Map.entry("6x5 PER_VIEW 知道", 1980),
+                Map.entry("6x5 PER_VIEW 不知道", 1968),
+                Map.entry("6x5 CONSISTENT 知道", 165),
+                Map.entry("6x5 CONSISTENT 不知道", 17),
+                Map.entry("4x2 PER_VIEW 知道", 1708),
+                Map.entry("4x2 PER_VIEW 不知道", 1651),
+                Map.entry("4x2 CONSISTENT 知道", 172),
+                Map.entry("4x2 CONSISTENT 不知道", 0),
+                Map.entry("8x2 PER_VIEW 知道", 1924),
+                Map.entry("8x2 PER_VIEW 不知道", 1908),
+                Map.entry("8x2 CONSISTENT 知道", 101),
+                Map.entry("8x2 CONSISTENT 不知道", 0)));
+    }
+
+    /** 处处一致的读法之上：再做联立检查会多隐藏多少；只出一个方向的合计时还有没有问题。用和上面同样的随机表。 */
+    private static void repairLine(StringBuilder out, Map<String, Integer> oneDirection, int[] shape,
+                                   boolean zerosKnown, int tables) {
+        Random random = new Random(303_000L + shape[0] * 10L + shape[1]);
+        int withData = 0;
+        int shownByLines = 0;
+        int shownAfterJoint = 0;
+        int allHidden = 0;
+        int marginsStillLeak = 0;
+        int columnsOnlyLeak = 0;
+        int columnsOnlyShown = 0;
+        for (int t = 0; t < tables; t++) {
+            CellContributions[][] cells = new CellContributions[shape[0]][shape[1]];
+            for (int i = 0; i < shape[0]; i++) {
+                for (int j = 0; j < shape[1]; j++) {
+                    cells[i][j] = randomCell(random);
+                    withData += cells[i][j].hasNoData() ? 0 : 1;
+                }
+            }
+            CrossTable.Repair repair = CrossTable.repair(cells, disclosure(), zerosKnown, CAP);
+            assertThat(repair.clean() || repair.fellBack()).isTrue();
+            shownByLines += repair.shownBefore();
+            shownAfterJoint += repair.table().shownCount();
+            allHidden += repair.fellBack() ? 1 : 0;
+            marginsStillLeak += repair.clean() ? 0 : 1;
+            CrossTable columnsOnly = CrossTable.resolveWithColumnTotalsOnly(cells, disclosure());
+            columnsOnlyLeak += columnsOnly.audit(CAP, zerosKnown).clean() ? 0 : 1;
+            columnsOnlyShown += columnsOnly.shownCount();
+        }
+        String known = zerosKnown ? "知道" : "不知道";
+        oneDirection.put(shape[0] + "x" + shape[1] + " " + known, columnsOnlyLeak);
+        out.append(shape[0]).append('\t').append(shape[1]).append('\t').append(known).append('\t').append(tables)
+                .append('\t').append(withData).append('\t').append(shownByLines).append('\t').append(shownAfterJoint)
+                .append('\t').append(allHidden).append('\t').append(marginsStillLeak).append('\t')
+                .append(columnsOnlyLeak).append('\t').append(columnsOnlyShown).append('\n');
+    }
+
+    // ------------------------------------------------------------ 别的两个方向都出合计的表
+
+    @Test
+    void theRingNeedsTotalsInBothDirections_withColumnTotalsOnlyNothingIsDerivable() {
+        // 反例一只用到“两个方向都出合计”：行、列叫什么（省 × 品名、市 × 品名、品名 × 时间……）不影响。
+        // 对照：同样的数据，只出列合计、不出行合计，每个隐藏的格子就只在一条线上，查不出问题
+        CellContributions[][] cells = ring();
+        assertThat(CrossTable.resolve(cells, disclosure(), CrossTable.Mode.CONSISTENT).audit(CAP, true)
+                .has(LinearAudit.Kind.BELOW_THRESHOLD)).isTrue();
+        CrossTable columnsOnly = CrossTable.resolveWithColumnTotalsOnly(cells, disclosure());
+        assertThat(columnsOnly.shownCount()).isEqualTo(3);
+        assertThat(columnsOnly.audit(CAP, true).clean()).isTrue();
+        assertThat(columnsOnly.audit(CAP, false).clean()).isTrue();
+    }
+
+    @Test
+    void theRing_afterTheJointCheckOnTheWholeTable_nothingBelowTheThresholdIsDerivable() {
+        // 把联立检查用到“地区 × 品名”这张表上：反例一查不出问题了，代价是三个原来可见的格子里又隐藏了一些
+        CrossTable.Repair repair = CrossTable.repair(ring(), disclosure(), true, CAP);
+        assertThat(repair.shownBefore()).isEqualTo(3);
+        assertThat(repair.clean()).isTrue();
+        assertThat(repair.table().audit(CAP, false).clean()).isTrue();
+        assertThat(repair.table().shownCount()).isLessThan(3);
     }
 
     /** 随机的一个格子：两成没有数据，其余是 1 到 9 家企业（从 14 家里取），每家 1 到 200。 */
@@ -188,7 +281,7 @@ class ProductLevelProbeTest {
         for (int id : ids) {
             rows.add(new EnterpriseContribution(id, new BigDecimal(1 + random.nextInt(200))));
         }
-        return CellContributions.of(Measure.salesTonnage(), rows);
+        return Ledger.sales(rows);
     }
 
     private static CellContributions[][] ring() {
@@ -292,6 +385,46 @@ class ProductLevelProbeTest {
         assertThat(regions.audit().clean()).isTrue();
     }
 
+    @Test
+    void salesRegionsCheckedTogetherWithTheProvincesAndTheNation_aRegionIsPublishedOnlyIfTheWholeSetStaysClean() {
+        // 可选的做法之一：大区的数和全国、各省的数放在一起查。按创建的先后一个一个加进来，加进来以后查得出问题的大区
+        // 在这个品名、这个周期不出数；全国和各省的数不因为大区怎么划而变。下面三种情形是上面三条反例的数据。
+        Map<String, CellContributions> provinces = provinces();
+        Regions one = Regions.resolve(provinces, Map.of("G", Set.of("H", "V")));
+        assertThat(one.admitOneByOne(List.of("G"))).isEmpty();
+        assertThat(one.audit().clean()).isTrue();
+
+        Map<String, Set<String>> groups = new LinkedHashMap<>();
+        groups.put("G1", Set.of("V", "W"));
+        groups.put("G2", Set.of("V", "W", "H"));
+        // 不管先建哪一个（改划分前后也是这两种顺序），出数的都只有 G1：G2 自己减去可见的省就是 H
+        assertThat(Regions.resolve(provinces, groups).admitOneByOne(List.of("G1", "G2"))).containsExactly("G1");
+        assertThat(Regions.resolve(provinces, groups).admitOneByOne(List.of("G2", "G1"))).containsExactly("G1");
+
+        Map<String, CellContributions> ten = new LinkedHashMap<>();
+        ten.put("P1", some(1, 3, "10"));
+        ten.put("P7", some(1, 3, "10"));
+        ten.put("P2", some(10, 3, "10"));
+        ten.put("P3", some(20, 3, "10"));
+        ten.put("P4", some(30, 3, "10"));
+        ten.put("P5", some(40, 3, "10"));
+        ten.put("V", some(100, 6, "100"));
+        ten.put("W", some(110, 6, "120"));
+        ten.put("X", some(120, 6, "140"));
+        ten.put("Y", some(130, 6, "160"));
+        Map<String, Set<String>> three = new LinkedHashMap<>();
+        three.put("G1", Set.of("P1", "P7", "P2", "P3", "V"));
+        three.put("G2", Set.of("P1", "P7", "P4", "P5", "W"));
+        three.put("G3", Set.of("P2", "P3", "P4", "P5"));
+        // 三个大区里只有一个能出数，是哪一个取决于建的先后 —— 代价和“先来后到”都摆在这里
+        Regions first = Regions.resolve(ten, three);
+        assertThat(first.admitOneByOne(List.of("G1", "G2", "G3"))).containsExactly("G1");
+        assertThat(first.audit().clean()).isTrue();
+        assertThat(first.shownProvinces).containsExactlyInAnyOrder("V", "W", "X", "Y");
+        // 倒过来建：G3 自己就出不了（全国 − G3 − 各可见省 = P1 + P7），G2 可以，G1 不行
+        assertThat(Regions.resolve(ten, three).admitOneByOne(List.of("G3", "G2", "G1"))).containsExactly("G2");
+    }
+
     private static Map<String, CellContributions> provinces() {
         Map<String, CellContributions> provinces = new LinkedHashMap<>();
         provinces.put("H", some(1, 3, "10"));
@@ -333,6 +466,27 @@ class ProductLevelProbeTest {
 
         static Regions resolve(Map<String, CellContributions> provinces, Map<String, Set<String>> groups) {
             return new Regions(provinces, groups);
+        }
+
+        /**
+         * 大区和全国、各省放在一起查：先不出任何大区，再按创建的先后一个一个加进来，加进来以后查得出问题的不出数。
+         *
+         * @return 最后出数的大区，按加入的先后
+         */
+        List<String> admitOneByOne(List<String> creationOrder) {
+            List<String> eligible = new ArrayList<>(shownGroups);
+            shownGroups.clear();
+            assertThat(audit().clean()).as("没有大区时全国和各省这条线本身查不出问题").isTrue();
+            for (String group : creationOrder) {
+                if (!eligible.contains(group)) {
+                    continue;
+                }
+                shownGroups.add(group);
+                if (!audit().clean()) {
+                    shownGroups.remove(group);
+                }
+            }
+            return new ArrayList<>(shownGroups);
         }
 
         CellContributions groupTotal(String group) {

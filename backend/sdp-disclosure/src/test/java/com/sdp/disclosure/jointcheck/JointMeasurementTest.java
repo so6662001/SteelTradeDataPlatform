@@ -30,7 +30,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 @Timeout(value = 1500, unit = TimeUnit.SECONDS)
 class JointMeasurementTest {
 
-    private static final long NODE_CAP = 200_000;
+    private static final long NODE_CAP = 2_000_000;
     /** 一张表一种口径最多跑多久；超过的记“超时没跑完”。 */
     private static final long BUDGET_MILLIS = 60_000;
     /** 一组最多跑多久；到点以后剩下的表不再开始，记“没轮到”。Maven 的锁是各线共用的，不长时间占着。 */
@@ -54,27 +54,31 @@ class JointMeasurementTest {
     @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "province40")
     void province40() throws IOException {
         measure("province40", List.of(
-                new Config("31省x40格，200家", 31, 0, 8, 5, 200, 3.0, 2),
-                new Config("31省x40格，600家", 31, 0, 8, 5, 600, 3.0, 2),
-                new Config("31省x40格，2000家", 31, 0, 8, 5, 2000, 3.0, 2)));
+                new Config("31省x40格，100家", 31, 0, 8, 5, 100, 3.0, 3),
+                new Config("31省x40格，200家", 31, 0, 8, 5, 200, 3.0, 3),
+                new Config("31省x40格，400家", 31, 0, 8, 5, 400, 3.0, 3),
+                new Config("31省x40格，600家", 31, 0, 8, 5, 600, 3.0, 3),
+                new Config("31省x40格，2000家", 31, 0, 8, 5, 2000, 3.0, 3)));
     }
 
     @Test
     @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "province160")
     void province160() throws IOException {
         measure("province160", List.of(
-                new Config("31省x160格，600家", 31, 0, 16, 10, 600, 3.0, 1),
-                new Config("31省x160格，2000家", 31, 0, 16, 10, 2000, 3.0, 1),
-                new Config("31省x160格，6000家", 31, 0, 16, 10, 6000, 3.0, 1)));
+                new Config("31省x160格，600家", 31, 0, 16, 10, 600, 3.0, 2),
+                new Config("31省x160格，2000家", 31, 0, 16, 10, 2000, 3.0, 2),
+                new Config("31省x160格，6000家", 31, 0, 16, 10, 6000, 3.0, 2)));
     }
 
     @Test
     @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "city")
     void city() throws IOException {
         measure("city", List.of(
-                new Config("10省x5市x40格，600家", 10, 5, 8, 5, 600, 4.0, 1),
-                new Config("10省x5市x40格，2000家", 10, 5, 8, 5, 2000, 4.0, 1),
-                new Config("10省x5市x40格，6000家", 10, 5, 8, 5, 6000, 4.0, 1)));
+                new Config("10省x5市x40格，300家", 10, 5, 8, 5, 300, 4.0, 2),
+                new Config("10省x5市x40格，600家", 10, 5, 8, 5, 600, 4.0, 2),
+                new Config("10省x5市x40格，2000家", 10, 5, 8, 5, 2000, 4.0, 2),
+                new Config("31省x10市x40格，3000家", 31, 10, 8, 5, 3000, 5.0, 1),
+                new Config("31省x10市x40格，10000家", 31, 10, 8, 5, 10000, 5.0, 1)));
     }
 
     /**
@@ -90,8 +94,8 @@ class JointMeasurementTest {
     @Test
     @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "sweep")
     void sweepFull_howOftenPairwiseLeavesAGap() throws IOException {
-        sweep("full", new int[] {3, 4, 6, 10}, new int[][] {{1, 6}, {1, 10}, {6, 6}, {8, 5}},
-                new int[] {40, 80, 160, 320, 640}, 60);
+        sweep("full", new int[] {3, 6, 10}, new int[][] {{1, 6}, {1, 10}, {6, 6}, {8, 5}},
+                new int[] {40, 80, 160, 320}, 40);
     }
 
     /**
@@ -106,6 +110,7 @@ class JointMeasurementTest {
                 + "\t全国以下可见格子合计(逐对)\t全国以下可见格子合计(联立,从严)\t全国以下可见格子合计(联立,只凭发布的数)"
                 + "\t联立指定隐藏的格子合计(从严)\t退到A的表数(从严)\t超时没跑完的表数\t最慢的一张ms\t这一行总耗时ms\n");
         int gaps = 0;
+        long sweepStarted = System.nanoTime();
         for (int provinces : provinceCounts) {
             for (int[] shape : shapes) {
                 for (int enterprises : enterpriseCounts) {
@@ -121,14 +126,20 @@ class JointMeasurementTest {
                     int overBudget = 0;
                     long slowest = 0;
                     long rowStarted = System.nanoTime();
+                    if ((rowStarted - sweepStarted) / 1_000_000 > GROUP_MILLIS) {
+                        out.append(provinces).append('\t').append(shape[0]).append('x').append(shape[1]).append('\t')
+                                .append(enterprises).append("\t没轮到（这一组的时间用完了）\n");
+                        continue;
+                    }
                     for (int seed = 1; seed <= tables; seed++) {
+                        Ledger.reset();
                         Scenarios.Scenario scenario = Scenarios.random("扫", 90_000L + seed, provinces, 0, shape[0],
                                 shape[1], enterprises, 2.5);
                         Map<String, ResolvedTree> pairwise = PairwiseReplica.resolve(scenario.hierarchy(),
                                 scenario.trees(), JointCheck.productLevel(scenario.hierarchy(), Scenarios.TOP,
                                         scenario.trees(), params()), params(), Scenarios.TOP);
-                        Run strict = run(scenario, new JointCheck.Options(true, false, NODE_CAP, 5000, 20_000));
-                        Run published = run(scenario, new JointCheck.Options(false, false, NODE_CAP, 5000, 20_000));
+                        Run strict = run(scenario, new JointCheck.Options(true, false, NODE_CAP, 5000, 10_000));
+                        Run published = run(scenario, new JointCheck.Options(false, false, NODE_CAP, 5000, 10_000));
                         slowest = Math.max(slowest, Math.max(strict.millis(), published.millis()));
                         if (strict.outcome() == null || published.outcome() == null) {
                             // 超时的这一张不计入各列的合计
@@ -163,6 +174,47 @@ class JointMeasurementTest {
         return gaps;
     }
 
+    /** 看一张大表慢在哪里：每一轮的耗时和规模。 */
+    @Test
+    @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "diag")
+    void diag() throws IOException {
+        StringBuilder out = new StringBuilder();
+        // 省数、每省的市数、规格数、壁厚数、企业数、节点数上限、种子
+        long[][] cases = {{31, 0, 8, 5, 200, 200_000, 1}, {31, 0, 8, 5, 200, 5_000_000, 1},
+            {31, 0, 8, 5, 200, NODE_CAP, 2}, {31, 0, 8, 5, 600, NODE_CAP, 2}, {31, 0, 16, 10, 600, NODE_CAP, 1},
+            {10, 5, 8, 5, 300, NODE_CAP, 1}, {10, 5, 8, 5, 600, NODE_CAP, 2}, {31, 10, 8, 5, 3000, NODE_CAP, 1}};
+        // 节点数上限取 2,000 万的几种试过一次：31 省 × 40 格 200 家（种子 2）21.8 秒查完；31 省 × 160 格 600 家 35 秒仍然查不完；
+        // 10 省 × 5 市 × 40 格 300 家在 512 MB 的堆里内存不够（记“同一个集合只报一次”的表太大）。结果留在验收目录的 diag 文件里
+        for (long[] one : cases) {
+            Ledger.reset();
+            Scenarios.Scenario scenario = Scenarios.random("诊断", 7_000L + one[6], (int) one[0], (int) one[1],
+                    (int) one[2], (int) one[3], (int) one[4], one[1] == 0 ? 3.0 : one[1] == 5 ? 4.0 : 5.0);
+            LinearAudit.fewNodes = 0;
+            LinearAudit.dominatedNodes = 0;
+            LinearAudit.fewSets = 0;
+            LinearAudit.dominatedSets = 0;
+            JointCheck.trace = new java.util.ArrayList<>();
+            Run run = run(scenario, new JointCheck.Options(true, false, one[5], 5000, 100_000));
+            out.append(one[0]).append(" 省 x ").append(one[1]).append(" 市 x ").append(one[2] * one[3])
+                    .append(" 格，").append(one[4]).append(" 家，种子 ").append(one[6]).append("，节点数上限 ").append(one[5]).append("：")
+                    .append(run.outcome() == null ? "超时没跑完" : "跑完，指定隐藏 " + run.outcome().hides() + " 格，"
+                            + run.outcome().rounds() + " 轮" + (run.outcome().fellBack() ? "，退到了做法 A" : "")
+                            + "，全国以下可见 " + count(run.outcome().resolved(), false, false) + " 格")
+                    .append("，").append(run.millis()).append(" ms\n");
+            int line = 0;
+            for (String text : JointCheck.trace) {
+                if (line < 12 || line >= JointCheck.trace.size() - 3) {
+                    out.append("  ").append(text).append('\n');
+                }
+                line++;
+            }
+            JointCheck.trace = null;
+            Path file = Path.of("target", "jointcheck", "diag.txt");
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, out.toString(), StandardCharsets.UTF_8);
+        }
+    }
+
     private static List<String> measure(String group, List<Config> configs) throws IOException {
         StringBuilder out = new StringBuilder("配置\t种子\t最下级地区数\t最细成员数\t有数据的数据块数"
                 + "\t全国以下有数据的格子数\t全国可见(A/联立)\t全国可见(逐对)"
@@ -181,6 +233,7 @@ class JointMeasurementTest {
                     write(group, out);
                     continue;
                 }
+                Ledger.reset();
                 Scenarios.Scenario scenario = Scenarios.random(config.name(), 7_000L + seed, config.provinces(),
                         config.cities(), config.specs(), config.walls(), config.enterprises(), config.reach());
                 RegionTable table = RegionTable.of(scenario.hierarchy(), Scenarios.TOP, scenario.trees());
