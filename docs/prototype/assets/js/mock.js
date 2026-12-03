@@ -463,6 +463,9 @@
     valueOpen: { 热轧卷板: ['厚度', '宽度'], 焊管: ['壁厚'] },
     plateSpec: true,
     d2Combo: { def: { geo: '省', time: '旬' }, byCat: { 热轧板卷: { geo: '市', time: '旬' } } },
+    /* 整周期：d2Combo.def.time 是全平台默认值（防反推参数页定），wholeOwn 是在全品类主数据工作台按大类单独设的，单独设的不得比默认值更细
+       （业务方 2026-12-03）。示例里热轧板卷单独设为旬，和默认值相同，所有大类实际都按旬 */
+    wholeOwn: { 热轧板卷: '旬' },
     valCombo: { def: { geo: '省', time: '月' }, byProd: {} },
   };
   const P2 = DIM_OPT.plateSecond, isFlat = (k) => DIM_OPT.flat.indexOf(k) >= 0;

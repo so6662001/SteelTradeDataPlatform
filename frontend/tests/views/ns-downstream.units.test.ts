@@ -3,18 +3,24 @@
  * 包在参数中心已有的 mock 外面那一层不改变别的页面在 mock 下看到的内容。 */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdmissionCategory, AdmissionDetail, AdmissionListItem, ListingCheck, ParamChangeDetail, ParamChangePage, ParamChangeType, ParamList, ParamObject, ParamVersion } from '@/api/sdp-biz-api'
+import { OPERATIONS, type OperationTypes } from '@/api/operations'
 import { mocks } from '@/mock/handlers'
 import {
   NS_NEXT_CHANGE,
   PROTO_BAND,
   PROTO_CHECK,
+  nsDownstreamMocks,
   nsMockDayAfter,
   parseBoundaries,
   resetNsDownstreamMock,
   setNsCheckMockReviewRequired,
+  setNsParamMockCancelApplicant,
+  withNsBandMockCancelRequest,
   withNsBandMockChange,
+  withNsBandMockPendingEffective,
 } from '@/mock/handlers/ns-downstream'
-import { resetParamMocks } from '@/mock/handlers/params'
+import { paramsMocks, resetParamMocks } from '@/mock/handlers/params'
+import { createMockRegistry, mockError } from '@/mock/registry'
 import { prototypeGlobals } from '@/mock/prototype'
 import { writeMockSession } from '@/mock/session-state'
 import { callMock } from '@/mock/transport'
@@ -369,6 +375,98 @@ describe('这一页的 mock', () => {
     expect((await call('submitParamChange', { body: bandBody({ effectiveAt: nsMockDayAfter(400) }) })).code).toBe(2531)
     await data('submitParamChange', { body: bandBody() })
     expect((await call('submitParamChange', { body: bandBody({ value: '[400]' }) })).code).toBe(3531)
+  })
+
+  it('规模档生效前撤销只是申请：进入撤销待复核、仍算在途、现行值不变；申请人自己不能复核（1530），另一人复核通过才算撤销', async () => {
+    withNsBandMockPendingEffective()
+    expect((await call('cancelParamChange', { params: { changeId: NS_NEXT_CHANGE }, body: { reason: ' ' } })).code).toBe(2002)
+    const applied = (await data<ParamChangeDetail>('cancelParamChange', { params: { changeId: NS_NEXT_CHANGE }, body: { reason: '先撤销' } })).change
+    expect([applied.status, applied.cancelStatus, applied.cancelApplicantName, applied.cancelReason]).toEqual(['CANCEL_REVIEW', 'APPLIED', '林若彤', '先撤销'])
+    expect([applied.canCancel, applied.canReviewCancel, applied.withdrawnAt]).toEqual([false, false, undefined])
+    const object = await data<ParamObject>('getParamObject', { params: BAND })
+    expect([object.value, object.inFlight?.status, object.inFlight?.changeId]).toEqual(['[500,2000,10000]', 'CANCEL_REVIEW', NS_NEXT_CHANGE])
+    expect((await call('submitParamChange', { body: bandBody({ value: '[400]' }) })).code).toBe(3531)
+    expect((await call('cancelParamChange', { params: { changeId: NS_NEXT_CHANGE }, body: { reason: '再申请' } })).code).toBe(3102)
+    expect((await call('approveParamChangeCancel', { params: { changeId: NS_NEXT_CHANGE }, body: {} })).code).toBe(1530)
+    expect((await call('rejectParamChangeCancel', { params: { changeId: NS_NEXT_CHANGE }, body: { comment: '不撤了' } })).code).toBe(1530)
+    expect((await data<ParamChangeDetail>('getParamChange', { params: { changeId: NS_NEXT_CHANGE } })).change.status).toBe('CANCEL_REVIEW')
+    expect((await data<ParamChangePage>('listParamChanges', { params: { ...BAND, scope: 'TO_REVIEW' } })).items).toEqual([])
+    expect((await data<ParamChangePage>('listParamChanges', { params: { ...BAND, status: 'PENDING_EFFECTIVE' } })).items.map((c) => c.status)).toEqual(['CANCEL_REVIEW'])
+
+    setNsParamMockCancelApplicant(NS_NEXT_CHANGE, '赵启明')
+    expect((await data<ParamChangeDetail>('getParamChange', { params: { changeId: NS_NEXT_CHANGE } })).change.canReviewCancel).toBe(true)
+    expect((await data<ParamChangePage>('listParamChanges', { params: { ...BAND, scope: 'TO_REVIEW' } })).items.map((c) => c.changeId)).toEqual([NS_NEXT_CHANGE])
+    const done = (await data<ParamChangeDetail>('approveParamChangeCancel', { params: { changeId: NS_NEXT_CHANGE }, body: { comment: '同意' } })).change
+    expect([done.status, done.cancelStatus, done.cancelReviewerName, done.cancelReviewComment]).toEqual(['WITHDRAWN', 'APPROVED', '林若彤', '同意'])
+    expect([done.withdrawnByName, done.withdrawReason, done.canReviewCancel, done.canCancel]).toEqual(['赵启明', '先撤销', false, false])
+    const after = await data<ParamObject>('getParamObject', { params: BAND })
+    expect([after.value, after.inFlight]).toEqual(['[500,2000,10000]', undefined])
+    expect((await call('approveParamChangeCancel', { params: { changeId: NS_NEXT_CHANGE }, body: {} })).code).toBe(3102)
+    expect((await data<ParamChangeDetail>('submitParamChange', { body: bandBody({ value: '[400]' }) })).change.status).toBe('IN_REVIEW')
+  })
+
+  it('驳回撤销：意见必填（2002），回到待生效、仍算在途，可以再申请；再申请时上一次复核的结果清掉', async () => {
+    withNsBandMockCancelRequest('赵启明')
+    expect((await call('rejectParamChangeCancel', { params: { changeId: NS_NEXT_CHANGE }, body: { comment: ' ' } })).code).toBe(2002)
+    const back = (await data<ParamChangeDetail>('rejectParamChangeCancel', { params: { changeId: NS_NEXT_CHANGE }, body: { comment: '按原定时间生效' } })).change
+    expect([back.status, back.cancelStatus, back.cancelReviewerName, back.cancelReviewComment]).toEqual(['PENDING_EFFECTIVE', 'REJECTED', '林若彤', '按原定时间生效'])
+    expect([back.canCancel, back.canReviewCancel, back.effectiveAt]).toEqual([true, false, nsMockDayAfter(30)])
+    expect((await data<ParamObject>('getParamObject', { params: BAND })).inFlight?.status).toBe('PENDING_EFFECTIVE')
+    expect((await call('submitParamChange', { body: bandBody({ value: '[400]' }) })).code).toBe(3531)
+    expect((await call('rejectParamChangeCancel', { params: { changeId: NS_NEXT_CHANGE }, body: { comment: '再驳回一次' } })).code).toBe(3102)
+    const again = (await data<ParamChangeDetail>('cancelParamChange', { params: { changeId: NS_NEXT_CHANGE }, body: { reason: '还是要撤' } })).change
+    expect([again.status, again.cancelStatus, again.cancelApplicantName, again.cancelReason]).toEqual(['CANCEL_REVIEW', 'APPLIED', '林若彤', '还是要撤'])
+    expect([again.cancelReviewerName, again.cancelReviewedAt, again.cancelReviewComment]).toEqual([undefined, undefined, undefined])
+  })
+
+  it('状态不对（3102）：待复核的不能申请撤销；没有申请撤销的不能复核撤销、驳回撤销', async () => {
+    withNsBandMockChange('赵启明')
+    expect((await call('cancelParamChange', { params: { changeId: NS_NEXT_CHANGE }, body: { reason: '先撤销' } })).code).toBe(3102)
+    expect((await call('approveParamChangeCancel', { params: { changeId: NS_NEXT_CHANGE }, body: {} })).code).toBe(3102)
+    withNsBandMockPendingEffective()
+    expect((await call('approveParamChangeCancel', { params: { changeId: NS_NEXT_CHANGE }, body: {} })).code).toBe(3102)
+    expect((await call('rejectParamChangeCancel', { params: { changeId: NS_NEXT_CHANGE }, body: { comment: '不同意' } })).code).toBe(3102)
+  })
+
+  it('阈值不须复核：生效前撤销一个人就能做，直接撤回，没有撤销待复核这一步', async () => {
+    const waiting = await data<ParamChangeDetail>('submitParamChange', { body: { ...MONTHS, value: '4', reason: '试一下', effectiveMode: 'AT_TIME', effectiveAt: nsMockDayAfter(30) } })
+    expect([waiting.change.status, waiting.change.reviewRequired, waiting.change.canCancel]).toEqual(['PENDING_EFFECTIVE', false, true])
+    const gone = (await data<ParamChangeDetail>('cancelParamChange', { params: { changeId: waiting.change.changeId }, body: { reason: '先不调了' } })).change
+    expect([gone.status, gone.cancelStatus, gone.withdrawnByName, gone.withdrawReason]).toEqual(['WITHDRAWN', undefined, '林若彤', '先不调了'])
+    expect((await data<ParamList>('listParams', { params: { group: 'OTHER' } })).items[0].inFlight).toBeUndefined()
+  })
+
+  it('复核撤销的两个操作只接这一页的变更：别的变更不由这里回', async () => {
+    expect((await call('approveParamChangeCancel', { params: { changeId: '1' }, body: {} })).code).toBe(3101)
+    expect((await call('rejectParamChangeCancel', { params: { changeId: '1' }, body: { comment: '不同意' } })).code).toBe(3101)
+    withNsBandMockCancelRequest('赵启明')
+    expect((await call('approveParamChangeCancel', { params: { changeId: '1' }, body: {} })).code).toBe(3101)
+  })
+
+  it('参数中心的 mock 以后自己登记了复核撤销的两个操作：这一页包在外面，不重复登记，别的变更交回参数中心', async () => {
+    const registry = createMockRegistry<OperationTypes>(OPERATIONS)
+    paramsMocks(registry)
+    /* 参数中心的 mock 现在没有这两个操作时，先替它登记上（它已经登记了就用它的）：演的是“params.ts 先登记、这一页后包”的次序 */
+    const stub = (): never => {
+      throw mockError(3101, '参数中心自己回的')
+    }
+    const before: Record<string, number> = {}
+    for (const id of ['approveParamChangeCancel', 'rejectParamChangeCancel'] as const) {
+      if (!registry.get(id)) registry.define(id, { handler: stub, examples: [{ name: '不认识的变更', params: { changeId: '1' }, body: { comment: '意见' }, error: 3101 }] })
+      before[id] = registry.get(id)!.examples.length
+    }
+    nsDownstreamMocks(registry)
+    expect(registry.get('approveParamChangeCancel')!.examples).toHaveLength(before.approveParamChangeCancel + 3)
+    expect(registry.get('rejectParamChangeCancel')!.examples).toHaveLength(before.rejectParamChangeCancel + 3)
+
+    const other = await callMock(registry, 'approveParamChangeCancel', { params: { changeId: '1' }, body: {} })
+    expect((other.body as { code: number }).code).not.toBe(0)
+    withNsBandMockCancelRequest('赵启明')
+    const mine = await callMock(registry, 'approveParamChangeCancel', { params: { changeId: NS_NEXT_CHANGE }, body: {} })
+    expect(mine.body).toMatchObject({ code: 0, data: { change: { status: 'WITHDRAWN', cancelStatus: 'APPROVED' } } })
+    withNsBandMockCancelRequest('赵启明')
+    const back = await callMock(registry, 'rejectParamChangeCancel', { params: { changeId: NS_NEXT_CHANGE }, body: { comment: '按原定时间生效' } })
+    expect(back.body).toMatchObject({ code: 0, data: { change: { status: 'PENDING_EFFECTIVE', cancelStatus: 'REJECTED' } } })
   })
 
   it('阈值不须复核：提交以后直接生效，没有待复核这一步；改成须复核以后就要等复核', async () => {

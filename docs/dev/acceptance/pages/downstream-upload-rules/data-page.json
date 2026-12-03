@@ -1,0 +1,983 @@
+{
+ "scope": "page",
+ "title": "页面内容（销售数据规则，SRC-HQ）",
+ "how": "原型：打开页面。工程：以企业管理员打开页面。两边都是“销售数据规则”页签、来源系统 SRC-HQ。",
+ "screenshots": [
+  {
+   "block": "标题区",
+   "proto": "screenshots/01-page-head.prototype.png",
+   "project": "screenshots/01-page-head.project.png"
+  },
+  {
+   "block": "来源系统、当前生效版本、页签",
+   "proto": "screenshots/02-overview.prototype.png",
+   "project": "screenshots/02-overview.project.png"
+  },
+  {
+   "block": "上传条件",
+   "proto": "screenshots/03-rules.prototype.png",
+   "project": "screenshots/03-rules.project.png"
+  },
+  {
+   "block": "规则模式",
+   "proto": "screenshots/04-modes.prototype.png",
+   "project": "screenshots/04-modes.project.png"
+  },
+  {
+   "block": "双层执行",
+   "proto": "screenshots/05-layers.prototype.png",
+   "project": "screenshots/05-layers.project.png"
+  },
+  {
+   "block": "规则模板",
+   "proto": "screenshots/06-templates.prototype.png",
+   "project": "screenshots/06-templates.project.png"
+  },
+  {
+   "block": "版本历史",
+   "proto": "screenshots/07-history.prototype.png",
+   "project": "screenshots/07-history.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 300,
+  "project": 274
+ },
+ "compared": 14214,
+ "diffs": [
+  {
+   "key": "概览",
+   "prop": "高",
+   "proto": "145",
+   "project": "133.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/来源系统一排",
+   "prop": "高",
+   "proto": "69",
+   "project": "57.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/来源[SRC-HQ]",
+   "prop": "高",
+   "proto": "69",
+   "project": "57.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/来源[SRC-HQ]/粒度",
+   "prop": "文字",
+   "proto": "行级模式 · 日约 260 行",
+   "project": "行级模式",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/来源[SRC-WX]",
+   "prop": "高",
+   "proto": "69",
+   "project": "57.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/来源[SRC-WX]/粒度",
+   "prop": "文字",
+   "proto": "日汇总模式（自 2026-10-01 业务日期起） · 日约 40 条汇总记录",
+   "project": "日汇总模式（自 2026-10-01 业务日期起）",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/来源[SRC-WX]/粒度",
+   "prop": "高",
+   "proto": "28",
+   "project": "14",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/版本",
+   "prop": "高",
+   "proto": "69",
+   "project": "57.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/版本/第1行",
+   "prop": "文字",
+   "proto": "当前生效版本 v7",
+   "project": "当前生效版本 v6",
+   "step": "version-per-type"
+  },
+  {
+   "key": "概览/版本/版本号",
+   "prop": "文字",
+   "proto": "v7",
+   "project": "v6",
+   "step": "version-per-type"
+  },
+  {
+   "key": "概览/页签一行",
+   "prop": "位置 y",
+   "proto": "98",
+   "project": "86.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/页签[销售数据规则]",
+   "prop": "位置 y",
+   "proto": "98",
+   "project": "86.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/页签[销售数据规则]/字",
+   "prop": "位置 y",
+   "proto": "98",
+   "project": "86.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/页签[库存数据规则]",
+   "prop": "位置 y",
+   "proto": "98",
+   "project": "86.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/页签[库存数据规则]/字",
+   "prop": "位置 y",
+   "proto": "98",
+   "project": "86.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/页签说明",
+   "prop": "位置 y",
+   "proto": "106",
+   "project": "94.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "条件和说明",
+   "prop": "位置 y",
+   "proto": "260.59",
+   "project": "249.19",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "条件和说明",
+   "prop": "高",
+   "proto": "526.19",
+   "project": "481.55",
+   "step": "filtered-no-api"
+  },
+  {
+   "key": "上传条件",
+   "prop": "位置 y",
+   "proto": "260.59",
+   "project": "249.19",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "上传条件",
+   "prop": "高",
+   "proto": "526.19",
+   "project": "481.55",
+   "step": "filtered-no-api"
+  },
+  {
+   "key": "上传条件/标题/小字",
+   "prop": "文字",
+   "proto": "SRC-HQ · 行级模式 · 共 6 个条件",
+   "project": "SRC-HQ · 行级模式 · 共 5 个条件",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/条数",
+   "prop": "文字",
+   "proto": "6",
+   "project": "5",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第1条/内容",
+   "prop": "文字",
+   "proto": "只上传：大类属于建筑钢材热轧板卷配套辅材",
+   "project": "只上传：大类属于配套辅材建筑钢材热轧板卷",
+   "step": "values-sorted"
+  },
+  {
+   "key": "上传条件/第1条/方块2",
+   "prop": "文字",
+   "proto": "建筑钢材",
+   "project": "配套辅材",
+   "step": "values-sorted"
+  },
+  {
+   "key": "上传条件/第1条/方块3",
+   "prop": "文字",
+   "proto": "热轧板卷",
+   "project": "建筑钢材",
+   "step": "values-sorted"
+  },
+  {
+   "key": "上传条件/第1条/方块4",
+   "prop": "文字",
+   "proto": "配套辅材",
+   "project": "热轧板卷",
+   "step": "values-sorted"
+  },
+  {
+   "key": "上传条件/第6条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/新增",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/内容",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/开头",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/方块1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/方块2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/字1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/字2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/执行位置",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/执行位置/图标",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/删除",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/删除/不可点",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/删除/图标",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/执行位置说明",
+   "prop": "位置 y",
+   "proto": "405",
+   "project": "347",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/执行位置说明/加粗[行级模式下全部条件为“ERP 端与平台双重执行”：]",
+   "prop": "位置 y",
+   "proto": "418",
+   "project": "360",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/去别处设置",
+   "prop": "位置 y",
+   "proto": "481.19",
+   "project": "423.19",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/去别处设置/链接[上传设置 · 价格与金额上传]",
+   "prop": "位置 y",
+   "proto": "481.19",
+   "project": "423.19",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/去别处设置/链接[已上传数据自查]",
+   "prop": "位置 y",
+   "proto": "495.19",
+   "project": "437.19",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "规则模式",
+   "prop": "位置 y",
+   "proto": "260.59",
+   "project": "249.19",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "双层执行",
+   "prop": "位置 y",
+   "proto": "481.59",
+   "project": "470.19",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "双层执行",
+   "prop": "高",
+   "proto": "282.64",
+   "project": "260.55",
+   "step": "filtered-no-api"
+  },
+  {
+   "key": "双层执行/说明",
+   "prop": "文字",
+   "proto": "被过滤的数据不落盘，平台只记录被过滤的条数，用于每日汇总展示。昨日（2026-11-23）规则过滤 31 条。查看每日汇总 ›",
+   "project": "被过滤的数据不落盘，平台只记录被过滤的条数，用于每日汇总展示。昨日规则过滤 — 条。查看每日汇总 ›",
+   "step": "filtered-no-api"
+  },
+  {
+   "key": "双层执行/说明",
+   "prop": "高",
+   "proto": "86.28",
+   "project": "64.19",
+   "step": "filtered-no-api"
+  },
+  {
+   "key": "双层执行/说明/加粗[31]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "filtered-no-api"
+  },
+  {
+   "key": "双层执行/说明/链接[查看每日汇总 ›]",
+   "prop": "位置 x",
+   "proto": "34",
+   "project": "235.78",
+   "step": "filtered-no-api"
+  },
+  {
+   "key": "双层执行/说明/链接[查看每日汇总 ›]",
+   "prop": "宽",
+   "proto": "320.75",
+   "project": "85.13",
+   "step": "filtered-no-api"
+  },
+  {
+   "key": "双层执行/说明/链接[查看每日汇总 ›]",
+   "prop": "高",
+   "proto": "37.09",
+   "project": "15",
+   "step": "filtered-no-api"
+  },
+  {
+   "key": "双层执行/审计",
+   "prop": "位置 y",
+   "proto": "251.64",
+   "project": "229.55",
+   "step": "filtered-no-api"
+  },
+  {
+   "key": "双层执行/审计/锁",
+   "prop": "位置 y",
+   "proto": "252.64",
+   "project": "230.55",
+   "step": "filtered-no-api"
+  },
+  {
+   "key": "规则模板",
+   "prop": "位置 y",
+   "proto": "800.78",
+   "project": "744.73",
+   "step": "filtered-no-api"
+  },
+  {
+   "key": "规则模板[仅指定仓库]/说明",
+   "prop": "文字",
+   "proto": "只上传指定仓库的数据。套用后默认为苏州望亭库，可再调整。",
+   "project": "只上传指定仓库的数据。套用时填写仓库编码，可再调整。",
+   "step": "template-defaults"
+  },
+  {
+   "key": "版本历史",
+   "prop": "位置 y",
+   "proto": "1035.06",
+   "project": "979.02",
+   "step": "filtered-no-api"
+  },
+  {
+   "key": "版本历史",
+   "prop": "高",
+   "proto": "338.58",
+   "project": "309.06",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/表格",
+   "prop": "高",
+   "proto": "274.58",
+   "project": "245.06",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/行数",
+   "prop": "文字",
+   "proto": "7",
+   "project": "6",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第1行/第1格",
+   "prop": "文字",
+   "proto": "v7",
+   "project": "v6",
+   "step": "version-per-type"
+  },
+  {
+   "key": "版本历史/第1行/第5格",
+   "prop": "文字",
+   "proto": "销售：新增排除“单笔吨位 大于 500 吨”",
+   "project": "新增排除“单笔吨位 大于 500 吨”",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/第2行",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第2行/第1格",
+   "prop": "文字",
+   "proto": "v6",
+   "project": "v5",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第2行/第1格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第2行/第2格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第2行/第3格",
+   "prop": "文字",
+   "proto": "2026-09-28 10:15",
+   "project": "2026-06-22 09:30",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第2行/第3格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第2行/第4格",
+   "prop": "文字",
+   "proto": "2026-10-01 00:00",
+   "project": "2026-06-23 00:00",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第2行/第4格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第2行/第5格",
+   "prop": "文字",
+   "proto": "销售：新增按 ERP 客户编码排除（3 个编码）；配合 SRC-WX 切换为日汇总模式",
+   "project": "新增排除“品牌 为 北辰”",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/第2行/第5格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第2行/第6格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第2行/第7格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行",
+   "prop": "位置 y",
+   "proto": "154.52",
+   "project": "135.03",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第1格",
+   "prop": "文字",
+   "proto": "v5",
+   "project": "v4",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第1格",
+   "prop": "位置 y",
+   "proto": "154.52",
+   "project": "135.03",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第1格",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第2格",
+   "prop": "文字",
+   "proto": "刘雯 数据管理员",
+   "project": "陈海峰 企业管理员",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第2格",
+   "prop": "位置 y",
+   "proto": "154.52",
+   "project": "135.03",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第2格",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第3格",
+   "prop": "文字",
+   "proto": "2026-06-22 09:30",
+   "project": "2026-03-16 14:08",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第3格",
+   "prop": "位置 y",
+   "proto": "154.52",
+   "project": "135.03",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第3格",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第4格",
+   "prop": "文字",
+   "proto": "2026-06-23 00:00",
+   "project": "2026-03-17 00:00",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第4格",
+   "prop": "位置 y",
+   "proto": "154.52",
+   "project": "135.03",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第4格",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第5格",
+   "prop": "文字",
+   "proto": "销售、库存：新增排除“品牌 为 北辰”",
+   "project": "新增只上传“仓库 属于 苏州望亭库、上海宝山库、无锡惠山库”；新增只上传“业务日期 不早于 2025-10-01”",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/第3行/第5格",
+   "prop": "位置 y",
+   "proto": "154.52",
+   "project": "135.03",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第5格",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第6格",
+   "prop": "位置 y",
+   "proto": "154.52",
+   "project": "135.03",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第6格",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第7格",
+   "prop": "位置 y",
+   "proto": "154.52",
+   "project": "135.03",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第7格",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第1格",
+   "prop": "文字",
+   "proto": "v4",
+   "project": "v3",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第3格",
+   "prop": "文字",
+   "proto": "2026-03-16 14:08",
+   "project": "2025-12-02 11:20",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第4格",
+   "prop": "文字",
+   "proto": "2026-03-17 00:00",
+   "project": "2025-12-03 00:00",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第5格",
+   "prop": "文字",
+   "proto": "销售、库存：限定仓库为苏州望亭库、上海宝山库、无锡惠山库（不含常州新北库）；销售：业务日期不早于 2025-10-01",
+   "project": "新增只上传“大类 属于 配套辅材、建筑钢材、热轧板卷”；移除只上传“大类 属于 建筑钢材”",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/第5行/第1格",
+   "prop": "文字",
+   "proto": "v3",
+   "project": "v2",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第5行/第3格",
+   "prop": "文字",
+   "proto": "2025-12-02 11:20",
+   "project": "2025-10-08 15:46",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第5行/第4格",
+   "prop": "文字",
+   "proto": "2025-12-03 00:00",
+   "project": "2025-10-09 00:00",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第5行/第5格",
+   "prop": "文字",
+   "proto": "销售、库存：大类增加“热轧板卷”“配套辅材”（非钢材，按数量）",
+   "project": "新增只上传“大类 属于 建筑钢材”",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/第6行/第1格",
+   "prop": "文字",
+   "proto": "v2",
+   "project": "v1",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第6行/第3格",
+   "prop": "文字",
+   "proto": "2025-10-08 15:46",
+   "project": "2025-09-25 16:02",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第6行/第4格",
+   "prop": "文字",
+   "proto": "2025-10-09 00:00",
+   "project": "2025-09-25 16:02",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第6行/第5格",
+   "prop": "文字",
+   "proto": "套用模板“仅建材”：只上传大类为建筑钢材",
+   "project": "首次设置：全量上传",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/第7行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第7行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第7行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第7行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第7行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第7行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第7行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第7行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第7行/版本号",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第7行/角色",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第7行/状态",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第7行/操作",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第7行/操作/不可点",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "双层执行/说明/加粗[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "filtered-no-api"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "标题区",
+   "protoSize": "1184×72",
+   "projectSize": "1184×72",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 85248,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "来源系统、当前生效版本、页签",
+   "protoSize": "1184×146",
+   "projectSize": "1184×146",
+   "differing": 16,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 172864,
+   "box": "x 0–1183，y 140–143",
+   "diffImage": "pixel-diff/02-overview.png"
+  },
+  {
+   "region": "上传条件",
+   "protoSize": "780×505",
+   "projectSize": "780×505",
+   "differing": 16,
+   "clearlyDiffering": 0,
+   "maxDelta": 1,
+   "total": 393900,
+   "box": "x 0–2，y 3–501",
+   "diffImage": "pixel-diff/03-rules.png"
+  },
+  {
+   "region": "规则模式",
+   "protoSize": "390×208",
+   "projectSize": "390×208",
+   "differing": 23,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 81120,
+   "box": "x 0–389，y 3–205",
+   "diffImage": "pixel-diff/04-modes.png"
+  },
+  {
+   "region": "双层执行",
+   "protoSize": "390×284",
+   "projectSize": "390×284",
+   "differing": 23,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 110760,
+   "box": "x 0–389，y 3–280",
+   "diffImage": "pixel-diff/05-layers.png"
+  },
+  {
+   "region": "规则模板",
+   "protoSize": "1184×221",
+   "projectSize": "1184×221",
+   "differing": 31,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 261664,
+   "box": "x 0–1183，y 2–218",
+   "diffImage": "pixel-diff/06-templates.png"
+  },
+  {
+   "region": "版本历史",
+   "protoSize": "1184×291",
+   "projectSize": "1184×291",
+   "differing": 15,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 344544,
+   "box": "x 0–1183，y 3–6",
+   "diffImage": "pixel-diff/07-history.png"
+  }
+ ]
+}

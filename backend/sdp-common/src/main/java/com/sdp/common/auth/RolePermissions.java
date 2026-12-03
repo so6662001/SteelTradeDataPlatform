@@ -97,6 +97,8 @@ public final class RolePermissions {
         row(OP_DATA_QUALITY,          R, X, O, X, X, O);
         row(OP_GRAIN_MONITOR,         O, X, O, X, X, O);
         row(OP_PRIVACY_PARAMS,        R, X, X, X, O, O);
+        // 业务方 2026-12-03 12:54 UTC：运营也可以申请下架，复核仍须是安全审计员或超级管理员；申请人本人不能复核
+        row(OP_EXPORT_TAKEDOWN,       Grant.operateOnly(APPLY), X, X, X, O, O);
         row(OP_PRICE_CONTROL,         Grant.operateOnly(APPLY), X, Grant.operateOnly(QUARANTINE), X,
                                       Grant.operateOnly(REVIEW), O);
         row(OP_BILLING,               R, X, X, O, X, O);

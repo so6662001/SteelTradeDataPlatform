@@ -143,7 +143,7 @@
             <tr><td>企业数展示</td><td class="v">只给区间</td><td>{{ $PV.bands.join('、') }} 家，厂家看不到精确家数</td></tr>
             <tr><td>{{ ns ? '数量修约' : '吨位修约' }}</td><td class="v">{{ ns ? '按品名配置的修约单位取整' : '取整到 ' + $PV.roundTon + ' 吨' }}</td><td>降低用多次查询做精确差分的可能<template v-if="ns">；非钢材按数量披露，不同数量单位分开列</template></td></tr>
             <tr><td>可见范围</td><td class="v" style="white-space:normal">厂家的自产大类</td><td>厂家只能查看其自产大类的聚合数据，其他大类的数据不进入它的任何结果，也不出现在它的筛选项里</td></tr>
-            <tr><td>最细粒度</td><td class="v">地级市、日</td><td>不提供区县、仓库、单据级别的数据；规格最细到哪一层见下方“规格披露到哪一层”</td></tr>
+            <tr><td>最细粒度</td><td class="v" style="white-space:normal">地级市、日<div class="small" style="font-weight:400;color:#8a5a00">现在地区只有全国</div></td><td>不提供区县、仓库、单据级别的数据；规格最细到哪一层见下方“规格披露到哪一层”。分省、分市的数现在暂不给厂家（临时限制），见下方三项处理的第 2 项</td></tr>
             <tr><td>数据时效</td><td class="v">T+1</td><td>当天的数据次日 8:00 前才发布</td></tr>
             <tr><td>数据池变更</td><td class="v">每月 1 次</td><td>下一周期生效，每次替换不超过 20%，防止靠频繁换企业做差分</td></tr>
           </tbody>
@@ -182,12 +182,15 @@
     <div class="tip-box small" style="margin-bottom:12px">
       <b>管材、板材不分段：</b>厂家直接按单一规格和实际数值查看，如方矩管 50*100 × 壁厚 2.75、焊管 DN50 × 壁厚 3.5、热轧卷板 厚度 2.0 × 宽度 1250，取值来自平台的标准规格和标准取值表（现行 {{ valVer.ver }}，{{ valVer.eff }} 起生效）。<b>门槛不放宽</b>：每个格子单独按上面的最小贡献企业数和优势度判定，样本不足的格子不单独显示，并入同一规格的“其他（合并披露）”，仍不足的只显示这个规格的合计；取值表以外的数值归入“其他壁厚”“其他厚度”“其他宽度”。<b>你上传的规格写法会被归一</b>：方矩管 100*50 与 50*100 算同一个规格，平台设定的规格合并组（如 40*80/60*60）合为一行；焊管、镀锌管以公称口径（内径）为准，你报外径或英制的，平台按对照表归到公称口径。规格清单、合并组和取值表调整前通知全部下游企业，并更新这张表。
     </div>
-    <!-- V0.13（DN-132 第 6 点、PV-132 至 PV-134）：三项跨范围和回补的防反推处理，向下游公示 -->
+    <!-- V0.13（DN-132 第 6 点、PV-132 至 PV-134）：三项跨范围和回补的防反推处理，向下游公示。
+         V0.22（DN-52，按 21.21 理顺）：第 2 项由“分地区查看时追加隐藏”改为“规格明细只提供全国的，分地区只到品名”；追加隐藏的规则保留、暂时用不上，公示里不写成正在发生的事。
+         V0.24（需求 21.24 第三部分，PRD 09 第 6.4 节第 28 条，N-103）：品名一级的联立已证实，第 2 项改为“分省、分市、销售大区的数现在都不给厂家”。
+         这是临时限制，不是业务方的选择，放开条件待确认；下面“上游视角预览”的两张示例表相应改成全国的数 -->
     <div class="tip-box blue small" style="margin-bottom:12px">
       <b>不分段以后，平台另外做了三项处理，防止厂家用两次查询相减得出个别企业的数：</b>
       <ol style="margin:6px 0 0 18px;padding:0;line-height:1.8">
         <li><b>规格级查询只能选整周期。</b>厂家查到品名以下时，时间范围的起止只能选整{{ wholeDef }}，也可以选{{ wholeCoarser }}；不能选任意一天，不提供按周，当期没有结束的周期不能查。相差一天的两个范围因此不存在。</li>
-        <li><b>分地区查看时追加隐藏。</b>同一个格子在上级地区可见、在个别下级地区样本不足时，平台再隐藏一个数值最小的可见下级地区，使上下级相减只能得到至少两个地区的合计；被隐藏的格子与样本不足的格子显示相同，厂家分不出原因。</li>
+        <li><b>分省、分市、销售大区的数现在都不给厂家，厂家只能看到全国的数。</b>平台核对发现，把品名这一级分地区的数和全国的数、各地区的合计放在一起加减，有可能算出样本不足、本该不显示的数，原有的屏蔽规则挡不住。所以在平台的整张表联立检查做完并通过反推测试以前，分省、分市和厂家自己划的销售大区的数都不提供：到品名的不提供，到规格、壁厚、厚度、宽度、材质的也不提供。以后重新提供分地区的数时，规格等品名以下的数仍只出全国的，销售大区只到品名；这里的公示随之更新。<br><el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>这是平台加的临时限制，不是业务方的选择；用哪一种办法补、什么条件下重新提供还没有定（需求 N-103）。</li>
         <li><b>归一后的历史数据按周期集中回补。</b>你上传的规格写法经平台归一后，历史数据在回补生效日（{{ bf.cycleText }}，{{ bf.dayText }}）集中回补；一个历史格子里本次回补涉及的企业数达到 <b>{{ bf.minBatch }}</b> 家（最小回补批量，{{ bf.minBatch === kMin ? '等于最小贡献企业数 k' : '不低于最小贡献企业数 k' }}）并满足优势度门槛才回补，没有达到的暂不计入历史统计，以后的回补生效日重新判定。平台没有提前回补、强制回补的做法。本企业的行处在哪种状态，见<a href="data-check.html">上传数据自查</a>的“规格归一与历史回补”。</li>
       </ol>
       <div style="margin-top:6px">这三项只会让厂家能单独看到的格子变少，不放宽任何披露门槛。参数调整前通知全部下游企业。</div>
@@ -204,12 +207,12 @@
     </div>
     <div class="grid c-3-2">
       <div class="preview">
-        <div class="preview-bar"><el-icon><Monitor /></el-icon>厂家看到的页面（示例）<span class="tagx">近 7 日</span><span class="tagx">江苏省 · 按地级市</span><span class="tagx">{{ ns ? '钢筋连接套筒' : '建筑钢材' }}</span><span class="tagx">数据池 186 家</span></div>
+        <div class="preview-bar"><el-icon><Monitor /></el-icon>厂家看到的页面（示例）<span class="tagx">{{ ns ? wholeText + '（整' + wholeDef + '）' : '近 7 日' }}</span><span class="tagx">全国</span><span class="tagx">{{ ns ? '钢筋连接套筒 · 按规格' : '管材 · 按品名' }}</span><span class="tagx">数据池 186 家</span></div>
         <table class="plain-table">
-          <thead><tr><th>仓库所在地</th><th class="r">销量({{ ns ? '个' : '吨' }})</th><th class="c">销量贡献企业数</th><th class="r">期末库存({{ ns ? '个' : '吨' }})</th><th class="c">库存贡献企业数</th><th class="r">可销天数</th></tr></thead>
+          <thead><tr><th>{{ ns ? '规格' : '品名' }}</th><th class="r">销量({{ ns ? '个' : '吨' }})</th><th class="c">销量贡献企业数</th><th class="r">期末库存({{ ns ? '个' : '吨' }})</th><th class="c">库存贡献企业数</th><th class="r">可销天数</th></tr></thead>
           <tbody>
             <tr v-for="r in sample" :key="r.name" :class="{merged: r.merged}">
-              <td class="nowrap"><template v-if="r.merged">其他<span class="merged-row-tag">合并披露</span></template><template v-else>{{ r.name }}</template></td>
+              <td class="nowrap"><template v-if="r.merged">其他<span class="merged-row-tag">合并披露</span></template><template v-else>{{ ns ? r.ns : r.name }}</template></td>
               <td class="r"><v-num :v="r.sales"></v-num></td>
               <td class="c"><contrib-tag :band="r.nb"></contrib-tag></td>
               <td class="r"><v-num :v="r.stock"></v-num></td>
@@ -218,7 +221,7 @@
             </tr>
           </tbody>
         </table>
-        <div class="small muted mt8"><span class="mask-cell" style="min-width:30px;height:18px">—</span> 表示样本不足，不予披露。厂家端页面不提供“企业”维度，也不能按企业筛选或排除。</div>
+        <div class="small muted mt8"><span class="mask-cell" style="min-width:30px;height:18px">—</span> 表示样本不足，不予披露。厂家端页面不提供“企业”维度，也不能按企业筛选或排除。分省、分市、销售大区的数现在不给厂家（见上面公示的第 2 项），这里的示例是全国的数。</div>
       </div>
       <div>
         <div class="small muted mb8">这张表说明了什么</div>
@@ -226,7 +229,7 @@
           <li><i>1</i><span><b>只有加总后的数。</b>每个数值都是多家企业合计、并{{ ns ? '按修约单位取整' : '取整到 1 吨' }}的结果，没有哪一行、哪一列对应某一家企业。</span></li>
           <li><i>2</i><span><b>企业数只给区间。</b>厂家知道“这个数来自 5–9 家”，不知道具体是几家、是哪几家。</span></li>
           <li><i>3</i><span><b>样本不足就屏蔽。</b>贡献企业少于 {{ $PV.k }} 家或某一家占比过高时显示“—”，并且不说明是哪种原因。</span></li>
-          <li><i>4</i><span><b>合并披露防倒推。</b>样本不足的城市与最小的可见城市合并成“其他”一行，厂家无法用合计减去其余各行算出被屏蔽的数。</span></li>
+          <li><i>4</i><span><b>合并披露防倒推。</b>样本不足的{{ ns ? '规格' : '品名' }}与最小的可见{{ ns ? '规格' : '品名' }}合并成“其他”一行，厂家无法用合计减去其余各行算出被屏蔽的数。</span></li>
           <li><i>5</i><span><b>品牌只分“本厂”与“其他品牌”。</b>厂家只能看到自己品牌的数，其余品牌合并展示。</span></li>
         </ul>
       </div>
@@ -235,7 +238,7 @@
     <!-- 按实际取值查看的示例（DN-51） -->
     <div class="grid c-3-2">
       <div class="preview">
-        <div class="preview-bar"><el-icon><Monitor /></el-icon>厂家看到的表（示例）<span class="tagx">{{ wholeText }}（整{{ wholeDef }}）</span><span class="tagx">江苏省</span><span class="tagx">方矩管 · 规格 × 壁厚</span><span class="tagx">数据池 186 家</span></div>
+        <div class="preview-bar"><el-icon><Monitor /></el-icon>厂家看到的表（示例）<span class="tagx">{{ wholeText }}（整{{ wholeDef }}）</span><span class="tagx">全国</span><span class="tagx">方矩管 · 规格 × 壁厚</span><span class="tagx">数据池 186 家</span></div>
         <dim-table compact name="方矩管" :total="wholeTotal" :n="34" :metric="wholeText + ' 销量'" level="sx"></dim-table>
       </div>
       <div>
@@ -253,9 +256,9 @@
 
     <div v-if="!ns" class="grid c-3-2">
       <div class="preview">
-        <div class="preview-bar"><el-icon><Monitor /></el-icon>厂家看到的价格（示例）<span class="tagx">近 7 日</span><span class="tagx">螺纹钢 HRB400E</span><span class="tagx">含税 · 自提 · 非暂估</span></div>
+        <div class="preview-bar"><el-icon><Monitor /></el-icon>厂家看到的价格（示例）<span class="tagx">近 7 日</span><span class="tagx">全国</span><span class="tagx">管材 · 按品名</span><span class="tagx">含税 · 自提 · 非暂估</span></div>
         <table class="plain-table">
-          <thead><tr><th>仓库所在地</th><th class="r">加权均价(元/吨)</th><th class="r">较上周</th><th class="c">价格覆盖率</th><th class="c">有价企业数</th></tr></thead>
+          <thead><tr><th>品名</th><th class="r">加权均价(元/吨)</th><th class="r">较上周</th><th class="c">价格覆盖率</th><th class="c">有价企业数</th></tr></thead>
           <tbody>
             <tr v-for="r in priceSample" :key="r.name">
               <td>{{ r.name }}</td>
@@ -489,17 +492,18 @@
           { d: '2025-12-14', e: '新增订阅', n: 1, t: '+1', a: 19 },
           { d: '2025-12-01', e: '数据池周期调整', n: 2, t: '+2', a: 18 }],
         sample: [
-          { name: '苏州市', sales: 29526, nb: '20–49', stock: 58640, sb: '20–49', days: 13.9 },
-          { name: '无锡市', sales: 24542, nb: '10–19', stock: 47920, sb: '10–19', days: 13.7 },
-          { name: '南京市', sales: 19810, nb: '10–19', stock: 41350, sb: '10–19', days: 14.6 },
-          { name: '常州市', sales: 13524, nb: '5–9', stock: null, sb: null, days: null },
-          { name: '南通市', sales: 9842, nb: '5–9', stock: null, sb: null, days: null },
+          /* 需求 21.24 第三部分：分地区的数暂不给厂家，示例改为全国的数。钢材按品名（管材），非钢材按规格（钢筋连接套筒，品名以下，按整周期）；数值沿用原示例 */
+          { name: '焊管', ns: 'M20', sales: 29526, nb: '20–49', stock: 58640, sb: '20–49', days: 13.9 },
+          { name: '方矩管', ns: 'M22', sales: 24542, nb: '10–19', stock: 47920, sb: '10–19', days: 13.7 },
+          { name: '镀锌管', ns: 'M25', sales: 19810, nb: '10–19', stock: 41350, sb: '10–19', days: 14.6 },
+          { name: '无缝管', ns: 'M18', sales: 13524, nb: '5–9', stock: null, sb: null, days: null },
+          { name: '镀锌带方矩管', ns: 'M28', sales: 9842, nb: '5–9', stock: null, sb: null, days: null },
           { name: '其他', merged: true, sales: 8176, nb: '5–9', stock: 16480, sb: '5–9', days: 14.1 }],
         priceSample: [
-          { name: '苏州市', price: 3420, d: 10, p: 0.3, cb: '30%–60%', nb: '10–19' },
-          { name: '无锡市', price: 3410, d: -10, p: -0.3, cb: '高于 60%', nb: '10–19' },
-          { name: '南京市', price: 3440, d: 20, p: 0.6, cb: '30%–60%', nb: '5–9' },
-          { name: '常州市', price: null }, { name: '南通市', price: null }],
+          { name: '焊管', price: 4120, d: 10, p: 0.2, cb: '30%–60%', nb: '10–19' },
+          { name: '方矩管', price: 4260, d: -10, p: -0.2, cb: '高于 60%', nb: '10–19' },
+          { name: '镀锌管', price: 4870, d: 20, p: 0.4, cb: '30%–60%', nb: '5–9' },
+          { name: '无缝管', price: null }, { name: '镀锌带方矩管', price: null }],
         cannot: [
           '<b>单家企业的任何数值</b>：销量、库存、价格、金额，一概没有',
           '<b>任何单据</b>：单据号、单据行、汇总记录都不出平台明细层',

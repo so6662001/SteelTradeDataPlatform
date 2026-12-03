@@ -512,8 +512,12 @@
    "ref": "frontend/tests/views/ns-downstream.test.ts“审核弹窗”一组；contracts 里 AdmissionDetail.allowedConclusions、approveBlockers"
   },
   {
-   "title": "工程多出来的弹窗和状态原型没有画：暂缓的申请“放回待审核”（要写依据）、不是待审核的申请“查看”（只读，写明结论、要补充什么）、档位调整的“复核通过”“驳回”“生效前撤销”（公共的操作弹窗）、调整复核通过以后“待生效”的样子。看截图 21 至 26 和页面测试。〔自行决定〕",
-   "ref": "contracts 里 reopenAdminAdmission、approveParamChange、rejectParamChange、cancelParamChange；frontend/tests/views/ns-downstream.tabs.test.ts"
+   "title": "工程多出来的弹窗和状态原型没有画：暂缓的申请“放回待审核”（要写依据）、不是待审核的申请“查看”（只读，写明结论、要补充什么）、档位调整的“复核通过”“驳回”（公共的操作弹窗）。看截图 21 至 26 和页面测试。〔自行决定〕",
+   "ref": "contracts 里 reopenAdminAdmission、approveParamChange、rejectParamChange；frontend/tests/views/ns-downstream.tabs.test.ts"
+  },
+  {
+   "title": "原型没有、后端有的：档位调整生效前撤销要另一人复核。调整复核通过以后“待生效”，后面是“申请撤销”（弹窗“申请生效前撤销”，原因必填，写明“另一人复核通过才算撤销，复核以前仍按原定时间生效”）；申请以后是“撤销待复核”，那句话后面写明谁申请的、“等另一人复核；复核以前仍按原定时间生效”，申请人自己没有操作，别人（接口给的 canReviewCancel）看到“复核通过撤销”“驳回撤销”（两个弹窗，驳回意见必填）；驳回以后回到“待生效”，写明撤销申请被谁驳回、仍按原定时间生效，可以再申请；撤销待复核期间“调整档位”灰着。不须复核的变更（现在是申报核对的两个阈值）还是一个人“生效前撤销”。原型连复核都只是演示链接，这些都没有画，没有可比的；样子是照这一页“复核通过”“驳回变更”定的。看截图 27 至 33 和页面测试。〔自行决定〕",
+   "ref": "backend/README.md“参数中心与双人复核”；contracts 里 cancelParamChange、approveParamChangeCancel、rejectParamChangeCancel、ParamChange 的 canReviewCancel 和 cancel 开头的几个字段；frontend/tests/views/ns-downstream.tabs.test.ts；e2e/tests/ns-downstream.spec.ts"
   },
   {
    "title": "申请列表、意向列表只逐格比了第一行；核对列表四行都比了。申请的所在地：原型写“江苏 · 无锡”，工程按行政区划代码查行政区划的全称（真实环境里是“江苏省 · 苏州市”，省的写法比原型多一个“省”字）；mock 的申请没有所在地，比对里看不到这一处，页面测试里有。规模档：接口给的是档位编码，钢材的档位页面写成文字，非钢材的档位现在没有名称的接口，原样显示编码；mock 的申请没有规模档，比对里看不到，页面测试里有。",

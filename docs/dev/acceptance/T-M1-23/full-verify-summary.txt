@@ -1,0 +1,69 @@
+[INFO] Reactor Summary for sdp-backend 0.1.0-SNAPSHOT:
+[INFO] 
+[INFO] sdp-backend ........................................ SUCCESS [  1.303 s]
+[INFO] sdp-common ......................................... SUCCESS [ 26.009 s]
+[INFO] sdp-ports .......................................... SUCCESS [ 11.764 s]
+[INFO] sdp-test-support ................................... SUCCESS [ 32.748 s]
+[INFO] sdp-masterdata ..................................... SUCCESS [07:39 min]
+[INFO] sdp-disclosure ..................................... SUCCESS [ 20.759 s]
+[INFO] sdp-engine ......................................... SUCCESS [ 10.947 s]
+[INFO] sdp-detail ......................................... SUCCESS [  3.906 s]
+[INFO] sdp-audit .......................................... SUCCESS [ 47.350 s]
+[INFO] sdp-params ......................................... SUCCESS [02:29 min]
+[INFO] sdp-access ......................................... SUCCESS [01:43 min]
+[INFO] sdp-open-gateway ................................... SUCCESS [15:49 min]
+[INFO] sdp-notify ......................................... SUCCESS [ 44.737 s]
+[INFO] sdp-processor ...................................... SUCCESS [ 12.481 s]
+[INFO] sdp-aggregator ..................................... SUCCESS [ 11.041 s]
+[INFO] sdp-enterprise ..................................... SUCCESS [04:08 min]
+[INFO] sdp-upstream-api ................................... SUCCESS [ 21.044 s]
+[INFO] sdp-downstream-api ................................. SUCCESS [ 36.855 s]
+[INFO] sdp-biz-api ........................................ SUCCESS [02:23 min]
+[INFO] sdp-datagen ........................................ SUCCESS [ 31.466 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  39:26 min
+[INFO] Finished at: 2026-12-03T12:17:54Z
+[INFO] ------------------------------------------------------------------------
+
+各模块的测试数（surefire 的汇总行）：
+Building sdp-backend 0.1.0-SNAPSHOT                               [1/20]
+Building sdp-common 0.1.0-SNAPSHOT                                [2/20]
+Tests run: 533, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-ports 0.1.0-SNAPSHOT                                 [3/20]
+Tests run: 493, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-test-support 0.1.0-SNAPSHOT                          [4/20]
+Tests run: 359, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-masterdata 0.1.0-SNAPSHOT                            [5/20]
+Tests run: 710, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-disclosure 0.1.0-SNAPSHOT                            [6/20]
+Tests run: 320, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-engine 0.1.0-SNAPSHOT                                [7/20]
+Tests run: 35, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-detail 0.1.0-SNAPSHOT                                [8/20]
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-audit 0.1.0-SNAPSHOT                                 [9/20]
+Tests run: 149, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-params 0.1.0-SNAPSHOT                               [10/20]
+Tests run: 485, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-access 0.1.0-SNAPSHOT                               [11/20]
+Tests run: 503, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-open-gateway 0.1.0-SNAPSHOT                         [12/20]
+Tests run: 278, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-notify 0.1.0-SNAPSHOT                               [13/20]
+Tests run: 112, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-processor 0.1.0-SNAPSHOT                            [14/20]
+Tests run: 69, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-aggregator 0.1.0-SNAPSHOT                           [15/20]
+Tests run: 52, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-enterprise 0.1.0-SNAPSHOT                           [16/20]
+Tests run: 695, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-upstream-api 0.1.0-SNAPSHOT                         [17/20]
+Tests run: 127, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-downstream-api 0.1.0-SNAPSHOT                       [18/20]
+Tests run: 215, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-biz-api 0.1.0-SNAPSHOT                              [19/20]
+Tests run: 531, Failures: 0, Errors: 0, Skipped: 0
+Building sdp-datagen 0.1.0-SNAPSHOT                              [20/20]
+Tests run: 129, Failures: 0, Errors: 0, Skipped: 0

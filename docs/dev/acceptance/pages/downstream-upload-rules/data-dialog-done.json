@@ -1,0 +1,47 @@
+{
+ "scope": "dialog-done",
+ "title": "弹窗：试算预览与保存 · 生成新版本",
+ "how": "接着上一个：（默认的“次日 00:00 生效”）点“确认并生成新版本”。",
+ "screenshots": [
+  {
+   "block": "弹窗：试算预览与保存 · 生成新版本",
+   "proto": "screenshots/23-dialog-done.prototype.png",
+   "project": "screenshots/23-dialog-done.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 19,
+  "project": 19
+ },
+ "compared": 601,
+ "diffs": [
+  {
+   "key": "结果/标题",
+   "prop": "文字",
+   "proto": "已生成新版本 v8",
+   "project": "已生成新版本 v7",
+   "step": "version-per-type"
+  },
+  {
+   "key": "结果/说明",
+   "prop": "文字",
+   "proto": "新版本将于 2026-11-25 00:00 生效，在此之前仍按 v7 执行",
+   "project": "新版本将于 2026-11-25 00:00 生效，在此之前仍按 v6 执行",
+   "step": "version-per-type"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：试算预览与保存 · 生成新版本",
+   "protoSize": "780×426",
+   "projectSize": "780×426",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 332280,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

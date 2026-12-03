@@ -84,6 +84,29 @@ class GrantTest {
     }
 
     @Test
+    void 导出文件下架_运营只能申请_复核只有安全审计员和超级管理员_运营对防反推参数仍只读() {
+        Feature feature = Feature.OP_EXPORT_TAKEDOWN;
+        assertThat(permits(Role.OP_OPERATOR, feature, FeatureAction.APPLY)).isTrue();
+        assertThat(permits(Role.OP_OPERATOR, feature, FeatureAction.REVIEW)).isFalse();
+        assertThat(permits(Role.OP_OPERATOR, feature, FeatureAction.ANY)).isFalse();
+        for (Role reviewer : List.of(Role.OP_AUDITOR, Role.OP_SUPER)) {
+            assertThat(permits(reviewer, feature, FeatureAction.APPLY)).as("%s 申请", reviewer).isTrue();
+            assertThat(permits(reviewer, feature, FeatureAction.REVIEW)).as("%s 复核", reviewer).isTrue();
+        }
+        for (Role other : List.of(Role.OP_MASTER, Role.OP_QUALITY, Role.OP_FINANCE)) {
+            assertThat(RolePermissions.permits(Set.of(other), feature, READ, FeatureAction.ANY)).as("%s", other)
+                    .isFalse();
+        }
+        // 这一行是单列的，没有动“防反推参数”那一行：运营仍然只读
+        assertThat(RolePermissions.permits(Set.of(Role.OP_OPERATOR), Feature.OP_PRIVACY_PARAMS, READ,
+                FeatureAction.ANY)).isTrue();
+        for (FeatureAction action : FeatureAction.values()) {
+            assertThat(permits(Role.OP_OPERATOR, Feature.OP_PRIVACY_PARAMS, action)).as("运营 %s", action)
+                    .isFalse();
+        }
+    }
+
+    @Test
     void 带动奖励规则_配置审核和发放复核由不同角色完成() {
         Feature feature = Feature.OP_REFERRAL_REWARDS;
         assertThat(permits(Role.OP_OPERATOR, feature, FeatureAction.CONFIGURE)).isTrue();

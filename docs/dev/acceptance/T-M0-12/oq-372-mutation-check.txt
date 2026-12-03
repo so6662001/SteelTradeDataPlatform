@@ -1,0 +1,22 @@
+OQ-372 改坏变红检查（PlatformParamsPrdTest），2026-12-03 13:07–13:08 UTC，主干 cursor/m0-foundation-0d3d（d64ac6f 加未提交的 V0.24、V1.13 文档）
+命令：cd backend && ./mvnw -B -o -pl sdp-common test -Dtest=PlatformParamsPrdTest -Dsurefire.failIfNoSpecifiedTests=false（每次只改 PlatformParams.java 一处，跑完用 git checkout 还原）
+改坏的六处：m1 上卷保留成员数（PRD 写明已确认的那一行）默认值 3 改 4；m2 N_min（暂定值）默认值 20 改 21；m3 最小回补批量（暂定值）默认值 5 改 6；m4 给上卷保留成员数加上暂定标记；m5 去掉 N_min 的暂定标记；m6 上卷保留成员数引用的 PRD 原文 3 改 4
+
+== 13:07:46 开始（主干 d64ac6f，PRD 是工作区里 V1.13 的文本）
+[baseline] rc=0 [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+[m1-rollup-default-4] rc=1 [ERROR] Tests run: 13, Failures: 1, Errors: 0, Skipped: 0
+[ERROR]   PlatformParamsPrdTest.登记的每一条_默认值就是PRD的建议值:152 [disclosure.rollupMinStandalone 的默认值 4 应当是原文“3”里的数] 
+[m2-nmin-default-21] rc=1 [ERROR] Tests run: 13, Failures: 2, Errors: 0, Skipped: 0
+[ERROR]   PlatformParamsPrdTest.几个最要紧的默认值_直接写出来再核一遍:165 
+[ERROR]   PlatformParamsPrdTest.登记的每一条_默认值就是PRD的建议值:152 [disclosure.nMin 的默认值 21 应当是原文“20”里的数] 
+[m3-backfill-batch-6] rc=1 [ERROR] Tests run: 13, Failures: 1, Errors: 0, Skipped: 0
+[ERROR]   PlatformParamsPrdTest.登记的每一条_默认值就是PRD的建议值:152 [disclosure.minBackfillBatch 的默认值 6 应当是原文“5，等于 k，不得小于 k”里的数] 
+[m4-rollup-marked-tentative] rc=1 [ERROR] Tests run: 13, Failures: 1, Errors: 0, Skipped: 0
+[ERROR]   PlatformParamsPrdTest.PRD标了待确认或示例的_登记成暂定值_并记下待确认事项的编号:237 [disclosure.rollupMinStandalone 是不是暂定值应当和 PRD 一致（小节：true，这一行：false，这一行写明已确认：true
+[m5-nmin-not-tentative] rc=1 [ERROR] Tests run: 13, Failures: 1, Errors: 0, Skipped: 0
+[ERROR]   PlatformParamsPrdTest.PRD标了待确认或示例的_登记成暂定值_并记下待确认事项的编号:237 [disclosure.nMin 是不是暂定值应当和 PRD 一致（小节：true，这一行：false，这一行写明已确认：false）] 
+[m6-rollup-quote-4] rc=1 [ERROR] Tests run: 13, Failures: 2, Errors: 0, Skipped: 0
+[ERROR]   PlatformParamsPrdTest.登记的每一条_出处在PRD里_引用的原文一字不差:125 [disclosure.rollupMinStandalone 引用的原文] 
+[ERROR]   PlatformParamsPrdTest.登记的每一条_默认值就是PRD的建议值:152 [disclosure.rollupMinStandalone 的默认值 3 应当是原文“4”里的数] 
+[restored] rc=0 [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+== 13:08:45 结束；已还原

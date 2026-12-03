@@ -1,0 +1,68 @@
+T-M1-23 变异检查（2026-12-03，分支 cursor/m1-qualextra-6f18）
+做法：一次故意改坏一条关键规则，跑 QualificationStatisticsTest、QualificationOpsIT、StubEnterpriseCertificationPortTest、SdpPortsAutoConfigurationTest，看有没有变红；然后原样改回。
+结果：14 处，14 处都变红，全部改回（最后一行是改回以后的 git status）。日志在开发机的 /tmp/7m-mutation-M*.log，不随代码提交。
+
+M01 主要原因：不取次数最多的，凡是有不满足的都列
+    改的地方：sdp-enterprise/src/main/java/com/sdp/enterprise/qualification/QualificationStatistics.java
+    结果：变红，3 条失败
+      - com.sdp.enterprise.qualification.QualificationOpsIT.按品类统计_驳回的主要原因是被判为不满足次数最多的那一项_并列的都列_没有记的归不了类_小计合计按申请去重
+      - com.sdp.enterprise.qualification.QualificationStatisticsTest.主要原因_并列最多的都列出来_按四项审核内容固定的先后_不看放进去的先后
+      - com.sdp.enterprise.qualification.QualificationStatisticsTest.主要原因_是被判为不满足次数最多的那一项_带次数
+M02 主要原因：数成“满足”的次数
+    改的地方：sdp-enterprise/src/main/java/com/sdp/enterprise/qualification/QualificationStatistics.java
+    结果：变红，1 条失败
+      - com.sdp.enterprise.qualification.QualificationOpsIT.按品类统计_驳回的主要原因是被判为不满足次数最多的那一项_并列的都列_没有记的归不了类_小计合计按申请去重
+M03 归不了类的驳回不数
+    改的地方：sdp-enterprise/src/main/java/com/sdp/enterprise/qualification/QualificationStatistics.java
+    结果：变红，2 条失败
+      - com.sdp.enterprise.qualification.QualificationOpsIT.指标卡和按品类统计_数得对
+      - com.sdp.enterprise.qualification.QualificationOpsIT.按品类统计_驳回的主要原因是被判为不满足次数最多的那一项_并列的都列_没有记的归不了类_小计合计按申请去重
+M04 合计：两类都报的申请算两次（不去重）
+    改的地方：sdp-enterprise/src/main/java/com/sdp/enterprise/qualification/QualificationStatistics.java
+    结果：变红，2 条失败
+      - com.sdp.enterprise.qualification.QualificationOpsIT.指标卡和按品类统计_数得对
+      - com.sdp.enterprise.qualification.QualificationOpsIT.按品类统计_驳回的主要原因是被判为不满足次数最多的那一项_并列的都列_没有记的归不了类_小计合计按申请去重
+M05 合计的厂家数：两类都有的厂家算两次
+    改的地方：sdp-enterprise/src/main/java/com/sdp/enterprise/qualification/QualificationStatistics.java
+    结果：变红，1 条失败
+      - com.sdp.enterprise.qualification.QualificationOpsIT.指标卡和按品类统计_数得对
+M06 按购买主体归并：按企业自己数，不归并
+    改的地方：sdp-enterprise/src/main/java/com/sdp/enterprise/qualification/QualificationStatistics.java
+    结果：变红，2 条失败
+      - com.sdp.enterprise.qualification.QualificationOpsIT.指标卡_已取得资格的厂家_按购买主体归并_已生效的归并才算_类别取并集_企业数不变
+      - com.sdp.enterprise.qualification.QualificationStatisticsTest.归并_同一个购买主体下的几家算一个_钢材非钢材取并集
+M07 按购买主体归并：同一个购买主体下不取并集，后一家盖掉前一家
+    改的地方：sdp-enterprise/src/main/java/com/sdp/enterprise/qualification/QualificationStatistics.java
+    结果：变红，2 条失败
+      - com.sdp.enterprise.qualification.QualificationOpsIT.指标卡_已取得资格的厂家_按购买主体归并_已生效的归并才算_类别取并集_企业数不变
+      - com.sdp.enterprise.qualification.QualificationStatisticsTest.归并_同一个购买主体下的几家算一个_钢材非钢材取并集
+M08 归并关系查到了但不用（都算自己）
+    改的地方：sdp-enterprise/src/main/java/com/sdp/enterprise/qualification/BuyerGroupLookup.java
+    结果：变红，1 条失败
+      - com.sdp.enterprise.qualification.QualificationOpsIT.指标卡_已取得资格的厂家_按购买主体归并_已生效的归并才算_类别取并集_企业数不变
+M09 还没有复核的归并也算
+    改的地方：sdp-enterprise/src/main/java/com/sdp/enterprise/buyer/BuyerQueries.java
+    结果：变红，1 条失败
+      - com.sdp.enterprise.qualification.QualificationOpsIT.指标卡_已取得资格的厂家_按购买主体归并_已生效的归并才算_类别取并集_企业数不变
+M10 读不到购买主体时拿企业数顶替
+    改的地方：sdp-enterprise/src/main/java/com/sdp/enterprise/qualification/SdpQualificationAutoConfiguration.java
+    结果：变红，1 条失败
+      - com.sdp.enterprise.qualification.QualificationOpsIT.指标卡_已取得资格的厂家_按购买主体归并_已生效的归并才算_类别取并集_企业数不变
+M11 申请详情不带经营范围
+    改的地方：sdp-enterprise/src/main/java/com/sdp/enterprise/qualification/QualificationReviewService.java
+    结果：变红，1 条失败
+      - com.sdp.enterprise.qualification.QualificationOpsIT.申请详情_带出营业执照经营范围_取自企业认证_只读不落库_认证那边没有就不带
+M12 替身不给经营范围
+    改的地方：sdp-ports/src/main/java/com/sdp/ports/certification/stub/StubEnterpriseCertificationPort.java
+    结果：变红，2 条失败
+      - com.sdp.ports.config.SdpPortsAutoConfigurationTest.企业认证替身默认没有任何企业_配置里列出的企业才查得到
+      - com.sdp.ports.certification.StubEnterpriseCertificationPortTest.登记时没有另给经营范围的_替身给带替身数据字样的示例文字
+M13 经营范围进了文字描述（会进日志）
+    改的地方：sdp-ports/src/main/java/com/sdp/ports/certification/EnterpriseCertification.java
+    结果：变红，1 条失败
+      - com.sdp.ports.certification.StubEnterpriseCertificationPortTest.营业执照经营范围原样带出_按标识和按信用代码查到的一样_不进文字描述
+M14 配置里的经营范围不生效
+    改的地方：sdp-ports/src/main/java/com/sdp/ports/config/SdpPortsProperties.java
+    结果：变红，1 条失败
+      - com.sdp.ports.config.SdpPortsAutoConfigurationTest.企业认证替身默认没有任何企业_配置里列出的企业才查得到
+全部改回以后 git status（应当是空的）：空

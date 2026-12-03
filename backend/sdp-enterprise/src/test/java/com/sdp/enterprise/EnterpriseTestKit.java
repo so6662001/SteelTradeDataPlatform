@@ -142,6 +142,14 @@ public final class EnterpriseTestKit {
             return this;
         }
 
+        /** 给一家已经登记的企业写上营业执照经营范围（默认登记的没有）；null 是去掉。 */
+        public FakeCertification businessScope(long enterpriseId, String businessScope) {
+            EnterpriseCertification current = byId.get(enterpriseId);
+            byId.put(enterpriseId, new EnterpriseCertification(enterpriseId, current.enterpriseName(),
+                    current.unifiedSocialCreditCode(), current.status(), current.certifiedAt(), businessScope));
+            return this;
+        }
+
         @Override
         public Optional<EnterpriseCertification> findByEnterpriseId(long enterpriseId) {
             return Optional.ofNullable(byId.get(enterpriseId));
