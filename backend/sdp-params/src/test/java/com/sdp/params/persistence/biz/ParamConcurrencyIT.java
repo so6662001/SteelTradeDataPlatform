@@ -2,6 +2,7 @@ package com.sdp.params.persistence.biz;
 
 import static com.sdp.params.ParamTestKit.AUDITOR;
 import static com.sdp.params.ParamTestKit.SUPER;
+import static com.sdp.params.ParamTestKit.SUPER_2;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -19,6 +20,8 @@ import com.sdp.common.params.ParamGroup;
 import com.sdp.common.params.PlatformParams;
 import com.sdp.common.params.event.ParamChangeEventType;
 import com.sdp.params.EffectiveStores;
+import com.sdp.params.ParamCancelRequest;
+import com.sdp.params.ParamCancelStatus;
 import com.sdp.params.ParamChange;
 import com.sdp.params.ParamChangeStatus;
 import com.sdp.params.ParamEffectiveStore;
@@ -39,11 +42,13 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * 并发：连真的 TiDB、用业务后台自己的账号、每个线程一条连接。同一条变更同时被几个人复核只有一个成；
- * 同一个对象同时提交只有一条进得去；几个实例同时跑生效任务每条只生效一次；生效和撤销同时发生只有一个成。
+ * 同一个对象同时提交只有一条进得去；几个实例同时跑生效任务每条只生效一次；生效和复核通过撤销同时发生只有一个成；
+ * 生效和申请撤销同时发生变更照常生效；同一条撤销申请同时被几个人复核只有一个成。
  */
 @SdpIntegrationTest
 class ParamConcurrencyIT {
@@ -299,19 +304,33 @@ class ParamConcurrencyIT {
         assertThat(kit.activator.activateDue() + other.activator.activateDue()).isZero();
     }
 
+    /** 提交一条明天生效的“k 调到 6”，另一人复核通过，时钟还在提交那一刻。 */
+    private long approvedForTomorrow(ParamTestKit other) {
+        truncateForRound();
+        kit.clock.set(ParamTestKit.START);
+        other.clock.set(ParamTestKit.START);
+        long id = kit.as(AUDITOR, () -> kit.service.submit(
+                kit.platform("disclosure.k", "6", kit.now().plusDays(1), 0))).change().changeId();
+        kit.as(SUPER, () -> kit.service.approve(id, null));
+        return id;
+    }
+
+    private void toEffectiveTime(ParamTestKit other) {
+        kit.clock.set(ParamTestKit.START.plusDays(1));
+        other.clock.set(ParamTestKit.START.plusDays(1));
+    }
+
     @Test
-    void 生效和生效前撤销同时发生_只有一个成_库里的状态和生效的内容对得上() throws Exception {
+    @Timeout(180)
+    void 生效和复核通过撤销同时发生_只有一个成_库里的状态和生效的内容对得上() throws Exception {
         ParamTestKit other = newKit(tables.effectiveStores(bizJdbc));
         int activatedRounds = 0;
         for (int round = 0; round < 10; round++) {
-            truncateForRound();
-            kit.clock.set(ParamTestKit.START);
-            other.clock.set(ParamTestKit.START);
-            long id = kit.as(AUDITOR, () -> kit.service.submit(
-                    kit.platform("disclosure.k", "6", kit.now().plusDays(1), 0))).change().changeId();
-            kit.as(SUPER, () -> kit.service.approve(id, null));
-            kit.clock.set(ParamTestKit.START.plusDays(1));
-            other.clock.set(ParamTestKit.START.plusDays(1));
+            long id = approvedForTomorrow(other);
+            // 撤销要另一人复核（OQ-294）：先由一个人申请，到了生效时间另一人复核通过和生效任务撞在一起
+            kit.as(SUPER, () -> kit.service.cancel(id, "同时撤销"));
+            assertThat(change(id).status()).isEqualTo(ParamChangeStatus.CANCEL_REVIEW);
+            toEffectiveTime(other);
 
             boolean[] activated = new boolean[1];
             // 撤销比生效少几次读写，同时开始时总是撤销先到；让撤销一轮比一轮晚一点开始，两种先后都碰得到
@@ -320,7 +339,7 @@ class ParamConcurrencyIT {
                     () -> activated[0] = other.activator.activate(id),
                     () -> {
                         Thread.sleep(cancelDelay);
-                        return kit.as(SUPER, () -> kit.service.cancel(id, "同时撤销"));
+                        return kit.as(SUPER_2, () -> kit.service.approveCancel(id, "同意撤销"));
                     }));
 
             ParamChange after = change(id);
@@ -330,17 +349,108 @@ class ParamConcurrencyIT {
                 assertThat(outcomes.get(1).code()).isEqualTo(CommonErrorCode.STATE_CONFLICT);
                 assertThat(after.status()).isEqualTo(ParamChangeStatus.EFFECTIVE);
                 assertThat(after.withdrawnAt()).isNull();
+                // 撤销申请随生效关闭，不算复核通过也不算驳回
+                assertThat(after.cancelRequest().status()).isEqualTo(ParamCancelStatus.CLOSED);
+                assertThat(after.cancelRequest().reviewer()).isNull();
                 assertThat(effective("disclosure.k").orElseThrow().changeId()).isEqualTo(id);
             } else {
                 assertThat(outcomes.get(1).ok()).isTrue();
                 assertThat(after.status()).isEqualTo(ParamChangeStatus.WITHDRAWN);
+                assertThat(after.cancelRequest().status()).isEqualTo(ParamCancelStatus.APPROVED);
                 assertThat(after.activatedAt()).isNull();
                 assertThat(after.versionNo()).isNull();
                 assertThat(effective("disclosure.k")).isEmpty();
             }
+            assertThat(admin.queryForObject("SELECT COUNT(*) FROM " + tables.change()
+                    + " WHERE in_flight_key IS NOT NULL", Integer.class)).isZero();
         }
         // 两种结局各出现几次不作要求，只记下来
-        System.out.println("生效与撤销竞争 10 轮：生效赢 " + activatedRounds + " 轮，撤销赢 " + (10 - activatedRounds) + " 轮");
+        System.out.println("生效与复核通过撤销竞争 10 轮：生效赢 " + activatedRounds + " 轮，撤销赢 " + (10 - activatedRounds)
+                + " 轮");
+    }
+
+    @Test
+    @Timeout(180)
+    void 生效和申请撤销同时发生_变更照常生效_撤销申请要么没提成要么随生效关闭() throws Exception {
+        ParamTestKit other = newKit(tables.effectiveStores(bizJdbc));
+        int closedRounds = 0;
+        int lateRounds = 0;
+        for (int round = 0; round < 10; round++) {
+            long id = approvedForTomorrow(other);
+            toEffectiveTime(other);
+
+            boolean[] activated = new boolean[1];
+            long activateDelay = round * 4L;
+            List<Outcome> outcomes = together(List.of(
+                    () -> {
+                        Thread.sleep(activateDelay);
+                        return activated[0] = other.activator.activate(id);
+                    },
+                    () -> kit.as(SUPER, () -> kit.service.cancel(id, "同时申请撤销"))));
+
+            assertThat(outcomes.get(0).ok()).isTrue();
+            if (!activated[0]) {
+                // 生效任务读到的是待生效、动手时已经成了撤销待复核：这一次不动，下一轮照常生效（OQ-296）
+                lateRounds++;
+                assertThat(outcomes.get(1).ok()).isTrue();
+                assertThat(change(id).status()).isEqualTo(ParamChangeStatus.CANCEL_REVIEW);
+                assertThat(effective("disclosure.k")).isEmpty();
+                assertThat(other.activator.activateDue()).isEqualTo(1);
+            }
+            ParamChange after = change(id);
+            assertThat(after.status()).isEqualTo(ParamChangeStatus.EFFECTIVE);
+            assertThat(after.versionNo()).isEqualTo(1);
+            assertThat(effective("disclosure.k").orElseThrow().changeId()).isEqualTo(id);
+            if (outcomes.get(1).ok()) {
+                closedRounds++;
+                assertThat(after.cancelRequest().status()).isEqualTo(ParamCancelStatus.CLOSED);
+                assertThat(after.cancelRequest().applicant().id()).isEqualTo(SUPER.userId());
+            } else {
+                assertThat(outcomes.get(1).code()).isEqualTo(CommonErrorCode.STATE_CONFLICT);
+                assertThat(after.cancelRequest()).isNull();
+            }
+            // 生效以后撤销复核不了
+            kit.rejected(SUPER_2, () -> kit.service.approveCancel(id, null), CommonErrorCode.STATE_CONFLICT);
+        }
+        System.out.println("生效与申请撤销竞争 10 轮：撤销申请提成了随后关闭 " + closedRounds + " 轮（其中生效任务让到下一轮 "
+                + lateRounds + " 轮），没提成 " + (10 - closedRounds) + " 轮");
+    }
+
+    @Test
+    @Timeout(180)
+    void 八个人同时复核同一条撤销申请_有通过有驳回_只有一个成() throws Exception {
+        for (int round = 0; round < 4; round++) {
+            truncateForRound();
+            kit.clock.set(ParamTestKit.START);
+            long id = kit.as(AUDITOR, () -> kit.service.submit(
+                    kit.platform("disclosure.k", "6", kit.now().plusDays(2), 0))).change().changeId();
+            kit.as(SUPER, () -> kit.service.approve(id, null));
+            kit.as(AUDITOR, () -> kit.service.cancel(id, "不调了"));
+
+            List<Callable<?>> works = new ArrayList<>();
+            for (int i = 0; i < THREADS; i++) {
+                CurrentUser user = reviewer(i);
+                boolean approve = i % 2 == 0;
+                works.add(() -> kit.as(user, () -> approve ? kit.service.approveCancel(id, "同意 " + user.account())
+                        : kit.service.rejectCancel(id, "驳回 " + user.account())));
+            }
+            List<Outcome> outcomes = together(works);
+
+            assertThat(outcomes.stream().filter(Outcome::ok).count()).isEqualTo(1);
+            assertThat(outcomes.stream().filter(outcome -> !outcome.ok()).map(Outcome::code))
+                    .containsOnly(CommonErrorCode.STATE_CONFLICT);
+            ParamChange after = change(id);
+            ParamCancelRequest request = after.cancelRequest();
+            assertThat(request.reviewer()).isNotNull();
+            if (request.status() == ParamCancelStatus.APPROVED) {
+                assertThat(after.status()).isEqualTo(ParamChangeStatus.WITHDRAWN);
+                assertThat(request.comment()).isEqualTo("同意 " + request.reviewer().account());
+            } else {
+                assertThat(request.status()).isEqualTo(ParamCancelStatus.REJECTED);
+                assertThat(after.status()).isEqualTo(ParamChangeStatus.PENDING_EFFECTIVE);
+                assertThat(request.comment()).isEqualTo("驳回 " + request.reviewer().account());
+            }
+        }
     }
 
     // ---------------------------------------------------------------- 事务

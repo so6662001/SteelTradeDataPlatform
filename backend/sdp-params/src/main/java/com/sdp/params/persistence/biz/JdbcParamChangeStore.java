@@ -172,7 +172,10 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
                 + "activated_at = ?, version_no = ?, notice_pending = COALESCE(?, notice_pending), "
                 + "cancel_status = 'CLOSED', cancel_reviewed_at = ?, cancel_review_comment = ?, updated_at = ? "
                 + "WHERE change_id = ? AND status = 'CANCEL_REVIEW' AND effective_at <= ?";
-        this.supersedeSql = "UPDATE " + table + " SET status = 'SUPERSEDED', superseded_at = ?, superseded_by = ?, "
+        // 指明走（变更类型，对象键，标识）的索引：只碰这个对象自己的行。不指明的话，表加了返工的那些列以后优化器
+        // 改走（状态，标识，类型）的索引，把全部“已生效”的行（每个对象一行）读一遍再筛，对象越多读得越多
+        this.supersedeSql = "UPDATE /*+ USE_INDEX(" + table + ", idx_param_change_object) */ " + table
+                + " SET status = 'SUPERSEDED', superseded_at = ?, superseded_by = ?, "
                 + "updated_at = ? WHERE param_type = ? AND object_key = ? AND status = 'EFFECTIVE' AND change_id <> ?";
         this.findDueSql = "SELECT " + COLUMNS + " FROM " + table
                 + " WHERE status IN ('PENDING_EFFECTIVE', 'CANCEL_REVIEW') AND effective_at <= ? "
@@ -544,6 +547,10 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
 
     String findDueSql() {
         return findDueSql;
+    }
+
+    String supersedeSql() {
+        return supersedeSql;
     }
 
     String versionsSql() {

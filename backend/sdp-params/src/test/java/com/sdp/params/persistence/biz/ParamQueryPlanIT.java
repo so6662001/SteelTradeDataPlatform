@@ -323,6 +323,45 @@ class ParamQueryPlanIT {
         }
     }
 
+    @Test
+    void 找撤销申请还没通知复核人的变更_只碰撤销待复核的那几行_不随表的大小长() {
+        // 表里近两万行都不是撤销待复核，把其中 3 行（原来都是已撤回）改成撤销待复核：两行还没通知，一行通知过了
+        admin.update("UPDATE " + tables.change() + " SET status = 'CANCEL_REVIEW', cancel_status = 'APPLIED', "
+                + "cancel_applicant_id = 1, cancel_applied_at = ? WHERE change_id IN (?, ?, ?)", lastTime,
+                FIRST_ID + 27, FIRST_ID + 6002, FIRST_ID + 9002);
+        admin.update("UPDATE " + tables.change() + " SET cancel_notified_at = ? WHERE change_id = ?", lastTime,
+                FIRST_ID + 9002);
+        try {
+            ExplainGuard.Plan plan = check("找撤销申请还没通知复核人的变更", 10, changes.findCancelNoticePendingSql(), 100);
+            assertThat(plan.hasFullScan()).isFalse();
+            assertThat(plan.operators()).anySatisfy(operator ->
+                    assertThat(operator.accessObject()).contains("idx_param_change_status"));
+            assertThat(changes.findNoticePending(NOTICE_NOW, 100))
+                    .extracting(pending -> pending.change().changeId())
+                    .containsExactly(FIRST_ID + 27, FIRST_ID + 6002);
+
+            // 列表里“等我复核的撤销申请”：撤销待复核、不是我申请撤销的
+            List<ParamChangeStore.StatusCase> cases = new Filter(allTypes(), null, null, null, null, 2L).statusCases();
+            assertThat(cases).extracting(ParamChangeStore.StatusCase::status)
+                    .containsExactly(ParamChangeStatus.IN_REVIEW, ParamChangeStatus.CANCEL_REVIEW);
+            List<Object> args = new ArrayList<>();
+            String cancelToReview = changes.listSql(new Filter(allTypes(), null, null, null, null, 2L), cases.get(1),
+                    args);
+            check("列表：待我复核的撤销申请（撤销待复核、不是我申请的）", 20, cancelToReview, listArgs(args, 20));
+            assertThat(changes.list(new Filter(allTypes(), null, ParamChangeStatus.CANCEL_REVIEW, null, null, 2L),
+                    null, 20).items()).extracting(ParamChange::changeId)
+                    .containsExactly(FIRST_ID + 9002, FIRST_ID + 6002, FIRST_ID + 27);
+            // 申请的人自己看不到
+            assertThat(changes.list(new Filter(allTypes(), null, ParamChangeStatus.CANCEL_REVIEW, null, null, 1L),
+                    null, 20).items()).isEmpty();
+        } finally {
+            // 改回原来的已撤回
+            admin.update("UPDATE " + tables.change() + " SET status = 'WITHDRAWN', cancel_status = NULL, "
+                    + "cancel_applicant_id = NULL, cancel_applied_at = NULL, cancel_notified_at = NULL "
+                    + "WHERE status = 'CANCEL_REVIEW'");
+        }
+    }
+
     // ---------------------------------------------------------------- 两项一起改
 
     @Test
@@ -473,17 +512,21 @@ class ParamQueryPlanIT {
         updates.put("UPDATE " + table + " SET status = 'EFFECTIVE', in_flight_key = NULL, updated_at = ? "
                 + "WHERE change_id = ? AND status = 'PENDING_EFFECTIVE' AND effective_at <= ?",
                 new Object[] {now, FIRST_ID + 100, now});
-        updates.put("UPDATE " + table + " SET status = 'SUPERSEDED', updated_at = ? WHERE param_type = ? "
-                + "AND object_key = ? AND status = 'EFFECTIVE' AND change_id <> ?",
-                new Object[] {now, PlatformParams.CHANGE_TYPE, "disclosure.k", 1L});
+        // 取代上一个版本：用的就是存取实现里真的那一条语句
+        updates.put(changes.supersedeSql(),
+                new Object[] {now, 1L, now, PlatformParams.CHANGE_TYPE, "disclosure.k", 1L});
         long perObject = ROWS / OBJECTS.size() + 2;
         for (Map.Entry<String, Object[]> update : updates.entrySet()) {
             ExplainGuard.Plan plan = guard.explain(update.getKey(), update.getValue());
-            report("更新语句的计划：估计扫描 %d 行，算子 %s —— %s", plan.scannedRows(),
+            report("更新语句的计划：估计扫描 %d 行，算子 %s，读的是 %s —— %s", plan.scannedRows(),
                     plan.operators().stream().map(ExplainGuard.Operator::name).toList(),
+                    plan.operators().stream().filter(ExplainGuard.Operator::isScan)
+                            .map(ExplainGuard.Operator::accessObject).toList(),
                     update.getKey().substring(0, Math.min(70, update.getKey().length())).replace(table, "param_change"));
             plan.assertOk(perObject * 2);
         }
+        assertThat(guard.explain(changes.supersedeSql(), updates.get(changes.supersedeSql())).operators())
+                .anySatisfy(operator -> assertThat(operator.accessObject()).contains("idx_param_change_object"));
     }
 
     @Test

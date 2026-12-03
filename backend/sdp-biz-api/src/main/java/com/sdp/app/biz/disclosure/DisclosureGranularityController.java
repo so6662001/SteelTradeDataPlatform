@@ -130,7 +130,8 @@ public class DisclosureGranularityController {
         requireCategory(categoryCode);
         ChangeView view = changes.submit(new SubmitCommand(DisclosureGranularityChangeType.CODE, categoryCode,
                 request.value().toContent(), request.reason(), request.effectiveMode(),
-                DisclosureModels.fromApi(request.effectiveAt()), request.announceDays()));
+                DisclosureModels.fromApi(request.effectiveAt()), request.announceDays(),
+                request.announceOffReason(), request.announceOff()));
         return ApiResponse.ok(DisclosureGranularityChange.of(view));
     }
 

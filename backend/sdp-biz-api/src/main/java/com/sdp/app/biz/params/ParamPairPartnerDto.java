@@ -6,7 +6,7 @@ import com.sdp.params.ParamChangeStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 
-/** “两项一起改”的变更单里的另一条变更（契约的 ParamPairPartner）。 */
+/** “一起改”的变更单里别的一条变更（契约的 ParamPairPartner）。申请编号和整张单的一样。 */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ParamPairPartnerDto(
         @Schema(requiredMode = RequiredMode.REQUIRED) String changeId,
