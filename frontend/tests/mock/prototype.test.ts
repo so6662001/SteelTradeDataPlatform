@@ -36,7 +36,9 @@ describe('取原型的示例数据', () => {
 
   it('原型状态用的是原型的默认值，不受浏览器里存的原型状态影响', () => {
     window.localStorage.setItem('stp-proto-state', JSON.stringify({ gate: 'open', qual: 'none' }))
-    expect(proto('STP.state')).toEqual({ gate: 'closed', dnPrice: 'off', ns: 'off', mfr: 'steel', qual: 'ok', ent: 'steel' })
+    expect(proto('STP.state')).toEqual({
+      gate: 'closed', dnPrice: 'off', ns: 'off', mfr: 'steel', qual: 'ok', ent: 'steel', td: 'none',
+    })
   })
 
   it('路径写错了直接报错，不悄悄拿到 undefined', () => {
