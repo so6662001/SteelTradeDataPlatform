@@ -2159,11 +2159,11 @@
    "region": "上传条件",
    "protoSize": "780×527",
    "projectSize": "780×527",
-   "differing": 25,
+   "differing": 32,
    "clearlyDiffering": 0,
-   "maxDelta": 1,
+   "maxDelta": 2,
    "total": 411060,
-   "box": "x 573–721，y 19–125",
+   "box": "x 573–779，y 3–125",
    "diffImage": "pixel-diff/17-pending-rules.png"
   },
   {
@@ -2181,11 +2181,11 @@
    "region": "版本历史",
    "protoSize": "1184×320",
    "projectSize": "1184×320",
-   "differing": 16,
+   "differing": 24,
    "clearlyDiffering": 0,
-   "maxDelta": 1,
+   "maxDelta": 2,
    "total": 378880,
-   "box": "x 0–2，y 2–316",
+   "box": "x 0–1183，y 2–316",
    "diffImage": "pixel-diff/19-pending-history.png"
   }
  ]

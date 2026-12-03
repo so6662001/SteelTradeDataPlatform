@@ -346,12 +346,12 @@
    "region": "上传条件",
    "protoSize": "780×505",
    "projectSize": "780×505",
-   "differing": 0,
+   "differing": 8,
    "clearlyDiffering": 0,
-   "maxDelta": 0,
+   "maxDelta": 1,
    "total": 393900,
-   "box": null,
-   "diffImage": null
+   "box": "x 0–2，y 498–501",
+   "diffImage": "pixel-diff/11-daily-rules.png"
   }
  ]
 }
