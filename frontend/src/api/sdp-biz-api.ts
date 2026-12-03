@@ -499,10 +499,17 @@ export type ParamKind = 'KEY_VALUE' | 'RULE'
 export type ParamEffect = 'NEXT_PUBLISH_BATCH' | 'NEXT_CYCLE' | 'IMMEDIATE'
 
 /**
- * 变更的状态（PRD 04 的 SM-26）。IN_REVIEW 待复核，PENDING_EFFECTIVE 待生效，EFFECTIVE 已生效，
- * REJECTED 已驳回，WITHDRAWN 已撤回，SUPERSEDED 已被取代
+ * 变更的状态（PRD 04 的 SM-26）。IN_REVIEW 待复核，PENDING_EFFECTIVE 待生效，
+ * CANCEL_REVIEW 撤销待复核（有人申请了生效前撤销、等另一个人复核；仍是在途，到了原定的生效时间照常生效），
+ * EFFECTIVE 已生效，REJECTED 已驳回，WITHDRAWN 已撤回，SUPERSEDED 已被取代
  */
-export type ParamChangeStatus = 'IN_REVIEW' | 'PENDING_EFFECTIVE' | 'EFFECTIVE' | 'REJECTED' | 'WITHDRAWN' | 'SUPERSEDED'
+export type ParamChangeStatus = 'IN_REVIEW' | 'PENDING_EFFECTIVE' | 'CANCEL_REVIEW' | 'EFFECTIVE' | 'REJECTED' | 'WITHDRAWN' | 'SUPERSEDED'
+
+/**
+ * 一条变更最近一次生效前撤销申请走到哪了。APPLIED 待复核，APPROVED 复核通过（变更已撤销），
+ * REJECTED 已驳回（变更回到待生效），CLOSED 还没复核、变更到了原定的生效时间照常生效，申请随之关闭
+ */
+export type ParamCancelStatus = 'APPLIED' | 'APPROVED' | 'REJECTED' | 'CLOSED'
 
 /** 变更的方向。LOOSEN 放宽披露，TIGHTEN 收紧披露，ADJUST 调整（看不出放宽还是收紧） */
 export type ParamChangeDirection = 'LOOSEN' | 'TIGHTEN' | 'ADJUST'
@@ -510,7 +517,7 @@ export type ParamChangeDirection = 'LOOSEN' | 'TIGHTEN' | 'ADJUST'
 /** 生效方式。AT_TIME 指定生效时间，ON_APPROVAL 复核通过后即生效（不须复核的是提交后即生效） */
 export type ParamEffectiveMode = 'AT_TIME' | 'ON_APPROVAL'
 
-/** 变更记录的范围。ALL 全部，TO_REVIEW 待我复核，MINE 我提交的 */
+/** 变更记录的范围。ALL 全部，TO_REVIEW 待我复核（待复核的变更和待复核的撤销申请），MINE 我提交的 */
 export type ParamChangeScope = 'ALL' | 'TO_REVIEW' | 'MINE'
 
 /** 一种可复核的变更类型 */
@@ -534,7 +541,7 @@ export interface ParamOption {
   label: string
 }
 
-/** 一个对象在途的变更（待复核或待生效） */
+/** 一个对象在途的变更（待复核、待生效或撤销待复核） */
 export interface ParamInFlight {
   /** 变更标识 */
   changeId: string
@@ -664,7 +671,7 @@ export interface ParamChange {
   effectiveMode: ParamEffectiveMode
   /** 生效时间。复核通过后即生效的变更在复核之前没有 */
   effectiveAt?: string
-  /** 提前公告的天数；0 是不要求提前天数 */
+  /** 提前公告的天数，1 到 60；0 是不提前公告（这条变更不用公告，或者关闭了提前公告，见 announceOff） */
   announceDays: number
   /** 这条变更是否须双人复核 */
   reviewRequired: boolean
@@ -696,9 +703,34 @@ export interface ParamChange {
   canApprove: boolean
   /** 当前登录的人现在能不能撤回这条变更（只有提交人，并且还在待复核） */
   canWithdraw: boolean
-  /** 当前登录的人现在能不能在生效前撤销这条变更 */
+  /** 当前登录的人现在能不能申请在生效前撤销这条变更（待生效，并且对这个对象有提交变更的权限） */
   canCancel: boolean
   pair?: ParamPairInfo
+  /** 是不是关闭了提前公告（只有收紧披露的变更可以关闭）。关闭了的在生效时通知全部下游 */
+  announceOff?: boolean
+  /** 关闭提前公告的原因；没有关闭的没有 */
+  announceOffReason?: string
+  /** 公告排在什么时候发出：生效时间减提前公告的天数。不提前公告的没有 */
+  announcePlannedAt?: string
+  /** 生效前公告是不是已经发出。按实际发没发记，不按日期算 */
+  announced?: boolean
+  /** 生效前公告实际发出的时刻；还没发出的没有 */
+  announcedAt?: string
+  cancelStatus?: ParamCancelStatus
+  /** 最近一次申请撤销的人的姓名；没申请过撤销的没有（下面几个 cancel 开头的同样） */
+  cancelApplicantName?: string
+  /** 最近一次申请撤销的时间 */
+  cancelAppliedAt?: string
+  /** 最近一次申请撤销的原因 */
+  cancelReason?: string
+  /** 复核（通过或驳回）撤销申请的人的姓名；还没复核、或者申请随变更生效自动关闭的没有 */
+  cancelReviewerName?: string
+  /** 复核撤销申请的时间；自动关闭的是变更生效的时刻 */
+  cancelReviewedAt?: string
+  /** 复核撤销申请的意见；驳回时必有，自动关闭的是一句说明 */
+  cancelReviewComment?: string
+  /** 当前登录的人现在能不能复核（通过或驳回）这条变更的撤销申请。申请撤销的人自己一定是 false */
+  canReviewCancel?: boolean
 }
 
 /** 一条变更的详情：在列表项的基础上带变更前后的内容原文 */
@@ -728,8 +760,12 @@ export interface ParamSubmitRequest {
   effectiveMode: ParamEffectiveMode
   /** 生效时间。生效方式是 AT_TIME 时必填，必须晚于现在；ON_APPROVAL 时不填 */
   effectiveAt?: string
-  /** 提前公告的天数；不填是 0。放宽披露的变更有最少天数的要求，生效时间不能早于现在加这么多天 */
+  /** 提前公告的天数，1 到 60。不填时放宽披露的取最少的 7 天、收紧披露的取 7 天；生效时间不能早于现在加这么多天。关闭了提前公告、或者这条变更不用公告的不填；不能填 0 */
   announceDays?: number
+  /** 是不是关闭提前公告；不填按不关闭。只有收紧披露的变更可以关闭 */
+  announceOff?: boolean
+  /** 关闭提前公告的原因；关闭时必填，没有关闭的不填 */
+  announceOffReason?: string
 }
 
 export interface ParamApproveRequest {
@@ -745,6 +781,16 @@ export interface ParamRejectRequest {
 export interface ParamCancelRequest {
   /** 撤销的原因 */
   reason: string
+}
+
+export interface ParamCancelApproveRequest {
+  /** 复核撤销申请的意见，可以不填 */
+  comment?: string
+}
+
+export interface ParamCancelRejectRequest {
+  /** 驳回撤销申请的意见 */
+  comment: string
 }
 
 /**
@@ -2823,8 +2869,12 @@ export interface DisclosureGranularitySubmitRequest {
   effectiveMode: ParamEffectiveMode
   /** 生效时间。生效方式是 AT_TIME 时必填，必须晚于现在；ON_APPROVAL 时不填 */
   effectiveAt?: string
-  /** 提前公告的天数；不填按最少的天数（放宽 7 天，收紧 0 天）。生效时间不能早于现在加这么多天 */
+  /** 提前公告的天数，1 到 60；不填时放宽和收紧都按 7 天。生效时间不能早于现在加这么多天。关闭了提前公告的不填；不能填 0 */
   announceDays?: number
+  /** 是不是关闭提前公告；不填按不关闭。只有收紧的变更可以关闭 */
+  announceOff?: boolean
+  /** 关闭提前公告的原因；关闭时必填，没有关闭的不填 */
+  announceOffReason?: string
 }
 
 /** 新建的变更。详情、复核、撤回、撤销用参数中心的操作 */
@@ -2837,8 +2887,12 @@ export interface DisclosureGranularityChange {
   direction: ParamChangeDirection
   /** 生效时间。复核通过后即生效的变更在复核之前没有 */
   effectiveAt?: string
-  /** 提前公告的天数 */
+  /** 提前公告的天数；0 是关闭了提前公告 */
   announceDays: number
+  /** 是不是关闭了提前公告 */
+  announceOff?: boolean
+  /** 公告排在什么时候发出：生效时间减提前公告的天数。关闭了提前公告的没有 */
+  announcePlannedAt?: string
 }
 
 /** 环境。PROD 正式环境，SANDBOX 沙箱环境 */
@@ -3723,40 +3777,49 @@ export interface ScopeChangeLowPool {
   items: ScopeChangeLowPoolItem[]
 }
 
-/** 提交两项一起改的变更单：格子阈值 k 和最小回补批量各一个新值，原因、生效方式两条共用 */
+/** 提交一起改的变更单：格子阈值 k 的新值，加上 k_价、最小回补批量里一项或两项的新值；原因、生效方式、提前公告各项共用 */
 export interface ParamPairSubmitRequest {
   /** 格子阈值 k（disclosure.k）的新值，必须大于现行值 */
   kValue: string
-  /** 最小回补批量（disclosure.minBackfillBatch）的新值，必须大于现行值并且不小于 k 的新值 */
-  minBackfillBatchValue: string
+  /** 最小回补批量（disclosure.minBackfillBatch）的新值，必须大于现行值并且不小于 k 的新值。这一项不放进变更单的不填；它和 kPriceValue 至少填一个 */
+  minBackfillBatchValue?: string
+  /** k_价（price.kPrice）的新值，必须大于现行值并且不低于 k 的新值。这一项不放进变更单的不填 */
+  kPriceValue?: string
   /** 变更原因 */
   reason: string
   effectiveMode: ParamEffectiveMode
   /** 生效时间。生效方式是 AT_TIME 时必填，必须晚于现在；ON_APPROVAL 时不填 */
   effectiveAt?: string
-  /** 提前公告的天数；不填是 0（收紧的变更不要求提前天数）。填了的话生效时间不能早于现在加这么多天 */
+  /** 提前公告的天数，1 到 60；不填按 7 天。生效时间不能早于现在加这么多天。关闭了提前公告的不填；不能填 0 */
   announceDays?: number
+  /** 是不是关闭提前公告；不填按不关闭 */
+  announceOff?: boolean
+  /** 关闭提前公告的原因；关闭时必填，没有关闭的不填 */
+  announceOffReason?: string
 }
 
 /**
- * 一条变更所属的“两项一起改”的变更单。一张变更单是连在一起的两条变更（主的一条是格子阈值 k，另一条是最小回补批量），
- * 复核、驳回、撤回、生效前撤销、生效都是两条一起。单项变更没有这一项
+ * 一条变更所属的“一起改”的变更单。一张变更单是连在一起的两条或三条变更（主的一条是格子阈值 k，
+ * 其余是 k_价、最小回补批量里的一项或两项），一个申请编号，
+ * 复核、驳回、撤回、申请撤销、复核撤销、生效都是整张单一起。单项变更没有这一项
  */
 export interface ParamPairInfo {
   /** 变更单标识，就是主的那一条变更的变更标识 */
   pairId: string
-  /** 变更单编号，就是主的那一条变更的申请编号 */
+  /** 变更单编号，就是整张单共用的那一个申请编号 */
   pairNo: string
   /** 这一条是不是主的那一条（k） */
   lead: boolean
   partner: ParamPairPartner
+  /** 同一张变更单里别的各条变更：主的一条在前，其余按 k_价、最小回补批量的顺序。partner 是其中第一条，留给只认两条的调用方 */
+  partners?: ParamPairPartner[]
 }
 
-/** “两项一起改”的变更单里的另一条变更 */
+/** “一起改”的变更单里别的一条变更 */
 export interface ParamPairPartner {
   /** 另一条变更的变更标识 */
   changeId: string
-  /** 另一条变更的申请编号 */
+  /** 另一条变更的申请编号（和整张单的一样） */
   changeNo: string
   /** 另一条变更的对象键（参数编码） */
   objectKey: string
@@ -4202,7 +4265,9 @@ export interface ListParamChangesParams {
  * 变更记录。GET /api/biz/param-changes
  *
  * 参数和规则的变更记录，新的在前，键集分页。只返回当前登录的人有查看权限的变更类型。
- * scope 取 TO_REVIEW 是“待我复核”：状态是待复核、我有复核权限、并且不是我提交的。
+ * scope 取 TO_REVIEW 是“待我复核”：状态是待复核、我有复核权限、并且不是我提交的；
+ * 或者状态是撤销待复核、我有复核权限、并且不是我申请撤销的。
+ * status 取 PENDING_EFFECTIVE 时把撤销待复核的也带出来（它们仍排在待生效的变更里）；取 CANCEL_REVIEW 只出撤销待复核的。
  */
 export function listParamChanges(params: ListParamChangesParams = {}, options?: ApiCallOptions): Promise<ParamChangePage> {
   return request<ParamChangePage>('/biz/param-changes', { ...options, method: 'GET', operationId: 'listParamChanges', query: { scope: params.scope, paramType: params.paramType, objectKey: params.objectKey, status: params.status, cursor: params.cursor, pageSize: params.pageSize } })
@@ -4212,8 +4277,10 @@ export function listParamChanges(params: ListParamChangesParams = {}, options?: 
  * 提交变更。POST /api/biz/param-changes
  *
  * 提交一条变更，填写原因和生效时间（SM-26）。须双人复核的进入“待复核”，等另一个人复核；
- * 不须复核的直接进入“待生效”。同一个对象同时只能有一条在途的变更（待复核或待生效）。
- * 取值在服务端按参数的类型和取值范围检查；放宽披露的变更必须提前公告。
+ * 不须复核的直接进入“待生效”。同一个对象同时只能有一条在途的变更（待复核、待生效或撤销待复核）。
+ * 取值在服务端按参数的类型和取值范围检查。要公告的变更（披露类参数）：放宽披露的至少提前 7 天公告、不能关闭；
+ * 收紧披露的默认提前 7 天公告，可以关闭（announceOff），关闭必须填原因（announceOffReason）。
+ * 开着公告的必须指定生效时间，并且不早于现在加提前的天数；公告在“生效时间减提前天数”那一刻发出。
  */
 export function submitParamChange(body: ParamSubmitRequest, options?: ApiCallOptions): Promise<ParamChangeDetail> {
   return request<ParamChangeDetail>('/biz/param-changes', { ...options, method: 'POST', operationId: 'submitParamChange', body })
@@ -4287,13 +4354,49 @@ export interface CancelParamChangeParams {
 }
 
 /**
- * 生效前撤销。POST /api/biz/param-changes/{changeId}/cancel
+ * 申请生效前撤销。POST /api/biz/param-changes/{changeId}/cancel
  *
- * 已经复核通过、还没有到生效时间的变更，在生效前撤销，必须填写原因。变更进入“已撤回”，现行的取值不变。
- * 提交人本人和对这类变更有复核权限的人可以撤销。已经生效的不能撤销，只能出新版本。
+ * 已经复核通过、还没有到生效时间的变更，申请在生效前撤销，必须填写原因。对这个对象有提交变更权限的人都可以申请，
+ * 不限原提交人。须双人复核的变更进入“撤销待复核”，等另一个人复核（approveParamChangeCancel、rejectParamChangeCancel）；
+ * 复核通过以前变更仍是在途，到了原定的生效时间照常生效、撤销申请随之关闭。不须复核的变更直接进入“已撤回”。
+ * 已经生效的不能撤销，只能出新版本。“一起改”的变更单对其中哪一条申请都是整张单一起。
  */
 export function cancelParamChange(params: CancelParamChangeParams, body: ParamCancelRequest, options?: ApiCallOptions): Promise<ParamChangeDetail> {
   return request<ParamChangeDetail>(`/biz/param-changes/${encodeURIComponent(String(params.changeId))}/cancel`, { ...options, method: 'POST', operationId: 'cancelParamChange', pathParams: { changeId: String(params.changeId) }, body })
+}
+
+/** approveParamChangeCancel 的参数 */
+export interface ApproveParamChangeCancelParams {
+  /** 变更标识 */
+  changeId: string
+}
+
+/**
+ * 复核通过撤销申请。POST /api/biz/param-changes/{changeId}/cancel/approve
+ *
+ * 复核通过一条生效前撤销申请：变更进入“已撤回”，现行的取值不变，到了原定的生效时间不再生效。
+ * 要有这类变更的复核权限，并且不是申请撤销的人自己（原提交人可以复核别人提出的撤销申请）。
+ * 此前已经发出过生效前公告的，通知全部下游原公告作废；没发过公告的不通知。
+ * “一起改”的变更单对其中哪一条复核都是整张单一起。
+ */
+export function approveParamChangeCancel(params: ApproveParamChangeCancelParams, body: ParamCancelApproveRequest, options?: ApiCallOptions): Promise<ParamChangeDetail> {
+  return request<ParamChangeDetail>(`/biz/param-changes/${encodeURIComponent(String(params.changeId))}/cancel/approve`, { ...options, method: 'POST', operationId: 'approveParamChangeCancel', pathParams: { changeId: String(params.changeId) }, body })
+}
+
+/** rejectParamChangeCancel 的参数 */
+export interface RejectParamChangeCancelParams {
+  /** 变更标识 */
+  changeId: string
+}
+
+/**
+ * 驳回撤销申请。POST /api/biz/param-changes/{changeId}/cancel/reject
+ *
+ * 驳回一条生效前撤销申请，必须填写意见：变更回到“待生效”，到了原定的生效时间照常生效；之后还可以再申请撤销。
+ * 要有这类变更的复核权限，并且不是申请撤销的人自己。“一起改”的变更单对其中哪一条驳回都是整张单一起。
+ */
+export function rejectParamChangeCancel(params: RejectParamChangeCancelParams, body: ParamCancelRejectRequest, options?: ApiCallOptions): Promise<ParamChangeDetail> {
+  return request<ParamChangeDetail>(`/biz/param-changes/${encodeURIComponent(String(params.changeId))}/cancel/reject`, { ...options, method: 'POST', operationId: 'rejectParamChangeCancel', pathParams: { changeId: String(params.changeId) }, body })
 }
 
 /** listAdminEnterprises 的参数 */
@@ -5866,15 +5969,17 @@ export function listAdminScopeLowPools(options?: ApiCallOptions): Promise<ScopeC
 }
 
 /**
- * 提交两项一起改的变更单。POST /api/biz/param-change-pairs
+ * 提交一起改的变更单。POST /api/biz/param-change-pairs
  *
- * 一张变更单同时调大格子阈值 k（disclosure.k）和最小回补批量（disclosure.minBackfillBatch），照常由另一个人复核，
- * 两项在同一时刻一起生效、各留一个版本（OQ-206）。只用于收紧：k 的新值要大于现行值，最小回补批量的新值要大于现行值
- * 并且不小于 k 的新值；调小仍然提交各自的单项变更（submitParamChange），规则不变。“最小回补批量不能小于 k”、
- * “k 不能大于 N_min”、“k_价不能低于 k”这几条约束照旧检查（相关参数的现行值和在途值都要满足），只是 k 和最小回补批量
- * 这一对按这张变更单上的两个新值互相比。变更单在途期间这两个参数都不能再有别的在途变更，反过来其中一个已有在途变更时
- * 也不能提交。返回主的那一条变更（k），它的 pair 里是另一条；之后的复核、驳回、撤回、生效前撤销用已有的操作，
- * 对两条里哪一条的标识做都是两条一起。
+ * 一张变更单调大格子阈值 k（disclosure.k），同时调大 k_价（price.kPrice）、最小回补批量（disclosure.minBackfillBatch）
+ * 里的一项或两项，整张单一个申请编号，照常由另一个人复核，各项在同一时刻一起生效、各留一个版本（OQ-206、OQ-282）。
+ * 只用于调大：放进变更单的每一项新值都要大于现行值；调小仍然提交各自的单项变更（submitParamChange），规则不变。
+ * “最小回补批量不能小于 k”、“k 不能大于 N_min”、“k_价不能低于 k”这几条约束照旧检查（相关参数的现行值和在途值都要满足），
+ * 只是放进变更单的各项按这张变更单上的新值互相比，没放进来的那一项按它的现行值和在途值比。
+ * 变更单在途期间单上的各个参数都不能再有别的在途变更，反过来其中一个已有在途变更时也不能提交。
+ * 提前公告的规则照 k 的单项变更：默认提前 7 天，可以关闭并填原因。
+ * 返回主的那一条变更（k），它的 pair 里是别的各条；之后的复核、驳回、撤回、申请撤销、复核撤销用单项变更的那几个操作，
+ * 对变更单里哪一条的标识做都是整张单一起。
  */
 export function submitParamPairChange(body: ParamPairSubmitRequest, options?: ApiCallOptions): Promise<ParamChangeDetail> {
   return request<ParamChangeDetail>('/biz/param-change-pairs', { ...options, method: 'POST', operationId: 'submitParamPairChange', body })
@@ -5917,6 +6022,8 @@ export interface Operations {
   rejectParamChange: { params: RejectParamChangeParams; body: ParamRejectRequest; data: ParamChangeDetail }
   withdrawParamChange: { params: WithdrawParamChangeParams; body: undefined; data: ParamChangeDetail }
   cancelParamChange: { params: CancelParamChangeParams; body: ParamCancelRequest; data: ParamChangeDetail }
+  approveParamChangeCancel: { params: ApproveParamChangeCancelParams; body: ParamCancelApproveRequest; data: ParamChangeDetail }
+  rejectParamChangeCancel: { params: RejectParamChangeCancelParams; body: ParamCancelRejectRequest; data: ParamChangeDetail }
   listAdminEnterprises: { params: ListAdminEnterprisesParams; body: undefined; data: EnterpriseListPage }
   getAdminEnterprise: { params: GetAdminEnterpriseParams; body: undefined; data: EnterpriseDetail }
   listAdminBuyers: { params: ListAdminBuyersParams; body: undefined; data: BuyerListPage }
