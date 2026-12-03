@@ -774,22 +774,22 @@
   {
    "key": "调试和签名",
    "prop": "高",
-   "proto": "662.63",
-   "project": "650.63",
+   "proto": "664.63",
+   "project": "656.63",
    "step": "debug-no-api"
   },
   {
    "key": "在线调试（沙箱）/两栏",
    "prop": "高",
-   "proto": "577.63",
-   "project": "565.63",
+   "proto": "579.63",
+   "project": "571.63",
    "step": "debug-no-api"
   },
   {
    "key": "在线调试（沙箱）/请求头表",
    "prop": "高",
-   "proto": "141",
-   "project": "129",
+   "proto": "143",
+   "project": "135",
    "step": "debug-no-api"
   },
   {
@@ -838,7 +838,7 @@
    "key": "在线调试（沙箱）/请求头[X-Timestamp / X-Nonce]/名称",
    "prop": "高",
    "proto": "25",
-   "project": "26",
+   "project": "28",
    "step": "debug-no-api"
   },
   {
@@ -859,35 +859,35 @@
    "key": "在线调试（沙箱）/请求头[X-Timestamp / X-Nonce]/取值",
    "prop": "高",
    "proto": "25",
-   "project": "26",
+   "project": "28",
    "step": "debug-no-api"
   },
   {
    "key": "在线调试（沙箱）/请求头[X-Signature]/名称",
    "prop": "位置 y",
    "proto": "241.5",
-   "project": "228.5",
+   "project": "230.5",
    "step": "debug-no-api"
   },
   {
    "key": "在线调试（沙箱）/请求头[X-Signature]/取值",
    "prop": "位置 y",
    "proto": "241.5",
-   "project": "228.5",
+   "project": "230.5",
    "step": "debug-no-api"
   },
   {
    "key": "在线调试（沙箱）/请求头[X-Idempotency-Key]/名称",
    "prop": "位置 y",
-   "proto": "267.5",
-   "project": "254.5",
+   "proto": "269.5",
+   "project": "258.5",
    "step": "debug-no-api"
   },
   {
    "key": "在线调试（沙箱）/请求头[X-Idempotency-Key]/名称",
    "prop": "高",
    "proto": "25",
-   "project": "26",
+   "project": "28",
    "step": "debug-no-api"
   },
   {
@@ -900,22 +900,22 @@
   {
    "key": "在线调试（沙箱）/请求头[X-Idempotency-Key]/取值",
    "prop": "位置 y",
-   "proto": "267.5",
-   "project": "254.5",
+   "proto": "269.5",
+   "project": "258.5",
    "step": "debug-no-api"
   },
   {
    "key": "在线调试（沙箱）/请求头[X-Idempotency-Key]/取值",
    "prop": "高",
    "proto": "25",
-   "project": "26",
+   "project": "28",
    "step": "debug-no-api"
   },
   {
    "key": "在线调试（沙箱）/左栏小字1",
    "prop": "位置 y",
-   "proto": "301",
-   "project": "289",
+   "proto": "303",
+   "project": "295",
    "step": "debug-no-api"
   },
   {
@@ -928,22 +928,22 @@
   {
    "key": "在线调试（沙箱）/请求报文",
    "prop": "位置 y",
-   "proto": "323",
-   "project": "311",
+   "proto": "325",
+   "project": "317",
    "step": "debug-no-api"
   },
   {
    "key": "在线调试（沙箱）/按钮行",
    "prop": "位置 y",
-   "proto": "613.63",
-   "project": "601.63",
+   "proto": "615.63",
+   "project": "607.63",
    "step": "debug-no-api"
   },
   {
    "key": "在线调试（沙箱）/按钮[发送请求]",
    "prop": "位置 y",
-   "proto": "613.63",
-   "project": "601.63",
+   "proto": "615.63",
+   "project": "607.63",
    "step": "debug-no-api"
   },
   {
@@ -998,8 +998,8 @@
   {
    "key": "在线调试（沙箱）/按钮[发送请求]/图标",
    "prop": "位置 y",
-   "proto": "622.63",
-   "project": "610.63",
+   "proto": "624.63",
+   "project": "616.63",
    "step": "debug-no-api"
   },
   {
@@ -1012,8 +1012,8 @@
   {
    "key": "在线调试（沙箱）/按钮[恢复示例报文]",
    "prop": "位置 y",
-   "proto": "613.63",
-   "project": "601.63",
+   "proto": "615.63",
+   "project": "607.63",
    "step": "debug-no-api"
   },
   {
@@ -1068,15 +1068,15 @@
   {
    "key": "在线调试（沙箱）/按钮行/小字",
    "prop": "位置 y",
-   "proto": "622.63",
-   "project": "610.63",
+   "proto": "624.63",
+   "project": "616.63",
    "step": "debug-no-api"
   },
   {
    "key": "调用日志",
    "prop": "位置 y",
-   "proto": "1677.08",
-   "project": "1665.08",
+   "proto": "1679.08",
+   "project": "1671.08",
    "step": "debug-no-api"
   },
   {
@@ -1577,14 +1577,14 @@
   },
   {
    "region": "在线调试（沙箱）",
-   "protoSize": "1184×664",
-   "projectSize": "1184×664",
-   "differing": 15,
+   "protoSize": "1184×666",
+   "projectSize": "1184×666",
+   "differing": 0,
    "clearlyDiffering": 0,
-   "maxDelta": 2,
-   "total": 786176,
-   "box": "x 0–5，y 0–5",
-   "diffImage": "pixel-diff/07-debug.png"
+   "maxDelta": 0,
+   "total": 788544,
+   "box": null,
+   "diffImage": null
   },
   {
    "region": "接口调用日志",

@@ -12,6 +12,8 @@ cd e2e && PARITY_OUT=../docs/dev/acceptance/pages pnpm exec playwright test --pr
 - 外壳（侧栏、页头、标题、页脚）不在这里比，见同目录上一级的 `shell-parity.md`
 - “请保存密钥”窗口里完整的密钥：截图里盖住了（粉色的一块），比对不量它的文字，按像素比之前两边换成了同一串圆点
 
+- 签名校验工具的“密钥”一格：两边填的是同一个示例值，截图里盖住了；按像素比之前两边显示的字换成了同一串圆点，差异图里读不出这一格原来的字。算出来的签名串和签名在换之前已经比过
+
 ## 结论
 
 | 比的部分 | 量到的元素（原型 / 工程） | 比了多少项 | 原样比不同的 | 已知差异解释掉的 | 没有解释的 |
@@ -279,31 +281,31 @@ cd e2e && PARITY_OUT=../docs/dev/acceptance/pages pnpm exec playwright test --pr
 | 联调状态清单/说明/颜色 | 文字 | orange | 灰 | checklist-no-api |
 | 接口文档中心/最近更新 | 文字 | 最近更新 v1.1（2026-09-15） | 最近更新 — | docs-version-no-api |
 | 接口文档中心/最近更新 | 宽 | 157.91 | 63.13 | docs-version-no-api |
-| 调试和签名 | 高 | 662.63 | 650.63 | debug-no-api |
-| 在线调试（沙箱）/两栏 | 高 | 577.63 | 565.63 | debug-no-api |
-| 在线调试（沙箱）/请求头表 | 高 | 141 | 129 | debug-no-api |
+| 调试和签名 | 高 | 664.63 | 656.63 | debug-no-api |
+| 在线调试（沙箱）/两栏 | 高 | 579.63 | 571.63 | debug-no-api |
+| 在线调试（沙箱）/请求头表 | 高 | 143 | 135 | debug-no-api |
 | 在线调试（沙箱）/请求头[请求地址]/名称 | 高 | 39 | 25 | debug-no-api |
 | 在线调试（沙箱）/请求头[请求地址]/取值 | 文字 | POST https://sandbox-openapi.huodaizi-data.example/openapi/v… | POST —/sales/batch | debug-no-api |
 | 在线调试（沙箱）/请求头[请求地址]/取值 | 高 | 39 | 25 | debug-no-api |
 | 在线调试（沙箱）/请求头[X-App-Key]/名称 | 位置 y | 191.5 | 177.5 | debug-no-api |
 | 在线调试（沙箱）/请求头[X-App-Key]/取值 | 位置 y | 191.5 | 177.5 | debug-no-api |
 | 在线调试（沙箱）/请求头[X-Timestamp / X-Nonce]/名称 | 位置 y | 216.5 | 202.5 | debug-no-api |
-| 在线调试（沙箱）/请求头[X-Timestamp / X-Nonce]/名称 | 高 | 25 | 26 | debug-no-api |
+| 在线调试（沙箱）/请求头[X-Timestamp / X-Nonce]/名称 | 高 | 25 | 28 | debug-no-api |
 | 在线调试（沙箱）/请求头[X-Timestamp / X-Nonce]/取值 | 文字 | 1795501800000 / 9f2c41d7a6b84e03 | 发送时生成 | debug-no-api |
 | 在线调试（沙箱）/请求头[X-Timestamp / X-Nonce]/取值 | 位置 y | 216.5 | 202.5 | debug-no-api |
-| 在线调试（沙箱）/请求头[X-Timestamp / X-Nonce]/取值 | 高 | 25 | 26 | debug-no-api |
-| 在线调试（沙箱）/请求头[X-Signature]/名称 | 位置 y | 241.5 | 228.5 | debug-no-api |
-| 在线调试（沙箱）/请求头[X-Signature]/取值 | 位置 y | 241.5 | 228.5 | debug-no-api |
-| 在线调试（沙箱）/请求头[X-Idempotency-Key]/名称 | 位置 y | 267.5 | 254.5 | debug-no-api |
-| 在线调试（沙箱）/请求头[X-Idempotency-Key]/名称 | 高 | 25 | 26 | debug-no-api |
+| 在线调试（沙箱）/请求头[X-Timestamp / X-Nonce]/取值 | 高 | 25 | 28 | debug-no-api |
+| 在线调试（沙箱）/请求头[X-Signature]/名称 | 位置 y | 241.5 | 230.5 | debug-no-api |
+| 在线调试（沙箱）/请求头[X-Signature]/取值 | 位置 y | 241.5 | 230.5 | debug-no-api |
+| 在线调试（沙箱）/请求头[X-Idempotency-Key]/名称 | 位置 y | 269.5 | 258.5 | debug-no-api |
+| 在线调试（沙箱）/请求头[X-Idempotency-Key]/名称 | 高 | 25 | 28 | debug-no-api |
 | 在线调试（沙箱）/请求头[X-Idempotency-Key]/取值 | 文字 | B-SBX-20261124-001 | 发送时生成 | debug-no-api |
-| 在线调试（沙箱）/请求头[X-Idempotency-Key]/取值 | 位置 y | 267.5 | 254.5 | debug-no-api |
-| 在线调试（沙箱）/请求头[X-Idempotency-Key]/取值 | 高 | 25 | 26 | debug-no-api |
-| 在线调试（沙箱）/左栏小字1 | 位置 y | 301 | 289 | debug-no-api |
+| 在线调试（沙箱）/请求头[X-Idempotency-Key]/取值 | 位置 y | 269.5 | 258.5 | debug-no-api |
+| 在线调试（沙箱）/请求头[X-Idempotency-Key]/取值 | 高 | 25 | 28 | debug-no-api |
+| 在线调试（沙箱）/左栏小字1 | 位置 y | 303 | 295 | debug-no-api |
 | 在线调试（沙箱）/请求报文 | 文字 | 取值：{   "items": [     {       "sourceSystem": "SRC-HQ",     … | 取值：；不可改：true | debug-no-api |
-| 在线调试（沙箱）/请求报文 | 位置 y | 323 | 311 | debug-no-api |
-| 在线调试（沙箱）/按钮行 | 位置 y | 613.63 | 601.63 | debug-no-api |
-| 在线调试（沙箱）/按钮[发送请求] | 位置 y | 613.63 | 601.63 | debug-no-api |
+| 在线调试（沙箱）/请求报文 | 位置 y | 325 | 317 | debug-no-api |
+| 在线调试（沙箱）/按钮行 | 位置 y | 615.63 | 607.63 | debug-no-api |
+| 在线调试（沙箱）/按钮[发送请求] | 位置 y | 615.63 | 607.63 | debug-no-api |
 | 在线调试（沙箱）/按钮[发送请求] | backgroundColor | rgb(64, 158, 255) | rgb(160, 207, 255) | debug-no-api |
 | 在线调试（沙箱）/按钮[发送请求] | borderTopColor | rgb(64, 158, 255) | rgb(160, 207, 255) | debug-no-api |
 | 在线调试（沙箱）/按钮[发送请求] | borderRightColor | rgb(64, 158, 255) | rgb(160, 207, 255) | debug-no-api |
@@ -311,9 +313,9 @@ cd e2e && PARITY_OUT=../docs/dev/acceptance/pages pnpm exec playwright test --pr
 | 在线调试（沙箱）/按钮[发送请求] | borderLeftColor | rgb(64, 158, 255) | rgb(160, 207, 255) | debug-no-api |
 | 在线调试（沙箱）/按钮[发送请求] | cursor | pointer | not-allowed | debug-no-api |
 | 在线调试（沙箱）/按钮[发送请求]/不可点 | 文字 | false | true | debug-no-api |
-| 在线调试（沙箱）/按钮[发送请求]/图标 | 位置 y | 622.63 | 610.63 | debug-no-api |
+| 在线调试（沙箱）/按钮[发送请求]/图标 | 位置 y | 624.63 | 616.63 | debug-no-api |
 | 在线调试（沙箱）/按钮[发送请求]/图标 | cursor | pointer | not-allowed | debug-no-api |
-| 在线调试（沙箱）/按钮[恢复示例报文] | 位置 y | 613.63 | 601.63 | debug-no-api |
+| 在线调试（沙箱）/按钮[恢复示例报文] | 位置 y | 615.63 | 607.63 | debug-no-api |
 | 在线调试（沙箱）/按钮[恢复示例报文] | color | rgb(96, 98, 102) | rgb(168, 171, 178) | debug-no-api |
 | 在线调试（沙箱）/按钮[恢复示例报文] | borderTopColor | rgb(220, 223, 230) | rgb(228, 231, 237) | debug-no-api |
 | 在线调试（沙箱）/按钮[恢复示例报文] | borderRightColor | rgb(220, 223, 230) | rgb(228, 231, 237) | debug-no-api |
@@ -321,8 +323,8 @@ cd e2e && PARITY_OUT=../docs/dev/acceptance/pages pnpm exec playwright test --pr
 | 在线调试（沙箱）/按钮[恢复示例报文] | borderLeftColor | rgb(220, 223, 230) | rgb(228, 231, 237) | debug-no-api |
 | 在线调试（沙箱）/按钮[恢复示例报文] | cursor | pointer | not-allowed | debug-no-api |
 | 在线调试（沙箱）/按钮[恢复示例报文]/不可点 | 文字 | false | true | debug-no-api |
-| 在线调试（沙箱）/按钮行/小字 | 位置 y | 622.63 | 610.63 | debug-no-api |
-| 调用日志 | 位置 y | 1677.08 | 1665.08 | debug-no-api |
+| 在线调试（沙箱）/按钮行/小字 | 位置 y | 624.63 | 616.63 | debug-no-api |
+| 调用日志 | 位置 y | 1679.08 | 1671.08 | debug-no-api |
 | 调用日志/第1行/批次号 | color | rgb(64, 158, 255) | rgb(96, 98, 102) | batch-no-api |
 | 调用日志/第1行/批次号 | borderTopColor | rgb(64, 158, 255) | rgb(96, 98, 102) | batch-no-api |
 | 调用日志/第1行/批次号 | borderRightColor | rgb(64, 158, 255) | rgb(96, 98, 102) | batch-no-api |
@@ -457,7 +459,7 @@ cd e2e && PARITY_OUT=../docs/dev/acceptance/pages pnpm exec playwright test --pr
 | 应用管理/行[无锡分公司联调]/第6格 | 宽 | 82 | 110 | quota-per-minute |
 | 应用管理/行[无锡分公司联调]/来源系统 | 宽 | 162 | 141 | quota-per-minute |
 | 应用管理/行[无锡分公司联调]/到期 | 宽 | 172 | 165 | quota-per-minute |
-| 调用日志 | 位置 y | 1676.3 | 1664.3 | debug-no-api |
+| 调用日志 | 位置 y | 1678.3 | 1670.3 | debug-no-api |
 | 调用日志/第2行/批次号 | color | rgb(64, 158, 255) | rgb(96, 98, 102) | batch-no-api |
 | 调用日志/第2行/批次号 | borderTopColor | rgb(64, 158, 255) | rgb(96, 98, 102) | batch-no-api |
 | 调用日志/第2行/批次号 | borderRightColor | rgb(64, 158, 255) | rgb(96, 98, 102) | batch-no-api |
@@ -520,7 +522,7 @@ cd e2e && PARITY_OUT=../docs/dev/acceptance/pages pnpm exec playwright test --pr
 | 页面内容（正式环境） | 联调状态清单 | 780×483 / 780×483 | 8 / 376740 | 0 | 1 | x 0–2，y 3–6 | [差异图](pixel-diff/04-checklist.png) |
 | 页面内容（正式环境） | 接口文档中心 | 390×132 / 390×132 | 0 / 51480 | 0 | 0 | — | — |
 | 页面内容（正式环境） | 接入约定速查 | 390×338 / 390×338 | 0 / 131820 | 0 | 0 | — | — |
-| 页面内容（正式环境） | 在线调试（沙箱） | 1184×664 / 1184×664 | 15 / 786176 | 0 | 2 | x 0–5，y 0–5 | [差异图](pixel-diff/07-debug.png) |
+| 页面内容（正式环境） | 在线调试（沙箱） | 1184×666 / 1184×666 | 0 / 788544 | 0 | 0 | — | — |
 | 页面内容（正式环境） | 接口调用日志 | 1184×573 / 1184×573 | 0 / 678432 | 0 | 0 | — | — |
 | 签名校验工具 | 签名校验工具 | 1184×509 / 1184×509 | 13 / 602656 | 0 | 16 | x 0–598，y 2–451 | [差异图](pixel-diff/10-sign-result.png) |
 | 沙箱环境 | 环境条 | 1184×107 / 1184×107 | 0 / 126688 | 0 | 0 | — | — |
@@ -531,7 +533,7 @@ cd e2e && PARITY_OUT=../docs/dev/acceptance/pages pnpm exec playwright test --pr
 | 弹窗：密钥已轮换 · 请保存新密钥 | 弹窗：密钥已轮换 · 请保存新密钥 | 600×406 / 600×406 | 0 / 243600 | 0 | 0 | — | — |
 | 弹窗：IP 白名单 | 弹窗：IP 白名单 | 540×292 / 540×292 | 0 / 157680 | 0 | 0 | — | — |
 
-每个区块、每个弹窗都按像素比了。“请保存密钥”窗口比之前两边的密钥换成了同一串圆点。
+每个区块、每个弹窗都按像素比了。“请保存密钥”窗口比之前两边的密钥换成了同一串圆点；签名校验工具的“密钥”一格比之前两边显示的字也换成了同一串圆点。
 
 弹窗的高度不是整数，截图最下面一行会透出弹窗后面的页面。按像素比弹窗之前把后面的页面藏起来了，只比弹窗本身；页面在“页面内容”那一部分比。
 

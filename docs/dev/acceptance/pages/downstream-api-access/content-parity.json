@@ -85,14 +85,14 @@
     },
     {
      "region": "在线调试（沙箱）",
-     "protoSize": "1184×664",
-     "projectSize": "1184×664",
-     "differing": 15,
+     "protoSize": "1184×666",
+     "projectSize": "1184×666",
+     "differing": 0,
      "clearlyDiffering": 0,
-     "maxDelta": 2,
-     "total": 786176,
-     "box": "x 0–5，y 0–5",
-     "diffImage": "pixel-diff/07-debug.png"
+     "maxDelta": 0,
+     "total": 788544,
+     "box": null,
+     "diffImage": null
     },
     {
      "region": "接口调用日志",

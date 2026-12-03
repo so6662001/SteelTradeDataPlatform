@@ -8,6 +8,8 @@
  *
  * “请保存密钥”窗口里那一串完整的密钥：截图时盖住，比对时不量文字，按像素比之前两边换成同一串圆点。
  * 两边的密钥都是页面现编的假密钥，这样做是为了不让“密钥进了截图”成为习惯。出错时也不留页面截图和操作录像。
+ * 签名校验工具的“密钥”一格同样处理：截图时盖住，按像素比之前两边显示的字换成同一串圆点。
+ * 差异图会把相同的地方调淡画出来，不换的话那一格的字能从差异图里读出来。
  *
  * 结果写到 <PARITY_OUT>/downstream-api-access/（默认 e2e/out/parity/downstream-api-access/）。
  * 留作验收证据的那一份：PARITY_OUT=../docs/dev/acceptance/pages pnpm exec playwright test --project=parity-content downstream-api-access */
@@ -225,6 +227,14 @@ test('签名校验工具：填好各项、算出签名、和 ERP 端的签名一
   const keyField = (p: Page): Locator => field(p, '密钥')
   await shoot(part, '算出签名，和 ERP 端的一致（密钥一格盖住了）', '10-sign-result', proto.locator('#debug-card'), project.locator('#debug-card'), keyField)
   await compare(part, proto, project, measureAccessPage, ['调试和签名', '签名校验工具'])
+  /* 只换显示的字，不触发输入事件：算出来的签名串和签名不变，上面已经比过。
+   * 两边换之前是同一个值、换之后是同一串圆点，这一格的框、字号、位置照样按像素比 */
+  for (const p of [proto, project]) {
+    await keyField(p).evaluate((el) => {
+      ;(el as HTMLInputElement).value = '•'.repeat(30)
+    })
+    await expect(keyField(p)).toHaveValue('•'.repeat(30))
+  }
   await pixels(part, context, [['签名校验工具', '10-sign-result', proto.locator('#debug-card'), project.locator('#debug-card')]])
   results.push(part)
   writeFileSync(join(OUT, 'data-sign.json'), JSON.stringify(part, null, 1) + '\n')
@@ -357,6 +367,7 @@ function render(unexplained: Unexplained[]): string {
   w(`- 位置和尺寸相差超过 ${RECT_TOLERANCE} 像素算不同；位置是相对于所在区块（弹窗）左上角的`)
   w('- 外壳（侧栏、页头、标题、页脚）不在这里比，见同目录上一级的 `shell-parity.md`')
   w('- “请保存密钥”窗口里完整的密钥：截图里盖住了（粉色的一块），比对不量它的文字，按像素比之前两边换成了同一串圆点', '')
+  w('- 签名校验工具的“密钥”一格：两边填的是同一个示例值，截图里盖住了；按像素比之前两边显示的字换成了同一串圆点，差异图里读不出这一格原来的字。算出来的签名串和签名在换之前已经比过', '')
 
   w('## 结论', '')
   w('| 比的部分 | 量到的元素（原型 / 工程） | 比了多少项 | 原样比不同的 | 已知差异解释掉的 | 没有解释的 |', '| --- | --- | --- | --- | --- | --- |')
@@ -416,7 +427,7 @@ function render(unexplained: Unexplained[]): string {
       w(`| ${r.title} | ${p.region} | ${p.protoSize} / ${p.projectSize} | ${p.differing} / ${p.total} | ${p.clearlyDiffering} | ${p.maxDelta} | ${p.box ?? '—'} | ${p.diffImage ? `[差异图](${p.diffImage})` : '—'} |`)
     }
   }
-  w('', '每个区块、每个弹窗都按像素比了。“请保存密钥”窗口比之前两边的密钥换成了同一串圆点。', '')
+  w('', '每个区块、每个弹窗都按像素比了。“请保存密钥”窗口比之前两边的密钥换成了同一串圆点；签名校验工具的“密钥”一格比之前两边显示的字也换成了同一串圆点。', '')
   w('弹窗的高度不是整数，截图最下面一行会透出弹窗后面的页面。按像素比弹窗之前把后面的页面藏起来了，只比弹窗本身；页面在“页面内容”那一部分比。', '')
 
   w('## 没有放进比对的不同', '')
