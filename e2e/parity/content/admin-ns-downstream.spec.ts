@@ -445,6 +445,55 @@ test('只截图留档的：两边对不上的几个弹窗和状态', async ({ co
   await tabsCard(project).locator('.tip-box.orange:visible a', { hasText: '驳回' }).click()
   await expect(openDialog(project).locator('textarea')).toBeVisible()
   await shot('驳回档位调整：要写原因（公共的操作弹窗）。原型没有画', '26-dialog-band-reject', openDialog(project))
+  await closeDialog(project, '取消')
+
+  /* 生效前撤销要另一人复核（原型没有、后端有的）。mock 里登录的人只有一个，“别人申请的”借 mock 把申请人改成赵启明 */
+  const bandTip = tabsCard(project).locator('.tip-box.orange:visible')
+  const seedBand = async (fn: 'withNsBandMockPendingEffective' | 'withNsBandMockCancelRequest', applicant?: string): Promise<void> => {
+    await project.evaluate(
+      async ([name, who]) => {
+        const path = '/src/mock/handlers/ns-downstream.ts'
+        const m = (await import(/* @vite-ignore */ path)) as Record<string, (applicant?: string) => void>
+        m[name](who || undefined)
+      },
+      [fn, applicant ?? ''] as const,
+    )
+    /* 页签只在第一次点开时取数。在应用里走开再回来（不重新加载网页，mock 的数据在浏览器内存里），页面重新装一遍 */
+    await project.locator('.stp-page-head').getByRole('button', { name: '品类受理范围' }).click()
+    await expect(project).toHaveURL(new RegExp(pagePath('admin', 'master-category')), { timeout: 30_000 })
+    await project.goBack()
+    await expect(project.locator('.stp-page-head h1')).toHaveText('非钢材下游准入与申报核对', { timeout: 30_000 })
+    await gotoTab(project, '非钢材规模档')
+    await expect(bandTip).toBeVisible()
+  }
+  await seedBand('withNsBandMockPendingEffective')
+  await expect(bandTip.locator('a')).toHaveText(['申请撤销'])
+  await shot('档位调整复核通过以后“待生效”：后面是“申请撤销”（须复核的变更撤销只是申请）。原型没有画', '27-tab-band-pending-effective', tabsCard(project))
+  await bandTip.locator('a', { hasText: '申请撤销' }).click()
+  await expect(openDialog(project).locator('textarea')).toBeVisible()
+  await shot('申请生效前撤销：原因必填，写明另一人复核通过才算撤销、复核以前仍按原定时间生效（公共的操作弹窗）。原型没有画', '28-dialog-band-cancel-request', openDialog(project))
+  await openDialog(project).locator('textarea').fill('分界值还要再核一遍，先撤销。')
+  await openDialog(project).locator('.el-dialog__footer').getByRole('button', { name: '申请撤销' }).click()
+  await expect(bandTip).toContainText('撤销待复核的调整')
+  await expect(bandTip.locator('a')).toHaveCount(0)
+  await project.locator('.el-message').first().waitFor({ state: 'detached', timeout: 10_000 }).catch(() => undefined)
+  await shot('申请以后“撤销待复核”：申请人自己没有复核的操作，“调整档位”灰着。原型没有画', '29-tab-band-cancel-review-applicant', tabsCard(project))
+
+  await seedBand('withNsBandMockCancelRequest', '赵启明')
+  await expect(bandTip.locator('a')).toHaveText(['复核通过撤销', '驳回撤销'])
+  await shot('别人申请的撤销：另一人看到“复核通过撤销”“驳回撤销”。原型没有画', '30-tab-band-cancel-review', tabsCard(project))
+  await bandTip.locator('a', { hasText: '复核通过撤销' }).click()
+  await expect(openDialog(project).locator('textarea')).toBeVisible()
+  await shot('复核通过撤销：通过以后变更才算撤销（公共的操作弹窗）。原型没有画', '31-dialog-band-cancel-approve', openDialog(project))
+  await closeDialog(project, '取消')
+  await bandTip.locator('a', { hasText: '驳回撤销' }).click()
+  await expect(openDialog(project).locator('textarea')).toBeVisible()
+  await shot('驳回撤销：意见必填（公共的操作弹窗）。原型没有画', '32-dialog-band-cancel-reject', openDialog(project))
+  await openDialog(project).locator('textarea').fill('新档位已经和业务方对过，按原定时间生效。')
+  await openDialog(project).locator('.el-dialog__footer').getByRole('button', { name: '驳回撤销' }).click()
+  await expect(bandTip).toContainText('撤销申请已被')
+  await project.locator('.el-message').first().waitFor({ state: 'detached', timeout: 10_000 }).catch(() => undefined)
+  await shot('驳回撤销以后回到“待生效”：写明撤销申请被谁驳回、仍按原定时间生效，可以再申请。原型没有画', '33-tab-band-cancel-rejected', tabsCard(project))
 })
 
 interface Unexplained {
