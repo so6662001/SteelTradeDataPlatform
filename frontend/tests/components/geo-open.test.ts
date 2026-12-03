@@ -80,7 +80,7 @@ describe('GEO.open 为 true 的那一支（只在测试里替换常量来对照�
 
   it('GeoHold 的说明不随这个常量变化', async () => {
     for (const p of [{}, { what: '地区分布', brief: true, to: '原因见上面。' }] as Record<string, unknown>[]) {
-      expect(mineHtmlOf(GeoHold, p), JSON.stringify(p)).toBe(await protoHtmlOf('geo-hold', p))
+      expect(mineHtmlOf(GeoHold, p, { global: { stubs: { transition: false, 'transition-group': false } } }), JSON.stringify(p)).toBe(await protoHtmlOf('geo-hold', p))
     }
   })
 })

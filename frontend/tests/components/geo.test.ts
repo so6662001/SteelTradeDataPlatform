@@ -13,6 +13,9 @@ const { STP } = loadPrototype()
 
 type Props = Record<string, unknown>
 
+/* 标签（el-tag）外面有一层过渡；原型一边是真的过渡，工程一边也不用测试工具的替身，两边才是同一种写法 */
+const REAL_TRANSITION = { global: { stubs: { transition: false, 'transition-group': false } } }
+
 const noComment = (code: string): string => code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
 
 describe('GEO 常量', () => {
@@ -63,6 +66,12 @@ describe('GEO 常量', () => {
       expect(/\b(GEO|G)\s*\.\s*open\s*(=[^=]|\+\+|--|[-+*/|&^]=)/.test(code), file + ' 给 GEO.open 赋值').toBe(false)
       expect(/\b(GEO|G)\s*\[/.test(code), file + ' 用下标读写 GEO').toBe(false)
       expect(/(assign|defineProperty|defineProperties|setPrototypeOf|reactive|ref)\(\s*(GEO|G)\b/.test(code), file + ' 改写或包装了 GEO').toBe(false)
+      /* 只许这几种用法：引入、起一个别名 G、读它的项。去掉这些以后不该再剩下 GEO、G（例如展开成新对象、整个传给别处） */
+      const rest = code
+        .replace(/import \{ GEO \} from '(\.\/geo|@\/components\/geo)'/g, '')
+        .replace(/^const G = GEO$/gm, '')
+        .replace(/\b(GEO|G)\.(open|short|scope|why|rule|tbd|tbd2)\b(?!\s*(=[^=]|\+\+|--))/g, '')
+      expect(/\b(GEO|G)\b/.test(rest), file + ' 里有登记以外的 GEO 用法').toBe(false)
       /* 组件不把它开成属性：defineProps 里没有 open、geo 一类的项 */
       expect(/\b(open|geo|geoOpen)\??\s*:\s*(boolean|Boolean)/.test(code), file + ' 把开关做成了组件属性').toBe(false)
     }
@@ -96,7 +105,7 @@ describe('GeoHold 分地区的数暂不提供的说明', () => {
   it('与原型渲染一致：完整说明、只写结论、带不带“原来放的内容”、带不带指向、带不带插槽', async () => {
     expect(CASES.length).toBeGreaterThan(10)
     for (const [p, slot] of CASES) {
-      const mine = mineHtmlOf(GeoHold, p, slot ? { slots: { default: slot } } : {})
+      const mine = mineHtmlOf(GeoHold, p, { ...REAL_TRANSITION, ...(slot ? { slots: { default: slot } } : {}) })
       expect(mine, JSON.stringify({ p, slot })).toBe(await protoHtmlOf('geo-hold', p, slot))
     }
   })
