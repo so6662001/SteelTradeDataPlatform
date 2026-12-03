@@ -133,11 +133,13 @@ export function buildRows(items: ParamItem[], granularity: DisclosureGranularity
 
 // ---------------------------------------------------------------- 在途的变更（原型的 busyMsg、busyNote、lim）
 
-/** 提示里怎么称呼这项参数：代号短的（k、k_价、N_min）用代号，别的用带引号的名称 */
+/** 提示里怎么称呼这项参数：有代号的（k、k_价、N_min）用代号，别的用带引号的名称。
+ * 原型按“副标题不到 5 个字”来分，“量指标”“价格指标”“数值修约”这些副标题也被当成了代号，读出来是“价格指标 有变更待复核”；
+ * 这里只认字母开头的代号 */
 function callName(code: string, fallback: string): string {
   const copy = PARAM_COPY.find((p) => p.code === code)
   if (!copy) return `“${fallback}”`
-  return copy.sub.length < 5 ? `${copy.sub} ` : `“${copy.name}”`
+  return /^[a-z]/i.test(copy.sub) ? `${copy.sub} ` : `“${copy.name}”`
 }
 
 /** 这项参数有在途的变更时不能再提交：待复核的等复核完成；已复核待生效的先做生效前撤销。没有在途的返回空串 */
