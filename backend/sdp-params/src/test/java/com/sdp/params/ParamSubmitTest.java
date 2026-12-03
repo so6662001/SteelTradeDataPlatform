@@ -152,9 +152,10 @@ class ParamSubmitTest {
                 }
             }
         }
-        // 59 个能改出不同值的参数（达标周期只有一个选项），每个 6 个角色
-        assertThat(allowed + denied).isEqualTo(59 * 6);
-        assertThat(allowed).isEqualTo(59 * 2);
+        // 60 个能改出不同值的参数（达标周期只有一个选项），每个 6 个角色。
+        // T-M4-25 登记了“品名以下查询的整周期”的全平台默认值，比原来多一个
+        assertThat(allowed + denied).isEqualTo(60 * 6);
+        assertThat(allowed).isEqualTo(60 * 2);
     }
 
     @Test

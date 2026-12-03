@@ -47,9 +47,11 @@ class ParamRollupMinStandaloneTest {
     }
 
     @Test
-    void 没登记的清单里不再有它_品名以下查询的整周期那一行这一轮不动() {
+    void 没登记的清单里不再有它_品名以下查询的整周期那一行后来由T_M4_25登记了() {
+        // 这一轮（T-M0-12 返工）没有动“品名以下查询的整周期”那一行；T-M4-25 把它登记成了全平台默认值，也不在清单里了
         assertThat(PlatformParams.unregistered()).extracting(PlatformParams.Unregistered::row)
-                .doesNotContain("上卷保留成员数").contains("品名以下查询的整周期");
+                .doesNotContain("上卷保留成员数").doesNotContain("品名以下查询的整周期");
+        assertThat(PlatformParams.find("disclosure.wholePeriod")).isPresent();
     }
 
     @Test
