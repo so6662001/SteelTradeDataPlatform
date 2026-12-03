@@ -1,0 +1,327 @@
+{
+ "scope": "dialog-notify-one",
+ "title": "弹窗：通知企业可以接入",
+ "how": "点“意向登记”页签，点第一家的“通知可以接入”。",
+ "screenshots": [
+  {
+   "block": "弹窗：通知企业可以接入",
+   "proto": "screenshots/10-dialog-notify-one.prototype.png",
+   "project": "screenshots/10-dialog-notify-one.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 40,
+  "project": 22
+ },
+ "compared": 1053,
+ "diffs": [
+  {
+   "key": "弹窗/水平居中",
+   "prop": "高",
+   "proto": "424.38",
+   "project": "337.19",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "弹窗",
+   "prop": "高",
+   "proto": "424.38",
+   "project": "337.19",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "弹窗/内容",
+   "prop": "高",
+   "proto": "304.38",
+   "project": "217.19",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "属性表/位置",
+   "prop": "高",
+   "proto": "97",
+   "project": "129",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "属性/属性表",
+   "prop": "高",
+   "proto": "97",
+   "project": "129",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "属性/属性[企业]/名称",
+   "prop": "宽",
+   "proto": "181.72",
+   "project": "115.78",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "属性/属性[企业]/取值",
+   "prop": "文字",
+   "proto": "宁波海曙电缆销售有限公司",
+   "project": "邯郸盛达钢铁贸易有限公司",
+   "step": "notify-one-sample"
+  },
+  {
+   "key": "属性/属性[企业]/取值",
+   "prop": "宽",
+   "proto": "385.28",
+   "project": "451.22",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "属性/属性[经营的货物]/名称",
+   "prop": "宽",
+   "proto": "181.72",
+   "project": "115.78",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "属性/属性[经营的货物]/取值",
+   "prop": "宽",
+   "proto": "385.28",
+   "project": "451.22",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "属性/属性[登记日期]/名称",
+   "prop": "宽",
+   "proto": "181.72",
+   "project": "115.78",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "属性/属性[登记日期]/取值",
+   "prop": "文字",
+   "proto": "2026-11-19",
+   "project": "2026-11-24",
+   "step": "notify-one-sample"
+  },
+  {
+   "key": "属性/属性[登记日期]/取值",
+   "prop": "宽",
+   "proto": "385.28",
+   "project": "451.22",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单/位置",
+   "prop": "位置 y",
+   "proto": "177",
+   "project": "209",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单/位置",
+   "prop": "高",
+   "proto": "101.19",
+   "project": "0",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[已开放受理的]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[已开放受理的]/必填",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[已开放受理的]/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[已开放受理的]/内容",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[已开放受理的]/下拉",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[已开放受理的]/下面的说明",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[通知方式]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[通知方式]/必填",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[通知方式]/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[通知方式]/内容",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[通知方式]/选项",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[通知方式]/选项[短信]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[通知方式]/选项[短信]/文字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[通知方式]/选项[短信]/选中",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[通知方式]/选项[邮件]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[通知方式]/选项[邮件]/文字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[通知方式]/选项[邮件]/选中",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[通知方式]/选项[电话回访]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[通知方式]/选项[电话回访]/文字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "表单[通知方式]/选项[电话回访]/选中",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "提示1",
+   "prop": "文字",
+   "proto": "通知只说明“贵企业经营的货物已开放受理，可以提交准入申请”。企业仍要按正常流程认证、签协议、申报经营大类。",
+   "project": "通知只说明“贵企业经营的货物已开放受理，可以提交准入申请”。企业仍要按正常流程认证、签协议、申报经营大类。通知经通知中心发给企业，这里不选通知方式。",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "提示1",
+   "prop": "位置 y",
+   "proto": "296.19",
+   "project": "209",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "底栏",
+   "prop": "位置 y",
+   "proto": "360.38",
+   "project": "273.19",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "底栏/按钮[取消]",
+   "prop": "位置 y",
+   "proto": "376.38",
+   "project": "289.19",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "底栏/按钮[发送通知]",
+   "prop": "位置 y",
+   "proto": "376.38",
+   "project": "289.19",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "属性/属性[已开放受理的]/名称",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "notify-one-no-fields"
+  },
+  {
+   "key": "属性/属性[已开放受理的]/取值",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "notify-one-no-fields"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：通知企业可以接入",
+   "protoSize": "600×306",
+   "projectSize": "600×306",
+   "differing": 605,
+   "clearlyDiffering": 0,
+   "maxDelta": 20,
+   "total": 183600,
+   "box": "x 0–599，y 0–305",
+   "diffImage": "pixel-diff/10-dialog-notify-one.png"
+  }
+ ]
+}

@@ -74,3 +74,8 @@ scopeChangeMocks(mocks)
 import { uploadRuleMocks } from './upload-rule'
 
 uploadRuleMocks(mocks)
+
+/* T-M1-20 非钢材下游准入与申报核对：参数中心里规模档（非钢材）和申报核对两个阈值的那一部分。要排在 paramsMocks 后面 */
+import { nsDownstreamMocks } from './ns-downstream'
+
+nsDownstreamMocks(mocks)

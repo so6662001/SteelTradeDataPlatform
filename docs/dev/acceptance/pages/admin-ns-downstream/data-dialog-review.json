@@ -1,0 +1,138 @@
+{
+ "scope": "dialog-review",
+ "title": "弹窗：准入审核",
+ "how": "点第一份待审核申请的“审核”（原型：无锡恒固紧固件销售有限公司；工程：潍坊兴盛金属材料有限公司）。两边都是企业认证已通过、协议已签、申报的大类都在受理范围内的贸易企业。",
+ "screenshots": [
+  {
+   "block": "弹窗：准入审核",
+   "proto": "screenshots/09-dialog-review.prototype.png",
+   "project": "screenshots/09-dialog-review.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 40,
+  "project": 40
+ },
+ "compared": 2008,
+ "diffs": [
+  {
+   "key": "弹窗/标题",
+   "prop": "文字",
+   "proto": "准入审核 · 无锡恒固紧固件销售有限公司",
+   "project": "准入审核 · 潍坊兴盛金属材料有限公司",
+   "step": "review-sample"
+  },
+  {
+   "key": "弹窗/标题",
+   "prop": "宽",
+   "proto": "320.19",
+   "project": "302.19",
+   "step": "review-sample"
+  },
+  {
+   "key": "属性/属性[类型]/名称",
+   "prop": "宽",
+   "proto": "258.02",
+   "project": "209.81",
+   "step": "review-sample"
+  },
+  {
+   "key": "属性/属性[类型]/取值",
+   "prop": "文字",
+   "proto": "只经营非钢材",
+   "project": "钢材和非钢材都经营",
+   "step": "review-sample"
+  },
+  {
+   "key": "属性/属性[类型]/取值",
+   "prop": "宽",
+   "proto": "348.98",
+   "project": "397.19",
+   "step": "review-sample"
+  },
+  {
+   "key": "属性/属性[申报的经营大类]/名称",
+   "prop": "宽",
+   "proto": "258.02",
+   "project": "209.81",
+   "step": "review-sample"
+  },
+  {
+   "key": "属性/属性[申报的经营大类]/取值",
+   "prop": "文字",
+   "proto": "配套辅材；主营 配套辅材",
+   "project": "建筑钢材、配套辅材；主营 建筑钢材",
+   "step": "review-sample"
+  },
+  {
+   "key": "属性/属性[申报的经营大类]/取值",
+   "prop": "宽",
+   "proto": "348.98",
+   "project": "397.19",
+   "step": "review-sample"
+  },
+  {
+   "key": "属性/属性[规模档]/名称",
+   "prop": "宽",
+   "proto": "258.02",
+   "project": "209.81",
+   "step": "review-sample"
+  },
+  {
+   "key": "属性/属性[规模档]/取值",
+   "prop": "文字",
+   "proto": "非钢材 500–2000 万元",
+   "project": "—",
+   "step": "review-sample"
+  },
+  {
+   "key": "属性/属性[规模档]/取值",
+   "prop": "宽",
+   "proto": "348.98",
+   "project": "397.19",
+   "step": "review-sample"
+  },
+  {
+   "key": "属性/属性[货袋子企业认证]/名称",
+   "prop": "宽",
+   "proto": "258.02",
+   "project": "209.81",
+   "step": "review-sample"
+  },
+  {
+   "key": "属性/属性[货袋子企业认证]/取值",
+   "prop": "宽",
+   "proto": "348.98",
+   "project": "397.19",
+   "step": "review-sample"
+  },
+  {
+   "key": "属性/属性[《数据授权协议》]/名称",
+   "prop": "宽",
+   "proto": "258.02",
+   "project": "209.81",
+   "step": "review-sample"
+  },
+  {
+   "key": "属性/属性[《数据授权协议》]/取值",
+   "prop": "宽",
+   "proto": "348.98",
+   "project": "397.19",
+   "step": "review-sample"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：准入审核",
+   "protoSize": "640×468",
+   "projectSize": "640×468",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 299520,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

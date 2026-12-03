@@ -1,0 +1,166 @@
+{
+ "scope": "tab-band-pending",
+ "title": "“非钢材规模档”页签：有一条待复核的调整",
+ "how": "两边都点“非钢材规模档”页签，点“调整档位”，三个分界填 300、1000、5000，生效日期填 2026-12-24，原因填“第 1 档企业占比过高，区分度不够”，点“提交复核”。",
+ "screenshots": [
+  {
+   "block": "“非钢材规模档”页签：有一条待复核的调整",
+   "proto": "screenshots/08-tab-band-pending.prototype.png",
+   "project": "screenshots/08-tab-band-pending.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 65,
+  "project": 64
+ },
+ "compared": 3232,
+ "diffs": [
+  {
+   "key": "页签卡片",
+   "prop": "位置 y",
+   "proto": "250.48",
+   "project": "222.48",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "页签[准入审核]/角标",
+   "prop": "文字",
+   "proto": "5",
+   "project": "4",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "上面一行/调整档位",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "band-edit-blocked-inflight"
+  },
+  {
+   "key": "上面一行/调整档位",
+   "prop": "borderTopColor",
+   "proto": "rgb(160, 207, 255)",
+   "project": "rgb(217, 236, 255)",
+   "step": "band-edit-blocked-inflight"
+  },
+  {
+   "key": "上面一行/调整档位",
+   "prop": "borderRightColor",
+   "proto": "rgb(160, 207, 255)",
+   "project": "rgb(217, 236, 255)",
+   "step": "band-edit-blocked-inflight"
+  },
+  {
+   "key": "上面一行/调整档位",
+   "prop": "borderBottomColor",
+   "proto": "rgb(160, 207, 255)",
+   "project": "rgb(217, 236, 255)",
+   "step": "band-edit-blocked-inflight"
+  },
+  {
+   "key": "上面一行/调整档位",
+   "prop": "borderLeftColor",
+   "proto": "rgb(160, 207, 255)",
+   "project": "rgb(217, 236, 255)",
+   "step": "band-edit-blocked-inflight"
+  },
+  {
+   "key": "上面一行/调整档位",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "band-edit-blocked-inflight"
+  },
+  {
+   "key": "上面一行/调整档位/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "band-edit-blocked-inflight"
+  },
+  {
+   "key": "四档/第1档/申报企业",
+   "prop": "文字",
+   "proto": "申报企业 486 家（39%）",
+   "project": "申报企业 — 家",
+   "step": "band-count-no-api"
+  },
+  {
+   "key": "四档/第1档/申报企业",
+   "prop": "宽",
+   "proto": "133.19",
+   "project": "78.23",
+   "step": "band-count-no-api"
+  },
+  {
+   "key": "四档/第2档/申报企业",
+   "prop": "文字",
+   "proto": "申报企业 421 家（33%）",
+   "project": "申报企业 — 家",
+   "step": "band-count-no-api"
+  },
+  {
+   "key": "四档/第2档/申报企业",
+   "prop": "宽",
+   "proto": "133.19",
+   "project": "78.23",
+   "step": "band-count-no-api"
+  },
+  {
+   "key": "四档/第3档/申报企业",
+   "prop": "文字",
+   "proto": "申报企业 268 家（21%）",
+   "project": "申报企业 — 家",
+   "step": "band-count-no-api"
+  },
+  {
+   "key": "四档/第3档/申报企业",
+   "prop": "宽",
+   "proto": "133.19",
+   "project": "78.23",
+   "step": "band-count-no-api"
+  },
+  {
+   "key": "四档/第4档/申报企业",
+   "prop": "文字",
+   "proto": "申报企业 85 家（7%）",
+   "project": "申报企业 — 家",
+   "step": "band-count-no-api"
+  },
+  {
+   "key": "四档/第4档/申报企业",
+   "prop": "宽",
+   "proto": "119.97",
+   "project": "78.23",
+   "step": "band-count-no-api"
+  },
+  {
+   "key": "在途的调整/文字",
+   "prop": "文字",
+   "proto": "待复核的调整：300 万元以下 / 300–1000 万元 / 1000 万–5000 万元 / 5000 万元以上，2026-12-24 生效（提交人 林若彤）。原型：模拟赵启明复核通过 撤回",
+   "project": "待复核的调整：300 万元以下 / 300–1000 万元 / 1000–5000 万元 / 5000 万元以上，2026-12-24 生效（提交人 林若彤）。 撤回",
+   "step": "band-label-format"
+  },
+  {
+   "key": "在途的调整/链接[原型：模拟赵启明复核通过]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "band-demo-approve"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "“非钢材规模档”页签：有一条待复核的调整",
+   "protoSize": "1184×470",
+   "projectSize": "1184×470",
+   "differing": 32,
+   "clearlyDiffering": 0,
+   "maxDelta": 3,
+   "total": 556480,
+   "box": "x 0–1183，y 2–90",
+   "diffImage": "pixel-diff/08-tab-band-pending.png"
+  }
+ ]
+}
