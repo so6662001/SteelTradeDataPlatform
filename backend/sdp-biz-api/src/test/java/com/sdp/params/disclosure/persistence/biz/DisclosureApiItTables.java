@@ -27,6 +27,9 @@ public final class DisclosureApiItTables {
     private static final String SEED_SCRIPT = DIR + "V182__disclosure_granularity_seed.sql";
     /** V0.14：整周期的起步值所有大类都改成旬。起步值是这两个脚本先后执行的结果。 */
     private static final String SEED_V014_SCRIPT = DIR + "V190__disclosure_granularity_whole_period_ten_day.sql";
+    /** T-M4-24、T-M4-25：品名以下可组合的地区改成全国，整周期等于旬的改成不单独设。起步值是这三个脚本先后执行的结果。 */
+    private static final String SEED_NATIONAL_SCRIPT = DIR
+            + "V282__disclosure_granularity_national_and_follow_default.sql";
 
     private final String current;
     private final String version;
@@ -52,6 +55,10 @@ public final class DisclosureApiItTables {
     public void create() {
         createLike(DIR + "V180__disclosure_granularity.sql", "disclosure_granularity", current);
         createLike(DIR + "V181__disclosure_granularity_version.sql", "disclosure_granularity_version", version);
+        alterLike(DIR + "V280__disclosure_granularity_national_whole_period_optional.sql", "disclosure_granularity",
+                current);
+        alterLike(DIR + "V281__disclosure_granularity_version_national_whole_period_optional.sql",
+                "disclosure_granularity_version", version);
         createLike(DIR + "V30__param_change.sql", "param_change", change);
         alterLike(DIR + "V60__param_change_notice.sql", "param_change", change);
         alterLike(DIR + "V61__param_change_notice_index.sql", "param_change", change);
@@ -64,11 +71,11 @@ public final class DisclosureApiItTables {
         createLike(DIR + "V32__param_rule_effective.sql", "param_rule_effective", rule);
     }
 
-    /** 清空五张表，再照起步值的迁移脚本（V182，再加 V190）把披露粒度的两张表填上。 */
+    /** 清空五张表，再照起步值的迁移脚本（V182，再加 V190、V282）把披露粒度的两张表填上。 */
     public void reset() {
         JdbcTemplate admin = admin();
         all().forEach(table -> admin.execute("TRUNCATE TABLE " + table));
-        for (String script : List.of(SEED_SCRIPT, SEED_V014_SCRIPT)) {
+        for (String script : List.of(SEED_SCRIPT, SEED_V014_SCRIPT, SEED_NATIONAL_SCRIPT)) {
             for (String statement : read(script).split(";")) {
                 if (statement.isBlank()) {
                     continue;
@@ -103,6 +110,21 @@ public final class DisclosureApiItTables {
 
     public ParamEffectiveStore ruleStore(JdbcTemplate jdbc) {
         return DisclosureApiItParamStores.effectiveStore(jdbc, rule);
+    }
+
+    /**
+     * 把一个大类在两张临时表里的品名以下可组合的地区直接改成 2026-12 以前的写法（省、地级市），
+     * 用来看接口怎么读老数据。正式的表里这样的行在 V282 执行以后只会留在已经生效过变更的大类的历史版本里。
+     */
+    public void legacySubProductRegion(String categoryCode, String region) {
+        JdbcTemplate admin = admin();
+        for (String table : List.of(current, version)) {
+            int rows = admin.update("UPDATE " + table + " SET sub_product_region = ? WHERE category_code = ?",
+                    region, categoryCode);
+            if (rows != 1) {
+                throw new IllegalStateException(table + " 里 " + categoryCode + " 应当正好有一行");
+            }
+        }
     }
 
     /** 披露粒度两张临时表各有多少行（迁移账号数）。 */

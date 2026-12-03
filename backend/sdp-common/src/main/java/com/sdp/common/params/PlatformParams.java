@@ -80,6 +80,21 @@ public final class PlatformParams {
     public static final ParamDefinition DISCLOSURE_MIN_CHANGE_BATCH = ParamDefinition.integer("disclosure.minChangeBatch", DISCLOSURE, "最小变更批量")
             .defaultValue(10).unit("家").range(5, 50, PROTOTYPE).loosenWhen(LOWER).prd("最小变更批量", "10").tentative("D-09").build();
     /**
+     * 品名以下查询的整周期的全平台默认值（PV-133、PV-61 的 V0.23，需求文档 21.23，业务方 2026-12-03 确认，OQ-324）。
+     * 选项从细到粗排，越靠前越宽：调细是放宽（至少提前 7 天公告、不能关闭），调粗是收紧。不能配到日，不提供周。
+     * 选项的编码和 {@link com.sdp.common.params.disclosure.DisclosureWholePeriod} 的名字一样。
+     *
+     * <p>各大类可以单独设（规则型变更 DISCLOSURE_GRANULARITY 里的 wholePeriod，不单独设的跟这个值），
+     * 单独设的不得比这个值更细；实际执行的取两者里更粗的，读“实际执行的”用
+     * {@code DisclosureGranularityReader.snapshot().effective(大类)}，不要直接读这个参数。
+     *
+     * <p>起步值旬是业务方 2026-12-01 确认的（N-89）。PRD 这一行还写着两处待确认（N-101：单独设走不走复核和公告、
+     * 默认值改粗以后已单独设的品类怎么办），所以照 PRD 标成暂定；暂定的是这两处的做法，不是旬这个值。
+     */
+    public static final ParamDefinition DISCLOSURE_WHOLE_PERIOD = ParamDefinition.choice("disclosure.wholePeriod", DISCLOSURE, "品名以下查询的整周期（全平台默认值）")
+            .option("TEN_DAY", "旬").option("MONTH", "月").option("QUARTER", "季").option("YEAR", "年")
+            .defaultValue("TEN_DAY").loosenWhen(LOWER).prd("品名以下查询的整周期", "旬").tentative("N-101").build();
+    /**
      * 规格归一引起的历史回补多久集中生效一次（PV-134）。选项从密到疏排，越靠前越宽。
      * 每旬 1 次是业务方 2026-12-01 确认的（需求文档 V0.14，N-89；V0.13 的起步值是每自然月 1 次）；
      * 生效日取每旬首日是需求文档的推断，仍待确认 N-89。
@@ -232,7 +247,7 @@ public final class PlatformParams {
     private static final List<ParamDefinition> ALL = List.of(
             DISCLOSURE_N_MIN, DISCLOSURE_K, DISCLOSURE_DOMINANCE_1, DISCLOSURE_DOMINANCE_2, DISCLOSURE_FINEST_TIME,
             DISCLOSURE_FINEST_REGION, DISCLOSURE_TONNAGE_ROUNDING, DISCLOSURE_CONTRIBUTOR_BANDS,
-            DISCLOSURE_POOL_CHANGE_FREQUENCY, DISCLOSURE_MIN_CHANGE_BATCH,
+            DISCLOSURE_POOL_CHANGE_FREQUENCY, DISCLOSURE_MIN_CHANGE_BATCH, DISCLOSURE_WHOLE_PERIOD,
             DISCLOSURE_BACKFILL_FREQUENCY, DISCLOSURE_MIN_BACKFILL_BATCH, DISCLOSURE_ROLLUP_MIN_STANDALONE,
             PRICE_K, PRICE_DOMINANCE_1, PRICE_DOMINANCE_2, PRICE_OTHER_BRAND_MIN_BRANDS, PRICE_OTHER_BRAND_MAX_SHARE,
             PRICE_FINEST_TIME, PRICE_ROUNDING, PRICE_COVERAGE_BANDS, PRICE_REVIEW_CYCLE_MONTHS,
@@ -289,7 +304,6 @@ public final class PlatformParams {
     private static final List<Unregistered> UNREGISTERED = List.of(
             new Unregistered("7.1", "数量修约", "按品名配置，是品名上的属性，不是一个全局的值；PRD 没有给值（N-50）", "T-M4-03"),
             new Unregistered("7.1", "分品类的最细地区、时间、规格层级", "按大类单独配置的整份内容，已按规则型变更 DISCLOSURE_GRANULARITY 登记，不是这张表里的标量参数", "T-M4-03"),
-            new Unregistered("7.1", "品名以下查询的整周期", "按大类配置，和“分品类的最细地区、时间、规格层级”是同一份内容里的一项，已按规则型变更 DISCLOSURE_GRANULARITY 登记（所有大类的起步值都是旬，已确认 N-89）", "T-M4-03"),
             new Unregistered("7.2", "分品名的合理价格区间", "按品名维护的整份内容；原型里是调整即时生效，不走这里的复核", "T-M4-08"),
             new Unregistered("7.6", "基础单价、阶梯单价、周期折扣", "商品与价格是整份规则，按规则型变更登记；数值由业务方定（D-15）", "T-M3-01"),
             new Unregistered("7.6", "加购截单时点", "PRD 没有给值（N-27）", "T-M3-09"),

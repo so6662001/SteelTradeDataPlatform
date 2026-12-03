@@ -22,6 +22,14 @@ public final class DisclosureItDb {
     private static final String SEED_SCRIPT = DIR + "V182__disclosure_granularity_seed.sql";
     /** V0.14：整周期的起步值所有大类都改成旬。起步值是这两个脚本先后执行的结果。 */
     private static final String SEED_V014_SCRIPT = DIR + "V190__disclosure_granularity_whole_period_ten_day.sql";
+    /** T-M4-24、T-M4-25：两张表各改两列的定义（地区只能全国、整周期可空）。 */
+    private static final String CURRENT_NATIONAL_SCRIPT = DIR
+            + "V280__disclosure_granularity_national_whole_period_optional.sql";
+    private static final String VERSION_NATIONAL_SCRIPT = DIR
+            + "V281__disclosure_granularity_version_national_whole_period_optional.sql";
+    /** T-M4-24、T-M4-25：已有的配置改成全国、整周期等于旬的改成不单独设。起步值是 V182、V190、V282 先后执行的结果。 */
+    private static final String NATIONAL_DATA_SCRIPT = DIR
+            + "V282__disclosure_granularity_national_and_follow_default.sql";
 
     private DisclosureItDb() {
     }
@@ -39,14 +47,34 @@ public final class DisclosureItDb {
             return new JdbcDisclosureGranularityStore(jdbc, current, version);
         }
 
-        /** 照起步值的迁移脚本（V182，再加 V190）把两张表填上（九个大类各一行）。 */
+        /** 照起步值的迁移脚本（V182，再加 V190、V282）把两张表填上（九个大类各一行）。 */
         public void seed() {
-            JdbcTemplate admin = ParamsItDb.admin();
+            seedLegacy();
+            applyNationalAndFollowDefault();
+        }
+
+        /** 只执行 V182、V190：2026-12 两条规则落地以前的起步值（品名以下到省、地级市，整周期旬）。 */
+        public void seedLegacy() {
             for (String script : List.of(SEED_SCRIPT, SEED_V014_SCRIPT)) {
-                for (String statement : read(script).split(";")) {
-                    if (statement.isBlank()) {
-                        continue;
-                    }
+                run(script);
+            }
+        }
+
+        /** 执行 V280、V281：把两张表的两列改成现在的定义。给照老结构建的表用（{@link DisclosureItDb#createLegacy}）。 */
+        public void applyColumnChanges() {
+            alterLike(CURRENT_NATIONAL_SCRIPT, "disclosure_granularity", current);
+            alterLike(VERSION_NATIONAL_SCRIPT, "disclosure_granularity_version", version);
+        }
+
+        /** 执行 V282：已有的配置改成全国、整周期等于旬的改成不单独设。 */
+        public void applyNationalAndFollowDefault() {
+            run(NATIONAL_DATA_SCRIPT);
+        }
+
+        private void run(String script) {
+            JdbcTemplate admin = ParamsItDb.admin();
+            for (String statement : read(script).split(";")) {
+                if (!statement.isBlank()) {
                     admin.execute(rewrite(script, statement, current, version));
                 }
             }
@@ -79,8 +107,15 @@ public final class DisclosureItDb {
         }
     }
 
-    /** 建一套临时表，名字以 it_dsc_ 加上 name 开头；已经有就先删掉。 */
+    /** 建一套临时表（现在的结构：V180、V181 再加 V280、V281），名字以 it_dsc_ 加上 name 开头；已经有就先删掉。 */
     public static Tables create(String name) {
+        Tables tables = createLegacy(name);
+        tables.applyColumnChanges();
+        return tables;
+    }
+
+    /** 建一套临时表，披露粒度的两张照 V180、V181 的老结构（整周期不可空），用来验证 V280 至 V282。 */
+    public static Tables createLegacy(String name) {
         String prefix = SdpTestEnv.requireItName("it_dsc_" + name);
         Tables tables = new Tables(prefix + "_granularity", prefix + "_granularity_version",
                 new ParamsItDb.Tables(prefix + "_change", prefix + "_effective", prefix + "_rule"));

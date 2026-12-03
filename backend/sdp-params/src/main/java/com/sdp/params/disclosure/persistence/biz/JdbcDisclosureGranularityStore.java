@@ -4,6 +4,7 @@ import com.sdp.common.params.disclosure.CategoryDisclosureGranularity;
 import com.sdp.common.params.disclosure.DisclosureGranularity;
 import com.sdp.common.params.disclosure.DisclosureRegionGrain;
 import com.sdp.common.params.disclosure.DisclosureSpecLevel;
+import com.sdp.common.params.disclosure.DisclosureSubProductRegion;
 import com.sdp.common.params.disclosure.DisclosureTimeGrain;
 import com.sdp.common.params.disclosure.DisclosureWholePeriod;
 import com.sdp.params.disclosure.DisclosureGranularityStore;
@@ -18,6 +19,9 @@ import org.springframework.jdbc.core.RowMapper;
  *
  * <p>都是小表：现行表一个大类一行（现在 9 行），整张读是主键上的范围扫描；版本表按主键前缀（大类编码）读一个大类的全部版本，
  * 按（大类编码，版本号）点查一个版本。执行计划见 backend/README.md“披露参数与分品类披露粒度”。
+ *
+ * <p>whole_period 为空是这个大类没有单独设整周期（V280、V281 把这一列改成可空）；sub_product_region 新写的都是 NATIONAL，
+ * 以前的版本里有 PROVINCE、CITY，照样读得出来。
  */
 public final class JdbcDisclosureGranularityStore implements DisclosureGranularityStore {
 
@@ -43,10 +47,19 @@ public final class JdbcDisclosureGranularityStore implements DisclosureGranulari
                 new DisclosureGranularity(DisclosureRegionGrain.valueOf(rs.getString("finest_region")),
                         DisclosureTimeGrain.valueOf(rs.getString("finest_time")),
                         DisclosureSpecLevel.valueOf(rs.getString("spec_level")),
-                        DisclosureRegionGrain.valueOf(rs.getString("sub_product_region")),
-                        DisclosureWholePeriod.valueOf(rs.getString("whole_period"))),
+                        DisclosureSubProductRegion.valueOf(rs.getString("sub_product_region")),
+                        wholePeriod(rs.getString("whole_period"))),
                 rs.getInt("version_no"), rs.getObject("effective_from", LocalDateTime.class), change);
     };
+
+    /** 空的是没有单独设整周期。 */
+    private static DisclosureWholePeriod wholePeriod(String stored) {
+        return stored == null ? null : DisclosureWholePeriod.valueOf(stored);
+    }
+
+    private static String name(DisclosureWholePeriod wholePeriod) {
+        return wholePeriod == null ? null : wholePeriod.name();
+    }
 
     private final JdbcTemplate jdbc;
     private final String current;
@@ -87,9 +100,9 @@ public final class JdbcDisclosureGranularityStore implements DisclosureGranulari
         DisclosureGranularity value = row.granularity();
         jdbc.update(insertVersionSql(), row.categoryCode(), row.versionNo(), value.finestRegion().name(),
                 value.finestTime().name(), value.specLevel().name(), value.subProductRegion().name(),
-                value.wholePeriod().name(), row.effectiveFrom(), row.changeId(), now);
+                name(value.wholePeriod()), row.effectiveFrom(), row.changeId(), now);
         jdbc.update(putCurrentSql(), row.categoryCode(), value.finestRegion().name(), value.finestTime().name(),
-                value.specLevel().name(), value.subProductRegion().name(), value.wholePeriod().name(),
+                value.specLevel().name(), value.subProductRegion().name(), name(value.wholePeriod()),
                 row.versionNo(), row.effectiveFrom(), row.changeId(), now);
     }
 

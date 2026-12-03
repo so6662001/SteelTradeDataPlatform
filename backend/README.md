@@ -122,7 +122,8 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 | x9xx | 字典、范围变更、网关与上传设置 | 40 至 59 | 上传设置与粒度，现在用到 3940 至 3949 | `UploadSettingErrorCode` |
 | x9xx | 字典、范围变更、网关与上传设置 | 60 至 69 | 上传条件规则，现在用到 3960 至 3969（这一段用完了） | `UploadRuleErrorCode`，见“上传条件规则” |
 | x9xx | 字典、范围变更、网关与上传设置 | 70 至 79 | 价格上传与字段丢弃，现在用到 3970 至 3979（这一段用完了） | `PriceUploadErrorCode`，见“价格上传与字段丢弃” |
-| x9xx | 字典、范围变更、网关与上传设置 | 80 至 99 | 没有分出去 | 空着 |
+| x9xx | 字典、范围变更、网关与上传设置 | 80 至 89 | 披露粒度的两条规则（T-M4-24、T-M4-25），现在用到 3980、3981 | `DisclosureRuleErrorCode`，见“披露参数与分品类披露粒度”。x8xx 的 20 至 39 归披露参数，但这两个任务分到的是这一段 |
+| x9xx | 字典、范围变更、网关与上传设置 | 90 至 99 | 没有分出去 | 空着 |
 
 别的模块新加错误码时，在所属业务域的子段里取一段没人用的后两位（没有合适的业务域就另起一个子段），并登记到这张表里。每个模块的错误码枚举都有测试检查不出自己的范围、不和别的编号撞。
 
@@ -2651,7 +2652,7 @@ P 线的 3750 至 3769，都在 `QualificationErrorCode`。
 
 ## 披露参数与分品类披露粒度
 
-T-M4-03。两件事：一是核对全平台的披露参数（标量，登记在 `PlatformParams` 的“防反推参数”一组，含 V0.13 的 `disclosure.backfillFrequency`、`disclosure.minBackfillBatch`）走的是参数中心的版本、复核、生效前公告；二是“各品类最细可查的地区、时间、规格层级”和“品名以下查询的整周期”这张按大类的配置表，做成参数中心登记的一种规则型变更。
+T-M4-03，T-M4-24、T-M4-25 在它上面加了两条规则（见下面“品名以下可组合的地区固定为全国”“整周期：全平台默认值和按品类单独设”）。T-M4-03 做了两件事：一是核对全平台的披露参数（标量，登记在 `PlatformParams` 的“防反推参数”一组，含 V0.13 的 `disclosure.backfillFrequency`、`disclosure.minBackfillBatch`）走的是参数中心的版本、复核、生效前公告；二是“各品类最细可查的地区、时间、规格层级”和“品名以下查询的整周期”这张按大类的配置表，做成参数中心登记的一种规则型变更。
 
 ### 全平台的披露参数：核对的结果
 
@@ -2675,27 +2676,73 @@ T-M4-03。两件事：一是核对全平台的披露参数（标量，登记在 
 | `finest_region` | 品名一级最细可查的地区 | `CITY` 地级市、`PROVINCE` 省 |
 | `finest_time` | 品名一级最细可查的时间 | `DAY` 日、`WEEK` 周、`TEN_DAY` 旬、`MONTH` 月 |
 | `spec_level` | 最细可查的规格层级 | `PRODUCT` 品名、`MATERIAL` 材质、`SPEC_BAND` 规格段 |
-| `sub_product_region` | 品名以下层级可组合的最细地区 | `CITY`、`PROVINCE` |
-| `whole_period` | 品名以下查询的整周期，也就是品名以下层级可组合的最细时间粒度（V0.13，同一个参数） | `TEN_DAY` 旬、`MONTH` 月、`QUARTER` 季、`YEAR` 年；不能配到日，不提供周 |
+| `sub_product_region` | 品名以下层级可组合的地区 | 只能是 `NATIONAL` 全国（T-M4-24）。`CITY`、`PROVINCE` 只会留在 2026-12 以前生效的历史版本里，读得出来，不再按它执行 |
+| `whole_period` | 这个大类单独设的“品名以下查询的整周期”，也就是品名以下层级可组合的最细时间粒度（V0.13，同一个参数） | `TEN_DAY` 旬、`MONTH` 月、`QUARTER` 季、`YEAR` 年；不能配到日，不提供周。为空是不单独设，跟全平台默认值（T-M4-25） |
 
-起步值在 V182 和 V190（九个大类各一行，版本号 0）：前四项照原型“防反推参数”页的示例〔待确认〕；整周期所有大类都是旬（需求文档 V0.14，业务方 2026-12-01 确认）。V182 原来写的是月、只有热轧板卷是旬（V0.13 的推断），已经执行过的脚本不能改，所以由 V190 把还停在起步值（版本号 0）的大类改成旬，生效过变更的大类和它的历史版本不动。表里没有行的大类（以后新加的）按兜底的一组：省、旬、品名、省、旬（`DisclosureGranularity.FALLBACK`；前四项取最粗的常用档〔开发设计〕，整周期和别的大类一样是旬〔协调者定，OQ-203〕）。
+起步值是 V182、V190、V282 先后执行的结果（九个大类各一行，版本号 0）：前三项照原型“防反推参数”页的示例〔待确认〕；品名以下可组合的地区都是全国（需求 21.21）；整周期都不单独设，跟全平台默认值，默认值起步是旬（需求 21.23，业务方 2026-12-01 确认的“所有大类都是旬”就落在默认值上）。V182 原来写的是省、地级市和月、旬，V190 把还停在起步值的大类的整周期改成旬；已经执行过的脚本不能改，所以由 V282 再改一次（见下面“迁移”）。表里没有行的大类（以后新加的）按兜底的一组：省、旬、品名、全国、不单独设（`DisclosureGranularity.FALLBACK`；前三项取最粗的常用档〔开发设计〕）。
 
 两张表都没有给别的应用的账号加表级授权：业务后台（`sdp_biz_app`，整库读写）读写，聚合服务（`sdp_aggregator`，整库只读）只读，其余四个应用的账号读不到。
 
 ### 取值的规则
 
-内容本身的（`DisclosureGranularityCodec`，提交时查）：
+内容本身的（`DisclosureGranularityCodec.parse`，提交和复核时查）：
 
-- 五项都要有，取值在上表的选项里；整周期只收旬、月、季、年（2821）。
-- 品名以下可组合的地区不能比品名一级的更细；整周期不能比品名一级的最细时间粒度更细（2822）。
+- 前四项都要有，取值在上表的选项里；整周期可以不给或者给 `null`（不单独设），给了只收旬、月、季、年（2821）。
+- 品名以下可组合的地区只能是全国，带省、地级市的拒绝（3980）。
+- 单独设的整周期不能比品名一级的最细时间粒度更细（2822）。
 
 和别处有关的（`DisclosureGranularityChangeType.check`，提交和复核时各查一遍）：
 
 - 大类要存在（3820）、启用（3821）。
 - 规格层级不能超出大类现在的标准化深度（PV-63）：材质要深度 3、规格段要深度 4；大类下面没有启用的品名时只能到品名（3822）。
 - 最细地区、时间不能比全平台的 `disclosure.finestRegion`、`disclosure.finestTime` 更细（3823）；全平台的“日，T+1”“日，T+3”都算日。
+- 单独设的整周期不能比全平台默认值 `disclosure.wholePeriod` 更细（3981）；默认值现查，不走缓存。
 
-方向：五项里有任何一项变细算放宽（至少提前 7 天公告、不能关闭、必须指定生效时间），只变粗的算收紧（默认提前 7 天公告；关闭提前公告并填原因以后可以复核通过后即生效），原来没有内容的算说不清（按放宽的要求）。提交的请求里多了选填的 `announceOff`、`announceOffReason`，返回里多了 `announceOff`、`announcePlannedAt`。
+读已经存下来的内容（历史版本、变更单上“变更前”的内容、在途的老变更单、生效时写表）用 `DisclosureGranularityCodec.parseStored`：不查 3980、2822 这两条后来才有的规则，别的照查。否则 2026-12 以前的记录读不出来。
+
+方向：比的是实际执行的值。品名一级的地区、时间、规格层级有任何一项变细，或者实际执行的整周期（单独设的和当时的全平台默认值里更粗的）变细，算放宽（至少提前 7 天公告、不能关闭、必须指定生效时间）；只变粗、或者实际执行的没有变的算收紧（默认提前 7 天公告；关闭提前公告并填原因以后可以复核通过后即生效）；原来没有内容的算说不清（按放宽的要求）。品名以下可组合的地区不参与比较（实际执行的永远是全国）。提交的请求里有选填的 `announceOff`、`announceOffReason`，返回里有 `announceOff`、`announcePlannedAt`。
+
+### 品名以下可组合的地区固定为全国（T-M4-24）
+
+依据：需求 21.21（PV-61、PV-112）：品名以下的层级只出全国的数，分省、分市只出到品名。
+
+- 取值类型 `DisclosureSubProductRegion` 有三个值：`NATIONAL`、`PROVINCE`、`CITY`。后两个只为了读得出历史，`selectable()` 只有全国为真。
+- 实际执行的值写死在 `DisclosureGranularity.cappedBy` 里：不管表里存的是什么、全平台的参数怎么配，`effective(...).subProductRegion()` 都是 `NATIONAL`。**没有任何配置项、平台参数、环境变量能把它改成省、地级市**；要改只能改代码，而且那是改需求。
+- 提交带省、地级市的变更在 `DisclosureGranularityCodec.parse` 拒绝（3980），从这一页的接口和参数中心的通用提交接口进来都一样；复核时再查一遍，2026-12 以前提交、还在待复核的老变更单过不了复核。
+- 页面接口的可选项里这一项只有全国。
+- 这个任务只管配置能配成什么、读取入口给出什么。查询时“品名以下 × 省、市、销售大区”不出数由查询引擎那边的任务（T-M4-06 等）落实；这里没有打开任何出数路径。
+
+### 整周期：全平台默认值和按品类单独设（T-M4-25）
+
+依据：需求 21.23（PV-133）。两层：
+
+| 层 | 存在哪 | 怎么改 |
+|---|---|---|
+| 全平台默认值 | 平台参数 `disclosure.wholePeriod`（`PlatformParams.DISCLOSURE_WHOLE_PERIOD`，“防反推参数”一组，选项旬、月、季、年，起步是旬） | 参数中心的平台参数变更（`submitParamChange`）：须另一人复核；调细是放宽（至少提前 7 天公告、不能关闭），调粗是收紧 |
+| 按品类单独设 | `disclosure_granularity.whole_period`，为空是不单独设 | 这个大类的披露粒度变更（`DISCLOSURE_GRANULARITY`）；不得比默认值更细（3981） |
+
+实际执行的值（`DisclosureGranularity.executedWholePeriod`、`cappedBy`）= 下面三个里最粗的：全平台默认值；单独设的值（设了的话）；不比品名一级实际执行的最细时间粒度更细的最细整周期（例如品名一级到月的大类，整周期至少是月）。
+
+默认值改粗以后，单独设得比新默认值更细的大类按新默认值执行，**单独设的记录不改不删**（表、版本号、历史版本都不动）；默认值以后再改细，这些大类又按自己单独设的执行。页面接口在每个大类上给出 `wholePeriodStatus.basis`（`DEFAULT`、`OWN`、`DEFAULT_OVER_OWN`、`FINEST_TIME`）说明实际执行的是按哪一条定的；提交、复核默认值变更时用 `getDisclosureWholePeriodImpact` 看影响说明（`DisclosureWholePeriods.impact`，只算不写）。被默认值盖过的大类要对齐，由运营给它提交一条变更（带着比默认值细的值提交不了，3981）。
+
+`PlatformParams` 里这个参数标了 `.tentative("N-101")`，是为了过 `PlatformParamsPrdTest` 的对账（PRD 参数表 7.1 那一行的值带着待确认的标记）；起步值旬本身业务方已经确认。
+
+### 迁移（V280 至 V282）
+
+| 脚本 | 做什么 |
+|---|---|
+| V280 | `disclosure_granularity`：`whole_period` 改成可空，两列的注释改成现在的含义 |
+| V281 | `disclosure_granularity_version`：同上 |
+| V282 | 改数据：`sub_product_region` 不是全国的改成全国；`whole_period` 等于旬的改成空（不单独设）。现行表全部行都改；版本表只改还停在起步值（版本号 0）的大类的 0 版，生效过变更的大类的历史版本不动 |
+
+- 执行前后各大类实际执行的值不变：品名以下的地区实际执行的本来就是全国（代码写死）；默认值是旬时，单独设旬和不单独设是一回事，而且旬是最细的一档，以后默认值怎么改，“单独设旬”和“不单独设”实际执行的都一样。`DisclosureGranularityMigrationIT` 在临时表上逐个大类比过。
+- 新代码读执行以前和执行以后的数据都对（省、地级市认得，实际执行的照样是全国）。**老代码读不了执行以后的数据**（不认得 `NATIONAL` 和空的整周期，读取入口会报 5820），所以脚本要和带这两个任务的程序一起上：先停老程序或者先上新程序，再执行脚本。
+- V282 可以重复执行，第二次一行都不改。
+- 生效过变更的大类（版本号大于 0）执行以后现行表的那一行和它最新的历史版本、参数中心 `param_rule_effective` 里的内容会不一样（后两者留着当时的写法）；实际执行的不受影响，下次生效新的一版时对齐。
+
+### 审计和通知
+
+这两个任务没有新加审计动作和通知事件：按品类单独设走的是披露粒度的变更，默认值走的是平台参数的变更，提交、复核、驳回、撤回、撤销、生效各自的审计（`PARAM_CHANGE`）和通知（8.3 待复核、8.2 披露参数将调整、未提前公告、公告作废）都是参数中心已有的。被拒绝的提交（3980、3981）不进变更单表，不发通知。
 
 ### 变更怎么走
 
@@ -2711,14 +2758,18 @@ T-M4-03。两件事：一是核对全平台的披露参数（标量，登记在 
 
 ```java
 DisclosureGranularitySnapshot snapshot = reader.snapshot();          // 带缓存
-DisclosureGranularity granularity = snapshot.effective("PIPE");      // 实际生效的：已经按全平台的最细粒度取粗
+DisclosureGranularity granularity = snapshot.effective("PIPE");      // 实际执行的：已经按全平台的参数取粗
+DisclosureWholePeriod wholePeriod = granularity.wholePeriod();       // 这个大类实际执行的整周期，一定有值
 CategoryDisclosureGranularity configured = snapshot.configured("PIPE"); // 配置的原样，带版本号、生效时间
 ```
 
-- `effective` 是大类的配置和全平台 `disclosure.finestRegion`、`disclosure.finestTime` 取较粗的那个；全平台的收紧了而大类的还没跟着改时，按全平台的。查询引擎用这个。
+- `effective` 是大类的配置和全平台 `disclosure.finestRegion`、`disclosure.finestTime`、`disclosure.wholePeriod` 合并以后的结果；全平台的收紧了而大类的还没跟着改时，按全平台的。查询引擎用这个。
+- **读“某个大类实际执行的整周期”就用 `snapshot.effective(categoryCode).wholePeriod()`**，入口和方法的签名和 T-M4-03 的一样，只是返回的值现在已经把全平台默认值算进去了（默认值和单独设的值里更粗的，再不比品名一级的最细时间粒度细）。`effective(...).subProductRegion()` 一定是 `NATIONAL`。别的模块不要自己读 `disclosure_granularity.whole_period` 或者 `disclosure.wholePeriod` 再去比。
+- `configured(...).granularity().wholePeriod()` 是这个大类单独设的值，**没有单独设时是 `null`**（T-M4-25 以前一定有值）；要用它先看 `wholePeriodSet()`。`snapshot.defaultWholePeriod()` 是全平台默认值。
+- 类型上变了的两处：`DisclosureGranularity` 的第四个分量从 `DisclosureRegionGrain` 换成了 `DisclosureSubProductRegion`；`DisclosureGranularitySnapshot` 的构造器多了一个默认值的参数。`DisclosureGranularityReader` 的三个方法没有变。
 - 规格层级和标准化深度的关系只在提交和复核时查。生效以后大类的标准化深度降了、或者具体某个品名的深度比大类的浅，引擎要自己按品名的深度再限一次，这里不知道品名。
 - 缓存的做法和 `CachedParamReader` 一样：存活时间取 `sdp.params.cache-ttl`（最长 60 秒），多实例各自到期重读；读不到或者读到不认识的取值就报错（5820），不用起步值顶替，也不用过期的缓存。`fresh()` 不走缓存。
-- “某个时刻生效的是哪一版”在 `DisclosureGranularityHistory.at`（只在业务后台）。它按版本的生效时刻找，给运营看历史用。查询引擎出结果时用查询时刻的现行配置（`snapshot()`）：PRD 05 的数据模型写的是查询审计“按当时的参数版本判定”、披露结果缓存的键含参数版本、参数变更时缓存失效〔开发设计：按这几句理解成按查询时刻，不按数据所属的日期；已登记待确认问题〕。要记进查询审计和缓存键的“参数版本”用 `snapshot.revision()`（各大类版本号之和）加上平台参数快照的 `ParamSnapshot.revision()`，前者不含全平台参数的版本。
+- “某个时刻生效的是哪一版”在 `DisclosureGranularityHistory.at`（只在业务后台）。它按版本的生效时刻找，给运营看历史用。查询引擎出结果时用查询时刻的现行配置（`snapshot()`）：PRD 05 的数据模型写的是查询审计“按当时的参数版本判定”、披露结果缓存的键含参数版本、参数变更时缓存失效〔开发设计：按这几句理解成按查询时刻，不按数据所属的日期；已登记待确认问题〕。要记进查询审计和缓存键的“参数版本”用 `snapshot.revision()`（各大类版本号之和）加上平台参数快照的 `ParamSnapshot.revision()`，前者不含全平台参数的版本——整周期的全平台默认值变了，`snapshot.revision()` 不变，变的是后者。
 
 装在哪个应用里跟着数据库账号的权限走：读取入口装在业务后台和聚合服务；变更类型、历史版本、生效时的写入只在业务后台。以后别的应用（上游查询服务、数据处理）要读：先在 `deploy/init/tidb/90-table-grants.sql` 给它的账号加 `disclosure_granularity` 的只读授权，再把它加进 `SdpDisclosureParamsStoreAutoConfiguration` 的条件（现在借用的是参数中心的 `OnRuleReadingApp`，到时要换成自己的条件），同时它还要读得到 `param_effective`（读全平台的最细粒度）。
 
@@ -2730,28 +2781,33 @@ CategoryDisclosureGranularity configured = snapshot.configured("PIPE"); // 配�
 
 | 操作 | 地址 | 说明 |
 |---|---|---|
-| `listDisclosureGranularity` | `GET /api/biz/disclosure/granularity` | 各大类现行的配置（不走缓存）、实际生效的、在途的变更、可选的取值、全平台的最细粒度 |
+| `listDisclosureGranularity` | `GET /api/biz/disclosure/granularity` | 各大类现行的配置（不走缓存）、实际执行的、整周期的两层取值（`wholePeriodStatus`）、在途的变更、可选的取值、全平台的最细粒度、整周期的全平台默认值和它在途的变更（`wholePeriodDefault`） |
 | `listDisclosureGranularityVersions` | `GET /api/biz/disclosure/granularity/{categoryCode}/versions` | 一个大类的历史版本，新的在前，最后是起步值 |
 | `getDisclosureGranularityAt` | `GET /api/biz/disclosure/granularity/{categoryCode}/at?time=` | 某个时刻生效的是哪一版；时刻不能晚于现在 |
-| `submitDisclosureGranularityChange` | `POST /api/biz/disclosure/granularity/{categoryCode}/changes` | 提交一个大类的变更，交给参数中心 |
+| `submitDisclosureGranularityChange` | `POST /api/biz/disclosure/granularity/{categoryCode}/changes` | 提交一个大类的变更，交给参数中心。`value.wholePeriod` 给 `null` 或者不给是不单独设 |
+| `getDisclosureWholePeriodImpact` | `GET /api/biz/disclosure/whole-period/impact?defaultValue=` | 全平台默认值改成另一档以后各大类实际执行的整周期怎么变（影响说明）；只算不写（T-M4-25 加的） |
 
-复核、驳回、撤回、撤销、变更记录用参数中心的接口（`/api/biz/param-changes…`）。
+复核、驳回、撤回、撤销、变更记录用参数中心的接口（`/api/biz/param-changes…`）。整周期的全平台默认值也用参数中心的接口提交（变更类型 `PLATFORM_PARAM`，对象键 `disclosure.wholePeriod`），这里没有另开提交入口。
 
-### 错误码（x8xx 子段的 20 至 39）
+接口上分了两个结构：`DisclosureGranularityValue` 是大类自己配置的（整周期可以是 `null`），`DisclosureGranularityEffective` 是实际执行的（五项都有值，地区一定是全国）。
 
-在 `DisclosureParamErrorCode` 里〔开发设计〕。流程上的错误用参数中心的（1530、2531、2532、3531、3532、3534），没有权限用公共的 1102。
+### 错误码（x8xx 子段的 20 至 39，x9xx 子段的 80 至 89）
+
+T-M4-03 的在 `DisclosureParamErrorCode` 里〔开发设计〕，T-M4-24、T-M4-25 的两个在 `DisclosureRuleErrorCode` 里（分到的是 3980 至 3989）。流程上的错误用参数中心的（1530、2531、2532、3531、3532、3534），没有权限用公共的 1102。
 
 | 编号 | HTTP 状态 | 含义 |
 |---|---|---|
 | 2820 | 400 | 披露粒度的内容不是约定的写法：缺项、多了不认识的项、取值不在选项里 |
 | 2821 | 400 | 整周期不是旬、月、季、年（配到日、周的都是这个） |
-| 2822 | 400 | 品名以下可组合的地区或整周期比品名一级的更细 |
+| 2822 | 400 | 单独设的整周期比品名一级的最细时间粒度更细 |
 | 2823 | 400 | 查某个时刻的版本时给的时刻晚于现在 |
 | 3820 | 404 | 大类不存在 |
 | 3821 | 409 | 大类已停用，不能调整披露粒度 |
 | 3822 | 409 | 规格层级超出这个大类现在的标准化深度 |
 | 3823 | 409 | 比全平台的最细地区、时间粒度更细 |
-| 5820 | 503 | 披露粒度读不到或者读到的内容不认识 |
+| 3980 | 409 | 品名以下可组合的地区不是全国（带了省、地级市） |
+| 3981 | 409 | 单独设的整周期比全平台默认值更细 |
+| 5820 | 503 | 披露粒度读不到或者读到的内容不认识（含全平台默认值读到不认识的取值） |
 
 ### 查询走不走索引
 
@@ -2759,8 +2815,8 @@ CategoryDisclosureGranularity configured = snapshot.configured("PIPE"); // 配�
 
 ### 测试
 
-- 单元测试：取值类型和取粗（sdp-common 的 `DisclosureGranularityTest`）、内容的写法和合法范围（`DisclosureGranularityCodecTest`）、变更类型的规则和全流程（`DisclosureGranularityChangeTest`，内存里的存取）、读取入口的缓存和保底（`CachedDisclosureGranularityReaderTest`）、错误码（`DisclosureParamErrorCodeTest`）、装配的条件（`SdpDisclosureParamsAutoConfigurationTest`）、两个回补参数（`BackfillParamsReviewTest`）。
-- 集成测试连真的 TiDB、用业务后台自己的账号，表是照迁移脚本建的临时表（`it_dsc_` 开头，跑完删掉）：`JdbcDisclosureGranularityStoreIT`（起步值、读写、执行计划、各应用账号的授权现状；正式的两张表只读）、`DisclosureGranularityActivationIT`（提交到生效的全过程、生效事务一起成一起不成）。
+- 单元测试：取值类型和取粗（sdp-common 的 `DisclosureGranularityTest`）、内容的写法和合法范围（`DisclosureGranularityCodecTest`）、变更类型的规则和全流程（`DisclosureGranularityChangeTest`，内存里的存取）、读取入口的缓存和保底（`CachedDisclosureGranularityReaderTest`）、整周期按哪一条定和影响说明（`DisclosureWholePeriodsTest`）、错误码（`DisclosureParamErrorCodeTest`、`DisclosureRuleErrorCodeTest`）、装配的条件（`SdpDisclosureParamsAutoConfigurationTest`）、两个回补参数（`BackfillParamsReviewTest`）。
+- 集成测试连真的 TiDB、用业务后台自己的账号，表是照迁移脚本建的临时表（`it_dsc_` 开头，跑完删掉）：`JdbcDisclosureGranularityStoreIT`（起步值、读写、执行计划、各应用账号的授权现状；正式的两张表只读，执行 V280 至 V282 以前和以后都读得出来）、`DisclosureGranularityActivationIT`（提交到生效的全过程、生效事务一起成一起不成、默认值经参数中心改了以后实际执行的值）、`DisclosureGranularityMigrationIT`（V280 至 V282：在照老结构建的临时表 `it_dsc_7l_mig_` 上执行，核对改了哪些行、历史版本不动、可以重复执行、执行前后实际执行的值一样、新代码读老数据）。
 - `sdp-biz-api` 的 `DisclosureGranularityApiTest` 把应用起起来走真的 HTTP，披露粒度的两张表和参数中心的三张表都换成临时表（`it_dsc_api_` 开头），品类树用真的（只读），另加两个不进库的测试大类（编码以 `T_M4_03_` 开头）；通知的接收企业固定成 9620001 至 9620003（不进库）。`sdp-aggregator` 的 `AggregatorDisclosureGranularityWiringTest` 核对聚合服务用自己的账号读得到正式表。
 - 测试不改正式表里的现行配置。
 

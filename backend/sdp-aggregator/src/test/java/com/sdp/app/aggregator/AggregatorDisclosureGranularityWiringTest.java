@@ -6,6 +6,7 @@ import com.sdp.common.params.disclosure.CategoryDisclosureGranularity;
 import com.sdp.common.params.disclosure.DisclosureGranularity;
 import com.sdp.common.params.disclosure.DisclosureGranularityReader;
 import com.sdp.common.params.disclosure.DisclosureGranularitySnapshot;
+import com.sdp.common.params.disclosure.DisclosureSubProductRegion;
 import com.sdp.common.params.disclosure.DisclosureWholePeriod;
 import com.sdp.params.disclosure.CachedDisclosureGranularityReader;
 import com.sdp.params.disclosure.DisclosureGranularityChangeType;
@@ -47,20 +48,30 @@ class AggregatorDisclosureGranularityWiringTest {
 
         assertThat(snapshot.all()).extracting(CategoryDisclosureGranularity::categoryCode)
                 .contains("CONSTRUCTION_STEEL", "HOT_ROLLED_COIL", "STAINLESS_STEEL", "AUX_MATERIAL");
+        // 整周期的全平台默认值也读得到（平台参数 disclosure.wholePeriod，T-M4-25）
+        assertThat(snapshot.defaultWholePeriod()).isIn((Object[]) DisclosureWholePeriod.values());
         for (CategoryDisclosureGranularity row : snapshot.all()) {
-            // 整周期只会是旬、月、季、年；实际生效的不比全平台的最细粒度更细
-            assertThat(row.granularity().wholePeriod()).as(row.categoryCode()).isIn(
+            // 实际执行的整周期只会是旬、月、季、年，不比全平台默认值更细；单独设的可以没有（跟默认值）。
+            // 品名以下实际执行的地区一定是全国（T-M4-24），不管表里这一行执行过 V282 没有。
+            DisclosureGranularity effective = snapshot.effective(row.categoryCode());
+            assertThat(effective.wholePeriod()).as(row.categoryCode()).isIn(
                     (Object[]) DisclosureWholePeriod.values());
+            assertThat(effective.wholePeriod().finerThan(snapshot.defaultWholePeriod())).as(row.categoryCode())
+                    .isFalse();
+            assertThat(effective.subProductRegion()).as(row.categoryCode())
+                    .isEqualTo(DisclosureSubProductRegion.NATIONAL);
             assertThat(snapshot.effective(row.categoryCode()).finestRegion().finerThan(snapshot.globalRegion()))
                     .as(row.categoryCode()).isFalse();
             assertThat(snapshot.effective(row.categoryCode()).finestTime().finerThan(snapshot.globalTime()))
                     .as(row.categoryCode()).isFalse();
         }
-        // 表里没有的大类：兜底的一组（整周期和别的大类一样是旬，需求文档 V0.14）
+        // 表里没有的大类：兜底的一组（品名以下只到全国；整周期不单独设，跟全平台默认值）
         assertThat(snapshot.configured("T_M4_03_NO_SUCH").granularity())
                 .isEqualTo(DisclosureGranularity.FALLBACK);
-        assertThat(snapshot.configured("T_M4_03_NO_SUCH").granularity().wholePeriod())
-                .isEqualTo(DisclosureWholePeriod.TEN_DAY);
+        assertThat(snapshot.configured("T_M4_03_NO_SUCH").granularity().wholePeriodSet()).isFalse();
+        assertThat(snapshot.effective("T_M4_03_NO_SUCH").wholePeriod()).isEqualTo(snapshot.defaultWholePeriod());
+        assertThat(snapshot.effective("T_M4_03_NO_SUCH").subProductRegion())
+                .isEqualTo(DisclosureSubProductRegion.NATIONAL);
         assertThat(context.getBean(DisclosureGranularityReader.class).snapshot().revision())
                 .isEqualTo(snapshot.revision());
     }

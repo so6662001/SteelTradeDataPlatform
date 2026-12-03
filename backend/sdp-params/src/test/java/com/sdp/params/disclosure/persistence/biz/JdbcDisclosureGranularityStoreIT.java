@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.fail;
 
 import com.sdp.common.params.disclosure.CategoryDisclosureGranularity;
 import com.sdp.common.params.disclosure.DisclosureGranularity;
+import com.sdp.common.params.disclosure.DisclosureSubProductRegion;
 import com.sdp.common.params.disclosure.DisclosureWholePeriod;
 import com.sdp.params.disclosure.DisclosureGranularityCodec;
 import com.sdp.params.persistence.biz.ParamsItDb;
@@ -77,20 +78,21 @@ class JdbcDisclosureGranularityStoreIT {
     // ---------------------------------------------------------------- 起步值
 
     @Test
-    void 起步值_九个大类各一行_版本号0_前四项和原型的示例一致_整周期都是旬() {
+    void 起步值_九个大类各一行_版本号0_前三项和原型的示例一致_品名以下只到全国_整周期都不单独设() {
         Map<String, CategoryDisclosureGranularity> rows = byCode(store.findAll());
 
         Map<String, DisclosureGranularity> expected = new LinkedHashMap<>();
-        // 整周期：需求文档 V0.14（业务方 2026-12-01 确认）所有大类都是旬；V182 写的月由 V190 改成旬
-        expected.put("CONSTRUCTION_STEEL", value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY"));
-        expected.put("HOT_ROLLED_COIL", value("CITY", "DAY", "SPEC_BAND", "CITY", "TEN_DAY"));
-        expected.put("MEDIUM_PLATE", value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY"));
-        expected.put("COLD_ROLLED_COATED", value("CITY", "DAY", "MATERIAL", "PROVINCE", "TEN_DAY"));
-        expected.put("PIPE", value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY"));
-        expected.put("SECTION_STEEL", value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY"));
-        expected.put("SPECIAL_STEEL", value("PROVINCE", "TEN_DAY", "MATERIAL", "PROVINCE", "TEN_DAY"));
-        expected.put("STAINLESS_STEEL", value("PROVINCE", "TEN_DAY", "PRODUCT", "PROVINCE", "TEN_DAY"));
-        expected.put("AUX_MATERIAL", value("PROVINCE", "DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY"));
+        // 品名以下可组合的地区：需求文档 21.21（业务方 2026-12-01 确认）只出全国；V182 写的省、地级市由 V282 改成全国。
+        // 整周期：V190 把所有大类都改成了旬，和全平台默认值的起步值一样，V282 再改成不单独设（跟默认值）
+        expected.put("CONSTRUCTION_STEEL", value("CITY", "DAY", "SPEC_BAND", "NATIONAL", null));
+        expected.put("HOT_ROLLED_COIL", value("CITY", "DAY", "SPEC_BAND", "NATIONAL", null));
+        expected.put("MEDIUM_PLATE", value("CITY", "DAY", "SPEC_BAND", "NATIONAL", null));
+        expected.put("COLD_ROLLED_COATED", value("CITY", "DAY", "MATERIAL", "NATIONAL", null));
+        expected.put("PIPE", value("CITY", "DAY", "SPEC_BAND", "NATIONAL", null));
+        expected.put("SECTION_STEEL", value("CITY", "DAY", "SPEC_BAND", "NATIONAL", null));
+        expected.put("SPECIAL_STEEL", value("PROVINCE", "TEN_DAY", "MATERIAL", "NATIONAL", null));
+        expected.put("STAINLESS_STEEL", value("PROVINCE", "TEN_DAY", "PRODUCT", "NATIONAL", null));
+        expected.put("AUX_MATERIAL", value("PROVINCE", "DAY", "SPEC_BAND", "NATIONAL", null));
         assertThat(rows.keySet()).containsExactlyInAnyOrderElementsOf(expected.keySet());
         expected.forEach((code, granularity) -> {
             CategoryDisclosureGranularity row = rows.get(code);
@@ -103,10 +105,13 @@ class JdbcDisclosureGranularityStoreIT {
     }
 
     @Test
-    void 起步值_整周期所有大类都是旬_已确认N89_现行表和版本表一致() {
+    void 起步值_实际执行的整周期所有大类都是旬_已确认N89_现行表和版本表一致() {
         for (CategoryDisclosureGranularity row : store.findAll()) {
-            assertThat(row.granularity().wholePeriod()).as(row.categoryCode()).isEqualTo(DisclosureWholePeriod.TEN_DAY);
-            assertThat(row.granularity().wholePeriodTooFine()).as(row.categoryCode()).isFalse();
+            assertThat(row.granularity().wholePeriodSet()).as(row.categoryCode()).isFalse();
+            assertThat(row.granularity().executedWholePeriod(DisclosureWholePeriod.TEN_DAY)).as(row.categoryCode())
+                    .isEqualTo(DisclosureWholePeriod.TEN_DAY);
+            assertThat(row.granularity().subProductRegion()).as(row.categoryCode())
+                    .isEqualTo(DisclosureSubProductRegion.NATIONAL);
             assertThat(store.version(row.categoryCode(), 0)).as(row.categoryCode()).contains(row);
         }
     }
@@ -120,7 +125,7 @@ class JdbcDisclosureGranularityStoreIT {
                     + " WHERE category_code IN ('PIPE', 'SECTION_STEEL')");
         }
         store.record(new CategoryDisclosureGranularity("PIPE",
-                value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "QUARTER"), 1, T1, 9_620_000_000_009L), T1);
+                value("CITY", "DAY", "SPEC_BAND", "NATIONAL", "QUARTER"), 1, T1, 9_620_000_000_009L), T1);
 
         tables.applyWholePeriodTenDay();
 
@@ -164,7 +169,7 @@ class JdbcDisclosureGranularityStoreIT {
     @Test
     void 记下新生效的一版_现行表换成新的_版本表多一行_别的大类不动() {
         CategoryDisclosureGranularity v1 = new CategoryDisclosureGranularity("HOT_ROLLED_COIL",
-                value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH"), 1, T1, 9_620_000_000_001L);
+                value("CITY", "DAY", "SPEC_BAND", "NATIONAL", "MONTH"), 1, T1, 9_620_000_000_001L);
 
         store.record(v1, T1);
 
@@ -182,9 +187,44 @@ class JdbcDisclosureGranularityStoreIT {
     }
 
     @Test
+    void 不单独设整周期的一版_写进去是空_读回来还是不单独设() {
+        CategoryDisclosureGranularity v1 = new CategoryDisclosureGranularity("PIPE",
+                value("PROVINCE", "DAY", "SPEC_BAND", "NATIONAL", "QUARTER"), 1, T1, 9_695_000_000_001L);
+        CategoryDisclosureGranularity v2 = new CategoryDisclosureGranularity("PIPE",
+                value("PROVINCE", "DAY", "MATERIAL", "NATIONAL", null), 2, T1.plusDays(1), 9_695_000_000_002L);
+
+        store.record(v1, T1);
+        store.record(v2, T1.plusDays(1));
+
+        assertThat(byCode(store.findAll()).get("PIPE")).isEqualTo(v2);
+        assertThat(store.versions("PIPE")).extracting(row -> row.granularity().wholePeriod())
+                .containsExactly(null, DisclosureWholePeriod.QUARTER, null);
+        assertThat(admin.queryForObject("SELECT whole_period FROM " + tables.current()
+                + " WHERE category_code = 'PIPE'", String.class)).isNull();
+        assertThat(admin.queryForObject("SELECT whole_period FROM " + tables.version()
+                + " WHERE category_code = 'PIPE' AND version_no = 2", String.class)).isNull();
+    }
+
+    @Test
+    void 版本表里以前写下的省和地级市_照样读得出来() {
+        admin.update("INSERT INTO " + tables.version() + " (category_code, version_no, finest_region, finest_time,"
+                + " spec_level, sub_product_region, whole_period, effective_from, change_id, created_at) VALUES"
+                + " ('PIPE', 1, 'CITY', 'DAY', 'SPEC_BAND', 'PROVINCE', 'MONTH', ?, 9695000000003, ?),"
+                + " ('PIPE', 2, 'CITY', 'DAY', 'SPEC_BAND', 'CITY', 'TEN_DAY', ?, 9695000000004, ?)",
+                T1, T1, T1.plusDays(1), T1.plusDays(1));
+
+        List<CategoryDisclosureGranularity> versions = store.versions("PIPE");
+
+        assertThat(versions).extracting(row -> row.granularity().subProductRegion()).containsExactly(
+                DisclosureSubProductRegion.CITY, DisclosureSubProductRegion.PROVINCE,
+                DisclosureSubProductRegion.NATIONAL);
+        assertThat(versions.get(0).granularity().wholePeriod()).isEqualTo(DisclosureWholePeriod.TEN_DAY);
+    }
+
+    @Test
     void 表里没有行的大类_第一版直接写进去() {
         CategoryDisclosureGranularity v1 = new CategoryDisclosureGranularity("T_M4_03_NEW",
-                value("PROVINCE", "TEN_DAY", "MATERIAL", "PROVINCE", "MONTH"), 1, T1, 9_620_000_000_002L);
+                value("PROVINCE", "TEN_DAY", "MATERIAL", "NATIONAL", "MONTH"), 1, T1, 9_620_000_000_002L);
 
         store.record(v1, T1);
 
@@ -196,10 +236,10 @@ class JdbcDisclosureGranularityStoreIT {
     @Test
     void 版本表只增不改_同一个版本写第二次撞主键_在事务里现行表也不变() {
         CategoryDisclosureGranularity v1 = new CategoryDisclosureGranularity("PIPE",
-                value("PROVINCE", "DAY", "SPEC_BAND", "PROVINCE", "MONTH"), 1, T1, 9_620_000_000_003L);
+                value("PROVINCE", "DAY", "SPEC_BAND", "NATIONAL", "MONTH"), 1, T1, 9_620_000_000_003L);
         store.record(v1, T1);
         CategoryDisclosureGranularity again = new CategoryDisclosureGranularity("PIPE",
-                value("PROVINCE", "MONTH", "PRODUCT", "PROVINCE", "YEAR"), 1, T1.plusDays(1), 9_620_000_000_004L);
+                value("PROVINCE", "MONTH", "PRODUCT", "NATIONAL", "YEAR"), 1, T1.plusDays(1), 9_620_000_000_004L);
 
         assertThatThrownBy(() -> ParamsItDb.transaction(app)
                 .executeWithoutResult(status -> store.record(again, T1.plusDays(1))))
@@ -212,7 +252,10 @@ class JdbcDisclosureGranularityStoreIT {
     @Test
     void 库里的取值不认识时_读的时候报错_不当成别的值() {
         admin.update("UPDATE " + tables.current() + " SET whole_period = 'DAY' WHERE category_code = 'PIPE'");
+        assertThatThrownBy(store::findAll).isInstanceOf(IllegalArgumentException.class);
 
+        admin.update("UPDATE " + tables.current() + " SET whole_period = NULL, sub_product_region = 'SALES_REGION'"
+                + " WHERE category_code = 'PIPE'");
         assertThatThrownBy(store::findAll).isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -230,7 +273,8 @@ class JdbcDisclosureGranularityStoreIT {
     void 执行计划_四条查询和两条写入都走主键_没有全表扫描() {
         for (int version = 1; version <= 40; version++) {
             store.record(new CategoryDisclosureGranularity("PIPE",
-                    value("PROVINCE", version % 2 == 0 ? "DAY" : "WEEK", "SPEC_BAND", "PROVINCE", "MONTH"), version,
+                    value("PROVINCE", version % 2 == 0 ? "DAY" : "WEEK", "SPEC_BAND", "NATIONAL",
+                            version % 3 == 0 ? null : "MONTH"), version,
                     T1.plusDays(version), 9_620_000_001_000L + version), T1.plusDays(version));
         }
         admin.execute("ANALYZE TABLE " + tables.current());
@@ -240,9 +284,9 @@ class JdbcDisclosureGranularityStoreIT {
         check(guard.analyze(store.findAllSql()), "现行表整张读（9 行）", 20);
         check(guard.analyze(store.versionsSql(), "PIPE"), "一个大类的全部版本（41 行）", 50);
         check(guard.analyze(store.versionSql(), "PIPE", 0), "一个大类的一个版本", 1);
-        check(guard.explain(store.insertVersionSql(), "PIPE", 99, "CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH",
+        check(guard.explain(store.insertVersionSql(), "PIPE", 99, "CITY", "DAY", "SPEC_BAND", "NATIONAL", "MONTH",
                 T1, 1L, T1), "版本表加一行", 1);
-        check(guard.explain(store.putCurrentSql(), "PIPE", "CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH", 99, T1,
+        check(guard.explain(store.putCurrentSql(), "PIPE", "CITY", "DAY", "SPEC_BAND", "NATIONAL", null, 99, T1,
                 1L, T1), "现行表换成新的一版", 1);
     }
 
@@ -257,8 +301,12 @@ class JdbcDisclosureGranularityStoreIT {
 
     // ---------------------------------------------------------------- 正式的表和各应用的账号
 
+    /**
+     * 正式的表在共用测试环境里可能还没有执行 V280 至 V282（那要和带这两个任务代码的程序一起上，由线负责人定时点），
+     * 所以这里不认定它是哪一种：两种都要读得出来，而且实际执行的都是“全国”，整周期在默认值旬下都是旬到年里的一档。
+     */
     @Test
-    void 正式的两张表_业务后台的账号读得到_每一行都认得而且合规_九个大类都在() {
+    void 正式的两张表_业务后台的账号读得到_每一行都认得而且合规_九个大类都在_迁移前后都读得出来() {
         JdbcDisclosureGranularityStore real = new JdbcDisclosureGranularityStore(app);
 
         Map<String, CategoryDisclosureGranularity> rows = byCode(real.findAll());
@@ -266,9 +314,13 @@ class JdbcDisclosureGranularityStoreIT {
         assertThat(rows.keySet()).contains("CONSTRUCTION_STEEL", "HOT_ROLLED_COIL", "MEDIUM_PLATE",
                 "COLD_ROLLED_COATED", "PIPE", "SECTION_STEEL", "SPECIAL_STEEL", "STAINLESS_STEEL", "AUX_MATERIAL");
         for (CategoryDisclosureGranularity row : rows.values()) {
-            assertThat(row.granularity().subProductRegionTooFine()).as(row.categoryCode()).isFalse();
             assertThat(row.granularity().wholePeriodTooFine()).as(row.categoryCode()).isFalse();
-            assertThat(real.version(row.categoryCode(), row.versionNo())).as(row.categoryCode()).contains(row);
+            assertThat(real.version(row.categoryCode(), row.versionNo())).as(row.categoryCode()).isPresent();
+            DisclosureGranularity executed = row.granularity().cappedBy(row.granularity().finestRegion(),
+                    row.granularity().finestTime(), DisclosureWholePeriod.TEN_DAY);
+            assertThat(executed.subProductRegion()).as(row.categoryCode())
+                    .isEqualTo(DisclosureSubProductRegion.NATIONAL);
+            assertThat(executed.wholePeriod()).as(row.categoryCode()).isNotNull();
         }
     }
 

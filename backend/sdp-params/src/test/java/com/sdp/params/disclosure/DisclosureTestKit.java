@@ -1,9 +1,12 @@
 package com.sdp.params.disclosure;
 
+import com.sdp.common.params.EffectiveContent;
+import com.sdp.common.params.PlatformParams;
 import com.sdp.common.params.disclosure.CategoryDisclosureGranularity;
 import com.sdp.common.params.disclosure.DisclosureGranularity;
 import com.sdp.common.params.disclosure.DisclosureRegionGrain;
 import com.sdp.common.params.disclosure.DisclosureSpecLevel;
+import com.sdp.common.params.disclosure.DisclosureSubProductRegion;
 import com.sdp.common.params.disclosure.DisclosureTimeGrain;
 import com.sdp.common.params.disclosure.DisclosureWholePeriod;
 import com.sdp.params.CachedParamReader;
@@ -32,12 +35,12 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 public final class DisclosureTestKit {
 
-    /** 热轧板卷的起步值：地级市、日、规格段；品名以下地级市、旬。 */
-    public static final DisclosureGranularity HOT_ROLLED = value("CITY", "DAY", "SPEC_BAND", "CITY", "TEN_DAY");
-    /** 多数大类的起步值：地级市、日、规格段；品名以下省、月。 */
-    public static final DisclosureGranularity COMMON = value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH");
-    /** 不锈钢的起步值：省、旬、品名；品名以下省、月。 */
-    public static final DisclosureGranularity STAINLESS = value("PROVINCE", "TEN_DAY", "PRODUCT", "PROVINCE", "MONTH");
+    /** 热轧板卷的起步值：地级市、日、规格段；品名以下全国，整周期不单独设（跟全平台默认值，起步是旬）。 */
+    public static final DisclosureGranularity HOT_ROLLED = value("CITY", "DAY", "SPEC_BAND", "NATIONAL", null);
+    /** 测试里管材、停用的大类用的一组：地级市、日、规格段；品名以下全国，整周期单独设成月（比默认值旬粗）。 */
+    public static final DisclosureGranularity COMMON = value("CITY", "DAY", "SPEC_BAND", "NATIONAL", "MONTH");
+    /** 测试里不锈钢用的一组：省、旬、品名；品名以下全国，整周期单独设成月。 */
+    public static final DisclosureGranularity STAINLESS = value("PROVINCE", "TEN_DAY", "PRODUCT", "NATIONAL", "MONTH");
 
     public static final String HOT_ROLLED_COIL = "HOT_ROLLED_COIL";
     public static final String PIPE = "PIPE";
@@ -55,6 +58,7 @@ public final class DisclosureTestKit {
     public final DisclosureGranularityChangeType type;
     public final DisclosureGranularityHistory history;
     public final ParamTestKit kit;
+    private final ParamEffectiveStore platform;
 
     /** 全用内存里的存取。 */
     public DisclosureTestKit() {
@@ -73,7 +77,7 @@ public final class DisclosureTestKit {
         categories.put(STAINLESS_STEEL, "不锈钢", true, 2);
         categories.put(DISABLED, "T-M4-03 停用的大类", false, 4);
         categories.put(UNCONFIGURED, "T-M4-03 新建的大类", true, 3);
-        ParamEffectiveStore platform = stores == null ? platformStore : stores.platform();
+        this.platform = stores == null ? platformStore : stores.platform();
         ParamEffectiveStore rules = stores == null ? ruleStore : stores.rules();
         DisclosureGranularityStore granularityStore = store == null ? granularity : store;
         // 读全平台参数不带缓存：测试里改了全平台参数马上要看得到
@@ -89,14 +93,25 @@ public final class DisclosureTestKit {
             String subProductRegion, String wholePeriod) {
         return new DisclosureGranularity(DisclosureRegionGrain.valueOf(finestRegion),
                 DisclosureTimeGrain.valueOf(finestTime), DisclosureSpecLevel.valueOf(specLevel),
-                DisclosureRegionGrain.valueOf(subProductRegion), DisclosureWholePeriod.valueOf(wholePeriod));
+                DisclosureSubProductRegion.valueOf(subProductRegion),
+                wholePeriod == null ? null : DisclosureWholePeriod.valueOf(wholePeriod));
     }
 
+    /** 变更内容的写法。wholePeriod 给 null 是不单独设整周期，写出来是 JSON 的 null。 */
     public static String json(String finestRegion, String finestTime, String specLevel, String subProductRegion,
             String wholePeriod) {
         return "{\"finestRegion\":\"" + finestRegion + "\",\"finestTime\":\"" + finestTime + "\",\"specLevel\":\""
-                + specLevel + "\",\"subProductRegion\":\"" + subProductRegion + "\",\"wholePeriod\":\"" + wholePeriod
-                + "\"}";
+                + specLevel + "\",\"subProductRegion\":\"" + subProductRegion + "\",\"wholePeriod\":"
+                + (wholePeriod == null ? "null" : "\"" + wholePeriod + "\"") + "}";
+    }
+
+    /** 把“品名以下查询的整周期”的全平台默认值直接改成这个值（不走复核），用来摆出“默认值已经是月”这类局面。 */
+    public void defaultWholePeriod(String value) {
+        LocalDateTime now = kit.now();
+        int version = platform.find(PlatformParams.CHANGE_TYPE, "disclosure.wholePeriod")
+                .map(content -> content.versionNo() + 1).orElse(1);
+        platform.put(new EffectiveContent(PlatformParams.CHANGE_TYPE, "disclosure.wholePeriod", version, value,
+                now, 9_000L + version), now);
     }
 
     public static String json(DisclosureGranularity value) {

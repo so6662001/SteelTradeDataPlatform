@@ -20,7 +20,9 @@ import com.sdp.common.params.PlatformParams;
 import com.sdp.common.params.disclosure.DisclosureGranularity;
 import com.sdp.common.params.disclosure.DisclosureGranularitySnapshot;
 import com.sdp.common.params.disclosure.DisclosureRegionGrain;
+import com.sdp.common.params.disclosure.DisclosureSubProductRegion;
 import com.sdp.common.params.disclosure.DisclosureTimeGrain;
+import com.sdp.common.params.disclosure.DisclosureWholePeriod;
 import com.sdp.params.ParamViews.ChangeView;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -52,9 +54,12 @@ class CachedDisclosureGranularityReaderTest {
         assertThat(snapshot.configured(PIPE).granularity()).isEqualTo(COMMON);
         assertThat(snapshot.configured(PIPE).initial()).isTrue();
         assertThat(snapshot.configured(UNCONFIGURED).granularity()).isEqualTo(DisclosureGranularity.FALLBACK);
-        assertThat(snapshot.effective(UNCONFIGURED)).isEqualTo(DisclosureGranularity.FALLBACK);
+        // 实际执行的：没有配置的大类整周期跟默认值（旬）
+        assertThat(snapshot.effective(UNCONFIGURED))
+                .isEqualTo(value("PROVINCE", "TEN_DAY", "PRODUCT", "NATIONAL", "TEN_DAY"));
         assertThat(snapshot.globalRegion()).isEqualTo(DisclosureRegionGrain.CITY);
         assertThat(snapshot.globalTime()).isEqualTo(DisclosureTimeGrain.DAY);
+        assertThat(snapshot.defaultWholePeriod()).isEqualTo(DisclosureWholePeriod.TEN_DAY);
         assertThat(snapshot.revision()).isZero();
         assertThat(snapshot.loadedAt()).isEqualTo(d.kit.now());
     }
@@ -77,7 +82,7 @@ class CachedDisclosureGranularityReaderTest {
     @Test
     void 变更生效以后_缓存过期前读到旧的_过期后读到新的_fresh马上读到新的() {
         assertThat(reader.snapshot().configured(HOT_ROLLED_COIL).versionNo()).isZero();
-        String tighter = json("CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH");
+        String tighter = json("CITY", "DAY", "SPEC_BAND", "NATIONAL", "MONTH");
         tighten(HOT_ROLLED_COIL, tighter);
 
         assertThat(reader.snapshot().configured(HOT_ROLLED_COIL).granularity()).isEqualTo(HOT_ROLLED);
@@ -91,9 +96,9 @@ class CachedDisclosureGranularityReaderTest {
     @Test
     void 待复核和待生效的变更读不到() {
         d.kit.as(AUDITOR, () -> d.kit.service.submit(
-                d.now(HOT_ROLLED_COIL, json("CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH"))));
+                d.now(HOT_ROLLED_COIL, json("CITY", "DAY", "SPEC_BAND", "NATIONAL", "MONTH"))));
         ChangeView loosen = d.kit.as(AUDITOR, () -> d.kit.service.submit(d.at(PIPE,
-                json("CITY", "DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY"), d.kit.now().plusDays(7), null)));
+                json("CITY", "DAY", "SPEC_BAND", "NATIONAL", "TEN_DAY"), d.kit.now().plusDays(7), null)));
         d.kit.as(SUPER, () -> d.kit.service.approve(loosen.change().changeId(), "同意"));
 
         DisclosureGranularitySnapshot snapshot = reader.fresh();
@@ -111,10 +116,10 @@ class CachedDisclosureGranularityReaderTest {
 
         // 大类自己的配置没有变
         assertThat(snapshot.configured(HOT_ROLLED_COIL).granularity()).isEqualTo(HOT_ROLLED);
-        // 起作用的是合并以后的：地级市变省，日变旬，品名以下跟着不比品名一级细
+        // 起作用的是合并以后的：地级市变省，日变旬；品名以下只到全国，整周期不比品名一级细
         assertThat(snapshot.effective(HOT_ROLLED_COIL))
-                .isEqualTo(value("PROVINCE", "TEN_DAY", "SPEC_BAND", "PROVINCE", "TEN_DAY"));
-        assertThat(snapshot.effective(PIPE)).isEqualTo(value("PROVINCE", "TEN_DAY", "SPEC_BAND", "PROVINCE", "MONTH"));
+                .isEqualTo(value("PROVINCE", "TEN_DAY", "SPEC_BAND", "NATIONAL", "TEN_DAY"));
+        assertThat(snapshot.effective(PIPE)).isEqualTo(value("PROVINCE", "TEN_DAY", "SPEC_BAND", "NATIONAL", "MONTH"));
         assertThat(snapshot.globalRegion()).isEqualTo(DisclosureRegionGrain.PROVINCE);
         assertThat(snapshot.globalTime()).isEqualTo(DisclosureTimeGrain.TEN_DAY);
     }
@@ -124,12 +129,13 @@ class CachedDisclosureGranularityReaderTest {
         global("disclosure.finestTime", "DAY_T3");
 
         assertThat(reader.fresh().globalTime()).isEqualTo(DisclosureTimeGrain.DAY);
-        assertThat(reader.fresh().effective(HOT_ROLLED_COIL)).isEqualTo(HOT_ROLLED);
+        assertThat(reader.fresh().effective(HOT_ROLLED_COIL))
+                .isEqualTo(value("CITY", "DAY", "SPEC_BAND", "NATIONAL", "TEN_DAY"));
     }
 
     @Test
     void 读不到时不放宽_不用起步值_不用过期的缓存() {
-        tighten(HOT_ROLLED_COIL, json("CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH"));
+        tighten(HOT_ROLLED_COIL, json("CITY", "DAY", "SPEC_BAND", "NATIONAL", "MONTH"));
         assertThat(reader.snapshot().configured(HOT_ROLLED_COIL).versionNo()).isEqualTo(1);
 
         d.granularity.failReads(true);
@@ -165,6 +171,80 @@ class CachedDisclosureGranularityReaderTest {
 
         assertThat(catchThrowableOfType(BizException.class, reader::fresh).errorCode())
                 .isEqualTo(ParamErrorCode.PARAMS_UNAVAILABLE);
+    }
+
+    // ---------------------------------------------------------------- 整周期：实际执行的值（T-M4-25）
+
+    @Test
+    void 实际执行的整周期_没有单独设的跟默认值_单独设的取两者里更粗的() {
+        // 默认值旬：热轧板卷没有单独设，按旬；管材单独设了月，按月
+        DisclosureGranularitySnapshot tenDay = reader.fresh();
+        assertThat(tenDay.effective(HOT_ROLLED_COIL).wholePeriod()).isEqualTo(DisclosureWholePeriod.TEN_DAY);
+        assertThat(tenDay.effective(PIPE).wholePeriod()).isEqualTo(DisclosureWholePeriod.MONTH);
+        assertThat(tenDay.configured(HOT_ROLLED_COIL).granularity().wholePeriodSet()).isFalse();
+        assertThat(tenDay.configured(PIPE).granularity().wholePeriodSet()).isTrue();
+
+        // 默认值改粗到季：没有单独设的跟着到季；管材单独设的月比季细，按季执行，单独设的记录不改
+        d.defaultWholePeriod("QUARTER");
+        DisclosureGranularitySnapshot quarter = reader.fresh();
+        assertThat(quarter.defaultWholePeriod()).isEqualTo(DisclosureWholePeriod.QUARTER);
+        assertThat(quarter.effective(HOT_ROLLED_COIL).wholePeriod()).isEqualTo(DisclosureWholePeriod.QUARTER);
+        assertThat(quarter.effective(PIPE).wholePeriod()).isEqualTo(DisclosureWholePeriod.QUARTER);
+        assertThat(quarter.effective(UNCONFIGURED).wholePeriod()).isEqualTo(DisclosureWholePeriod.QUARTER);
+        assertThat(quarter.configured(PIPE).granularity()).isEqualTo(COMMON);
+        assertThat(quarter.configured(PIPE).versionNo()).isZero();
+        assertThat(d.granularity.versions(PIPE)).hasSize(1);
+
+        // 默认值再改回月：管材单独设的月又和默认值一样粗，按月
+        d.defaultWholePeriod("MONTH");
+        assertThat(reader.fresh().effective(PIPE).wholePeriod()).isEqualTo(DisclosureWholePeriod.MONTH);
+        assertThat(reader.fresh().effective(HOT_ROLLED_COIL).wholePeriod()).isEqualTo(DisclosureWholePeriod.MONTH);
+    }
+
+    @Test
+    void 默认值的变更生效以后_缓存过期前按旧的_过期后按新的_fresh马上按新的() {
+        assertThat(reader.snapshot().effective(HOT_ROLLED_COIL).wholePeriod()).isEqualTo(DisclosureWholePeriod.TEN_DAY);
+        // 走参数中心改默认值：调粗是收紧，另一人复核通过后即生效
+        ChangeView submitted = d.kit.as(AUDITOR,
+                () -> d.kit.service.submit(d.kit.platformNow("disclosure.wholePeriod", "MONTH")));
+        // 待复核的读不到
+        assertThat(reader.fresh().defaultWholePeriod()).isEqualTo(DisclosureWholePeriod.TEN_DAY);
+        d.kit.as(SUPER, () -> d.kit.service.approve(submitted.change().changeId(), "同意"));
+
+        nanos[0] = Duration.ofSeconds(6).toNanos();
+        DisclosureGranularitySnapshot snapshot = reader.snapshot();
+        assertThat(snapshot.defaultWholePeriod()).isEqualTo(DisclosureWholePeriod.MONTH);
+        assertThat(snapshot.effective(HOT_ROLLED_COIL).wholePeriod()).isEqualTo(DisclosureWholePeriod.MONTH);
+        // 大类的版本没有变
+        assertThat(snapshot.revision()).isZero();
+    }
+
+    @Test
+    void 实际执行的地区_表里还留着省或地级市的行_读得出来但按全国执行() {
+        // 迁移脚本执行以前的库、或者以前复核通过后来才生效的变更，现行表里可能还有省、地级市
+        d.granularity.seed("T_M4_24_LEGACY", value("CITY", "DAY", "SPEC_BAND", "CITY", "TEN_DAY"));
+
+        DisclosureGranularitySnapshot snapshot = reader.fresh();
+
+        assertThat(snapshot.configured("T_M4_24_LEGACY").granularity().subProductRegion())
+                .isEqualTo(DisclosureSubProductRegion.CITY);
+        assertThat(snapshot.effective("T_M4_24_LEGACY").subProductRegion())
+                .isEqualTo(DisclosureSubProductRegion.NATIONAL);
+        for (var row : snapshot.all()) {
+            assertThat(snapshot.effective(row.categoryCode()).subProductRegion()).as(row.categoryCode())
+                    .isEqualTo(DisclosureSubProductRegion.NATIONAL);
+            assertThat(snapshot.effective(row.categoryCode()).wholePeriod()).as(row.categoryCode()).isNotNull();
+        }
+    }
+
+    @Test
+    void 默认值读到不认识的取值时_按读不到处理_不猜一个值() {
+        global("disclosure.wholePeriod", "DAY");
+
+        BizException error = catchThrowableOfType(BizException.class, reader::fresh);
+
+        assertThat(error).isNotNull();
+        assertThat(error.errorCode().httpStatus()).isEqualTo(503);
     }
 
     @Test

@@ -4,22 +4,29 @@ import static com.sdp.params.ParamTestKit.AUDITOR;
 import static com.sdp.params.ParamTestKit.SUPER;
 import static com.sdp.params.disclosure.DisclosureTestKit.HOT_ROLLED_COIL;
 import static com.sdp.params.disclosure.DisclosureTestKit.PIPE;
+import static com.sdp.params.disclosure.DisclosureTestKit.STAINLESS_STEEL;
 import static com.sdp.params.disclosure.DisclosureTestKit.json;
 import static com.sdp.params.disclosure.DisclosureTestKit.value;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.sdp.common.params.ChangeDirection;
+import com.sdp.common.params.PlatformParams;
 import com.sdp.common.params.disclosure.CategoryDisclosureGranularity;
 import com.sdp.common.params.disclosure.DisclosureGranularitySnapshot;
+import com.sdp.common.params.disclosure.DisclosureWholePeriod;
 import com.sdp.params.ParamChangeStatus;
 import com.sdp.params.ParamViews.ChangeView;
 import com.sdp.params.disclosure.CachedDisclosureGranularityReader;
 import com.sdp.params.disclosure.DisclosureGranularityChangeType;
+import com.sdp.params.disclosure.DisclosureRuleErrorCode;
 import com.sdp.params.disclosure.DisclosureTestKit;
 import com.sdp.params.persistence.biz.ParamsItDb;
 import com.sdp.common.app.SdpApp;
 import com.sdp.testsupport.env.SdpIntegrationTest;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -38,7 +45,7 @@ class DisclosureGranularityActivationIT {
     private static final String CODE = DisclosureGranularityChangeType.CODE;
     /** 变更标识各个测试各用一段，从这里往上取。 */
     private static final AtomicLong ID_BLOCK = new AtomicLong(9_620_100_000_000L);
-    private static final String HOT_ROLLED_TIGHTER = json("CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH");
+    private static final String HOT_ROLLED_TIGHTER = json("CITY", "DAY", "SPEC_BAND", "NATIONAL", "MONTH");
 
     private static DisclosureItDb.Tables tables;
     private static JdbcTemplate admin;
@@ -82,7 +89,7 @@ class DisclosureGranularityActivationIT {
     @Test
     void 收紧的变更_提交_另一人复核_当场生效_四处一起变_读取入口读到新的() {
         ChangeView submitted = d.kit.as(AUDITOR, () -> d.kit.service.submit(d.now(HOT_ROLLED_COIL, HOT_ROLLED_TIGHTER)));
-        assertThat(submitted.change().beforeValue()).isEqualTo(json("CITY", "DAY", "SPEC_BAND", "CITY", "TEN_DAY"));
+        assertThat(submitted.change().beforeValue()).isEqualTo(json("CITY", "DAY", "SPEC_BAND", "NATIONAL", null));
         assertThat(current(HOT_ROLLED_COIL).versionNo()).isZero();
 
         ChangeView approved = d.kit.as(SUPER, () -> d.kit.service.approve(submitted.change().changeId(), "同意"));
@@ -90,7 +97,7 @@ class DisclosureGranularityActivationIT {
         assertThat(approved.change().status()).isEqualTo(ParamChangeStatus.EFFECTIVE);
         assertThat(approved.change().versionNo()).isEqualTo(1);
         CategoryDisclosureGranularity row = current(HOT_ROLLED_COIL);
-        assertThat(row.granularity()).isEqualTo(value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH"));
+        assertThat(row.granularity()).isEqualTo(value("CITY", "DAY", "SPEC_BAND", "NATIONAL", "MONTH"));
         assertThat(row.versionNo()).isEqualTo(1);
         assertThat(row.effectiveFrom()).isEqualTo(d.kit.now());
         assertThat(row.changeId()).isEqualTo(submitted.change().changeId());
@@ -104,7 +111,7 @@ class DisclosureGranularityActivationIT {
                 d.kit.paramClock, Duration.ofSeconds(5)).snapshot();
         assertThat(snapshot.configured(HOT_ROLLED_COIL).versionNo()).isEqualTo(1);
         assertThat(snapshot.effective(HOT_ROLLED_COIL))
-                .isEqualTo(value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH"));
+                .isEqualTo(value("CITY", "DAY", "SPEC_BAND", "NATIONAL", "MONTH"));
         assertThat(snapshot.configured(PIPE).versionNo()).isZero();
         assertThat(snapshot.revision()).isEqualTo(1);
     }
@@ -112,31 +119,36 @@ class DisclosureGranularityActivationIT {
     @Test
     void 放宽的变更_公告期满到时间才生效_连着两版的版本号递增() {
         LocalDateTime effectiveAt = d.kit.now().plusDays(7);
-        // 钢管的起步值是地级市、日、规格段、省、旬（整周期已经是最细的一档）：把品名以下可组合的地区从省放到地级市
-        String looser = json("CITY", "DAY", "SPEC_BAND", "CITY", "TEN_DAY");
-        ChangeView submitted = d.kit.as(AUDITOR, () -> d.kit.service.submit(d.at(PIPE, looser, effectiveAt, null)));
+        // 不锈钢的起步值是省、旬、品名；品名以下全国、整周期不单独设：把品名一级的最细地区从省放到地级市
+        String looser = json("CITY", "TEN_DAY", "PRODUCT", "NATIONAL", null);
+        ChangeView submitted = d.kit.as(AUDITOR,
+                () -> d.kit.service.submit(d.at(STAINLESS_STEEL, looser, effectiveAt, null)));
+        assertThat(submitted.change().direction()).isEqualTo(ChangeDirection.LOOSEN);
         d.kit.as(SUPER, () -> d.kit.service.approve(submitted.change().changeId(), "同意"));
 
         assertThat(d.kit.activator.activateDue()).isZero();
-        assertThat(current(PIPE).versionNo()).isZero();
-        assertThat(ruleValue(PIPE)).isNull();
+        assertThat(current(STAINLESS_STEEL).versionNo()).isZero();
+        assertThat(ruleValue(STAINLESS_STEEL)).isNull();
 
         d.kit.clock.set(effectiveAt);
         assertThat(d.kit.activator.activateDue()).isEqualTo(1);
-        assertThat(current(PIPE).granularity()).isEqualTo(value("CITY", "DAY", "SPEC_BAND", "CITY", "TEN_DAY"));
-        assertThat(current(PIPE).effectiveFrom()).isEqualTo(effectiveAt);
+        assertThat(current(STAINLESS_STEEL).granularity())
+                .isEqualTo(value("CITY", "TEN_DAY", "PRODUCT", "NATIONAL", null));
+        assertThat(current(STAINLESS_STEEL).effectiveFrom()).isEqualTo(effectiveAt);
+        assertThat(ruleValue(STAINLESS_STEEL)).isEqualTo(looser).endsWith("\"wholePeriod\":null}");
 
-        // 一小时以后再收紧回去：第二版
+        // 一小时以后再收紧回去，顺便单独设整周期月：第二版
         d.kit.clock.set(effectiveAt.plusHours(1));
         ChangeView back = d.kit.as(AUDITOR, () -> d.kit.service.submit(
-                d.now(PIPE, json("CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH"))));
+                d.now(STAINLESS_STEEL, json("PROVINCE", "TEN_DAY", "PRODUCT", "NATIONAL", "MONTH"))));
         d.kit.as(SUPER, () -> d.kit.service.approve(back.change().changeId(), "同意"));
-        assertThat(current(PIPE).versionNo()).isEqualTo(2);
-        assertThat(d.history.versions(PIPE)).extracting(CategoryDisclosureGranularity::versionNo)
+        assertThat(current(STAINLESS_STEEL).versionNo()).isEqualTo(2);
+        assertThat(current(STAINLESS_STEEL).granularity().wholePeriod()).isEqualTo(DisclosureWholePeriod.MONTH);
+        assertThat(d.history.versions(STAINLESS_STEEL)).extracting(CategoryDisclosureGranularity::versionNo)
                 .containsExactly(2, 1, 0);
-        assertThat(d.history.at(PIPE, effectiveAt.minusNanos(1_000_000)).versionNo()).isZero();
-        assertThat(d.history.at(PIPE, effectiveAt).versionNo()).isEqualTo(1);
-        assertThat(d.history.at(PIPE, effectiveAt.plusHours(1)).versionNo()).isEqualTo(2);
+        assertThat(d.history.at(STAINLESS_STEEL, effectiveAt.minusNanos(1_000_000)).versionNo()).isZero();
+        assertThat(d.history.at(STAINLESS_STEEL, effectiveAt).versionNo()).isEqualTo(1);
+        assertThat(d.history.at(STAINLESS_STEEL, effectiveAt.plusHours(1)).versionNo()).isEqualTo(2);
     }
 
     @Test
@@ -160,7 +172,7 @@ class DisclosureGranularityActivationIT {
         assertThat(ruleValue(HOT_ROLLED_COIL)).isNull();
         assertThat(current(HOT_ROLLED_COIL).versionNo()).isZero();
         assertThat(current(HOT_ROLLED_COIL).granularity())
-                .isEqualTo(value("CITY", "DAY", "SPEC_BAND", "CITY", "TEN_DAY"));
+                .isEqualTo(value("CITY", "DAY", "SPEC_BAND", "NATIONAL", null));
 
         // 把那一行拿掉，下一轮就生效
         admin.update("DELETE FROM " + tables.version() + " WHERE category_code = 'HOT_ROLLED_COIL' AND version_no = 1");
@@ -171,12 +183,101 @@ class DisclosureGranularityActivationIT {
 
     @Test
     void 起步值从版本表的0版来_提交时的变更前内容就是它() {
-        assertThat(d.type.defaultValue(HOT_ROLLED_COIL)).contains(json("CITY", "DAY", "SPEC_BAND", "CITY", "TEN_DAY"));
-        // 整周期：需求文档 V0.14 所有大类都是旬
+        assertThat(d.type.defaultValue(HOT_ROLLED_COIL)).contains(json("CITY", "DAY", "SPEC_BAND", "NATIONAL", null));
+        // 整周期：所有大类都不单独设，跟全平台默认值（起步值旬）
         assertThat(d.type.defaultValue("STAINLESS_STEEL"))
-                .contains(json("PROVINCE", "TEN_DAY", "PRODUCT", "PROVINCE", "TEN_DAY"));
+                .contains(json("PROVINCE", "TEN_DAY", "PRODUCT", "NATIONAL", null));
         // 表里没有的大类：兜底的一组
         assertThat(d.type.defaultValue("T_M4_03_NEW"))
-                .contains(json("PROVINCE", "TEN_DAY", "PRODUCT", "PROVINCE", "TEN_DAY"));
+                .contains(json("PROVINCE", "TEN_DAY", "PRODUCT", "NATIONAL", null));
+    }
+
+    // ---------------------------------------------------------------- T-M4-24、T-M4-25
+
+    @Test
+    void 带省或地级市的变更_连真库也不收_变更单表里一行都没有多() {
+        int before = admin.queryForObject("SELECT COUNT(*) FROM " + tables.params().change(), Integer.class);
+
+        d.kit.rejected(AUDITOR, () -> d.kit.service.submit(
+                d.now(HOT_ROLLED_COIL, json("CITY", "DAY", "SPEC_BAND", "PROVINCE", "MONTH"))),
+                DisclosureRuleErrorCode.SUB_PRODUCT_REGION_NOT_NATIONAL);
+        d.kit.rejected(AUDITOR, () -> d.kit.service.submit(d.at(PIPE,
+                json("CITY", "DAY", "SPEC_BAND", "CITY", null), d.kit.now().plusDays(7), 7)),
+                DisclosureRuleErrorCode.SUB_PRODUCT_REGION_NOT_NATIONAL);
+
+        assertThat(admin.queryForObject("SELECT COUNT(*) FROM " + tables.params().change(), Integer.class))
+                .isEqualTo(before);
+        assertThat(store.findAll()).extracting(CategoryDisclosureGranularity::versionNo).containsOnly(0);
+    }
+
+    @Test
+    void 全平台默认值走参数中心改粗_复核通过即生效_各大类实际执行的跟着变_两张表一行都不动() {
+        List<Map<String, Object>> currentBefore = admin.queryForList("SELECT * FROM " + tables.current()
+                + " ORDER BY category_code");
+        List<Map<String, Object>> versionBefore = admin.queryForList("SELECT * FROM " + tables.version()
+                + " ORDER BY category_code, version_no");
+        CachedDisclosureGranularityReader reader = new CachedDisclosureGranularityReader(store, d.paramReader,
+                d.kit.paramClock, Duration.ZERO);
+        assertThat(reader.snapshot().effective(HOT_ROLLED_COIL).wholePeriod()).isEqualTo(DisclosureWholePeriod.TEN_DAY);
+
+        ChangeView submitted = d.kit.as(AUDITOR,
+                () -> d.kit.service.submit(d.kit.platformNow("disclosure.wholePeriod", "MONTH")));
+        assertThat(submitted.change().direction()).isEqualTo(ChangeDirection.TIGHTEN);
+        // 待复核：读取入口还按旬
+        assertThat(reader.snapshot().effective(HOT_ROLLED_COIL).wholePeriod()).isEqualTo(DisclosureWholePeriod.TEN_DAY);
+        d.kit.as(SUPER, () -> d.kit.service.approve(submitted.change().changeId(), "同意"));
+
+        DisclosureGranularitySnapshot snapshot = reader.snapshot();
+        assertThat(snapshot.defaultWholePeriod()).isEqualTo(DisclosureWholePeriod.MONTH);
+        for (CategoryDisclosureGranularity row : snapshot.all()) {
+            assertThat(snapshot.effective(row.categoryCode()).wholePeriod()).as(row.categoryCode())
+                    .isEqualTo(DisclosureWholePeriod.MONTH);
+            assertThat(row.granularity().wholePeriodSet()).as(row.categoryCode()).isFalse();
+        }
+        assertThat(admin.queryForList("SELECT * FROM " + tables.current() + " ORDER BY category_code"))
+                .isEqualTo(currentBefore);
+        assertThat(admin.queryForList("SELECT * FROM " + tables.version() + " ORDER BY category_code, version_no"))
+                .isEqualTo(versionBefore);
+        assertThat(admin.queryForObject("SELECT param_value FROM " + tables.params().effective()
+                + " WHERE param_type = ? AND object_key = 'disclosure.wholePeriod'", String.class,
+                PlatformParams.CHANGE_TYPE)).isEqualTo("MONTH");
+    }
+
+    @Test
+    void 默认值是月时_大类单独设旬的不收_单独设季的走完流程_库里记的是季_默认值再改粗到年时按年执行_记录不改() {
+        approvePlatform("MONTH");
+        CachedDisclosureGranularityReader reader = new CachedDisclosureGranularityReader(store, d.paramReader,
+                d.kit.paramClock, Duration.ZERO);
+
+        d.kit.rejected(AUDITOR, () -> d.kit.service.submit(d.at(PIPE,
+                json("CITY", "DAY", "SPEC_BAND", "NATIONAL", "TEN_DAY"), d.kit.now().plusDays(7), 7)),
+                DisclosureRuleErrorCode.WHOLE_PERIOD_FINER_THAN_DEFAULT);
+
+        ChangeView own = d.kit.as(AUDITOR, () -> d.kit.service.submit(
+                d.now(PIPE, json("CITY", "DAY", "SPEC_BAND", "NATIONAL", "QUARTER"))));
+        assertThat(own.change().direction()).isEqualTo(ChangeDirection.TIGHTEN);
+        d.kit.as(SUPER, () -> d.kit.service.approve(own.change().changeId(), "同意"));
+        assertThat(admin.queryForObject("SELECT whole_period FROM " + tables.current()
+                + " WHERE category_code = 'PIPE'", String.class)).isEqualTo("QUARTER");
+        assertThat(reader.snapshot().effective(PIPE).wholePeriod()).isEqualTo(DisclosureWholePeriod.QUARTER);
+        assertThat(reader.snapshot().effective(HOT_ROLLED_COIL).wholePeriod()).isEqualTo(DisclosureWholePeriod.MONTH);
+
+        d.kit.clock.advance(Duration.ofDays(1));
+        approvePlatform("YEAR");
+
+        DisclosureGranularitySnapshot snapshot = reader.snapshot();
+        assertThat(snapshot.effective(PIPE).wholePeriod()).isEqualTo(DisclosureWholePeriod.YEAR);
+        assertThat(snapshot.configured(PIPE).granularity().wholePeriod()).isEqualTo(DisclosureWholePeriod.QUARTER);
+        assertThat(snapshot.configured(PIPE).versionNo()).isEqualTo(1);
+        assertThat(admin.queryForObject("SELECT whole_period FROM " + tables.current()
+                + " WHERE category_code = 'PIPE'", String.class)).isEqualTo("QUARTER");
+        assertThat(admin.queryForObject("SELECT COUNT(*) FROM " + tables.version()
+                + " WHERE category_code = 'PIPE'", Integer.class)).isEqualTo(2);
+    }
+
+    private void approvePlatform(String wholePeriod) {
+        ChangeView submitted = d.kit.as(AUDITOR,
+                () -> d.kit.service.submit(d.kit.platformNow("disclosure.wholePeriod", wholePeriod)));
+        d.kit.as(SUPER, () -> d.kit.service.approve(submitted.change().changeId(), "同意"));
     }
 }

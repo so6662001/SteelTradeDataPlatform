@@ -4,8 +4,10 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.sdp.common.params.ChangeDirection;
 import com.sdp.common.params.disclosure.CategoryDisclosureGranularity;
 import com.sdp.common.params.disclosure.DisclosureGranularity;
+import com.sdp.common.params.disclosure.DisclosureGranularitySnapshot;
 import com.sdp.common.params.disclosure.DisclosureRegionGrain;
 import com.sdp.common.params.disclosure.DisclosureSpecLevel;
+import com.sdp.common.params.disclosure.DisclosureSubProductRegion;
 import com.sdp.common.params.disclosure.DisclosureTimeGrain;
 import com.sdp.common.params.disclosure.DisclosureWholePeriod;
 import com.sdp.params.EffectiveMode;
@@ -13,7 +15,9 @@ import com.sdp.params.ParamChange;
 import com.sdp.params.ParamChangeStatus;
 import com.sdp.params.ParamClock;
 import com.sdp.params.ParamViews.ChangeView;
+import com.sdp.params.disclosure.DisclosureCategory;
 import com.sdp.params.disclosure.DisclosureGranularityCodec;
+import com.sdp.params.disclosure.DisclosureWholePeriods;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import jakarta.validation.Valid;
@@ -42,29 +46,142 @@ public final class DisclosureModels {
     }
 
     /**
-     * 一个大类的披露粒度，五项一起给（契约的 DisclosureGranularityValue）。
-     * 整周期在请求里收成字符串：配成日、周这类不在选项里的写法，要报“整周期只能是旬、月、季、年”，而不是笼统的格式错误。
+     * 一个大类的披露粒度（契约的 DisclosureGranularityValue）。大类自己的配置、历史版本、提交的请求都用它。
+     *
+     * <p>品名以下可组合的地区只能是全国。请求里仍然认得省、地级市这两个写法，是为了带着它们提交时报专门的 3980
+     * 并说清原因，而不是笼统的格式错误；历史版本里也可能有它们。
+     *
+     * <p>整周期是这个大类单独设的值，不单独设（跟全平台默认值）的为 null，请求里不写这一项也一样。
+     * 在请求里收成字符串：配成日、周这类不在选项里的写法，要报“整周期只能是旬、月、季、年”，而不是笼统的格式错误。
      */
     public record DisclosureGranularityValue(
             @NotNull @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureRegionGrain finestRegion,
             @NotNull @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureTimeGrain finestTime,
             @NotNull @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureSpecLevel specLevel,
-            @NotNull @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureRegionGrain subProductRegion,
-            @NotBlank @Schema(requiredMode = RequiredMode.REQUIRED, implementation = DisclosureWholePeriod.class)
-            String wholePeriod) {
+            @NotNull @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureSubProductRegion subProductRegion,
+            @Schema(types = {"string", "null"}, implementation = DisclosureWholePeriod.class) String wholePeriod) {
 
         static DisclosureGranularityValue of(DisclosureGranularity value) {
             return new DisclosureGranularityValue(value.finestRegion(), value.finestTime(), value.specLevel(),
-                    value.subProductRegion(), value.wholePeriod().name());
+                    value.subProductRegion(), value.wholePeriod() == null ? null : value.wholePeriod().name());
         }
 
         /** 变更单里的写法；对不对由参数中心登记的变更类型查。 */
         String toContent() {
             return "{\"finestRegion\":\"" + finestRegion.name() + "\",\"finestTime\":\"" + finestTime.name()
                     + "\",\"specLevel\":\"" + specLevel.name() + "\",\"subProductRegion\":\""
-                    + subProductRegion.name() + "\",\"wholePeriod\":\"" + wholePeriod.replace("\\", "\\\\")
-                            .replace("\"", "\\\"") + "\"}";
+                    + subProductRegion.name() + "\",\"wholePeriod\":" + (wholePeriod == null ? "null"
+                            : "\"" + wholePeriod.replace("\\", "\\\\").replace("\"", "\\\"") + "\"") + "}";
         }
+    }
+
+    /**
+     * 一个大类实际执行的披露粒度（契约的 DisclosureGranularityEffective）：自己的配置和全平台参数合并以后的结果，
+     * 五项都有值。品名以下可组合的地区一定是全国；整周期是实际执行的那个。
+     */
+    public record DisclosureGranularityEffective(
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureRegionGrain finestRegion,
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureTimeGrain finestTime,
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureSpecLevel specLevel,
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureSubProductRegion subProductRegion,
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureWholePeriod wholePeriod) {
+
+        static DisclosureGranularityEffective of(DisclosureGranularity effective) {
+            return new DisclosureGranularityEffective(effective.finestRegion(), effective.finestTime(),
+                    effective.specLevel(), effective.subProductRegion(), effective.wholePeriod());
+        }
+    }
+
+    /**
+     * 一个大类“品名以下查询的整周期”的两层取值（契约的 DisclosureWholePeriodStatus）：
+     * 是否单独设、单独设的值、全平台默认值、实际执行的值，以及实际执行的是按哪一条定的。
+     */
+    public record DisclosureWholePeriodStatus(
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean ownSet,
+            @Schema(requiredMode = RequiredMode.REQUIRED, types = {"string", "null"}) DisclosureWholePeriod own,
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureWholePeriod defaultValue,
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureWholePeriod effective,
+            @Schema(requiredMode = RequiredMode.REQUIRED) String effectiveLabel,
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureWholePeriods.Basis basis,
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean ownFinerThanDefault) {
+
+        static DisclosureWholePeriodStatus of(DisclosureGranularitySnapshot snapshot, String categoryCode) {
+            DisclosureGranularity configured = snapshot.configured(categoryCode).granularity();
+            DisclosureWholePeriod executed = snapshot.effective(categoryCode).wholePeriod();
+            return new DisclosureWholePeriodStatus(configured.wholePeriodSet(), configured.wholePeriod(),
+                    snapshot.defaultWholePeriod(), executed, executed.label(),
+                    DisclosureWholePeriods.basis(snapshot, categoryCode),
+                    configured.wholePeriodFinerThan(snapshot.defaultWholePeriod()));
+        }
+    }
+
+    /** 全平台默认值在途的变更（契约的 DisclosureWholePeriodDefaultInFlight）。在参数中心里复核、撤回、撤销。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record DisclosureWholePeriodDefaultInFlight(
+            @Schema(requiredMode = RequiredMode.REQUIRED) String changeId,
+            @Schema(requiredMode = RequiredMode.REQUIRED) String changeNo,
+            @Schema(requiredMode = RequiredMode.REQUIRED) ParamChangeStatus status,
+            @Schema(requiredMode = RequiredMode.REQUIRED) ChangeDirection direction,
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureWholePeriod value,
+            @Schema(requiredMode = RequiredMode.REQUIRED) String valueLabel,
+            OffsetDateTime effectiveAt,
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean submittedByMe) {
+
+        static DisclosureWholePeriodDefaultInFlight of(ChangeView view) {
+            if (view == null) {
+                return null;
+            }
+            ParamChange change = view.change();
+            DisclosureWholePeriod value = DisclosureWholePeriods.parse(change.afterValue());
+            return new DisclosureWholePeriodDefaultInFlight(Long.toString(change.changeId()), change.changeNo(),
+                    change.status(), change.direction(), value, value.label(), toApi(change.effectiveAt()),
+                    view.submittedByMe());
+        }
+    }
+
+    /**
+     * “品名以下查询的整周期”的全平台默认值（契约的 DisclosureWholePeriodDefault）。
+     * 它是平台参数 disclosure.wholePeriod，修改走参数中心（防反推参数页），这里只读。
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record DisclosureWholePeriodDefault(
+            @Schema(requiredMode = RequiredMode.REQUIRED) String paramCode,
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureWholePeriod value,
+            @Schema(requiredMode = RequiredMode.REQUIRED) String label,
+            DisclosureWholePeriodDefaultInFlight inFlight) {
+    }
+
+    /** 默认值改成另一档以后一个大类的变化（契约的 DisclosureWholePeriodImpactItem）。 */
+    public record DisclosureWholePeriodImpactItem(
+            @Schema(requiredMode = RequiredMode.REQUIRED) String categoryCode,
+            @Schema(requiredMode = RequiredMode.REQUIRED) String categoryName,
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean categoryEnabled,
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean ownSet,
+            @Schema(requiredMode = RequiredMode.REQUIRED, types = {"string", "null"}) DisclosureWholePeriod own,
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureWholePeriod effectiveBefore,
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureWholePeriod effectiveAfter,
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean changed,
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean overridden) {
+
+        static DisclosureWholePeriodImpactItem of(DisclosureCategory category, DisclosureWholePeriods.ImpactRow row) {
+            return new DisclosureWholePeriodImpactItem(category.code(), category.name(), category.enabled(),
+                    row.own() != null, row.own(), row.before(), row.after(), row.changed(), row.overridden());
+        }
+    }
+
+    /**
+     * 全平台默认值改成另一档的影响说明（契约的 DisclosureWholePeriodImpact）。只算不存：
+     * 提交和复核默认值变更时各查一次，看到的是那一刻的情况。
+     */
+    public record DisclosureWholePeriodImpact(
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureWholePeriod currentDefault,
+            @Schema(requiredMode = RequiredMode.REQUIRED) String currentDefaultLabel,
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureWholePeriod newDefault,
+            @Schema(requiredMode = RequiredMode.REQUIRED) String newDefaultLabel,
+            @Schema(requiredMode = RequiredMode.REQUIRED, types = {"string", "null"}) ChangeDirection direction,
+            @Schema(requiredMode = RequiredMode.REQUIRED) int changedCount,
+            @Schema(requiredMode = RequiredMode.REQUIRED) int overriddenCount,
+            @Schema(requiredMode = RequiredMode.REQUIRED) List<DisclosureWholePeriodImpactItem> items) {
     }
 
     /** 一个大类在途的变更（契约的 DisclosureGranularityInFlight）。 */
@@ -86,7 +203,8 @@ public final class DisclosureModels {
             ParamChange change = view.change();
             return new DisclosureGranularityInFlight(Long.toString(change.changeId()), change.changeNo(),
                     change.status(), change.direction(),
-                    DisclosureGranularityValue.of(DisclosureGranularityCodec.parse(change.afterValue())),
+                    // 在途的变更可能是 2026-12 以前提交的（带着省、地级市），要读得出来；它过不了复核
+                    DisclosureGranularityValue.of(DisclosureGranularityCodec.parseStored(change.afterValue())),
                     change.afterLabel(), toApi(change.effectiveAt()), view.submittedByMe());
         }
     }
@@ -101,7 +219,8 @@ public final class DisclosureModels {
             String depthName,
             @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureGranularityValue value,
             @Schema(requiredMode = RequiredMode.REQUIRED) String valueLabel,
-            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureGranularityValue effective,
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureGranularityEffective effective,
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureWholePeriodStatus wholePeriodStatus,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean specBandDrillOpen,
             @Schema(requiredMode = RequiredMode.REQUIRED) int versionNo,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean initial,
@@ -116,7 +235,10 @@ public final class DisclosureModels {
             @Schema(requiredMode = RequiredMode.REQUIRED) String label) {
     }
 
-    /** 五项各自可选的取值，从细到粗（契约的 DisclosureGranularityOptions）。 */
+    /**
+     * 五项各自可选的取值，从细到粗（契约的 DisclosureGranularityOptions）。
+     * 品名以下可组合的地区只有全国一个选项；整周期四档之外还可以不单独设（提交时 wholePeriod 给 null），那不算一个选项。
+     */
     public record DisclosureGranularityOptions(
             @Schema(requiredMode = RequiredMode.REQUIRED) List<DisclosureGranularityOption> finestRegion,
             @Schema(requiredMode = RequiredMode.REQUIRED) List<DisclosureGranularityOption> finestTime,
@@ -132,7 +254,7 @@ public final class DisclosureModels {
                 // 规格层级的枚举是从粗到细登记的，这里倒过来，和别的几项一样从细到粗
                 List.of(option(DisclosureSpecLevel.SPEC_BAND), option(DisclosureSpecLevel.MATERIAL),
                         option(DisclosureSpecLevel.PRODUCT)),
-                Arrays.stream(DisclosureRegionGrain.values())
+                Arrays.stream(DisclosureSubProductRegion.values()).filter(DisclosureSubProductRegion::selectable)
                         .map(v -> new DisclosureGranularityOption(v.name(), v.label())).toList(),
                 Arrays.stream(DisclosureWholePeriod.values())
                         .map(v -> new DisclosureGranularityOption(v.name(), v.label())).toList());
@@ -148,6 +270,7 @@ public final class DisclosureModels {
             @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureGranularityOptions options,
             @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureRegionGrain globalFinestRegion,
             @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureTimeGrain globalFinestTime,
+            @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureWholePeriodDefault wholePeriodDefault,
             @Schema(requiredMode = RequiredMode.REQUIRED) int loosenAnnounceMinDays,
             @Schema(requiredMode = RequiredMode.REQUIRED) int revision) {
     }

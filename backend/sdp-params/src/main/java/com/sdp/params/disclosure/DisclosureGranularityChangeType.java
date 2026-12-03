@@ -12,6 +12,7 @@ import com.sdp.common.params.PlatformParams;
 import com.sdp.common.params.ReviewableChangeType;
 import com.sdp.common.params.disclosure.CategoryDisclosureGranularity;
 import com.sdp.common.params.disclosure.DisclosureGranularity;
+import com.sdp.common.params.disclosure.DisclosureWholePeriod;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,7 +29,14 @@ import java.util.function.LongSupplier;
  *
  * <p>和披露参数一样的规矩（PRD 08 第 7.1 节“修改须双人复核，生效前公告并通知全部下游”）：归权限矩阵的“防反推参数”一行，
  * 须复核，要公告；有任何一项变细的算放宽，至少提前 {@link PlatformParams#LOOSEN_ANNOUNCE_MIN_DAYS} 天公告，
- * 只变粗的算收紧，可以不提前。
+ * 只变粗的算收紧，默认也提前 7 天，可以关闭（关闭要填原因；这几条由参数中心统一管）。
+ *
+ * <p>2026-12 加的两条（T-M4-24、T-M4-25）：
+ * <ul>
+ *   <li>品名以下可组合的地区只能是全国，带省、地级市的拒绝（3980）。这里没有放开它的配置项。</li>
+ *   <li>整周期可以不单独设，跟全平台默认值（平台参数 disclosure.wholePeriod）；单独设的不得比默认值更细（3981）。
+ *       单独设照样走这个类型的流程：另一人复核，实际执行的整周期变细按放宽类，否则按收紧类（OQ-350 待确认，按最保守）。</li>
+ * </ul>
  */
 public final class DisclosureGranularityChangeType implements ReviewableChangeType {
 
@@ -108,10 +116,11 @@ public final class DisclosureGranularityChangeType implements ReviewableChangeTy
         return DisclosureGranularityCodec.canonical(DisclosureGranularityCodec.parse(rawValue));
     }
 
+    /** 以前的内容里可能有省、地级市，照样说得出来。 */
     @Override
     public String describe(String objectKey, String value) {
         try {
-            return DisclosureGranularityCodec.parse(value).describe();
+            return DisclosureGranularityCodec.parseStored(value).describe();
         } catch (BizException e) {
             return value;
         }
@@ -125,17 +134,23 @@ public final class DisclosureGranularityChangeType implements ReviewableChangeTy
         return Optional.of(DisclosureGranularityCodec.canonical(initial));
     }
 
-    /** 有任何一项变细就算放宽（哪怕别的项同时变粗了）；一项都没有变细的是收紧。 */
+    /**
+     * 有任何一项变细就算放宽（哪怕别的项同时变粗了）；一项都没有变细的是收紧。
+     * 整周期比的是在现在的全平台默认值下各自实际执行的值：例如默认值是旬，把单独设的月改成不单独设，
+     * 实际执行的从月变成旬，是放宽；默认值是月时同样的改动实际执行的没有变，不算放宽。
+     */
     @Override
     public ChangeDirection direction(String objectKey, String before, String after) {
         if (before == null) {
             return ChangeDirection.ADJUST;
         }
         try {
-            return DisclosureGranularityCodec.parse(after).finerThan(DisclosureGranularityCodec.parse(before))
-                    ? ChangeDirection.LOOSEN : ChangeDirection.TIGHTEN;
+            DisclosureWholePeriod defaultWholePeriod = DisclosureGlobalGrains.wholePeriod(params.fresh());
+            return DisclosureGranularityCodec.parseStored(after)
+                    .finerThan(DisclosureGranularityCodec.parseStored(before), defaultWholePeriod)
+                            ? ChangeDirection.LOOSEN : ChangeDirection.TIGHTEN;
         } catch (BizException e) {
-            // 原来的内容读不懂，说不清方向，按要提前公告的那一类对待
+            // 原来的内容读不懂、或者默认值读不到，说不清方向，按要提前公告的那一类对待
             return ChangeDirection.ADJUST;
         }
     }
@@ -153,7 +168,10 @@ public final class DisclosureGranularityChangeType implements ReviewableChangeTy
 
     /**
      * 和大类现在的情况、全平台参数对不对得上。提交和复核时各查一次，都是现查：
-     * 大类要存在而且启用；规格层级不超出大类现在的标准化深度（PV-63）；最细地区、时间不比全平台参数更细。
+     * 大类要存在而且启用；品名以下可组合的地区只能是全国（3980，在读内容时查）；
+     * 规格层级不超出大类现在的标准化深度（PV-63）；最细地区、时间不比全平台参数更细；
+     * 单独设的整周期不比全平台默认值更细（3981）。默认值按这一刻已经生效的算，待生效的默认值变更不算：
+     * 默认值以后改粗了，比它细的大类按默认值执行（{@link DisclosureGranularity#executedWholePeriod}），不靠这里拦。
      */
     @Override
     public void check(ChangeCheck check) {
@@ -176,6 +194,12 @@ public final class DisclosureGranularityChangeType implements ReviewableChangeTy
         if (granularity.finestTime().finerThan(DisclosureGlobalGrains.time(global))) {
             throw new BizException(DisclosureParamErrorCode.FINER_THAN_GLOBAL,
                     "最细时间粒度不能比全平台的最细时间粒度更细");
+        }
+        DisclosureWholePeriod defaultWholePeriod = DisclosureGlobalGrains.wholePeriod(global);
+        if (granularity.wholePeriodFinerThan(defaultWholePeriod)) {
+            throw new BizException(DisclosureRuleErrorCode.WHOLE_PERIOD_FINER_THAN_DEFAULT,
+                    "单独设的整周期不能比全平台默认值更细：现在的默认值是" + defaultWholePeriod.label()
+                            + "，可以不单独设，或者设得和默认值一样、比默认值更粗");
         }
     }
 
