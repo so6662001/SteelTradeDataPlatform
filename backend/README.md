@@ -121,7 +121,7 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 | x9xx | 字典、范围变更、网关与上传设置 | 30 至 39 | 开放接入网关内部用的（只进日志），现在用到 5930 至 5934 | `GatewayErrorCode`；开放接口对外的错误码是原型定的 x0xx（`OpenErrorCode`），不在这一段，见“开放接入网关” |
 | x9xx | 字典、范围变更、网关与上传设置 | 40 至 59 | 上传设置与粒度，现在用到 3940 至 3949 | `UploadSettingErrorCode` |
 | x9xx | 字典、范围变更、网关与上传设置 | 60 至 69 | 上传条件规则，现在用到 3960 至 3969（这一段用完了） | `UploadRuleErrorCode`，见“上传条件规则” |
-| x9xx | 字典、范围变更、网关与上传设置 | 70 至 79 | 价格上传与字段丢弃（开发中） | `PriceUploadErrorCode`（T-M2-05） |
+| x9xx | 字典、范围变更、网关与上传设置 | 70 至 79 | 价格上传与字段丢弃，现在用到 3970 至 3979（这一段用完了） | `PriceUploadErrorCode`，见“价格上传与字段丢弃” |
 | x9xx | 字典、范围变更、网关与上传设置 | 80 至 99 | 没有分出去 | 空着 |
 
 别的模块新加错误码时，在所属业务域的子段里取一段没人用的后两位（没有合适的业务域就另起一个子段），并登记到这张表里。每个模块的错误码枚举都有测试检查不出自己的范围、不和别的编号撞。
@@ -3969,6 +3969,140 @@ UploadRuleGatewayReader.Filtered<Line> result = rules.filter(caller.enterpriseId
 - `sdp-open-gateway`：`RuleControllerTest`（参数怎么认、结果怎么转）、`RuleOpenApiIT`（带签名走 HTTP，网关自己的只读账号读正式表；企业 9657000 至 9657099，Redis 键 `it:rul:gw:`，主题 `IT_RUL_GW_`）。
 - `sdp-biz-api`：`UploadRuleActivateJobTest`（到期生效的任务在真的业务后台应用里；企业 9655400 至 9655499）。
 - 架构规则“给网关的只读入口对上传条件规则只用只读的查询”和它的反例在 `SdpArchRules`、`SdpArchRulesTest`。
+
+## 价格上传与字段丢弃
+
+T-M2-05（SM-11；US-D14、US-D15、US-S03；DN-70 至 DN-78；页面 PG-D05 的“价格与金额上传”一块）。价格上传是企业一级的开关，默认关闭、自愿开启：开着的时候，范围以内的钢材行的价格和金额才收；关着、范围以外、非钢材的行，价格和金额字段在平台入口就丢弃，不进消息队列、不进原始归档。清单以外的字段（客户名称、业务员、成本、毛利一类）一律丢弃并在批次结果里提示。代码在 `sdp-access` 的 `com.sdp.access.price` 包，给网关的入口在 `com.sdp.access.gateway` 包（`PriceFieldGate`、`UploadIntakeGate`），页面接口在 `sdp-downstream-api` 的 `com.sdp.app.downstream.priceupload` 包。
+
+**没有做**的：
+
+- **上传接口**（T-M2-06）。“写消息队列之前丢弃字段”做成了上传接口可以直接调的入口（见“给上传接口的入口”），上传接口做出来以前没有任何数据经过它。`OpenIngestPublisher` 没有动。
+- **清除的执行**。“清除已上传的价格”做到请求登记、状态、留痕、消息的结构和发布入口；真的去清明细在数据处理服务那一头（T-M2-06、T-M2-11）。应用里没有配清除消息的主题（`sdp.access.price.purge-topic`）时请求停在“已登记”，配了以后由 `PricePurgeDispatcher.redispatch` 补发。请求从“已交出去”推到“已清除完”的入口（`JdbcPricePurgeStore.markCompleted`）留着，现在没有人调。
+- **“仅用于本企业自查与行业对标”**这个用途登记在状态机里，但本版不开放（选它报 3973）：行业对标还没有，开放了也没有地方用〔自行决定，待确认〕。
+- 页面（T-M2-23）。页面接口、契约、mock 这一批做了。原型页面上“查看价格与金额权限成员”一块不是这个任务的交付项，没有做。
+- 入驻步骤“上传设置”什么时候算完成没有定（OQ-219），这里不标。
+- 品名、仓库的取值不核对（下游业务服务的账号读不到品名表；仓库是 ERP 自己的编码，平台没有清单）。
+
+### 表
+
+迁移脚本 V260、V261、V262，三张表，都在 `sdp_biz`。
+
+- `price_upload_setting`（V260）：一家企业一行，主键 `enterprise_id`。**没有行就是关闭**；第一次开启时插入，以后只更新。范围四个维度（大类、品名、品牌、仓库）各存一个 JSON 字符串数组，空数组是这个维度不限；口径默认值三项；最近一次确认条款、开启、关闭的时间和开启的人；`setting_version` 每变更一次加 1。关闭以后范围和口径留着，再开启时带出来。
+- `price_upload_change_log`（V261）：一次变更一行，只插入。类型 `SWITCH` 开关、`SCOPE` 范围、`USAGE` 用途、`DEFAULTS` 口径默认值、`PURGE` 清除；`summary` 一句话说明；改范围、改口径的在 `detail` 里记下改成了什么。索引 `(enterprise_id, change_id)`。
+- `price_purge_request`（V262）：一个清除请求一行。范围 `ALL` 全部、`BEFORE_DATE` 业务日期早于某一天的；状态只往前走：`REQUESTED` 已登记 → `DISPATCHED` 已交给数据处理服务 → `COMPLETED` 已清除完。索引 `(enterprise_id, request_id)`、`(status, request_id)`。
+
+设置是**企业一级**的，不分正式环境和沙箱环境、不分来源系统（DN-70 写的是“企业级开关”）。范围里用的编码和上传条件规则是同一套，也就是字典下发给 ERP 的写法：大类编码、品名编码（品名标识的十进制写法）、品牌编码（品牌标识的十进制写法）、ERP 自己的仓库编码。
+
+数据库账号：这一批加了四条表级授权（`deploy/init/tidb/90-table-grants.sql` 末尾，**待确认**）：`sdp_downstream` 对设置表能查、插、改，对变更记录表能查、插，对清除请求表能查、插、改，三张表都不给删除；`sdp_gateway` 只能查设置表。`sdp_upstream` 没有授权（价格上传设置不对上游披露）。`PriceUploadGrantsIT` 用各个账号实际连库核对，并且核对库里这三张表上的授权和脚本里写的一条不多一条不少。
+
+### 状态机
+
+照 PRD 04 的 SM-11，三个状态：关闭（`OFF`，默认）、开启·参与披露（`ON_SHARE`）、开启·仅自查与对标（`ON_SELF`）。转换写在 `PriceUploadStateMachine` 里，`PriceUploadStateMachineTest` 逐条对着：
+
+| 从 | 动作 | 到 |
+| --- | --- | --- |
+| 关闭 | 开启（参与披露） | 开启·参与披露 |
+| 关闭 | 开启（仅自查与对标） | 开启·仅自查与对标 |
+| 开启·参与披露 | 用途改为仅自查与对标 | 开启·仅自查与对标 |
+| 开启·仅自查与对标 | 用途改为参与披露 | 开启·参与披露 |
+| 开启·参与披露、开启·仅自查与对标 | 关闭 | 关闭 |
+| 三个状态 | 清除已上传的价格 | 不变 |
+
+别的都不允许（3970）：开着再开、关着再关、关着改用途、改成现在的用途。改设置是带版本号和原状态条件的更新，两个人同时改只有一个改得动，另一个报 3971。
+
+### 规则
+
+- **开启**要确认《价格数据授权条款》（3972），平台记下确认的时间。开启时可以带范围和口径默认值，不带就用上次留下的（从来没有设过：四个维度都不限；含税、仓库自提价、理计）。条款的文本和版本号现在没有地方存，只记了确认的时间〔待确认〕。
+- **范围**（DN-71）：四个维度之间是“并且”，一个维度里的多个取值是“或者”。大类最多 50 个，其余每个维度最多 100 个，每个取值最多 64 个字符；取值去掉两头的空白、去重、排序以后存。大类要是启用、在受理范围内的钢材大类，品牌要在品牌字典里（在 `sdp-downstream-api` 里问主数据），品名和仓库只核对写法。不对的报 3975。只有开着的时候能改（3974），和现在的一样不用保存（3976）。
+- **口径默认值**（DN-72）：是否含税、价格条件（仓库自提价、送到价）、计重方式（理计、磅计）。只有开着的时候能改（3974），和现在的一样不用保存（3976）。
+- **关闭**即时生效；可以同时提交“清除全部已上传的价格”，这时关闭和登记清除请求在一个事务里，留一条变更记录。
+- **清除**（US-D15 第 2 条）：什么状态下都可以提交，不改开关。范围是“指定业务日期之前”时要带日期、日期不晚于今天，“全部”时不带（3978）。事务里登记请求、写变更记录；事务提交以后才发消息，发出去了把状态推到“已交出去”，没发出去（没有配主题、消息队列连不上）请求留在“已登记”，接口照样成功。**任何地方都不返回清了多少行。**
+- 只经营非钢材的企业没有价格上传设置（US-D04）：看设置时 `applicable` 是 false，六个修改接口都拒绝（3979）。是不是只经营非钢材在 `sdp-downstream-api` 里问企业模块的准入申请。
+- 权限照 PRD 01 第 3.4 节“价格上传开关、范围、清除”（`Feature.DN_PRICE_UPLOAD`）：只有企业管理员能看、能改，别的下游角色看不到。企业标识只取登录态。
+- **审计**：每次变更一条 `UPLOAD_SETTING_CHANGE`，对象是这家企业的价格上传设置（`PRICE_UPLOAD_SETTING`），单独提交的清除对象是清除请求（`PRICE_PURGE_REQUEST`）；前后值里是状态、范围、口径、清除范围，没有任何价格数据。**通知**：开关、范围、用途变了发 `DN_PRICE_SETTING_CHANGED`（DN-78）给本企业的企业管理员，事务提交以后才发；改口径默认值、提交清除不发（事件的变量只有开关、范围、用途三种）。
+
+### 一行的字段留不留
+
+`IngestFieldFilter` 是纯函数，`IngestFieldCatalog` 是每种数据（行级销售、销售日汇总、库存快照）收哪些字段的清单，照原型“接口文档”页的字段表。
+
+- **白名单**：清单以外的字段一律丢弃（`FIELD_DROPPED`，“收到禁止字段或未定义字段，已丢弃不落盘”）。用白名单不用黑名单，是因为禁止字段叫什么各家 ERP 不一样，列不全；接口加字段时要在清单里加，不加就会被丢弃。清单里的字段值只收文字、数字、真假；`specAttrs` 只收认得的键。报文最外层的字段同样处理（`filterEnvelope`）。
+- **价格组**（行级：`unitPrice`、`amount`、`taxIncluded`、`taxRate`、`priceTerm`、`provisional`、`paymentTerm`；日汇总：`amount`、`taxIncluded`、`priceTerm`、`provisional`；库存快照没有）整组留或者整组丢（`PRICE_DROPPED`）。丢的原因按这个先后判断：开关关着；不知道这一行是不是钢材（品名还没有映射）；非钢材；超出范围。**判断不了就丢**：行的大类、品名、品牌对不上标准值而范围限定了这个维度，算范围以外〔取最保守的做法，待确认〕。
+- 提示里只有字段的名字（最多列 20 个）和条数，**没有字段的值**；被丢弃的值不出现在返回的任何地方，也不进日志。批次提示每种原因一条。
+
+### 错误码
+
+x9xx 段的 70 至 79 归这里，3970 至 3979 都用了，定义在 `PriceUploadErrorCode`：
+
+| 错误码 | HTTP | 什么时候 |
+| --- | --- | --- |
+| 3970 | 409 | 状态机不允许的转换 |
+| 3971 | 409 | 带条件的更新没改动（被别的操作抢先了） |
+| 3972 | 400 | 开启时没有确认《价格数据授权条款》 |
+| 3973 | 409 | “仅用于本企业自查与行业对标”暂未开放 |
+| 3974 | 409 | 价格上传没有开启，不能改范围和口径默认值 |
+| 3975 | 400 | 范围里有不对的取值 |
+| 3976 | 400 | 和现在的设置相同，无需保存 |
+| 3977 | 400 | 请求内容不完整或者不对（服务被直接调用时；页面接口缺字段报 2002） |
+| 3978 | 400 | 清除范围不对 |
+| 3979 | 409 | 只经营非钢材的企业没有价格上传设置 |
+
+### 页面接口
+
+九个，契约在 `contracts/openapi/sdp-downstream-api.yaml`（`PriceUpload`、`PricePurge` 开头的结构），控制器 `DownstreamPriceUploadController`：
+
+| 接口 | 做什么 |
+| --- | --- |
+| `GET /api/downstream/upload-settings/price` | 现在的设置 |
+| `POST /api/downstream/upload-settings/price/open` | 开启 |
+| `POST /api/downstream/upload-settings/price/close` | 关闭，可以同时清除 |
+| `POST /api/downstream/upload-settings/price/usage` | 改披露用途 |
+| `PUT /api/downstream/upload-settings/price/scope` | 改范围 |
+| `PUT /api/downstream/upload-settings/price/defaults` | 改口径默认值 |
+| `GET /api/downstream/upload-settings/price/changes` | 变更记录 |
+| `GET /api/downstream/upload-settings/price/purges` | 清除请求 |
+| `POST /api/downstream/upload-settings/price/purges` | 提交清除 |
+
+`PriceUploadWiringConfiguration` 把价格上传和主数据、企业模块接起来（非钢材企业、范围取值核对），并且接上了挂牌画像的“是否提供价格数据”（`com.sdp.enterprise.listing.PriceUploadLookup`，T-M1-11 留的）：开着而且参与披露才算提供。
+
+### 给 ERP 的上传设置查询
+
+`GET /openapi/v1/settings` 的 `priceUpload` 原来恒返回未开启；这一批声明了 `UploadSettingPriceLookup` 的 Bean（`PriceUploadSettingLookup`），开放接口没有改：开着的时候给出范围和口径默认值（价格条件是 `EX_WAREHOUSE`、`DELIVERED`，计重方式是“理计”“磅计”，和上传报文里的写法一样），关着的时候范围和口径是 null。
+
+### 给上传接口的入口
+
+上传链路里**上传条件规则过滤在前、字段丢弃在后**：先按规则决定这一行收不收，再对收下的行丢弃没开的价格字段和禁止字段。两步合在一个入口 `UploadIntakeGate` 里，上传接口（T-M2-06）解析完一批数据、写消息队列之前调它一次就行（网关里注入这个 Bean）：
+
+```java
+UploadIntakeGate.Outcome outcome = intake.apply(caller.enterpriseId(), PriceFieldGate.DataType.SALES_LINE,
+        receivedAt,            // 平台收到这批数据的时间（东八区）
+        lines.stream().map(line -> new UploadIntakeGate.Row(
+                line.fields(),     // 这一行解析出来的字段（原样）
+                ruleFactsOf(line)  // 给规则过滤看的事实：UploadRuleGatewayReader.Row，见“上传条件规则”
+        )).toList());
+// outcome.rows()           留下的行，已经丢掉了不收的字段：只有这些往消息队列和原始归档里写
+// outcome.sourceIndexes()  留下的每一行是原来的第几行
+// outcome.filtered()       被规则过滤的条数；outcome.undetermined() 留下的里面有条件判断不了的条数
+// outcome.rowHints()       留下的每一行的提示（PRICE_DROPPED、FIELD_DROPPED）；outcome.hints() 批次提示
+// 报文最外层的字段另外过一遍：fields.applyEnvelope(type, envelope)
+```
+
+- 第一步原样调 7A 的 `UploadRuleGatewayReader.filter`（日汇总记录带上日汇总的标志，库存快照按库存规则）。**被规则过滤的行到此为止**：不进第二步，不计入 `PRICE_DROPPED`、`FIELD_DROPPED` 的条数，内容不出现在返回里。
+- 第二步只对留下的行调 `PriceFieldGate.apply`。是不是钢材、大类、品名、品牌直接用第一步那份事实里的（计量类型是吨位的算钢材，是数量的算非钢材，没有的算不知道），上传接口不用给两遍。
+- 这个先后有测试守着（`UploadIntakeGateIT`，用真实的规则服务和价格服务）：五行里两行被规则过滤，字段丢弃只拿到留下的三行，被过滤的行带的价格和客户名称不计进丢弃的条数、不出现在返回里；反过来做的话丢弃条数会是另一组数。
+- 一批读两次库：规则一次、价格上传设置一次（都是按主键或索引的点查）。用的是收到这批数据那一刻的设置。
+- 只要字段丢弃、不要规则过滤的地方（例如沙箱里只想看提示）可以单独用 `PriceFieldGate`。
+- 架构规则管着：`access.gateway` 包对 `access.price` 只能用只读的读取和丢弃字段的纯函数，改设置、提交清除的类和数据访问类到不了网关手里。
+
+### 查询走不走索引
+
+`PriceQueryPlanIT` 在三张共 19,000 行的临时表上（设置 5,000 行；变更记录 9,000 行其中一家企业 3,000 行；清除请求 5,000 行其中一家企业 2,000 行、300 行停在已登记）逐条看执行计划和扫描行数：设置按主键点查（上传接口每批问一次的就是它，扫描 1 行）；变更记录、清除请求的翻页走企业和标识的索引，一页 20 条扫描 42 行、最大的一页 100 条扫描 202 行，不随这家企业的行数涨；停在已登记的清除请求走状态索引；三条更新都按主键定位。按企业翻页的语句写了索引提示。结果写在 `backend/sdp-access/target/price-upload-perf-report.txt`，交任务时的一份在 `docs/dev/acceptance/T-M2-05/`。
+
+### 测试
+
+- `sdp-access`：`PriceUploadStateMachineTest`、`PriceUploadErrorCodeTest`、`PriceScopeTest`、`PricePurgeMessageTest`、`IngestFieldFilterTest`（纯逻辑）；`PriceUploadServiceIT`（照迁移脚本建的 `it_prc_svc_` 临时表，全部规则、并发、留痕、通知）；`UploadIntakeGateIT`（`it_prc_ord_` 临时表，规则过滤在前、字段丢弃在后）；`PricePurgeDispatchIT`（`it_prc_mq_` 临时表，清除消息经真实的 RocketMQ，主题 `IT_PRC_PURGE`）；`PriceQueryPlanIT`（`it_prc_perf_` 临时表）；`PriceUploadGrantsIT`（正式表，企业 9660901 至 9660904，各账号的授权）。测试企业在 9660000 至 9664999 里。
+- `sdp-downstream-api`：`DownstreamPriceUploadApiTest`（九个接口走 HTTP；替身登录的账号固定在两家种子企业，用例前后清这两家在三张表里的行和这个测试写的准入申请）、`DownstreamPriceUploadPermissionTest`。
+- `sdp-open-gateway`：`UploadSettingOpenApiIT` 里补了“价格上传开着的企业”一个用例（网关自己的只读账号读设置表）。
+- 架构规则“给网关的只读入口对价格上传只用只读的读取和丢弃字段的纯函数”和它的反例在 `SdpArchRules`、`SdpArchRulesTest`。
 
 ## 测试数据生成器
 
