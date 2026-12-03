@@ -267,6 +267,138 @@ class ProductLevelProbeTest {
         assertThat(repair.table().shownCount()).isLessThan(3);
     }
 
+    // ------------------------------------------------------------ 全国的 品名 × 时间（不涉及地区）
+
+    @Test
+    void nationwideProductByDay_queriedOneDayAtATime_theRingRevealsASumOfTwoBelowTheThreshold() {
+        // 全国、一个大类下的 3 个品名 × 3 天。数据就是反例一的那一圈，行读成品名、列读成天：
+        //            第 1 天       第 2 天       第 3 天
+        //   品名 1  1-3 号 ×      可见          4-6 号 ×
+        //   品名 2  4-6 号 ×      7-9 号 ×      可见
+        //   品名 3  可见          1-3 号 ×      7-9 号 ×
+        // 厂家怎么拿到两个方向的合计：一天一天分开查“按品类展开”（每次只有一个时间点，PV-86 无事可做），
+        // 得到当天各品名的格子和当天大类的数；再查一次整个范围的“按品类展开”，得到各品名三天的合计。
+        CellContributions[][] cells = ring();
+        boolean[][] shown = new boolean[3][3];
+        for (int day = 0; day < 3; day++) {
+            List<GroupMember> products = new ArrayList<>();
+            for (int product = 0; product < 3; product++) {
+                products.add(new GroupMember("p" + product, product, cells[product][day]));
+            }
+            // 当天各品名这一条线照第 9 步做：被隐藏的两个合起来 6 家，不用再拉可见的
+            Set<String> standalone = new HashSet<>(
+                    SiblingGroup.resolveSupplementary(products, null, Set.of(), disclosure()).standalone());
+            assertThat(standalone).hasSize(1);
+            for (int product = 0; product < 3; product++) {
+                shown[product][day] = standalone.contains("p" + product);
+            }
+            assertThat(passes(CellContributions.combine(List.of(cells[0][day], cells[1][day], cells[2][day]))))
+                    .as("当天大类的数可见").isTrue();
+        }
+        for (int product = 0; product < 3; product++) {
+            assertThat(passes(CellContributions.combine(List.of(cells[product]))))
+                    .as("这个品名三天合计可见").isTrue();
+        }
+
+        // （品名 1 三天合计 − 第 2 天）+（品名 3 三天合计 − 第 1 天）−（第 3 天大类 − 品名 2 第 3 天）
+        BigDecimal derived = total(CellContributions.combine(List.of(cells[0]))).subtract(total(cells[0][1]))
+                .add(total(CellContributions.combine(List.of(cells[2])))).subtract(total(cells[2][0]))
+                .subtract(total(CellContributions.combine(List.of(cells[0][2], cells[1][2], cells[2][2])))
+                        .subtract(total(cells[1][2])));
+        CellContributions two = CellContributions.combine(List.of(cells[0][0], cells[2][1]));
+        assertThat(derived).isEqualByComparingTo(total(two)).isEqualByComparingTo("60");
+        assertThat(passes(two)).as("（品名 1，第 1 天）+（品名 3，第 2 天）只有 3 家企业").isFalse();
+        assertThat(published(cells, shown).findings()).anySatisfy(finding -> {
+            assertThat(finding.kind()).isEqualTo(LinearAudit.Kind.BELOW_THRESHOLD);
+            assertThat(finding.unknowns()).containsExactly(0, 7);
+        });
+
+        // 就算时间方向也照第 9 步补上（OQ-303 第二部分如果按“一条线一条线补”来解决），这张表一格也不变：
+        // 每个品名被隐藏的两天合起来也是 6 家。所以这一圈不靠“时间方向没有补充屏蔽”
+        CrossTable bothDirections = CrossTable.resolve(cells, disclosure(), CrossTable.Mode.CONSISTENT);
+        for (int product = 0; product < 3; product++) {
+            for (int day = 0; day < 3; day++) {
+                assertThat(bothDirections.isShown(product, day)).isEqualTo(shown[product][day]);
+            }
+        }
+    }
+
+    @Test
+    void nationwideProductByDay_inOneTimeSeriesQueryWhereAHiddenDayHidesTheWholeSeries_nothingIsDerivable() {
+        // 对照：PV-86 按最严的读法（一条系列只要有一个时间点不可见，这次查询里整条系列都不显示）并且厂家只能这么查。
+        // 三个品名各有两天不够门槛，三条系列都不显示；剩下的只有各品名三天的合计、各天大类的数、总计。
+        // 只凭这些合计，这张表上算不出不够门槛的数。PV-86 只管一次查询之内；上一条用例是分开查。
+        CellContributions[][] cells = ring();
+        boolean[][] nothingShown = new boolean[3][3];
+        assertThat(published(cells, nothingShown).clean()).isTrue();
+    }
+
+    @Test
+    void oneProductOverTime_rangeMinusTheOtherDays_isTheHiddenDay_theEasierRouteThanTheRing() {
+        // 时间方向已经登记的相减（OQ-303 第二部分，PV-24）：一个品名、全国、三天。第 2 天只有 3 家，不单独显示，
+        // “只并入更长周期展示”；三天的范围可见。PRD 08 第 1.7 节写品名一级跨周期“不变”，时间方向没有补充屏蔽。
+        List<CellContributions> days = List.of(some(1, 6, "50"), some(1, 3, "10"), some(7, 6, "70"));
+        assertThat(passes(days.get(1))).isFalse();
+        assertThat(passes(CellContributions.combine(days))).isTrue();
+
+        // 范围 − 第 1 天 − 第 3 天 = 第 2 天。只要一个被隐藏的格子、一个方向的合计，不用排出一圈
+        LinearAudit.Report asWritten = LinearAudit.analyze(days, List.of(new int[] {0}, new int[] {2},
+                new int[] {0, 1, 2})).enumerate(disclosure(), List.of(), CAP, false);
+        assertThat(asWritten.findings()).anySatisfy(finding -> {
+            assertThat(finding.kind()).isEqualTo(LinearAudit.Kind.BELOW_THRESHOLD);
+            assertThat(finding.unknowns()).containsExactly(1);
+        });
+        // PV-24 自己举的例子是同一回事：“第 1 至 2 天”减“第 1 天”
+        LinearAudit.Report twoRanges = LinearAudit.analyze(days, List.of(new int[] {0}, new int[] {0, 1}))
+                .enumerate(disclosure(), List.of(), CAP, false);
+        assertThat(twoRanges.has(LinearAudit.Kind.BELOW_THRESHOLD)).isTrue();
+
+        // 假如时间方向也照第 9 步做（把第 2 天和数值最小的可见的一天合并），这条线上就算不出来了；
+        // 但上面那一圈在两个方向都做了第 9 步以后还在
+        List<GroupMember> line = new ArrayList<>();
+        for (int day = 0; day < 3; day++) {
+            line.add(new GroupMember("d" + day, day, days.get(day)));
+        }
+        List<int[]> equations = new ArrayList<>();
+        equations.add(new int[] {0, 1, 2});
+        for (String key : SiblingGroup.resolveSupplementary(line, null, Set.of(), disclosure()).standalone()) {
+            equations.add(new int[] {Integer.parseInt(key.substring(1))});
+        }
+        assertThat(equations).hasSize(2);
+        assertThat(LinearAudit.analyze(days, equations).enumerate(disclosure(), List.of(), CAP, false).clean())
+                .isTrue();
+    }
+
+    /** 发布的数是：shown 的格子、每行的合计、每列的合计、总计。未知数的下标是 行号 × 列数 + 列号。只凭发布的数。 */
+    private static LinearAudit.Report published(CellContributions[][] cells, boolean[][] shown) {
+        int rows = cells.length;
+        int cols = cells[0].length;
+        List<CellContributions> unknowns = new ArrayList<>();
+        List<int[]> equations = new ArrayList<>();
+        int[] everything = new int[rows * cols];
+        for (int i = 0; i < rows; i++) {
+            int[] row = new int[cols];
+            for (int j = 0; j < cols; j++) {
+                unknowns.add(cells[i][j]);
+                row[j] = i * cols + j;
+                everything[i * cols + j] = i * cols + j;
+                if (shown[i][j]) {
+                    equations.add(new int[] {i * cols + j});
+                }
+            }
+            equations.add(row);
+        }
+        for (int j = 0; j < cols; j++) {
+            int[] column = new int[rows];
+            for (int i = 0; i < rows; i++) {
+                column[i] = i * cols + j;
+            }
+            equations.add(column);
+        }
+        equations.add(everything);
+        return LinearAudit.analyze(unknowns, equations).enumerate(disclosure(), List.of(), CAP, false);
+    }
+
     /** 随机的一个格子：两成没有数据，其余是 1 到 9 家企业（从 14 家里取），每家 1 到 200。 */
     private static CellContributions randomCell(Random random) {
         if (random.nextInt(5) == 0) {
