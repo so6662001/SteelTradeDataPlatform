@@ -119,7 +119,7 @@ class RolePermissionsMatrixTest {
     }
 
     @Test
-    void 三张表一共53行功能259格_15个角色() {
+    void 三张表一共54行功能265格_15个角色() {
         int rows = 0;
         int cells = 0;
         int roles = 0;
@@ -128,8 +128,8 @@ class RolePermissionsMatrixTest {
             cells += table.titles().size() * table.roleNames().size();
             roles += table.roleNames().size();
         }
-        assertThat(rows).isEqualTo(53).isEqualTo(Feature.values().length);
-        assertThat(cells).isEqualTo(259);
+        assertThat(rows).isEqualTo(54).isEqualTo(Feature.values().length);
+        assertThat(cells).isEqualTo(265);
         assertThat(roles).isEqualTo(15).isEqualTo(Role.values().length);
     }
 
