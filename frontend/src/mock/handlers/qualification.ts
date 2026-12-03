@@ -607,6 +607,8 @@ function applicationDetail(a: MockApplication): QualificationApplicationDetail {
     options: a.categories.map((c) => optionOf(categoryOf(c.code))),
     hints: hintsOf(a),
     certificationStatus: 'CERTIFIED',
+    /* T-M1-23：营业执照经营范围，取自企业认证，只读。模拟数据里每家都给同一段 */
+    businessScope: '（模拟数据）钢铁冶炼、钢压延加工；金属制品制造、销售',
     records: s.records.filter((r) => r.applicationId === a.applicationId),
   }
 }
@@ -672,6 +674,29 @@ function mineView(): QualificationMine {
   }
 }
 
+/* T-M1-23：驳回的主要原因的说法，和后端一样：这一项审核要点的叫法加上不满足时的答案 */
+const REJECT_REASON_LABELS: Record<QualificationCheckResult['check'], string> = {
+  CAPACITY: '是否有自己的生产能力：否',
+  IN_SCOPE: '资格品类是否在受理范围内：不在',
+  BRAND_OWNED: '品牌是否归其所有：否',
+  AFFILIATES_CHECKED: '集团关联企业是否已核对：有疑问',
+}
+
+/** T-M1-23：和后端同一个算法。驳回的申请在四项审核要点上各被判为不满足几次，次数最多的是主要原因，并列的都给；
+ * 一项不满足的都没有记的算“归不了类”。 */
+function rejectReasonsOf(rejected: MockApplication[]): Pick<QualificationCategoryStat, 'mainRejectReasons' | 'rejectedUnclassified'> {
+  const counts = CHECKS.map((check) => ({
+    check,
+    label: REJECT_REASON_LABELS[check],
+    count: rejected.filter((a) => a.checks.some((c) => c.check === check && !c.satisfied)).length,
+  }))
+  const top = Math.max(0, ...counts.map((c) => c.count))
+  return {
+    mainRejectReasons: top ? counts.filter((c) => c.count === top) : [],
+    rejectedUnclassified: rejected.filter((a) => !a.checks.some((c) => !c.satisfied)).length,
+  }
+}
+
 function statOf(name: string, steel: boolean, codes: string[], categoryCode?: string): QualificationCategoryStat {
   const s = data()
   const apps = s.applications.filter((a) => a.categories.some((c) => codes.includes(c.code)))
@@ -685,6 +710,7 @@ function statOf(name: string, steel: boolean, codes: string[], categoryCode?: st
     inReview: apps.filter((a) => a.status !== 'APPROVED' && a.status !== 'REJECTED').length,
     ...(apps.some((a) => a.decidedAt) ? { averageReviewHours: 7.5 } : {}),
     qualifiedMills: s.qualifications.filter((q) => q.status === 'APPROVED' && q.categories.some((c) => codes.includes(c.code))).length,
+    ...rejectReasonsOf(apps.filter((a) => a.status === 'REJECTED')),
   }
 }
 
@@ -1001,6 +1027,14 @@ export function qualificationMocks(mocks: MockRegistry<OperationTypes>): void {
         recentRejected: recent.filter((a) => a.status === 'REJECTED').length,
         ...(recent.length ? { averageReviewHours: 7.5 } : {}),
         recentTruncated: false,
+        /* T-M1-23：按购买主体归并以后的数。模拟数据里没有集团归并，所以和上面按企业数的三个数一样 */
+        grantedBuyers: {
+          total: grantedRows.filter((q) => q.hasSteel || q.hasNonSteel).length,
+          steelOnly: grantedRows.filter((q) => q.hasSteel && !q.hasNonSteel).length,
+          nonSteelOnly: grantedRows.filter((q) => !q.hasSteel && q.hasNonSteel).length,
+          both: grantedRows.filter((q) => q.hasSteel && q.hasNonSteel).length,
+          truncated: false,
+        },
       }
     },
     examples: [
@@ -1018,10 +1052,23 @@ export function qualificationMocks(mocks: MockRegistry<OperationTypes>): void {
         categories: cats.map((c) => statOf(c.name, c.steel, [c.code], c.code)),
         steelTotal: statOf('钢材小计', true, cats.filter((c) => c.steel).map((c) => c.code)),
         nonSteelTotal: statOf('非钢材小计', false, cats.filter((c) => !c.steel).map((c) => c.code)),
+        /* T-M1-23：合计一行，每份申请只算一次（statOf 按“申报了这些大类里的任何一个”取申请，本来就不重复）；steel 固定 true，没有意义 */
+        total: statOf('合计', true, cats.map((c) => c.code)),
         truncated: false,
       }
     },
-    examples: [{ name: '按资格品类的统计', before: asAdmin }],
+    examples: [
+      { name: '按资格品类的统计', before: asAdmin },
+      {
+        /* T-M1-23：模拟数据里那份驳回的申请原来只写了依据（归不了类）；这个例子里给它记上两项不满足，看得到“驳回的主要原因” */
+        name: '驳回的申请记了哪几项审核要点不满足',
+        before: () => {
+          asAdmin()
+          const rejected = data().applications.find((a) => a.status === 'REJECTED')
+          if (rejected) rejected.checks = CHECKS.map((check) => ({ check, satisfied: check !== 'CAPACITY' && check !== 'BRAND_OWNED' }))
+        },
+      },
+    ],
   })
 
   mocks.define('listAdminQualificationMaterialItems', {
