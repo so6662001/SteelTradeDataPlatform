@@ -75,7 +75,8 @@ describe('GEO 常量', () => {
       /* 组件不把它开成属性：defineProps 里没有 open、geo 一类的项 */
       expect(/\b(open|geo|geoOpen)\??\s*:\s*(boolean|Boolean)/.test(code), file + ' 把开关做成了组件属性').toBe(false)
     }
-    expect(users.sort()).toEqual(['/src/components/DimTable.vue', '/src/components/GeoHold.vue', '/src/components/SampleNote.vue'])
+    /* 上游各页做出来以后也会读它（只许上面那几种读法），所以这里只要求三个共用组件在内，不把名单写死 */
+    expect(users).toEqual(expect.arrayContaining(['/src/components/DimTable.vue', '/src/components/GeoHold.vue', '/src/components/SampleNote.vue']))
 
     for (const f of ['.env.example', 'vite.config.ts', 'env.d.ts', 'index.html', 'src/main.ts']) {
       expect(/geo/i.test(readSrc(f)), f + ' 里出现了 geo').toBe(false)
