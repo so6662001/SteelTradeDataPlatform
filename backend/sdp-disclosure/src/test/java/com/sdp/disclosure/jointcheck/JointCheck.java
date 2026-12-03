@@ -67,10 +67,10 @@ final class JointCheck {
         }
     }
 
-    /** 不为空时，每一轮往里记一行耗时和规模（只给试算看哪里慢用）。 */
     /** 一个问题最多试几个格子。 */
     private static final int TRIES = 24;
 
+    /** 不为空时，每一轮往里记一行耗时和规模（只给试算看哪里慢用）。 */
     static List<String> trace;
 
     /** 试算超过了时间上限。 */
