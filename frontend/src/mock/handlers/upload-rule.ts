@@ -2,7 +2,7 @@
  *
  * 示例数据照原型页面 docs/prototype/downstream/upload-rules.html 的页面脚本（现在执行的规则 V7、版本历史 HISTORY、近 7 日已上传的基数 BASE）。
  * 这些数据只写在那个页面文件里，公共脚本里没有，proto() 取不到，所以抄在这里。原型没有的东西是编的：版本的标识、
- * 大类和品牌的编码（大类用上架画像的 mock 里的写法，品牌的编码是品牌标识的十进制写法）、仓库的编码。
+ * 大类和品牌的编码（都用上架画像的 mock 里的写法，页面上这两个条件的可选项就是从上架画像的选项接口取的）、仓库的编码。
  *
  * 和原型页面不一样的地方（规则以后端为准）：
  *   - 原型里销售和库存共用一个版本号（v1 到 v7）；后端是销售、库存各一套版本、各自编号。这里销售有 v1 到 v6、库存有 v1 到 v4；
@@ -130,7 +130,7 @@ const C = {
   cat: () => cond('INCLUDE', 'CATEGORY', 'IN', ['AUX_MATERIAL', 'CONSTRUCTION_STEEL', 'HOT_ROLLED_COIL'], ['配套辅材', '建筑钢材', '热轧板卷']),
   wh: () => cond('INCLUDE', 'WAREHOUSE', 'IN', ['WH01', 'WH02', 'WH03'], ['苏州望亭库', '上海宝山库', '无锡惠山库']),
   date: () => cond('INCLUDE', 'BIZ_DATE_FROM', 'GTE', ['2025-10-01']),
-  brand: () => cond('EXCLUDE', 'MILL', 'IN', ['900105'], ['北辰']),
+  brand: () => cond('EXCLUDE', 'MILL', 'IN', ['BR_05'], ['北辰']),
   ton: () => cond('EXCLUDE', 'LINE_WEIGHT', 'GT', ['500']),
 }
 

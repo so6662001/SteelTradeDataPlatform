@@ -1,0 +1,26 @@
+/* PG-D04 上传条件规则：这一页自己的样式，照原型 docs/prototype/downstream/upload-rules.html 页面里的 <style> 抄的。
+ * 原型的 .ft-box（样例文件试算的结果框）没有抄：那一块现在没有做。 */
+.src-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; flex: 1; max-width: 640px; }
+.src-pick .option-card { padding: 10px 14px; }
+.src-pick .option-card b { font-size: 14px; }
+.src-pick .option-card > span { display: block; font-size: 12px; color: var(--stp-sub); margin-top: 2px; }
+.ver-box { margin-left: auto; text-align: right; font-size: 13px; line-height: 1.8; }
+.ver-box .v { font-size: 20px; font-weight: 600; color: #18a058; }
+.natural-rule { flex-wrap: nowrap; align-items: flex-start; }
+.natural-rule .body { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; flex: 1; min-width: 0; line-height: 24px; }
+.natural-rule .pre { font-weight: 600; min-width: 56px; }
+.natural-rule .pre.ex { color: #b83a3e; }
+.natural-rule .side { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.natural-rule.added { border-color: #9cc5f7; background: #f7fbff; }
+.exec-tag { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; white-space: nowrap; cursor: help; }
+.exec-tag.both { background: #f0faf4; color: #1b7a47; border: 1px solid #cfe9da; }
+.exec-tag.erp { background: #fff8eb; color: #9a6400; border: 1px solid #f3dfb8; }
+.flow { display: flex; align-items: stretch; gap: 6px; }
+.flow .node { flex: 1; border: 1px solid var(--stp-border); border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.6; background: #fafbfc; }
+.flow .node b { display: block; font-size: 13px; margin-bottom: 2px; }
+.flow .arr { display: flex; align-items: center; color: #b0b7c3; }
+.tpl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tpl .option-card { cursor: default; }
+.big-num { font-size: 26px; font-weight: 600; }
+.big-num small { font-size: 13px; font-weight: 400; color: var(--stp-sub); margin-left: 4px; }
+.preview-line { padding: 10px 12px; border: 1px dashed #c8d0db; border-radius: 6px; background: #fafbfc; font-size: 13px; }
