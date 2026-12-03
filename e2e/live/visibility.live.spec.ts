@@ -6,7 +6,7 @@
  *
  * 走的是 PRD 04 的 SM-05 整个一圈，每一步页面上显示的都拿同一个登录态直接问后端得到的结果来对：
  *   未上架 →（页面：申请上架）→ 待审核 →（运营：通过）→ 已上架 →（页面：换方式、存白名单、确认画像）
- *   →（运营：下架；页面这时正开着“确认切换”的弹窗，点确认被后端拒绝）→ 已下架 →（页面：重新申请）→ 待审核 →（运营：不通过）→ 未上架。
+ *   →（运营：下架；页面这时正开着“确认切换”的弹窗，点确认被后端拒绝，3774）→ 已下架 →（页面：重新申请）→ 待审核 →（运营：不通过）→ 未上架。
  * 运营那几步页面还没有（PG-O04 是别的任务），用运营的登录态直接调 sdp-biz-api 的接口。
  *
  * 会往数据库写什么：
@@ -383,7 +383,7 @@ test.describe('名称可见性设置 · 联调', () => {
     expect(changes[0]!.changeType).toBe('PROFILE')
   })
 
-  test('后端拒绝：页面开着“确认切换”的弹窗时企业被运营下架，点确认后端报 3771；页面提示后端的话、关掉弹窗、重新取，变成已下架，只剩“申请上架”', async ({ page, browser, baseURL, expected }) => {
+  test('后端拒绝：页面开着“确认切换”的弹窗时企业被运营下架，点确认后端报 3774（没有上架的只能选“不上架”）；页面提示后端的话、关掉弹窗、重新取，变成已下架，只剩“申请上架”', async ({ page, browser, baseURL, expected }) => {
     await openAs(page, 'dn_admin')
     await card(page, 'REAL_NAME').click()
     await pickBar(page).getByRole('button', { name: '确认切换' }).click()
@@ -392,11 +392,11 @@ test.describe('名称可见性设置 · 联调', () => {
 
     await asOperator(browser, baseURL!, `/api/biz/admin/listings/${ENTERPRISE_ID}/delist`, { reason: DELIST_REASON })
 
-    expected.push('POST /api/downstream/listing/mode 409')
+    expected.push('POST /api/downstream/listing/mode 400')
     const refused = page.waitForResponse((r) => r.url().endsWith('/api/downstream/listing/mode') && r.request().method() === 'POST')
     await dlg.getByRole('button', { name: '确认切换' }).click()
     const body = (await (await refused).json()) as { code: number; message: string }
-    expect(body.code, '后端应该说状态不允许').toBe(3771)
+    expect(body.code, '已下架的企业换成实名，后端说上架方式不对').toBe(3774)
     await expect(lastMessage(page)).toContainText(body.message)
     await expect(dlg).toBeHidden()
 
