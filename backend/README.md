@@ -2723,26 +2723,54 @@ T-M4-03，T-M4-24、T-M4-25 在它上面加了两条规则（见下面“品名�
 
 实际执行的值（`DisclosureGranularity.executedWholePeriod`、`cappedBy`）= 下面三个里最粗的：全平台默认值；单独设的值（设了的话）；不比品名一级实际执行的最细时间粒度更细的最细整周期（例如品名一级到月的大类，整周期至少是月）。
 
-默认值改粗以后，单独设得比新默认值更细的大类按新默认值执行，**单独设的记录不改不删**（表、版本号、历史版本都不动）；默认值以后再改细，这些大类又按自己单独设的执行。页面接口在每个大类上给出 `wholePeriodStatus.basis`（`DEFAULT`、`OWN`、`DEFAULT_OVER_OWN`、`FINEST_TIME`）说明实际执行的是按哪一条定的；提交、复核默认值变更时用 `getDisclosureWholePeriodImpact` 看影响说明（`DisclosureWholePeriods.impact`，只算不写）。被默认值盖过的大类要对齐，由运营给它提交一条变更（带着比默认值细的值提交不了，3981）。
+#### 默认值改粗时，单独设得更细的大类随着变粗（业务方 2026-12-03 确认，OQ-350、OQ-351、OQ-410）
+
+- 默认值的变更和披露粒度别的变更一样：另一人复核，生效前公告。
+- 默认值改粗的变更**生效时**，已单独设、比新默认值更细的大类，它单独设的值改成新默认值，**仍算单独设**（不改回不单独设）；原来更细的值只留在这个大类的历史版本和审计里。
+- 以后默认值再改细，这些大类**不跟着变细**，停在变粗后的那一档；要变细得另提这个大类自己的变更单（放宽类：另一人复核，至少提前 7 天公告）。这一条不用专门写代码：它们是单独设的，实际执行的取默认值和单独设的值里更粗的。
+- 实际执行的值的算法没有变（上面三个里最粗的），所以从默认值生效到大类的记录改过来之间不会有更细的值漏出去；而且两步在同一个事务里。
+
+做法（`DisclosureWholePeriodFollowUp`，登记成参数中心的一个 `ParamChangeFollowUp`）：
+
+| 时候 | 做什么 |
+|---|---|
+| 提交默认值变更（`ParamChangeService.submit`） | 算出受影响的大类（已单独设、比新默认值更细的），连同各自从哪一档变到哪一档存进变更单的 `param_change.impact`（V283，JSON：`{"items":[{"objectKey","objectName","from","fromLabel","to","toLabel"}]}`）。没有受影响的存空清单 `{"items":[]}`；别的参数、别的类型的变更这一列是空。只算不写大类的记录 |
+| 查询 | 参数中心的变更单（`ParamChange.impact`：待复核、待生效、变更记录的列表和详情）、版本（`ParamVersion.impact`）、披露粒度列表里默认值在途的变更（`wholePeriodDefault.inFlight.impact`）都带着 |
+| 默认值变更生效（`ParamActivator.activateMember`，同一个事务） | **按生效那一刻的实际情况重新算一遍**：现行表里单独设得比新默认值更细的每个大类，各写一个新版本（单独设的值 = 新默认值，别的项不动），现行表、版本表、`param_rule_effective` 一起换。新版本的 `change_id` 记的是默认值的那条变更；每个大类一条审计（`PARAM_CHANGE`，对象是 `DISCLOSURE_GRANULARITY` 的这个大类，编号是默认值那条变更的，前后的内容都在），默认值那条变更的生效审计上记着带了几个、哪几个（`followUpCount`、`followUpObjects`）。有一个大类写不进去，默认值也不生效，下一轮一起重试 |
+| 一条大类的变更生效 | 它是在默认值改粗以前复核通过的、生效时单独设的值已经比现行默认值细：生效后紧接着按现行默认值变粗（多一个版本，同一个事务）。提交和复核时拦不住这种情形（那时默认值还没变） |
+
+清单和实际不一致的情形（提交到生效之间大类的单独设置又变了）：变更单上的清单是提交时算的，**生效以后不改写**；实际变粗了哪些以审计和大类的历史版本为准。提交以后才单独设得更细的大类照样随着变粗；提交以后自己已经变粗、改回不单独设的大类不动。
+
+别的要知道的：
+
+- 随着变粗得来的版本没有这个大类自己的变更单，所以参数中心里这个大类的变更单的版本号会跳号（例如 1、3），以 `disclosure_granularity_version` 的为准。`listDisclosureGranularityVersions` 在这样的版本上标 `followUp: true`，`changeId`、`changeNo` 给的是带着它变粗的那条变更。
+- `wholePeriodStatus.basis` 的 `DEFAULT_OVER_OWN`（单独设的值比默认值细、按默认值执行）正常情况下不会再出现；留着是因为实际执行的值仍然按“取更粗的”算，万一出现（例如默认值的变更和一条大类的变更在两个事务里前后脚生效）也不会出更细的数，页面能看出来。
+- 提交默认值变更以前想看影响，用 `getDisclosureWholePeriodImpact`（`DisclosureWholePeriods.impact`，只算不存；`ownAfter` 是生效以后这个大类单独设的值）。
+- 大类变更的方向（放宽还是收紧）按提交那一刻现行的默认值算，不看默认值在途的变更。
+- `ParamChangeFollowUp` 是参数中心新加的一个通用的接口（`appliesTo`、`impactAtSubmit`、`onActivated`），由 `ChangeTypeRegistry` 汇总；现在只有整周期这一个实现。别的参数要在生效的同一个事务里带着别的对象一起改，照这个做。
 
 `PlatformParams` 里这个参数标了 `.tentative("N-101")`，是为了过 `PlatformParamsPrdTest` 的对账（PRD 参数表 7.1 那一行的值带着待确认的标记）；起步值旬本身业务方已经确认。
 
-### 迁移（V280 至 V282）
+### 迁移（V280 至 V283）
 
 | 脚本 | 做什么 |
 |---|---|
 | V280 | `disclosure_granularity`：`whole_period` 改成可空，两列的注释改成现在的含义 |
 | V281 | `disclosure_granularity_version`：同上 |
 | V282 | 改数据：`sub_product_region` 不是全国的改成全国；`whole_period` 等于旬的改成空（不单独设）。现行表全部行都改；版本表只改还停在起步值（版本号 0）的大类的 0 版，生效过变更的大类的历史版本不动 |
+| V283 | 参数中心的变更单表 `param_change` 加一列 `impact`（可空的文本）：提交时算出的影响说明。只加列，已有的行是空 |
 
 - 执行前后各大类实际执行的值不变：品名以下的地区实际执行的本来就是全国（代码写死）；默认值是旬时，单独设旬和不单独设是一回事，而且旬是最细的一档，以后默认值怎么改，“单独设旬”和“不单独设”实际执行的都一样。`DisclosureGranularityMigrationIT` 在临时表上逐个大类比过。
 - 新代码读执行以前和执行以后的数据都对（省、地级市认得，实际执行的照样是全国）。**老代码读不了执行以后的数据**（不认得 `NATIONAL` 和空的整周期，读取入口会报 5820），所以脚本要和带这两个任务的程序一起上：先停老程序或者先上新程序，再执行脚本。
 - V282 可以重复执行，第二次一行都不改。
+- V283 也要和程序一起上：带这两个任务的程序读写 `param_change` 时带着 `impact` 列，没有执行 V283 的库上参数中心的提交、查询都会失败；老程序读写加了列的表不受影响（它不提这一列）。不涉及新的库级、表级授权。
 - 生效过变更的大类（版本号大于 0）执行以后现行表的那一行和它最新的历史版本、参数中心 `param_rule_effective` 里的内容会不一样（后两者留着当时的写法）；实际执行的不受影响，下次生效新的一版时对齐。
 
 ### 审计和通知
 
 这两个任务没有新加审计动作和通知事件：按品类单独设走的是披露粒度的变更，默认值走的是平台参数的变更，提交、复核、驳回、撤回、撤销、生效各自的审计（`PARAM_CHANGE`）和通知（8.3 待复核、8.2 披露参数将调整、未提前公告、公告作废）都是参数中心已有的。被拒绝的提交（3980、3981）不进变更单表，不发通知。
+
+多出来的审计记录用的还是 `PARAM_CHANGE`：大类随默认值变粗时每个大类一条（见上面）；提交、复核、生效的审计在变更单带着影响说明时多记 `impactCount`、`impactObjects`，生效的那一条再记 `followUpCount`、`followUpObjects`。大类随着变粗不另发通知：默认值的变更本身按参数中心的规则公告过了〔开发设计〕。
 
 ### 变更怎么走
 
@@ -2785,7 +2813,7 @@ CategoryDisclosureGranularity configured = snapshot.configured("PIPE"); // 配�
 | `listDisclosureGranularityVersions` | `GET /api/biz/disclosure/granularity/{categoryCode}/versions` | 一个大类的历史版本，新的在前，最后是起步值 |
 | `getDisclosureGranularityAt` | `GET /api/biz/disclosure/granularity/{categoryCode}/at?time=` | 某个时刻生效的是哪一版；时刻不能晚于现在 |
 | `submitDisclosureGranularityChange` | `POST /api/biz/disclosure/granularity/{categoryCode}/changes` | 提交一个大类的变更，交给参数中心。`value.wholePeriod` 给 `null` 或者不给是不单独设 |
-| `getDisclosureWholePeriodImpact` | `GET /api/biz/disclosure/whole-period/impact?defaultValue=` | 全平台默认值改成另一档以后各大类实际执行的整周期怎么变（影响说明）；只算不写（T-M4-25 加的） |
+| `getDisclosureWholePeriodImpact` | `GET /api/biz/disclosure/whole-period/impact?defaultValue=` | 提交以前的预览：全平台默认值改成另一档以后各大类实际执行的整周期、单独设的值怎么变；只算不存（T-M4-25 加的）。变更单上存着的那一份清单在参数中心的变更单上（`impact`） |
 
 复核、驳回、撤回、撤销、变更记录用参数中心的接口（`/api/biz/param-changes…`）。整周期的全平台默认值也用参数中心的接口提交（变更类型 `PLATFORM_PARAM`，对象键 `disclosure.wholePeriod`），这里没有另开提交入口。
 
@@ -2815,8 +2843,8 @@ T-M4-03 的在 `DisclosureParamErrorCode` 里〔开发设计〕，T-M4-24、T-M4
 
 ### 测试
 
-- 单元测试：取值类型和取粗（sdp-common 的 `DisclosureGranularityTest`）、内容的写法和合法范围（`DisclosureGranularityCodecTest`）、变更类型的规则和全流程（`DisclosureGranularityChangeTest`，内存里的存取）、读取入口的缓存和保底（`CachedDisclosureGranularityReaderTest`）、整周期按哪一条定和影响说明（`DisclosureWholePeriodsTest`）、错误码（`DisclosureParamErrorCodeTest`、`DisclosureRuleErrorCodeTest`）、装配的条件（`SdpDisclosureParamsAutoConfigurationTest`）、两个回补参数（`BackfillParamsReviewTest`）。
-- 集成测试连真的 TiDB、用业务后台自己的账号，表是照迁移脚本建的临时表（`it_dsc_` 开头，跑完删掉）：`JdbcDisclosureGranularityStoreIT`（起步值、读写、执行计划、各应用账号的授权现状；正式的两张表只读，执行 V280 至 V282 以前和以后都读得出来）、`DisclosureGranularityActivationIT`（提交到生效的全过程、生效事务一起成一起不成、默认值经参数中心改了以后实际执行的值）、`DisclosureGranularityMigrationIT`（V280 至 V282：在照老结构建的临时表 `it_dsc_7l_mig_` 上执行，核对改了哪些行、历史版本不动、可以重复执行、执行前后实际执行的值一样、新代码读老数据）。
+- 单元测试：取值类型和取粗（sdp-common 的 `DisclosureGranularityTest`）、内容的写法和合法范围（`DisclosureGranularityCodecTest`）、变更类型的规则和全流程（`DisclosureGranularityChangeTest`，内存里的存取）、读取入口的缓存和保底（`CachedDisclosureGranularityReaderTest`）、整周期按哪一条定和影响说明（`DisclosureWholePeriodsTest`）、默认值改粗时大类随着变粗和变更单上的清单（`DisclosureWholePeriodFollowUpTest`）、错误码（`DisclosureParamErrorCodeTest`、`DisclosureRuleErrorCodeTest`）、装配的条件（`SdpDisclosureParamsAutoConfigurationTest`）、两个回补参数（`BackfillParamsReviewTest`）。
+- 集成测试连真的 TiDB、用业务后台自己的账号，表是照迁移脚本建的临时表（`it_dsc_` 开头，跑完删掉）：`JdbcDisclosureGranularityStoreIT`（起步值、读写、执行计划、各应用账号的授权现状；正式的两张表只读，执行 V280 至 V282 以前和以后都读得出来）、`DisclosureGranularityActivationIT`（提交到生效的全过程、生效事务一起成一起不成、默认值经参数中心改了以后实际执行的值、默认值改粗时大类在同一个事务里随着变粗、带着变粗时有一个大类写不进去默认值也不生效）、`DisclosureGranularityMigrationIT`（V280 至 V282：在照老结构建的临时表 `it_dsc_7l_mig_` 上执行，核对改了哪些行、历史版本不动、可以重复执行、执行前后实际执行的值一样、新代码读老数据）。
 - `sdp-biz-api` 的 `DisclosureGranularityApiTest` 把应用起起来走真的 HTTP，披露粒度的两张表和参数中心的三张表都换成临时表（`it_dsc_api_` 开头），品类树用真的（只读），另加两个不进库的测试大类（编码以 `T_M4_03_` 开头）；通知的接收企业固定成 9620001 至 9620003（不进库）。`sdp-aggregator` 的 `AggregatorDisclosureGranularityWiringTest` 核对聚合服务用自己的账号读得到正式表。
 - 测试不改正式表里的现行配置。
 
