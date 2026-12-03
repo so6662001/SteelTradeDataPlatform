@@ -31,7 +31,10 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 class JointMeasurementTest {
 
     private static final long NODE_CAP = 200_000;
-    private static final long BUDGET_MILLIS = 240_000;
+    /** 一张表一种口径最多跑多久；超过的记“超时没跑完”。 */
+    private static final long BUDGET_MILLIS = 60_000;
+    /** 一组最多跑多久；到点以后剩下的表不再开始，记“没轮到”。Maven 的锁是各线共用的，不长时间占着。 */
+    private static final long GROUP_MILLIS = Long.getLong("jointcheck.groupSeconds", 420L) * 1000;
 
     private record Config(String name, int provinces, int cities, int specs, int walls, int enterprises,
                           double reach, int seeds) {
@@ -51,26 +54,27 @@ class JointMeasurementTest {
     @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "province40")
     void province40() throws IOException {
         measure("province40", List.of(
-                new Config("31省x40格，20家", 31, 0, 8, 5, 20, 3.0, 3),
-                new Config("31省x40格，60家", 31, 0, 8, 5, 60, 3.0, 3),
-                new Config("31省x40格，200家", 31, 0, 8, 5, 200, 3.0, 3),
-                new Config("31省x40格，600家", 31, 0, 8, 5, 600, 3.0, 3)));
+                new Config("31省x40格，200家", 31, 0, 8, 5, 200, 3.0, 2),
+                new Config("31省x40格，600家", 31, 0, 8, 5, 600, 3.0, 2),
+                new Config("31省x40格，2000家", 31, 0, 8, 5, 2000, 3.0, 2)));
     }
 
     @Test
     @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "province160")
     void province160() throws IOException {
         measure("province160", List.of(
-                new Config("31省x160格，200家", 31, 0, 16, 10, 200, 3.0, 2),
-                new Config("31省x160格，600家", 31, 0, 16, 10, 600, 3.0, 2)));
+                new Config("31省x160格，600家", 31, 0, 16, 10, 600, 3.0, 1),
+                new Config("31省x160格，2000家", 31, 0, 16, 10, 2000, 3.0, 1),
+                new Config("31省x160格，6000家", 31, 0, 16, 10, 6000, 3.0, 1)));
     }
 
     @Test
     @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "city")
     void city() throws IOException {
         measure("city", List.of(
-                new Config("10省x5市x40格，200家", 10, 5, 8, 5, 200, 4.0, 2),
-                new Config("10省x5市x40格，600家", 10, 5, 8, 5, 600, 4.0, 2)));
+                new Config("10省x5市x40格，600家", 10, 5, 8, 5, 600, 4.0, 1),
+                new Config("10省x5市x40格，2000家", 10, 5, 8, 5, 2000, 4.0, 1),
+                new Config("10省x5市x40格，6000家", 10, 5, 8, 5, 6000, 4.0, 1)));
     }
 
     /**
@@ -168,8 +172,15 @@ class JointMeasurementTest {
                 + "\t联立指定隐藏的格子数(从严)\t轮数(从严)\t退到A(从严)\t最大一块的未知类数\t搜索节点数"
                 + "\t逐对耗时ms\t联立耗时ms(从严)\t联立耗时ms(只凭发布的数)\t联立耗时ms(从严+不许唯一算出)\n");
         int rows = 0;
+        long groupStarted = System.nanoTime();
         for (Config config : configs) {
             for (int seed = 1; seed <= config.seeds(); seed++) {
+                if ((System.nanoTime() - groupStarted) / 1_000_000 > GROUP_MILLIS) {
+                    out.append(config.name()).append('\t').append(seed).append("\t没轮到（这一组的时间用完了）\n");
+                    rows++;
+                    write(group, out);
+                    continue;
+                }
                 Scenarios.Scenario scenario = Scenarios.random(config.name(), 7_000L + seed, config.provinces(),
                         config.cities(), config.specs(), config.walls(), config.enterprises(), config.reach());
                 RegionTable table = RegionTable.of(scenario.hierarchy(), Scenarios.TOP, scenario.trees());
@@ -187,7 +198,10 @@ class JointMeasurementTest {
                 long pairwiseMillis = (System.nanoTime() - t0) / 1_000_000;
                 Run strict = run(scenario, new JointCheck.Options(true, false, NODE_CAP, 5000, BUDGET_MILLIS));
                 Run published = run(scenario, new JointCheck.Options(false, false, NODE_CAP, 5000, BUDGET_MILLIS));
-                Run cells = run(scenario, new JointCheck.Options(true, true, NODE_CAP, 5000, BUDGET_MILLIS));
+                // “够门槛的隐藏格子也不许被唯一算出”这一种只在小规模的一组里跑
+                Run cells = group.equals("small")
+                        ? run(scenario, new JointCheck.Options(true, true, NODE_CAP, 5000, BUDGET_MILLIS))
+                        : new Run(null, 0, "没跑");
                 out.append(config.name()).append('\t').append(seed).append('\t').append(scenario.leafRegions())
                         .append('\t').append(scenario.leaves()).append('\t').append(dataAtoms)
                         .append('\t').append(count(alone, false, true))
