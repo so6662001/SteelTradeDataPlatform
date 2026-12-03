@@ -1,0 +1,660 @@
+{
+ "scope": "profile",
+ "title": "画像改了两处，还没有确认",
+ "how": "两边都把“规模档（钢材）”换成“100 万吨以上”，在“经营大类”里去掉“热轧板卷”。",
+ "screenshots": [
+  {
+   "block": "标题区",
+   "proto": "screenshots/05-profile-page-head.prototype.png",
+   "project": "screenshots/05-profile-page-head.project.png"
+  },
+  {
+   "block": "企业画像",
+   "proto": "screenshots/05-profile-profile.prototype.png",
+   "project": "screenshots/05-profile-profile.project.png"
+  },
+  {
+   "block": "名录预览",
+   "proto": "screenshots/05-profile-preview.prototype.png",
+   "project": "screenshots/05-profile-preview.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 165,
+  "project": 164
+ },
+ "compared": 7695,
+ "diffs": [
+  {
+   "key": "画像和预览",
+   "prop": "高",
+   "proto": "896.83",
+   "project": "864.83",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像",
+   "prop": "高",
+   "proto": "896.83",
+   "project": "864.83",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/表单",
+   "prop": "高",
+   "proto": "754.73",
+   "project": "722.73",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/经营大类/用途框/第3句",
+   "prop": "文字",
+   "proto": "生效：增加的大类确认后立即在名录中生效；去掉的大类自下一个数据池调整周期（2026-12-01）起生效。平台会按月把申报与上传数据做内部核对，不一致时提醒你更正，不代你修改，也不向厂家展示核对结果。",
+   "project": "生效：增加的大类确认后立即在名录中生效；去掉的大类自下一个数据池调整周期（—）起生效。平台会按月把申报与上传数据做内部核对，不一致时提醒你更正，不代你修改，也不向厂家展示核对结果。",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "企业画像/数据覆盖声明",
+   "prop": "高",
+   "proto": "96",
+   "project": "64",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/数据覆盖声明/内容",
+   "prop": "高",
+   "proto": "96",
+   "project": "64",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/数据覆盖声明/小字1",
+   "prop": "文字",
+   "proto": "让厂家知道你上传的是全部还是部分数据。应与 上传条件规则 一致：当前 v7 为“仅建筑钢材、热轧板卷和配套辅材（非钢材）；仅苏州望亭库、上海宝山库、无锡惠山库”。",
+   "project": "让厂家知道你上传的是全部还是部分数据。应与 上传条件规则 一致：—",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/数据覆盖声明/小字1",
+   "prop": "宽",
+   "proto": "530",
+   "project": "378.25",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/数据覆盖声明/小字1",
+   "prop": "高",
+   "proto": "64",
+   "project": "32",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据",
+   "prop": "位置 y",
+   "proto": "829.83",
+   "project": "797.83",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据/标签",
+   "prop": "位置 y",
+   "proto": "829.83",
+   "project": "797.83",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据/内容",
+   "prop": "位置 y",
+   "proto": "829.83",
+   "project": "797.83",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据/小字1",
+   "prop": "位置 x",
+   "proto": "219",
+   "project": "177",
+   "step": "price-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据/小字1",
+   "prop": "位置 y",
+   "proto": "829.83",
+   "project": "797.83",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据/小字1/链接",
+   "prop": "位置 x",
+   "proto": "399",
+   "project": "357",
+   "step": "price-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据/小字1/链接",
+   "prop": "位置 y",
+   "proto": "838.83",
+   "project": "806.83",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据/取值",
+   "prop": "文字",
+   "proto": "不提供",
+   "project": "—",
+   "step": "price-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据/取值/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "price-no-api"
+  },
+  {
+   "key": "名录预览",
+   "prop": "高",
+   "proto": "896.83",
+   "project": "864.83",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片",
+   "prop": "高",
+   "proto": "335",
+   "project": "361",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/名称",
+   "prop": "文字",
+   "proto": "苏州恒运钢铁贸易有限公司",
+   "project": "开发示例贸易有限公司",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "名录预览/名录卡片/名称",
+   "prop": "宽",
+   "proto": "192",
+   "project": "160",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "名录预览/名录卡片/名称一行/标签[实名]",
+   "prop": "位置 x",
+   "proto": "236",
+   "project": "204",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "名录预览/名录卡片/标签一行",
+   "prop": "高",
+   "proto": "20",
+   "project": "46",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/标签一行/标签",
+   "prop": "文字",
+   "proto": "江苏 · 苏州市｜建筑钢材 · 主营｜配套辅材｜质量评级 A｜活跃",
+   "project": "江苏 · 苏州市｜建筑钢材 · 主营｜配套辅材｜质量评级 —｜活跃等级 —",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/标签一行/标签[质量评级 A]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/标签一行/标签[活跃]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/各项",
+   "prop": "位置 y",
+   "proto": "124",
+   "project": "150",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[所在省市]/名称",
+   "prop": "位置 y",
+   "proto": "124",
+   "project": "150",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[所在省市]/取值",
+   "prop": "位置 y",
+   "proto": "124",
+   "project": "150",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[所在省市]/取值/来源",
+   "prop": "位置 y",
+   "proto": "126",
+   "project": "152",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[经营大类]/名称",
+   "prop": "位置 y",
+   "proto": "145",
+   "project": "171",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[经营大类]/取值",
+   "prop": "位置 y",
+   "proto": "145",
+   "project": "171",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[经营大类]/取值/来源",
+   "prop": "位置 y",
+   "proto": "147",
+   "project": "173",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[规模档（钢材）]/名称",
+   "prop": "位置 y",
+   "proto": "181",
+   "project": "207",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[规模档（钢材）]/取值",
+   "prop": "位置 y",
+   "proto": "181",
+   "project": "207",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[规模档（钢材）]/取值/来源",
+   "prop": "位置 y",
+   "proto": "183",
+   "project": "209",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[规模档（非钢材）]/名称",
+   "prop": "位置 y",
+   "proto": "202",
+   "project": "228",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[规模档（非钢材）]/取值",
+   "prop": "位置 y",
+   "proto": "202",
+   "project": "228",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[规模档（非钢材）]/取值/来源",
+   "prop": "位置 y",
+   "proto": "204",
+   "project": "230",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[数据覆盖声明]/名称",
+   "prop": "位置 y",
+   "proto": "223",
+   "project": "249",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[数据覆盖声明]/取值",
+   "prop": "位置 y",
+   "proto": "223",
+   "project": "249",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[数据覆盖声明]/取值/来源",
+   "prop": "位置 y",
+   "proto": "225",
+   "project": "251",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[价格数据]/名称",
+   "prop": "位置 y",
+   "proto": "244",
+   "project": "270",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[价格数据]/取值",
+   "prop": "文字",
+   "proto": "不提供企业确认",
+   "project": "—企业确认",
+   "step": "price-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[价格数据]/取值",
+   "prop": "位置 y",
+   "proto": "244",
+   "project": "270",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[价格数据]/取值/来源",
+   "prop": "位置 x",
+   "proto": "199",
+   "project": "173",
+   "step": "price-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[价格数据]/取值/来源",
+   "prop": "位置 y",
+   "proto": "246",
+   "project": "272",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[接入时长]/名称",
+   "prop": "位置 y",
+   "proto": "265",
+   "project": "291",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[接入时长]/取值",
+   "prop": "文字",
+   "proto": "14 个月平台记录",
+   "project": "—平台记录",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[接入时长]/取值",
+   "prop": "位置 y",
+   "proto": "265",
+   "project": "291",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[接入时长]/取值/来源",
+   "prop": "位置 x",
+   "proto": "203.7",
+   "project": "173",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[接入时长]/取值/来源",
+   "prop": "位置 y",
+   "proto": "267",
+   "project": "293",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[数据质量评级]/名称",
+   "prop": "位置 y",
+   "proto": "286",
+   "project": "312",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[数据质量评级]/取值",
+   "prop": "文字",
+   "proto": "A平台评定",
+   "project": "—平台评定",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[数据质量评级]/取值",
+   "prop": "位置 y",
+   "proto": "286",
+   "project": "312",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[数据质量评级]/取值/来源",
+   "prop": "位置 x",
+   "proto": "167.91",
+   "project": "173",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[数据质量评级]/取值/来源",
+   "prop": "位置 y",
+   "proto": "288",
+   "project": "314",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[近 3 个月活跃等级]/名称",
+   "prop": "位置 y",
+   "proto": "307",
+   "project": "333",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[近 3 个月活跃等级]/取值",
+   "prop": "文字",
+   "proto": "活跃平台评定，只分 活跃 / 一般 / 停更",
+   "project": "—平台评定，只分 活跃 / 一般 / 停更",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[近 3 个月活跃等级]/取值",
+   "prop": "位置 y",
+   "proto": "307",
+   "project": "333",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[近 3 个月活跃等级]/取值/来源",
+   "prop": "位置 x",
+   "proto": "186",
+   "project": "173",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[近 3 个月活跃等级]/取值/来源",
+   "prop": "位置 y",
+   "proto": "309",
+   "project": "335",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/底部",
+   "prop": "位置 y",
+   "proto": "334",
+   "project": "360",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/底部/文字",
+   "prop": "位置 y",
+   "proto": "350",
+   "project": "376",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/底部/加入购物清单",
+   "prop": "位置 y",
+   "proto": "345",
+   "project": "371",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/看不到的",
+   "prop": "位置 y",
+   "proto": "396",
+   "project": "422",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/看不到的/标题",
+   "prop": "位置 y",
+   "proto": "409",
+   "project": "435",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/看不到的/各项",
+   "prop": "位置 y",
+   "proto": "436.09",
+   "project": "462.09",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/看不到的[单家销量]",
+   "prop": "位置 y",
+   "proto": "436.09",
+   "project": "462.09",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/看不到的[单家销量]/图标",
+   "prop": "位置 y",
+   "proto": "440.64",
+   "project": "466.64",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/看不到的[单家库存]",
+   "prop": "位置 y",
+   "proto": "436.09",
+   "project": "462.09",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/看不到的[单家库存]/图标",
+   "prop": "位置 y",
+   "proto": "440.64",
+   "project": "466.64",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/看不到的[单家价格与金额]",
+   "prop": "位置 y",
+   "proto": "464.19",
+   "project": "490.19",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/看不到的[单家价格与金额]/图标",
+   "prop": "位置 y",
+   "proto": "468.73",
+   "project": "494.73",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/看不到的[上传的条数与数据量]",
+   "prop": "位置 y",
+   "proto": "464.19",
+   "project": "490.19",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/看不到的[上传的条数与数据量]/图标",
+   "prop": "位置 y",
+   "proto": "468.73",
+   "project": "494.73",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/看不到的[客户信息（平台本就不采集）]",
+   "prop": "位置 y",
+   "proto": "492.28",
+   "project": "518.28",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/看不到的[客户信息（平台本就不采集）]/图标",
+   "prop": "位置 y",
+   "proto": "496.83",
+   "project": "522.83",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/看不到的[上传粒度]",
+   "prop": "位置 y",
+   "proto": "492.28",
+   "project": "518.28",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/看不到的[上传粒度]/图标",
+   "prop": "位置 y",
+   "proto": "496.83",
+   "project": "522.83",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/最下面一句",
+   "prop": "位置 y",
+   "proto": "532.38",
+   "project": "558.38",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/最下面一句/链接",
+   "prop": "位置 y",
+   "proto": "532.38",
+   "project": "558.38",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/标签一行/标签[质量评级 —]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/标签一行/标签[活跃等级 —]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "platform-rating-no-api"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "标题区",
+   "protoSize": "1184×72",
+   "projectSize": "1184×72",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 85248,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "企业画像",
+   "protoSize": "702×898",
+   "projectSize": "702×898",
+   "differing": 8,
+   "clearlyDiffering": 0,
+   "maxDelta": 1,
+   "total": 630396,
+   "box": "x 0–2，y 3–6",
+   "diffImage": "pixel-diff/05-profile-profile.png"
+  },
+  {
+   "region": "名录预览",
+   "protoSize": "468×898",
+   "projectSize": "468×898",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 420264,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

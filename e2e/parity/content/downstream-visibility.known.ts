@@ -48,6 +48,21 @@ async function replaceInText(project: Page, selector: string, from: string, to: 
   )
 }
 
+/** 换掉名录卡片里的字以后，让浏览器把这一块整个重画一遍。
+ * 不这样做的话截图里会留下换字之前的残影：“—”这个字的墨迹比它的格子往左多出不到 1 像素，换成别的字以后浏览器只重画格子以内的部分，
+ * 格子左边那一列像素还是原来“—”的（新换上的“A”往左多出的那一点也画不出来）。这是在页面上直接改字带来的，不是两边的页面有差别：
+ * 两边的结构、位置、样式量出来完全一样，重画以后那一列像素也一样。重画只是把这一块隐藏再显示，不改任何内容和样式 */
+async function repaintDirCard(project: Page): Promise<void> {
+  await project.evaluate(() => {
+    const dl = document.querySelector<HTMLElement>('.dir-card dl')
+    if (!dl) return
+    dl.style.display = 'none'
+    void dl.offsetHeight
+    dl.style.display = ''
+    if (!dl.getAttribute('style')) dl.removeAttribute('style')
+  })
+}
+
 /** 原型页面上写的“下一个数据池调整周期”的日期（原型是写死的示例日期） */
 const protoCycle = (proto: Page): Promise<string> => proto.evaluate(() => /调整周期（(\d{4}-\d{2}-\d{2})）/.exec(document.querySelector('.use-box')?.textContent ?? '')?.[1] ?? '')
 /** 两边状态条上的匿名编号（弹窗开着时它还在后面的页面上） */
@@ -147,6 +162,7 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
         },
         [tag, dd] as const,
       )
+      await repaintDirCard(project)
     },
   },
   {
@@ -178,6 +194,7 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
           if (shown && x.values[i]) shown.replaceWith(document.createTextNode(x.values[i]))
         })
       }, v)
+      await repaintDirCard(project)
     },
   },
   {
