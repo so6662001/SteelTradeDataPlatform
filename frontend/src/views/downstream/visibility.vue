@@ -250,9 +250,15 @@ function afterWrite(): void {
   void loadTargets()
 }
 
-/** 后端拒绝了。状态已经不是页面上显示的那个（3771），或者别人先改了（3772）：关掉弹窗，重新取。别的错误弹窗留着，改了可以再提交 */
-function rejected(e: unknown): void {
-  if (!isApiError(e) || (e.code !== 3771 && e.code !== 3772)) return
+/** 状态已经不是页面上显示的那个（3771），或者别人先改了（3772） */
+const STALE = [3771, 3772]
+/** 换上架方式时多一个 3774（上架方式不对）：页面只在已上架时发这个请求，发的都是后端认识的方式；
+ * 后端还说不对，是企业已经不是已上架了（比如刚被运营下架：没有上架的企业只能选“不上架”） */
+const STALE_ON_SWITCH = [...STALE, 3774]
+
+/** 后端拒绝了。页面上的状态过时了的那几种：关掉弹窗，重新取。别的错误弹窗留着，改了可以再提交 */
+function rejected(e: unknown, stale: number[] = STALE): void {
+  if (!isApiError(e) || e.code === undefined || !stale.includes(e.code)) return
   switchOpen.value = false
   profileOpen.value = false
   applyOpen.value = false
@@ -272,7 +278,7 @@ async function submitSwitch(): Promise<void> {
     apply(m, { form: true })
     afterWrite()
   } catch (e) {
-    rejected(e)
+    rejected(e, STALE_ON_SWITCH)
   } finally {
     busy.value = false
   }

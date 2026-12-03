@@ -991,22 +991,47 @@ describe('加载中、出错、后端拒绝', () => {
     expect(changeRows()).toHaveLength(8)
   })
 
-  it('换上架方式时后端说状态不允许（3771，比如刚被运营下架）：提示，关掉弹窗，重新取上架情况', async () => {
+  it('换上架方式时企业刚被下架：后端说“上架方式不对”（3774，没有上架的只能选不上架）；提示，关掉弹窗，重新取，页面是已下架', async () => {
     await open()
     await click(card('ANONYMOUS'))
     await click(button('确认切换', pickBar()))
     await tick('我已了解以上影响')
-    /* 这时候企业被下架了：换方式被拒绝，再取到的是已下架 */
+    /* 这时候企业被下架了：换方式被 mock 照后端的规则拒绝（联调时真实后端也是 3774），再取到的是已下架 */
     await delisted()
-    override = (req) => (req.operationId === 'changeDownstreamListingMode' ? refused(3771, '当前的上架状态不允许这个操作') : undefined)
     await click(button('确认切换', dialog()))
-    expect(errors.map((e) => e.code)).toEqual([3771])
+    expect(errors.map((e) => `${e.code} ${e.message}`)).toEqual(['3774 上架方式不对'])
     expect(openTitles()).toEqual([])
     expect(callsOf('getDownstreamListing')).toHaveLength(2)
     expect(text(role('status-tag'))).toBe('已下架')
     expect(cardOn()).toEqual(['NONE'])
     expect(hasRole('pick-bar')).toBe(false)
     expect(hasButton('确认切换')).toBe(false)
+  })
+
+  it('换上架方式时后端说状态不允许（3771，比如下架以后又有人提交了申请）：提示，关掉弹窗，重新取，页面是待审核', async () => {
+    await open()
+    await click(card('ANONYMOUS'))
+    await click(button('确认切换', pickBar()))
+    await tick('我已了解以上影响')
+    await pending()
+    await click(button('确认切换', dialog()))
+    expect(errors.map((e) => e.code)).toEqual([3771])
+    expect(openTitles()).toEqual([])
+    expect(callsOf('getDownstreamListing')).toHaveLength(2)
+    expect(text(role('status-tag'))).toBe('待审核')
+    expect(hasRole('pick-bar')).toBe(false)
+  })
+
+  it('确认画像、申请上架时的“上架方式不对”（3774）不算状态过时：只提示，弹窗留着', async () => {
+    await open()
+    await choose('coverage', 'FULL')
+    await click(headButton('确认并重新上架'))
+    await tick('我确认以上信息真实、与实际上传范围一致')
+    override = (req) => (req.operationId === 'confirmDownstreamListingProfile' ? refused(3774, '上架方式不对', 400) : undefined)
+    await click(button('确认并重新上架', dialog()))
+    expect(errors.map((e) => e.code)).toEqual([3774])
+    expect(openTitles()).toEqual(['确认并重新上架'])
+    expect(callsOf('getDownstreamListing')).toHaveLength(1)
   })
 
   it('确认画像时后端说别人先改了（3772）：提示，关掉弹窗，重新取，页面上是别人改过以后的', async () => {
