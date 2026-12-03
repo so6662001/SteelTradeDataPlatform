@@ -39,7 +39,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 /**
  * 准入组件整体：查询形态（PRD 08 第 1.1 节第 2 步）、可见范围（第 4 步）、品类有效池（第 5 步）。
- * 品类树、披露粒度、参数、范围、有效池都用替身；连真库的在 QueryAdmissionIT。
+ * 品类树、披露粒度、参数、范围、有效池都用替身；连真库的在聚合服务的 AggregatorQueryAdmissionIT
+ * 和上游查询服务的 UpstreamQueryAdmissionWiringTest。
  */
 class QueryAdmissionTest {
 
