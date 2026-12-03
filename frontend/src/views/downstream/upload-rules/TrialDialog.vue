@@ -184,7 +184,7 @@ async function save(): Promise<void> {
         <ElFormItem label="变更说明"><ElInput v-model="eff.note" type="textarea" :rows="2" :maxlength="NOTE_MAX" show-word-limit placeholder="选填。增减了哪些条件由平台自动记进变更摘要，这里写原因" /></ElFormItem>
       </ElForm>
       <div class="tip-box blue small">
-        生效后 ERP 下次调用规则拉取接口即可获得新版本，平台入口同时按新版本过滤。<b>规则变更只影响生效后上传的数据</b>，已上传的历史数据保持不变；是否清理历史数据由企业单独操作。变更写入审计日志并通知企业管理员。
+        生效后 ERP 下次调用规则拉取接口即可获得新版本，平台入口同时按新版本过滤。<b>规则变更只影响生效后上传的数据</b>，已上传的历史数据保持不变；是否清理历史数据由企业单独操作。变更写入审计日志。
       </div>
       <div v-if="totals && totals.pct !== null && totals.pct >= COVER_ALERT_PCT" class="tip-box orange small mt8" data-role="cover-tip">本次变更将使上传量减少约 {{ totals.pct }}%，覆盖范围明显变化。保存后请同步更新名录中的“数据覆盖声明”，让厂家知情。<PageLink page="visibility">名称可见性设置 ›</PageLink></div>
     </template>

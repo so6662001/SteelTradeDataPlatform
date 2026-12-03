@@ -202,12 +202,23 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     },
   },
   {
+    id: 'no-notify',
+    scopes: ['dialog-effective'],
+    title: '选生效时间那一步下面蓝色的说明，最后一句：原型是“变更写入审计日志并通知企业管理员。”，工程是“变更写入审计日志。”',
+    reason:
+      '后端现在保存规则只留痕、不发通知：PRD 08 第 8 节没有上传条件规则的通知事件，要不要发还没有答复（OQ-338）。页面不写实际不会发生的事，所以去掉“并通知企业管理员”；答复要发通知、后端做了以后再把这半句加回来。抹平的办法：把原型上这段说明抄到工程的画面上。',
+    ref: 'OQ-338；docs/prd/08 第 8 节；backend/README.md“上传条件规则”的“不发通知”',
+    async apply(proto, project) {
+      await copyHtml(proto, project, `${OPEN_DIALOG} .tip-box.blue`)
+    },
+  },
+  {
     id: 'note-not-prefilled',
     scopes: ['dialog-effective'],
     title:
       '选生效时间那一步的“变更说明”：原型的输入框里预先填好了一句摘要（“新增排除‘大类 为 热轧板卷’”）；工程的输入框是空的，里面有提示语“选填。增减了哪些条件由平台自动记进变更摘要，这里写原因”，右下角有字数“0 / 200”',
     reason:
-      '增减了哪些条件由后端在保存时自动写进变更摘要，变更说明是接在摘要后面的（“（说明：……）”）：页面再预填一遍同样的话，版本历史里会重复。所以留空，只让人写原因，并加了一句提示语。后端规定变更说明最多 200 个字（超了返回 3969），页面先限住并显示字数。抹平的办法：在工程的画面上把原型预填的那句话填进去（只改显示），把提示语和字数拿掉。',
+      '增减了哪些条件由后端在保存时自动写进变更摘要，变更说明是接在摘要后面的（“（说明：……）”）：页面再预填一遍同样的话，版本历史里会重复。所以留空，只让人写原因，并加了一句提示语。后端规定变更说明最多 200 个字（超了按请求格式不对拒绝），页面先限住并显示字数。抹平的办法：在工程的画面上把原型预填的那句话填进去（只改显示），把提示语和字数拿掉。',
     ref: 'contracts 里 UploadRuleSaveRequest.note（maxLength 200）、UploadRuleVersion.changeSummary；docs/dev/tasks/M2.md T-M2-04 的记录；T-M2-22.oq.md',
     async apply(proto, project) {
       const value = await proto.locator(`${OPEN_DIALOG} textarea`).inputValue()
