@@ -1,6 +1,7 @@
 package com.sdp.app.biz.disclosure;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.sdp.app.biz.params.ParamChangeImpactDto;
 import com.sdp.common.params.ChangeDirection;
 import com.sdp.common.params.disclosure.CategoryDisclosureGranularity;
 import com.sdp.common.params.disclosure.DisclosureGranularity;
@@ -115,7 +116,10 @@ public final class DisclosureModels {
         }
     }
 
-    /** 全平台默认值在途的变更（契约的 DisclosureWholePeriodDefaultInFlight）。在参数中心里复核、撤回、撤销。 */
+    /**
+     * 全平台默认值在途的变更（契约的 DisclosureWholePeriodDefaultInFlight）。在参数中心里复核、撤回、撤销。
+     * impact 是提交时存在变更单上的受影响清单：已单独设、比新默认值更细的大类，默认值生效时随着变粗。
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record DisclosureWholePeriodDefaultInFlight(
             @Schema(requiredMode = RequiredMode.REQUIRED) String changeId,
@@ -125,7 +129,8 @@ public final class DisclosureModels {
             @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureWholePeriod value,
             @Schema(requiredMode = RequiredMode.REQUIRED) String valueLabel,
             OffsetDateTime effectiveAt,
-            @Schema(requiredMode = RequiredMode.REQUIRED) boolean submittedByMe) {
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean submittedByMe,
+            ParamChangeImpactDto impact) {
 
         static DisclosureWholePeriodDefaultInFlight of(ChangeView view) {
             if (view == null) {
@@ -135,7 +140,7 @@ public final class DisclosureModels {
             DisclosureWholePeriod value = DisclosureWholePeriods.parse(change.afterValue());
             return new DisclosureWholePeriodDefaultInFlight(Long.toString(change.changeId()), change.changeNo(),
                     change.status(), change.direction(), value, value.label(), toApi(change.effectiveAt()),
-                    view.submittedByMe());
+                    view.submittedByMe(), ParamChangeImpactDto.of(change.impact()));
         }
     }
 
@@ -151,27 +156,33 @@ public final class DisclosureModels {
             DisclosureWholePeriodDefaultInFlight inFlight) {
     }
 
-    /** 默认值改成另一档以后一个大类的变化（契约的 DisclosureWholePeriodImpactItem）。 */
+    /**
+     * 默认值改成另一档以后一个大类的变化（契约的 DisclosureWholePeriodImpactItem）。
+     * overridden 的大类单独设的值在默认值生效时随着改成新默认值（ownAfter），仍算单独设。
+     */
     public record DisclosureWholePeriodImpactItem(
             @Schema(requiredMode = RequiredMode.REQUIRED) String categoryCode,
             @Schema(requiredMode = RequiredMode.REQUIRED) String categoryName,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean categoryEnabled,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean ownSet,
             @Schema(requiredMode = RequiredMode.REQUIRED, types = {"string", "null"}) DisclosureWholePeriod own,
+            @Schema(requiredMode = RequiredMode.REQUIRED, types = {"string", "null"}) DisclosureWholePeriod ownAfter,
             @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureWholePeriod effectiveBefore,
             @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureWholePeriod effectiveAfter,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean changed,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean overridden) {
 
-        static DisclosureWholePeriodImpactItem of(DisclosureCategory category, DisclosureWholePeriods.ImpactRow row) {
+        static DisclosureWholePeriodImpactItem of(DisclosureCategory category, DisclosureWholePeriods.ImpactRow row,
+                DisclosureWholePeriod candidate) {
             return new DisclosureWholePeriodImpactItem(category.code(), category.name(), category.enabled(),
-                    row.own() != null, row.own(), row.before(), row.after(), row.changed(), row.overridden());
+                    row.own() != null, row.own(), row.ownAfter(candidate), row.before(), row.after(),
+                    row.changed(), row.overridden());
         }
     }
 
     /**
-     * 全平台默认值改成另一档的影响说明（契约的 DisclosureWholePeriodImpact）。只算不存：
-     * 提交和复核默认值变更时各查一次，看到的是那一刻的情况。
+     * 全平台默认值改成另一档的预览（契约的 DisclosureWholePeriodImpact）。只算不存，看到的是查的那一刻的情况；
+     * 提交默认值变更时存进变更单的受影响清单另由参数中心算（{@code ParamChange.impact}）。
      */
     public record DisclosureWholePeriodImpact(
             @Schema(requiredMode = RequiredMode.REQUIRED) DisclosureWholePeriod currentDefault,
@@ -284,13 +295,20 @@ public final class DisclosureModels {
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean initial,
             OffsetDateTime effectiveFrom,
             String changeId,
-            String changeNo) {
+            String changeNo,
+            Boolean followUp) {
 
-        static DisclosureGranularityVersion of(CategoryDisclosureGranularity version, String changeNo) {
+        /**
+         * @param followUp 这一版是不是随别的变更变粗得来的；是的话 changeId、changeNo 是带着它变粗的那一条变更。
+         *                 不是的不带这个字段
+         */
+        static DisclosureGranularityVersion of(CategoryDisclosureGranularity version, String changeNo,
+                boolean followUp) {
             return new DisclosureGranularityVersion(version.versionNo(),
                     DisclosureGranularityValue.of(version.granularity()), version.granularity().describe(),
                     version.initial(), toApi(version.effectiveFrom()),
-                    version.changeId() == null ? null : Long.toString(version.changeId()), changeNo);
+                    version.changeId() == null ? null : Long.toString(version.changeId()), changeNo,
+                    followUp ? Boolean.TRUE : null);
         }
     }
 

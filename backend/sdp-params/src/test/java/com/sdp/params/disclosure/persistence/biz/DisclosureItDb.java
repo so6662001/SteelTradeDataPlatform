@@ -129,6 +129,7 @@ public final class DisclosureItDb {
         alterLike(DIR + "V270__param_change_rework_columns.sql", "param_change", tables.params().change());
         alterLike(DIR + "V271__param_change_no_holder_index.sql", "param_change", tables.params().change());
         alterLike(DIR + "V272__param_change_no_single_drop.sql", "param_change", tables.params().change());
+        alterLike(DIR + "V283__param_change_impact.sql", "param_change", tables.params().change());
         createLike(DIR + "V31__param_effective.sql", "param_effective", tables.params().effective());
         createLike(DIR + "V32__param_rule_effective.sql", "param_rule_effective", tables.params().rule());
         return tables;

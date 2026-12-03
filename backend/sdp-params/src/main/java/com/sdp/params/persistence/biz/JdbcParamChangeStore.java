@@ -53,14 +53,14 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
             + "activated_at, superseded_at, superseded_by, pair_id, announce_off_reason, announce_at, "
             + "announce_started_at, announced_at, cancel_status, cancel_applicant_id, cancel_applicant_account, "
             + "cancel_applicant_name, cancel_applied_at, cancel_reason, cancel_reviewer_id, cancel_reviewer_account, "
-            + "cancel_reviewer_name, cancel_reviewed_at, cancel_review_comment";
+            + "cancel_reviewer_name, cancel_reviewed_at, cancel_review_comment, impact";
 
     private static final String INSERT_COLUMNS = "change_id, change_no, change_no_holder, param_type, object_key, "
             + "object_name, before_value, after_value, before_label, after_label, direction, reason, effective_mode, "
             + "effective_at, announce_days, announce_off_reason, announce_at, review_required, status, in_flight_key, "
             + "submitter_id, submitter_account, submitter_name, submitted_at, created_at, updated_at, notice_pending, "
-            + "pair_id";
-    private static final String INSERT_ROW = "(" + "?, ".repeat(27) + "?)";
+            + "pair_id, impact";
+    private static final String INSERT_ROW = "(" + "?, ".repeat(28) + "?)";
 
     /** 记在 notice_pending 上的那几种通知。 */
     private static final Object[] MARKER_KINDS = Arrays.stream(ParamNotice.Kind.values())
@@ -260,7 +260,8 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
                 change.announceOffReason(), change.announceAt(), change.reviewRequired() ? 1 : 0,
                 change.status().name(), ParamChange.inFlightKey(change.paramType(), change.objectKey()),
                 change.submitter().id(), change.submitter().account(), change.submitter().name(),
-                change.submittedAt(), now, now, notice == null ? null : notice.name(), change.pairId()));
+                change.submittedAt(), now, now, notice == null ? null : notice.name(), change.pairId(),
+                change.impact()));
     }
 
     @Override
@@ -612,6 +613,7 @@ public final class JdbcParamChangeStore implements ParamChangeStore {
                 .announceAt(rs.getObject("announce_at", LocalDateTime.class))
                 .announceStartedAt(rs.getObject("announce_started_at", LocalDateTime.class))
                 .announcedAt(rs.getObject("announced_at", LocalDateTime.class))
+                .impact(rs.getString("impact"))
                 .cancelRequest(cancelRequest(rs))
                 .build();
     }

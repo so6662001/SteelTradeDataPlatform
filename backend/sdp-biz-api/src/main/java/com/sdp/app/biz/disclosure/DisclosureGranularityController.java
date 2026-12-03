@@ -29,6 +29,7 @@ import com.sdp.common.params.disclosure.DisclosureGranularityReader;
 import com.sdp.common.params.disclosure.DisclosureGranularitySnapshot;
 import com.sdp.common.params.disclosure.DisclosureSpecLevel;
 import com.sdp.common.params.disclosure.DisclosureWholePeriod;
+import com.sdp.params.ParamChange;
 import com.sdp.params.ParamChangeService;
 import com.sdp.params.ParamViews.ChangeView;
 import com.sdp.params.ParamViews.VersionView;
@@ -41,12 +42,15 @@ import com.sdp.params.disclosure.DisclosureGranularityHistory;
 import com.sdp.params.disclosure.DisclosureParamErrorCode;
 import com.sdp.params.disclosure.DisclosureWholePeriods;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -120,8 +124,9 @@ public class DisclosureGranularityController {
     }
 
     /**
-     * 全平台默认值改成 defaultValue 以后各大类实际执行的整周期怎么变。提交默认值变更以前、复核默认值变更时各查一次：
-     * 默认值改粗以后，单独设得比新默认值更细的大类按新默认值执行（单独设的记录不改不删），这里把它们列出来。
+     * 全平台默认值改成 defaultValue 以后各大类实际执行的整周期怎么变，提交默认值变更以前给人看的预览：
+     * 默认值改粗的变更生效时，单独设得比新默认值更细的大类单独设的值随着改成新默认值、仍算单独设
+     * （业务方 2026-12-03 确认），这里把它们列出来。提交时存进变更单的那一份清单由参数中心另算，复核的人看那一份。
      * 只算不写，直接读库不走缓存。defaultValue 和现在的默认值一样时照样返回，各大类都没有变化。
      */
     @RequirePermission(feature = Feature.OP_PRIVACY_PARAMS, level = AccessLevel.READ)
@@ -129,7 +134,9 @@ public class DisclosureGranularityController {
     @Operation(operationId = "getDisclosureWholePeriodImpact",
             summary = "品名以下查询的整周期：全平台默认值改成另一档的影响说明")
     public ApiResponse<DisclosureWholePeriodImpact> getDisclosureWholePeriodImpact(
+            @Parameter(schema = @Schema(implementation = DisclosureWholePeriod.class))
             @RequestParam String defaultValue) {
+        // 按字符串收再自己解析：不是四档之一的给 2821（整周期的值不对），不落到通用的参数错误上
         DisclosureWholePeriod candidate = DisclosureWholePeriods.parse(defaultValue);
         DisclosureGranularitySnapshot snapshot = reader.fresh();
         List<DisclosureCategory> all = categories.all();
@@ -140,7 +147,7 @@ public class DisclosureGranularityController {
         int overridden = 0;
         for (int i = 0; i < all.size(); i++) {
             DisclosureWholePeriods.ImpactRow row = rows.get(i);
-            items.add(DisclosureWholePeriodImpactItem.of(all.get(i), row));
+            items.add(DisclosureWholePeriodImpactItem.of(all.get(i), row, candidate));
             changed += row.changed() ? 1 : 0;
             overridden += row.overridden() ? 1 : 0;
         }
@@ -157,10 +164,9 @@ public class DisclosureGranularityController {
     public ApiResponse<List<DisclosureGranularityVersion>> listDisclosureGranularityVersions(
             @PathVariable String categoryCode) {
         requireCategory(categoryCode);
-        Map<Integer, String> changeNos = changeNos(categoryCode);
+        Map<Long, ParamChange> own = ownChanges(categoryCode);
         return ApiResponse.ok(history.versions(categoryCode).stream()
-                .map(version -> DisclosureGranularityVersion.of(version, changeNos.get(version.versionNo())))
-                .toList());
+                .map(version -> versionOf(version, own)).toList());
     }
 
     @RequirePermission(feature = Feature.OP_PRIVACY_PARAMS, level = AccessLevel.READ)
@@ -171,7 +177,7 @@ public class DisclosureGranularityController {
         requireCategory(categoryCode);
         CategoryDisclosureGranularity version = history.at(categoryCode, DisclosureModels.fromApi(time));
         return ApiResponse.ok(new DisclosureGranularityAt(categoryCode, time,
-                DisclosureGranularityVersion.of(version, changeNos(categoryCode).get(version.versionNo()))));
+                versionOf(version, ownChanges(categoryCode))));
     }
 
     @RequirePermission(feature = Feature.OP_PRIVACY_PARAMS, level = AccessLevel.OPERATE)
@@ -193,14 +199,39 @@ public class DisclosureGranularityController {
         }
     }
 
-    /** 版本号对应的申请编号，从参数中心的变更单里取；0 版没有。 */
-    private Map<Integer, String> changeNos(String categoryCode) {
-        Map<Integer, String> changeNos = new HashMap<>();
+    /** 这个大类自己生效过的变更，按变更标识。 */
+    private Map<Long, ParamChange> ownChanges(String categoryCode) {
+        Map<Long, ParamChange> own = new HashMap<>();
         for (VersionView version : changes.versions(DisclosureGranularityChangeType.CODE, categoryCode)) {
-            if (version.change().versionNo() != null) {
-                changeNos.put(version.change().versionNo(), version.change().changeNo());
-            }
+            own.put(version.change().changeId(), version.change());
         }
-        return changeNos;
+        return own;
+    }
+
+    /**
+     * 一个版本连同它对应的申请编号；0 版没有。大多数版本是这个大类自己的一条变更生效得来的（版本号和变更单上的一样）。
+     * 随别的变更变粗得来的版本（整周期的全平台默认值改粗，或者晚到的大类变更生效时比默认值细，T-M4-25）
+     * 记的变更标识是带着它变粗的那一条，这里标出来，申请编号也给那一条的。
+     */
+    private DisclosureGranularityVersion versionOf(CategoryDisclosureGranularity version,
+            Map<Long, ParamChange> own) {
+        if (version.changeId() == null) {
+            return DisclosureGranularityVersion.of(version, null, false);
+        }
+        ParamChange direct = own.get(version.changeId());
+        if (direct != null && Objects.equals(direct.versionNo(), version.versionNo())) {
+            return DisclosureGranularityVersion.of(version, direct.changeNo(), false);
+        }
+        String changeNo = direct != null ? direct.changeNo() : changeNoOf(version.changeId());
+        return DisclosureGranularityVersion.of(version, changeNo, true);
+    }
+
+    /** 带着大类变粗的那条变更（默认值的变更）的申请编号；查不到时为 null，版本照样列出来。 */
+    private String changeNoOf(long changeId) {
+        try {
+            return changes.get(changeId).change().changeNo();
+        } catch (BizException e) {
+            return null;
+        }
     }
 }

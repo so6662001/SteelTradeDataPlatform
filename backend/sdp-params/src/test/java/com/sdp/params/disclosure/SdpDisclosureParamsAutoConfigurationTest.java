@@ -86,6 +86,8 @@ class SdpDisclosureParamsAutoConfigurationTest {
                     .isInstanceOf(CachedDisclosureGranularityReader.class);
             assertThat(context).hasSingleBean(DisclosureGranularityChangeType.class);
             assertThat(context).hasSingleBean(DisclosureGranularityHistory.class);
+            // 整周期默认值改粗时带着大类一起变粗的组件（T-M4-25）
+            assertThat(context).hasSingleBean(DisclosureWholePeriodFollowUp.class);
             EffectiveStores stores = context.getBean(EffectiveStores.class);
             assertThat(stores.rules()).isInstanceOf(GranularityRecordingStore.class);
             assertThat(stores.platform()).isSameAs(context.getBean(ParamBeans.PLATFORM_EFFECTIVE_STORE));
@@ -99,6 +101,8 @@ class SdpDisclosureParamsAutoConfigurationTest {
             assertThat(context).doesNotHaveBean(DisclosureGranularityChangeType.class);
             assertThat(context).hasSingleBean(DisclosureGranularityReader.class);
             assertThat(context).hasSingleBean(EffectiveStores.class);
+            // 默认值是平台参数，没有大类适配器也改得了，所以带着大类变粗的组件照装（大类名称查不到就写编码）
+            assertThat(context).hasSingleBean(DisclosureWholePeriodFollowUp.class);
         });
     }
 
@@ -110,6 +114,7 @@ class SdpDisclosureParamsAutoConfigurationTest {
             assertThat(context).hasBean(DisclosureParamBeans.GRANULARITY_STORE);
             assertThat(context).doesNotHaveBean(DisclosureGranularityChangeType.class);
             assertThat(context).doesNotHaveBean(DisclosureGranularityHistory.class);
+            assertThat(context).doesNotHaveBean(DisclosureWholePeriodFollowUp.class);
             assertThat(context).doesNotHaveBean(EffectiveStores.class);
         });
     }

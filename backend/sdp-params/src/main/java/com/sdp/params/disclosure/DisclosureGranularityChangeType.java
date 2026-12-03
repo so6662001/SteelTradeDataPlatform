@@ -35,7 +35,9 @@ import java.util.function.LongSupplier;
  * <ul>
  *   <li>品名以下可组合的地区只能是全国，带省、地级市的拒绝（3980）。这里没有放开它的配置项。</li>
  *   <li>整周期可以不单独设，跟全平台默认值（平台参数 disclosure.wholePeriod）；单独设的不得比默认值更细（3981）。
- *       单独设照样走这个类型的流程：另一人复核，实际执行的整周期变细按放宽类，否则按收紧类（OQ-350 待确认，按最保守）。</li>
+ *       单独设照样走这个类型的流程：另一人复核，实际执行的整周期变细按放宽类，否则按收紧类
+ *       （业务方 2026-12-03 确认，OQ-350）。默认值改粗的变更生效时，单独设得更细的大类随它变粗、仍算单独设，
+ *       默认值再改细它们不跟（OQ-351、OQ-410；{@link DisclosureWholePeriodFollowUp}）。</li>
  * </ul>
  */
 public final class DisclosureGranularityChangeType implements ReviewableChangeType {
@@ -171,7 +173,8 @@ public final class DisclosureGranularityChangeType implements ReviewableChangeTy
      * 大类要存在而且启用；品名以下可组合的地区只能是全国（3980，在读内容时查）；
      * 规格层级不超出大类现在的标准化深度（PV-63）；最细地区、时间不比全平台参数更细；
      * 单独设的整周期不比全平台默认值更细（3981）。默认值按这一刻已经生效的算，待生效的默认值变更不算：
-     * 默认值以后改粗了，比它细的大类按默认值执行（{@link DisclosureGranularity#executedWholePeriod}），不靠这里拦。
+     * 默认值以后改粗了，比它细的大类在默认值生效的同一个事务里随它变粗（{@link DisclosureWholePeriodFollowUp}），
+     * 不靠这里拦；那之前实际执行的也一直取两者里更粗的（{@link DisclosureGranularity#executedWholePeriod}）。
      */
     @Override
     public void check(ChangeCheck check) {

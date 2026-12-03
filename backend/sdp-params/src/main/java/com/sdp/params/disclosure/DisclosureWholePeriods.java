@@ -11,7 +11,8 @@ import java.util.List;
 
 /**
  * “品名以下查询的整周期”两层取值的说明：一个大类实际执行的是按哪一条定的；全平台默认值要是改成另一档，
- * 各大类实际执行的会怎么变（给提交、复核默认值变更的人看的影响说明）。只算不写，算的依据都是读取入口的那一份快照，
+ * 各大类实际执行的会怎么变、哪些大类单独设的值会随着变粗（提交默认值变更以前给人看的预览；
+ * 提交时存进变更单的清单由 {@link DisclosureWholePeriodFollowUp} 按同一条规则算）。只算不写，算的依据都是读取入口的那一份快照，
  * 和查询时判断用的是同一套算法（{@link DisclosureGranularity#cappedBy}），不另写一套比较。
  */
 public final class DisclosureWholePeriods {
@@ -25,7 +26,11 @@ public final class DisclosureWholePeriods {
         DEFAULT,
         /** 单独设了，和默认值一样粗或者更粗，按单独设的。 */
         OWN,
-        /** 单独设了，但比默认值更细（默认值后来改粗了），按默认值执行；单独设的记录没有改。 */
+        /**
+         * 单独设了，但比默认值更细，按默认值执行。正常情况下见不到：默认值改粗的变更生效时，这样的大类单独设的值
+         * 在同一个事务里改成新默认值（{@link DisclosureWholePeriodFollowUp}），之后是 {@link #OWN}。
+         * 只有不走流程留下的数据、或者两条变更同时生效互相看不到时才会是它。
+         */
         DEFAULT_OVER_OWN,
         /** 品名一级实际执行的最细时间粒度比上面两个都粗（例如到月），整周期不能比它细，按它执行。 */
         FINEST_TIME
@@ -38,10 +43,16 @@ public final class DisclosureWholePeriods {
      * @param own          这个大类单独设的整周期；没有单独设为空
      * @param before       现在实际执行的
      * @param after        默认值改了以后实际执行的
-     * @param overridden   单独设的比新默认值更细，改了以后按新默认值执行（单独设的记录不改不删）
+     * @param overridden   单独设的比新默认值更细：默认值的变更生效时，它单独设的值随着改成新默认值，仍算单独设
+     *                     （业务方 2026-12-03 确认）。默认值变更单里存的受影响清单就是这些大类
      */
     public record ImpactRow(String categoryCode, DisclosureWholePeriod own, DisclosureWholePeriod before,
             DisclosureWholePeriod after, boolean overridden) {
+
+        /** 默认值的变更生效以后这个大类单独设的值：随着变粗的是新默认值，别的不变；没有单独设的为 null。 */
+        public DisclosureWholePeriod ownAfter(DisclosureWholePeriod candidate) {
+            return overridden ? candidate : own;
+        }
 
         /** 实际执行的变了。 */
         public boolean changed() {

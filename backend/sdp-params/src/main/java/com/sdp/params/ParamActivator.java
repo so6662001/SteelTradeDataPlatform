@@ -27,6 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <p>一条变更生效是一个事务里的三件事：这条变更改成“已生效”并得到版本号；这个对象原来生效的那一条改成“已被取代”；
  * 把新内容写进“此刻生效的内容”表。三件事一起成或者一起不成，所以读参数的一方不会读到半截。
+ * 登记了 {@link ParamChangeFollowUp} 的对象还有第四件：同一个事务里把该跟着改的别的内容改掉。
  * 第一件是带条件的更新（状态没变、生效时间已经到了），多个实例同时做、或者正好有人在撤销，只有一个能成。
  *
  * <p>撤销待复核的变更到了生效时间照常生效（业务方 2026-12-01 确认，OQ-063、OQ-295）：生效的同一条语句里把撤销申请关掉，
@@ -230,8 +231,10 @@ public final class ParamActivator {
         changes.supersede(change.paramType(), change.objectKey(), change.changeId(), now);
         store.put(new EffectiveContent(change.paramType(), change.objectKey(), versionNo, change.afterValue(), now,
                 change.changeId()), now);
+        // 同一个事务里把该跟着改的改掉（例如整周期默认值改粗，单独设得更细的大类一起变粗）：按这一刻的实际情况算
+        ParamChangeImpact followedUp = types.onActivated(change, versionNo, now);
         operation.before(ParamAudit.before(type, change, versionNo - 1));
-        operation.after(ParamAudit.after(type, change, ParamChangeStatus.EFFECTIVE, versionNo, pairNo));
+        operation.after(ParamAudit.after(type, change, ParamChangeStatus.EFFECTIVE, versionNo, pairNo, followedUp));
     }
 
     private static void checkPairStillHolds(ReviewableChangeType type, ParamEffectiveStore store,

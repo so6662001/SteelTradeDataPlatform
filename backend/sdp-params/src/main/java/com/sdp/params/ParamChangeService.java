@@ -187,6 +187,8 @@ public final class ParamChangeService {
             // 不须复核的没有“复核通过”这一步，提交的这一刻就是生效时间
             effectiveAt = now;
         }
+        // 这条变更生效时会跟着改的别的对象（只算不写），随变更单存下；生效时按那一刻的实际情况另算
+        ParamChangeImpact impact = types.impactAtSubmit(type.code(), objectKey, before.orElse(null), after);
         ParamChange draft = ParamChange.builder()
                 .changeId(ids.nextId())
                 .paramType(type.code())
@@ -194,6 +196,7 @@ public final class ParamChangeService {
                 .objectName(limit(type.objectName(objectKey), MAX_OBJECT_NAME))
                 .beforeValue(before.orElse(null))
                 .afterValue(after)
+                .impact(impact == null ? null : impact.toJson())
                 .beforeLabel(before.map(value -> limit(type.describe(objectKey, value), MAX_TEXT)).orElse(null))
                 .afterLabel(limit(type.describe(objectKey, after), MAX_TEXT))
                 .direction(direction)

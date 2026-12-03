@@ -4,6 +4,7 @@ import com.sdp.common.error.BizException;
 import com.sdp.common.params.ParamErrorCode;
 import com.sdp.common.params.PlatformParams;
 import com.sdp.common.params.ReviewableChangeType;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -24,8 +25,18 @@ public final class ChangeTypeRegistry {
     private static final Pattern PREFIX = Pattern.compile("[A-Z]{2,8}");
 
     private final Map<String, ReviewableChangeType> types = new LinkedHashMap<>();
+    private final List<ParamChangeFollowUp> followUps;
 
     public ChangeTypeRegistry(Collection<? extends ReviewableChangeType> types) {
+        this(types, List.of());
+    }
+
+    /**
+     * @param followUps 变更生效时要跟着改别的内容的组件（{@link ParamChangeFollowUp}），按给的顺序调用
+     */
+    public ChangeTypeRegistry(Collection<? extends ReviewableChangeType> types,
+            Collection<? extends ParamChangeFollowUp> followUps) {
+        this.followUps = List.copyOf(followUps);
         Map<String, String> prefixes = new LinkedHashMap<>();
         List<ReviewableChangeType> ordered = new ArrayList<>(types);
         ordered.sort(Comparator
@@ -67,5 +78,28 @@ public final class ChangeTypeRegistry {
 
     public List<ReviewableChangeType> all() {
         return new ArrayList<>(types.values());
+    }
+
+    /** 提交时的影响说明：管这个对象的各个组件算出来的并在一起；没有组件管、或者都说没有时为 null。 */
+    public ParamChangeImpact impactAtSubmit(String paramType, String objectKey, String beforeValue,
+            String afterValue) {
+        ParamChangeImpact impact = null;
+        for (ParamChangeFollowUp followUp : followUps) {
+            if (followUp.appliesTo(paramType, objectKey)) {
+                impact = ParamChangeImpact.merge(impact, followUp.impactAtSubmit(objectKey, beforeValue, afterValue));
+            }
+        }
+        return impact;
+    }
+
+    /** 变更生效的事务里：让管这个对象的各个组件把该跟着改的改掉，返回实际改了什么；没有为 null。 */
+    public ParamChangeImpact onActivated(ParamChange change, int versionNo, LocalDateTime now) {
+        ParamChangeImpact applied = null;
+        for (ParamChangeFollowUp followUp : followUps) {
+            if (followUp.appliesTo(change.paramType(), change.objectKey())) {
+                applied = ParamChangeImpact.merge(applied, followUp.onActivated(change, versionNo, now));
+            }
+        }
+        return applied;
     }
 }

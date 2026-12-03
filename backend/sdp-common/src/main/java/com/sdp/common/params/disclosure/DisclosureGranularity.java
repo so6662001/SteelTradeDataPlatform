@@ -57,7 +57,9 @@ public record DisclosureGranularity(DisclosureRegionGrain finestRegion, Disclosu
     /**
      * 这份配置在这个全平台默认值下实际执行的整周期：默认值、单独设的值（有的话）、
      * 不比品名一级的最细时间粒度细的最细整周期，三者里最粗的。
-     * 单独设的比默认值细的按默认值执行（OQ-351 的最保守做法）；永远不会比默认值细。
+     * 永远不会比默认值细：默认值改粗的变更生效时，单独设得更细的大类在同一个事务里随它变粗
+     * （业务方 2026-12-03 确认，OQ-351；sdp-params 的 DisclosureWholePeriodFollowUp），正常情况下配置里不会有比默认值细的；
+     * 这里仍取更粗的，是为了万一有（以前留下的、两条变更同时生效互相看不到的）也不出更细的数。
      */
     public DisclosureWholePeriod executedWholePeriod(DisclosureWholePeriod defaultWholePeriod) {
         Objects.requireNonNull(defaultWholePeriod, "defaultWholePeriod");

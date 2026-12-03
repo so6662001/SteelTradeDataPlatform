@@ -19,6 +19,9 @@ import java.time.OffsetDateTime;
  *
  * <p>T-M0-12 返工加的字段都是选填的（老的调用方不认识也不受影响）：提前公告关没关、关闭的原因、公告排在哪天发、
  * 发没发出；最近一次生效前撤销申请（cancel 开头的几个）和当前的人能不能复核它。
+ *
+ * <p>T-M4-25 加的 impact 也是选填的：这条变更生效时会跟着改的别的对象（提交时算出来存在变更单上的那一份）。
+ * 待复核、待生效、变更历史都是这个结构，所以三处都带着。
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ParamChangeDto(
@@ -65,7 +68,8 @@ public record ParamChangeDto(
         String cancelReviewerName,
         OffsetDateTime cancelReviewedAt,
         String cancelReviewComment,
-        boolean canReviewCancel) {
+        boolean canReviewCancel,
+        ParamChangeImpactDto impact) {
 
     static ParamChangeDto of(ChangeView view) {
         ParamChange change = view.change();
@@ -89,7 +93,8 @@ public record ParamChangeDto(
                 cancel == null ? null : name(cancel.reviewer()),
                 cancel == null ? null : ParamTimes.toApi(cancel.reviewedAt()),
                 cancel == null ? null : cancel.comment(),
-                view.canReviewCancel());
+                view.canReviewCancel(),
+                ParamChangeImpactDto.of(change.impact()));
     }
 
     private static String name(Actor actor) {

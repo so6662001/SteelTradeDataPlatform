@@ -42,6 +42,7 @@ public final class ParamChange {
     private final LocalDateTime announceStartedAt;
     private final LocalDateTime announcedAt;
     private final ParamCancelRequest cancelRequest;
+    private final String impact;
 
     private ParamChange(Builder builder) {
         this.changeId = builder.changeId;
@@ -78,6 +79,7 @@ public final class ParamChange {
         this.announceStartedAt = builder.announceStartedAt;
         this.announcedAt = builder.announcedAt;
         this.cancelRequest = builder.cancelRequest;
+        this.impact = builder.impact;
     }
 
     public static Builder builder() {
@@ -120,6 +122,7 @@ public final class ParamChange {
         builder.announceStartedAt = announceStartedAt;
         builder.announcedAt = announcedAt;
         builder.cancelRequest = cancelRequest;
+        builder.impact = impact;
         return builder;
     }
 
@@ -295,6 +298,14 @@ public final class ParamChange {
         return cancelRequest;
     }
 
+    /**
+     * 提交时算出的影响说明（{@link ParamChangeImpact#toJson} 的写法）：这条变更生效时会跟着改的别的对象。
+     * 只有登记了 {@link ParamChangeFollowUp} 的对象的变更才有；有而没有受影响的对象时是一份空清单，不是 null。
+     */
+    public String impact() {
+        return impact;
+    }
+
     /** 在途键：变更类型:对象键。 */
     public static String inFlightKey(String paramType, String objectKey) {
         return paramType + ":" + objectKey;
@@ -342,6 +353,7 @@ public final class ParamChange {
         private LocalDateTime announceStartedAt;
         private LocalDateTime announcedAt;
         private ParamCancelRequest cancelRequest;
+        private String impact;
 
         private Builder() {
         }
@@ -513,6 +525,11 @@ public final class ParamChange {
 
         public Builder cancelRequest(ParamCancelRequest value) {
             this.cancelRequest = value;
+            return this;
+        }
+
+        public Builder impact(String value) {
+            this.impact = value;
             return this;
         }
 

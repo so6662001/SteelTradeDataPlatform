@@ -31,7 +31,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 测试里搭一套带分品类披露粒度的参数中心：在 {@link ParamTestKit} 上多登记这一种变更类型，
- * 规则的存取外面包上生效时写披露粒度两张表的那一层，大类用内存里的一份（T-M4-03 测试用，带 T_M4_03 字样的是造出来的大类）。
+ * 规则的存取外面包上生效时写披露粒度两张表的那一层，登记上整周期默认值改粗时带着大类一起变粗的那个组件，大类用内存里的一份（T-M4-03 测试用，带 T_M4_03 字样的是造出来的大类）。
  */
 public final class DisclosureTestKit {
 
@@ -83,9 +83,15 @@ public final class DisclosureTestKit {
         // 读全平台参数不带缓存：测试里改了全平台参数马上要看得到
         this.paramReader = new CachedParamReader(platform, new ParamClock(Clock.systemUTC()), Duration.ZERO);
         this.type = new DisclosureGranularityChangeType(categories, granularityStore, paramReader);
-        this.kit = new ParamTestKit(changes == null ? new InMemoryParamChangeStore() : changes,
-                new EffectiveStores(platform, new GranularityRecordingStore(rules, granularityStore)),
-                transaction == null ? ParamTestKit.noTransaction() : transaction, firstId, type);
+        EffectiveStores recording = new EffectiveStores(platform,
+                new GranularityRecordingStore(rules, granularityStore));
+        // 和业务后台里装的一样：整周期默认值改粗时，单独设得更细的大类跟着变粗（T-M4-25）
+        this.kit = new ParamTestKit(changes == null ? new InMemoryParamChangeStore() : changes, recording,
+                transaction == null ? ParamTestKit.noTransaction() : transaction, firstId,
+                built -> List.of(new DisclosureWholePeriodFollowUp(granularityStore, recording.platform(),
+                        recording.rules(), () -> built.audit,
+                        code -> categories.find(code).map(DisclosureCategory::name).orElse(code))),
+                type);
         this.history = new DisclosureGranularityHistory(granularityStore, kit.paramClock);
     }
 

@@ -1,5 +1,6 @@
 package com.sdp.params.disclosure;
 
+import com.sdp.common.audit.AuditLogger;
 import com.sdp.common.params.ParamReader;
 import com.sdp.common.params.disclosure.DisclosureGranularityReader;
 import com.sdp.params.CachedParamReader;
@@ -11,6 +12,7 @@ import com.sdp.params.ParamEffectiveStore;
 import com.sdp.params.SdpParamsAutoConfiguration;
 import com.sdp.params.disclosure.persistence.biz.SdpDisclosureParamsStoreAutoConfiguration;
 import java.time.Duration;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -62,6 +64,24 @@ public class SdpDisclosureParamsAutoConfiguration {
                 @Qualifier(ParamBeans.RULE_EFFECTIVE_STORE) ParamEffectiveStore ruleStore,
                 @Qualifier(DisclosureParamBeans.GRANULARITY_STORE) DisclosureGranularityStore granularityStore) {
             return new EffectiveStores(platformStore, new GranularityRecordingStore(ruleStore, granularityStore));
+        }
+
+        /**
+         * 整周期的全平台默认值改粗时，单独设得更细的大类随它一起变粗（T-M4-25）。写的是上面那个包了一层的存取，
+         * 所以现行表、版本表和参数中心记的内容一起变。大类名称只用在影响说明和审计的文字里，查不到就写编码。
+         */
+        @Bean
+        @ConditionalOnMissingBean
+        DisclosureWholePeriodFollowUp disclosureWholePeriodFollowUp(EffectiveStores stores,
+                @Qualifier(DisclosureParamBeans.GRANULARITY_STORE) DisclosureGranularityStore granularityStore,
+                ObjectProvider<AuditLogger> audit, ObjectProvider<DisclosureCategoryLookup> categories) {
+            return new DisclosureWholePeriodFollowUp(granularityStore, stores.platform(), stores.rules(),
+                    audit::getObject,
+                    code -> {
+                        DisclosureCategoryLookup lookup = categories.getIfAvailable();
+                        return lookup == null ? code
+                                : lookup.find(code).map(DisclosureCategory::name).orElse(code);
+                    });
         }
 
         /** 应用里没有接大类查询的适配器时不登记这个变更类型：不知道有哪些大类，就不让人提交。 */

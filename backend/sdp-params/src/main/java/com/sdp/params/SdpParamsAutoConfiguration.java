@@ -90,8 +90,9 @@ public class SdpParamsAutoConfiguration {
 
         @Bean
         @ConditionalOnMissingBean
-        ChangeTypeRegistry paramChangeTypeRegistry(ObjectProvider<ReviewableChangeType> types) {
-            return new ChangeTypeRegistry(types.orderedStream().toList());
+        ChangeTypeRegistry paramChangeTypeRegistry(ObjectProvider<ReviewableChangeType> types,
+                ObjectProvider<ParamChangeFollowUp> followUps) {
+            return new ChangeTypeRegistry(types.orderedStream().toList(), followUps.orderedStream().toList());
         }
 
         @Bean

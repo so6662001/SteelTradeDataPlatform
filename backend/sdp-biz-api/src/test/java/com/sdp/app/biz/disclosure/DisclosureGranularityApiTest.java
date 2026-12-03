@@ -980,51 +980,208 @@ class DisclosureGranularityApiTest {
     }
 
     @Test
-    void 默认值改粗以后_单独设得更细的大类按新默认值执行_单独设的记录不改不删_列表上说明() {
+    void 默认值改粗的变更生效时_单独设得更细的大类随着变粗_仍算单独设_原来的值留在历史版本和审计里() {
         takeEffect(PIPE, value("CITY", "DAY", "SPEC_BAND", "NATIONAL", "MONTH"));
         takeEffect("SECTION_STEEL", value("CITY", "DAY", "SPEC_BAND", "NATIONAL", "YEAR"));
         int[] rowsBefore = TABLES.granularityRows();
-        JsonNode versionsBefore = client.get("op_auditor", BASE + "/" + PIPE + "/versions").ok();
+        audit.clear();
 
-        coarsenDefault("QUARTER");
+        JsonNode change = submitDefault("op_auditor", "QUARTER", null).ok().get("change");
+        String defaultChangeId = change.get("changeId").asText();
+        // 提交时只算不写：钢管还是单独设月
+        assertThat(item(client.get("op_auditor", BASE).ok(), PIPE).get("wholePeriodStatus").get("own").asText())
+                .isEqualTo("MONTH");
+        assertThat(TABLES.granularityRows()).containsExactly(rowsBefore[0], rowsBefore[1]);
+        approve("op_super", defaultChangeId).ok();
 
         JsonNode list = client.get("op_auditor", BASE).ok();
-        // 钢管单独设的月比新默认值季更细：按季执行，单独设的还是月，版本号没有变
+        // 钢管单独设的月比新默认值季更细：随着变成单独设季（业务方 2026-12-03 确认），多一个版本
         JsonNode pipe = item(list, PIPE);
-        assertThat(valueOf(pipe.get("value"))).containsExactly("CITY", "DAY", "SPEC_BAND", "NATIONAL", "MONTH");
+        assertThat(valueOf(pipe.get("value"))).containsExactly("CITY", "DAY", "SPEC_BAND", "NATIONAL", "QUARTER");
         assertThat(pipe.get("effective").get("wholePeriod").asText()).isEqualTo("QUARTER");
         JsonNode status = pipe.get("wholePeriodStatus");
         assertThat(status.get("ownSet").asBoolean()).isTrue();
-        assertThat(status.get("own").asText()).isEqualTo("MONTH");
+        assertThat(status.get("own").asText()).isEqualTo("QUARTER");
         assertThat(status.get("defaultValue").asText()).isEqualTo("QUARTER");
         assertThat(status.get("effective").asText()).isEqualTo("QUARTER");
         assertThat(status.get("effectiveLabel").asText()).isEqualTo("季");
-        assertThat(status.get("basis").asText()).isEqualTo("DEFAULT_OVER_OWN");
-        assertThat(status.get("ownFinerThanDefault").asBoolean()).isTrue();
-        assertThat(pipe.get("versionNo").asInt()).isEqualTo(1);
+        assertThat(status.get("basis").asText()).isEqualTo("OWN");
+        assertThat(status.get("ownFinerThanDefault").asBoolean()).isFalse();
+        assertThat(pipe.get("versionNo").asInt()).isEqualTo(2);
         assertThat(reader.fresh().effective(PIPE).wholePeriod()).isEqualTo(DisclosureWholePeriod.QUARTER);
-        assertThat(reader.fresh().configured(PIPE).granularity().wholePeriod()).isEqualTo(DisclosureWholePeriod.MONTH);
-        // 型钢单独设的年比新默认值更粗：还是按年
+        assertThat(reader.fresh().configured(PIPE).granularity().wholePeriod())
+                .isEqualTo(DisclosureWholePeriod.QUARTER);
+        // 型钢单独设的年比新默认值更粗：不动
         assertThat(item(list, "SECTION_STEEL").get("wholePeriodStatus").get("effective").asText())
                 .isEqualTo("YEAR");
         assertThat(item(list, "SECTION_STEEL").get("wholePeriodStatus").get("basis").asText()).isEqualTo("OWN");
-        // 没有单独设的跟着变成季
+        assertThat(item(list, "SECTION_STEEL").get("versionNo").asInt()).isEqualTo(1);
+        // 没有单独设的跟着变成季，表里不动
         assertThat(item(list, HOT_ROLLED_COIL).get("wholePeriodStatus").get("effective").asText())
                 .isEqualTo("QUARTER");
-        // 披露粒度的两张表一行都没有动，历史版本也没有多
-        assertThat(TABLES.granularityRows()).containsExactly(rowsBefore[0], rowsBefore[1]);
-        assertThat(client.get("op_auditor", BASE + "/" + PIPE + "/versions").ok()).isEqualTo(versionsBefore);
-        // 各大类的修订号不因为默认值变了而变
-        assertThat(list.get("revision").asInt()).isEqualTo(2);
+        assertThat(item(list, HOT_ROLLED_COIL).get("wholePeriodStatus").get("ownSet").asBoolean()).isFalse();
+        assertThat(item(list, HOT_ROLLED_COIL).get("versionNo").asInt()).isZero();
+        // 现行表还是九行，版本表只多了钢管的一行
+        assertThat(TABLES.granularityRows()).containsExactly(rowsBefore[0], rowsBefore[1] + 1);
 
-        // 这时候钢管别的项要调整，整周期照旧带着月提交不了（比默认值细），带季或者不单独设可以
+        // 历史版本：最新的一版标着是随默认值的变更变粗的，编号是那条变更的；原来的月在上一个版本里
+        JsonNode versions = client.get("op_operator", BASE + "/" + PIPE + "/versions").ok();
+        assertThat(versions).hasSize(3);
+        assertThat(versions.get(0).get("versionNo").asInt()).isEqualTo(2);
+        assertThat(valueOf(versions.get(0).get("value")))
+                .containsExactly("CITY", "DAY", "SPEC_BAND", "NATIONAL", "QUARTER");
+        assertThat(versions.get(0).get("followUp").asBoolean()).isTrue();
+        assertThat(versions.get(0).get("changeId").asText()).isEqualTo(defaultChangeId);
+        assertThat(versions.get(0).get("changeNo").asText()).isEqualTo(change.get("changeNo").asText());
+        assertThat(versions.get(1).get("versionNo").asInt()).isEqualTo(1);
+        assertThat(valueOf(versions.get(1).get("value")))
+                .containsExactly("CITY", "DAY", "SPEC_BAND", "NATIONAL", "MONTH");
+        assertThat(versions.get(1).has("followUp")).isFalse();
+        assertThat(client.get("op_operator", at(PIPE, now())).ok().get("version").get("followUp").asBoolean())
+                .isTrue();
+
+        // 审计：提交、复核、生效之外，钢管随着变粗单独一条（对象是钢管，编号是默认值那条变更的，前后的内容都在）
+        List<InMemoryAuditLogger.Row> followUps = audit.of(AuditAction.PARAM_CHANGE).stream()
+                .filter(row -> row.outcome() == AuditOutcome.SUCCESS
+                        && DisclosureGranularityChangeType.CODE.equals(row.event().objectType())).toList();
+        assertThat(followUps).hasSize(1);
+        assertThat(followUps.get(0).event().objectId()).isEqualTo(PIPE);
+        assertThat(followUps.get(0).event().refNo()).isEqualTo(change.get("changeNo").asText());
+        assertThat(followUps.get(0).event().summary()).contains("随全平台默认值变粗", "由月改成季");
+        assertThat(followUps.get(0).event().before().asMap().get("content")).contains("\"wholePeriod\":\"MONTH\"");
+        assertThat(followUps.get(0).event().after().asMap().get("content")).contains("\"wholePeriod\":\"QUARTER\"");
+        assertThat(followUps.get(0).actor().name()).isNotEqualTo("op_auditor");
+
+        // 这时候钢管别的项要调整：整周期带着月提交不了（比默认值细），带季或者不单独设可以；“变更前”是变粗后的那一版
         submit("op_auditor", PIPE, value("PROVINCE", "DAY", "SPEC_BAND", "NATIONAL", "MONTH"), null)
                 .denied(409, 3981);
-        takeEffect(PIPE, value("PROVINCE", "DAY", "SPEC_BAND", "NATIONAL", null));
-        JsonNode aligned = item(client.get("op_auditor", BASE).ok(), PIPE).get("wholePeriodStatus");
-        assertThat(aligned.get("ownSet").asBoolean()).isFalse();
-        assertThat(aligned.get("basis").asText()).isEqualTo("DEFAULT");
-        assertThat(aligned.get("effective").asText()).isEqualTo("QUARTER");
+        takeEffect(PIPE, value("PROVINCE", "DAY", "SPEC_BAND", "NATIONAL", "QUARTER"));
+        JsonNode kept = item(client.get("op_auditor", BASE).ok(), PIPE);
+        assertThat(kept.get("versionNo").asInt()).isEqualTo(3);
+        assertThat(kept.get("wholePeriodStatus").get("own").asText()).isEqualTo("QUARTER");
+    }
+
+    @Test
+    void 默认值由旬改月再改回旬_随着变粗的大类不跟着变细_要变细得另提放宽类的变更单() {
+        // 钢管单独设旬（默认值是旬，实际执行的不变，收紧类）
+        takeEffect(PIPE, value("CITY", "DAY", "SPEC_BAND", "NATIONAL", "TEN_DAY"));
+        coarsenDefault("MONTH");
+        JsonNode coarsened = item(client.get("op_auditor", BASE).ok(), PIPE).get("wholePeriodStatus");
+        assertThat(coarsened.get("ownSet").asBoolean()).isTrue();
+        assertThat(coarsened.get("own").asText()).isEqualTo("MONTH");
+
+        // 默认值改回旬：放宽类，至少提前 7 天；清单是空的
+        OffsetDateTime effectiveAt = now().plusDays(7);
+        JsonNode back = submitDefault("op_auditor", "TEN_DAY", effectiveAt).ok().get("change");
+        assertThat(back.get("direction").asText()).isEqualTo("LOOSEN");
+        assertThat(back.get("impact").get("items")).isEmpty();
+        approve("op_super", back.get("changeId").asText()).ok();
+        CLOCK.advance(Duration.ofDays(7));
+        assertThat(activator.activateDue()).isEqualTo(1);
+
+        JsonNode list = client.get("op_auditor", BASE).ok();
+        assertThat(list.get("wholePeriodDefault").get("value").asText()).isEqualTo("TEN_DAY");
+        JsonNode pipe = item(list, PIPE);
+        assertThat(pipe.get("wholePeriodStatus").get("ownSet").asBoolean()).isTrue();
+        assertThat(pipe.get("wholePeriodStatus").get("own").asText()).isEqualTo("MONTH");
+        assertThat(pipe.get("wholePeriodStatus").get("effective").asText()).isEqualTo("MONTH");
+        assertThat(pipe.get("wholePeriodStatus").get("basis").asText()).isEqualTo("OWN");
+        assertThat(pipe.get("versionNo").asInt()).isEqualTo(2);
+        assertThat(reader.fresh().effective(PIPE).wholePeriod()).isEqualTo(DisclosureWholePeriod.MONTH);
+        // 没有单独设的跟回旬
+        assertThat(reader.fresh().effective(HOT_ROLLED_COIL).wholePeriod()).isEqualTo(DisclosureWholePeriod.TEN_DAY);
+
+        // 钢管要变细：另提它自己的变更单，放宽类，不能复核通过后即生效，至少提前 7 天
+        Map<String, Object> ownTenDay = value("CITY", "DAY", "SPEC_BAND", "NATIONAL", "TEN_DAY");
+        submit("op_auditor", PIPE, ownTenDay, null).denied(400, 2532);
+        JsonNode finer = submitRaw("op_auditor", PIPE, plainBody(ownTenDay, now().plusDays(7))).ok();
+        assertThat(finer.get("direction").asText()).isEqualTo("LOOSEN");
+        assertThat(finer.get("announceDays").asInt()).isEqualTo(7);
+    }
+
+    @Test
+    void 默认值的变更单带着受影响的大类_待复核待生效变更历史三处都查得到_没有受影响的是空清单() {
+        takeEffect(PIPE, value("CITY", "DAY", "SPEC_BAND", "NATIONAL", "MONTH"));
+        takeEffect("MEDIUM_PLATE", value("CITY", "DAY", "SPEC_BAND", "NATIONAL", "TEN_DAY"));
+        takeEffect("SECTION_STEEL", value("CITY", "DAY", "SPEC_BAND", "NATIONAL", "YEAR"));
+        String query = PARAM_CHANGES + "?paramType=" + PlatformParams.CHANGE_TYPE + "&objectKey=" + DEFAULT_PARAM
+                + "&status=";
+
+        // 改成季，三天后生效：钢管（月）、中厚板（旬）受影响；型钢（年）和没有单独设的不在清单里
+        OffsetDateTime effectiveAt = now().plusDays(3);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("paramType", PlatformParams.CHANGE_TYPE);
+        body.put("objectKey", DEFAULT_PARAM);
+        body.put("value", "QUARTER");
+        body.put("reason", "T-M4-25 应用级测试");
+        body.put("effectiveMode", "AT_TIME");
+        body.put("effectiveAt", effectiveAt.toString());
+        body.put("announceOff", true);
+        body.put("announceOffReason", OFF_REASON);
+        JsonNode submitted = client.post("op_auditor", PARAM_CHANGES, body).ok().get("change");
+        String id = submitted.get("changeId").asText();
+        assertImpact(submitted.get("impact"));
+
+        // 待复核
+        assertImpact(only(client.get("op_super", query + "IN_REVIEW").ok().get("items")).get("impact"));
+        assertImpact(only(client.get("op_super", PARAM_CHANGES + "?scope=TO_REVIEW&paramType="
+                + PlatformParams.CHANGE_TYPE).ok().get("items")).get("impact"));
+        assertImpact(client.get("op_super", PARAM_CHANGES + "/" + id).ok().get("change").get("impact"));
+        JsonNode inFlight = client.get("op_auditor", BASE).ok().get("wholePeriodDefault").get("inFlight");
+        assertThat(inFlight.get("status").asText()).isEqualTo("IN_REVIEW");
+        assertImpact(inFlight.get("impact"));
+
+        // 待生效
+        assertImpact(approve("op_super", id).ok().get("change").get("impact"));
+        assertImpact(only(client.get("op_auditor", query + "PENDING_EFFECTIVE").ok().get("items")).get("impact"));
+        assertImpact(client.get("op_auditor", BASE).ok().get("wholePeriodDefault").get("inFlight").get("impact"));
+        // 还没生效：大类没有动
+        assertThat(item(client.get("op_auditor", BASE).ok(), PIPE).get("wholePeriodStatus").get("own").asText())
+                .isEqualTo("MONTH");
+
+        // 变更历史
+        CLOCK.advance(Duration.ofDays(3));
+        assertThat(activator.activateDue()).isEqualTo(1);
+        assertImpact(only(client.get("op_auditor", query + "EFFECTIVE").ok().get("items")).get("impact"));
+        assertImpact(client.get("op_auditor", "/api/biz/param-objects/versions?paramType="
+                + PlatformParams.CHANGE_TYPE + "&objectKey=" + DEFAULT_PARAM).ok().get(0).get("impact"));
+        JsonNode list = client.get("op_auditor", BASE).ok();
+        assertThat(item(list, PIPE).get("wholePeriodStatus").get("own").asText()).isEqualTo("QUARTER");
+        assertThat(item(list, "MEDIUM_PLATE").get("wholePeriodStatus").get("own").asText()).isEqualTo("QUARTER");
+        assertThat(item(list, "SECTION_STEEL").get("wholePeriodStatus").get("own").asText()).isEqualTo("YEAR");
+
+        // 没有受影响的大类：明确给空清单。改成年以前先让型钢以外的都已经是季，改成季以上的“年”会影响它们；这里改回月（放宽）
+        JsonNode none = submitDefault("op_auditor", "MONTH", now().plusDays(7)).ok().get("change");
+        assertThat(none.has("impact")).isTrue();
+        assertThat(none.get("impact").get("items").isArray()).isTrue();
+        assertThat(none.get("impact").get("items")).isEmpty();
+        // 别的参数、大类自己的变更没有这个字段
+        JsonNode category = submit("op_auditor", HOT_ROLLED_COIL,
+                value("PROVINCE", "DAY", "SPEC_BAND", "NATIONAL", null), null).ok();
+        assertThat(client.get("op_super", PARAM_CHANGES + "/" + category.get("changeId").asText()).ok()
+                .get("change").has("impact")).isFalse();
+    }
+
+    /** 默认值改成季的那张变更单上的清单：钢管月到季、中厚板旬到季，按大类编码的先后。 */
+    private static void assertImpact(JsonNode impact) {
+        assertThat(impact).as("变更单上应当带着受影响的大类").isNotNull();
+        JsonNode items = impact.get("items");
+        assertThat(texts(items, "objectKey")).containsExactly("MEDIUM_PLATE", PIPE);
+        JsonNode plate = items.get(0);
+        assertThat(plate.get("objectName").asText()).isNotBlank().isNotEqualTo("MEDIUM_PLATE");
+        assertThat(plate.get("from").asText()).isEqualTo("TEN_DAY");
+        assertThat(plate.get("fromLabel").asText()).isEqualTo("旬");
+        assertThat(plate.get("to").asText()).isEqualTo("QUARTER");
+        assertThat(plate.get("toLabel").asText()).isEqualTo("季");
+        JsonNode pipe = items.get(1);
+        assertThat(pipe.get("from").asText()).isEqualTo("MONTH");
+        assertThat(pipe.get("fromLabel").asText()).isEqualTo("月");
+        assertThat(pipe.get("to").asText()).isEqualTo("QUARTER");
+    }
+
+    private static JsonNode only(JsonNode items) {
+        assertThat(items).hasSize(1);
+        return items.get(0);
     }
 
     @Test
@@ -1089,14 +1246,14 @@ class DisclosureGranularityApiTest {
     }
 
     @Test
-    void 影响说明_默认值改成另一档以后各大类怎么变_只算不写() {
+    void 提交以前的预览_默认值改成另一档以后各大类怎么变_只算不写() {
         takeEffect(PIPE, value("CITY", "DAY", "SPEC_BAND", "NATIONAL", "QUARTER"));
         takeEffect("MEDIUM_PLATE", value("CITY", "DAY", "SPEC_BAND", "NATIONAL", "MONTH"));
         audit.clear();
         notifications.clear();
         int changesBefore = client.get("op_super", PARAM_CHANGES).ok().get("items").size();
 
-        // 改成年（调粗）：全部大类都变；单独设的季、月比年细，按年执行
+        // 改成年（调粗）：全部大类都变；单独设的季、月比年细，默认值生效时随着变成单独设年
         JsonNode year = client.get("op_operator", IMPACT + "YEAR").ok();
         assertThat(year.get("currentDefault").asText()).isEqualTo("TEN_DAY");
         assertThat(year.get("currentDefaultLabel").asText()).isEqualTo("旬");
@@ -1116,6 +1273,7 @@ class DisclosureGranularityApiTest {
         assertThat(pipe.get("effectiveAfter").asText()).isEqualTo("YEAR");
         assertThat(pipe.get("changed").asBoolean()).isTrue();
         assertThat(pipe.get("overridden").asBoolean()).isTrue();
+        assertThat(pipe.get("ownAfter").asText()).isEqualTo("YEAR");
         JsonNode hotRolled = impactItem(year, HOT_ROLLED_COIL);
         assertThat(hotRolled.get("ownSet").asBoolean()).isFalse();
         assertThat(hotRolled.get("own").isNull()).isTrue();
@@ -1123,6 +1281,7 @@ class DisclosureGranularityApiTest {
         assertThat(hotRolled.get("effectiveAfter").asText()).isEqualTo("YEAR");
         assertThat(hotRolled.get("changed").asBoolean()).isTrue();
         assertThat(hotRolled.get("overridden").asBoolean()).isFalse();
+        assertThat(hotRolled.get("ownAfter").isNull()).isTrue();
         assertThat(impactItem(year, DISABLED).get("categoryEnabled").asBoolean()).isFalse();
 
         // 改成月：钢管单独设的季比月粗，不变；中厚板单独设的月和新默认值一样，不变也不算被盖过；没有单独设的变成月
@@ -1131,6 +1290,7 @@ class DisclosureGranularityApiTest {
         assertThat(impactItem(month, PIPE).get("effectiveAfter").asText()).isEqualTo("QUARTER");
         assertThat(impactItem(month, PIPE).get("changed").asBoolean()).isFalse();
         assertThat(impactItem(month, PIPE).get("overridden").asBoolean()).isFalse();
+        assertThat(impactItem(month, PIPE).get("ownAfter").asText()).isEqualTo("QUARTER");
         assertThat(impactItem(month, "MEDIUM_PLATE").get("effectiveAfter").asText()).isEqualTo("MONTH");
         assertThat(impactItem(month, "MEDIUM_PLATE").get("changed").asBoolean()).isFalse();
         assertThat(impactItem(month, "MEDIUM_PLATE").get("overridden").asBoolean()).isFalse();
@@ -1151,9 +1311,11 @@ class DisclosureGranularityApiTest {
         assertThat(back.get("direction").asText()).isEqualTo("LOOSEN");
         assertThat(impactItem(back, HOT_ROLLED_COIL).get("effectiveBefore").asText()).isEqualTo("QUARTER");
         assertThat(impactItem(back, HOT_ROLLED_COIL).get("effectiveAfter").asText()).isEqualTo("TEN_DAY");
-        // 中厚板单独设的月现在被默认值季盖着，默认值改回旬以后按它自己的月
+        // 中厚板单独设的月已经随默认值变成单独设季：默认值改回旬，它不跟着变细
+        assertThat(impactItem(back, "MEDIUM_PLATE").get("own").asText()).isEqualTo("QUARTER");
         assertThat(impactItem(back, "MEDIUM_PLATE").get("effectiveBefore").asText()).isEqualTo("QUARTER");
-        assertThat(impactItem(back, "MEDIUM_PLATE").get("effectiveAfter").asText()).isEqualTo("MONTH");
+        assertThat(impactItem(back, "MEDIUM_PLATE").get("effectiveAfter").asText()).isEqualTo("QUARTER");
+        assertThat(impactItem(back, "MEDIUM_PLATE").get("changed").asBoolean()).isFalse();
         assertThat(impactItem(back, "MEDIUM_PLATE").get("overridden").asBoolean()).isFalse();
         assertThat(impactItem(back, PIPE).get("changed").asBoolean()).isFalse();
 

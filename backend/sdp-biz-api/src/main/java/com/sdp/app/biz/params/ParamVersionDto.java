@@ -19,12 +19,14 @@ public record ParamVersionDto(
         OffsetDateTime supersededAt,
         @Schema(requiredMode = RequiredMode.REQUIRED) String changeId,
         @Schema(requiredMode = RequiredMode.REQUIRED) String changeNo,
-        ParamPairInfoDto pair) {
+        ParamPairInfoDto pair,
+        ParamChangeImpactDto impact) {
 
     static ParamVersionDto of(VersionView view) {
         ParamChange change = view.change();
         return new ParamVersionDto(change.versionNo(), change.afterValue(), view.valueLabel(), change.status(),
                 ParamTimes.toApi(change.activatedAt()), ParamTimes.toApi(change.supersededAt()),
-                Long.toString(change.changeId()), change.changeNo(), ParamPairInfoDto.of(view.pair()));
+                Long.toString(change.changeId()), change.changeNo(), ParamPairInfoDto.of(view.pair()),
+                ParamChangeImpactDto.of(change.impact()));
     }
 }

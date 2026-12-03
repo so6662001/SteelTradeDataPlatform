@@ -22,6 +22,12 @@ final class ParamAudit {
     static final String CANCEL_STATUS = "cancelStatus";
     /** 撤销申请自动关闭时的说明。 */
     static final String CANCEL_NOTE = "cancelNote";
+    /** 提交时算出的影响说明里有几个受影响的对象、是哪些（对象键）。 */
+    static final String IMPACT_COUNT = "impactCount";
+    static final String IMPACT_OBJECTS = "impactObjects";
+    /** 生效时实际跟着改了几个对象、是哪些（对象键）。每个对象另有一条它自己的留痕。 */
+    static final String FOLLOW_UP_COUNT = "followUpCount";
+    static final String FOLLOW_UP_OBJECTS = "followUpObjects";
 
     private ParamAudit() {
     }
@@ -58,6 +64,16 @@ final class ParamAudit {
      */
     static AuditValues after(ReviewableChangeType type, ParamChange change, ParamChangeStatus status,
             Integer versionNo, String pairNo) {
+        return after(type, change, status, versionNo, pairNo, null);
+    }
+
+    /**
+     * 同上，生效时多记一项：实际跟着改了哪些别的对象（{@link ParamChangeFollowUp}）。
+     *
+     * @param followedUp 生效时实际跟着改的；没有要跟着改的为 null
+     */
+    static AuditValues after(ReviewableChangeType type, ParamChange change, ParamChangeStatus status,
+            Integer versionNo, String pairNo, ParamChangeImpact followedUp) {
         AuditValues.Builder values = AuditValues.builder();
         if (type.auditValues()) {
             values.platformParam("content", change.afterValue());
@@ -81,7 +97,29 @@ final class ParamAudit {
         if (pairNo != null) {
             values.put(PAIR_NO, pairNo);
         }
+        ParamChangeImpact impact = submittedImpact(change);
+        if (impact != null) {
+            values.put(IMPACT_COUNT, impact.items().size());
+            if (!impact.items().isEmpty()) {
+                values.putCodes(IMPACT_OBJECTS, impact.objectKeys());
+            }
+        }
+        if (followedUp != null) {
+            values.put(FOLLOW_UP_COUNT, followedUp.items().size());
+            if (!followedUp.items().isEmpty()) {
+                values.putCodes(FOLLOW_UP_OBJECTS, followedUp.objectKeys());
+            }
+        }
         return values.build();
+    }
+
+    /** 变更单上存的影响说明；没有、或者读不懂（不该有）时为 null，留痕不因为它失败。 */
+    private static ParamChangeImpact submittedImpact(ParamChange change) {
+        try {
+            return ParamChangeImpact.parse(change.impact());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** 只改状态的动作（复核、驳回、撤回）记的前后值。 */

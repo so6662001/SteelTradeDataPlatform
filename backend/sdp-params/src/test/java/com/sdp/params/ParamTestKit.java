@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.assertj.core.api.Assertions;
@@ -149,12 +150,21 @@ public final class ParamTestKit {
      */
     public ParamTestKit(ParamChangeStore changes, EffectiveStores effective, TransactionTemplate transaction,
             long firstId, ReviewableChangeType... extraTypes) {
+        this(changes, effective, transaction, firstId, kit -> List.of(), extraTypes);
+    }
+
+    /**
+     * @param followUps 变更生效时要跟着改别的内容的组件；拿得到这套东西里的审计（{@link #audit}）以后再建
+     */
+    public ParamTestKit(ParamChangeStore changes, EffectiveStores effective, TransactionTemplate transaction,
+            long firstId, Function<ParamTestKit, List<ParamChangeFollowUp>> followUps,
+            ReviewableChangeType... extraTypes) {
         this.changes = changes;
         this.effective = effective;
         this.ids = new AtomicLong(firstId);
         List<ReviewableChangeType> types = new ArrayList<>(List.of(new PlatformParamChangeType(), new GateRule()));
         types.addAll(Arrays.asList(extraTypes));
-        this.registry = new ChangeTypeRegistry(types);
+        this.registry = new ChangeTypeRegistry(types, followUps.apply(this));
         ParamEventPublisher publisher = new ParamEventPublisher(event -> events.add((ParamChangeEvent) event));
         this.activator = new ParamActivator(registry, changes, effective, audit, transaction, publisher, paramClock);
         this.noticeDispatcher = new ParamNoticeDispatcher(changes, notice -> {

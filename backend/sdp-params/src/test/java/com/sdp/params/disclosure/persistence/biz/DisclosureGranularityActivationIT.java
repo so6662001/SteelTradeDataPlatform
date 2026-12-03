@@ -8,16 +8,20 @@ import static com.sdp.params.disclosure.DisclosureTestKit.STAINLESS_STEEL;
 import static com.sdp.params.disclosure.DisclosureTestKit.json;
 import static com.sdp.params.disclosure.DisclosureTestKit.value;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.sdp.common.params.ChangeDirection;
 import com.sdp.common.params.PlatformParams;
 import com.sdp.common.params.disclosure.CategoryDisclosureGranularity;
+import com.sdp.common.params.disclosure.DisclosureGranularity;
 import com.sdp.common.params.disclosure.DisclosureGranularitySnapshot;
 import com.sdp.common.params.disclosure.DisclosureWholePeriod;
+import com.sdp.params.ParamChangeImpact;
 import com.sdp.params.ParamChangeStatus;
 import com.sdp.params.ParamViews.ChangeView;
 import com.sdp.params.disclosure.CachedDisclosureGranularityReader;
 import com.sdp.params.disclosure.DisclosureGranularityChangeType;
+import com.sdp.params.disclosure.DisclosureGranularityStore;
 import com.sdp.params.disclosure.DisclosureRuleErrorCode;
 import com.sdp.params.disclosure.DisclosureTestKit;
 import com.sdp.params.persistence.biz.ParamsItDb;
@@ -27,6 +31,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -244,7 +249,7 @@ class DisclosureGranularityActivationIT {
     }
 
     @Test
-    void 默认值是月时_大类单独设旬的不收_单独设季的走完流程_库里记的是季_默认值再改粗到年时按年执行_记录不改() {
+    void 默认值是月时_大类单独设旬的不收_单独设季的走完流程_库里记的是季_默认值再改粗到年时它随着变成单独设年() {
         approvePlatform("MONTH");
         CachedDisclosureGranularityReader reader = new CachedDisclosureGranularityReader(store, d.paramReader,
                 d.kit.paramClock, Duration.ZERO);
@@ -265,14 +270,163 @@ class DisclosureGranularityActivationIT {
         d.kit.clock.advance(Duration.ofDays(1));
         approvePlatform("YEAR");
 
+        // 业务方 2026-12-03 确认：随新默认值一起变粗，仍算单独设；原来的季留在上一个版本里
         DisclosureGranularitySnapshot snapshot = reader.snapshot();
         assertThat(snapshot.effective(PIPE).wholePeriod()).isEqualTo(DisclosureWholePeriod.YEAR);
-        assertThat(snapshot.configured(PIPE).granularity().wholePeriod()).isEqualTo(DisclosureWholePeriod.QUARTER);
-        assertThat(snapshot.configured(PIPE).versionNo()).isEqualTo(1);
+        assertThat(snapshot.configured(PIPE).granularity().wholePeriod()).isEqualTo(DisclosureWholePeriod.YEAR);
+        assertThat(snapshot.configured(PIPE).versionNo()).isEqualTo(2);
         assertThat(admin.queryForObject("SELECT whole_period FROM " + tables.current()
-                + " WHERE category_code = 'PIPE'", String.class)).isEqualTo("QUARTER");
-        assertThat(admin.queryForObject("SELECT COUNT(*) FROM " + tables.version()
-                + " WHERE category_code = 'PIPE'", Integer.class)).isEqualTo(2);
+                + " WHERE category_code = 'PIPE'", String.class)).isEqualTo("YEAR");
+        assertThat(admin.queryForList("SELECT whole_period FROM " + tables.version()
+                + " WHERE category_code = 'PIPE' ORDER BY version_no", String.class))
+                .containsExactly(null, "QUARTER", "YEAR");
+        assertThat(ruleValue(PIPE)).isEqualTo(json("CITY", "DAY", "SPEC_BAND", "NATIONAL", "YEAR"));
+    }
+
+    @Test
+    void 默认值由旬改月_单独设旬的大类在同一个事务里变成单独设月_变更单带着清单_默认值再改回旬它不跟() {
+        ownTenDay(HOT_ROLLED_COIL);
+        ownTenDay(PIPE);
+        CachedDisclosureGranularityReader reader = new CachedDisclosureGranularityReader(store, d.paramReader,
+                d.kit.paramClock, Duration.ZERO);
+
+        ChangeView submitted = d.kit.as(AUDITOR,
+                () -> d.kit.service.submit(d.kit.platformNow("disclosure.wholePeriod", "MONTH")));
+        // 清单存在变更单的 impact 列里，从库里读回来是一样的
+        String stored = admin.queryForObject("SELECT impact FROM " + tables.params().change()
+                + " WHERE change_id = ?", String.class, submitted.change().changeId());
+        assertThat(ParamChangeImpact.parse(stored).items()).extracting(ParamChangeImpact.Item::objectKey,
+                ParamChangeImpact.Item::from, ParamChangeImpact.Item::to)
+                .containsExactlyInAnyOrder(tuple(HOT_ROLLED_COIL, "TEN_DAY", "MONTH"), tuple(PIPE, "TEN_DAY", "MONTH"));
+        assertThat(d.kit.as(SUPER, () -> d.kit.service.get(submitted.change().changeId())).change().impact())
+                .isEqualTo(stored);
+        // 提交时不写：两个大类还是单独设旬
+        assertThat(current(HOT_ROLLED_COIL).granularity().wholePeriod()).isEqualTo(DisclosureWholePeriod.TEN_DAY);
+
+        d.kit.as(SUPER, () -> d.kit.service.approve(submitted.change().changeId(), "同意"));
+
+        for (String category : List.of(HOT_ROLLED_COIL, PIPE)) {
+            CategoryDisclosureGranularity row = current(category);
+            assertThat(row.granularity().wholePeriod()).as(category).isEqualTo(DisclosureWholePeriod.MONTH);
+            assertThat(row.versionNo()).as(category).isEqualTo(2);
+            assertThat(row.changeId()).as(category).isEqualTo(submitted.change().changeId());
+            assertThat(admin.queryForList("SELECT whole_period FROM " + tables.version()
+                    + " WHERE category_code = ? ORDER BY version_no", String.class, category)).as(category)
+                    .containsExactly(null, "TEN_DAY", "MONTH");
+            assertThat(ruleValue(category)).as(category).endsWith("\"wholePeriod\":\"MONTH\"}");
+            assertThat(reader.snapshot().effective(category).wholePeriod()).as(category)
+                    .isEqualTo(DisclosureWholePeriod.MONTH);
+        }
+        // 没有单独设的大类两张表里都不动
+        assertThat(store.findAll().stream().filter(row -> !row.granularity().wholePeriodSet())
+                .map(CategoryDisclosureGranularity::versionNo)).containsOnly(0);
+
+        // 默认值再改回旬（放宽，提前 7 天）：生效以后这两个大类仍是单独设月
+        ChangeView back = d.kit.as(AUDITOR, () -> d.kit.service.submit(
+                d.kit.platform("disclosure.wholePeriod", "TEN_DAY", d.kit.now().plusDays(7), null)));
+        assertThat(back.change().impact()).isEqualTo("{\"items\":[]}");
+        d.kit.as(SUPER, () -> d.kit.service.approve(back.change().changeId(), "同意"));
+        d.kit.clock.advance(Duration.ofDays(7));
+        assertThat(d.kit.activator.activateDue()).isEqualTo(1);
+
+        DisclosureGranularitySnapshot snapshot = reader.snapshot();
+        assertThat(snapshot.defaultWholePeriod()).isEqualTo(DisclosureWholePeriod.TEN_DAY);
+        for (String category : List.of(HOT_ROLLED_COIL, PIPE)) {
+            assertThat(current(category).granularity().wholePeriod()).as(category)
+                    .isEqualTo(DisclosureWholePeriod.MONTH);
+            assertThat(current(category).versionNo()).as(category).isEqualTo(2);
+            assertThat(snapshot.effective(category).wholePeriod()).as(category).isEqualTo(DisclosureWholePeriod.MONTH);
+        }
+    }
+
+    @Test
+    void 带着大类变粗和默认值生效是一个事务_有一个大类写不进去_默认值不生效_别的大类也不动_下一轮一起成() {
+        ownTenDay(HOT_ROLLED_COIL);
+        ownTenDay(PIPE);
+        // 另搭一套：披露粒度两张表的存取在写管材时出错（别的照常），别的存取和事务都是同一套真库的
+        FailingOnCategory failing = new FailingOnCategory(store, PIPE);
+        DisclosureTestKit broken = new DisclosureTestKit(tables.params().changeStore(app),
+                tables.params().effectiveStores(app), failing, ParamsItDb.transaction(app),
+                ID_BLOCK.addAndGet(1_000_000L));
+        broken.kit.clock.set(d.kit.now());
+        CachedDisclosureGranularityReader reader = new CachedDisclosureGranularityReader(store, broken.paramReader,
+                broken.kit.paramClock, Duration.ZERO);
+        LocalDateTime effectiveAt = broken.kit.now().plusDays(1);
+        ChangeView submitted = broken.kit.as(AUDITOR, () -> broken.kit.service.submit(
+                broken.kit.platform("disclosure.wholePeriod", "MONTH", effectiveAt, null)));
+        broken.kit.as(SUPER, () -> broken.kit.service.approve(submitted.change().changeId(), "同意"));
+        broken.kit.clock.set(effectiveAt);
+
+        failing.armed = true;
+        assertThat(broken.kit.activator.activateDue()).isZero();
+
+        // 整个事务回滚：默认值还是旬，变更还在待生效，先写的那个大类也没有变
+        assertThat(admin.queryForObject("SELECT status FROM " + tables.params().change() + " WHERE change_id = ?",
+                String.class, submitted.change().changeId())).isEqualTo("PENDING_EFFECTIVE");
+        assertThat(admin.queryForObject("SELECT COUNT(*) FROM " + tables.params().effective()
+                + " WHERE object_key = 'disclosure.wholePeriod'", Integer.class)).isZero();
+        assertThat(reader.snapshot().defaultWholePeriod()).isEqualTo(DisclosureWholePeriod.TEN_DAY);
+        for (String category : List.of(HOT_ROLLED_COIL, PIPE)) {
+            assertThat(current(category).granularity().wholePeriod()).as(category)
+                    .isEqualTo(DisclosureWholePeriod.TEN_DAY);
+            assertThat(current(category).versionNo()).as(category).isEqualTo(1);
+            assertThat(ruleValue(category)).as(category).endsWith("\"wholePeriod\":\"TEN_DAY\"}");
+        }
+
+        failing.armed = false;
+        assertThat(broken.kit.activator.activateDue()).isEqualTo(1);
+        assertThat(reader.snapshot().defaultWholePeriod()).isEqualTo(DisclosureWholePeriod.MONTH);
+        for (String category : List.of(HOT_ROLLED_COIL, PIPE)) {
+            assertThat(current(category).granularity().wholePeriod()).as(category)
+                    .isEqualTo(DisclosureWholePeriod.MONTH);
+            assertThat(current(category).versionNo()).as(category).isEqualTo(2);
+        }
+    }
+
+    /** 让这个大类单独设成旬（默认值是旬时实际执行的不变，收紧类，复核通过后即生效）。 */
+    private void ownTenDay(String categoryCode) {
+        DisclosureGranularity now = current(categoryCode).granularity();
+        ChangeView submitted = d.kit.as(AUDITOR, () -> d.kit.service.submit(d.now(categoryCode,
+                json(now.finestRegion().name(), now.finestTime().name(), now.specLevel().name(), "NATIONAL",
+                        "TEN_DAY"))));
+        d.kit.as(SUPER, () -> d.kit.service.approve(submitted.change().changeId(), "同意"));
+        assertThat(current(categoryCode).granularity().wholePeriod()).isEqualTo(DisclosureWholePeriod.TEN_DAY);
+    }
+
+    /** 包在真的存取外面：打开以后，写指定的那个大类时出错。 */
+    private static final class FailingOnCategory implements DisclosureGranularityStore {
+
+        private final DisclosureGranularityStore delegate;
+        private final String categoryCode;
+        private volatile boolean armed;
+
+        private FailingOnCategory(DisclosureGranularityStore delegate, String categoryCode) {
+            this.delegate = delegate;
+            this.categoryCode = categoryCode;
+        }
+
+        @Override
+        public List<CategoryDisclosureGranularity> findAll() {
+            return delegate.findAll();
+        }
+
+        @Override
+        public List<CategoryDisclosureGranularity> versions(String code) {
+            return delegate.versions(code);
+        }
+
+        @Override
+        public Optional<CategoryDisclosureGranularity> version(String code, int versionNo) {
+            return delegate.version(code, versionNo);
+        }
+
+        @Override
+        public void record(CategoryDisclosureGranularity version, LocalDateTime now) {
+            if (armed && categoryCode.equals(version.categoryCode())) {
+                throw new IllegalStateException("写不进去（测试里故意的）");
+            }
+            delegate.record(version, now);
+        }
     }
 
     private void approvePlatform(String wholePeriod) {
