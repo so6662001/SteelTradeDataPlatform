@@ -3924,6 +3924,7 @@ AdmittedQuery query = queryAdmission.admit(subject, new QueryShapeRequest(
 | 品名以下 × 省、市：拒绝 | `SubProductProvinceCityRule` | `SUB_PRODUCT_WITH_PROVINCE_CITY` | 需求 21.21，**临时限制** |
 | 品名以下 × 销售大区：拒绝 | `SubProductSalesRegionRule` | `SUB_PRODUCT_WITH_SALES_REGION` | 需求 21.21，**定稿**（以后放开省、市时这一条不动） |
 | 品名 ×（省、市、销售大区）：拒绝 | `ProductRegionCrossProvisionalRule` | `PRODUCT_WITH_REGION_PROVISIONAL` | **暂定**，OQ-303、OQ-347，见下 |
+| 只要用到省、市、销售大区，不管品类到哪一级：拒绝；地区只接受全国 | `SubNationalRegionProvisionalRule` | `SUB_NATIONAL_REGION_PROVISIONAL` | **暂定，平台加的临时限制**，OQ-412、需求 N-103（待确认），见下 |
 | 用到品名以下的层级时必须选定恰好一个品名 | `SubProductSingleProductRule` | `SUB_PRODUCT_NEEDS_SINGLE_PRODUCT` | 自行决定：整周期取哪一级、规格层级开不开放都按大类和品名定 |
 
 要对着大类的配置判断的（`QueryRules.SCOPED`，在可见范围定了以后判，只看涉及的大类）：
@@ -3933,7 +3934,7 @@ AdmittedQuery query = queryAdmission.admit(subject, new QueryShapeRequest(
 | 规格层级不超过大类开放的层级，也不超过品名当前的标准化深度；维度要在品名的模板里 | `SpecLevelRule` | `SPEC_LEVEL_NOT_OPEN`、`SPEC_LEVEL_BEYOND_DEPTH`、`DIMENSION_NOT_IN_TEMPLATE` | 08 第 1.1 节第 2 步，OQ-175 |
 | 品名以下：起点是整周期的首日、终点是整周期的末日；整周期是旬、月、季、年，不含周；取哪一级读大类的配置；按时间展开不能比它细 | `WholePeriodRule` | `WHOLE_PERIOD_REQUIRED`、`WHOLE_PERIOD_TIME_GRAIN` | PV-133，US-S16 第 1、2 条 |
 | 品名以下：当期未结束的周期不接受 | `UnfinishedPeriodRule` | `PERIOD_NOT_FINISHED` | 推断 N-89，单独一个类 |
-| 地区不细于大类开放的粒度 | `OpenRegionGrainRule` | `REGION_GRAIN_NOT_OPEN` | 08 第 1.1 节第 2 步 |
+| 地区不细于大类开放的粒度 | `OpenRegionGrainRule` | `REGION_GRAIN_NOT_OPEN` | 08 第 1.1 节第 2 步。规则还在；`SubNationalRegionProvisionalRule` 在的期间分地区的查询到不了这里 |
 | 时间不细于大类开放的粒度 | `OpenTimeGrainRule` | `TIME_GRAIN_NOT_OPEN` | 同上 |
 | 大类最细时间粒度比日粗时，范围由这个粒度的已结束的整周期拼成 | `OpenTimeRangeRule` | `TIME_RANGE_NOT_OPEN` | 自行决定，从严，待确认 |
 
@@ -3944,6 +3945,7 @@ AdmittedQuery query = queryAdmission.admit(subject, new QueryShapeRequest(
 - **材质一级算品名以下**（V0.14）：`QueryDim` 里 `MATERIAL`、`SPEC`、`THICKNESS`、`WIDTH`、`WALL_THICKNESS`、`DIM2` 都是；作行、作列、设条件都算。
 - **分品类披露粒度里的 `subProductRegion` 准入不读**：种子里它是省或地级市，和已确认的规则不一致（T-M4-24 要把它改成只能是全国）。品名以下 × 地区一律拒绝，不看这一项。
 - **省市和销售大区是两条规则、两个拒绝原因、两份测试**，不共用开关。清单 `QueryRules.SHAPE`、`QueryRules.SCOPED` 写死在代码里，没有配置项，从外面关不掉；`QueryRulesTest` 守着这份清单。
+- **和地区有关的规则一共四条，互不依赖，各自可以单独拿掉**：品名以下 × 省、市（21.21 临时限制）、品名以下 × 销售大区（21.21 定稿）、品名 × 地区（暂定，等业务方选品名一级的补法）、只要用到地区（暂定，平台加的临时限制）。**同时命中几条时报更具体的那个**，顺序就是 `QueryRules.SHAPE` 里的顺序：品名以下 × 省、市 → 品名以下 × 销售大区 → 品名 × 地区 → 只要用到地区。例如“规格 × 省”报 `SUB_PRODUCT_WITH_PROVINCE_CITY`，“品名 × 省”报 `PRODUCT_WITH_REGION_PROVISIONAL`，“大类 × 省”“只按省”报 `SUB_NATIONAL_REGION_PROVISIONAL`。顺序只决定报哪个原因，不决定拦不拦得住。
 - **整周期取哪一级**读的是 `DisclosureGranularityReader.snapshot().effective(大类).wholePeriod()`，不直接读表、不写死成旬。
 - **拒绝一律是 2003（参数不合法，HTTP 400）**，不新增错误码；`QueryRejectedException.reason()` 给出是哪一条，提示是固定的话，不带数字、不带被屏蔽的内容。
 
@@ -3956,6 +3958,34 @@ AdmittedQuery query = queryAdmission.admit(subject, new QueryShapeRequest(
 它现在挡掉的（所有出口）：看板和多维查询里按品名看地区分布、选定品名以后按省、市、销售大区展开或只看某几个省市、量价视图里选定品名的分地区量价、销售大区 × 品名的全部查询。还能出的：全国的品名、大类 ×（省、市、销售大区）、不分品类的地区合计、全国的品名以下明细。
 
 它**没有**挡住的、同样可能有问题的形态（不在已登记的禁令里，没有自己加）：大类只有一个品名在用时“大类 × 省”实质上就是“品名 × 省”；“全国的品名 × 时间”的联立。见 T-M4-06 的待确认问题。
+
+上面“还能出的”里带地区的两种（大类 ×（省、市、销售大区）、不分品类的地区合计），**现在被下面一条暂定规则挡住了**；“大类只有一个品名在用时的大类 × 省”也随之被挡住。
+
+### 暂定规则：分省、分市、销售大区的数一律暂不提供（平台加的临时限制）
+
+T-M4-19 证实，凡是两个方向都出合计、每个方向三个以上成员的表都有同样的联立问题，“省 × 大类”也在内（OQ-412）；只按省、不分品类的合计，联立检查通过以前同样不打开。原型 2026-12-03 的定稿把上游所有分省、分市、销售大区的出数都标成“暂不提供”，全国照常（需求 N-103，待确认）。**这是平台加的临时限制，不是业务方的选择。**这条限制落在准入里，不靠“出数的功能还没有开发”守着。
+
+`SubNationalRegionProvisionalRule` 判的是：查询用到了省、地级市、销售大区里的任何一个——作行、作列，或者设了条件（只设条件、不展开也算）。**不看品类到哪一级**：不分品类、大类、品名、品名以下都一样。拒绝是 2003，提示固定是“分省、分市、销售大区的数暂不提供”。全国（`NATION`）不拦，不带地区维度的查询不拦。
+
+它是单独的一个类、单独的拒绝原因 `SUB_NATIONAL_REGION_PROVISIONAL`、单独的测试 `SubNationalRegionProvisionalRuleTest`，写死在 `QueryRules.SHAPE` 里，**不是配置开关，从外面关不掉**；没有实现联立检查，没有选修补办法。另外三条和地区有关的规则没有删、没有改，四条互不依赖（`QueryRulesTest` 守着）：拿掉这一条，那三条照旧拦各自的形态、原因不变；拿掉那三条，这一条自己也拦得住它们的形态。放开的条件是联立检查覆盖到分地区的表、反推测试通过、业务方确认；到时候删这一个类、`QueryRules.SHAPE` 里的一行、枚举里的一个原因和它的测试，并把 `QueryAdmissionTest`、`AggregatorQueryAdmissionIT` 里断言“分地区被拒绝”的用例改回去。
+
+这条规则在的期间，**上游能出的只有全国的数**（所有出口：看板、多维查询、量价视图、导出、查询方案、定时发送、拉取接口）：
+
+| | 现在 |
+| --- | --- |
+| 全国的合计、全国按大类、全国按品名、全国按品牌、全国按时间 | 能过准入 |
+| 全国的品名以下（材质、规格等），选定一个品名、整周期 | 能过准入 |
+| 按省、按地级市、按销售大区的任何数：不分品类的地区合计、大类 × 地区、品名 × 地区、品名以下 × 地区 | **拒绝** |
+| 只看某一个或某几个省、市、销售大区（地区只作筛选条件），不管再按什么展开 | **拒绝** |
+| 地区分布图、地区排名、分地区的量价、分地区的走势 | **拒绝**（都要用到地区维度） |
+
+“能过准入”不等于现在能出数：品类有效池还没有数据来源（见下），出数的接口也还没有。
+
+几件要照实说的事：
+
+- `OpenRegionGrainRule`（地区不细于大类开放的粒度）还在清单里，但分地区的查询在它前面就被拒绝了，现在从准入的入口走不到它；它自己的测试（`OpenGrainRulesTest`）照旧。分品类披露粒度里“最细地区”那一项配成什么，现在对出数没有影响。
+- 另外两条的提示里还留着现在走不通的建议：`SUB_PRODUCT_WITH_PROVINCE_CITY` 的“或者保留地区只看到品名”、`PRODUCT_WITH_REGION_PROVISIONAL` 的“或者按大类看地区”。照建议改了以后会被这一条拒绝。没有改这两句（那两条规则不动；这一条拿掉以后它们又是对的），登记在待确认问题里。
+- **全国范围的表这一条不拦**，例如全国的“品名 × 时间”“大类 × 时间”。T-M4-19 认为它们也有同样的联立问题，但业务方没有表态、原型没有改，没有由开发线扩大（OQ-431）。
 
 ### 可见范围
 
@@ -3996,7 +4026,7 @@ AdmittedQuery query = queryAdmission.admit(subject, new QueryShapeRequest(
 
 ### 测试
 
-- `sdp-engine/src/test/java/com/sdp/engine/admission/`：每条规则一个测试类（`rule/` 下），`QueryShapeParserTest`（不提供的维度和筛选）、`QueryAdmissionTest`（可见范围、有效池、参数、各出口一致）、`AdmissionStoryAcceptanceTest`（US-S07、US-U23、US-S16 逐条）、`QueryRulesTest`（清单写死）。都不连库。
+- `sdp-engine/src/test/java/com/sdp/engine/admission/`：每条规则一个测试类（`rule/` 下，含 `SubNationalRegionProvisionalRuleTest`），`QueryShapeParserTest`（不提供的维度和筛选）、`QueryAdmissionTest`（可见范围、有效池、参数、各出口一致）、`AdmissionStoryAcceptanceTest`（US-S07、US-U23、US-S16 逐条）、`QueryRulesTest`（清单写死）。都不连库。
 - `sdp-aggregator` 的 `AggregatorQueryAdmissionIT`：真的 TiDB 上的品类树、参数、披露粒度；带性能自检。
 - `sdp-upstream-api` 的 `UpstreamQueryAdmissionWiringTest`：可见范围接的是资格登记，范围外和不存在一模一样。
 
