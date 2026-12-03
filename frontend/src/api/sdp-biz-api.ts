@@ -644,6 +644,36 @@ export interface ParamVersion {
   /** 对应的申请编号 */
   changeNo: string
   pair?: ParamPairInfo
+  impact?: ParamChangeImpact
+}
+
+/** 一条变更生效时会跟着改的一个别的对象 */
+export interface ParamChangeImpactItem {
+  /** 受影响的对象的键。整周期默认值的变更里是大类编码 */
+  objectKey: string
+  /** 提交那一刻对象的名称。整周期默认值的变更里是大类名称 */
+  objectName: string
+  /** 原来的取值。整周期默认值的变更里是这个大类原来单独设的那一档（TEN_DAY、MONTH、QUARTER、YEAR） */
+  from: string
+  /** 原来的取值，显示用（旬、月、季、年） */
+  fromLabel: string
+  /** 跟着改成的取值。整周期默认值的变更里是新默认值那一档 */
+  to: string
+  /** 跟着改成的取值，显示用 */
+  toLabel: string
+}
+
+/**
+ * 一条变更的影响说明：它生效时会跟着改的别的对象，各自从什么改成什么。提交时算出来、随变更单存下，
+ * 待复核、待生效、变更历史里看到的都是提交那一刻的这一份，之后不再改。
+ * 现在只有“品名以下查询的整周期”的全平台默认值（PLATFORM_PARAM 的 disclosure.wholePeriod）的变更带它：
+ * items 是已单独设、并且比新默认值更细的大类，默认值生效时它们单独设的值随着改成新默认值（仍算单独设）
+ * 〔已确认，业务方 2026-12-03〕。没有受影响的大类时 items 是空数组；别的变更没有这个字段。
+ * 提交到生效之间大类的设置又变了的，生效时按那一刻的实际情况改，实际改了哪些大类记在审计和各大类的历史版本里
+ */
+export interface ParamChangeImpact {
+  /** 受影响的对象；没有时是空数组 */
+  items: ParamChangeImpactItem[]
 }
 
 /** 一条变更 */
@@ -731,6 +761,7 @@ export interface ParamChange {
   cancelReviewComment?: string
   /** 当前登录的人现在能不能复核（通过或驳回）这条变更的撤销申请。申请撤销的人自己一定是 false */
   canReviewCancel?: boolean
+  impact?: ParamChangeImpact
 }
 
 /** 一条变更的详情：在列表项的基础上带变更前后的内容原文 */
@@ -2760,7 +2791,8 @@ export type DisclosureWholePeriod = 'TEN_DAY' | 'MONTH' | 'QUARTER' | 'YEAR'
 /**
  * 一个大类实际执行的整周期是按哪一条定的。DEFAULT 没有单独设，跟全平台默认值；
  * OWN 单独设了，和默认值一样粗或者更粗，按单独设的；
- * DEFAULT_OVER_OWN 单独设了但比默认值更细（默认值后来改粗了），按默认值执行，单独设的记录没有改；
+ * DEFAULT_OVER_OWN 单独设了但比默认值更细，按默认值执行。正常情况下见不到：默认值改粗的变更生效时这样的大类
+ * 单独设的值已经随着改成新默认值（之后是 OWN）；只有不走流程留下的数据才会是它；
  * FINEST_TIME 品名一级实际执行的最细时间粒度比上面两个都粗（例如到月），整周期不能比它细，按它执行
  */
 export type DisclosureWholePeriodBasis = 'DEFAULT' | 'OWN' | 'DEFAULT_OVER_OWN' | 'FINEST_TIME'
@@ -2802,7 +2834,10 @@ export interface DisclosureWholePeriodStatus {
   /** 实际执行的值，显示用（旬、月、季、年） */
   effectiveLabel: string
   basis: DisclosureWholePeriodBasis
-  /** 单独设的值是不是比全平台默认值更细。是的话按默认值执行，页面上要提示；要对齐由运营提交一条变更 */
+  /**
+   * 单独设的值是不是比全平台默认值更细。是的话按默认值执行，页面上要提示。正常情况下是 false：
+   * 默认值改粗的变更生效时，单独设得更细的大类已经随着变粗
+   */
   ownFinerThanDefault: boolean
 }
 
@@ -2821,6 +2856,7 @@ export interface DisclosureWholePeriodDefaultInFlight {
   effectiveAt?: string
   /** 是不是当前登录的人提交的 */
   submittedByMe: boolean
+  impact?: ParamChangeImpact
 }
 
 /**
@@ -2848,11 +2884,13 @@ export interface DisclosureWholePeriodImpactItem {
   ownSet: boolean
   /** 单独设的值；没有单独设是 null */
   own: DisclosureWholePeriod | null
+  /** 默认值的变更生效以后这个大类单独设的值：随着变粗的（overridden）是新默认值，别的和 own 一样；没有单独设是 null */
+  ownAfter: DisclosureWholePeriod | null
   effectiveBefore: DisclosureWholePeriod
   effectiveAfter: DisclosureWholePeriod
   /** 实际执行的整周期变没变 */
   changed: boolean
-  /** 单独设的值比新默认值更细：改了以后按新默认值执行，单独设的记录不改不删 */
+  /** 单独设的值比新默认值更细：默认值的变更生效时，它单独设的值随着改成新默认值，仍算单独设 */
   overridden: boolean
 }
 
@@ -2868,7 +2906,7 @@ export interface DisclosureWholePeriodImpact {
   direction: ParamChangeDirection | null
   /** 实际执行的整周期会变的大类有几个 */
   changedCount: number
-  /** 单独设得比新默认值更细、改了以后按新默认值执行的大类有几个 */
+  /** 单独设得比新默认值更细、默认值生效时随着变粗的大类有几个 */
   overriddenCount: number
   /** 按品类树的顺序，每个大类一条，停用的大类也在里面 */
   items: DisclosureWholePeriodImpactItem[]
@@ -2970,6 +3008,12 @@ export interface DisclosureGranularityVersion {
   changeId?: string
   /** 对应的申请编号；起步值没有 */
   changeNo?: string
+  /**
+   * 这一版是不是随别的变更变粗得来的：整周期的全平台默认值改粗的变更生效时，单独设得更细的大类随它变粗，
+   * 多出这样的一版（或者一条大类变更在默认值改粗以前复核通过、改粗以后才生效，生效后紧接着按默认值变粗）。
+   * 是的话为 true，changeId、changeNo 是带着它变粗的那一条变更（默认值的变更是 PLATFORM_PARAM 的）；不是的没有这个字段
+   */
+  followUp?: boolean
 }
 
 /** 一个大类在某个时刻生效的版本 */
@@ -5589,10 +5633,12 @@ export interface GetDisclosureWholePeriodImpactParams {
  * 品名以下查询的整周期：全平台默认值改成另一档的影响说明。GET /api/biz/disclosure/whole-period/impact
  *
  * 全平台默认值（平台参数 disclosure.wholePeriod）改成 defaultValue 以后，各大类实际执行的整周期怎么变。
- * 提交默认值变更以前、复核默认值变更时各查一次，把结果显示在影响说明里：
- * 默认值改粗以后，单独设得比新默认值更细的大类按新默认值执行，单独设的记录不改不删（overridden 为 true 的那些）；
- * 没有单独设的大类跟着默认值变。只算不存，看到的是查的那一刻的情况；defaultValue 和现在的默认值一样时各大类都没有变化。
- * 默认值的变更本身用参数中心的 submitParamChange 提交（调细是放宽类，至少提前 7 天公告；调粗是收紧类）。
+ * 提交默认值变更以前给人看的预览：默认值改粗的变更生效时，已单独设、比新默认值更细的大类单独设的值随着改成新默认值、
+ * 仍算单独设（overridden 为 true 的那些，ownAfter 是改了以后的值）〔已确认，业务方 2026-12-03〕；以后默认值再改细，
+ * 它们不跟着变细，要变细得另提这个大类的变更单（放宽类）。没有单独设的大类跟着默认值变。
+ * 这个接口只算不存，看到的是查的那一刻的情况；defaultValue 和现在的默认值一样时各大类都没有变化。
+ * 默认值的变更本身用参数中心的 submitParamChange 提交（调细是放宽类，至少提前 7 天公告；调粗是收紧类）；
+ * 提交时受影响的大类会算出来存进变更单（ParamChange.impact），复核的人看那一份。
  */
 export function getDisclosureWholePeriodImpact(params: GetDisclosureWholePeriodImpactParams, options?: ApiCallOptions): Promise<DisclosureWholePeriodImpact> {
   return request<DisclosureWholePeriodImpact>('/biz/disclosure/whole-period/impact', { ...options, method: 'GET', operationId: 'getDisclosureWholePeriodImpact', query: { defaultValue: params.defaultValue } })

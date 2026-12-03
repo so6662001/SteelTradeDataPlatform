@@ -6,7 +6,12 @@
  * 和原型不一样的地方：
  * - 参数编码是后端登记的编码（PlatformParams），原型没有编码，按名称一一对应；
  * - 原型的“最细规格粒度”是分品类的配置，PRD 08 第 7.1 节没有把它列成一个全局参数，后端没有登记，这里也不返回；
- * - 原型的“品名以下查询的整周期”（V0.13）同样是按大类的配置，后端没有登记成全局参数，这里也不返回；
+ * - 原型的“品名以下查询的整周期”（V0.13）：后端登记了它的全平台默认值（disclosure.wholePeriod，T-M4-25），这里能提交、复核、
+ *   生效、查变更和版本。提交时受影响的大类（已单独设、比新默认值更细的）由披露粒度的 mock（disclosure.ts）算出来放在变更单的
+ *   impact 上，没有受影响的是空清单；生效时把披露粒度的 mock 里的默认值改过去，那些大类随着变粗。
+ *   原型的选项只有旬、月、季三档（后端还有年），这里照原型，提交年是 2530。
+ *   参数列表（listParams）暂时不返回它（后端返回）：防反推参数页的那一行现在还是按各大类汇总着显示的，页面的测试要求
+ *   列表里的参数和页面上有编码的行一一对应，等页面接这个参数时把 UNLISTED 里的这一项去掉；
  *   “最小回补批量”原型取的是 mock.js 里的 M.BACKFILL.minBatch，转写时写成它的值 5；“品名以下查询的整周期”“回补生效周期”的取值原型是由 M.DIM_OPT、M.BACKFILL 算出来的，转写时写成算出来的文字；
  * - 原型变更记录里的“初始参数集上线”“价格类参数首次配置”“新增三项量指标参数”是一次配置很多项，后端一条变更只改一个对象，这两条不返回；
  * - 原型里的示例身份是运营主管，能提交也能复核；真实的权限以后端按权限矩阵判断的为准。
@@ -17,6 +22,7 @@
  * 单项提交的检查照后端的先后和提示（T-M4-15 补的，OQ-287）：取值范围、方向、生效时间、提前公告的天数、在途互斥、参数之间的约束；
  * 复核时“离生效时间不够公告天数”（3534）mock 不查：原型示例里那条待复核的变更生效日期是写死的，查了它就永远复核不了。 */
 import type {
+  DisclosureWholePeriod,
   ParamChange,
   ParamChangeDetail,
   ParamChangeDirection,
@@ -35,9 +41,14 @@ import type { OperationTypes } from '@/api/operations'
 import { proto } from '../prototype'
 import { mockError, type MockRegistry } from '../registry'
 import { readMockSession, writeMockSession } from '../session-state'
+import { mockWholePeriodImpact, setMockWholePeriodDefault } from './disclosure'
 
 const PARAM_TYPE = 'PLATFORM_PARAM'
 const PARAM_TYPE_NAME = '平台参数'
+/* “品名以下查询的整周期”的全平台默认值（T-M4-25）：它的变更单带着受影响的大类，生效时那些大类随着变粗 */
+const WHOLE_PERIOD_CODE = 'disclosure.wholePeriod'
+/* 登记了、能提交，但参数列表暂时不返回的（原型的参数标识）：见文件开头的说明 */
+const UNLISTED = new Set(['whole'])
 
 interface ProtoParam {
   id: string
@@ -94,6 +105,7 @@ const REGISTERED: Record<string, { code: string; group: ParamGroup; type: ParamV
   freq: { code: 'disclosure.poolChangeFrequency', group: 'DISCLOSURE', type: 'CHOICE', choices: ['MONTHLY', 'QUARTERLY'] },
   replace: { code: 'trade.replaceRatioMax', group: 'TRADE', type: 'INTEGER' },
   batch: { code: 'disclosure.minChangeBatch', group: 'DISCLOSURE', type: 'INTEGER' },
+  whole: { code: WHOLE_PERIOD_CODE, group: 'DISCLOSURE', type: 'CHOICE', choices: ['TEN_DAY', 'MONTH', 'QUARTER'] },
   bfCycle: { code: 'disclosure.backfillFrequency', group: 'DISCLOSURE', type: 'CHOICE', choices: ['TEN_DAY', 'MONTHLY', 'QUARTERLY'] },
   bfBatch: { code: 'disclosure.minBackfillBatch', group: 'DISCLOSURE', type: 'INTEGER' },
   kPrice: { code: 'price.kPrice', group: 'PRICE', type: 'INTEGER' },
@@ -460,6 +472,9 @@ function activate(st: MockState, d: ParamChangeDetail): void {
   st.activated++
   const p = registeredParams(st).find((x) => REGISTERED[x.id].code === d.change.objectKey)
   if (p) p.v = p.type === 'num' ? Number(d.afterValue) : d.change.afterLabel
+  if (d.change.objectKey === WHOLE_PERIOD_CODE) {
+    setMockWholePeriodDefault(d.afterValue as DisclosureWholePeriod, { changeId: d.change.changeId, changeNo: d.change.changeNo })
+  }
 }
 
 function pairInteger(p: ProtoParam, raw: string | undefined, missing: string): number {
@@ -580,7 +595,7 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
   mocks.define('listParams', {
     handler({ params }) {
       const st = requireAdmin()
-      const items = registeredParams(st).map((p) => toItem(st, p)).filter((i) => !params.group || i.group === params.group)
+      const items = registeredParams(st).filter((p) => !UNLISTED.has(p.id)).map((p) => toItem(st, p)).filter((i) => !params.group || i.group === params.group)
       return { revision: PROTO_VERSION + st.activated, items }
     },
     examples: [
@@ -612,7 +627,7 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
       const code = REGISTERED[paramOf(st, params.paramType, params.objectKey).id].code
       return st.changes
         .filter((d) => d.change.objectKey === code && (d.change.status === 'EFFECTIVE' || d.change.status === 'SUPERSEDED'))
-        .map((d): ParamVersion => ({ versionNo: d.change.versionNo ?? 1, value: d.afterValue, valueLabel: d.change.afterLabel, status: d.change.status, effectiveFrom: d.change.activatedAt ?? d.change.submittedAt, changeId: d.change.changeId, changeNo: d.change.changeNo, ...(d.change.supersededAt ? { supersededAt: d.change.supersededAt } : {}), ...(d.change.pair ? { pair: d.change.pair } : {}) }))
+        .map((d): ParamVersion => ({ versionNo: d.change.versionNo ?? 1, value: d.afterValue, valueLabel: d.change.afterLabel, status: d.change.status, effectiveFrom: d.change.activatedAt ?? d.change.submittedAt, changeId: d.change.changeId, changeNo: d.change.changeNo, ...(d.change.supersededAt ? { supersededAt: d.change.supersededAt } : {}), ...(d.change.pair ? { pair: d.change.pair } : {}), ...(d.change.impact ? { impact: d.change.impact } : {}) }))
     },
     examples: [
       { name: '生效过一次的参数', params: KNOWN_PARAM, before: asAdmin },
@@ -702,12 +717,14 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
         canCancel: false,
       }
       if (body.effectiveAt) change.effectiveAt = body.effectiveAt
+      if (reg.code === WHOLE_PERIOD_CODE) change.impact = mockWholePeriodImpact(body.value as DisclosureWholePeriod)
       const detail: ParamChangeDetail = { change, beforeValue: valueOf(p, p.v), afterValue: body.value }
       st.changes.unshift(detail)
       return detail
     },
     examples: [
       { name: '收紧 k_价', body: { ...KNOWN_PARAM, value: '9', reason: '按法务意见收紧', effectiveMode: 'AT_TIME', effectiveAt: mockDayAfter(14), announceDays: 7 }, before: asAdmin },
+      { name: '整周期的全平台默认值由旬改粗到月：变更单带着受影响的大类（示例数据里没有单独设的大类，是空清单）', body: { paramType: PARAM_TYPE, objectKey: WHOLE_PERIOD_CODE, value: 'MONTH', reason: '品名以下的查询先收到整月', effectiveMode: 'AT_TIME', effectiveAt: mockDayAfter(14), announceDays: 7 }, before: asAdmin },
       { name: '单独调大 k 被最小回补批量拦住，提示可以用两项一起改', body: { paramType: PARAM_TYPE, objectKey: 'disclosure.k', value: '6', reason: '按法务意见收紧', effectiveMode: 'ON_APPROVAL' }, before: asAdmin, error: 3533 },
       { name: '放宽的没有提前 7 天公告', body: { ...KNOWN_PARAM, value: '7', reason: '样本不足，申请放宽', effectiveMode: 'ON_APPROVAL', announceDays: 0 }, before: asAdmin, error: 2532 },
       { name: '生效时间已经过了', body: { ...KNOWN_PARAM, value: '9', reason: '按法务意见收紧', effectiveMode: 'AT_TIME', effectiveAt: mockDayAfter(-1) }, before: asAdmin, error: 2531 },

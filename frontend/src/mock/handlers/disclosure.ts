@@ -10,8 +10,13 @@
  *   全平台默认值取 d2Combo.def 的时间（旬），各大类可以不单独设（wholePeriod 是 null，跟默认值）或者单独设成旬、月、季、年，
  *   单独设的不能比默认值更细（3981）、不能比品名一级的最细时间粒度更细（2822）；实际执行的是默认值和单独设的值里更粗的。
  *   原型里各大类的整周期和默认值一样（都是旬），所以示例数据里都不单独设；d2Combo.byCat 里哪个大类写得比默认值粗，就是单独设；
- * - 全平台默认值是参数中心的平台参数 disclosure.wholePeriod，改它走参数中心。参数中心的 mock（params.ts）里还没有这个参数，
- *   这里的默认值是这个文件自己的一份，测试用 setMockWholePeriodDefault 改；以后参数中心的 mock 补上这个参数时要接过去。
+ * - 默认值改粗的变更生效时，已单独设、比新默认值更细的大类，单独设的值随着改成新默认值、仍算单独设，多一个版本（followUp）；
+ *   以后默认值再改细，它们不跟着变细（业务方 2026-12-03 确认）。受影响的大类在提交时算出来存进变更单（ParamChange.impact）；
+ * - 全平台默认值是参数中心的平台参数 disclosure.wholePeriod，改它走参数中心。参数中心的 mock（params.ts）提交这个参数的变更时
+ *   用这里的 mockWholePeriodImpact 算受影响的大类，生效时调这里的 setMockWholePeriodDefault；这里的默认值是这个文件自己的一份，
+ *   测试也可以直接用 setMockWholePeriodDefault 改（这样改的参数中心的 mock 不知道）。
+ *   列表里默认值在途的变更（wholePeriodDefault.inFlight）这里不返回，要看在途的变更查参数中心的 mock；
+ * - mock 里只有一个运营身份，大类自己的变更复核不了、生效不了，测试用 setMockOwnWholePeriod 直接让一个大类单独设；
  * - 公告的规则只照了一部分：放宽的至少提前 7 天、不能关闭（2532），关闭要填原因（2533）。
  *   后端还有“收紧的不关闭公告就默认提前 7 天、所以不能复核通过后即生效（2531）”，这里没有照：
  *   全品类主数据工作台的弹窗现在还是按老办法提交收紧的变更，照了它就提交不了，要等页面跟上（见任务报告）。 */
@@ -31,6 +36,7 @@ import type {
   DisclosureWholePeriodImpactItem,
   DisclosureWholePeriodStatus,
   ParamChangeDirection,
+  ParamChangeImpact,
 } from '@/api/sdp-biz-api'
 import type { OperationTypes } from '@/api/operations'
 import { proto } from '../prototype'
@@ -144,9 +150,49 @@ export function resetDisclosureMocks(): void {
   state = null
 }
 
-/** 测试和示例请求用：把整周期的全平台默认值改成另一档（真的环境里是参数中心的一条平台参数变更生效了）。各大类单独设的记录不动 */
-export function setMockWholePeriodDefault(value: DisclosureWholePeriod): void {
-  load().wholeDefault = value
+/* 已单独设、比这个默认值更细的大类，按大类编码的先后（后端按编码查） */
+function finerThan(st: MockState, next: DisclosureWholePeriod): MockCategory[] {
+  return st.categories
+    .filter((c) => c.value.wholePeriod != null && DAYS[c.value.wholePeriod] < DAYS[next])
+    .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))
+}
+
+/* 给一个大类加一个新版本，成为现行的 */
+function pushVersion(c: MockCategory, value: DisclosureGranularityValue, more: Partial<DisclosureGranularityVersion>): void {
+  c.value = value
+  c.versions.unshift({ versionNo: c.versions[0].versionNo + 1, value, valueLabel: labelOf(value), initial: false, effectiveFrom: now(), ...more })
+}
+
+/**
+ * 整周期的全平台默认值改成另一档的那条变更生效了（参数中心的 mock 在变更生效时调；测试和示例请求也直接用）。
+ * 改粗时，已单独设、比新默认值更细的大类单独设的值随着改成新默认值、仍算单独设，各多一个版本，
+ * 版本上记着带它变粗的那条变更；改细时各大类单独设的值都不动。返回随着变粗的大类的编码。
+ */
+export function setMockWholePeriodDefault(value: DisclosureWholePeriod, by?: { changeId: string; changeNo: string }): string[] {
+  const st = load()
+  const coarsened = finerThan(st, value)
+  coarsened.forEach((c) => pushVersion(c, { ...c.value, wholePeriod: value }, { followUp: true, ...by }))
+  st.wholeDefault = value
+  return coarsened.map((c) => c.code)
+}
+
+/** 测试和示例请求用：让一个大类单独设整周期（真的环境里是这个大类的一条变更复核通过、生效了；mock 里只有一个人，复核不了） */
+export function setMockOwnWholePeriod(categoryCode: string, own: DisclosureWholePeriod | null): void {
+  const c = categoryOf(load(), categoryCode)
+  pushVersion(c, { ...c.value, wholePeriod: own }, {})
+}
+
+/**
+ * 默认值改成 next 的变更单上要带的“受影响的大类”：已单独设、比新默认值更细的，各自从哪一档变到哪一档。
+ * 没有受影响的是空清单。参数中心的 mock 提交 disclosure.wholePeriod 的变更时用。
+ */
+export function mockWholePeriodImpact(next: DisclosureWholePeriod): ParamChangeImpact {
+  return {
+    items: finerThan(load(), next).map((c) => {
+      const own = c.value.wholePeriod as DisclosureWholePeriod
+      return { objectKey: c.code, objectName: c.name, from: own, fromLabel: WHOLE_LABEL[own], to: next, toLabel: WHOLE_LABEL[next] }
+    }),
+  }
 }
 
 function labelOf(v: DisclosureGranularityValue): string {
@@ -251,6 +297,13 @@ const TIGHTER_HOT_ROLLED: DisclosureGranularityValue = {
   wholePeriod: 'MONTH',
 }
 
+/* 管材单独设月，然后默认值改粗到季的变更生效：管材随着变成单独设季 */
+const pipeOwnMonthThenQuarter = (): void => {
+  asAdmin()
+  setMockOwnWholePeriod('PIPE', 'MONTH')
+  setMockWholePeriodDefault('QUARTER', { changeId: '7410000000000000901', changeNo: 'CHG-20261203-01' })
+}
+
 export function disclosureMocks(mocks: MockRegistry<OperationTypes>): void {
   mocks.define('listDisclosureGranularity', {
     handler() {
@@ -282,6 +335,7 @@ export function disclosureMocks(mocks: MockRegistry<OperationTypes>): void {
           setMockWholePeriodDefault('QUARTER')
         },
       },
+      { name: '管材单独设月，默认值改粗到季以后：管材随着变成单独设季', before: pipeOwnMonthThenQuarter },
       { name: '没有登录', before: () => writeMockSession({ loggedIn: false }), error: 1101 },
       { name: '不是运营后台的人', before: () => writeMockSession({ loggedIn: true, portal: 'upstream' }), error: 1102 },
     ],
@@ -296,17 +350,19 @@ export function disclosureMocks(mocks: MockRegistry<OperationTypes>): void {
         const own = c.value.wholePeriod ?? null
         const before = executedWhole(c.value, st.wholeDefault)
         const after = executedWhole(c.value, next)
+        const overridden = own !== null && DAYS[own] < DAYS[next]
         return {
           categoryCode: c.code,
           categoryName: c.name,
           categoryEnabled: true,
           ownSet: own !== null,
           own,
+          /* 单独设的比新默认值更细：默认值的变更生效时它单独设的值随着改成新默认值，仍算单独设 */
+          ownAfter: overridden ? next : own,
           effectiveBefore: before,
           effectiveAfter: after,
           changed: before !== after,
-          /* 单独设的比新默认值更细：改了以后按新默认值执行，单独设的记录不改不删 */
-          overridden: own !== null && DAYS[own] < DAYS[next],
+          overridden,
         }
       })
       return {
@@ -323,6 +379,14 @@ export function disclosureMocks(mocks: MockRegistry<OperationTypes>): void {
     examples: [
       { name: '默认值从旬改成月：没有单独设的大类都变成月', params: { defaultValue: 'MONTH' }, before: asAdmin },
       { name: '和现在的默认值一样：谁都不变', params: { defaultValue: 'TEN_DAY' }, before: asAdmin },
+      {
+        name: '管材单独设月的时候问改成季：管材单独设的值会随着变成季',
+        params: { defaultValue: 'QUARTER' },
+        before: () => {
+          asAdmin()
+          setMockOwnWholePeriod('PIPE', 'MONTH')
+        },
+      },
       {
         name: '默认值是季的时候问改回旬：是放宽',
         params: { defaultValue: 'TEN_DAY' },
@@ -342,6 +406,7 @@ export function disclosureMocks(mocks: MockRegistry<OperationTypes>): void {
     },
     examples: [
       { name: '热轧板卷的历史版本', params: { categoryCode: 'HOT_ROLLED_COIL' }, before: asAdmin },
+      { name: '管材的历史版本：最新的一版是随默认值的变更变粗的', params: { categoryCode: 'PIPE' }, before: pipeOwnMonthThenQuarter },
       { name: '没有这个大类', params: { categoryCode: 'NO_SUCH_CATEGORY' }, before: asAdmin, error: 3820 },
     ],
   })
