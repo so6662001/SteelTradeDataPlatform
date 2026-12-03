@@ -3,13 +3,15 @@
  * 披露层级、上卷、合并都由服务端判定，结果从 tree 传进来，看板、查询、导出预览与运营后台共用；这里只展示，不做判定。
  * segOnly：只看某一个规格段之下的单规格；drill：规格段可点击下钻，触发 drill 事件。
  * segFilter、d2Filter、v1Filter、v2Filter 只收窄展示的行和列，不改变判定结果，合计不随筛选变化。
- * 模板照原型 assets/js/app.js 的 DimTable 搬运，结构和类名与原型一致。 */
+ * 模板照原型 assets/js/app.js 的 DimTable 搬运，结构和类名与原型一致。
+ * 表格下方的说明里“放宽地区”三个字只在 GEO.open 时出现；它是写死的 false（见 geo.ts），现在只写“放宽时间范围”。 */
 import { Top } from '@element-plus/icons-vue'
 import { ElIcon, ElTooltip } from 'element-plus'
 import { computed } from 'vue'
 import { band, fmt } from '@/utils/format'
 import ContribTag from './ContribTag.vue'
 import type { DimAxis, DimCount, DimGroup, DimSpec, DimTree, Filled } from './dim-table'
+import { GEO } from './geo'
 
 const props = withDefaults(
   defineProps<{
@@ -279,10 +281,10 @@ const hasOthers = (g: Group): boolean => (g.others || []).some((x) => x)
     </table>
     <div v-if="note && kind" class="tip-box orange small mt8">
       按具体数值展示的是标准取值表内的取值，表外的数值合在“其他取值”一项。某个取值样本不足时，与同组最小的可见取值合并为“其他（合并披露）”，或整组退回上一级并标<span class="roll-tag" style="margin:0 4px">已上卷</span>；披露门槛与按段查看相同，不因为看的是具体数值而放宽。
-      <template v-if="kind === 'bxv'">具体规格只在已展开的“{{ hd.rowUp }}”格子之下提供；标<span class="closed-tag" style="margin:0 4px">{{ d.closedText }}</span>的行不往下展开。</template>层级固定为 <b>{{ pathText }}</b>，由平台统一判定。<template v-if="kind === 'sv'">不提供按{{ d.d2.name }}的行合计（品名 × {{ d.d2.name }}不在路径上）。</template><template v-else>各行的合并方式不同，不提供按{{ hd.col }}的列合计。</template>扩大数据池，或放宽地区、时间范围，可以看到更多具体取值。
+      <template v-if="kind === 'bxv'">具体规格只在已展开的“{{ hd.rowUp }}”格子之下提供；标<span class="closed-tag" style="margin:0 4px">{{ d.closedText }}</span>的行不往下展开。</template>层级固定为 <b>{{ pathText }}</b>，由平台统一判定。<template v-if="kind === 'sv'">不提供按{{ d.d2.name }}的行合计（品名 × {{ d.d2.name }}不在路径上）。</template><template v-else>各行的合并方式不同，不提供按{{ hd.col }}的列合计。</template>扩大数据池，或放宽{{ GEO.open ? '地区、' : '' }}时间范围，可以看到更多具体取值。
     </div>
     <div v-else-if="note && (t.anyRolled || t.prodRolled || t.hasOther || t.both)" class="tip-box orange small mt8">
-      <template v-if="t.both">标<span class="closed-tag" style="margin:0 4px">{{ d.closedText }}</span>的行只显示合计。</template><template v-if="t.anyRolled || t.prodRolled">带<span class="roll-tag" style="margin:0 4px">已上卷</span>的{{ t.colwise ? '格子或行' : '行' }}：样本不足，已合并到上一级。</template><template v-else-if="t.hasOther">标“已合并”的格子样本不足，并入同一行的“其他（合并披露）”。</template>上卷顺序固定为 <b>{{ pathText }}</b>，由平台统一判定，{{ d.flat ? '不能自选方向' : '不能自选方向或自定分段边界' }}；同一查询范围在看板、查询、导出中的划分完全相同。<template v-if="t.colwise">各{{ d.d1.name }}先合并到{{ d.d1.segName }}、保留{{ d2Name }}，再去掉{{ d2Name }}；不提供“{{ d.d1.name }}（不分{{ d2Name }}）”，也不提供按{{ d2Name }}段的列合计。</template><template v-else-if="t.both">“{{ d.d1.name }}（不分{{ d2Name }}）”与“{{ d.side }}”是并存的两个层级，各自判定、各自披露；本表是两者共同的下一级，按整行展开或不展开，不做行内合并。</template><template v-else-if="t.cols.length">各行的合并方式不同，不提供按{{ d.d2.segName }}的列合计（品名 × {{ d.d2.segName }}不在路径上）。</template>{{ d.flat ? '扩大数据池，或放宽地区、时间范围，可以看到更多单独列出的格子。' : '扩大数据池，或放宽地区、时间范围，可以看到更细的层级。' }}
+      <template v-if="t.both">标<span class="closed-tag" style="margin:0 4px">{{ d.closedText }}</span>的行只显示合计。</template><template v-if="t.anyRolled || t.prodRolled">带<span class="roll-tag" style="margin:0 4px">已上卷</span>的{{ t.colwise ? '格子或行' : '行' }}：样本不足，已合并到上一级。</template><template v-else-if="t.hasOther">标“已合并”的格子样本不足，并入同一行的“其他（合并披露）”。</template>上卷顺序固定为 <b>{{ pathText }}</b>，由平台统一判定，{{ d.flat ? '不能自选方向' : '不能自选方向或自定分段边界' }}；同一查询范围在看板、查询、导出中的划分完全相同。<template v-if="t.colwise">各{{ d.d1.name }}先合并到{{ d.d1.segName }}、保留{{ d2Name }}，再去掉{{ d2Name }}；不提供“{{ d.d1.name }}（不分{{ d2Name }}）”，也不提供按{{ d2Name }}段的列合计。</template><template v-else-if="t.both">“{{ d.d1.name }}（不分{{ d2Name }}）”与“{{ d.side }}”是并存的两个层级，各自判定、各自披露；本表是两者共同的下一级，按整行展开或不展开，不做行内合并。</template><template v-else-if="t.cols.length">各行的合并方式不同，不提供按{{ d.d2.segName }}的列合计（品名 × {{ d.d2.segName }}不在路径上）。</template>扩大数据池，或放宽{{ GEO.open ? '地区、' : '' }}时间范围，{{ d.flat ? '可以看到更多单独列出的格子。' : '可以看到更细的层级。' }}
     </div>
     <div v-else-if="note" class="small muted mt8">本次查询范围内各行均满足披露条件，按“{{ t.levelName }}”完整展示。<template v-if="t.cols.length">不提供按{{ d.d2 ? d.d2.segName : d2Name }}的列合计。</template>鼠标悬停数值可看贡献企业数区间。</div>
   </div>

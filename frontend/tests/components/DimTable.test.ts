@@ -62,6 +62,24 @@ describe('DimTable 的显示规则', () => {
     /* 六个品名、各个层级、各种规模，每种渲染两遍：平时 2 到 3 秒，机器忙的时候接近默认的 5 秒上限，所以写明上限 */
   }, 60_000)
 
+  it('分地区的数暂不提供期间，表格下方的说明只写“放宽时间范围”，不提“放宽地区”', () => {
+    let orange = 0
+    for (const name of ['螺纹钢', '热轧卷板', '焊管', 'H 型钢', '角钢', '钢筋连接套筒']) {
+      for (const lv of M.dimsOf(name).levels as { k: string }[]) {
+        for (const [total, n] of TOTALS) {
+          const c: Case = { name, total, n, level: lv.k }
+          const html = mineHtml(c)
+          expect(html.includes('放宽地区'), label(c)).toBe(false)
+          expect(/地区[、，]?时间范围/.test(html), label(c)).toBe(false)
+          if (!html.includes('tip-box orange')) continue
+          orange++
+          expect(html, label(c)).toMatch(/扩大数据池，或放宽时间范围，可以看到(更多单独列出的格子|更细的层级|更多具体取值)。/)
+        }
+      }
+    }
+    expect(orange).toBeGreaterThan(10)
+  }, 60_000)
+
   it('样本不足的格子显示“—”，不显示 0，也不显示空白', () => {
     const c: Case = { name: 'H 型钢', total: 640, n: 9, level: 'x' }
     const { dims, tree } = treeOf(c)

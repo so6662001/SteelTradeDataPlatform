@@ -38,6 +38,16 @@ describe('SampleNote 样本说明条', () => {
     }
   })
 
+  it('分地区的数暂不提供期间，销量口径写“全国合计”；传了地区口径也不显示', () => {
+    for (const p of [{ date: '2026-11-23', pool: 186 }, { date: '2026-10-31', pool: '50+', region: '买方所在地' }, { date: '2026-11-23', pool: 42, demo: true, price: true, region: '仓库所在地' }]) {
+      const w = mount(SampleNote, { props: p, ...plugins() })
+      expect(w.text(), JSON.stringify(p)).toContain('销量：销售出库 − 退货，全国合计；库存：日末账面实物库存；吨位取整到 1 吨')
+      expect(w.text()).not.toContain('所在地')
+      expect(w.findAll('b').map((x) => x.text())).toEqual([p.date, String(p.pool)])
+      w.unmount()
+    }
+  })
+
   it('数据日期、数据池企业数由页面传入；没传时显示“—”，不显示原型里的示例数字', () => {
     const w = mount(SampleNote, plugins())
     const b = w.findAll('b').map((x) => x.text())

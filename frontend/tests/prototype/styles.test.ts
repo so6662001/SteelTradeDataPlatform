@@ -71,7 +71,7 @@ describe('样式与原型一致', () => {
 
   it('组件没有另写样式：单文件组件里没有 <style>，样式都来自搬运的 app.css', () => {
     const files = import.meta.glob('/src/components/*.vue', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
-    expect(Object.keys(files)).toHaveLength(11)
+    expect(Object.keys(files)).toHaveLength(12)
     for (const [file, code] of Object.entries(files)) expect(code.includes('<style'), file).toBe(false)
   })
 })
