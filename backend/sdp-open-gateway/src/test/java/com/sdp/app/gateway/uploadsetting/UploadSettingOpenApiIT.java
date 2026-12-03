@@ -162,6 +162,52 @@ class UploadSettingOpenApiIT {
                 .doesNotContain("reporting");
     }
 
+    /**
+     * T-M2-05：价格上传开着的企业，priceUpload 给出开着、范围、口径默认值。网关用自己的只读账号读价格上传设置表
+     * （T-M2-05 加的那条表级授权）。设置是企业一级的：正式、沙箱两个环境、不同来源系统的应用看到的一样。
+     * 往价格上传设置表里放的两行用完就删。
+     */
+    @Test
+    void 价格上传开着的企业_给出范围和口径默认值_关着的和没有设过的是未开启_不分环境和来源系统() {
+        long open = enterprise();
+        long closed = enterprise();
+        String insert = "INSERT INTO price_upload_setting (enterprise_id, status, scope_categories, scope_products, "
+                + "scope_mills, scope_warehouses, default_tax_included, default_price_term, default_weight_mode, "
+                + "terms_confirmed_at, opened_at, opened_by, opened_by_name, closed_at, setting_version, created_at, "
+                + "updated_at) VALUES (?, ?, ?, '[]', ?, ?, 0, 'DELIVERED', 'SCALE', NOW(3), NOW(3), 1, '自检', ?, 2, "
+                + "NOW(3), NOW(3))";
+        try {
+            stack.admin().update(insert, open, "ON_SHARE", "[\"MEDIUM_PLATE\",\"PIPE\"]", "[\"730001\"]",
+                    "[\"WH01\",\"WH02\"]", null);
+            stack.admin().update(insert, closed, "OFF", "[\"PIPE\"]", "[]", "[]", CREATED_AT);
+
+            JsonNode price = settings(app(open, AccessEnv.PROD, "SRC-HQ")).get("priceUpload");
+            assertThat(fieldNames(price)).containsExactly("enabled", "scope", "defaults");
+            assertThat(price.get("enabled").asBoolean()).isTrue();
+            assertThat(fieldNames(price.get("scope"))).containsExactly("categories", "products", "mills",
+                    "warehouses");
+            assertThat(price.get("scope").get("categories")).extracting(JsonNode::asText)
+                    .containsExactly("MEDIUM_PLATE", "PIPE");
+            assertThat(price.get("scope").get("products")).as("不限的维度是空数组").isEmpty();
+            assertThat(price.get("scope").get("mills")).extracting(JsonNode::asText).containsExactly("730001");
+            assertThat(price.get("scope").get("warehouses")).extracting(JsonNode::asText)
+                    .containsExactly("WH01", "WH02");
+            assertThat(fieldNames(price.get("defaults"))).containsExactly("taxIncluded", "priceTerm", "weightMode");
+            assertThat(price.get("defaults").get("taxIncluded").asBoolean()).isFalse();
+            assertThat(price.get("defaults").get("priceTerm").asText()).isEqualTo("DELIVERED");
+            assertThat(price.get("defaults").get("weightMode").asText()).isEqualTo("磅计");
+            assertThat(settings(app(open, AccessEnv.SANDBOX, "SRC-BRANCH")).get("priceUpload"))
+                    .as("企业一级的设置：换个环境、换个来源系统看到的一样").isEqualTo(price);
+
+            JsonNode off = settings(app(closed, AccessEnv.PROD, "SRC-HQ")).get("priceUpload");
+            assertThat(off.get("enabled").asBoolean()).as("关着的：不给范围和口径").isFalse();
+            assertThat(off.get("scope").isNull()).isTrue();
+            assertThat(off.get("defaults").isNull()).isTrue();
+        } finally {
+            stack.admin().update("DELETE FROM price_upload_setting WHERE enterprise_id IN (?, ?)", open, closed);
+        }
+    }
+
     @Test
     void 切换过的来源系统_现在的粒度和它的生效业务日期_还没生效的切换_取消了的不算() {
         App app = app(enterprise(), AccessEnv.PROD, "SRC-WX");

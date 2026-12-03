@@ -101,6 +101,9 @@ class SdpArchRulesTest {
         EXPECTED.put("给网关的只读入口（access.gateway 包）对上传条件规则只用只读的查询（UploadRuleQueryService 和它用到的值），不用改规则的类和数据访问类",
                 List.of("GatewayEntryUsesRuleAdmin", "GatewayEntryUsesRuleDao"));
 
+        EXPECTED.put("给网关的只读入口（access.gateway 包）对价格上传只用只读的读取和丢弃字段的纯函数（PriceUploadReader、IngestFieldFilter 和它们的值），不用改设置、提交清除的类和数据访问类",
+                List.of("GatewayEntryUsesPriceAdmin", "GatewayEntryUsesPriceDao"));
+
     }
 
     @TestFactory

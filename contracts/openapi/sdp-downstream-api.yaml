@@ -1713,6 +1713,424 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  # ---- T-M2-05 价格上传开关、范围、清除（PG-D05 的“价格上传”一块，SM-11） ----
+  /api/downstream/upload-settings/price:
+    get:
+      operationId: getDownstreamPriceUpload
+      summary: 下游经销端 · 价格上传现在的设置
+      description: |
+        本企业的价格上传设置（US-D14，PG-D05 的“价格上传”一块，状态机 SM-11）：开没开、披露用途、上传范围、价格口径默认值。
+        价格上传默认关闭；从来没有设过的企业返回关闭、范围四个维度都不限、口径默认值是含税、仓库自提价、理计。
+        设置是企业一级的，不分正式环境和沙箱环境，也不分来源系统（DN-70）。
+        只经营非钢材的企业没有这一块：applicable 是 false，各个修改接口一律拒绝（3979）。
+        要“价格上传开关、范围、清除”的查看权限：只有企业管理员（权限表里别的角色都看不到）。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceUploadViewResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/upload-settings/price/open:
+    post:
+      operationId: openDownstreamPriceUpload
+      summary: 下游经销端 · 开启价格上传
+      description: |
+        把价格上传从关闭改成开启（SM-11 的“关闭 → 开启·参与披露”“关闭 → 开启·仅自查与对标”）。
+        必须带上“已阅读并确认《价格数据授权条款》”（termsConfirmed 是 true），否则拒绝（3972）；平台记下确认的时间。
+        usage 选披露用途：SHARE 参与对上游的聚合披露；SELF 仅用于本企业自查与行业对标，本版暂未开放（3973）。
+        scope、defaults 可以不写：不写范围时沿用上次的（从来没有设过的是四个维度都不限），不写口径默认值时沿用上次的。
+        开启只对之后上传的数据生效；开启以前上传的数据没有价格，平台不会补。
+        已经开启时再开启拒绝（3970）。成功以后留一条变更记录和操作审计，并通知本企业的企业管理员（站内信、邮件）。
+        要“价格上传开关、范围、清除”的操作权限：只有企业管理员。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceUploadOpenRequest'
+      responses:
+        '200':
+          description: 成功，返回开启以后的设置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceUploadViewResponse'
+        '400':
+          description: |
+            没有确认条款（3972）；范围里有不对的取值（3975）；请求内容不完整或者不对（3977）；请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: |
+            已经是开启的（3970）；设置刚被别的操作改过（3971）；“仅自查与对标”暂未开放（3973）；只经营非钢材的企业没有价格上传设置（3979）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/upload-settings/price/close:
+    post:
+      operationId: closeDownstreamPriceUpload
+      summary: 下游经销端 · 关闭价格上传
+      description: |
+        把价格上传从开启改成关闭（SM-11 的两条“开启 → 关闭”）。关闭即时生效：之后上传的数据里的价格和金额字段在平台入口就丢弃，
+        不进消息队列、不进原始归档（US-D15）。范围和口径默认值留着，再开启时带出来。
+        purgeUploaded 是 true 时同时提交一个“清除已上传数据中的价格与金额字段（全部）”的请求（US-D15 第 2 条）；
+        不写或者是 false 时已上传的价格保留。已披露的历史价格聚合不回溯（PV-58）。
+        已经关闭时再关闭拒绝（3970）。成功以后留变更记录和操作审计，并通知本企业的企业管理员。
+        要“价格上传开关、范围、清除”的操作权限：只有企业管理员。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceUploadCloseRequest'
+      responses:
+        '200':
+          description: 成功，返回关闭以后的设置；一并提交了清除请求时带着这个请求
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceUploadCloseResponse'
+        '400':
+          description: 请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 已经是关闭的（3970）；设置刚被别的操作改过（3971）；只经营非钢材的企业没有价格上传设置（3979）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/upload-settings/price/usage:
+    post:
+      operationId: changeDownstreamPriceUploadUsage
+      summary: 下游经销端 · 修改价格的披露用途
+      description: |
+        价格上传开着的时候在“参与披露”和“仅自查与对标”之间改（SM-11 的两条“开启 ⇄ 开启”）。
+        “仅用于本企业自查与行业对标”本版暂未开放（3973）。关闭着的时候不能改（3970）；改成现在的用途也拒绝（3970）。
+        成功以后留变更记录和操作审计，并通知本企业的企业管理员。
+        要“价格上传开关、范围、清除”的操作权限：只有企业管理员。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceUploadUsageRequest'
+      responses:
+        '200':
+          description: 成功，返回改完以后的设置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceUploadViewResponse'
+        '400':
+          description: 请求内容不完整或者不对（3977）；请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: |
+            现在的状态不允许（3970）；设置刚被别的操作改过（3971）；“仅自查与对标”暂未开放（3973）；只经营非钢材的企业没有价格上传设置（3979）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/upload-settings/price/scope:
+    put:
+      operationId: changeDownstreamPriceUploadScope
+      summary: 下游经销端 · 修改价格上传范围
+      description: |
+        整个换掉上传范围（US-D14 第 3 条：按大类、品名、品牌、仓库限定）。四个维度之间是“并且”，一个维度里的多个取值是“或者”；
+        哪个维度是空的就是这个维度不限。范围以外的行，价格和金额字段在平台入口丢弃，销量照收。
+        只有开启着的时候能改（3974）。和现在的范围一样时拒绝（3976）。保存即生效，只对之后上传的数据生效。
+        成功以后留变更记录（记下改成了什么）和操作审计，并通知本企业的企业管理员。
+        要“价格上传开关、范围、清除”的操作权限：只有企业管理员。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceUploadScope'
+      responses:
+        '200':
+          description: 成功，返回改完以后的设置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceUploadViewResponse'
+        '400':
+          description: |
+            范围里有不对的取值（3975）；和现在的设置相同（3976）；请求内容不完整或者不对（3977）；请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 设置刚被别的操作改过（3971）；价格上传没有开启（3974）；只经营非钢材的企业没有价格上传设置（3979）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/upload-settings/price/defaults:
+    put:
+      operationId: changeDownstreamPriceUploadDefaults
+      summary: 下游经销端 · 修改价格口径默认值
+      description: |
+        整个换掉价格口径默认值（US-D14 第 4 条：是否含税、价格条件、计重方式）。上传的行里没有写口径时按默认值算，行里写了的以行里的为准。
+        只有开启着的时候能改（3974）。和现在的一样时拒绝（3976）。保存即生效，只对之后上传的数据生效。
+        成功以后留变更记录和操作审计；改口径默认值不发通知（通知只有开关、范围、用途三种）。
+        要“价格上传开关、范围、清除”的操作权限：只有企业管理员。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceUploadDefaults'
+      responses:
+        '200':
+          description: 成功，返回改完以后的设置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceUploadViewResponse'
+        '400':
+          description: 和现在的设置相同（3976）；请求内容不完整或者不对（3977）；请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 设置刚被别的操作改过（3971）；价格上传没有开启（3974）；只经营非钢材的企业没有价格上传设置（3979）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/upload-settings/price/changes:
+    get:
+      operationId: listDownstreamPriceUploadChanges
+      summary: 下游经销端 · 价格上传的变更记录
+      description: |
+        本企业价格上传的变更记录，新的在前（US-D14 第 7 条，PG-D05 价格上传一块的“开关、范围、用途的变更记录”）。
+        一次变更一条：开关、范围、用途、口径默认值、清除。只要 nextCursor 有值就还有下一页。
+        要“价格上传开关、范围、清除”的查看权限：只有企业管理员。
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor；第一页不写
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，不写是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceUploadChangePageResponse'
+        '400':
+          description: 参数格式不对（2002、2003，例如游标无效、一页的大小超出范围）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/downstream/upload-settings/price/purges:
+    get:
+      operationId: listDownstreamPricePurges
+      summary: 下游经销端 · 清除已上传价格的请求
+      description: |
+        本企业提交过的“清除已上传数据中的价格与金额字段”的请求和它们走到了哪一步，新的在前（US-D15 第 2 条）。
+        只要 nextCursor 有值就还有下一页。不返回清了多少行。
+        要“价格上传开关、范围、清除”的查看权限：只有企业管理员。
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: 上一页返回的 nextCursor；第一页不写
+          schema:
+            type: string
+            maxLength: 1024
+        - name: pageSize
+          in: query
+          required: false
+          description: 一页多少条，不写是 20
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PricePurgePageResponse'
+        '400':
+          description: 参数格式不对（2002、2003，例如游标无效、一页的大小超出范围）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: submitDownstreamPricePurge
+      summary: 下游经销端 · 提交清除已上传的价格
+      description: |
+        提交一个“清除已上传数据中的价格与金额字段”的请求（US-D15 第 2 条，DN-74）。只清价格、金额和它们的口径，销量保留；
+        清的是平台在提交这一刻以前收到的数据；已披露的历史价格聚合不回溯（PV-58）。清除不可恢复，页面要二次确认。
+        range 是 ALL 清全部已上传的；BEFORE_DATE 清业务日期早于 beforeDate 的，这时 beforeDate 必填、不能晚于今天（3978）。
+        价格上传开着、关着都可以提交。平台登记请求、留变更记录和操作审计以后，把请求交给数据处理服务去清；
+        返回里的 status 是 REQUESTED（已登记，等着交出去）或者 DISPATCHED（已交给数据处理服务），清完以后是 COMPLETED。
+        要“价格上传开关、范围、清除”的操作权限：只有企业管理员。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PricePurgeSubmitRequest'
+      responses:
+        '200':
+          description: 成功，返回登记下来的请求
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PricePurgeResponse'
+        '400':
+          description: 请求内容不完整或者不对（3977）；清除范围不对（3978）；请求格式不对（2002、2003、2004）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 没有权限（1102）；请求来自别的站点（1301）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 只经营非钢材的企业没有价格上传设置（3979）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     ErrorResponse:
@@ -3691,3 +4109,321 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/UploadRuleVersionPage'
+
+    # ---- T-M2-05 价格上传开关、范围、清除（PG-D05 的“价格上传”一块，SM-11） ----
+    PriceUploadStatus:
+      type: string
+      description: |
+        价格上传的状态（PRD 04 的 SM-11）。OFF 关闭（默认），ON_SHARE 开启·参与对上游的聚合披露，
+        ON_SELF 开启·仅用于本企业自查与行业对标（本版暂未开放，不会出现）
+      enum: ['OFF', ON_SHARE, ON_SELF]
+    PriceUploadUsage:
+      type: string
+      description: |
+        价格的披露用途（US-D14 第 2 条）。SHARE 参与对上游的聚合披露；SELF 仅用于本企业自查与行业对标（本版暂未开放，选它返回 3973）
+      enum: [SHARE, SELF]
+    PriceUploadScope:
+      type: object
+      description: |
+        价格上传范围（US-D14 第 3 条）。四个维度之间是“并且”，一个维度里的多个取值是“或者”；空数组表示这个维度不限。
+        用的编码和上传条件规则里的是同一套，也就是字典下发给 ERP 的写法
+      required: [categories, products, mills, warehouses]
+      properties:
+        categories:
+          type: array
+          description: 大类编码（例如 PIPE）；必须是受理范围内的钢材大类，否则 3975
+          maxItems: 50
+          items:
+            type: string
+            maxLength: 64
+        products:
+          type: array
+          description: 品名编码（字典里品名的编码，一串数字）；只核对写法，不核对字典里有没有
+          maxItems: 100
+          items:
+            type: string
+            maxLength: 64
+        mills:
+          type: array
+          description: 品牌（生产厂家）编码（字典里品牌的编码，一串数字）；字典里没有的拒绝（3975）
+          maxItems: 100
+          items:
+            type: string
+            maxLength: 64
+        warehouses:
+          type: array
+          description: ERP 自己的仓库编码，和上传数据里的 warehouseCode 比；只核对写法
+          maxItems: 100
+          items:
+            type: string
+            maxLength: 64
+    PriceUploadPriceTerm:
+      type: string
+      description: 价格条件。EX_WAREHOUSE 仓库自提价，DELIVERED 送到价
+      enum: [EX_WAREHOUSE, DELIVERED]
+    PriceUploadWeightMode:
+      type: string
+      description: 计重方式。THEORETICAL 理计，SCALE 磅计
+      enum: [THEORETICAL, SCALE]
+    PriceUploadDefaults:
+      type: object
+      description: 价格口径默认值（US-D14 第 4 条）：上传的行里没有写口径时按它算
+      required: [taxIncluded, priceTerm, weightMode]
+      properties:
+        taxIncluded:
+          type: boolean
+          description: 是否含税
+        priceTerm:
+          $ref: '#/components/schemas/PriceUploadPriceTerm'
+        weightMode:
+          $ref: '#/components/schemas/PriceUploadWeightMode'
+    PriceUploadView:
+      type: object
+      description: 本企业价格上传现在的设置
+      required: [status, enabled, scope, defaults, applicable, selfUsageAvailable, canOperate]
+      properties:
+        status:
+          $ref: '#/components/schemas/PriceUploadStatus'
+        enabled:
+          type: boolean
+          description: 开没开（status 不是 OFF）
+        usage:
+          $ref: '#/components/schemas/PriceUploadUsage'
+          description: 现在的披露用途；关闭着的时候没有
+        scope:
+          $ref: '#/components/schemas/PriceUploadScope'
+          description: 上传范围；关闭着的时候是上次开启时的范围（再开启时带出来），从来没有设过的是四个维度都不限
+        defaults:
+          $ref: '#/components/schemas/PriceUploadDefaults'
+          description: 价格口径默认值；从来没有设过的是含税、仓库自提价、理计
+        termsConfirmedAt:
+          type: string
+          format: date-time
+          description: 最近一次开启时确认《价格数据授权条款》的时间；从来没有开启过时没有
+        openedAt:
+          type: string
+          format: date-time
+          description: 最近一次开启的时间；从来没有开启过时没有
+        openedByName:
+          type: string
+          description: 最近一次开启的操作人的姓名；账号上没有登记姓名、或者从来没有开启过时没有
+        closedAt:
+          type: string
+          format: date-time
+          description: 最近一次关闭的时间；开启着、或者从来没有关闭过时没有
+        applicable:
+          type: boolean
+          description: 本企业有没有价格上传这一块；只经营非钢材的企业是 false（US-D04），页面不展示这一块
+        selfUsageAvailable:
+          type: boolean
+          description: “仅用于本企业自查与行业对标”这个用途现在能不能选；本版是 false
+        canOperate:
+          type: boolean
+          description: 当前登录的人能不能改（有“价格上传开关、范围、清除”的操作权限）：企业管理员是 true
+    PriceUploadViewResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/PriceUploadView'
+    PriceUploadOpenRequest:
+      type: object
+      description: 开启价格上传
+      required: [termsConfirmed, usage]
+      properties:
+        termsConfirmed:
+          type: boolean
+          description: 已阅读并确认《价格数据授权条款》；不是 true 就拒绝（3972）
+        usage:
+          $ref: '#/components/schemas/PriceUploadUsage'
+        scope:
+          $ref: '#/components/schemas/PriceUploadScope'
+          description: 上传范围；不写沿用上次的
+        defaults:
+          $ref: '#/components/schemas/PriceUploadDefaults'
+          description: 价格口径默认值；不写沿用上次的
+    PriceUploadCloseRequest:
+      type: object
+      description: 关闭价格上传
+      properties:
+        purgeUploaded:
+          type: boolean
+          description: 是不是同时清除已上传数据中的价格与金额字段（全部）；不写是 false
+    PriceUploadUsageRequest:
+      type: object
+      description: 修改披露用途
+      required: [usage]
+      properties:
+        usage:
+          $ref: '#/components/schemas/PriceUploadUsage'
+    PricePurgeRange:
+      type: string
+      description: 清除范围。ALL 全部已上传的，BEFORE_DATE 业务日期早于指定这一天的
+      enum: [ALL, BEFORE_DATE]
+    PricePurgeStatus:
+      type: string
+      description: 清除请求走到了哪一步。REQUESTED 已登记，DISPATCHED 已交给数据处理服务，COMPLETED 已清除完
+      enum: [REQUESTED, DISPATCHED, COMPLETED]
+    PricePurgeSubmitRequest:
+      type: object
+      description: 提交清除已上传的价格
+      required: [range]
+      properties:
+        range:
+          $ref: '#/components/schemas/PricePurgeRange'
+        beforeDate:
+          type: string
+          format: date
+          description: range 是 BEFORE_DATE 时必填：清业务日期早于这一天的，不能晚于今天；ALL 时不写
+    PricePurge:
+      type: object
+      description: 一个清除已上传价格的请求
+      required: [requestId, range, status, requestedAt]
+      properties:
+        requestId:
+          type: string
+          description: 请求的标识
+        range:
+          $ref: '#/components/schemas/PricePurgeRange'
+        beforeDate:
+          type: string
+          format: date
+          description: range 是 BEFORE_DATE 时有
+        status:
+          $ref: '#/components/schemas/PricePurgeStatus'
+        requestedAt:
+          type: string
+          format: date-time
+          description: 提交时间；清的是平台在这之前收到的数据
+        requestedByName:
+          type: string
+          description: 提交的人的姓名；账号上没有登记姓名时没有
+        dispatchedAt:
+          type: string
+          format: date-time
+          description: 交给数据处理服务的时间；还没有交出去时没有
+        completedAt:
+          type: string
+          format: date-time
+          description: 清除完成的时间；还没有清完时没有
+    PricePurgeResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/PricePurge'
+    PricePurgePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PricePurge'
+        nextCursor:
+          type: string
+          description: 还有下一页时有，原样带回来取下一页
+    PricePurgePageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/PricePurgePage'
+    PriceUploadCloseResult:
+      type: object
+      description: 关闭以后的设置；一并提交了清除请求时带着这个请求
+      required: [setting]
+      properties:
+        setting:
+          $ref: '#/components/schemas/PriceUploadView'
+        purge:
+          $ref: '#/components/schemas/PricePurge'
+          description: 关闭时一并提交的清除请求；没有选清除时没有
+    PriceUploadCloseResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/PriceUploadCloseResult'
+    PriceUploadChangeType:
+      type: string
+      description: 变更的类型。SWITCH 开关，SCOPE 范围，USAGE 用途，DEFAULTS 口径默认值，PURGE 清除
+      enum: [SWITCH, SCOPE, USAGE, DEFAULTS, PURGE]
+    PriceUploadChange:
+      type: object
+      description: 价格上传的一次变更
+      required: [changeId, type, summary, changedAt]
+      properties:
+        changeId:
+          type: string
+          description: 这次变更的标识
+        type:
+          $ref: '#/components/schemas/PriceUploadChangeType'
+        summary:
+          type: string
+          description: 变更内容的一句话说明，例如“开启价格上传（参与对上游的聚合披露）”
+        scope:
+          $ref: '#/components/schemas/PriceUploadScope'
+          description: 类型是 SCOPE 时有：改成了什么范围
+        defaults:
+          $ref: '#/components/schemas/PriceUploadDefaults'
+          description: 类型是 DEFAULTS 时有：改成了什么口径默认值
+        changedAt:
+          type: string
+          format: date-time
+          description: 变更的时间
+        operatorName:
+          type: string
+          description: 操作人的姓名；账号上没有登记姓名时没有
+    PriceUploadChangePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceUploadChange'
+        nextCursor:
+          type: string
+          description: 还有下一页时有，原样带回来取下一页
+    PriceUploadChangePageResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/PriceUploadChangePage'

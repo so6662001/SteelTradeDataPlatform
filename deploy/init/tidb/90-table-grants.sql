@@ -254,3 +254,16 @@ GRANT SELECT ON sdp_biz.md_region TO 'sdp_gateway'@'%';
 -- 到了生效时间把待生效的版本标成生效中的任务在业务后台跑，sdp_biz 账号对业务库已有库级读写权限，不用再授。
 GRANT SELECT, INSERT, UPDATE ON sdp_biz.upload_rule_version TO 'sdp_downstream'@'%';
 GRANT SELECT ON sdp_biz.upload_rule_version TO 'sdp_gateway'@'%';
+
+-- 价格上传开关与字段丢弃（T-M2-05）：经销企业在下游经销端“上传设置”页的“价格上传”一块开关价格上传、改披露用途、改范围、改口径默认值、提交清除。
+-- 下游业务服务要读写三张表：价格上传设置 price_upload_setting（迁移 V260）查询、插入（第一次开启）、更新（改设置）；
+--   变更记录 price_upload_change_log（V261）查询、插入，记录只插入不改；
+--   清除请求 price_purge_request（V262）查询、插入（登记请求）、更新（把状态往前推）。三张表都不给删除。
+-- 开放接入网关只给设置表的查询：上传接口在写消息队列之前按设置丢弃价格字段，上传设置查询接口回答“价格上传开没开、范围、口径默认值”，
+--   都只读这张表；网关自己的代码只能用价格上传的只读入口（架构规则管着）。变更记录、清除请求网关用不到，不给。
+-- 上游查询服务不给：价格上传设置不对上游披露。
+-- 清除请求的执行在数据处理服务那一头（T-M2-06、T-M2-11），到时候它要什么授权由那边的任务加。
+GRANT SELECT, INSERT, UPDATE ON sdp_biz.price_upload_setting TO 'sdp_downstream'@'%';
+GRANT SELECT, INSERT ON sdp_biz.price_upload_change_log TO 'sdp_downstream'@'%';
+GRANT SELECT, INSERT, UPDATE ON sdp_biz.price_purge_request TO 'sdp_downstream'@'%';
+GRANT SELECT ON sdp_biz.price_upload_setting TO 'sdp_gateway'@'%';
