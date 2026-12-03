@@ -88,7 +88,7 @@
         </el-table-column>
         <el-table-column label="导出内容" min-width="210">
           <template #default="{row}">
-            <div><el-tag size="small" :type="SRC_TYPE[row.src]" effect="plain">{{ row.src }}</el-tag> {{ row.title }}<el-tooltip v-if="row.geoOld" placement="top" :content="GEO_OLD_TIP"><el-tag size="small" type="warning" effect="plain" style="margin-left:6px">规则前生成</el-tag></el-tooltip></div>
+            <div><el-tag size="small" :type="SRC_TYPE[row.src]" effect="plain">{{ row.src }}</el-tag> {{ row.title }}<el-tooltip v-if="row.geoOld" placement="top" :content="GEO_OLD_TIP"><el-tag size="small" type="warning" effect="plain" style="margin-left:6px">规则前生成</el-tag></el-tooltip><el-tooltip v-else-if="row.geoHold" placement="top" :content="GEO_HOLD_TIP"><el-tag size="small" type="warning" effect="plain" style="margin-left:6px">限制前生成</el-tag></el-tooltip></div>
             <el-tooltip placement="top-start" :content="row.cond.join('；')"><div class="exp-cond">{{ row.cond.join('；') }}</div></el-tooltip>
           </template>
         </el-table-column>
@@ -138,7 +138,7 @@
         <template #empty><el-empty description="没有符合条件的导出任务" :image-size="80" /></template>
       </el-table>
       <div class="tbl-foot">
-        <span>共 {{ shown.length }} 条任务　|　文件生成后保留 7 天，过期后可重新生成（按当时的数据池成员与披露规则重新计算）</span>
+        <span>共 {{ shown.length }} 条任务　|　文件生成后保留 7 天，过期后可重新生成（按当时的数据池成员与披露规则重新计算；含分地区的数的不能照原样重新生成）</span>
         <span>任务记录保留 180 天</span>
       </div>
     </template>
@@ -162,11 +162,11 @@
         <li>导出到品名之下的规格：维度列随模板变化（管材为规格、壁厚，板材为厚度、宽度，都是单一的实际取值，不分段；建材为规格段、规格；型材为规格段、规格加公斤段或负差段，按品名固定其一），另有<b>单位列</b>和<b>披露层级列</b>（实际取值、段、合并披露、已上卷、未展开）。方矩管的规格按小边*大边归一，规格合并组（如 40*80/60*60）为一行；焊管、镀锌管的规格是公称口径。型材中不能按段展开的行只有合计，披露层级列标“未展开”，不说明原因。上卷后的行只有上卷后的层级，不含被合并格子的任何数值；与页面一样，不含按壁厚、宽度的合计行。需要按段汇总的，下载后自行处理。</li>
         <li>设了规格、壁厚（板材为厚度、宽度）等品类维度条件的导出：条件逐项写入文件首页的“查询条件说明”，写明所选的取值，并注明所选项中因样本不足未计入的项数。</li>
         <li><b>规格级的导出只能选整周期</b>（整{{ wLevel }}，也可以选{{ wCoarser }}）：文件首页的“查询条件说明”写明“时间范围按整周期”。品名一级和以上的导出不受限制。定时发送的相对时间只能是“上一{{ wLevel }}”“最近 N 个整{{ wLevel }}”“上一个整月”这一类，不提供按天、按周滚动的发送。</li>
-        <li><b>规格明细只提供全国的，分地区只到品名。</b>品名以下的数只出全国的，分省、分市、销售大区只出到品名。带省、市或销售大区的导出，维度最细到品名，不含规格、壁厚等品名以下的列；要导出规格明细，地区只能是全国。定时发送和拉取接口同样处理，含分地区规格明细的请求一律拒绝，不计算、不出文件，不是屏蔽以后再给。原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。披露门槛不变。分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变。</li>
-        <li><b>这条规则之前已经生成、含分地区规格明细的文件：保留到原定有效期，期间仍可下载。</b>文件生成后保留 7 天，一般不提前撤回（例外见下一条）；任务列表里标“规则前生成”。过期后不能照原样重新生成：重新生成是一次新的请求，按现在的规则被拒绝。</li>
-        <li>已经设好的、含分地区规格明细的定时发送：<b>不计算、不发送</b>，由用户自己到多维查询改选（改为全国看规格明细，或保留地区只看到品名）；方案和定时发送的设置不改、不删。</li>
+        <li><b>{{ $geo.short }}（临时限制）。</b>带省、市或销售大区的导出、定时发送和拉取接口请求一律拒绝，不计算、不出文件，不是屏蔽以后再给；“省 × 大类”这类交叉表同样不出。全国的数照常导出，品名以下的规格明细也只出全国的。原因：{{ $geo.why }}。{{ $geo.rule }}。披露门槛不变。<br><el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>{{ $geo.tbd }}。以后放开，品名以下的规格明细仍只出全国的，销售大区只出到品名。</li>
+        <li><b>限制之前已经生成、含分地区的数的文件：保留到原定有效期，期间仍可下载。</b>文件生成后保留 7 天，一般不提前撤回（例外见下面“下架”一条）。任务列表里，含分地区规格明细的标“规则前生成”，只到品名或大类的分地区文件标“限制前生成”。过期后不能照原样重新生成：重新生成是一次新的请求，按现在的规则被拒绝。<br><el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>“规则前生成”的文件这样处理，业务方 2026-12-03 07:09 UTC 已确认，过期后不能重新生成一点仍待确认（OQ-411）；“限制前生成”的文件业务方没有说，原型照同样的做法画（需求 N-103）。正式系统里分地区的出数还没有开发，没有这样的文件。</li>
+        <li>已经设好的、带省、市或销售大区的定时发送：<b>不计算、不发送</b>，由用户自己到多维查询改为全国；方案和定时发送的设置不改、不删。<br><el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>含分地区规格明细的定时发送这样处理，业务方已确认；只到品名的分地区定时发送业务方没有说，原型照同样的做法画（需求 N-103）。到期没有发的那一次要不要通知接收人也没有定（N-99）。</li>
         <li><b>例外：因为发现了能反推的缺口而停掉某一类数据时，平台可以把已经生成、还在有效期内的这类文件提前下架。</b>下架须由平台的另一人复核通过后才执行，复核通过前文件仍可下载；下架后文件显示“已下架”，不能下载，也不能重新生成，任务与审计记录保留。一般情况仍是保留到原定有效期。</li>
-        <li><el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>文件被下架以后，平台要不要另行通知生成这份文件的用户，业务方没有说。页面暂不画通知：用户在这里看到文件状态变为“已下架”。</li>
+        <li>文件被下架以后，平台<b>不另行通知</b>生成这份文件的用户；用户在这里看到文件状态变为“已下架”。</li>
         <li>文件首页写明<b>导出时间</b>和<b>最近一次回补生效日</b>：企业上传的规格写法经平台归一后，历史数据按周期集中回补（{{ bf.cycleText }}，{{ bf.dayText }}），回补生效日前后导出的历史数据可能不同；已经导出的文件不变。</li>
         <li>钢材（吨）与非钢材（数量）分工作表；任何工作表都没有跨吨位与数量的合计，不同数量单位之间也不合计。</li>
         <li>贡献企业数只给区间；文件首页带口径说明：“本数据池共 186 家企业，名单见数据来源企业名单页面”。</li>
@@ -229,6 +229,7 @@
       <el-alert v-if="cur.status === 'fail'" class="mt12" type="error" show-icon :closable="false" :title="'生成失败：' + cur.failReason" />
       <el-alert v-if="cur.status === 'down'" class="mt12" type="error" show-icon :closable="false" :title="DOWN_TIP + '下架时间 ' + cur.downAt + '。'" />
       <el-alert v-else-if="cur.geoOld" class="mt12" type="warning" show-icon :closable="false" :title="GEO_OLD_TIP" />
+      <el-alert v-else-if="cur.geoHold" class="mt12" type="warning" show-icon :closable="false" :title="GEO_HOLD_TIP" />
 
       <div class="drawer-sec">查询条件与结果</div>
       <el-descriptions :column="2" border size="small">
@@ -246,7 +247,7 @@
         </el-descriptions-item>
         <el-descriptions-item label="提交人">{{ cur.by }}{{ cur.byNote ? '（' + cur.byNote + '）' : '' }}</el-descriptions-item>
         <el-descriptions-item label="提交时间"><span class="num">{{ cur.at }}</span></el-descriptions-item>
-        <el-descriptions-item label="过期时间" :span="2"><span v-if="cur.expire" class="num">{{ cur.expire }}{{ cur.status === 'expired' ? '（已过期，文件已删除）' : cur.status === 'down' ? '（原定有效期；文件已于 ' + cur.downAt + ' 提前下架）' : cur.geoOld ? '（保留 7 天；规则前生成的文件保留到这个时间，期间仍可下载）' : '（保留 7 天）' }}</span><span v-else class="muted">生成后保留 7 天</span></el-descriptions-item>
+        <el-descriptions-item label="过期时间" :span="2"><span v-if="cur.expire" class="num">{{ cur.expire }}{{ cur.status === 'expired' ? '（已过期，文件已删除）' : cur.status === 'down' ? '（原定有效期；文件已于 ' + cur.downAt + ' 提前下架）' : cur.geoOld ? '（保留 7 天；规则前生成的文件保留到这个时间，期间仍可下载）' : cur.geoHold ? '（保留 7 天；限制前生成的文件保留到这个时间，期间仍可下载）' : '（保留 7 天）' }}</span><span v-else class="muted">生成后保留 7 天</span></el-descriptions-item>
         <el-descriptions-item label="文件指纹" :span="2">
           <span v-if="cur.fp" class="exp-fp" style="word-break:break-all">SHA-256：{{ cur.fp }}</span><span v-else class="muted">生成后计算</span>
         </el-descriptions-item>
@@ -353,7 +354,7 @@
   const nsRows = NS.reduce((a, s) => a.concat(s.rows.map((r) => (s.d.d1.fine ? r : [r[0], r[1], '—'].concat(r.slice(2))))), []);
   const NS0 = NS[0] || { d: { d1: {} }, lv: { t: '' }, head: [], rows: [] };
   const RAW0 = [
-    { id: 'EXP-20261124-0050', cats: ['配套辅材'], src: '多维查询', title: '钢筋连接套筒分规格销量（非钢材 · 按数量）', cond: [WPT, '地区：全国（按仓库所在地，最细到省）', '品类：配套辅材（非钢材）→ 钢筋连接套筒', '披露层级：其他品类模板（规格）', '计量：按数量，单位 个；不换算成吨位，不与其他品名合计'], cols: '维度列（规格段、规格）、销量、单位、披露层级、贡献企业数区间', dim: true,
+    { id: 'EXP-20261124-0050', cats: ['配套辅材'], src: '多维查询', title: '钢筋连接套筒分规格销量（非钢材 · 按数量）', cond: [WPT, '地区：全国', '品类：配套辅材（非钢材）→ 钢筋连接套筒', '披露层级：其他品类模板（规格）', '计量：按数量，单位 个；不换算成吨位，不与其他品名合计'], cols: '维度列（规格段、规格）、销量、单位、披露层级、贡献企业数区间', dim: true,
       sheets: [{ name: '非钢材（数量）', head: NS0.head, rows: NS0.rows }], fmt: 'Excel', rows: NS0.rows.length, cells: NS0.rows.length, masked: 0, merged: 0, status: 'done', by: '周立明', at: '2026-11-24 15:20', doneAt: '2026-11-24 15:20' },
     { id: 'EXP-20261124-0047', cats: ['管材'], src: '多维查询', title: '焊管 · 壁厚 2.75、3.0、3.25 月度销量与库存（条件 × 时间）', cond: ['时间：2026-05 至 2026-10（月粒度，时间范围按整周期）', '地区：全国（按仓库所在地）', '品类：管材 → 焊管', '品类维度条件：规格 不限；壁厚 2.75、3.0、3.25（多选，实际数值）', '取数口径：各月为所选壁厚在各规格下可见格子之和；所选项全部计入，0 项因样本不足未计入', '标准规格和取值表：' + M.VAL_VER.ver + '（示例参数）'], cols: '时间、销量、日均销量、环比、期末库存、可销天数、贡献企业数区间', fmt: 'Excel', rows: 6, cells: 30, masked: 0, merged: 0, status: 'done', by: '郑晓岚', at: '2026-11-24 14:41', doneAt: '2026-11-24 14:41' },
     { id: 'EXP-20261124-0049', cats: ['热轧板卷'], src: '多维查询', title: '热轧卷板 厚度 × 宽度（' + WPM + ' 销量）', cond: [WPT, '地区：全国（按仓库所在地；品名以下的数只出全国的）', '品类：热轧板卷 → 热轧卷板', '品类维度条件：厚度 不限；宽度 不限', '披露层级：板材模板，“' + plateJ.lv.t + '”，每行是一个实际厚度 × 实际宽度，不分段；样本不足的宽度并入同一厚度的“其他（合并披露）”，仍不足的厚度只有合计', '标准规格和取值表：' + M.VAL_VER.ver + '（示例参数）'], cols: '维度列（厚度、宽度）、销量、单位列、披露层级列（实际取值、合并披露、已上卷）、贡献企业数区间',
@@ -366,21 +367,24 @@
       sheets: [{ name: '钢材（吨）', head: rebar.head, rows: rebar.rows }, { name: '非钢材（数量）', head: nsHead, rows: nsRows }], fmt: 'Excel', rows: rebar.rows.length + nsRows.length, cells: rebar.rows.length + nsRows.length, masked: 0, merged: 0, status: 'done', by: '周立明', at: '2026-11-24 14:32', doneAt: '2026-11-24 14:32' },
     { id: 'EXP-20261124-0044', cats: ['管材'], src: '多维查询', title: '焊管 规格 × 壁厚（' + WPM + ' 销量）', cond: [WPT, '地区：全国（按仓库所在地）', '品类：管材 → 焊管', '品类维度条件：规格 不限；壁厚 不限', '披露层级：管材模板，请求层级“' + pipe.lv.t + '”，每行是一个公称口径 × 实际壁厚，不分段；不含按壁厚的合计行', '标准规格和取值表：' + M.VAL_VER.ver + '（示例参数）'], cols: '维度列（规格、壁厚）、销量、单位列、披露层级列（实际取值、合并披露、已上卷）、贡献企业数区间',
       sheets: [{ name: '钢材（吨）', head: pipe.head, rows: pipe.rows }], fmt: 'Excel', rows: pipe.rows.length, cells: pipe.rows.length, masked: 0, merged: pipe.rows.filter((r) => String(r[5]).indexOf('合并') >= 0).length, status: 'done', by: '周立明', at: '2026-11-24 14:20', doneAt: '2026-11-24 14:20', downloads: [{ who: '周立明', at: '2026-11-24 14:21' }] },
-    { id: 'EXP-20261124-0043', src: '多维查询', title: '分省 × 品名月度销量与库存', cond: ['时间：2025-12 至 2026-11（月粒度）', '地区：全国（按仓库所在地，省级）', '品类：全部资格大类 → 品名', '品牌：全部'], cols: VOL, fmt: 'CSV', rows: 0, status: 'queue', by: '郑晓岚', at: '2026-11-24 14:06' },
-    { id: 'EXP-20261124-0042', src: '聚合看板', title: '看板数据（概览、地区、品类、趋势、本厂品牌）', cond: ['数据日期：2026-11-23', '范围：概览指标、地区分布、品类结构、近 30 日趋势、本厂品牌视图', '地区口径：仓库所在地'], cols: '看板各卡片的指标与图表数据：' + VOL, fmt: 'Excel', rows: 486, status: 'run', progress: 62, by: '周立明', at: '2026-11-24 14:05' },
-    { id: 'EXP-20261124-0041', cats: ['建筑钢材'], src: '多维查询', title: '华东重点城市 · 螺纹钢日度明细', cond: ['时间：2026-08-16 至 2026-11-23（日粒度）', '地区：苏州市、无锡市、南京市、常州市、杭州市、宁波市、上海市等 8 市（按仓库所在地）', '品类：建筑钢材 → 螺纹钢', '品牌：全部'], cols: VOL, fmt: 'Excel', rows: 800, cells: 4800, masked: 312, merged: 14, status: 'done', by: '周立明', at: '2026-11-24 10:42', doneAt: '2026-11-24 10:43', downloads: [{ who: '周立明', at: '2026-11-24 10:44' }] },
-    { id: 'EXP-20261123-0012', cats: ['建筑钢材'], src: '定时发送', title: '华东螺纹钢周报（每周一 8:30）', cond: ['时间：2026-11-16 至 2026-11-22（周粒度）', '地区：江苏、浙江、上海 → 地级市', '品类：建筑钢材 → 螺纹钢', '品牌：本厂（东岳）、其他品牌'], cols: VOL, fmt: 'Excel', rows: 72, cells: 432, masked: 38, merged: 3, status: 'done', by: '系统', byNote: '定时发送', at: '2026-11-23 08:30', doneAt: '2026-11-23 08:30' },
+    { id: 'EXP-20261124-0043', src: '多维查询', title: '品名 × 月 销量与库存（全国）', cond: ['时间：2025-12 至 2026-11（月粒度）', '地区：全国', '品类：全部资格大类 → 品名', '品牌：全部'], cols: VOL, fmt: 'CSV', rows: 0, status: 'queue', by: '郑晓岚', at: '2026-11-24 14:06' },
+    { id: 'EXP-20261124-0042', src: '聚合看板', title: '看板数据（概览、品类、趋势）', cond: ['数据日期：2026-11-23', '范围：概览指标、品类结构、近 30 日趋势', '地区：全国（分地区的数暂不提供）'], cols: '看板各卡片的指标与图表数据：' + VOL, fmt: 'Excel', rows: 486, status: 'run', progress: 62, by: '周立明', at: '2026-11-24 14:05' },
+    { id: 'EXP-20261124-0041', cats: ['建筑钢材'], geoHold: true, src: '多维查询', title: '华东重点城市 · 螺纹钢日度明细', cond: ['时间：2026-08-16 至 2026-11-23（日粒度）', '地区：苏州市、无锡市、南京市、常州市、杭州市、宁波市、上海市等 8 市（按仓库所在地）', '品类：建筑钢材 → 螺纹钢', '品牌：全部'], cols: VOL, fmt: 'Excel', rows: 800, cells: 4800, masked: 312, merged: 14, status: 'done', by: '周立明', at: '2026-11-24 10:42', doneAt: '2026-11-24 10:43', downloads: [{ who: '周立明', at: '2026-11-24 10:44' }] },
+    { id: 'EXP-20261123-0012', cats: ['建筑钢材'], geoHold: true, src: '定时发送', title: '华东螺纹钢周报（每周一 8:30）', cond: ['时间：2026-11-16 至 2026-11-22（周粒度）', '地区：江苏、浙江、上海 → 地级市', '品类：建筑钢材 → 螺纹钢', '品牌：本厂（东岳）、其他品牌'], cols: VOL, fmt: 'Excel', rows: 72, cells: 432, masked: 38, merged: 3, status: 'done', by: '系统', byNote: '定时发送', at: '2026-11-23 08:30', doneAt: '2026-11-23 08:30' },
     { id: SEND_ID, cats: ['管材'], src: '定时发送', title: '焊管 规格 × 壁厚' + SEND_NAME, cond: [WPT, '定时发送的相对时间：上一个整' + LV + '（规格级的定时发送只能按整周期）', '地区：全国（按仓库所在地）', '品类：管材 → 焊管', '披露层级：管材模板，请求层级“' + pipe.lv.t + '”'], cols: '维度列（规格、壁厚）、销量、单位列、披露层级列（实际取值、合并披露、已上卷）、贡献企业数区间',
       sheets: [{ name: '钢材（吨）', head: pipe.head, rows: pipe.rows }], fmt: 'Excel', rows: pipe.rows.length, cells: pipe.rows.length, masked: 0, merged: pipe.rows.filter((r) => String(r[5]).indexOf('合并') >= 0).length, status: 'done', by: '系统', byNote: '定时发送', at: SEND_AT + ' 08:30', doneAt: SEND_AT + ' 08:30' },
+    /* geoHold：含分省、分市的数（只到品名或大类）、在“分地区的数暂不提供”这条临时限制（需求 21.24 第三部分，N-103）之前生成的文件。
+       业务方没有说这一类怎么处理，照“规则前生成”的做法画并标待确认：保留到原定有效期，期间仍可下载，过期后不能照原样重新生成。
+       正式系统里分地区的出数还没有开发，没有这样的文件 */
     /* “规格明细只提供全国的”这条规则之前生成、含分地区规格明细的文件（业务方 2026-12-03 07:09 UTC）：保留到原定有效期，期间仍可下载；
        过期后不能照原样重新生成。不带文件内容预览 */
     { id: 'EXP-20261122-0058', cats: ['热轧板卷'], geoOld: true, src: '多维查询', title: '热轧卷板 厚度 × 宽度（江苏、浙江，2026-11 上旬 销量）', cond: ['时间：2026-11 上旬（旬粒度，时间范围按整周期）', '地区：江苏、浙江（整省，按仓库所在地）', '品类：热轧板卷 → 热轧卷板', '品类维度条件：厚度 不限；宽度 不限'], cols: '维度列（厚度、宽度）、销量、单位列、披露层级列、贡献企业数区间', fmt: 'Excel', rows: 46, cells: 46, masked: 0, merged: 7, status: 'done', by: '郑晓岚', at: '2026-11-22 11:18', doneAt: '2026-11-22 11:18', downloads: [{ who: '郑晓岚', at: '2026-11-22 11:20' }] },
     { id: 'EXP-20261116-0041', cats: ['管材'], geoOld: true, src: '多维查询', title: '分省焊管 · 壁厚 2.75、3.0（2026-11 上旬 销量与库存）', cond: ['时间：2026-11 上旬（旬粒度，时间范围按整周期）', '地区：全国（按仓库所在地，省级）', '品类：管材 → 焊管', '品类维度条件：规格 不限；壁厚 2.75、3.0（多选，实际数值）'], cols: VOL, fmt: 'Excel', rows: 31, cells: 124, masked: 22, merged: 0, status: 'expired', by: '周立明', at: '2026-11-16 16:05', doneAt: '2026-11-16 16:05', downloads: [{ who: '周立明', at: '2026-11-16 16:07' }] },
-    { id: 'EXP-20261123-0092', cats: ['建筑钢材'], price: true, src: '量价视图', title: '螺纹钢 · 华东分省月度量价', cond: ['时间：2026-05 至 2026-10（月粒度）', '地区：华东各省（按仓库所在地；分地区只出到品名）', '品名：螺纹钢（品名一级，不分材质和规格段）', '品牌：本厂（东岳）、其他品牌', '口径：含税、自提、非暂估'], cols: '销量、加权均价（取整到 10 元/吨）、涨跌额、涨跌幅、价格覆盖率区间、有价企业数区间', fmt: 'Excel', rows: 210, cells: 840, masked: 96, merged: 6, status: 'done', by: '周立明', at: '2026-11-23 15:30', doneAt: '2026-11-23 15:31', downloads: [{ who: '周立明', at: '2026-11-23 15:32' }] },
+    { id: 'EXP-20261123-0092', cats: ['建筑钢材'], price: true, geoHold: true, src: '量价视图', title: '螺纹钢 · 华东分省月度量价', cond: ['时间：2026-05 至 2026-10（月粒度）', '地区：华东各省（按仓库所在地；分地区只出到品名）', '品名：螺纹钢（品名一级，不分材质和规格段）', '品牌：本厂（东岳）、其他品牌', '口径：含税、自提、非暂估'], cols: '销量、加权均价（取整到 10 元/吨）、涨跌额、涨跌幅、价格覆盖率区间、有价企业数区间', fmt: 'Excel', rows: 210, cells: 840, masked: 96, merged: 6, status: 'done', by: '周立明', at: '2026-11-23 15:30', doneAt: '2026-11-23 15:31', downloads: [{ who: '周立明', at: '2026-11-23 15:32' }] },
     { id: 'EXP-20261121-0065', src: '数据来源企业名单', title: '数据池企业名单（186 家）', cond: ['范围：当前数据池全部在池企业（含冻结 2 家）', '名单版本：2026-11-21'], cols: '', fmt: 'Excel', rows: 186, status: 'done', by: '郑晓岚', at: '2026-11-21 16:20', doneAt: '2026-11-21 16:20', downloads: [{ who: '郑晓岚', at: '2026-11-21 16:21' }, { who: '周立明', at: '2026-11-22 09:03' }] },
-    { id: 'EXP-20261120-0031', src: '多维查询', title: '省 × 大类交叉表（近 90 日销量）', cond: ['时间：2026-08-22 至 2026-11-19（日粒度）', '地区：全国（按仓库所在地，省级）', '品类：全部资格大类', '布局：省 × 大类交叉表'], cols: '销量（交叉表，含追加屏蔽）', fmt: 'CSV', rows: 0, status: 'fail', failReason: '生成超时，文件未生成，本次不占用导出配额。可直接重新生成。', by: '郑晓岚', at: '2026-11-20 17:48', failAt: '2026-11-20 17:58' },
+    { id: 'EXP-20261120-0031', geoHold: true, src: '多维查询', title: '省 × 大类交叉表（近 90 日销量）', cond: ['时间：2026-08-22 至 2026-11-19（日粒度）', '地区：全国（按仓库所在地，省级）', '品类：全部资格大类', '布局：省 × 大类交叉表'], cols: '销量（交叉表，含追加屏蔽）', fmt: 'CSV', rows: 0, status: 'fail', failReason: '生成超时，文件未生成，本次不占用导出配额。“省 × 大类”这类表现在暂不提供，不能重新生成。', by: '郑晓岚', at: '2026-11-20 17:48', failAt: '2026-11-20 17:58' },
     { id: 'EXP-20261119-0047', cats: ['热轧板卷'], price: true, src: '量价视图', title: '热轧卷板 Q235B · 本厂与其他品牌价差', cond: ['时间：2026-09 上旬 至 2026-11 上旬（旬粒度，时间范围按整周期）', '地区：全国', '品名：热轧卷板 · 材质 Q235B', '品牌：本厂（东岳）、其他品牌', '口径：含税、自提、非暂估'], cols: '加权均价（取整到 10 元/吨）、涨跌额、涨跌幅、价格覆盖率区间、有价企业数区间', fmt: 'CSV', rows: 24, cells: 96, masked: 0, merged: 0, status: 'done', by: '周立明', at: '2026-11-19 11:06', doneAt: '2026-11-19 11:06' },
-    { id: 'EXP-20261116-0022', src: '聚合看板', title: '看板数据（概览、地区、品类）', cond: ['数据日期：2026-11-15', '范围：概览指标、地区分布、品类结构', '地区口径：仓库所在地'], cols: '看板各卡片的指标与图表数据：' + VOL, fmt: 'Excel', rows: 268, cells: 1340, masked: 121, merged: 6, status: 'expired', by: '周立明', at: '2026-11-16 09:12', doneAt: '2026-11-16 09:12', downloads: [{ who: '周立明', at: '2026-11-16 09:15' }] },
+    { id: 'EXP-20261116-0022', geoHold: true, src: '聚合看板', title: '看板数据（概览、地区、品类）', cond: ['数据日期：2026-11-15', '范围：概览指标、地区分布、品类结构', '地区口径：仓库所在地'], cols: '看板各卡片的指标与图表数据：' + VOL, fmt: 'Excel', rows: 268, cells: 1340, masked: 121, merged: 6, status: 'expired', by: '周立明', at: '2026-11-16 09:12', doneAt: '2026-11-16 09:12', downloads: [{ who: '周立明', at: '2026-11-16 09:15' }] },
     { id: 'EXP-20261114-0009', only: ['steel', 'both'], src: '多维查询', title: '东岳品牌分规格动销', cond: [WPT_M, '地区：全国', '品类：全部资格大类 → 品名 → 规格段', '品牌：本厂（东岳）'], cols: VOL, fmt: 'Excel', rows: 1924, cells: 11544, masked: 2630, merged: 41, status: 'expired', by: '郑晓岚', at: '2026-11-14 15:37', doneAt: '2026-11-14 15:39' },
   ];
   /* 可见范围减少后停止下载的文件（UP-117）：东岳 2026-11-21 起不再有“冷轧及涂镀”的资格 */
@@ -401,6 +405,7 @@
         quota: { times: 3, maxTimes: 20, rows: 1286, maxRows: 200000 },
         ST: { queue: { t: '排队中', type: 'info' }, run: { t: '生成中', type: 'primary' }, done: { t: '已完成', type: 'success' }, expired: { t: '已过期', type: 'info' }, fail: { t: '生成失败', type: 'danger' }, revoked: { t: '因范围变更停止下载', type: 'warning' }, down: { t: '已下架', type: 'danger' } },
         DOWN_TIP: '平台已停止提供这类数据，这份文件已下架：不能下载，也不能重新生成；任务与审计记录保留。',
+        GEO_HOLD_TIP: '这份文件含分省、分市的数，在“分省、分市、销售大区的数暂不提供”这条临时限制之前生成。已生成的文件保留到原定有效期，期间仍可下载；过期后不能照原样重新生成。',
         GEO_OLD_TIP: '这份文件在“规格明细只提供全国的，分地区只到品名”这条规则之前生成，含分地区的规格明细。已生成的文件保留到原定有效期，期间仍可下载；过期后不能照原样重新生成。',
         SRC_TYPE: { 聚合看板: 'primary', 多维查询: 'success', 数据来源企业名单: 'warning', 定时发送: 'info', 量价视图: 'danger' },
         dlDlg: false, dlTask: null, dlAgree: false, drawer: false, curId: null,
@@ -473,7 +478,8 @@
       },
       openDetail(t) { this.curId = t.id; this.drawer = true; },
       regen(t) {
-        if (t.geoOld) { this.$info('这份文件含分地区的规格明细。重新生成是一次新的请求，按现在的规则被拒绝：规格明细只提供全国的，分地区只到品名。可以到多维查询改为全国或只看到品名后重新导出'); return; }
+        if (t.geoHold) { this.$info('这份文件含分省、分市的数。重新生成是一次新的请求，现在被拒绝：分省、分市、销售大区的数暂不提供（临时限制）。可以到' + (t.src === '聚合看板' ? '聚合看板重新导出，内容不含地区分布' : t.src === '量价视图' ? '量价视图导出全国的量价' : '多维查询改为全国后重新导出')); return; }
+        if (t.geoOld) { this.$info('这份文件含分地区的规格明细。重新生成是一次新的请求，按现在的规则被拒绝：规格明细只提供全国的，分地区的数现在也暂不提供。可以到多维查询改为全国后重新导出'); return; }
         if (this.quota.times >= this.quota.maxTimes) { this.$info('今日导出次数已达上限，需提交申请由企业管理员审批'); return; }
         this.seq += 1;
         const id = 'EXP-20261124-' + ('0000' + this.seq).slice(-4);
