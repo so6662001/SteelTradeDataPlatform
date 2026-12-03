@@ -1,0 +1,705 @@
+{
+ "scope": "tab-intent",
+ "title": "“意向登记”页签",
+ "how": "两边都点“意向登记”页签。",
+ "screenshots": [
+  {
+   "block": "“意向登记”页签",
+   "proto": "screenshots/04-tab-intent.prototype.png",
+   "project": "screenshots/04-tab-intent.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 137,
+  "project": 60
+ },
+ "compared": 2956,
+ "diffs": [
+  {
+   "key": "页签卡片",
+   "prop": "位置 y",
+   "proto": "250.48",
+   "project": "222.48",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "页签卡片",
+   "prop": "高",
+   "proto": "607.52",
+   "project": "308",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "页签[准入审核]/角标",
+   "prop": "文字",
+   "proto": "5",
+   "project": "4",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "意向表",
+   "prop": "高",
+   "proto": "251.52",
+   "project": "80",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/表",
+   "prop": "高",
+   "proto": "251.52",
+   "project": "80",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/行数",
+   "prop": "文字",
+   "proto": "4",
+   "project": "1",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第1行/第1格",
+   "prop": "文字",
+   "proto": "宁波海曙电缆销售有限公司浙江 · 宁波",
+   "project": "邯郸盛达钢铁贸易有限公司—",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第1行/第3格",
+   "prop": "文字",
+   "proto": "准入申请转入",
+   "project": "准入申请转入企业来源：自行登记",
+   "step": "intent-source-line"
+  },
+  {
+   "key": "意向表/第1行/第4格",
+   "prop": "文字",
+   "proto": "2026-11-19",
+   "project": "2026-11-24",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第1行/第5格",
+   "prop": "文字",
+   "proto": "郑经理 138****2207",
+   "project": "联系人6",
+   "step": "intent-contact-phone"
+  },
+  {
+   "key": "意向表/第2行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第2行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第2行/第1格/名称",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第2行/第1格/名称下面的小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第2行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第2行/第2格/大类[水泥]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第2行/第2格/大类[水泥]/主营",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第2行/第2格/大类[砂石]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第2行/第2格/大类[砂石]/主营",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第2行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第2行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第2行/第4格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第2行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第2行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第2行/第6格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第2行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第2行/第7格/按钮[通知可以接入]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行/第1格/名称",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行/第1格/名称下面的小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行/第2格/大类[五金工具]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行/第2格/大类[五金工具]/主营",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行/第2格/大类[焊材]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行/第2格/大类[焊材]/主营",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行/第4格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行/第6格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第3行/第7格/按钮[通知可以接入]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第4行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第4行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第4行/第1格/名称",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第4行/第1格/名称下面的小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第4行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第4行/第2格/大类[紧固件]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第4行/第2格/大类[紧固件]/主营",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第4行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第4行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第4行/第4格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第4行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第4行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第4行/第6格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第4行/第6格/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第4行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "意向表/第4行/第7格/灰字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "货物排行的标题",
+   "prop": "位置 y",
+   "proto": "373.52",
+   "project": "202",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "货物排行",
+   "prop": "位置 y",
+   "proto": "397.52",
+   "project": "226",
+   "step": "intent-sample-rows"
+  },
+  {
+   "key": "货物排行",
+   "prop": "高",
+   "proto": "193",
+   "project": "65",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/表",
+   "prop": "高",
+   "proto": "193",
+   "project": "65",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/行数",
+   "prop": "文字",
+   "proto": "5",
+   "project": "1",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第1行/第1格",
+   "prop": "文字",
+   "proto": "水泥",
+   "project": "电线电缆",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第1行/第2格",
+   "prop": "文字",
+   "proto": "52 家",
+   "project": "1 家",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第2行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第2行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第2行/第1格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第2行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第2行/第2格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第2行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第2行/第3格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第3行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第3行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第3行/第1格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第3行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第3行/第2格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第3行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第3行/第3格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第4行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第4行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第4行/第1格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第4行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第4行/第2格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第4行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第4行/第3格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第5行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第5行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第5行/第1格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第5行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第5行/第2格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第5行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "货物排行/第5行/第3格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "intent-rank-sample"
+  },
+  {
+   "key": "意向表/第1行/第3格/小字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "intent-source-line"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "“意向登记”页签",
+   "protoSize": "1184×309",
+   "projectSize": "1184×309",
+   "differing": 8,
+   "clearlyDiffering": 0,
+   "maxDelta": 4,
+   "total": 365856,
+   "box": "x 26–1183，y 2–169",
+   "diffImage": "pixel-diff/04-tab-intent.png"
+  }
+ ]
+}

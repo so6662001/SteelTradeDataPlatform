@@ -1,0 +1,1671 @@
+{
+ "scope": "tab-tests",
+ "title": "页签：反推测试用例集",
+ "how": "两边都点“反推测试用例集”页签。",
+ "screenshots": [
+  {
+   "block": "页签：反推测试用例集",
+   "proto": "screenshots/06-tab-tests.prototype.png",
+   "project": "screenshots/06-tab-tests.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 498,
+  "project": 479
+ },
+ "compared": 25834,
+ "diffs": [
+  {
+   "key": "页签卡片",
+   "prop": "位置 y",
+   "proto": "243.28",
+   "project": "250.88",
+   "step": "stat-note"
+  },
+  {
+   "key": "页签卡片",
+   "prop": "高",
+   "proto": "1475.09",
+   "project": "1472.84",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "页签内容/高度",
+   "prop": "文字",
+   "proto": "1390",
+   "project": "1388",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/执行条/按钮",
+   "prop": "backgroundColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/执行条/按钮",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/执行条/按钮",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/执行条/按钮",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/执行条/按钮",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/执行条/按钮",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "run-no-api"
+  },
+  {
+   "key": "用例集/执行条/按钮/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "run-no-api"
+  },
+  {
+   "key": "用例集/执行条/按钮/图标",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "run-no-api"
+  },
+  {
+   "key": "用例集/执行条/说明",
+   "prop": "文字",
+   "proto": "共 23 类 245 条用例。全部通过方可上线；参数或聚合引擎变更后须回归（PV-43、PV-59）。",
+   "project": "共 23 类 — 条用例。全部通过方可上线；参数或聚合引擎变更后须回归（PV-43、PV-59）。",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/执行条/说明",
+   "prop": "宽",
+   "proto": "491.14",
+   "project": "483.31",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/执行条/上次执行",
+   "prop": "文字",
+   "proto": "上次执行 2026-11-24 10:05 · 引擎版本 v1.8.2 · 参数版本 V1.3",
+   "project": "上次执行 — · 引擎版本 — · 参数版本 —",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/执行条/上次执行",
+   "prop": "位置 x",
+   "proto": "808.72",
+   "project": "922.73",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/执行条/上次执行",
+   "prop": "宽",
+   "proto": "322.28",
+   "project": "208.27",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[小池]/第5格",
+   "prop": "文字",
+   "proto": "8",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[小池]/第5格/小件1",
+   "prop": "宽",
+   "proto": "7.23",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[小池]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[小池]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[小池]/第7格",
+   "prop": "文字",
+   "proto": "通过 8 / 8",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[小池]/第7格/标签[通过 8 / 8]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[单维穷举]/第5格",
+   "prop": "文字",
+   "proto": "14",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[单维穷举]/第5格/小件1",
+   "prop": "宽",
+   "proto": "14.47",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[单维穷举]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[单维穷举]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[单维穷举]/第7格",
+   "prop": "文字",
+   "proto": "通过 14 / 14",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[单维穷举]/第7格/标签[通过 14 / 14]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[优势度]/第5格",
+   "prop": "文字",
+   "proto": "12",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[优势度]/第5格/小件1",
+   "prop": "宽",
+   "proto": "14.47",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[优势度]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[优势度]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[优势度]/第7格",
+   "prop": "文字",
+   "proto": "通过 12 / 12",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[优势度]/第7格/标签[通过 12 / 12]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[合计倒推]/第5格",
+   "prop": "文字",
+   "proto": "16",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[合计倒推]/第5格/小件1",
+   "prop": "宽",
+   "proto": "14.47",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[合计倒推]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[合计倒推]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[合计倒推]/第7格",
+   "prop": "文字",
+   "proto": "通过 16 / 16",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[合计倒推]/第7格/标签[通过 16 / 16]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[多选差分]/第5格",
+   "prop": "文字",
+   "proto": "12",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[多选差分]/第5格/小件1",
+   "prop": "宽",
+   "proto": "14.47",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[多选差分]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[多选差分]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[多选差分]/第7格",
+   "prop": "文字",
+   "proto": "通过 12 / 12",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[多选差分]/第7格/标签[通过 12 / 12]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[时间差分]/第5格",
+   "prop": "文字",
+   "proto": "10",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[时间差分]/第5格/小件1",
+   "prop": "宽",
+   "proto": "14.47",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[时间差分]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[时间差分]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[时间差分]/第7格",
+   "prop": "文字",
+   "proto": "通过 10 / 10",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[时间差分]/第7格/标签[通过 10 / 10]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[池变更差分]/第5格",
+   "prop": "文字",
+   "proto": "12",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[池变更差分]/第5格/小件1",
+   "prop": "宽",
+   "proto": "14.47",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[池变更差分]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[池变更差分]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[池变更差分]/第7格",
+   "prop": "文字",
+   "proto": "通过 12 / 12",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[池变更差分]/第7格/标签[通过 12 / 12]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[分组差分]/第5格",
+   "prop": "文字",
+   "proto": "6",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[分组差分]/第5格/小件1",
+   "prop": "宽",
+   "proto": "7.23",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[分组差分]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[分组差分]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[分组差分]/第7格",
+   "prop": "文字",
+   "proto": "通过 6 / 6",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[分组差分]/第7格/标签[通过 6 / 6]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[出口一致]/第5格",
+   "prop": "文字",
+   "proto": "18",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[出口一致]/第5格/小件1",
+   "prop": "宽",
+   "proto": "14.47",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[出口一致]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[出口一致]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[出口一致]/第7格",
+   "prop": "文字",
+   "proto": "通过 18 / 18",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[出口一致]/第7格/标签[通过 18 / 18]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[比率屏蔽]/第5格",
+   "prop": "文字",
+   "proto": "9",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[比率屏蔽]/第5格/小件1",
+   "prop": "宽",
+   "proto": "7.23",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[比率屏蔽]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[比率屏蔽]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[比率屏蔽]/第7格",
+   "prop": "文字",
+   "proto": "通过 9 / 9",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[比率屏蔽]/第7格/标签[通过 9 / 9]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格小样本]/第5格",
+   "prop": "文字",
+   "proto": "10",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格小样本]/第5格/小件1",
+   "prop": "宽",
+   "proto": "14.47",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格小样本]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格小样本]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格小样本]/第7格",
+   "prop": "文字",
+   "proto": "通过 10 / 10",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格小样本]/第7格/标签[通过 10 / 10]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格优势度]/第5格",
+   "prop": "文字",
+   "proto": "10",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格优势度]/第5格/小件1",
+   "prop": "宽",
+   "proto": "14.47",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格优势度]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格优势度]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格优势度]/第7格",
+   "prop": "文字",
+   "proto": "通过 10 / 10",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格优势度]/第7格/标签[通过 10 / 10]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[有价销量反推]/第5格",
+   "prop": "文字",
+   "proto": "9",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[有价销量反推]/第5格/小件1",
+   "prop": "宽",
+   "proto": "7.23",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[有价销量反推]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[有价销量反推]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[有价销量反推]/第7格",
+   "prop": "文字",
+   "proto": "通过 9 / 9",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[有价销量反推]/第7格/标签[通过 9 / 9]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[其他品牌单一]/第5格",
+   "prop": "文字",
+   "proto": "7",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[其他品牌单一]/第5格/小件1",
+   "prop": "宽",
+   "proto": "7.23",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[其他品牌单一]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[其他品牌单一]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[其他品牌单一]/第7格",
+   "prop": "文字",
+   "proto": "通过 7 / 7",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[其他品牌单一]/第7格/标签[通过 7 / 7]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格开关差分]/第5格",
+   "prop": "文字",
+   "proto": "8",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格开关差分]/第5格/小件1",
+   "prop": "宽",
+   "proto": "7.23",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格开关差分]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格开关差分]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格开关差分]/第7格",
+   "prop": "文字",
+   "proto": "通过 8 / 8",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格开关差分]/第7格/标签[通过 8 / 8]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[闸口]/第5格",
+   "prop": "文字",
+   "proto": "12",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[闸口]/第5格/小件1",
+   "prop": "宽",
+   "proto": "14.47",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[闸口]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[闸口]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[闸口]/第7格",
+   "prop": "文字",
+   "proto": "通过 12 / 12",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[闸口]/第7格/标签[通过 12 / 12]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[粒度筛选]/第5格",
+   "prop": "文字",
+   "proto": "5",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[粒度筛选]/第5格/小件1",
+   "prop": "宽",
+   "proto": "7.23",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[粒度筛选]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[粒度筛选]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[粒度筛选]/第7格",
+   "prop": "文字",
+   "proto": "通过 5 / 5",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[粒度筛选]/第7格/标签[通过 5 / 5]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[多粒度一致]/第5格",
+   "prop": "文字",
+   "proto": "14",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[多粒度一致]/第5格/小件1",
+   "prop": "宽",
+   "proto": "14.47",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[多粒度一致]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[多粒度一致]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[多粒度一致]/第7格",
+   "prop": "文字",
+   "proto": "通过 14 / 14",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[多粒度一致]/第7格/标签[通过 14 / 14]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[粒度重复]/第5格",
+   "prop": "文字",
+   "proto": "8",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[粒度重复]/第5格/小件1",
+   "prop": "宽",
+   "proto": "7.23",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[粒度重复]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[粒度重复]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[粒度重复]/第7格",
+   "prop": "文字",
+   "proto": "通过 8 / 8",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[粒度重复]/第7格/标签[通过 8 / 8]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[品类粒度]/第5格",
+   "prop": "文字",
+   "proto": "12",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[品类粒度]/第5格/小件1",
+   "prop": "宽",
+   "proto": "14.47",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[品类粒度]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[品类粒度]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[品类粒度]/第7格",
+   "prop": "文字",
+   "proto": "通过 12 / 12",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[品类粒度]/第7格/标签[通过 12 / 12]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[跨地区层级]/第5格",
+   "prop": "文字",
+   "proto": "12",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[跨地区层级]/第5格/小件1",
+   "prop": "宽",
+   "proto": "14.47",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[跨地区层级]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[跨地区层级]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[跨地区层级]/第7格",
+   "prop": "文字",
+   "proto": "通过 12 / 12",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[跨地区层级]/第7格/标签[通过 12 / 12]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[整周期]/第5格",
+   "prop": "文字",
+   "proto": "11",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[整周期]/第5格/小件1",
+   "prop": "宽",
+   "proto": "13.5",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[整周期]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[整周期]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[整周期]/第7格",
+   "prop": "文字",
+   "proto": "通过 11 / 11",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[整周期]/第7格/标签[通过 11 / 11]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[归一回补]/第5格",
+   "prop": "文字",
+   "proto": "10",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[归一回补]/第5格/小件1",
+   "prop": "宽",
+   "proto": "14.47",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[归一回补]/第6格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[归一回补]/第6格/小件1",
+   "prop": "宽",
+   "proto": "101.69",
+   "project": "13",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[归一回补]/第7格",
+   "prop": "文字",
+   "proto": "通过 10 / 10",
+   "project": "—",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[归一回补]/第7格/标签[通过 10 / 10]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/表下说明",
+   "prop": "文字",
+   "proto": "（没有）",
+   "project": "用例数、上次执行时间、结果和执行记录现在没有接口，显示“—”：等“反推测试用例集”（T-M4-13）、“多粒度一致性回归”（T-M4-14）。类别、典型用例、期望结果是需求文档里用例集的清单。",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/下面两栏",
+   "prop": "位置 y",
+   "proto": "1143.09",
+   "project": "1165.09",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/下面两栏",
+   "prop": "高",
+   "proto": "247",
+   "project": "222.75",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/标题",
+   "prop": "位置 y",
+   "proto": "1143.09",
+   "project": "1165.09",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/标题/色条",
+   "prop": "位置 y",
+   "proto": "1144.09",
+   "project": "1166.09",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/表格",
+   "prop": "位置 y",
+   "proto": "1169.09",
+   "project": "1191.09",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/表格",
+   "prop": "高",
+   "proto": "221",
+   "project": "65",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/表头[执行时间]",
+   "prop": "位置 y",
+   "proto": "1169.59",
+   "project": "1191.59",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/表头[执行时间]",
+   "prop": "宽",
+   "proto": "102.67",
+   "project": "131.75",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/表头[触发原因]",
+   "prop": "位置 x",
+   "proto": "103.17",
+   "project": "132.25",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/表头[触发原因]",
+   "prop": "位置 y",
+   "proto": "1169.59",
+   "project": "1191.59",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/表头[触发原因]",
+   "prop": "宽",
+   "proto": "226.73",
+   "project": "131.75",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/表头[执行人]",
+   "prop": "位置 x",
+   "proto": "329.91",
+   "project": "264",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/表头[执行人]",
+   "prop": "位置 y",
+   "proto": "1169.59",
+   "project": "1191.59",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/表头[执行人]",
+   "prop": "宽",
+   "proto": "105.7",
+   "project": "108.28",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/表头[用例数]",
+   "prop": "位置 x",
+   "proto": "435.61",
+   "project": "372.28",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/表头[用例数]",
+   "prop": "位置 y",
+   "proto": "1169.59",
+   "project": "1191.59",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/表头[用例数]",
+   "prop": "宽",
+   "proto": "60",
+   "project": "108.28",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/表头[结果]",
+   "prop": "位置 x",
+   "proto": "495.61",
+   "project": "480.56",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/表头[结果]",
+   "prop": "位置 y",
+   "proto": "1169.59",
+   "project": "1191.59",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/表头[结果]",
+   "prop": "宽",
+   "proto": "69.89",
+   "project": "84.94",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/行数",
+   "prop": "文字",
+   "proto": "4",
+   "project": "1",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第1行/第1格",
+   "prop": "文字",
+   "proto": "2026-11-24 10:05",
+   "project": "执行记录还没有接口，等“反推测试用例集”（T-M4-13）。",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第1行/第1格",
+   "prop": "位置 y",
+   "proto": "1201.59",
+   "project": "1223.59",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第1行/第1格",
+   "prop": "宽",
+   "proto": "102.67",
+   "project": "565",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第1行/第1格",
+   "prop": "高",
+   "proto": "47",
+   "project": "32",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第1行/第1格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第1行/第1格",
+   "prop": "fontFamily",
+   "proto": "\"DIN Alternate\", \"Helvetica Neue\", Arial, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "project": "\"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第1行/第1格",
+   "prop": "textAlign",
+   "proto": "left",
+   "project": "center",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第1行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第1行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第1行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第1行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第2行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第2行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第2行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第2行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第2行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第3行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第3行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第3行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第3行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第3行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第4行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第4行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第4行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第4行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "执行记录/第4行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "验收规则/标题",
+   "prop": "位置 y",
+   "proto": "1143.09",
+   "project": "1165.09",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "验收规则/标题/色条",
+   "prop": "位置 y",
+   "proto": "1144.09",
+   "project": "1166.09",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "验收规则",
+   "prop": "文字",
+   "proto": "1. 用例集是上线验收项：全部通过方可上线，任一类失败则阻断发布。 2. 参数变更复核通过、聚合引擎版本变更、分品类披露粒度调整后，必须回归全部用例。 3. 用例在隔离的测试数据集上执行，使用构造的虚拟企业数据，不读取任何真实企业的上传明细。 4. “出口一致”类用例同时校验页面、导出、定时发送、拉取接口四个出口的结果、屏蔽与修约完全一致。 5. “闸口”类用例校验价格闸口关闭时，上游侧四个出口均不出现任何价格内容。当前闸口状态：未开放，见价格数据管控。",
+   "project": "1. 用例集是上线验收项：全部通过方可上线，任一类失败则阻断发布。 2. 参数变更复核通过、聚合引擎版本变更、分品类披露粒度调整后，必须回归全部用例。 3. 用例在隔离的测试数据集上执行，使用构造的虚拟企业数据，不读取任何真实企业的上传明细。 4. “出口一致”类用例同时校验页面、导出、定时发送、拉取接口四个出口的结果、屏蔽与修约完全一致。 5. “闸口”类用例校验价格闸口关闭时，上游侧四个出口均不出现任何价格内容。当前闸口状态：—，见价格数据管控。",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "验收规则",
+   "prop": "位置 y",
+   "proto": "1169.09",
+   "project": "1191.09",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "验收规则/加粗[全部通过方可上线]",
+   "prop": "位置 y",
+   "proto": "1182.09",
+   "project": "1204.09",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "验收规则/加粗[未开放]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "验收规则/链接[价格数据管控]",
+   "prop": "位置 x",
+   "proto": "686",
+   "project": "660",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "验收规则/链接[价格数据管控]",
+   "prop": "位置 y",
+   "proto": "1336.75",
+   "project": "1358.75",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[小池]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[单维穷举]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[优势度]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[合计倒推]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[多选差分]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[时间差分]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[池变更差分]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[分组差分]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[出口一致]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[比率屏蔽]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格小样本]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格优势度]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[有价销量反推]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[其他品牌单一]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[价格开关差分]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[闸口]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[粒度筛选]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[多粒度一致]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[粒度重复]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[品类粒度]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[跨地区层级]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[整周期]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "用例集/行[归一回补]/第7格/标签[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  },
+  {
+   "key": "验收规则/加粗[—]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "tests-no-api"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "页签：反推测试用例集",
+   "protoSize": "1184×1452",
+   "projectSize": "1184×1452",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 1719168,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

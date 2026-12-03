@@ -1,0 +1,173 @@
+{
+ "scope": "dialog-create",
+ "title": "弹窗：创建应用",
+ "how": "点标题区的“创建应用”，应用名称填“上海分公司上传”。工程的“来源系统”默认是“登记新的来源系统”，下面多出来的一行里填编码 SRC-SH、名称“上海分公司 ERP”（不填的话“创建并生成密钥”点不了）。",
+ "screenshots": [
+  {
+   "block": "弹窗：创建应用",
+   "proto": "screenshots/20-dialog-create.prototype.png",
+   "project": "screenshots/20-dialog-create.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 37,
+  "project": 39
+ },
+ "compared": 1332,
+ "diffs": [
+  {
+   "key": "弹窗/水平居中",
+   "prop": "高",
+   "proto": "404.09",
+   "project": "444.09",
+   "step": "create-source-real"
+  },
+  {
+   "key": "弹窗",
+   "prop": "高",
+   "proto": "404.09",
+   "project": "444.09",
+   "step": "create-source-real"
+  },
+  {
+   "key": "弹窗/内容",
+   "prop": "高",
+   "proto": "284.09",
+   "project": "324.09",
+   "step": "create-source-real"
+  },
+  {
+   "key": "表单[来源系统]",
+   "prop": "高",
+   "proto": "64",
+   "project": "104",
+   "step": "create-source-real"
+  },
+  {
+   "key": "表单[来源系统]/标签",
+   "prop": "cursor",
+   "proto": "default",
+   "project": "auto",
+   "step": "create-source-real"
+  },
+  {
+   "key": "表单[来源系统]/内容",
+   "prop": "高",
+   "proto": "64",
+   "project": "104",
+   "step": "create-source-real"
+  },
+  {
+   "key": "表单[来源系统]/下拉",
+   "prop": "文字",
+   "proto": "SRC-HQ 总部 ERP（行级模式）",
+   "project": "登记新的来源系统",
+   "step": "create-source-real"
+  },
+  {
+   "key": "表单[来源系统]/小字",
+   "prop": "位置 y",
+   "proto": "198",
+   "project": "238",
+   "step": "create-source-real"
+  },
+  {
+   "key": "表单[密钥有效期]",
+   "prop": "位置 y",
+   "proto": "248",
+   "project": "288",
+   "step": "create-source-real"
+  },
+  {
+   "key": "表单[密钥有效期]/标签",
+   "prop": "位置 y",
+   "proto": "248",
+   "project": "288",
+   "step": "create-source-real"
+  },
+  {
+   "key": "表单[密钥有效期]/内容",
+   "prop": "位置 y",
+   "proto": "248",
+   "project": "288",
+   "step": "create-source-real"
+  },
+  {
+   "key": "表单[密钥有效期]/单选[1 年]",
+   "prop": "位置 y",
+   "proto": "248",
+   "project": "288",
+   "step": "create-source-real"
+  },
+  {
+   "key": "表单[密钥有效期]/单选[2 年]",
+   "prop": "位置 y",
+   "proto": "248",
+   "project": "288",
+   "step": "create-source-real"
+  },
+  {
+   "key": "提示1",
+   "prop": "位置 y",
+   "proto": "298",
+   "project": "338",
+   "step": "create-source-real"
+  },
+  {
+   "key": "提示1/加粗[只完整展示一次]",
+   "prop": "位置 y",
+   "proto": "311",
+   "project": "351",
+   "step": "create-source-real"
+  },
+  {
+   "key": "底栏",
+   "prop": "位置 y",
+   "proto": "340.09",
+   "project": "380.09",
+   "step": "create-source-real"
+  },
+  {
+   "key": "底栏/按钮[取消]",
+   "prop": "位置 y",
+   "proto": "356.09",
+   "project": "396.09",
+   "step": "create-source-real"
+  },
+  {
+   "key": "底栏/按钮[创建并生成密钥]",
+   "prop": "位置 y",
+   "proto": "356.09",
+   "project": "396.09",
+   "step": "create-source-real"
+  },
+  {
+   "key": "表单[来源系统]/输入框1",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "create-source-real"
+  },
+  {
+   "key": "表单[来源系统]/输入框2",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "create-source-real"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：创建应用",
+   "protoSize": "540×405",
+   "projectSize": "540×405",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 218700,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

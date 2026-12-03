@@ -1,0 +1,333 @@
+{
+ "page": "admin-privacy-params",
+ "browser": "chromium 157.0.8103.50",
+ "viewport": {
+  "width": 1440,
+  "height": 900
+ },
+ "parts": [
+  {
+   "scope": "page",
+   "title": "页面内容：标题区、指标卡、“参数配置”页签",
+   "elements": {
+    "proto": 718,
+    "project": 730
+   },
+   "compared": 39007,
+   "rawDiffs": 105,
+   "explained": 105,
+   "pixels": [
+    {
+     "region": "标题区",
+     "protoSize": "1184×72",
+     "projectSize": "1184×72",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 85248,
+     "box": null,
+     "diffImage": null
+    },
+    {
+     "region": "指标卡",
+     "protoSize": "1184×108",
+     "projectSize": "1184×108",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 127872,
+     "box": null,
+     "diffImage": null
+    },
+    {
+     "region": "参数配置",
+     "protoSize": "1184×2103",
+     "projectSize": "1184×2103",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 2489952,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  },
+  {
+   "scope": "tab-pending",
+   "title": "页签：待复核变更",
+   "elements": {
+    "proto": 66,
+    "project": 66
+   },
+   "compared": 3490,
+   "rawDiffs": 4,
+   "explained": 4,
+   "pixels": [
+    {
+     "region": "页签：待复核变更",
+     "protoSize": "1184×290",
+     "projectSize": "1184×290",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 343360,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  },
+  {
+   "scope": "tab-history",
+   "title": "页签：变更历史",
+   "elements": {
+    "proto": 161,
+    "project": 98
+   },
+   "compared": 5438,
+   "rawDiffs": 82,
+   "explained": 82,
+   "pixels": [
+    {
+     "region": "页签：变更历史",
+     "protoSize": "1184×344",
+     "projectSize": "1184×344",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 407296,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  },
+  {
+   "scope": "tab-tests",
+   "title": "页签：反推测试用例集",
+   "elements": {
+    "proto": 498,
+    "project": 479
+   },
+   "compared": 25834,
+   "rawDiffs": 234,
+   "explained": 234,
+   "pixels": [
+    {
+     "region": "页签：反推测试用例集",
+     "protoSize": "1184×1452",
+     "projectSize": "1184×1452",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 1719168,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  },
+  {
+   "scope": "tab-mask",
+   "title": "页签：屏蔽率监控",
+   "elements": {
+    "proto": 136,
+    "project": 52
+   },
+   "compared": 2710,
+   "rawDiffs": 150,
+   "explained": 150,
+   "pixels": [
+    {
+     "region": "页签：屏蔽率监控",
+     "protoSize": "1184×647",
+     "projectSize": "1184×647",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 766048,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  },
+  {
+   "scope": "dialog-edit",
+   "title": "弹窗：修改参数",
+   "elements": {
+    "proto": 50,
+    "project": 50
+   },
+   "compared": 1850,
+   "rawDiffs": 2,
+   "explained": 2,
+   "pixels": [
+    {
+     "region": "弹窗：修改参数",
+     "protoSize": "640×492",
+     "projectSize": "640×492",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 314880,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  },
+  {
+   "scope": "dialog-both",
+   "title": "弹窗：两项一起改",
+   "elements": {
+    "proto": 56,
+    "project": 56
+   },
+   "compared": 2165,
+   "rawDiffs": 2,
+   "explained": 2,
+   "pixels": [
+    {
+     "region": "弹窗：两项一起改",
+     "protoSize": "660×682",
+     "projectSize": "660×682",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 450120,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  },
+  {
+   "scope": "dialog-notice",
+   "title": "弹窗：参数变更公告预览",
+   "elements": {
+    "proto": 34,
+    "project": 34
+   },
+   "compared": 1477,
+   "rawDiffs": 15,
+   "explained": 15,
+   "pixels": [
+    {
+     "region": "弹窗：参数变更公告预览",
+     "protoSize": "700×638",
+     "projectSize": "700×638",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 446600,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  }
+ ],
+ "known": [
+  {
+   "id": "demo-operator",
+   "title": "原型标题区多一个下拉按钮“原型状态 · 当前操作人：林若彤（运营主管）”，“待复核变更”页签右上角多一句“可在页面右上角切换为另一位复核人。”",
+   "reason": "这是原型用来演示“换一个人复核”的开关，工程不做：当前操作人就是登录的人。原型的按钮区因此宽出一截，把标题下面的说明挤成三行，标题区高 21 像素，下面的指标卡和页签卡片跟着下移。",
+   "ref": "AGENTS.md“原型里带‘原型’‘演示’‘模拟’字样的是演示用的，不实现”；.cursor/rules/30-frontend-vue.mdc",
+   "explained": 9
+  },
+  {
+   "id": "operator-who",
+   "title": "“待复核变更”页签右上角的“当前操作人”：原型是“林若彤（运营主管）”，工程是比对时登录的“开发用户（超级管理员）”",
+   "reason": "工程显示的是登录的人的姓名和角色；比对用开发模式的身份打开，姓名是“开发用户”。两边都是“姓名（角色）”，只是人不同。",
+   "ref": "e2e/README.md“页面内容比对”：工程用开发模式的身份打开；frontend/src/views/admin/privacy-params/PendingTab.vue",
+   "explained": 3
+  },
+  {
+   "id": "stat-note",
+   "title": "工程在指标卡下面多一行小字，说明指标卡里哪些数现在没有接口",
+   "reason": "指标卡里“反推测试用例集”“全平台屏蔽率”两张的数现在没有接口，工程显示“—”，并在下面写明等哪个任务。多的这一行让页签卡片下移 28.4 像素（和上一条合起来是下移 7.6 像素）。",
+   "ref": "AGENTS.md“接口还没有的写明等哪个任务，不编数”；docs/dev/tasks 里 T-M4-13（反推测试用例集）、T-M4-14（多粒度一致性回归）",
+   "explained": 6
+  },
+  {
+   "id": "stats-no-api",
+   "title": "指标卡“反推测试用例集”“全平台屏蔽率”：原型是示例数（245 / 245、上次执行 2026-11-24 10:05、12.4%、较上月 -0.9 个百分点、最高：不锈钢 41.2%），工程是“—”",
+   "reason": "用例集的执行结果由 T-M4-13 做，屏蔽率的统计还没有接口，也还没有任务认领（记在待确认问题里）。卡片、标签、图标、单位照原型画，数等接口。",
+   "ref": "contracts/openapi/sdp-biz-api.yaml（没有用例集执行结果和屏蔽率统计的接口）；T-M4-15 汇报“没解决的问题”",
+   "explained": 4
+  },
+  {
+   "id": "run-no-api",
+   "title": "“执行全部用例”（标题区和“反推测试用例集”页签各一个）：原型能点，工程不可点（鼠标停上去说明等哪个任务）",
+   "reason": "执行用例集的接口由 T-M4-13 做，现在没有。按钮照原型的位置和样子放着，置灰。原型点了以后的进度条是演示，不做。",
+   "ref": "contracts/openapi/sdp-biz-api.yaml（没有执行用例集的接口）；docs/dev/tasks 里 T-M4-13",
+   "explained": 11
+  },
+  {
+   "id": "initial-config-date",
+   "title": "参数表“最近修改”一格：没有改过的参数，原型写“初始配置（2025-07-01）”“初始配置（2026-06-01）”，工程只写“初始配置”",
+   "reason": "括号里是原型写死的两个上线日期。接口给的参数里没有“初始配置的日期”（参数是迁移脚本放进去的，没有对应的变更单），工程不编这个日期。",
+   "ref": "contracts/openapi/sdp-biz-api.yaml 的 ParamItem（只有最近一次变更的时间和人）；T-M4-15 汇报“自行决定的事项”",
+   "explained": 17
+  },
+  {
+   "id": "compound-history",
+   "title": "原型的变更历史里有三条“一次配好多项”的记录（CHG-20261117-01 新增三项量指标参数、CHG-20260520-01 价格类参数首次配置、CHG-20250620-01），工程没有；参数表里“回补生效周期”“最小回补批量”的“最近修改”，原型指向 CHG-20261117-01，工程是“初始配置”",
+   "reason": "接口里一张变更单改一项参数（或者 k 和最小回补批量两项一起改），没有“一次新增多项参数”的变更单：这些参数是上线时迁移脚本放进去的初始配置。mock 照接口能表达的给了另外三条（CHG-20261013-01、CHG-20260922-01、CHG-20260918-02）。少三行，表格和卡片矮 327 像素。",
+   "ref": "contracts/openapi/sdp-biz-api.yaml 的 ParamChange、submitParamChange、submitParamPairChange；frontend/src/mock/handlers/params.ts 开头的说明",
+   "explained": 72
+  },
+  {
+   "id": "per-category-rows",
+   "title": "参数表“最细规格粒度”“品名以下查询的整周期”两行：原型当成能改的平台参数（“最细规格粒度”取值“规格段”、建议默认值“规格段”），工程这两行的“修改”不可点，“最细规格粒度”写“按大类配置，最细到规格段”、建议默认值“—”，“最近修改”都是“—”",
+   "reason": "这两项在后端不是平台参数，是分品类披露粒度里按大类配置的（规格层级跟着标准化深度走，整周期每个大类一个），在全品类主数据工作台修改，那边有自己的复核。这两行的取值是下面“分品类披露粒度”那张表的汇总，按钮置灰并说明去哪里改。",
+   "ref": "contracts/openapi/sdp-biz-api.yaml 的 listParams（23 项里没有这两项）、listDisclosureGranularity；需求文档 PV-61、PV-63；T-M4-15 汇报“自行决定的事项”",
+   "explained": 14
+  },
+  {
+   "id": "grain-mask-column",
+   "title": "“分品类披露粒度”表最后一列“近 30 日量指标屏蔽率”：原型是示例数（6.8%……41.2%），工程是“—”；表下面工程多一行说明",
+   "reason": "屏蔽率的统计还没有接口（同“指标卡”那一条）。列照原型留着，数等接口；多的一行说明写的是这一列等接口、以及上面两行按大类配置的参数去哪里改。",
+   "ref": "contracts/openapi/sdp-biz-api.yaml 的 DisclosureGranularity（没有屏蔽率）；T-M4-15 汇报“没解决的问题”",
+   "explained": 17
+  },
+  {
+   "id": "grain-nine-categories",
+   "title": "“分品类披露粒度”表工程多一行“配套辅材”：原型这张表只有 8 个钢材大类，工程是接口给的全部 9 个大类",
+   "reason": "分品类披露粒度的接口给出全部大类，配套辅材（非钢材，按数量统计）也有自己的披露粒度。“全品类主数据工作台”的比对里登记过同一件事。多一行，表格和卡片高 49 像素。",
+   "ref": "e2e/parity/content/admin-master-category.known.ts 里“配套辅材”那一条；frontend/src/mock/handlers/disclosure.ts",
+   "explained": 26
+  },
+  {
+   "id": "history-name",
+   "title": "变更历史 CHG-20261013-01 的参数名：原型的示例写“价格单元格最小有价企业数（k_价）”，工程写“价格单元格最小有价企业数”",
+   "reason": "原型变更历史的参数名是示例数据里手写的，这一条带了代号；工程用的是参数表里的名称（和原型的参数表、待复核列表里的写法一样）。名称短了不折行，这一行矮 20 像素。",
+   "ref": "docs/prototype/admin/privacy-params.html 的 history 示例数据和 params 的 name；frontend/src/views/admin/privacy-params/text.ts",
+   "explained": 17
+  },
+  {
+   "id": "tests-no-api",
+   "title": "“反推测试用例集”页签里的执行数据：原型是示例（共 245 条、每类的用例数、上次执行时间、“通过 n / n”、四条执行记录、引擎版本 v1.8.2、参数版本 V1.3、闸口状态“未开放”），工程是“—”，执行记录写“还没有接口”，表下面多一行说明",
+   "reason": "用例集的执行由 T-M4-13、T-M4-14 做，现在没有接口；价格闸口的状态由价格数据管控那边的任务给。23 类用例的类别、典型用例、期望结果是需求文档里的清单，照原型列出来了（两边一样，原样比过）。",
+   "ref": "contracts/openapi/sdp-biz-api.yaml（没有用例集的接口）；docs/dev/tasks 里 T-M4-13、T-M4-14；frontend/tests/views/privacy-params.units.test.ts 里 23 类用例和原型逐条对过",
+   "explained": 230
+  },
+  {
+   "id": "mask-no-api",
+   "title": "“屏蔽率监控”页签：原型画了两张图（按大类的屏蔽单元格比例、全平台屏蔽率趋势）和一张 6 行的表（屏蔽率最高的“地区 × 大类”组合），工程在图的位置写“屏蔽率的统计还没有接口”，表是空的；右下“说明”里原型多一句“上游价格功能闸口当前未开放……”",
+   "reason": "屏蔽率的统计（按大类、按周、按“地区 × 大类”）还没有接口，也还没有任务认领（记在待确认问题里）。四个区块、标题、表头、说明照原型画出来了，图和行等接口。最后一句话要用价格闸口的状态，现在也没有接口，不写。表是空的，第二排矮 46 像素。",
+   "ref": "contracts/openapi/sdp-biz-api.yaml（没有屏蔽率统计的接口）；T-M4-15 汇报“没解决的问题”",
+   "explained": 149
+  },
+  {
+   "id": "today",
+   "title": "弹窗里默认的生效时间和“系统将于某天发送公告”的日期：原型是 2026-12-01 和 2026-11-24，工程是按比对当天算的",
+   "reason": "原型把“今天”写死成 2026-11-24，默认生效时间取今天加 7 天。工程用真实的今天：默认生效时间是今天加提前公告天数再加 3 天（留出复核的时间；后端要求生效时间不早于“复核通过的时刻加提前公告天数”，选今天加 7 天一定会被拒），公告日期是生效时间减提前公告天数。两边“公告日期 = 生效时间 − 提前公告天数”是一样的。",
+   "ref": "backend/README.md“参数中心”里生效时间的要求；frontend/src/views/admin/privacy-params/model.ts 的 newCommonForm、noticeDate；T-M4-15 汇报“自行决定的事项”",
+   "explained": 2
+  },
+  {
+   "id": "downstream-count",
+   "title": "弹窗里“全部 21,386 家下游企业”“全部已入驻下游企业（21,386 家）”：原型是示例数，工程是“—”",
+   "reason": "已入驻下游企业的家数现在没有运营后台能用的统计接口，工程写“—”（鼠标停上去说明）。公告预览里这一格的字短了，四个格子的宽度跟着重新分。",
+   "ref": "contracts/openapi/sdp-biz-api.yaml（参数中心的接口不带下游企业数）；T-M4-15 汇报“没解决的问题”",
+   "explained": 17
+  }
+ ],
+ "unexplained": [],
+ "notMeasured": []
+}

@@ -1,0 +1,1832 @@
+{
+ "scope": "tab-stat",
+ "title": "“按大类统计”页签",
+ "how": "两边都点“按大类统计”页签。",
+ "screenshots": [
+  {
+   "block": "“按大类统计”页签",
+   "proto": "screenshots/06-tab-stat.prototype.png",
+   "project": "screenshots/06-tab-stat.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 279,
+  "project": 43
+ },
+ "compared": 2317,
+ "diffs": [
+  {
+   "key": "页签卡片",
+   "prop": "位置 y",
+   "proto": "250.48",
+   "project": "222.48",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "页签卡片",
+   "prop": "高",
+   "proto": "763.09",
+   "project": "366",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "页签[准入审核]/角标",
+   "prop": "文字",
+   "proto": "5",
+   "project": "4",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "上面的说明/文字",
+   "prop": "文字",
+   "proto": "下游各大类的申报企业数、在传企业数和待映射积压。非钢材品名字典先建哪些，按待映射积压排序（待确认 N-48）。数字为示例。",
+   "project": "下游各大类的申报企业数、在传企业数和待映射积压。非钢材品名字典先建哪些，按待映射积压排序（待确认 N-48）。",
+   "step": "stat-demo-mark"
+  },
+  {
+   "key": "统计表",
+   "prop": "高",
+   "proto": "404",
+   "project": "64",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/表",
+   "prop": "高",
+   "proto": "404",
+   "project": "64",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/行数",
+   "prop": "文字",
+   "proto": "9",
+   "project": "1",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行",
+   "prop": "高",
+   "proto": "39",
+   "project": "31",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第1格",
+   "prop": "文字",
+   "proto": "建筑钢材",
+   "project": "按大类统计（申报企业数、在传企业数、待映射积压）和待映射的原文品名要等数据接入（M2）有了上传数据以后才有，接口还没有。",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第1格",
+   "prop": "宽",
+   "proto": "130",
+   "project": "1145",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第1格",
+   "prop": "高",
+   "proto": "39",
+   "project": "31",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第1格",
+   "prop": "color",
+   "proto": "rgb(31, 45, 61)",
+   "project": "rgb(122, 134, 153)",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第1格",
+   "prop": "fontSize",
+   "proto": "13px",
+   "project": "12px",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第1格/跨几列",
+   "prop": "文字",
+   "proto": "1",
+   "project": "7",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第2格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第2格/计量",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第3格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第3格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第4格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第4格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第5格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第6格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第1行/第7格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第1格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第2格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第2格/计量",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第3格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第3格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第4格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第4格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第5格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第6格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第2行/第7格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第1格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第2格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第2格/计量",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第3格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第3格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第4格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第4格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第5格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第6格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第3行/第7格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第1格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第2格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第2格/计量",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第3格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第3格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第4格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第4格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第5格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第6格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第4行/第7格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第1格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第2格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第2格/计量",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第3格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第3格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第4格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第4格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第5格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第6格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第5行/第7格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第1格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第2格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第2格/计量",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第3格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第3格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第4格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第4格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第5格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第6格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第6行/第7格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第1格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第2格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第2格/计量",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第3格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第3格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第4格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第4格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第5格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第6格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第7行/第7格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第1格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第2格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第2格/计量",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第3格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第3格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第4格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第4格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第5格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第6格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第8行/第7格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第1格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第2格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第2格/计量",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第3格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第3格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第4格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第4格/条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第5格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第6格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "统计表/第9行/第7格/跨几列",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名的标题",
+   "prop": "位置 y",
+   "proto": "516",
+   "project": "176",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表",
+   "prop": "位置 y",
+   "proto": "540",
+   "project": "200",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表",
+   "prop": "高",
+   "proto": "206.09",
+   "project": "149",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/表",
+   "prop": "高",
+   "proto": "206.09",
+   "project": "149",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/行数",
+   "prop": "文字",
+   "proto": "6",
+   "project": "0",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第1行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第1行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第1行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第1行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第1行/第3格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第1行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第1行/第4格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第1行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第1行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第1行/第6格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第1行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第1行/第7格/按钮[排入字典建设]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第1行/第7格/按钮[去品类树]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第2行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第2行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第2行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第2行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第2行/第3格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第2行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第2行/第4格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第2行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第2行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第2行/第6格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第2行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第2行/第7格/按钮[排入字典建设]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第2行/第7格/按钮[去品类树]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第3行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第3行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第3行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第3行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第3行/第3格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第3行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第3行/第4格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第3行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第3行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第3行/第6格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第3行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第3行/第7格/按钮[排入字典建设]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第3行/第7格/按钮[去品类树]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第4行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第4行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第4行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第4行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第4行/第3格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第4行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第4行/第4格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第4行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第4行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第4行/第6格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第4行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第4行/第7格/按钮[排入字典建设]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第4行/第7格/按钮[去品类树]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第5行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第5行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第5行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第5行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第5行/第3格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第5行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第5行/第4格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第5行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第5行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第5行/第6格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第5行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第5行/第7格/按钮[排入字典建设]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第5行/第7格/按钮[去品类树]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第6行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第6行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第6行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第6行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第6行/第3格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第6行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第6行/第4格/数字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第6行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第6行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第6行/第6格/小字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第6行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第6行/第7格/按钮[排入字典建设]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/第6行/第7格/按钮[去品类树]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "stat-tab-no-api"
+  },
+  {
+   "key": "原文品名表/空状态",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "stat-tab-no-api"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "“按大类统计”页签",
+   "protoSize": "1184×231",
+   "projectSize": "1184×231",
+   "differing": 31,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 273504,
+   "box": "x 0–1183，y 2–227",
+   "diffImage": "pixel-diff/06-tab-stat.png"
+  }
+ ]
+}

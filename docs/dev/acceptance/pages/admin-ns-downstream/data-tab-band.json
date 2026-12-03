@@ -1,0 +1,103 @@
+{
+ "scope": "tab-band",
+ "title": "“非钢材规模档”页签",
+ "how": "两边都点“非钢材规模档”页签。",
+ "screenshots": [
+  {
+   "block": "“非钢材规模档”页签",
+   "proto": "screenshots/07-tab-band.prototype.png",
+   "project": "screenshots/07-tab-band.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 61,
+  "project": 61
+ },
+ "compared": 3052,
+ "diffs": [
+  {
+   "key": "页签卡片",
+   "prop": "位置 y",
+   "proto": "250.48",
+   "project": "222.48",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "页签[准入审核]/角标",
+   "prop": "文字",
+   "proto": "5",
+   "project": "4",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "四档/第1档/申报企业",
+   "prop": "文字",
+   "proto": "申报企业 486 家（39%）",
+   "project": "申报企业 — 家",
+   "step": "band-count-no-api"
+  },
+  {
+   "key": "四档/第1档/申报企业",
+   "prop": "宽",
+   "proto": "133.19",
+   "project": "78.23",
+   "step": "band-count-no-api"
+  },
+  {
+   "key": "四档/第2档/申报企业",
+   "prop": "文字",
+   "proto": "申报企业 421 家（33%）",
+   "project": "申报企业 — 家",
+   "step": "band-count-no-api"
+  },
+  {
+   "key": "四档/第2档/申报企业",
+   "prop": "宽",
+   "proto": "133.19",
+   "project": "78.23",
+   "step": "band-count-no-api"
+  },
+  {
+   "key": "四档/第3档/申报企业",
+   "prop": "文字",
+   "proto": "申报企业 268 家（21%）",
+   "project": "申报企业 — 家",
+   "step": "band-count-no-api"
+  },
+  {
+   "key": "四档/第3档/申报企业",
+   "prop": "宽",
+   "proto": "133.19",
+   "project": "78.23",
+   "step": "band-count-no-api"
+  },
+  {
+   "key": "四档/第4档/申报企业",
+   "prop": "文字",
+   "proto": "申报企业 85 家（7%）",
+   "project": "申报企业 — 家",
+   "step": "band-count-no-api"
+  },
+  {
+   "key": "四档/第4档/申报企业",
+   "prop": "宽",
+   "proto": "119.97",
+   "project": "78.23",
+   "step": "band-count-no-api"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "“非钢材规模档”页签",
+   "protoSize": "1184×416",
+   "projectSize": "1184×416",
+   "differing": 58,
+   "clearlyDiffering": 0,
+   "maxDelta": 3,
+   "total": 492544,
+   "box": "x 0–1183，y 2–415",
+   "diffImage": "pixel-diff/07-tab-band.png"
+  }
+ ]
+}

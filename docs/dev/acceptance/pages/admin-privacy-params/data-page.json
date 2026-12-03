@@ -1,0 +1,800 @@
+{
+ "scope": "page",
+ "title": "页面内容：标题区、指标卡、“参数配置”页签",
+ "how": "原型：打开页面。工程：以超级管理员打开页面。",
+ "screenshots": [
+  {
+   "block": "标题区",
+   "proto": "screenshots/01-page-head.prototype.png",
+   "project": "screenshots/01-page-head.project.png"
+  },
+  {
+   "block": "指标卡",
+   "proto": "screenshots/02-stat-cards.prototype.png",
+   "project": "screenshots/02-stat-cards.project.png"
+  },
+  {
+   "block": "参数配置",
+   "proto": "screenshots/03-tab-params.prototype.png",
+   "project": "screenshots/03-tab-params.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 718,
+  "project": 730
+ },
+ "compared": 39007,
+ "diffs": [
+  {
+   "key": "标题区",
+   "prop": "高",
+   "proto": "92.39",
+   "project": "71.59",
+   "step": "demo-operator"
+  },
+  {
+   "key": "标题区/说明",
+   "prop": "宽",
+   "proto": "508.55",
+   "project": "860",
+   "step": "demo-operator"
+  },
+  {
+   "key": "标题区/说明",
+   "prop": "高",
+   "proto": "62.39",
+   "project": "41.59",
+   "step": "demo-operator"
+  },
+  {
+   "key": "标题区/按钮区",
+   "prop": "位置 x",
+   "proto": "524.55",
+   "project": "876",
+   "step": "demo-operator"
+  },
+  {
+   "key": "标题区/按钮区",
+   "prop": "宽",
+   "proto": "659.45",
+   "project": "308",
+   "step": "demo-operator"
+  },
+  {
+   "key": "标题区/按钮[原型状态 · 当前操作人：林若彤（运营主管）]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "demo-operator"
+  },
+  {
+   "key": "标题区/按钮[原型状态 · 当前操作人：林若彤（运营主管）]/不可点",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "demo-operator"
+  },
+  {
+   "key": "标题区/按钮[原型状态 · 当前操作人：林若彤（运营主管）]/图标",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "demo-operator"
+  },
+  {
+   "key": "标题区/按钮[执行全部用例]",
+   "prop": "backgroundColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "run-no-api"
+  },
+  {
+   "key": "标题区/按钮[执行全部用例]",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "run-no-api"
+  },
+  {
+   "key": "标题区/按钮[执行全部用例]",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "run-no-api"
+  },
+  {
+   "key": "标题区/按钮[执行全部用例]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "run-no-api"
+  },
+  {
+   "key": "标题区/按钮[执行全部用例]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "run-no-api"
+  },
+  {
+   "key": "标题区/按钮[执行全部用例]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "run-no-api"
+  },
+  {
+   "key": "标题区/按钮[执行全部用例]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "run-no-api"
+  },
+  {
+   "key": "标题区/按钮[执行全部用例]/图标",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "run-no-api"
+  },
+  {
+   "key": "指标卡",
+   "prop": "位置 y",
+   "proto": "122.39",
+   "project": "101.59",
+   "step": "demo-operator"
+  },
+  {
+   "key": "指标卡[反推测试用例集]/数值",
+   "prop": "文字",
+   "proto": "245 / 245通过",
+   "project": "— / —通过",
+   "step": "stats-no-api"
+  },
+  {
+   "key": "指标卡[反推测试用例集]/脚注",
+   "prop": "文字",
+   "proto": "上次执行 2026-11-24 10:05",
+   "project": "上次执行 —",
+   "step": "stats-no-api"
+  },
+  {
+   "key": "指标卡[全平台屏蔽率（近 30 日，量指标）]/数值",
+   "prop": "文字",
+   "proto": "12.4%",
+   "project": "—%",
+   "step": "stats-no-api"
+  },
+  {
+   "key": "指标卡[全平台屏蔽率（近 30 日，量指标）]/脚注",
+   "prop": "文字",
+   "proto": "较上月 -0.9 个百分点最高：不锈钢 41.2%",
+   "project": "较上月 —最高：—",
+   "step": "stats-no-api"
+  },
+  {
+   "key": "指标卡下面多出来的行",
+   "prop": "文字",
+   "proto": " /  / ",
+   "project": "指标卡里显示“—”的数现在没有接口：反推测试用例集的通过数和上次执行时间等“反推测试用例集”（T-M4-13）；全平台屏蔽率还没有统计接口。 /  /  / ",
+   "step": "stat-note"
+  },
+  {
+   "key": "页签卡片",
+   "prop": "位置 y",
+   "proto": "243.28",
+   "project": "250.88",
+   "step": "stat-note"
+  },
+  {
+   "key": "页签卡片",
+   "prop": "高",
+   "proto": "2102.28",
+   "project": "2173.28",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "页签内容/高度",
+   "prop": "文字",
+   "proto": "2017",
+   "project": "2088",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "量指标参数/行[最小数据池企业数]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2025-07-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "量指标参数/行[单元格最小贡献企业数]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2025-07-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "量指标参数/行[优势度 1]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2025-07-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "量指标参数/行[优势度 2]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2025-07-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "量指标参数/行[最细时间粒度]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2025-07-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "量指标参数/行[最细地区粒度]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2025-07-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "量指标参数/行[最细规格粒度]/第2格",
+   "prop": "文字",
+   "proto": "规格段",
+   "project": "按大类配置，最细到规格段",
+   "step": "per-category-rows"
+  },
+  {
+   "key": "量指标参数/行[最细规格粒度]/第2格/小件1",
+   "prop": "宽",
+   "proto": "42",
+   "project": "168",
+   "step": "per-category-rows"
+  },
+  {
+   "key": "量指标参数/行[最细规格粒度]/第3格",
+   "prop": "文字",
+   "proto": "规格段",
+   "project": "—",
+   "step": "per-category-rows"
+  },
+  {
+   "key": "量指标参数/行[最细规格粒度]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2025-07-01）",
+   "project": "—",
+   "step": "per-category-rows"
+  },
+  {
+   "key": "量指标参数/行[最细规格粒度]/第6格/按钮[修改]",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "per-category-rows"
+  },
+  {
+   "key": "量指标参数/行[最细规格粒度]/第6格/按钮[修改]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "per-category-rows"
+  },
+  {
+   "key": "量指标参数/行[最细规格粒度]/第6格/按钮[修改]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "per-category-rows"
+  },
+  {
+   "key": "量指标参数/行[吨位取整]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2025-07-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "量指标参数/行[企业数展示区间]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2025-07-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "量指标参数/行[池变更频率]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2025-07-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "量指标参数/行[最小变更批量]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2025-07-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第5格",
+   "prop": "文字",
+   "proto": "2026-11-17 15:46吴靖 提交 · 林若彤 复核",
+   "project": "—",
+   "step": "per-category-rows"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第5格/字",
+   "prop": "高",
+   "proto": "40",
+   "project": "20",
+   "step": "per-category-rows"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第5格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "per-category-rows"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第5格/小件2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "per-category-rows"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第6格/按钮[修改]",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "per-category-rows"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第6格/按钮[修改]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "per-category-rows"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第6格/按钮[修改]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "per-category-rows"
+  },
+  {
+   "key": "量指标参数/行[回补生效周期]/第5格",
+   "prop": "文字",
+   "proto": "2026-11-17 15:46吴靖 提交 · 林若彤 复核",
+   "project": "初始配置",
+   "step": "compound-history"
+  },
+  {
+   "key": "量指标参数/行[回补生效周期]/第5格/字",
+   "prop": "高",
+   "proto": "40",
+   "project": "20",
+   "step": "compound-history"
+  },
+  {
+   "key": "量指标参数/行[回补生效周期]/第5格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "量指标参数/行[回补生效周期]/第5格/小件2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "量指标参数/行[最小回补批量]/第5格",
+   "prop": "文字",
+   "proto": "2026-11-17 15:46吴靖 提交 · 林若彤 复核",
+   "project": "初始配置",
+   "step": "compound-history"
+  },
+  {
+   "key": "量指标参数/行[最小回补批量]/第5格/字",
+   "prop": "高",
+   "proto": "40",
+   "project": "20",
+   "step": "compound-history"
+  },
+  {
+   "key": "量指标参数/行[最小回补批量]/第5格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "量指标参数/行[最小回补批量]/第5格/小件2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "价格类参数/行[价格优势度 1]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2026-06-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "价格类参数/行[价格优势度 2]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2026-06-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "价格类参数/行[“其他品牌”最少品牌数]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2026-06-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "价格类参数/行[“其他品牌”单一品牌占比上限]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2026-06-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "价格类参数/行[价格最细时间粒度与延迟]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2026-06-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "价格类参数/行[均价取整]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2026-06-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "价格类参数/行[价格覆盖率区间]/第5格",
+   "prop": "文字",
+   "proto": "初始配置（2026-06-01）",
+   "project": "初始配置",
+   "step": "initial-config-date"
+  },
+  {
+   "key": "分品类披露粒度/表格",
+   "prop": "高",
+   "proto": "344.58",
+   "project": "393.58",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行数",
+   "prop": "文字",
+   "proto": "8",
+   "project": "9",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[建筑钢材]/第8格",
+   "prop": "文字",
+   "proto": "6.8%",
+   "project": "—",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[建筑钢材]/第8格/小件1",
+   "prop": "宽",
+   "proto": "29.64",
+   "project": "13",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[热轧板卷]/第8格",
+   "prop": "文字",
+   "proto": "9.4%",
+   "project": "—",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[热轧板卷]/第8格/小件1",
+   "prop": "宽",
+   "proto": "29.64",
+   "project": "13",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[中厚板]/第8格",
+   "prop": "文字",
+   "proto": "14.2%",
+   "project": "—",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[中厚板]/第8格/小件1",
+   "prop": "宽",
+   "proto": "36.88",
+   "project": "13",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[冷轧及涂镀]/第8格",
+   "prop": "文字",
+   "proto": "17.5%",
+   "project": "—",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[冷轧及涂镀]/第8格/小件1",
+   "prop": "宽",
+   "proto": "36.88",
+   "project": "13",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[管材]/第8格",
+   "prop": "文字",
+   "proto": "21.3%",
+   "project": "—",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[管材]/第8格/小件1",
+   "prop": "宽",
+   "proto": "36.88",
+   "project": "13",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[型钢]/第8格",
+   "prop": "文字",
+   "proto": "19.6%",
+   "project": "—",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[型钢]/第8格/小件1",
+   "prop": "宽",
+   "proto": "36.88",
+   "project": "13",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[优特钢]/第8格",
+   "prop": "文字",
+   "proto": "33.8%",
+   "project": "—",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[优特钢]/第8格/小件1",
+   "prop": "宽",
+   "proto": "36.88",
+   "project": "13",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[不锈钢]/第8格",
+   "prop": "文字",
+   "proto": "41.2%",
+   "project": "—",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[不锈钢]/第8格/小件1",
+   "prop": "宽",
+   "proto": "36.88",
+   "project": "13",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/表下说明",
+   "prop": "位置 y",
+   "proto": "2003.28",
+   "project": "2052.28",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/表下说明/条数",
+   "prop": "文字",
+   "proto": "1",
+   "project": "2",
+   "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第1格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第1格/字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第2格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第2格/字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第2格/标签[L4 · 规格段]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第3格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第3格/字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第4格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第4格/字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第5格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第5格/字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第5格/小件1",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第6格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第6格/字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第6格/小件1",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第7格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第7格/字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第8格",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第8格/字",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[配套辅材]/第8格/小件1",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "grain-nine-categories"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "标题区",
+   "protoSize": "1184×72",
+   "projectSize": "1184×72",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 85248,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "指标卡",
+   "protoSize": "1184×108",
+   "projectSize": "1184×108",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 127872,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "参数配置",
+   "protoSize": "1184×2103",
+   "projectSize": "1184×2103",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 2489952,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

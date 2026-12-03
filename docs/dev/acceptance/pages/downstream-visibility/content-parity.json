@@ -1,0 +1,410 @@
+{
+ "page": "downstream-visibility",
+ "browser": "chromium 157.0.8103.50",
+ "viewport": {
+  "width": 1440,
+  "height": 900
+ },
+ "parts": [
+  {
+   "scope": "page",
+   "title": "页面内容（打开时）",
+   "elements": {
+    "proto": 324,
+    "project": 323
+   },
+   "compared": 15776,
+   "rawDiffs": 64,
+   "explained": 64,
+   "pixels": [
+    {
+     "region": "标题区",
+     "protoSize": "1184×72",
+     "projectSize": "1184×72",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 85248,
+     "box": null,
+     "diffImage": null
+    },
+    {
+     "region": "状态条",
+     "protoSize": "1184×35",
+     "projectSize": "1184×35",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 41440,
+     "box": null,
+     "diffImage": null
+    },
+    {
+     "region": "名录对谁可见",
+     "protoSize": "1184×89",
+     "projectSize": "1184×89",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 105376,
+     "box": null,
+     "diffImage": null
+    },
+    {
+     "region": "上架方式",
+     "protoSize": "1184×476",
+     "projectSize": "1184×476",
+     "differing": 23,
+     "clearlyDiffering": 0,
+     "maxDelta": 10,
+     "total": 563584,
+     "box": "x 19–1164，y 47–453",
+     "diffImage": "pixel-diff/01-mode.png"
+    },
+    {
+     "region": "企业画像",
+     "protoSize": "702×844",
+     "projectSize": "702×844",
+     "differing": 8,
+     "clearlyDiffering": 0,
+     "maxDelta": 1,
+     "total": 592488,
+     "box": "x 0–2，y 3–6",
+     "diffImage": "pixel-diff/01-profile.png"
+    },
+    {
+     "region": "名录预览",
+     "protoSize": "468×844",
+     "projectSize": "468×844",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 394992,
+     "box": null,
+     "diffImage": null
+    },
+    {
+     "region": "变更记录",
+     "protoSize": "1184×379",
+     "projectSize": "1184×379",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 448736,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  },
+  {
+   "scope": "anon",
+   "title": "选了“匿名上架”，还没有确认",
+   "elements": {
+    "proto": 148,
+    "project": 148
+   },
+   "compared": 6833,
+   "rawDiffs": 24,
+   "explained": 24,
+   "pixels": [
+    {
+     "region": "上架方式",
+     "protoSize": "1184×534",
+     "projectSize": "1184×534",
+     "differing": 7,
+     "clearlyDiffering": 0,
+     "maxDelta": 2,
+     "total": 632256,
+     "box": "x 1182–1183，y 3–6",
+     "diffImage": "pixel-diff/02-anon-mode.png"
+    },
+    {
+     "region": "名录预览",
+     "protoSize": "468×844",
+     "projectSize": "468×844",
+     "differing": 11,
+     "clearlyDiffering": 0,
+     "maxDelta": 1,
+     "total": 394992,
+     "box": "x 36–37，y 123–140",
+     "diffImage": "pixel-diff/02-anon-preview.png"
+    }
+   ]
+  },
+  {
+   "scope": "white",
+   "title": "选了“只对指定厂家可见”，白名单里是东岳钢铁、海川特钢",
+   "elements": {
+    "proto": 154,
+    "project": 154
+   },
+   "compared": 7077,
+   "rawDiffs": 23,
+   "explained": 23,
+   "pixels": [
+    {
+     "region": "上架方式",
+     "protoSize": "1184×598",
+     "projectSize": "1184×598",
+     "differing": 15,
+     "clearlyDiffering": 0,
+     "maxDelta": 2,
+     "total": 708032,
+     "box": "x 0–1183，y 3–6",
+     "diffImage": "pixel-diff/03-white-mode.png"
+    },
+    {
+     "region": "名录预览",
+     "protoSize": "468×844",
+     "projectSize": "468×844",
+     "differing": 54,
+     "clearlyDiffering": 0,
+     "maxDelta": 2,
+     "total": 394992,
+     "box": "x 2–467，y 0–170",
+     "diffImage": "pixel-diff/03-white-preview.png"
+    }
+   ]
+  },
+  {
+   "scope": "none",
+   "title": "选了“不上架”，还没有确认",
+   "elements": {
+    "proto": 107,
+    "project": 107
+   },
+   "compared": 4624,
+   "rawDiffs": 8,
+   "explained": 8,
+   "pixels": [
+    {
+     "region": "上架方式",
+     "protoSize": "1184×534",
+     "projectSize": "1184×534",
+     "differing": 7,
+     "clearlyDiffering": 0,
+     "maxDelta": 2,
+     "total": 632256,
+     "box": "x 1182–1183，y 3–6",
+     "diffImage": "pixel-diff/04-none-mode.png"
+    },
+    {
+     "region": "名录预览",
+     "protoSize": "468×844",
+     "projectSize": "468×844",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 394992,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  },
+  {
+   "scope": "profile",
+   "title": "画像改了两处，还没有确认",
+   "elements": {
+    "proto": 165,
+    "project": 164
+   },
+   "compared": 7695,
+   "rawDiffs": 85,
+   "explained": 85,
+   "pixels": [
+    {
+     "region": "标题区",
+     "protoSize": "1184×72",
+     "projectSize": "1184×72",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 85248,
+     "box": null,
+     "diffImage": null
+    },
+    {
+     "region": "企业画像",
+     "protoSize": "702×898",
+     "projectSize": "702×898",
+     "differing": 8,
+     "clearlyDiffering": 0,
+     "maxDelta": 1,
+     "total": 630396,
+     "box": "x 0–2，y 3–6",
+     "diffImage": "pixel-diff/05-profile-profile.png"
+    },
+    {
+     "region": "名录预览",
+     "protoSize": "468×898",
+     "projectSize": "468×898",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 420264,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  },
+  {
+   "scope": "dialog-switch",
+   "title": "弹窗：确认切换上架方式",
+   "elements": {
+    "proto": 37,
+    "project": 37
+   },
+   "compared": 1322,
+   "rawDiffs": 27,
+   "explained": 27,
+   "pixels": [
+    {
+     "region": "弹窗：确认切换上架方式",
+     "protoSize": "620×562",
+     "projectSize": "620×562",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 348440,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  },
+  {
+   "scope": "dialog-profile",
+   "title": "弹窗：确认并重新上架",
+   "elements": {
+    "proto": 37,
+    "project": 37
+   },
+   "compared": 1359,
+   "rawDiffs": 1,
+   "explained": 1,
+   "pixels": [
+    {
+     "region": "弹窗：确认并重新上架",
+     "protoSize": "620×477",
+     "projectSize": "620×477",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 295740,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  }
+ ],
+ "known": [
+  {
+   "id": "org-name-from-session",
+   "title": "企业名称（“实名上架”卡片上的“名录中显示”、名录预览卡片上的名称）：原型是示例企业“苏州恒运钢铁贸易有限公司”，工程是登录的那家企业的名称（比对时是开发会话里的“开发示例贸易有限公司”）",
+   "reason": "企业名称是数据，取登录会话里的企业名称；原型的是示例数据，不写死在页面里。",
+   "ref": "AGENTS.md“原型里的企业名、数字、日期是示例数据，不要写死在代码里”；frontend/src/session/dev/dev-source.ts",
+   "explained": 21
+  },
+  {
+   "id": "anon-code-masked",
+   "title": "匿名编号：原型显示一个完整的编号（示例“华东·建材·A0321”），工程显示打码的“华东·建材·*****”（状态条、“匿名上架”卡片、名录预览、切换影响的第一条）",
+   "reason": "匿名编号是按生产厂家分别生成的，每家厂家看到的序号不一样（PV-73），接口只给打码以后的样子，不给任何一个完整的编号；原型的是示例数据。",
+   "ref": "contracts 里 ListingMine.anonymousCode；backend/README.md“上架、画像与经营大类”；T-M1-21 汇报“没有接口的数据位”",
+   "explained": 22
+  },
+  {
+   "id": "subscribers-no-api",
+   "title": "状态条“当前被 N 家厂家订阅”：原型写 23，工程写“—”",
+   "reason": "被订阅的厂家家数现在没有接口（厂家选购、订阅是 M3 的功能）。写“—”，鼠标停上去说明，不编数。",
+   "ref": "RULES-BATCH7“接口没有或不够用的地方照实写，页面上按规则处理”；T-M1-21 的记录“没有数据的位置”；OQ-386",
+   "explained": 8
+  },
+  {
+   "id": "next-cycle-no-api",
+   "title": "“下一个数据池调整周期”的日期：原型写 2026-12-01，工程写“—”（经营大类的用途框、切换弹窗的“已订阅你的厂家”和影响第二条、去掉经营大类的说明）",
+   "reason": "下一个数据池调整周期从哪一天起现在没有接口（数据池调整周期是 M3 的功能）；原型的日期是示例。写“—”，不编日期。",
+   "ref": "T-M1-21 的记录“没有数据的位置”；OQ-386",
+   "explained": 19
+  },
+  {
+   "id": "upload-rule-no-api",
+   "title": "数据覆盖声明下面“应与上传条件规则一致：”后面：原型写着现行规则的内容（“当前 v7 为……”），工程写“—”",
+   "reason": "上传条件规则现行的内容是“上传条件规则”页面的数据（那一页是另一条线在做的 T-M2-22），这一页没有接它；原型的是示例。写“—”，旁边的链接能到那一页。",
+   "ref": "T-M1-21 的记录“没有数据的位置”；OQ-386",
+   "explained": 32
+  },
+  {
+   "id": "price-no-api",
+   "title": "“是否提供价格数据”和名录预览里的“价格数据”：原型显示“不提供”，工程显示“—”",
+   "reason": "这一项跟着“价格与金额上传”开关走，不由企业在画像里填。后端现在不返回它（价格上传开关是另一条线在做的 T-M2-05，还没有接到画像上），页面显示后端返回的：没有返回就写“—”，不替它说“不提供”。后端返回以后这里自动显示“提供”或“不提供”。",
+   "ref": "contracts 里 ListingProfile.providesPrice“开关的来源还没有接上……不返回”；任务说明“不要在这页做价格开关，显示后端现在返回的”",
+   "explained": 16
+  },
+  {
+   "id": "platform-rating-no-api",
+   "title": "名录预览里平台记录、评定的三项：原型写“质量评级 A”“活跃”“接入时长 14 个月”，工程两个标签写“质量评级 —”“活跃等级 —”，三项取值写“—”",
+   "reason": "接入时长、数据质量评级、近 3 个月活跃等级由平台记录和评定，现在没有接口（质量评级、活跃等级是 M2、M3 的功能）；原型的是示例。写“—”，不编。第二个标签原型只写取值“活跃”，取值没有了以后只剩一个“—”看不出是什么，所以写成“活跃等级 —”。",
+   "ref": "T-M1-21 的记录“没有数据的位置”；OQ-386",
+   "explained": 94
+  },
+  {
+   "id": "white-not-prefilled",
+   "title": "“只对指定厂家可见”卡片上的白名单：原型没有选这种方式时框里也预先放了两家厂家（东岳钢铁、海川特钢），工程是空的（提示语“请选择厂家”）",
+   "reason": "白名单是数据：工程的框里是后端保存的名单，没有选过“只对指定厂家可见”的企业名单是空的。原型预放的两家是演示用的示例。",
+   "ref": "contracts 里 ListingMine.targets“别的上架方式是空的”；AGENTS.md“原型里的……示例数据，不要写死在代码里”",
+   "explained": 3
+  },
+  {
+   "id": "changes-effect-is-time",
+   "title": "变更记录的“对厂家生效”一栏：原型是一句话（“确认后立即”“迁移后立即”“上架后”“2025-09-26 起”），工程是生效的时间（“2026-03-17 09:20 起”），还没有生效时间的写“—”",
+   "reason": "这一栏接口给的是生效的时间（effectiveAt），不是一句话；等审核的没有生效时间。原型的七条记录是示例，mock 把它们转成了带时间的记录。",
+   "ref": "contracts 里 ListingChange.effectiveAt；frontend/src/mock/handlers/listing.ts 的 PROTO_LOGS",
+   "explained": 7
+  },
+  {
+   "id": "dialog-dash-note",
+   "title": "“确认切换上架方式”弹窗：工程在勾选框上面多一行小字，说明写“—”的地方是什么（被订阅家数、下一周期的日期现在没有接口）；原型没有这一行",
+   "reason": "弹窗里的影响是让企业确认的内容，其中的日期和家数写成了“—”，要在同一个弹窗里说明它是什么，不然企业不知道自己确认的是什么。接口有了以后这一行连同“—”一起去掉。",
+   "ref": "RULES-BATCH7“接口没有或不够用的地方照实写，页面上按规则处理”；清单一的 next-cycle-no-api、subscribers-no-api",
+   "explained": 10
+  }
+ ],
+ "unexplained": [],
+ "notMeasured": [
+  {
+   "title": "原型只画了“已上架”的企业。未上架、待审核、已下架三种状态下页面上方的说明、状态条上的状态标签、“申请上架”的按钮和弹窗、卡片上的“审核中”标签、预览上的“审核通过后生效”，原型都没有，是照 PRD 04 的 SM-05 和后端的规则补的，没有可以比的",
+   "ref": "docs/prd/04 的 SM-05；backend/README.md“上架、画像与经营大类”；e2e/tests/visibility.spec.ts“状态机”"
+  },
+  {
+   "title": "数据管理员只读的样子（没有修改的按钮、卡片点不动、画像改不了）：原型没有，比对用的是企业管理员",
+   "ref": "docs/prd/01 第 3.4 节权限矩阵“上架方式、企业画像、经营大类”"
+  },
+  {
+   "title": "页面最下面工程多一行小字，说明页面上写“—”的地方是什么。它在最后一个区块下面，不影响别的区块的位置",
+   "ref": "frontend/src/views/downstream/visibility/text.ts 的 WAITING_NOTE"
+  },
+  {
+   "title": "下拉点开以后的选项：所在地、经营大类、代理品牌、规模档、覆盖声明、可选的厂家，工程都取自接口（mock 的示例数据和原型的名单一样）。所在地工程是点开一个省才取它下面的市。收起来的样子比了",
+   "ref": "contracts 里 getDownstreamListingOptions、listDownstreamListingRegions、listDownstreamListingTargetOptions"
+  },
+  {
+   "title": "白名单里厂家和本企业的经营大类有没有重合：原型按页面上正在改的画像现算，工程用接口给的（按后端已经确认的画像算），改了经营大类要确认以后提示才跟着变",
+   "ref": "contracts 里 ListingTargetOption.categoryOverlap"
+  },
+  {
+   "title": "“保存可见厂家白名单”弹窗（已经是“只对指定厂家可见”时只改名单）：和“确认切换上架方式”是同一个弹窗，只是标题和按钮上的字不同；比的是切换的那一个，这一个的文字在端到端用例里核对过",
+   "ref": "e2e/tests/visibility.spec.ts“保存白名单”"
+  },
+  {
+   "title": "切换成功、确认画像成功以后的样子：原型在变更记录最上面加一条自己拼的话（“名录立即；已订阅厂家 2026-12-01 起”），工程显示后端写的那一条和它的生效时间；成功的提示语两边一样，在端到端用例里核对过",
+   "ref": "contracts 里 ListingChange；e2e/tests/visibility.spec.ts"
+  },
+  {
+   "title": "变更记录多于 20 条时表下面出现“加载更多”（接口是一页一页给的）；原型的示例只有 7 条。比对的状态里两边都没有这个按钮",
+   "ref": "contracts 里 listDownstreamListingChanges（cursor、pageSize）"
+  },
+  {
+   "title": "只在开发模式出现的两个面板（右下角“开发会话”、左下角“开发设置”）截图和比对时隐藏了",
+   "ref": "frontend/README.md“会话从哪里来”"
+  }
+ ]
+}

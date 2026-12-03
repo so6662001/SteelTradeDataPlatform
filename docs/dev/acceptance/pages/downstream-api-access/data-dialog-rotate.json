@@ -1,0 +1,32 @@
+{
+ "scope": "dialog-rotate",
+ "title": "弹窗：轮换密钥",
+ "how": "点“总部 ERP 上传”一行的“轮换密钥”。",
+ "screenshots": [
+  {
+   "block": "弹窗：轮换密钥",
+   "proto": "screenshots/21-dialog-rotate.prototype.png",
+   "project": "screenshots/21-dialog-rotate.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 25,
+  "project": 25
+ },
+ "compared": 864,
+ "diffs": [],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：轮换密钥",
+   "protoSize": "540×328",
+   "projectSize": "540×328",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 177120,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

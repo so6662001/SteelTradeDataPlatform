@@ -1,0 +1,577 @@
+{
+ "scope": "page",
+ "title": "页面内容（打开时）",
+ "how": "原型：打开页面。工程：以企业管理员打开页面。两边都是已上架、实名上架。",
+ "screenshots": [
+  {
+   "block": "标题区",
+   "proto": "screenshots/01-page-head.prototype.png",
+   "project": "screenshots/01-page-head.project.png"
+  },
+  {
+   "block": "状态条",
+   "proto": "screenshots/01-status-line.prototype.png",
+   "project": "screenshots/01-status-line.project.png"
+  },
+  {
+   "block": "名录对谁可见",
+   "proto": "screenshots/01-who.prototype.png",
+   "project": "screenshots/01-who.project.png"
+  },
+  {
+   "block": "上架方式",
+   "proto": "screenshots/01-mode.prototype.png",
+   "project": "screenshots/01-mode.project.png"
+  },
+  {
+   "block": "企业画像",
+   "proto": "screenshots/01-profile.prototype.png",
+   "project": "screenshots/01-profile.project.png"
+  },
+  {
+   "block": "名录预览",
+   "proto": "screenshots/01-preview.prototype.png",
+   "project": "screenshots/01-preview.project.png"
+  },
+  {
+   "block": "变更记录",
+   "proto": "screenshots/01-changes.prototype.png",
+   "project": "screenshots/01-changes.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 324,
+  "project": 323
+ },
+ "compared": 15776,
+ "diffs": [
+  {
+   "key": "状态条/第2项",
+   "prop": "文字",
+   "proto": "匿名编号 华东·建材·A0321",
+   "project": "匿名编号 华东·建材·*****",
+   "step": "anon-code-masked"
+  },
+  {
+   "key": "状态条/第2项",
+   "prop": "宽",
+   "proto": "173.91",
+   "project": "173.17",
+   "step": "anon-code-masked"
+  },
+  {
+   "key": "状态条/第3项",
+   "prop": "文字",
+   "proto": "当前被 23 家厂家订阅（只显示家数，不显示厂家名称）",
+   "project": "当前被 — 家厂家订阅（只显示家数，不显示厂家名称）",
+   "step": "subscribers-no-api"
+  },
+  {
+   "key": "状态条/第3项",
+   "prop": "位置 x",
+   "proto": "352.3",
+   "project": "351.56",
+   "step": "anon-code-masked"
+  },
+  {
+   "key": "状态条/第3项",
+   "prop": "宽",
+   "proto": "305.11",
+   "project": "303.78",
+   "step": "subscribers-no-api"
+  },
+  {
+   "key": "状态条/第3项/加粗",
+   "prop": "文字",
+   "proto": "23",
+   "project": "—",
+   "step": "subscribers-no-api"
+  },
+  {
+   "key": "状态条/第3项/加粗",
+   "prop": "位置 x",
+   "proto": "394.69",
+   "project": "393.95",
+   "step": "anon-code-masked"
+  },
+  {
+   "key": "状态条/第3项/加粗",
+   "prop": "宽",
+   "proto": "14.33",
+   "project": "13",
+   "step": "subscribers-no-api"
+  },
+  {
+   "key": "状态条/第3项/小字",
+   "prop": "位置 x",
+   "proto": "477.41",
+   "project": "475.34",
+   "step": "subscribers-no-api"
+  },
+  {
+   "key": "状态条/第4项",
+   "prop": "位置 x",
+   "proto": "667.41",
+   "project": "665.34",
+   "step": "subscribers-no-api"
+  },
+  {
+   "key": "状态条/第4项/加粗",
+   "prop": "位置 x",
+   "proto": "748.8",
+   "project": "746.73",
+   "step": "subscribers-no-api"
+  },
+  {
+   "key": "状态条/第5项",
+   "prop": "marginLeft",
+   "proto": "224.422px",
+   "project": "226.484px",
+   "step": "subscribers-no-api"
+  },
+  {
+   "key": "状态条/匿名编号",
+   "prop": "文字",
+   "proto": "华东·建材·A0321",
+   "project": "华东·建材·*****",
+   "step": "anon-code-masked"
+  },
+  {
+   "key": "状态条/匿名编号",
+   "prop": "宽",
+   "proto": "118.52",
+   "project": "117.78",
+   "step": "anon-code-masked"
+  },
+  {
+   "key": "上架方式/卡片[实名上架]/名录中显示",
+   "prop": "文字",
+   "proto": "名录中显示：苏州恒运钢铁贸易有限公司",
+   "project": "名录中显示：开发示例贸易有限公司",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "上架方式/卡片[实名上架]/名录中显示/名称",
+   "prop": "文字",
+   "proto": "苏州恒运钢铁贸易有限公司",
+   "project": "开发示例贸易有限公司",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "上架方式/卡片[实名上架]/名录中显示/名称",
+   "prop": "宽",
+   "proto": "144",
+   "project": "120",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "上架方式/卡片[匿名上架]/名录中显示",
+   "prop": "文字",
+   "proto": "名录中显示：华东·建材·A0321",
+   "project": "名录中显示：华东·建材·*****",
+   "step": "anon-code-masked"
+  },
+  {
+   "key": "上架方式/卡片[匿名上架]/名录中显示/名称",
+   "prop": "文字",
+   "proto": "华东·建材·A0321",
+   "project": "华东·建材·*****",
+   "step": "anon-code-masked"
+  },
+  {
+   "key": "上架方式/卡片[匿名上架]/名录中显示/名称",
+   "prop": "宽",
+   "proto": "111.17",
+   "project": "110.48",
+   "step": "anon-code-masked"
+  },
+  {
+   "key": "上架方式/卡片[只对指定厂家可见]/白名单/取值",
+   "prop": "文字",
+   "proto": "东岳钢铁｜海川特钢",
+   "project": "请选择厂家",
+   "step": "white-not-prefilled"
+  },
+  {
+   "key": "画像和预览",
+   "prop": "高",
+   "proto": "842.73",
+   "project": "810.73",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像",
+   "prop": "高",
+   "proto": "842.73",
+   "project": "810.73",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/表单",
+   "prop": "高",
+   "proto": "754.73",
+   "project": "722.73",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/经营大类/用途框/第3句",
+   "prop": "文字",
+   "proto": "生效：增加的大类确认后立即在名录中生效；去掉的大类自下一个数据池调整周期（2026-12-01）起生效。平台会按月把申报与上传数据做内部核对，不一致时提醒你更正，不代你修改，也不向厂家展示核对结果。",
+   "project": "生效：增加的大类确认后立即在名录中生效；去掉的大类自下一个数据池调整周期（—）起生效。平台会按月把申报与上传数据做内部核对，不一致时提醒你更正，不代你修改，也不向厂家展示核对结果。",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "企业画像/数据覆盖声明",
+   "prop": "高",
+   "proto": "96",
+   "project": "64",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/数据覆盖声明/内容",
+   "prop": "高",
+   "proto": "96",
+   "project": "64",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/数据覆盖声明/小字1",
+   "prop": "文字",
+   "proto": "让厂家知道你上传的是全部还是部分数据。应与 上传条件规则 一致：当前 v7 为“仅建筑钢材、热轧板卷和配套辅材（非钢材）；仅苏州望亭库、上海宝山库、无锡惠山库”。",
+   "project": "让厂家知道你上传的是全部还是部分数据。应与 上传条件规则 一致：—",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/数据覆盖声明/小字1",
+   "prop": "宽",
+   "proto": "530",
+   "project": "378.25",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/数据覆盖声明/小字1",
+   "prop": "高",
+   "proto": "64",
+   "project": "32",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据",
+   "prop": "位置 y",
+   "proto": "775.73",
+   "project": "743.73",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据/标签",
+   "prop": "位置 y",
+   "proto": "775.73",
+   "project": "743.73",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据/内容",
+   "prop": "位置 y",
+   "proto": "775.73",
+   "project": "743.73",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据/小字1",
+   "prop": "位置 x",
+   "proto": "219",
+   "project": "177",
+   "step": "price-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据/小字1",
+   "prop": "位置 y",
+   "proto": "775.73",
+   "project": "743.73",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据/小字1/链接",
+   "prop": "位置 x",
+   "proto": "399",
+   "project": "357",
+   "step": "price-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据/小字1/链接",
+   "prop": "位置 y",
+   "proto": "784.73",
+   "project": "752.73",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据/取值",
+   "prop": "文字",
+   "proto": "不提供",
+   "project": "—",
+   "step": "price-no-api"
+  },
+  {
+   "key": "企业画像/是否提供价格数据/取值/标签",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "price-no-api"
+  },
+  {
+   "key": "名录预览",
+   "prop": "高",
+   "proto": "842.73",
+   "project": "810.73",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/名称",
+   "prop": "文字",
+   "proto": "苏州恒运钢铁贸易有限公司",
+   "project": "开发示例贸易有限公司",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "名录预览/名录卡片/名称",
+   "prop": "宽",
+   "proto": "192",
+   "project": "160",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "名录预览/名录卡片/名称一行/标签[实名]",
+   "prop": "位置 x",
+   "proto": "236",
+   "project": "204",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "名录预览/名录卡片/标签一行/标签",
+   "prop": "文字",
+   "proto": "江苏 · 苏州市｜建筑钢材 · 主营｜热轧板卷｜配套辅材｜质量评级 A｜活跃",
+   "project": "江苏 · 苏州市｜建筑钢材 · 主营｜热轧板卷｜配套辅材｜质量评级 —｜活跃等级 —",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/标签一行/标签[质量评级 A]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/标签一行/标签[活跃]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[价格数据]/取值",
+   "prop": "文字",
+   "proto": "不提供企业确认",
+   "project": "—企业确认",
+   "step": "price-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[价格数据]/取值/来源",
+   "prop": "位置 x",
+   "proto": "199",
+   "project": "173",
+   "step": "price-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[接入时长]/取值",
+   "prop": "文字",
+   "proto": "14 个月平台记录",
+   "project": "—平台记录",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[接入时长]/取值/来源",
+   "prop": "位置 x",
+   "proto": "203.7",
+   "project": "173",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[数据质量评级]/取值",
+   "prop": "文字",
+   "proto": "A平台评定",
+   "project": "—平台评定",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[数据质量评级]/取值/来源",
+   "prop": "位置 x",
+   "proto": "167.91",
+   "project": "173",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[近 3 个月活跃等级]/取值",
+   "prop": "文字",
+   "proto": "活跃平台评定，只分 活跃 / 一般 / 停更",
+   "project": "—平台评定，只分 活跃 / 一般 / 停更",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[近 3 个月活跃等级]/取值/来源",
+   "prop": "位置 x",
+   "proto": "186",
+   "project": "173",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "变更记录",
+   "prop": "位置 y",
+   "proto": "1595.48",
+   "project": "1563.48",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "变更记录/第1行/第4格",
+   "prop": "文字",
+   "proto": "迁移后立即",
+   "project": "2026-03-18 02:00 起",
+   "step": "changes-effect-is-time"
+  },
+  {
+   "key": "变更记录/第2行/第4格",
+   "prop": "文字",
+   "proto": "确认后立即",
+   "project": "2026-03-17 09:20 起",
+   "step": "changes-effect-is-time"
+  },
+  {
+   "key": "变更记录/第3行/第4格",
+   "prop": "文字",
+   "proto": "确认后立即",
+   "project": "2026-01-12 15:36 起",
+   "step": "changes-effect-is-time"
+  },
+  {
+   "key": "变更记录/第4行/第4格",
+   "prop": "文字",
+   "proto": "确认后立即",
+   "project": "2025-12-03 10:05 起",
+   "step": "changes-effect-is-time"
+  },
+  {
+   "key": "变更记录/第5行/第4格",
+   "prop": "文字",
+   "proto": "确认后立即",
+   "project": "2025-10-09 09:12 起",
+   "step": "changes-effect-is-time"
+  },
+  {
+   "key": "变更记录/第6行/第4格",
+   "prop": "文字",
+   "proto": "2025-09-26 起",
+   "project": "2025-09-26 00:00 起",
+   "step": "changes-effect-is-time"
+  },
+  {
+   "key": "变更记录/第7行/第4格",
+   "prop": "文字",
+   "proto": "上架后",
+   "project": "—",
+   "step": "changes-effect-is-time"
+  },
+  {
+   "key": "名录预览/名录卡片/标签一行/标签[质量评级 —]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/标签一行/标签[活跃等级 —]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "platform-rating-no-api"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "标题区",
+   "protoSize": "1184×72",
+   "projectSize": "1184×72",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 85248,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "状态条",
+   "protoSize": "1184×35",
+   "projectSize": "1184×35",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 41440,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "名录对谁可见",
+   "protoSize": "1184×89",
+   "projectSize": "1184×89",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 105376,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "上架方式",
+   "protoSize": "1184×476",
+   "projectSize": "1184×476",
+   "differing": 23,
+   "clearlyDiffering": 0,
+   "maxDelta": 10,
+   "total": 563584,
+   "box": "x 19–1164，y 47–453",
+   "diffImage": "pixel-diff/01-mode.png"
+  },
+  {
+   "region": "企业画像",
+   "protoSize": "702×844",
+   "projectSize": "702×844",
+   "differing": 8,
+   "clearlyDiffering": 0,
+   "maxDelta": 1,
+   "total": 592488,
+   "box": "x 0–2，y 3–6",
+   "diffImage": "pixel-diff/01-profile.png"
+  },
+  {
+   "region": "名录预览",
+   "protoSize": "468×844",
+   "projectSize": "468×844",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 394992,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "变更记录",
+   "protoSize": "1184×379",
+   "projectSize": "1184×379",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 448736,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

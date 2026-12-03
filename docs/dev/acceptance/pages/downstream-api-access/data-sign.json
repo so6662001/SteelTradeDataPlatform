@@ -1,0 +1,52 @@
+{
+ "scope": "sign",
+ "title": "签名校验工具",
+ "how": "两边都点“签名校验工具”页签，填同样的时间戳、随机串、请求体、密钥（原型预填的那一组示例值，工程不预填，由比对脚本填进去），点“计算签名”；再把算出来的签名填到“ERP 端签名”里，再点一次。",
+ "screenshots": [
+  {
+   "block": "刚打开（密钥一格盖住了）",
+   "proto": "screenshots/09-sign-empty.prototype.png",
+   "project": "screenshots/09-sign-empty.project.png"
+  },
+  {
+   "block": "算出签名，和 ERP 端的一致（密钥一格盖住了）",
+   "proto": "screenshots/10-sign-result.prototype.png",
+   "project": "screenshots/10-sign-result.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 47,
+  "project": 47
+ },
+ "compared": 2448,
+ "diffs": [
+  {
+   "key": "签名校验工具/表单[X-Timestamp]/输入框",
+   "prop": "文字",
+   "proto": "提示语：；取值：1795501800000；不可改：false",
+   "project": "提示语：毫秒时间戳，例如 1795501800000；取值：1795501800000；不可改：false",
+   "step": "sign-no-prefill"
+  },
+  {
+   "key": "签名校验工具/表单[X-Nonce]/输入框",
+   "prop": "文字",
+   "proto": "提示语：；取值：9f2c41d7a6b84e03；不可改：false",
+   "project": "提示语：随机串；取值：9f2c41d7a6b84e03；不可改：false",
+   "step": "sign-no-prefill"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "签名校验工具",
+   "protoSize": "1184×509",
+   "projectSize": "1184×509",
+   "differing": 13,
+   "clearlyDiffering": 0,
+   "maxDelta": 16,
+   "total": 602656,
+   "box": "x 0–598，y 2–451",
+   "diffImage": "pixel-diff/10-sign-result.png"
+  }
+ ]
+}

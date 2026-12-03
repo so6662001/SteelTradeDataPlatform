@@ -1,0 +1,229 @@
+{
+ "scope": "tab-mis",
+ "title": "“申报核对”页签",
+ "how": "两边都点“申报核对”页签。",
+ "screenshots": [
+  {
+   "block": "“申报核对”页签",
+   "proto": "screenshots/05-tab-check.prototype.png",
+   "project": "screenshots/05-tab-check.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 137,
+  "project": 137
+ },
+ "compared": 7398,
+ "diffs": [
+  {
+   "key": "页签卡片",
+   "prop": "位置 y",
+   "proto": "250.48",
+   "project": "222.48",
+   "step": "stat-ns-enterprises-no-api"
+  },
+  {
+   "key": "页签[准入审核]/角标",
+   "prop": "文字",
+   "proto": "5",
+   "project": "4",
+   "step": "stat-card-numbers"
+  },
+  {
+   "key": "核对口径/链接[调整核对参数]",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(168, 171, 178)",
+   "step": "check-edit-blocked"
+  },
+  {
+   "key": "核对口径/链接[调整核对参数]",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(168, 171, 178)",
+   "step": "check-edit-blocked"
+  },
+  {
+   "key": "核对口径/链接[调整核对参数]",
+   "prop": "borderRightColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(168, 171, 178)",
+   "step": "check-edit-blocked"
+  },
+  {
+   "key": "核对口径/链接[调整核对参数]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(168, 171, 178)",
+   "step": "check-edit-blocked"
+  },
+  {
+   "key": "核对口径/链接[调整核对参数]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(168, 171, 178)",
+   "step": "check-edit-blocked"
+  },
+  {
+   "key": "核对口径/链接[调整核对参数]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "check-edit-blocked"
+  },
+  {
+   "key": "核对口径/链接[调整核对参数]/是链接",
+   "prop": "文字",
+   "proto": "true",
+   "project": "false",
+   "step": "check-edit-blocked"
+  },
+  {
+   "key": "核对表/第1行/第1格",
+   "prop": "文字",
+   "proto": "昆山正大钢铁有限公司江苏 · 苏州",
+   "project": "昆山正大钢铁有限公司苏州市",
+   "step": "check-city-name"
+  },
+  {
+   "key": "核对表/第1行/第4格",
+   "prop": "文字",
+   "proto": "连续 4 个月上传了没有申报的“配套辅材”（钢筋连接套筒）",
+   "project": "连续 3 个月上传了没有申报的“配套辅材”",
+   "step": "check-mismatch-text"
+  },
+  {
+   "key": "核对表/第2行/第1格",
+   "prop": "文字",
+   "proto": "泰州华东五金有限公司江苏 · 泰州",
+   "project": "泰州华东五金有限公司泰州市",
+   "step": "check-city-name"
+  },
+  {
+   "key": "核对表/第2行/第2格/大类[配套辅材]",
+   "prop": "color",
+   "proto": "rgb(28, 122, 71)",
+   "project": "rgb(43, 95, 184)",
+   "step": "check-ns-colour"
+  },
+  {
+   "key": "核对表/第2行/第2格/大类[配套辅材]",
+   "prop": "backgroundColor",
+   "proto": "rgb(240, 250, 244)",
+   "project": "rgb(238, 244, 255)",
+   "step": "check-ns-colour"
+  },
+  {
+   "key": "核对表/第2行/第2格/大类[配套辅材]",
+   "prop": "borderTopColor",
+   "proto": "rgb(207, 234, 217)",
+   "project": "rgb(213, 227, 251)",
+   "step": "check-ns-colour"
+  },
+  {
+   "key": "核对表/第2行/第2格/大类[配套辅材]",
+   "prop": "borderRightColor",
+   "proto": "rgb(207, 234, 217)",
+   "project": "rgb(213, 227, 251)",
+   "step": "check-ns-colour"
+  },
+  {
+   "key": "核对表/第2行/第2格/大类[配套辅材]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(207, 234, 217)",
+   "project": "rgb(213, 227, 251)",
+   "step": "check-ns-colour"
+  },
+  {
+   "key": "核对表/第2行/第2格/大类[配套辅材]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(207, 234, 217)",
+   "project": "rgb(213, 227, 251)",
+   "step": "check-ns-colour"
+  },
+  {
+   "key": "核对表/第3行/第1格",
+   "prop": "文字",
+   "proto": "嘉兴永信物资有限公司浙江 · 嘉兴",
+   "project": "嘉兴永信物资有限公司嘉兴市",
+   "step": "check-city-name"
+  },
+  {
+   "key": "核对表/第3行/第4格",
+   "prop": "文字",
+   "proto": "申报的“配套辅材”连续 5 个月没有任何数据",
+   "project": "申报的“配套辅材”连续 3 个月没有任何数据",
+   "step": "check-mismatch-text"
+  },
+  {
+   "key": "核对表/第4行/第1格",
+   "prop": "文字",
+   "proto": "镇江鼎盛建筑配件有限公司江苏 · 镇江",
+   "project": "镇江鼎盛建筑配件有限公司镇江市",
+   "step": "check-city-name"
+  },
+  {
+   "key": "核对表/第4行/第2格/大类[配套辅材]",
+   "prop": "color",
+   "proto": "rgb(28, 122, 71)",
+   "project": "rgb(43, 95, 184)",
+   "step": "check-ns-colour"
+  },
+  {
+   "key": "核对表/第4行/第2格/大类[配套辅材]",
+   "prop": "backgroundColor",
+   "proto": "rgb(240, 250, 244)",
+   "project": "rgb(238, 244, 255)",
+   "step": "check-ns-colour"
+  },
+  {
+   "key": "核对表/第4行/第2格/大类[配套辅材]",
+   "prop": "borderTopColor",
+   "proto": "rgb(207, 234, 217)",
+   "project": "rgb(213, 227, 251)",
+   "step": "check-ns-colour"
+  },
+  {
+   "key": "核对表/第4行/第2格/大类[配套辅材]",
+   "prop": "borderRightColor",
+   "proto": "rgb(207, 234, 217)",
+   "project": "rgb(213, 227, 251)",
+   "step": "check-ns-colour"
+  },
+  {
+   "key": "核对表/第4行/第2格/大类[配套辅材]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(207, 234, 217)",
+   "project": "rgb(213, 227, 251)",
+   "step": "check-ns-colour"
+  },
+  {
+   "key": "核对表/第4行/第2格/大类[配套辅材]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(207, 234, 217)",
+   "project": "rgb(213, 227, 251)",
+   "step": "check-ns-colour"
+  },
+  {
+   "key": "核对表/第4行/第4格",
+   "prop": "文字",
+   "proto": "原来只申报“配套辅材”，上传里有“建筑钢材”",
+   "project": "—",
+   "step": "check-mismatch-text"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "“申报核对”页签",
+   "protoSize": "1184×416",
+   "projectSize": "1184×416",
+   "differing": 1,
+   "clearlyDiffering": 0,
+   "maxDelta": 4,
+   "total": 492544,
+   "box": "x 26–26，y 372–372",
+   "diffImage": "pixel-diff/05-tab-check.png"
+  }
+ ]
+}

@@ -29,8 +29,9 @@
   const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return dateStr(d); };
   const dayList = (end, n) => Array.from({ length: n }, (_, i) => addDays(end, i - n + 1));
 
-  /* 防反推展示规则（与运营后台“防反推参数”页的默认值一致） */
-  const PV = { nMin: 20, k: 5, dom1: 50, dom2: 80, bands: ['5–9', '10–19', '20–49', '50+'], roundTon: 1, roundPrice: 10, kPrice: 8, rollKeep: 2, otherBrands: 3, coverBands: ['低于 30%', '30%–60%', '高于 60%'] };
+  /* 防反推展示规则（与运营后台“防反推参数”页的默认值一致）。
+     rollKeep：上卷保留成员数，业务方 2026-12-01 14:39 UTC 确认取 3（原示例值 2），以后调小算放宽类变更 */
+  const PV = { nMin: 20, k: 5, dom1: 50, dom2: 80, bands: ['5–9', '10–19', '20–49', '50+'], roundTon: 1, roundPrice: 10, kPrice: 8, rollKeep: 3, otherBrands: 3, coverBands: ['低于 30%', '30%–60%', '高于 60%'] };
   /* 价格覆盖率（有价销量 ÷ 全部销量）只以区间展示 */
   const coverBand = (r) => (r == null ? null : r < 0.3 ? '低于 30%' : r <= 0.6 ? '30%–60%' : '高于 60%');
   const band = (n) => (n == null || n < PV.k ? null : n < 10 ? '5–9' : n < 20 ? '10–19' : n < 50 ? '20–49' : '50+');
@@ -58,7 +59,9 @@
    * ent：下游示例企业（steel 经营钢材的经销企业、ns 只经营非钢材的经销商），用于演示非钢材经销商的页面（V0.11，AUTH-14、DN-130）；
    * qual：上游示例厂家的资格状态（ok 已通过、none 未申请、wait 审核中、rejected 已驳回），未通过时只能看演示看板（AUTH-12）。
    * 同时写入 localStorage 与链接 hash，保证在各浏览器以 file:// 打开时都能跨页保持。 */
-  const STATE_DEFAULT = { gate: 'closed', dnPrice: 'off', ns: 'off', mfr: 'steel', qual: 'ok', ent: 'steel' };
+  /* td：导出文件下架的演示状态（业务方 2026-12-03 12:35 UTC）。none 没有下架申请；wait 已申请、待另一人复核，文件仍可下载；down 复核通过，已下架。
+     在运营后台“防反推参数”页的“导出文件下架”里操作，上游“导出中心”跟着变 */
+  const STATE_DEFAULT = { gate: 'closed', dnPrice: 'off', ns: 'off', mfr: 'steel', qual: 'ok', ent: 'steel', td: 'none' };
   const state = Vue.reactive(Object.assign({}, STATE_DEFAULT));
   const stateHash = () => {
     const diff = Object.keys(STATE_DEFAULT).filter((k) => state[k] !== STATE_DEFAULT[k]).map((k) => k + ':' + state[k]);
@@ -598,10 +601,10 @@
       </table>
       <div v-if="note && kind" class="tip-box orange small mt8">
         按具体数值展示的是标准取值表内的取值，表外的数值合在“其他取值”一项。某个取值样本不足时，与同组最小的可见取值合并为“其他（合并披露）”，或整组退回上一级并标<span class="roll-tag" style="margin:0 4px">已上卷</span>；披露门槛与按段查看相同，不因为看的是具体数值而放宽。
-        <template v-if="kind === 'bxv'">具体规格只在已展开的“{{ hd.rowUp }}”格子之下提供；标<span class="closed-tag" style="margin:0 4px">{{ d.closedText }}</span>的行不往下展开。</template>层级固定为 <b>{{ pathText }}</b>，由平台统一判定。<template v-if="kind === 'sv'">不提供按{{ d.d2.name }}的行合计（品名 × {{ d.d2.name }}不在路径上）。</template><template v-else>各行的合并方式不同，不提供按{{ hd.col }}的列合计。</template>扩大数据池，或放宽地区、时间范围，可以看到更多具体取值。
+        <template v-if="kind === 'bxv'">具体规格只在已展开的“{{ hd.rowUp }}”格子之下提供；标<span class="closed-tag" style="margin:0 4px">{{ d.closedText }}</span>的行不往下展开。</template>层级固定为 <b>{{ pathText }}</b>，由平台统一判定。<template v-if="kind === 'sv'">不提供按{{ d.d2.name }}的行合计（品名 × {{ d.d2.name }}不在路径上）。</template><template v-else>各行的合并方式不同，不提供按{{ hd.col }}的列合计。</template>扩大数据池，或放宽{{ $geo.open ? '地区、' : '' }}时间范围，可以看到更多具体取值。
       </div>
       <div v-else-if="note && (t.anyRolled || t.prodRolled || t.hasOther || t.both)" class="tip-box orange small mt8">
-        <template v-if="t.both">标<span class="closed-tag" style="margin:0 4px">{{ d.closedText }}</span>的行只显示合计。</template><template v-if="t.anyRolled || t.prodRolled">带<span class="roll-tag" style="margin:0 4px">已上卷</span>的{{ t.colwise ? '格子或行' : '行' }}：样本不足，已合并到上一级。</template><template v-else-if="t.hasOther">标“已合并”的格子样本不足，并入同一行的“其他（合并披露）”。</template>上卷顺序固定为 <b>{{ pathText }}</b>，由平台统一判定，{{ d.flat ? '不能自选方向' : '不能自选方向或自定分段边界' }}；同一查询范围在看板、查询、导出中的划分完全相同。<template v-if="t.colwise">各{{ d.d1.name }}先合并到{{ d.d1.segName }}、保留{{ d2Name }}，再去掉{{ d2Name }}；不提供“{{ d.d1.name }}（不分{{ d2Name }}）”，也不提供按{{ d2Name }}段的列合计。</template><template v-else-if="t.both">“{{ d.d1.name }}（不分{{ d2Name }}）”与“{{ d.side }}”是并存的两个层级，各自判定、各自披露；本表是两者共同的下一级，按整行展开或不展开，不做行内合并。</template><template v-else-if="t.cols.length">各行的合并方式不同，不提供按{{ d.d2.segName }}的列合计（品名 × {{ d.d2.segName }}不在路径上）。</template>{{ d.flat ? '扩大数据池，或放宽地区、时间范围，可以看到更多单独列出的格子。' : '扩大数据池，或放宽地区、时间范围，可以看到更细的层级。' }}
+        <template v-if="t.both">标<span class="closed-tag" style="margin:0 4px">{{ d.closedText }}</span>的行只显示合计。</template><template v-if="t.anyRolled || t.prodRolled">带<span class="roll-tag" style="margin:0 4px">已上卷</span>的{{ t.colwise ? '格子或行' : '行' }}：样本不足，已合并到上一级。</template><template v-else-if="t.hasOther">标“已合并”的格子样本不足，并入同一行的“其他（合并披露）”。</template>上卷顺序固定为 <b>{{ pathText }}</b>，由平台统一判定，{{ d.flat ? '不能自选方向' : '不能自选方向或自定分段边界' }}；同一查询范围在看板、查询、导出中的划分完全相同。<template v-if="t.colwise">各{{ d.d1.name }}先合并到{{ d.d1.segName }}、保留{{ d2Name }}，再去掉{{ d2Name }}；不提供“{{ d.d1.name }}（不分{{ d2Name }}）”，也不提供按{{ d2Name }}段的列合计。</template><template v-else-if="t.both">“{{ d.d1.name }}（不分{{ d2Name }}）”与“{{ d.side }}”是并存的两个层级，各自判定、各自披露；本表是两者共同的下一级，按整行展开或不展开，不做行内合并。</template><template v-else-if="t.cols.length">各行的合并方式不同，不提供按{{ d.d2.segName }}的列合计（品名 × {{ d.d2.segName }}不在路径上）。</template>扩大数据池，或放宽{{ $geo.open ? '地区、' : '' }}时间范围，{{ d.flat ? '可以看到更多单独列出的格子。' : '可以看到更细的层级。' }}
       </div>
       <div v-else-if="note" class="small muted mt8">本次查询范围内各行均满足披露条件，按“{{ t.levelName }}”完整展示。<template v-if="t.cols.length">不提供按{{ d.d2 ? d.d2.segName : d2Name }}的列合计。</template>鼠标悬停数值可看贡献企业数区间。</div>
     </div>`,
@@ -624,10 +627,11 @@
   };
   const SampleNote = {
     props: { date: { type: String, default: '2026-11-23' }, pool: { type: [Number, String], default: 186 }, region: { type: String, default: '仓库所在地' }, demo: Boolean, price: Boolean },
+    data() { return { G: GEO }; },
     template: `<div class="sample-note">
       <span><el-icon><Calendar /></el-icon>数据日期 <b>{{ date }}</b>（T+1，每日 8:00 前发布）</span>
       <span><el-icon><OfficeBuilding /></el-icon>数据池 <b>{{ pool }}</b> 家企业<template v-if="!demo">，名单见 <a href="pool.html">数据来源企业名单</a></template></span>
-      <span>销量：销售出库 − 退货，按<b>{{ region }}</b>；库存：日末账面实物库存；吨位取整到 1 吨</span>
+      <span>销量：销售出库 − 退货<template v-if="G.open">，按<b>{{ region }}</b></template><template v-else>，全国合计</template>；库存：日末账面实物库存；吨位取整到 1 吨</span>
       <span v-if="price">价格：仅统计已选择上传价格的企业，含税加权均价，修约到 10 元/吨</span>
       <span class="warn"><el-icon><Warning /></el-icon>{{ demo ? '演示用模拟数据，不代表任何真实企业或市场' : '样本聚合数据，不代表全市场' }}</span>
       <span><span class="mask-cell" style="min-width:30px;height:18px">—</span> 表示样本不足，不予披露</span>
@@ -787,6 +791,38 @@
     </div>`,
   };
 
+  /* 分省、分市、销售大区的数暂不提供（需求文档 V0.24 的 21.24 第三部分，PRD 09 第 6.4 节第 28 条，待确认 N-103、OQ-412）。
+     品名这一级分地区的数能和全国的数、各地区的合计联立，现有规则挡不住（开发试算证实，没有真实的数发出去过）。
+     整张表联立检查做完并通过反推测试以前，“品名 × 省、市、销售大区”和品名以下一样不出数，“省 × 大类”这类两个方向都有合计的表也不打开。
+     这是临时限制，不是业务方的选择；补法和放开条件待确认。
+     GEO.open 是原型内部的开关，页面上不露出：false 时上游各页分地区的出数全部收起，换成 geo-hold 的说明；
+     true 是 V0.21 的“分地区只出到品名”的画法，只为以后恢复时参考，放开时要按那时定下来的补法重画，不能直接改回 true 当成定稿。
+     “只按省、不分品类的合计”文档没有写，原型按最保守也不提供（厂家只有一个资格大类时，它就是“省 × 大类”）。 */
+  const GEO = {
+    open: false,
+    short: '分省、分市、销售大区的数暂不提供',
+    scope: '看板、多维查询、导出、定时发送、拉取接口都一样；全国的数照常提供',
+    why: '把品名这一级分地区的数和全国的数、各地区的合计放在一起加减，能算出样本不足、本该不显示的数，现有的屏蔽规则挡不住',
+    rule: '平台的整张表联立检查做完并通过反推测试以前，“品名 × 省、市、销售大区”和品名以下一样不出数，“省 × 大类”这类两个方向都有合计的表也不打开',
+    tbd: '这是平台加的临时限制，不是业务方的选择；用哪一种办法补、什么条件下放开还没有定（需求 N-103，OQ-412）',
+    tbd2: '两点原型按最保守画、不当成定稿：（1）只按省、不分品类的合计出不出，文档没有写，这里也不提供；（2）全国范围内别的两个方向都有合计的表（例如品名 × 时间）是否同样受影响，等联立检查的设计回答，原型没有改',
+  };
+  /* what：这一块原来放的内容（如“地区分布、省级排行”）；brief：同一页里已经有一处完整说明时，其余各处只写结论 */
+  const GeoHold = {
+    props: { what: { type: String, default: '' }, brief: Boolean, to: { type: String, default: '' } },
+    data() { return { G: GEO }; },
+    template: `
+    <div class="geo-hold" :class="{brief}">
+      <div class="gh-title"><el-icon><WarningFilled /></el-icon><span>{{ what ? what + '：' : '' }}{{ G.short }}</span><el-tag size="small" type="warning" effect="plain">临时限制</el-tag></div>
+      <div class="gh-text">{{ G.scope }}。<slot></slot></div>
+      <template v-if="!brief">
+        <div class="gh-text">原因：{{ G.why }}。{{ G.rule }}。披露门槛没有变。</div>
+        <div class="gh-tbd"><el-tag size="small" type="warning">待确认</el-tag>{{ G.tbd }}。{{ G.tbd2 }}。</div>
+      </template>
+      <div v-else class="gh-tbd"><el-tag size="small" type="warning">待确认</el-tag>临时限制，不是业务方的选择；放开条件还没有定（需求 N-103，OQ-412）。{{ to }}</div>
+    </div>`,
+  };
+
   /* 动态加载省级地图（file:// 下可用，不依赖网络请求） */
   const loadGeo = (file) => new Promise((resolve, reject) => {
     const G = (window.__GEO__ = window.__GEO__ || {});
@@ -814,6 +850,7 @@
     app.component('ve-chart', VeChart);
     app.component('scope-note', ScopeNote);
     app.component('op-dialog', OpDialog);
+    app.component('geo-hold', GeoHold);
     const g = app.config.globalProperties;
     g.$fmt = fmt; g.$pct = pct; g.$band = band; g.$PV = PV; g.$coverBand = coverBand;
     g.$demo = (msg) => ElementPlus.ElMessage({ message: msg || '原型演示：操作已模拟完成', type: 'success' });
@@ -823,6 +860,7 @@
     Object.defineProperty(g, '$ent', { get: entNow, enumerable: true });
     g.$nsEnt = NS_ENT;
     g.$scope = scope;
+    g.$geo = GEO;
     g.$op = openOp;
     g.$info = (msg) => ElementPlus.ElMessage({ message: msg, type: 'info' });
     /* 导出、下载、预览、复制、刷新一类按钮：静态原型不生成文件、不连后端。提示里写明这一点，避免被当成功能故障。
@@ -834,5 +872,5 @@
     return vm;
   };
 
-  window.STP = { fmt, pct, rng, hash, pad, dateStr, addDays, dayList, PV, band, coverBand, MASK_TIP, disclose, PORTALS, chart, loadGeo, mount, state, setState, withState, MFRS, mfrNow, NS_CAT, SCOPE_OPT, scope, setScope, ENTS, entNow, NS_ENT };
+  window.STP = { fmt, pct, rng, hash, pad, dateStr, addDays, dayList, PV, band, coverBand, MASK_TIP, disclose, PORTALS, chart, loadGeo, mount, state, setState, withState, MFRS, mfrNow, NS_CAT, SCOPE_OPT, scope, setScope, ENTS, entNow, NS_ENT, GEO };
 })();

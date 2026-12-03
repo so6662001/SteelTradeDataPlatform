@@ -1,0 +1,350 @@
+{
+ "scope": "dirty",
+ "title": "有未保存的修改",
+ "how": "两边都点“添加条件”，选“排除（黑名单）”、维度“大类”、取值“热轧板卷”，点“添加到规则”。",
+ "screenshots": [
+  {
+   "block": "标题区",
+   "proto": "screenshots/12-dirty-page-head.prototype.png",
+   "project": "screenshots/12-dirty-page-head.project.png"
+  },
+  {
+   "block": "上传条件",
+   "proto": "screenshots/13-dirty-rules.prototype.png",
+   "project": "screenshots/13-dirty-rules.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 121,
+  "project": 108
+ },
+ "compared": 5200,
+ "diffs": [
+  {
+   "key": "上传条件",
+   "prop": "位置 y",
+   "proto": "260.59",
+   "project": "249.19",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "上传条件",
+   "prop": "高",
+   "proto": "638.28",
+   "project": "580.28",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/标题/小字",
+   "prop": "文字",
+   "proto": "SRC-HQ · 行级模式 · 共 7 个条件",
+   "project": "SRC-HQ · 行级模式 · 共 6 个条件",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/条数",
+   "prop": "文字",
+   "proto": "7",
+   "project": "6",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第1条/内容",
+   "prop": "文字",
+   "proto": "只上传：大类属于建筑钢材热轧板卷配套辅材",
+   "project": "只上传：大类属于配套辅材建筑钢材热轧板卷",
+   "step": "values-sorted"
+  },
+  {
+   "key": "上传条件/第1条/方块2",
+   "prop": "文字",
+   "proto": "建筑钢材",
+   "project": "配套辅材",
+   "step": "values-sorted"
+  },
+  {
+   "key": "上传条件/第1条/方块3",
+   "prop": "文字",
+   "proto": "热轧板卷",
+   "project": "建筑钢材",
+   "step": "values-sorted"
+  },
+  {
+   "key": "上传条件/第1条/方块4",
+   "prop": "文字",
+   "proto": "配套辅材",
+   "project": "热轧板卷",
+   "step": "values-sorted"
+  },
+  {
+   "key": "上传条件/第6条",
+   "prop": "backgroundColor",
+   "proto": "rgb(255, 255, 255)",
+   "project": "rgb(247, 251, 255)",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条",
+   "prop": "borderTopColor",
+   "proto": "rgb(230, 233, 239)",
+   "project": "rgb(156, 197, 247)",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条",
+   "prop": "borderRightColor",
+   "proto": "rgb(230, 233, 239)",
+   "project": "rgb(156, 197, 247)",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条",
+   "prop": "borderBottomColor",
+   "proto": "rgb(230, 233, 239)",
+   "project": "rgb(156, 197, 247)",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条",
+   "prop": "borderLeftColor",
+   "proto": "rgb(230, 233, 239)",
+   "project": "rgb(156, 197, 247)",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/新增",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/内容",
+   "prop": "文字",
+   "proto": "排除：ERP 客户编码命中清单3 个编码（平台只保存不可逆摘要，不接收名称）",
+   "project": "排除：大类为热轧板卷新增，未保存",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/方块1",
+   "prop": "文字",
+   "proto": "ERP 客户编码",
+   "project": "大类",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/方块1",
+   "prop": "宽",
+   "proto": "93.41",
+   "project": "42",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/方块2",
+   "prop": "文字",
+   "proto": "3 个编码",
+   "project": "热轧板卷",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/方块2",
+   "prop": "位置 x",
+   "proto": "261.41",
+   "project": "168",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/方块2",
+   "prop": "宽",
+   "proto": "65.55",
+   "project": "68",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/字1",
+   "prop": "文字",
+   "proto": "命中清单",
+   "project": "为",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/字1",
+   "prop": "位置 x",
+   "proto": "197.41",
+   "project": "146",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/字1",
+   "prop": "宽",
+   "proto": "56",
+   "project": "14",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/字2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/新增",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/内容",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/开头",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/方块1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/方块2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/字1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/新增标记",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/执行位置",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/执行位置/图标",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/删除",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/删除/不可点",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/删除/图标",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/执行位置说明",
+   "prop": "位置 y",
+   "proto": "517.09",
+   "project": "459.09",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/执行位置说明/加粗[行级模式下全部条件为“ERP 端与平台双重执行”：]",
+   "prop": "位置 y",
+   "proto": "530.09",
+   "project": "472.09",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/去别处设置",
+   "prop": "位置 y",
+   "proto": "593.28",
+   "project": "535.28",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/去别处设置/链接[上传设置 · 价格与金额上传]",
+   "prop": "位置 y",
+   "proto": "593.28",
+   "project": "535.28",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/去别处设置/链接[已上传数据自查]",
+   "prop": "位置 y",
+   "proto": "607.28",
+   "project": "549.28",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/新增标记",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "code-exclusion-phase2"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "标题区",
+   "protoSize": "1184×72",
+   "projectSize": "1184×72",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 85248,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "上传条件",
+   "protoSize": "780×581",
+   "projectSize": "780×581",
+   "differing": 8,
+   "clearlyDiffering": 0,
+   "maxDelta": 1,
+   "total": 453180,
+   "box": "x 0–2，y 575–578",
+   "diffImage": "pixel-diff/13-dirty-rules.png"
+  }
+ ]
+}

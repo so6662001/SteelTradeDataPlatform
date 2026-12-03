@@ -1,0 +1,32 @@
+{
+ "scope": "dialog-whitelist",
+ "title": "弹窗：IP 白名单",
+ "how": "点“总部 ERP 上传”一行的“白名单”。",
+ "screenshots": [
+  {
+   "block": "弹窗：IP 白名单",
+   "proto": "screenshots/23-dialog-whitelist.prototype.png",
+   "project": "screenshots/23-dialog-whitelist.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 25,
+  "project": 25
+ },
+ "compared": 823,
+ "diffs": [],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：IP 白名单",
+   "protoSize": "540×292",
+   "projectSize": "540×292",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 157680,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

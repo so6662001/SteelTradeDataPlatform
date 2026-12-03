@@ -1,0 +1,607 @@
+{
+ "scope": "tab-history",
+ "title": "页签：变更历史",
+ "how": "两边都点“变更历史”页签。",
+ "screenshots": [
+  {
+   "block": "页签：变更历史",
+   "proto": "screenshots/05-tab-history.prototype.png",
+   "project": "screenshots/05-tab-history.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 161,
+  "project": 98
+ },
+ "compared": 5438,
+ "diffs": [
+  {
+   "key": "页签卡片",
+   "prop": "位置 y",
+   "proto": "243.28",
+   "project": "250.88",
+   "step": "stat-note"
+  },
+  {
+   "key": "页签卡片",
+   "prop": "高",
+   "proto": "670",
+   "project": "343",
+   "step": "history-name"
+  },
+  {
+   "key": "页签内容/高度",
+   "prop": "文字",
+   "proto": "585",
+   "project": "258",
+   "step": "history-name"
+  },
+  {
+   "key": "变更历史/表格",
+   "prop": "高",
+   "proto": "563",
+   "project": "236",
+   "step": "history-name"
+  },
+  {
+   "key": "变更历史/行数",
+   "prop": "文字",
+   "proto": "6",
+   "project": "3",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第1格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第2格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第2格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第3格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第4格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第4格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第5格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第5格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第6格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第7格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第8格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261117-01]/第8格/标签[已生效]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20261013-01]",
+   "prop": "高",
+   "proto": "69",
+   "project": "49",
+   "step": "history-name"
+  },
+  {
+   "key": "变更历史/行[CHG-20261013-01]/第1格",
+   "prop": "高",
+   "proto": "69",
+   "project": "49",
+   "step": "history-name"
+  },
+  {
+   "key": "变更历史/行[CHG-20261013-01]/第2格",
+   "prop": "文字",
+   "proto": "价格单元格最小有价企业数（k_价）6 家 → 8 家",
+   "project": "价格单元格最小有价企业数6 家 → 8 家",
+   "step": "history-name"
+  },
+  {
+   "key": "变更历史/行[CHG-20261013-01]/第2格",
+   "prop": "高",
+   "proto": "69",
+   "project": "49",
+   "step": "history-name"
+  },
+  {
+   "key": "变更历史/行[CHG-20261013-01]/第2格/字",
+   "prop": "高",
+   "proto": "60",
+   "project": "40",
+   "step": "history-name"
+  },
+  {
+   "key": "变更历史/行[CHG-20261013-01]/第3格",
+   "prop": "高",
+   "proto": "69",
+   "project": "49",
+   "step": "history-name"
+  },
+  {
+   "key": "变更历史/行[CHG-20261013-01]/第4格",
+   "prop": "高",
+   "proto": "69",
+   "project": "49",
+   "step": "history-name"
+  },
+  {
+   "key": "变更历史/行[CHG-20261013-01]/第5格",
+   "prop": "高",
+   "proto": "69",
+   "project": "49",
+   "step": "history-name"
+  },
+  {
+   "key": "变更历史/行[CHG-20261013-01]/第6格",
+   "prop": "高",
+   "proto": "69",
+   "project": "49",
+   "step": "history-name"
+  },
+  {
+   "key": "变更历史/行[CHG-20261013-01]/第7格",
+   "prop": "高",
+   "proto": "69",
+   "project": "49",
+   "step": "history-name"
+  },
+  {
+   "key": "变更历史/行[CHG-20261013-01]/第8格",
+   "prop": "高",
+   "proto": "69",
+   "project": "49",
+   "step": "history-name"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第1格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第2格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第2格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第3格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第4格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第4格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第5格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第5格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第6格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第7格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第8格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20260520-01]/第8格/标签[已生效]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第1格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第2格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第2格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第3格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第4格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第4格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第5格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第5格/小件1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第6格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第7格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第8格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第8格/字",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/行[CHG-20250620-01]/第8格/标签[已生效]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "compound-history"
+  },
+  {
+   "key": "变更历史/表下说明",
+   "prop": "位置 y",
+   "proto": "571",
+   "project": "244",
+   "step": "history-name"
+  },
+  {
+   "key": "变更历史/表下说明/图标",
+   "prop": "位置 y",
+   "proto": "572",
+   "project": "245",
+   "step": "history-name"
+  },
+  {
+   "key": "变更历史/表下说明/链接",
+   "prop": "位置 y",
+   "proto": "571",
+   "project": "244",
+   "step": "history-name"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "页签：变更历史",
+   "protoSize": "1184×344",
+   "projectSize": "1184×344",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 407296,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

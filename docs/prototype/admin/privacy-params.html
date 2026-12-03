@@ -51,7 +51,8 @@
   <template v-else>
   <div v-if="perm==='ro'" class="tip-box orange small mb12">
     <b>只读</b>　当前操作人 {{ me }}（{{ roleOf(me) }}）对防反推参数只读：能看参数、变更单、公告预览和用例结果，<b>不能提交参数变更、不能复核、不能发起或复核生效前撤销</b>，也不能执行用例。
-    防反推参数只有<b>安全审计员</b>和<b>超级管理员</b>能改，提交和复核须是其中不同的两个人。可在页面右上角切换操作人。
+    防反推参数只有<b>安全审计员</b>和<b>超级管理员</b>能改，提交和复核须是其中不同的两个人。可在页面右上角切换操作人。<br>
+    <b>只多一个入口：</b>可以在“<a href="javascript:;" @click="tab='takedown'">导出文件下架</a>”里<b>申请</b>下架已生成的导出文件；复核仍须是安全审计员或超级管理员。
   </div>
 
   <div class="grid c4">
@@ -126,11 +127,15 @@
           <el-table-column label="标准化深度" width="150"><template #default="{row}"><el-tag size="small" :type="row.depth==='L4' ? 'success' : row.depth==='L3' ? 'primary' : 'info'">{{ row.depth }} · {{ row.depthName }}</el-tag></template></el-table-column>
           <el-table-column label="最细地区粒度" width="130"><template #default="{row}">{{ row.geo==='市' ? '地级市' : '省' }}</template></el-table-column>
           <el-table-column label="最细时间粒度" width="130"><template #default="{row}">{{ row.time }}<span v-if="row.time==='日'">（T+1）</span></template></el-table-column>
-          <el-table-column width="150"><template #header>品名以下的整周期<span class="level-tag">V0.13</span></template><template #default="{row}">整{{ row.whole }}<span class="small muted">，不能配到日</span></template></el-table-column>
+          <el-table-column width="150"><template #header>品名以下的整周期<span class="level-tag">V0.13</span></template><template #default="{row}">整{{ wholeOf(row) }}<el-tag size="small" :type="row.own ? 'warning' : 'info'" effect="plain" style="margin-left:6px">{{ row.own ? '单独设' : '按默认值' }}</el-tag></template></el-table-column>
           <el-table-column label="规格段下钻" width="130"><template #default="{row}"><span v-if="row.depth==='L4'"><span class="dot ok"></span>已开放</span><span v-else class="muted"><span class="dot"></span>未开放</span></template></el-table-column>
           <el-table-column label="上游下钻到未开放层级时" min-width="260"><template #default="{row}"><span class="muted">{{ row.geo==='市' && row.time==='日' && row.depth==='L4' ? '—' : '提示“该品类暂不提供此粒度”，不返回任何数值' }}</span></template></el-table-column>
           <el-table-column label="近 30 日量指标屏蔽率" width="170" align="right"><template #default="{row}"><span class="num">{{ row.mask.toFixed(1) }}%</span></template></el-table-column>
         </el-table>
+        <div class="small muted mt8">“最细地区粒度”是品名这一级的。<b>品名以下的层级地区只有全国</b>：规格明细只提供全国的，分省、分市、销售大区只到品名（需求 21.21；省、市是临时限制，销售大区是定稿）。</div>
+        <div class="tip-box orange small mt8" style="line-height:1.75"><b>“最细地区粒度”这一列现在用不上：在平台的整张表联立检查做完并通过反推测试以前，分省、分市、销售大区的数暂不向上游提供</b>（需求 21.24 第三部分）。品名这一级分地区的数和全国的数、各地区的合计放在一起加减，能算出样本不足、本该不显示的数，现有的屏蔽规则挡不住；所以“品名 × 省、市、销售大区”和品名以下一样不出数，“省 × 大类”这类两个方向都有合计的表也不打开，看板、多维查询、导出、定时发送、拉取接口五个出口都一样。各大类配的最细地区粒度保留，不改不删。披露门槛不变。<br><el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>这是临时限制，不是业务方的选择；用哪一种办法补、什么条件下放开还没有定（需求 N-103，OQ-412）。只按省、不分品类的合计出不出，文档没有写，原型按最保守也不出。</div>
+        <div class="small muted mt8"><b>“品名以下的整周期”两处都能改：</b>本页定全平台默认值（上面量指标参数里的“品名以下查询的整周期”，走变更单、另一人复核，现在是{{ wholeDef }}）；各大类可以在<a href="master-category.html">全品类主数据工作台</a>的“披露粒度”里单独设，<b>单独设的不得比默认值更细</b>，和披露粒度的其他变更一样由另一人复核、生效前公告。这张表在本页只读，标“按默认值”的大类跟着默认值走。<b>全平台默认值改粗以后，已经单独设、比新默认值更细的大类随新默认值一起变粗，变更单里列出受影响的大类</b>（业务方 2026-12-03 12:35 UTC）。</div>
+        <div class="small muted mt8"><b>默认值以后又改细时，随默认值变粗过的大类不跟着变细</b>（业务方 2026-12-03 12:54 UTC）：这些大类仍算“单独设”，停在变粗后的那一档；要变细须在全品类主数据工作台另提变更单。</div>
         <div class="small muted mt8">上传粒度（单据行级 / 按日汇总）不是披露参数，也不作为上游可见的维度或筛选条件（PV-60）；两种粒度的数据在企业日粒度事实层合并后统一判定（PV-62）。</div>
       </el-tab-pane>
 
@@ -149,6 +154,7 @@
               <b>{{ row.name }}</b><el-tag size="small" :type="row.dir==='放宽' ? 'danger' : row.dir==='收紧' ? 'success' : 'info'" style="margin-left:6px">{{ row.dir }}</el-tag>
               <el-tag v-if="row.items" size="small" type="info" effect="plain" style="margin-left:6px">一张变更单，{{ row.items.length }} 项同时生效</el-tag>
               <div v-for="it in (row.items || [row])" :key="it.pid" class="mt8"><span v-if="row.items" class="small muted">{{ it.name }}　</span><span class="code">{{ it.from }}</span> <el-icon style="vertical-align:-2px"><Right /></el-icon> <span class="code" style="color:#2b5d9b;background:#eef4fb">{{ it.to }}</span></div>
+              <div v-if="row.affected" class="small mt8" style="color:#8a5a00">受影响的大类（已单独设、比新默认值更细，随新默认值一起变粗）：{{ row.affected.length ? row.affected.map((h) => h.name + '（整' + h.from + ' → ' + row.to + '）').join('、') : '没有' }}</div>
             </template>
           </el-table-column>
           <el-table-column prop="reason" label="变更原因" min-width="200" />
@@ -200,6 +206,7 @@
               <b>{{ row.name }}</b><el-tag size="small" :type="row.dir==='放宽' ? 'danger' : row.dir==='收紧' ? 'success' : 'info'" style="margin-left:6px">{{ row.dir }}</el-tag>
               <el-tag v-if="row.items" size="small" type="info" effect="plain" style="margin-left:6px">一张变更单，{{ row.items.length }} 项同时生效</el-tag>
               <div v-for="it in (row.items || [row])" :key="it.pid" class="mt8"><span v-if="row.items" class="small muted">{{ it.name }}　</span><span class="code">{{ it.from }}</span> <el-icon style="vertical-align:-2px"><Right /></el-icon> <span class="code" style="color:#2b5d9b;background:#eef4fb">{{ it.to }}</span></div>
+              <div v-if="row.affected" class="small mt8" style="color:#8a5a00">受影响的大类（已单独设、比新默认值更细，随新默认值一起变粗）：{{ row.affected.length ? row.affected.map((h) => h.name + '（整' + h.from + ' → ' + row.to + '）').join('、') : '没有' }}</div>
             </template>
           </el-table-column>
           <el-table-column label="生效时间" width="110"><template #default="{row}">{{ row.eff }}</template></el-table-column>
@@ -238,7 +245,7 @@
         <el-table :data="history" border size="small">
           <el-table-column prop="id" label="申请编号" width="146" />
           <el-table-column label="变更内容" min-width="210">
-            <template #default="{row}"><b>{{ row.name }}</b><div class="small" v-if="row.from"><span class="muted">{{ row.from }}</span> → {{ row.to }}</div><div class="small muted" v-else>{{ row.to }}</div></template>
+            <template #default="{row}"><b>{{ row.name }}</b><div class="small" v-if="row.from"><span class="muted">{{ row.from }}</span> → {{ row.to }}</div><div class="small muted" v-else>{{ row.to }}</div><div v-if="row.affected" class="small" style="color:#8a5a00">受影响的大类：{{ row.affected.length ? row.affected.map((h) => h.name + '（整' + h.from + ' → ' + row.to + '）').join('、') : '没有' }}</div></template>
           </el-table-column>
           <el-table-column prop="reason" label="原因 / 复核意见" min-width="220"><template #default="{row}">{{ row.reason }}<div v-if="row.rejectReason" class="small" style="color:#e5484d">驳回意见：{{ row.rejectReason }}</div><div v-if="row.noNoticeReason" class="small muted">不提前公告的原因：{{ row.noNoticeReason }}</div><div v-if="row.revoked" class="small" style="color:#b26a00">生效前撤销：{{ row.revoked.reason }}（{{ row.revoked.by }} 申请，{{ row.revoked.rv }} 复核，{{ row.revoked.rvT }}）。{{ row.revoked.notified ? '已发过公告，已通知全部下游原公告作废' : '没发过公告，不通知下游' }}</div></template></el-table-column>
           <el-table-column label="提交" width="126"><template #default="{row}">{{ row.by }}<div class="small muted num">{{ row.t }}</div></template></el-table-column>
@@ -270,11 +277,12 @@
           <el-table-column prop="ex" label="典型用例" min-width="290" />
           <el-table-column prop="exp" label="期望结果" min-width="270" />
           <el-table-column label="用例数" width="76" align="right"><template #default="{row}"><span class="num">{{ row.n }}</span></template></el-table-column>
-          <el-table-column label="上次执行时间" width="150"><template #default="{row}"><span class="num">{{ row.t }}</span></template></el-table-column>
+          <el-table-column label="上次执行时间" width="150"><template #default="{row}"><span class="num">{{ row.t || '—' }}</span></template></el-table-column>
           <el-table-column label="结果" width="130" align="center">
             <template #default="{row}">
               <el-tag v-if="row.st==='run'" size="small" type="primary" disable-transitions>执行中…</el-tag>
               <el-tag v-else-if="row.st==='wait'" size="small" type="info" disable-transitions>排队中</el-tag>
+              <el-tag v-else-if="row.st==='new'" size="small" type="warning" disable-transitions>新增，未执行</el-tag>
               <el-tag v-else size="small" type="success" disable-transitions>通过 {{ row.n }} / {{ row.n }}</el-tag>
             </template>
           </el-table-column>
@@ -294,6 +302,8 @@
               2. 参数变更复核通过、聚合引擎版本变更、分品类披露粒度调整后，必须回归全部用例。<br>
               3. 用例在隔离的测试数据集上执行，使用构造的虚拟企业数据，不读取任何真实企业的上传明细。<br>
               4. “出口一致”类用例同时校验页面、导出、定时发送、拉取接口四个出口的结果、屏蔽与修约完全一致。<br>
+              4a. V0.21 新增 4 类 6 条（分地区只到品名、销售大区只到品名、两个方向联立、上卷保留成员数取 3），<b>新增后还没有执行</b>；“品名以下 × 省、市、销售大区”的请求在看板、多维查询、导出、定时发送、拉取接口五个出口都被拒绝。V0.24：品名这一级的联立已证实，“品名 × 省、市、销售大区”临时也不出数（需求 21.24 第三部分，放开条件待确认 N-103）；这几条期望结果里“河北只显示焊管这一级的数”“华东只显示焊管这一级的数”，要等分地区的数重新提供以后才看得到，用例原文没有改。<br>
+              4b. “分组差分”一类现有的 6 条都是新建大区的情形（两个大区只相差 1 个市，后创建的不可用）。业务方 2026-12-03 12:32 UTC 确认差集检查保留，修改已有大区的划分也按新建一个分组检查，不满足门槛的不能保存。V0.24 照需求文档附录 C 增补“分组差分：改划分”1 条，<b>新增后还没有执行</b>。<br>
               5. “闸口”类用例校验价格闸口关闭时，上游侧四个出口均不出现任何价格内容。当前闸口状态：<b>{{ $state.gate==='open' ? '已开放' : '未开放' }}</b>，见<a href="price-control.html">价格数据管控</a>。
             </div>
           </div>
@@ -314,7 +324,7 @@
         </div>
         <div class="grid c-3-2 mt12" style="margin-bottom:0">
           <div>
-            <div class="grp-title"><i></i>屏蔽率最高的“地区 × 大类”组合<small>供需匹配：样本不足导致上游“买了看不到”的位置</small></div>
+            <div class="grp-title"><i></i>屏蔽率最高的“地区 × 大类”组合<small>供需匹配：样本不足导致上游“买了看不到”的位置。分地区的数暂不向上游提供（临时限制，需求 N-103），这张表是限制以前的统计；限制期间怎么统计待确认</small></div>
             <el-table :data="maskTop" border size="small">
               <el-table-column prop="geo" label="地区" width="70" />
               <el-table-column prop="cat" label="大类" width="100" />
@@ -334,9 +344,90 @@
           </div>
         </div>
       </el-tab-pane>
+
+      <!-- ============ 导出文件下架 ============
+           业务方 2026-12-03 12:35 UTC：因发现能反推的缺口而停掉某类数据时，已生成、还在有效期内的这类导出文件能立即下架，
+           但要另一人复核通过后才下架，复核前仍可下载；一般情况仍是保留到原定有效期。
+           业务方 2026-12-03 12:54 UTC：运营、安全审计员、超级管理员都能申请，复核只能是安全审计员或超级管理员，申请人本人不能复核；
+           下架后不通知上游用户，用户在导出中心看到状态变为“已下架”；申请原因必填并记入审计 -->
+      <el-tab-pane name="takedown">
+        <template #label>导出文件下架<el-badge v-if="tdWait" :value="1" style="margin-left:6px" /></template>
+        <div class="tip-box blue small mb12" style="line-height:1.75">
+          <b>一般情况：</b>停掉某一类数据以后，上游已经生成的这类导出文件保留到原定有效期（生成后 7 天），期间仍可下载。<br>
+          <b>例外：</b>因为发现了能反推的缺口而停掉的，可以申请把<b>已经生成、还在有效期内</b>的这类文件立即下架。<b>须由另一人复核通过后才下架，复核通过前文件仍可下载</b>（业务方 2026-12-03 12:35 UTC）。下架后上游在导出中心看到文件“已下架”，不能下载，也不能重新生成；任务与审计记录保留。
+        </div>
+        <div class="tip-box small mb12" style="line-height:1.75">
+          <b>谁能申请、谁能复核</b>（业务方 2026-12-03 12:54 UTC）：<b>运营、安全审计员、超级管理员都能申请</b>；<b>复核只能是安全审计员或超级管理员</b>，申请人本人不能复核。运营对防反推参数的其他内容仍是只读，只多这一个申请入口。<br>
+          <b>申请原因必填</b>，申请、复核、下架都记入<a href="audit.html">审计日志</a>。<br>
+          <b>下架后不通知</b>生成这些文件的上游用户；用户在导出中心看到文件状态变为“已下架”，说明只写“平台已停止提供这类数据”。
+        </div>
+        <div class="tip-box orange small mb12" style="line-height:1.75"><el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>下面几点业务方没有说，是原型自己的画法，都不比业务方说的更宽，先照这样做（需求 N-102（6），OQ-417）：入口放在本页的这个页签；按“停掉的数据类别”整类下架，不逐个文件勾选；申请人不能撤回自己的申请，只能由复核人驳回；同时只能有一张待复核的申请；待复核期间上游端不显示有下架申请；已下架的文件不能重新生成；审计日志页没有画下架的示例记录。</div>
+        <div class="row between mb12">
+          <div class="flow-mini"><span>1 申请下架（填原因）</span><el-icon><ArrowRight /></el-icon><span>2 另一人复核；复核前仍可下载</span><el-icon><ArrowRight /></el-icon><span>3 复核通过，文件下架</span></div>
+          <div class="row">
+            <span class="small muted">当前操作人：<b style="color:#1f2d3d">{{ me }}</b>（{{ roleOf(me) }}）<template v-if="!canOp">，可以申请，不能复核</template></span>
+            <el-tooltip :disabled="!tdWait" content="已有一张下架申请待复核，复核有结果以后才能再申请" placement="top"><span><el-button type="primary" :disabled="tdWait || $state.td==='down'" @click="openTd"><el-icon><Remove /></el-icon>申请下架</el-button></span></el-tooltip>
+          </div>
+        </div>
+        <el-table :data="tds" border size="small">
+          <template #empty><el-empty description="没有下架申请。停掉的数据所对应的已生成文件都按原定有效期保留" :image-size="70" /></template>
+          <el-table-column prop="id" label="申请编号" width="140" />
+          <el-table-column label="下架范围" min-width="260">
+            <template #default="{row}">
+              <b>{{ row.cls }}</b>
+              <div class="small muted" style="margin-top:2px">申请时还在有效期内的文件 {{ row.files }} 份，涉及 {{ row.subs }} 个购买主体<span class="ex-tag" style="margin-left:4px">示例数字</span>；已过期的文件已经删除，不在范围内。</div>
+              <div class="small muted">示例厂家东岳钢铁 1 份：EXP-20261122-0058，原定 2026-11-29 11:18 过期　<a :href="expUrl">去上游导出中心看这份文件 ›</a></div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="reason" label="申请原因" min-width="200" />
+          <el-table-column label="申请人" width="120"><template #default="{row}">{{ row.by }}<span class="small muted">（{{ roleOf(row.by) }}）</span><div class="small muted num">{{ row.t }}</div></template></el-table-column>
+          <el-table-column label="复核人" width="120"><template #default="{row}"><template v-if="row.rv">{{ row.rv }}<div class="small muted num">{{ row.rvT }}</div></template><span v-else class="muted">—</span></template></el-table-column>
+          <el-table-column label="状态" width="170">
+            <template #default="{row}">
+              <el-tag size="small" :type="row.status==='待复核' ? 'warning' : row.status==='已下架' ? 'danger' : 'info'">{{ row.status }}</el-tag>
+              <div v-if="row.status==='待复核'" class="small" style="color:#8a5a00;margin-top:2px">复核通过前，文件仍可下载</div>
+              <div v-if="row.status==='已下架'" class="small muted" style="margin-top:2px">{{ row.files }} 份文件已停止下载</div>
+              <div v-if="row.rejectReason" class="small" style="color:#e5484d;margin-top:2px">驳回意见：{{ row.rejectReason }}。文件保留到原定有效期</div>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="150" align="center">
+            <template #default="{row}">
+              <template v-if="row.status==='待复核'">
+                <el-tooltip v-if="!canOp" content="“运营”可以申请下架，不能复核。复核须是安全审计员或超级管理员" placement="top"><span class="small muted">不能复核</span></el-tooltip>
+                <el-tooltip v-else-if="row.by===me" content="申请人不能复核自己的下架申请，请切换为另一位安全审计员或超级管理员" placement="top"><span><el-button link type="primary" disabled>通过</el-button></span></el-tooltip>
+                <template v-else>
+                  <el-button link type="success" @click="approveTd(row)">通过</el-button>
+                  <el-button link type="danger" @click="rejectTd(row)">驳回</el-button>
+                </template>
+              </template>
+              <span v-else class="muted">—</span>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div class="small muted mt8">原型演示：这里的申请和复核结果会带到上游“导出中心”（待复核时那份文件仍可下载，复核通过后显示“已下架”）。<a v-if="$state.td!=='none'" href="javascript:;" @click="resetTd">恢复为没有下架申请</a></div>
+      </el-tab-pane>
     </el-tabs>
   </div>
   </template>
+
+  <!-- 申请下架导出文件 -->
+  <el-dialog v-model="td.show" title="申请下架已生成的导出文件" width="640px">
+    <el-form label-width="110px">
+      <el-form-item label="下架哪一类文件" required>
+        <el-select v-model="td.cls" style="width:100%"><el-option v-for="c in TD_CLS" :key="c.t" :label="c.t" :value="c.t" /></el-select>
+        <div class="small muted" style="line-height:1.6;margin-top:4px">只列已经停掉的数据类别。“分省、分市、销售大区的数暂不提供”是临时限制（需求 N-103），正式系统里这类出数还没有开发、没有已经生成的文件，这里没有列。还在有效期内的这类文件 <b>{{ tdCls.files }}</b> 份，涉及 <b>{{ tdCls.subs }}</b> 个购买主体<span class="ex-tag" style="margin-left:4px">示例数字</span>；已过期的文件已经删除，不用下架。</div>
+      </el-form-item>
+      <el-form-item label="申请原因" required>
+        <el-input v-model="td.reason" type="textarea" :rows="3" placeholder="请说明发现了什么反推缺口、为什么不能等到原定有效期" />
+        <div class="small muted" style="line-height:1.6;margin-top:4px">必填，随申请给复核人看并记入审计。</div>
+      </el-form-item>
+    </el-form>
+    <div class="tip-box blue small">运营、安全审计员、超级管理员都可以申请。提交后须由<b>安全审计员或超级管理员</b>（申请人以外）复核通过才下架；<b>复核通过前，这些文件仍可下载</b>。一般情况不需要申请：停掉的数据所对应的已生成文件保留到原定有效期。</div>
+    <template #footer>
+      <el-button @click="td.show=false">取消</el-button>
+      <el-button type="primary" @click="submitTd">提交下架申请</el-button>
+    </template>
+  </el-dialog>
 
   <!-- 修改参数 -->
   <el-dialog v-model="dlg.show" :title="'修改参数：' + (dlg.p ? dlg.p.name : '')" width="640px">
@@ -377,6 +468,11 @@
       <div v-if="formDir==='放宽'" class="tip-box red small">本次为<b>放宽</b>类变更，会降低对下游企业数据的保护强度：必须提前不少于 7 天公告全部下游企业，下游可在生效前暂停上传或退出。</div>
       <div v-else-if="!form.notice" class="tip-box orange small">下游端公示的披露规则要求“参数调整前通知全部下游”。收紧类变更默认在生效前提前 7 天公告并通知全部下游；可以关闭，<b>关闭时必须填写原因</b>，没填不能提交，原因随变更单给复核人看并留痕。关闭后不提前公告，<b>生效时照常通知全部下游</b>。</div>
       <div v-else class="tip-box blue small">提交后进入“待复核变更”列表，须由<b>另一位</b>有这项权限的人（安全审计员或超级管理员）复核通过后才会生效；系统将于 {{ noticeDate(form) }} 向全部 21,386 家下游企业发送公告。</div>
+      <div v-if="dlg.p.id==='whole'" class="tip-box small mt8" style="line-height:1.75">这里改的是<b>全平台默认值</b>，对没有单独设的大类都生效；改粗（如整旬改整月）是收紧，改细是放宽。各大类单独设在全品类主数据工作台，单独设的不得比默认值更细。<br>
+        <b>受影响的大类</b>（已单独设、比新默认值更细，随新默认值一起变粗；写进这张变更单，复核人看得到）：
+        <template v-if="wholeHit.length"><span v-for="h in wholeHit" :key="h.name" style="margin-right:10px"><el-tag size="small" type="warning" effect="plain">{{ h.name }}</el-tag> 整{{ h.from }} → {{ form.v }}</span></template>
+        <b v-else-if="form.v === dlg.p.v" class="muted">选了新值以后列出</b>
+        <b v-else>没有</b>。<span class="muted">按默认值的 {{ catGrain.filter((c) => !c.own).length }} 个大类跟着默认值走，不单独列。</span></div>
       <div v-if="formDir==='调整'" class="tip-box orange small mt8"><el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>这项变更既不算收紧也不算放宽。公告暂按收紧类的做法（默认提前 7 天，可以关闭，关闭须填原因），是否沿用尚未确认。</div>
     </template>
     <template #footer>
@@ -508,12 +604,27 @@
   const STAFF = [{ n: '林若彤', r: '运营主管', perm: 'ro' }, { n: '吴靖', r: '安全审计员', perm: 'op' }, { n: '周明轩', r: '超级管理员', perm: 'op' },
     { n: '何志远', r: '财务', perm: 'none', note: '权限表里财务对防反推参数没有权限，正式系统里看不到这个页面。' },
     { n: '唐蕾', r: '法务', perm: 'none', note: '平台运营后台的权限表里没有“法务”这个角色，也就没有防反推参数的权限。' }];
+  /* 导出文件下架（业务方 2026-12-03 12:35 UTC）。演示状态放在 $state.td（none、wait、down），上游导出中心跟着变；申请记录存在浏览器本地，
+     没有本地记录而状态不是 none 时（比如从链接带着状态进来）用下面的示例记录 */
+  const TD_CLS = [{ t: '含分省、分市或销售大区规格明细的导出文件（“规格明细只提供全国的”规则之前生成）', files: 37, subs: 21 }];
+  const TD_SAMPLE = { id: 'TD-20261124-01', cls: TD_CLS[0].t, files: 37, subs: 21, reason: '反推测试发现：把这类文件里分省的规格明细和全国的规格明细放在一起相减，能算出样本不足、本该不显示的格子。申请不等原定有效期，提前下架。', by: '吴靖', t: '2026-11-24 14:40', rv: '', rvT: '', status: '待复核' };
+  const TD_LOAD = () => {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem('stp-proto-takedown') || '[]'); } catch (e) { list = []; }
+    const st = STP.state.td, want = st === 'wait' ? '待复核' : st === 'down' ? '已下架' : '';
+    list = list.filter((r) => r.status === '已驳回' || r.status === want);
+    if (want && !list.some((r) => r.status === want)) list.unshift(Object.assign({}, TD_SAMPLE, st === 'down' ? { status: '已下架', rv: '周明轩', rvT: '2026-11-24 15:10' } : {}));
+    return list;
+  };
+  const TD_SAVE = (list) => { try { localStorage.setItem('stp-proto-takedown', JSON.stringify(list)); } catch (e) { /* ignore */ } };
   let tick = 0;
   const nowStr = () => { const m = 32 + (tick++) * 4; return '2026-11-24 ' + (14 + Math.floor(m / 60)) + ':' + STP.pad(m % 60); };
   const P = (o) => Object.assign({ last: null, next: null }, o);
   /* 整周期和回补生效周期在参数表里的写法，由示例数据的配置（M.DIM_OPT.d2Combo、M.BACKFILL）得出 */
   const WHOLE_LV = M.categories.map((c) => (M.DIM_OPT.d2Combo.byCat[c.name] || M.DIM_OPT.d2Combo.def).time);
   const WHOLE_V = WHOLE_LV.every((t) => t === WHOLE_LV[0]) ? '全部大类' + WHOLE_LV[0] : '按大类配置，默认' + M.DIM_OPT.d2Combo.def.time;
+  /* 业务方 2026-12-03 07:09 UTC：整周期两处都能改。本页定全平台默认值（走变更单），全品类主数据工作台可按品类单独设，单独设的不得比默认值更细 */
+  const WHOLE_DEF = M.DIM_OPT.d2Combo.def.time, WHOLE_DEF_V = '整' + WHOLE_DEF;
   const BF_V = M.BACKFILL.cycleText + '，' + M.BACKFILL.dayText;
   const BF_OPTS = ['每旬 1 次，每旬首日（1 日、11 日、21 日）', '每自然月 1 次，每月 1 日', '每季度 1 次，每季度首月 1 日'];
   const PARAMS = [
@@ -531,7 +642,7 @@
     P({ id: 'batch', g: 'vol', name: '最小变更批量', code: '历史重算门槛', type: 'num', v: 10, def: 10, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '新旧成员差集企业数不低于该值且差集整体满足优势度门槛时，才允许按新成员重算历史（PV-33）。' }),
     /* V0.13（PV-133、PV-134，已确认 N-86、N-87）：整周期、回补生效周期、最小回补批量。
        数值为业务方 2026-12-01 确认：整周期所有大类按旬；回补每旬 1 次、每旬首日生效；最小回补批量 5 家，等于 k、不得小于 k。取值来自 M.DIM_OPT、M.BACKFILL */
-    P({ id: 'whole', g: 'vol', name: '品名以下查询的整周期', code: '按大类配置', type: 'select', v: WHOLE_V, def: WHOLE_V, opts: ['全部大类旬', '全部大类月', '全部大类季'].indexOf(WHOLE_V) < 0 ? [WHOLE_V, '全部大类旬', '全部大类月', '全部大类季'] : ['全部大类旬', '全部大类月', '全部大类季'], desc: '品名以下（规格级）的查询、看板、导出、定时发送和拉取接口，时间范围的起止只能选整周期（PV-133）。当前所有大类都按旬：起止落在整旬的边界上，也可以选整月、整季、整年；不能配到日，也不提供周。各大类的取值见下方“分品类披露粒度”。当期没有结束的周期不能选，跨多个周期的范围逐个周期判定。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } }),
+    P({ id: 'whole', g: 'vol', name: '品名以下查询的整周期', code: '全平台默认值', type: 'select', v: WHOLE_DEF_V, def: WHOLE_DEF_V, opts: ['整旬', '整月', '整季'], desc: '品名以下（规格级）的查询、看板、导出、定时发送和拉取接口，时间范围的起止只能选整周期（PV-133）。这里定的是全平台默认值，改动走本页的变更单，由另一人复核。各大类可以在全品类主数据工作台单独设，单独设的不得比默认值更细。当前默认值是' + WHOLE_DEF_V + '：起止落在整' + WHOLE_DEF + '的边界上，也可以选更粗的整周期；不能配到日，也不提供周。各大类现在的取值见下方“分品类披露粒度”。当期没有结束的周期不能选，跨多个周期的范围逐个周期判定。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } }),
     P({ id: 'bfCycle', g: 'vol', name: '回补生效周期', code: '归一回补', type: 'select', v: BF_V, def: BF_V, opts: BF_OPTS.indexOf(BF_V) < 0 ? [BF_V].concat(BF_OPTS) : BF_OPTS, desc: '规格归一引起的历史回补不是处理一条回补一条，在回补生效日集中生效（PV-134）。生效日取整周期的首日：每旬 1 次时是每月 1 日、11 日、21 日。批次在全品类主数据工作台的“归一回补批次”里查看，没有提前回补、强制回补的入口。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } }),
     P({ id: 'bfBatch', g: 'vol', name: '最小回补批量', code: '归一回补门槛', type: 'num', v: M.BACKFILL.minBatch, def: M.BACKFILL.minBatch, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '一个历史格子里，本次待回补的数据涉及的企业数不少于该值，并且这部分数据整体满足优势度门槛，才回补；没达到的留到以后的回补生效日（PV-134）。当前等于格子阈值 k，不得小于 k：取值下限是 5，改成小于 k 的值提交时会被拦住。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } }),
     P({ id: 'kPrice', g: 'price', name: '价格单元格最小有价企业数', code: 'k_价', type: 'num', v: 8, def: 8, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '只统计上传了价格且同意参与披露的企业，有价企业数低于 k_价时价格屏蔽（PV-50）。不得低于 k。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-10-13 17:05', by: '吴靖', rv: '周明轩' } }),
@@ -547,16 +658,23 @@
     ['小池', '数据池只有 19 家', '不提供任何聚合数据', 8], ['单维穷举', '筛选到只有 3 家企业有数据的城市', '该单元格屏蔽', 14], ['优势度', '某单元格 6 家贡献，其中 1 家占 70%', '屏蔽', 12],
     ['合计倒推', '某省下 10 个市仅 1 个市被屏蔽', '被屏蔽市与最小可见市合并为“其他（合并披露）”', 16], ['多选差分', '先查“苏州 + 无锡”，再查“无锡”，苏州自身不满足披露条件', '第一次查询结果不含苏州并提示', 12],
     ['时间差分', '查“1–20 日”与“1–19 日”，20 日当天不满足披露条件', '两次区间结果不能差出 20 日的值', 10], ['池变更差分', '替换 1 家企业后重新导出历史', '变更日前的历史数据与替换前完全一致', 12],
-    ['分组差分', '创建两个只相差 1 个市的自定义大区，该市不满足披露条件', '第二个分组不可用', 6], ['出口一致', '同一查询分别在页面、导出、定时邮件获取', '三者结果、屏蔽、修约完全一致', 18], ['比率屏蔽', '库存可披露但销量被屏蔽的单元格查看可销天数', '可销天数屏蔽', 9],
+    ['分组差分', '创建两个只相差 1 个市的自定义大区，该市不满足披露条件', '第二个分组不可用。V0.24：这是新建大区的情形；同一个大区改划分的情形见“分组差分：改划分”', 6], ['出口一致', '同一查询分别在页面、导出、定时邮件获取', '三者结果、屏蔽、修约完全一致', 18], ['比率屏蔽', '库存可披露但销量被屏蔽的单元格查看可销天数', '可销天数屏蔽', 9],
     ['价格小样本', '某单元格 20 家有销量，其中只有 6 家上传了价格', '销量披露，价格屏蔽', 10, 1], ['价格优势度', '某单元格 10 家有价，其中 1 家占有价销量的 70%', '价格屏蔽', 10, 1],
     ['有价销量反推', '尝试从页面、导出、接口获取有价样本的精确销量或金额合计', '任何出口都得不到；覆盖率只有区间', 9, 1], ['其他品牌单一', '某城市除本厂外只有 1 个品牌在流通，查看“其他品牌”均价', '屏蔽', 7, 1],
     ['价格开关差分', '某下游关闭价格上传并清除历史价格后，上游重新导出历史价格', '历史价格聚合与此前导出的完全一致', 8, 1], ['闸口', '运营后台关闭上游价格功能', '上游侧页面、导出、定时发送、接口均不出现任何价格内容', 12, 1],
     ['粒度筛选', '尝试按上传粒度筛选或分组', '不提供该维度', 5, 1], ['多粒度一致', '同一份数据分别以行级和日汇总上传', '聚合结果和披露判定完全一致', 14, 1],
     ['粒度重复', '同一来源系统同一业务日期先后以两种粒度上传', '与当前设置不符的一方被拒收，销量不翻倍', 8, 1], ['品类粒度', '对只开放到省、到旬的品类下钻到市、到日', '不提供，并提示原因', 12, 1],
-    ['跨地区层级', '焊管 DN50 × 3.5 在全国范围可见；分省查看，有货的省里只有一个省不可见。用全国的数减去其余各省的数', '这个格子在数值最小的可见省里也不单独显示，相减只能得到两个省的合计，合计仍不满足披露条件的继续隐藏；下钻到市、四个出口的结果一致，标识不区分是样本不足还是追加隐藏', 12, 0, 'V0.13'],
+    ['跨地区层级', '焊管 DN50 × 3.5 在全国范围可见；分省查看，有货的省里只有一个省不可见。用全国的数减去其余各省的数', '这个格子在数值最小的可见省里也不单独显示，相减只能得到两个省的合计，合计仍不满足披露条件的继续隐藏；下钻到市、四个出口的结果一致，标识不区分是样本不足还是追加隐藏。V0.21：规则保留；分地区不出品名以下的数期间，厂家端这样的请求被拒绝，用不上', 12, 0, 'V0.13'],
     ['整周期', '规格级查询先查“11 月 1 日至 23 日”，再查“11 月 1 日至 22 日”，两次相减；或把时间选到没有结束的本旬、按周选', '不能这样查：起止只能选整周期，没有按日的日历，当期未结束的周期不能选，不提供周；拉取接口按参数不合法拒绝。跨周期的范围逐个周期判定', 11, 0, 'V0.13'],
     ['归一回补', '只有 1 家企业使用的一种规格写法经运营处理后归入某个规格。厂家对比回补前后的两次导出', '历史数据不回补，两次导出相同。任何格子回补前后的差或者是零，或者满足最小回补批量和优势度；回补生效日之前历史数据不变，后台没有提前回补、强制回补的入口', 10, 0, 'V0.13'],
-  ].map((a) => ({ cat: a[0], ex: a[1], exp: a[2], n: a[3], v2: !!a[4], tag: a[5] || '', t: '2026-11-24 10:05', st: 'pass' }));
+    /* 需求文档 V0.21 附录 C 增补的 6 条（21.21）。新增，还没有执行过 */
+    ['分地区只到品名', '厂家查河北的焊管，再按规格或壁厚展开；把规格筛成 DN50，再以省为行维度；查全国的焊管 DN50 各壁厚', '前两种不提供：河北只显示焊管这一级的数，设了品名以下的条件时地区只能是全国，请求被拒绝，五个出口都一样。全国的规格明细照常提供，合并、上卷、补充屏蔽的规则不变', 3, 0, 'V0.21', 'new'],
+    ['销售大区只到品名', '厂家把江苏、山东划成“华东”，查华东的焊管 DN50 壁厚 3.5', '不提供；华东只显示焊管这一级的数。以后放开分省的规格明细，大区仍然只到品名', 1, 0, 'V0.21', 'new'],
+    ['两个方向联立', '河北的两个壁厚各只有 3 家（同样 3 家），山西其中一个壁厚 3 家，江苏、山东都满足门槛；厂家想用全国的两个壁厚减各省、再减山西的“其他”得到河北两个壁厚的合计', '算不出：分省不出壁厚的数，厂家拿不到各省的数和山西的“其他”', 1, 0, 'V0.21', 'new'],
+    ['上卷保留成员数取 3', 'DN50 下面六个壁厚，两个不满足门槛，并进“其他”时带走一个最小的可见壁厚，还剩三个能单独显示；另一个规格并完以后只剩两个', '第一个规格保留明细，显示三个壁厚和“其他”；第二个规格整组上卷，只显示规格合计', 1, 0, 'V0.21', 'new'],
+    /* 需求文档 V0.24 附录 C 增补的 1 条（21.24）。场景和预期照原文；新增，还没有执行过 */
+    ['分组差分：改划分', '厂家已有大区“苏南”（苏州、无锡、常州），想改成再加上镇江，镇江单独不满足披露条件；或者改之后的划分和本厂另一个大区只相差一个不满足披露条件的市', '这次改动不能保存，大区保持原来的划分；用改之前和改之后的数相减，或者用改之后的大区和另一个大区的数相减，都得不到那个市的数。给厂家的提示写到多细待确认（N-104），答复以前只说改动没有保存', 1, 0, 'V0.24', 'new'],
+  ].map((a) => ({ cat: a[0], ex: a[1], exp: a[2], n: a[3], v2: !!a[4], tag: a[5] || '', t: a[6] === 'new' ? '' : '2026-11-24 10:05', st: a[6] || 'pass' }));
   const MASK = { 建筑钢材: [6.8, 18.5], 热轧板卷: [9.4, 24.1], 中厚板: [14.2, 31.6], 冷轧及涂镀: [17.5, 38.2], 管材: [21.3, 44.7], 型钢: [19.6, 42.3], 优特钢: [33.8, 58.9], 不锈钢: [41.2, 66.4] };
   const DEPTH = { L2: '品名', L3: '材质', L4: '规格段' };
 
@@ -568,6 +686,7 @@
           { k: 'vol', t: '量指标参数', d: '适用于销量、库存及其派生指标，共 15 项' },
           { k: 'price', t: '价格类参数', d: '价格单元格独立判定，量指标被屏蔽的单元格价格一并屏蔽；取值以法务意见为准，共 8 项' }],
         params: PARAMS,
+        TD_CLS, tds: TD_LOAD(), td: { show: false, cls: TD_CLS[0].t, reason: '' },
         pending: [
           { id: 'CHG-20261123-01', pid: 'pTime', name: '价格最细时间粒度与延迟', from: '日，T+1', to: '日，T+3', raw: '日，T+3', dir: '收紧', reason: '法务初步意见：成交价格的发布延迟不宜少于 3 天，以降低即时价格信息交换的风险。', effMode: 'date', eff: '2026-12-01', notice: true, days: 7, by: '吴靖', t: '2026-11-23 16:42' }],
         history: [
@@ -587,7 +706,7 @@
           { t: '2026-11-20 02:14', why: '聚合引擎 v1.8.2 发布前回归', by: '系统（发布流水线）', n: 212 },
           { t: '2026-10-13 17:20', why: '参数变更 CHG-20261013-01 复核通过后、生效前回归', by: '吴靖', n: 212 },
           { t: '2026-09-22 16:55', why: '参数变更 CHG-20260922-01 复核通过后、生效前回归', by: '吴靖', n: 204 }],
-        catGrain: M.categories.map((c) => ({ name: c.name, depth: c.depth, depthName: DEPTH[c.depth], geo: c.geo, time: c.time, whole: (M.DIM_OPT.d2Combo.byCat[c.name] || M.DIM_OPT.d2Combo.def).time, mask: MASK[c.name][0] })),
+        catGrain: M.categories.map((c) => ({ name: c.name, depth: c.depth, depthName: DEPTH[c.depth], geo: c.geo, time: c.time, whole: M.DIM_OPT.wholeOwn[c.name] || M.DIM_OPT.d2Combo.def.time, own: !!M.DIM_OPT.wholeOwn[c.name], mask: MASK[c.name][0] })),
         maskTop: [
           { geo: '甘肃', cat: '不锈钢', r: 92, cells: 1260, band: '低于 5', act: '定向招募；披露粒度已调到省、旬' },
           { geo: '重庆', cat: '优特钢', r: 84, cells: 2140, band: '5–9', act: '定向招募' },
@@ -604,6 +723,16 @@
       offDefault() { return this.params.filter((p) => p.v !== p.def).length; },
       caseTotal() { return this.tests.reduce((a, t) => a + t.n, 0); },
       passTotal() { return this.tests.filter((t) => t.st === 'pass').reduce((a, t) => a + t.n, 0); },
+      wholeDef() { return this.params.find((p) => p.id === 'whole').v; },
+      tdWait() { return this.tds.some((r) => r.status === '待复核'); },
+      tdCls() { return this.TD_CLS.find((c) => c.t === this.td.cls) || this.TD_CLS[0]; },
+      expUrl() { return STP.withState('../upstream/export.html'); },
+      /* 全平台默认值改粗时受影响的大类：已单独设、比新默认值更细的，随新默认值一起变粗（业务方 2026-12-03 12:35 UTC），写进变更单 */
+      wholeHit() {
+        if (!this.dlg.p || this.dlg.p.id !== 'whole') return [];
+        const U = ['旬', '月', '季'], n = U.indexOf(String(this.form.v).slice(1));
+        return this.catGrain.filter((c) => c.own && U.indexOf(this.wholeOf(c)) < n).map((c) => ({ name: c.name, from: this.wholeOf(c) }));
+      },
       formDir() { return this.dlg.p ? this.dirOf(this.dlg.p, this.form.v) : ''; },
       /* 已复核、还没到生效时间的变更单 */
       queue() { return this.history.filter((h) => h.status === '已复核，待生效'); },
@@ -623,10 +752,41 @@
       },
     },
     watch: {
-      me() { if (!this.canOp) { this.dlg.show = false; this.both.show = false; this.rv.show = false; } },
+      me() { if (!this.canOp) { this.dlg.show = false; this.both.show = false; this.rv.show = false; } if (this.perm === 'none') this.td.show = false; },
     },
     methods: {
       roleOf(n) { return STAFF.find((s) => s.n === n).r; },
+      /* 导出文件下架：申请（原因必填）→ 另一人复核 → 下架；复核通过前文件仍可下载 */
+      openTd() { if (this.perm === 'none') return; this.td = { show: true, cls: this.TD_CLS[0].t, reason: '' }; },
+      submitTd() {
+        if (this.perm === 'none') return;
+        if (!this.td.reason.trim()) return ElementPlus.ElMessage({ message: '请填写申请原因', type: 'warning' });
+        const c = this.tdCls;
+        this.tds.unshift({ id: 'TD-20261124-0' + (this.tds.length + 1), cls: c.t, files: c.files, subs: c.subs, reason: this.td.reason.trim(), by: this.me, t: nowStr(), rv: '', rvT: '', status: '待复核' });
+        TD_SAVE(this.tds); this.$setState('td', 'wait'); this.td.show = false;
+        this.$demo('已提交下架申请，等待安全审计员或超级管理员（申请人以外）复核。复核通过前，这些文件仍可下载。');
+      },
+      approveTd(row) {
+        if (this.deny()) return;
+        if (row.by === this.me) return this.$info('申请人不能复核自己的下架申请，请切换为另一位安全审计员或超级管理员');
+        ElementPlus.ElMessageBox.confirm('复核通过后，这 ' + row.files + ' 份还在有效期内的文件立即停止下载，不能恢复。', '通过下架申请？', { confirmButtonText: '通过，立即下架', cancelButtonText: '取消', type: 'warning' }).then(() => {
+          row.status = '已下架'; row.rv = this.me; row.rvT = nowStr();
+          TD_SAVE(this.tds); this.$setState('td', 'down');
+          this.$demo('复核通过，' + row.files + ' 份文件已下架；申请、复核、下架已记入审计日志');
+        }).catch(() => {});
+      },
+      rejectTd(row) {
+        if (this.deny()) return;
+        if (row.by === this.me) return this.$info('申请人不能复核自己的下架申请，请切换为另一位安全审计员或超级管理员');
+        ElementPlus.ElMessageBox.prompt('请填写驳回意见（申请人可见，记入审计）', '驳回下架申请', { confirmButtonText: '确认驳回', cancelButtonText: '取消', inputPlaceholder: '驳回意见', inputValidator: (v) => !!(v && v.trim()) || '请填写驳回意见' }).then(({ value }) => {
+          row.status = '已驳回'; row.rv = this.me; row.rvT = nowStr(); row.rejectReason = value.trim();
+          TD_SAVE(this.tds); this.$setState('td', 'none');
+          this.$demo('已驳回，文件保留到原定有效期');
+        }).catch(() => {});
+      },
+      resetTd() { this.tds = []; TD_SAVE([]); this.$setState('td', 'none'); },
+      /* 大类现在的整周期：按默认值的取默认值；单独设的取自己的值，比默认值更细时随默认值变粗，仍算单独设，默认值再改细时不跟（业务方 2026-12-03 12:54 UTC） */
+      wholeOf(c) { const U = ['旬', '月', '季'], d = this.wholeDef.slice(1); return c.own && U.indexOf(c.whole) >= U.indexOf(d) ? c.whole : d; },
       /* 没有防反推参数操作权限的人，提交、复核、撤回、生效前撤销、执行用例都拦住 */
       deny() {
         if (this.canOp) return false;
@@ -673,7 +833,7 @@
       },
       draft() {
         const p = this.dlg.p, f = this.form;
-        return { pid: p.id, name: p.name + (p.code.length < 5 ? '（' + p.code + '）' : ''), from: this.disp(p, p.v), to: this.disp(p, f.v), raw: f.v, dir: this.formDir || '调整', reason: f.reason || '（未填写）', effMode: f.effMode, eff: f.eff, notice: f.notice, noNoticeReason: f.notice ? '' : (f.noNoticeReason || '').trim(), days: f.days };
+        return { pid: p.id, name: p.name + (p.code.length < 5 ? '（' + p.code + '）' : ''), from: this.disp(p, p.v), to: this.disp(p, f.v), raw: f.v, dir: this.formDir || '调整', reason: f.reason || '（未填写）', effMode: f.effMode, eff: f.eff, notice: f.notice, noNoticeReason: f.notice ? '' : (f.noNoticeReason || '').trim(), days: f.days, affected: p.id === 'whole' ? this.wholeHit.map((h) => Object.assign({}, h)) : undefined };
       },
       submit() {
         if (this.deny()) return;
