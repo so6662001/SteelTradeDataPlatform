@@ -21,12 +21,12 @@
    "region": "弹窗：添加条件",
    "protoSize": "600×389",
    "projectSize": "600×389",
-   "differing": 14,
+   "differing": 0,
    "clearlyDiffering": 0,
-   "maxDelta": 1,
+   "maxDelta": 0,
    "total": 233400,
-   "box": "x 370–374，y 67–97",
-   "diffImage": "pixel-diff/20-dialog-add.png"
+   "box": null,
+   "diffImage": null
   }
  ]
 }

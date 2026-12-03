@@ -166,8 +166,8 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     scopes: ['pending'],
     title:
       '有待生效的版本时：原型照样能添加条件、删除条件、套用模板、回滚；工程这些入口点不了（鼠标停上去有说明），条件上面多一条橙色的说明“vN 待生效……要再修改销售规则，先在版本历史里撤销它”',
-    reason: '后端规定一种规则同时只能有一个待生效的版本，有待生效的版本时不能再存草稿（返回 3962），要先撤销它（OQ-333）。页面先拦住，不让人点了才看到报错。抹平的办法：在工程的画面上把这些按钮改成能点的样子，把那条说明拿掉。',
-    ref: 'OQ-333；docs/prd/04 的 SM-09；错误码 3962；docs/dev/tasks/M2.md T-M2-04 的记录',
+    reason: '后端规定一种规则同时只能有一个待生效的版本，有待生效的版本时不能再存草稿（返回 3965），要先撤销它（OQ-333）。页面先拦住，不让人点了才看到报错。抹平的办法：在工程的画面上把这些按钮改成能点的样子，把那条说明拿掉。',
+    ref: 'OQ-333；docs/prd/04 的 SM-09；错误码 3965；docs/dev/tasks/M2.md T-M2-04 的记录',
     async apply(_proto, project) {
       await enable(project, '.stp-page-head .actions button:not(.el-button--primary), [data-block="rules"] .card-title .right button:not(.el-button--primary), [data-block="rules"] .natural-rule .side button, #tpl-card button, [data-block="history"] button')
       await project.evaluate(() => document.querySelector('[data-role="locked-tip"]')?.remove())

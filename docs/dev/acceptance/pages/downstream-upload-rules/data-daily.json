@@ -335,7 +335,7 @@
    "region": "来源系统、当前生效版本、页签",
    "protoSize": "1184×146",
    "projectSize": "1184×146",
-   "differing": 16,
+   "differing": 23,
    "clearlyDiffering": 0,
    "maxDelta": 2,
    "total": 172864,
@@ -346,12 +346,12 @@
    "region": "上传条件",
    "protoSize": "780×505",
    "projectSize": "780×505",
-   "differing": 8,
+   "differing": 0,
    "clearlyDiffering": 0,
-   "maxDelta": 1,
+   "maxDelta": 0,
    "total": 393900,
-   "box": "x 0–2，y 498–501",
-   "diffImage": "pixel-diff/11-daily-rules.png"
+   "box": null,
+   "diffImage": null
   }
  ]
 }

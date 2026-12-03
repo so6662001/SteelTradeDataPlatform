@@ -917,11 +917,11 @@
    "region": "来源系统、当前生效版本、页签",
    "protoSize": "1184×146",
    "projectSize": "1184×146",
-   "differing": 8,
+   "differing": 16,
    "clearlyDiffering": 0,
-   "maxDelta": 1,
+   "maxDelta": 2,
    "total": 172864,
-   "box": "x 0–2，y 140–143",
+   "box": "x 0–1183，y 140–143",
    "diffImage": "pixel-diff/02-overview.png"
   },
   {
@@ -939,11 +939,11 @@
    "region": "规则模式",
    "protoSize": "390×208",
    "projectSize": "390×208",
-   "differing": 16,
+   "differing": 23,
    "clearlyDiffering": 0,
    "maxDelta": 2,
    "total": 81120,
-   "box": "x 0–389，y 202–205",
+   "box": "x 0–389，y 3–205",
    "diffImage": "pixel-diff/04-modes.png"
   },
   {
