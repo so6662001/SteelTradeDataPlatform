@@ -2598,6 +2598,25 @@ T-M1-08。厂家申请资格、交证明材料、运营初审和另一人复核�
 
 留痕：提交 `QUALIFICATION_SUBMIT`，初审和复核 `QUALIFICATION_REVIEW`，暂停、恢复、撤销、到期 `QUALIFICATION_STATUS_CHANGE`，改材料清单 `QUALIFICATION_CHECKLIST_CHANGE`，运营看申请详情、资格详情、证明材料 `DATA_QUERY`。通知：提交以后给运营 `OP_PENDING_REVIEW`，有了结论给企业 `UP_QUALIFICATION_REVIEW_RESULT`，暂停、撤销、到期提醒给企业 `UP_QUALIFICATION_STATUS_CHANGED`。“已到期”“恢复”在通知词表里没有对应的事件，不发。
 
+### 审核页要的三样补充数据（T-M1-23）
+
+都是只读、只加字段，没有加表、加迁移脚本、加错误码，也没有新的读申请、读资格的语句：在统计本来就读出来的行上算。
+
+**一、申请详情里的营业执照经营范围**（`QualificationApplicationDetail.businessScope`）。取自企业认证端口 `EnterpriseCertification.businessScope`，每次看详情时现读，不落库；应用里没有接企业认证、认证那边没有这家企业、或者认证结果里没有经营范围时，这个字段不带。现在企业认证是替身：没有配的企业给一段带“（替身数据）”字样的固定文字，要别的内容就配 `sdp.ports.enterprise-certification.stub.enterprises[n].business-scope`。真的来源在 T-M9-04 接。
+
+**二、按资格品类统计**（`GET /api/biz/admin/qualification-stats`）多了每一行的“驳回的主要原因”和一行“合计”。
+
+- 驳回的主要原因（`mainRejectReasons`、`rejectedUnclassified`）〔自行决定，依据里没有写“主要”怎么定〕：看这一行里驳回的申请上记着的四项审核内容（`ReviewCheck`），数每一项被判为不满足的次数，次数最多的那一项就是主要原因；并列最多的都给，按四项固定的先后排；一份申请有几项不满足的，每一项各计一次。说法（`label`）是这一项的叫法加上不满足时的答案，例如“是否有自己的生产能力：否”。驳回的申请里没有记哪一项不满足的（初审只写了依据，或者初审四项都满足、复核驳回的）归不了类，单独数在 `rejectedUnclassified` 里，不进排名。原型那一列里的“经营范围以销售为主”之类是自由文字的示例，系统里没有对应的结构化数据，给不出来。
+- 去重的办法：一份申请申报几个品类就在几个品类各计一次；申报了钢材的在“钢材小计”计一次，申报了非钢材的在“非钢材小计”计一次（两类都报的两边各一次）；“合计”（`total`）里每份申请只计一次。所以合计不等于各品类之和，有两类都报的申请时也不等于两行小计之和。厂家数同理：合计是现在资格有效、至少登记着一个有效大类的企业数，一家只算一次。合计那一行的 `steel` 固定是 `true`，没有意义，不要用。合计的通过、驳回和指标卡的 `recentPassed`、`recentRejected` 是同一批申请，对得上。
+
+**三、指标卡“已取得资格的厂家”按购买主体归并的数**（`QualificationOverview.grantedBuyers`：`total`、`steelOnly`、`nonSteelOnly`、`both`、`truncated`）。原来按企业数的三个数（`grantedSteelOnly`、`grantedNonSteelOnly`、`grantedBoth`）照旧保留。
+
+- 看的是同一批资格（状态是已通过的，钢材、非钢材看资格上的两个标记）。企业有**已生效**的集团归并关系的，算在那个购买主体的本部企业名下；同一个购买主体下的几家算一个，钢材、非钢材取并集（一家只有钢材、另一家只有非钢材，合起来是“两类都有”）。登记了还没有复核的、复核不通过的、已解除的归并不算。没有被归并的企业自己算一个。所以归并以后的数不会比企业数大，没有集团归并时两边相等。
+- 怎么读：已通过的资格一批 200 份、按（状态，资格标识）索引翻，最多 5000 份（超过时 `truncated` 为真）；每批再读两条按键取的语句——归并关系按“企业、未结束标记”的唯一键（`uk_bm_enterprise_open`），购买主体按主键。入口是 `QualificationGroupLookup.principalsOf`。
+- 应用读不到购买主体时（没有 `BuyerQueries` 的应用用的是 `OwnEnterpriseGroupLookup`）答不了，`grantedBuyers` 不带，不拿企业数顶替。`sdp-biz-api` 读得到。
+
+原型里第五样“付费与在订名额”是 T-M3-06 的，这里没有做。
+
 ### 配置项
 
 | 配置项 | 默认 | 说明 |
@@ -2649,6 +2668,7 @@ P 线的 3750 至 3769，都在 `QualificationErrorCode`。
 - 品牌关联到品牌字典：`QualificationOpsIT` 看领域事件（通过才发、带什么、订阅方出错复核照样生效）；`QualificationBrandLinkerTest`（替身）看六种情况各自怎么判、只关联没有归属的同名品牌、出错不往外抛；`AdminQualificationApiTest` 里有一条走真的 HTTP 和真的品牌字典：往 `md_mill`、`md_brand` 等四张表里写一个生产厂家、四个品牌（标识 9600501 至 9600599），四家企业复核通过以后一个关联上、三个各因一种原因没关联，跑完连同变更日志一起删掉。
 - 测试用的企业标识在 9520000 至 9524999 里（上面说的种子企业除外）；种子脚本和它的测试用临时表 `it_cls_seed_` 开头。
 - **性能自检** `QualificationQueryPlanIT`：在临时表上造 1500 家厂家的资格和申请，看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/qualification-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-08/perf-report.txt`。
+- T-M1-23 补的：`QualificationStatisticsTest`（不连库）看“驳回的主要原因”怎么定、按购买主体怎么归并；`QualificationOpsIT` 多了三条（驳回原因和合计的去重、按购买主体归并随归并关系的登记、复核、解除和资格暂停怎么变、详情里的经营范围），原来“指标卡和按品类统计”那一条补了合计和归并的断言；`QualificationQueryPlanIT` 在临时表里另造 150 个集团，量指标卡和按品类统计带上新数据以后的用时，`EnterpriseQueryPlanIT` 多看一条“按主键取一组购买主体”的计划；`AdminQualificationApiTest` 走真的 HTTP 看三个接口的新字段（业务库是共用的，数只和操作之前比）。端口那边 `EnterpriseCertificationPortContract` 多一条经营范围的。这一次的性能自检结果存在 `docs/dev/acceptance/T-M1-23/perf-report.txt`。
 
 ## 披露参数与分品类披露粒度
 

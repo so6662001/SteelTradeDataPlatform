@@ -69,6 +69,7 @@ sdp:
 | --- | --- | --- |
 | `sdp.ports.<端口>.provider` | 无 | 见上一节 |
 | `sdp.ports.enterprise-certification.stub.enterprises[n].enterprise-id`、`.name`、`.credit-code`、`.status` | 空列表；`status` 默认 `CERTIFIED` | 替身启动时就有的企业 |
+| `sdp.ports.enterprise-certification.stub.enterprises[n].business-scope` | 不配时是替身的固定文字“（替身数据）钢铁冶炼、钢压延加工；金属制品制造、销售” | 这家企业营业执照上的经营范围（T-M1-23） |
 | `sdp.ports.payment.stub.auto-settle` | `false` | 查询待支付的支付单时，自动按金额尾数规则给出结果 |
 | `sdp.ports.payment.stub.cashier-base-url` | `https://stub.invalid/cashier` | 收银台地址的前缀 |
 | `sdp.ports.bank-transfer.stub.auto-receipt` | `true` | 登记对公转账时，自动按金额尾数规则生成银行到账 |
@@ -111,12 +112,15 @@ sdp:
 | `findByCreditCode(统一社会信用代码)` | 按信用代码查（邀请流程判断名单上的企业是否已在平台，FL-10）。查到与否都不能回显给邀请方（UP-82） |
 | `requireCertified(企业标识)` | 要求已认证，否则报 3281。不存在、未提交、审核中、已失效都算没有通过 |
 
-认证状态：`NOT_SUBMITTED` 未提交、`IN_REVIEW` 审核中、`CERTIFIED` 已认证、`INVALIDATED` 已失效。返回的内容只有企业标识、企业名称、统一社会信用代码、状态、认证通过时间；不取法定代表人、联系人、电话，也不提供“上游还是下游”“集团关系”（这些由本板块自己登记和审核）。
+认证状态：`NOT_SUBMITTED` 未提交、`IN_REVIEW` 审核中、`CERTIFIED` 已认证、`INVALIDATED` 已失效。返回的内容只有企业标识、企业名称、统一社会信用代码、状态、认证通过时间、营业执照经营范围；不取法定代表人、联系人、电话，也不提供“上游还是下游”“集团关系”（这些由本板块自己登记和审核）。
+
+营业执照经营范围（`businessScope`，T-M1-23 加的只读字段）：运营审厂家资格时对照着看“是不是生产厂家”。货袋子没有给时为 null；前后的空白去掉，空白当作没有给；最长 2000 个字符（`MAX_BUSINESS_SCOPE_LENGTH`，超过算实现的错，报参数格式不对）〔自行决定，货袋子那边的长度还不知道〕。它不进 `toString()`、不进日志。原来五个参数的构造方法还在，等于没有给经营范围。真的来源在 T-M9-04 接。
 
 替身：
 
 - **没有登记的企业一律查不到**，替身不会凭空造出已认证的企业。
 - 登记办法：配置 `sdp.ports.enterprise-certification.stub.enterprises`，或测试代码调 `register(企业标识, 名称, 信用代码, 状态)`。
+- 经营范围：上面两种办法登记的企业，没有另外给经营范围时，替身给一段固定文字 `STUB_BUSINESS_SCOPE`，开头是“（替身数据）”，好让看的人知道这不是真的。要别的内容：配置里写 `business-scope`，或者调 `register(企业标识, 名称, 信用代码, 状态, 经营范围)`、`setBusinessScope(企业标识, 经营范围)`；经营范围传 null 是模拟“货袋子没有给”。`setStatus` 不动经营范围。
 - `setStatus(企业标识, 状态)` 模拟认证被撤销或审核通过；`remove(企业标识)` 移除。
 - 认证服务不可用：`faults()`。这时 `requireCertified` 报 5201 或 5202，不会当成“未认证”。
 

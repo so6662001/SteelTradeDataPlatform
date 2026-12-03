@@ -350,6 +350,10 @@ class EnterpriseQueryPlanIT {
         check("归并关系 一家企业没结束的那一条", "Point_Get:uk_bm_enterprise_open", buyers.openMemberOfSql(), FIRST_ID + 403);
         check("归并关系 一组企业（200 家）没结束的", "Batch_Point_Get", buyers.openMembersOfSql(200),
                 ids(200, FIRST_ID + 1, 1));
+        // 资格统计按购买主体归并着数时（T-M1-23），每批 200 家企业读上面那一条，再按主键读它们归并到的购买主体
+        Plan group = check("购买主体 一组（200 个）按标识", "Batch_Point_Get", buyers.buyersByIdsSql(200),
+                ids(200, FIRST_BUYER, 40));
+        assertThat(group.scannedRows()).isLessThanOrEqualTo(200);
         check("归并关系 一个购买主体下已生效的（195 家）", "IndexRangeScan:idx_bm_buyer", buyers.membersSql(), FIRST_BUYER,
                 MemberStatus.ACTIVE.name(), 200);
         check("归并关系 一组购买主体（101 个）各有多少已生效的关联企业", "IndexRangeScan:idx_bm_buyer",

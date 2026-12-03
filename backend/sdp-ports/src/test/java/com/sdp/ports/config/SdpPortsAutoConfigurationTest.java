@@ -12,6 +12,7 @@ import com.sdp.ports.banktransfer.SubmitTransferClaimCommand;
 import com.sdp.ports.banktransfer.stub.StubBankTransferReconciliationPort;
 import com.sdp.ports.certification.CertificationStatus;
 import com.sdp.ports.certification.EnterpriseCertificationPort;
+import com.sdp.ports.certification.stub.StubEnterpriseCertificationPort;
 import com.sdp.ports.invite.InviteKind;
 import com.sdp.ports.invite.InviteRegistrationPort;
 import com.sdp.ports.invite.NotProvidedInviteRegistrationPort;
@@ -400,9 +401,15 @@ class SdpPortsAutoConfigurationTest {
                 "sdp.ports.enterprise-certification.stub.enterprises[1].enterprise-id=1002",
                 "sdp.ports.enterprise-certification.stub.enterprises[1].name=审核中的企业",
                 "sdp.ports.enterprise-certification.stub.enterprises[1].credit-code=91310000MA1K4BBB0B",
+                "sdp.ports.enterprise-certification.stub.enterprises[1].business-scope=金属材料销售；钢材加工配送",
                 "sdp.ports.enterprise-certification.stub.enterprises[1].status=IN_REVIEW").run(context -> {
             EnterpriseCertificationPort port = context.getBean(EnterpriseCertificationPort.class);
             assertThat(port.requireCertified(1001L).enterpriseName()).isEqualTo("华东某钢厂有限公司");
+            // 经营范围：配置里没有给的用替身的示例文字，给了的用给的
+            assertThat(port.requireCertified(1001L).businessScope())
+                    .isEqualTo(StubEnterpriseCertificationPort.STUB_BUSINESS_SCOPE);
+            assertThat(port.findByEnterpriseId(1002L).orElseThrow().businessScope())
+                    .isEqualTo("金属材料销售；钢材加工配送");
             assertThat(port.findByEnterpriseId(1002L).orElseThrow().status())
                     .isEqualTo(CertificationStatus.IN_REVIEW);
             assertThat(port.findByEnterpriseId(1003L)).isEmpty();
