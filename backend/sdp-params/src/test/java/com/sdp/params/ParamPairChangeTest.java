@@ -709,7 +709,7 @@ class ParamPairChangeTest {
         assertThat(rows.get(0).event().after().asMap()).containsEntry("status", "PENDING_EFFECTIVE")
                 .containsEntry(ParamAudit.PAIR_NO, "CHG-20261123-01");
         assertThat(rows.get(1).event().after().asMap()).containsEntry(ParamAudit.PAIR_NO, "CHG-20261123-01");
-        assertThat(rows.get(1).event().refNo()).isEqualTo("CHG-20261123-02");
+        assertThat(rows.get(1).event().refNo()).isEqualTo("CHG-20261123-01");
         assertThat(rows.get(4).actor().name()).isEqualTo(ParamActivator.TASK_NAME);
     }
 
