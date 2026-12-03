@@ -350,6 +350,30 @@ class DeclarationCheckServiceIT {
         assertThat(pages(CheckStatus.EXPLAINED, 2)).isEmpty();
     }
 
+    @Test
+    void 清单里的企业都没有画像_清单照常返回_提醒和记录说明照常返回_所在地为空() {
+        long first = fx.newAdmitted(STEEL);
+        long second = fx.newAdmitted(STEEL);
+        fx.checkService.check(first, mismatch(STEEL_3));
+        fx.checkService.check(second, mismatch(STEEL_3));
+
+        List<Item> everything = pages(null, 10);
+        assertThat(everything).extracting(item -> item.check().enterpriseId()).containsExactly(second, first);
+        assertThat(everything).allSatisfy(item -> assertThat(item.cityName()).isNull());
+
+        AtomicReference<Item> reminded = new AtomicReference<>();
+        as(operator(501), () -> reminded.set(
+                fx.checkService.remind(first, List.of(RemindChannel.PHONE), null)));
+        assertThat(reminded.get().check().status()).isEqualTo(CheckStatus.REMINDED);
+        assertThat(reminded.get().cityName()).isNull();
+
+        AtomicReference<Item> explained = new AtomicReference<>();
+        as(operator(501), () -> explained.set(
+                fx.checkService.explain(second, ExplainOutcome.EXPLAINED, "管材是代同行开票，不是自营")));
+        assertThat(explained.get().check().status()).isEqualTo(CheckStatus.EXPLAINED);
+        assertThat(explained.get().cityName()).isNull();
+    }
+
     // ------------------------------------------------------------ 权限
 
     @Test

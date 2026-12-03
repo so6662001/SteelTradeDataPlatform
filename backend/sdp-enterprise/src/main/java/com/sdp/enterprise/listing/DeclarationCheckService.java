@@ -323,7 +323,8 @@ public class DeclarationCheckService {
             }
         }
         return shown.stream().map(check -> {
-            RegionFacts city = cities.get(cityCodes.get(check.enterpriseId()));
+            String cityCode = cityCodes.get(check.enterpriseId());
+            RegionFacts city = cityCode == null ? null : cities.get(cityCode);
             return new Item(check, names.get(check.enterpriseId()), city == null ? null : city.name(),
                     categoryNames);
         }).toList();
