@@ -15,7 +15,9 @@ import com.sdp.enterprise.qualification.persistence.biz.SdpQualificationStoreAut
 import com.sdp.ports.certification.EnterpriseCertificationPort;
 import com.sdp.ports.storage.ObjectStoragePort;
 import java.time.Clock;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -123,8 +125,8 @@ public class SdpQualificationAutoConfiguration {
     @ConditionalOnMissingBean
     public QualificationStatistics sdpQualificationStatistics(JdbcQualificationStore qualifications,
             JdbcQualificationApplicationStore applications, QualificationCategoryLookup categories,
-            QualificationProperties properties) {
-        return new QualificationStatistics(qualifications, applications, categories, properties, CLOCK);
+            QualificationGroupLookup groups, QualificationProperties properties) {
+        return new QualificationStatistics(qualifications, applications, categories, groups, properties, CLOCK);
     }
 
     @Bean
@@ -168,6 +170,12 @@ public class SdpQualificationAutoConfiguration {
         @Override
         public List<Long> membersOf(long buyerId) {
             return List.of();
+        }
+
+        /** 不知道谁归并在谁名下，回答“答不了”：按购买主体归并的数这时不给，不拿企业数冒充。 */
+        @Override
+        public Optional<Map<Long, Long>> principalsOf(Collection<Long> enterpriseIds) {
+            return Optional.empty();
         }
     }
 }

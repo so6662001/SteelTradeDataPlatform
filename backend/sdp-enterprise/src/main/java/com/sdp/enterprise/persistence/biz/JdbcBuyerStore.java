@@ -78,8 +78,7 @@ public final class JdbcBuyerStore {
             return List.of();
         }
         requireWithinLimit(buyerIds);
-        return jdbc.query("SELECT " + BUYER_COLUMNS + " FROM " + buyer + " WHERE buyer_id IN ("
-                + marks(buyerIds.size()) + ")", BUYER_MAPPER, buyerIds.toArray());
+        return jdbc.query(buyersByIdsSql(buyerIds.size()), BUYER_MAPPER, buyerIds.toArray());
     }
 
     /**
@@ -208,6 +207,10 @@ public final class JdbcBuyerStore {
 
     String findBuyerByPrincipalSql() {
         return "SELECT " + BUYER_COLUMNS + " FROM " + buyer + " WHERE principal_enterprise_id = ?";
+    }
+
+    String buyersByIdsSql(int count) {
+        return "SELECT " + BUYER_COLUMNS + " FROM " + buyer + " WHERE buyer_id IN (" + marks(count) + ")";
     }
 
     String activeBuyersSql(KeysetSpec spec, String cursor, int pageSize, List<Object> args) {

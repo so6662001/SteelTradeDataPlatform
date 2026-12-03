@@ -26,14 +26,19 @@ import com.sdp.enterprise.qualification.QualificationOpsViews.ApplicationDetail;
 import com.sdp.enterprise.qualification.QualificationScopeQueries.QualifiedEnterprises;
 import com.sdp.enterprise.qualification.QualificationOpsViews.ApplicationListItem;
 import com.sdp.enterprise.qualification.QualificationOpsViews.CategoryStat;
+import com.sdp.enterprise.qualification.QualificationOpsViews.GrantedBuyers;
 import com.sdp.enterprise.qualification.QualificationOpsViews.QualificationListItem;
 import com.sdp.enterprise.qualification.QualificationOpsViews.QualificationListScope;
 import com.sdp.enterprise.qualification.QualificationOpsViews.QualificationOverview;
 import com.sdp.enterprise.qualification.QualificationOpsViews.QualificationStats;
+import com.sdp.enterprise.qualification.QualificationOpsViews.RejectReason;
+import com.sdp.ports.certification.CertificationStatus;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -492,6 +497,29 @@ class QualificationOpsIT {
         assertThat(stats.steelTotal().qualifiedMills()).isEqualTo(2);
         assertThat(stats.nonSteelTotal().applied()).isEqualTo(3);
         assertThat(stats.nonSteelTotal().qualifiedMills()).isEqualTo(2);
+        // 合计一行：六份申请每份只算一次。钢材、非钢材都报的那一份在两行小计里各有一次，所以合计比两行小计之和少一份
+        CategoryStat total = stats.total();
+        assertThat(total.name()).isEqualTo("合计");
+        assertThat(total.categoryCode()).isNull();
+        assertThat(total.applied()).isEqualTo(6)
+                .isLessThan(stats.steelTotal().applied() + stats.nonSteelTotal().applied())
+                .isLessThan(stats.categories().stream().mapToLong(CategoryStat::applied).sum());
+        assertThat(total.passed()).isEqualTo(3).isEqualTo(overview.recentPassed());
+        assertThat(total.rejected()).isEqualTo(1).isEqualTo(overview.recentRejected());
+        assertThat(total.inReview()).isEqualTo(2);
+        assertThat(total.applied()).isEqualTo(total.passed() + total.rejected() + total.inReview());
+        assertThat(total.averageReviewHours()).isEqualTo(1.0).isEqualTo(overview.averageReviewHours());
+        // 厂家数：三家有效，两类都有的那一家只算一次
+        assertThat(total.qualifiedMills()).isEqualTo(3)
+                .isLessThan(stats.steelTotal().qualifiedMills() + stats.nonSteelTotal().qualifiedMills());
+        // 驳回的那一份只写了依据、没有记哪一项不满足：归不了类
+        assertThat(pipe.mainRejectReasons()).isEmpty();
+        assertThat(pipe.rejectedUnclassified()).isEqualTo(1);
+        assertThat(total.mainRejectReasons()).isEmpty();
+        assertThat(total.rejectedUnclassified()).isEqualTo(1);
+        assertThat(steel.rejectedUnclassified()).isZero();
+        // 没有集团归并：按购买主体归并的数和企业数一样
+        assertThat(overview.grantedBuyers()).isEqualTo(new GrantedBuyers(3, 1, 1, 1, false));
 
         // 进了提醒期的、在审的到期复核
         fx.clock.advance(Duration.ofDays(320));
@@ -505,7 +533,190 @@ class QualificationOpsIT {
         as(upstreamAdmin(passedSteel), () -> assertError(fx.statistics::overview, CommonErrorCode.FORBIDDEN));
     }
 
+    @Test
+    void 按品类统计_驳回的主要原因是被判为不满足次数最多的那一项_并列的都列_没有记的归不了类_小计合计按申请去重() {
+        // 甲：建筑钢材、管材，生产能力和品牌两项不满足
+        reject(fx.submit(fx.newCertified(), STEEL, PIPE), checks(ReviewCheck.CAPACITY, false, ReviewCheck.IN_SCOPE, true,
+                ReviewCheck.BRAND_OWNED, false));
+        // 乙：建筑钢材，生产能力不满足
+        reject(fx.submit(fx.newCertified(), STEEL), checks(ReviewCheck.CAPACITY, false));
+        // 丙：管材，品牌不满足
+        reject(fx.submit(fx.newCertified(), PIPE), checks(ReviewCheck.BRAND_OWNED, false));
+        // 丁：配套辅材，只写了依据
+        reject(fx.submit(fx.newCertified(), NS), null);
+        // 戊：配套辅材，初审四项都满足、复核驳回：记着的四项都是满足，归不了类
+        long returned = fx.submit(fx.newCertified(), NS).application().application().applicationId();
+        fx.firstPass(returned);
+        fx.secondReview(returned, SECOND_REVIEWER, ReviewResult.REJECT, "复核认为材料不实");
+        // 己：建筑钢材、配套辅材，关联企业有疑问
+        reject(fx.submit(fx.newCertified(), STEEL, NS), checks(ReviewCheck.AFFILIATES_CHECKED, false));
+        // 不算进去的：要求补充的（不是驳回）记了一项不满足；通过的四项都满足
+        long supplement = fx.submit(fx.newCertified(), STEEL).application().application().applicationId();
+        fx.firstReview(supplement, FIRST_REVIEWER, new FirstReviewCommand(ReviewResult.SUPPLEMENT, "补材料",
+                checks(ReviewCheck.IN_SCOPE, false), null, null, null, null, null));
+        fx.approved(STEEL);
+
+        QualificationStats stats = call(operator(FIRST_REVIEWER), fx.statistics::byCategory);
+
+        CategoryStat steel = stat(stats, STEEL);
+        assertThat(steel.rejected()).isEqualTo(3);
+        assertThat(steel.mainRejectReasons()).containsExactly(new RejectReason(ReviewCheck.CAPACITY, 2));
+        assertThat(steel.mainRejectReasons().get(0).label()).isEqualTo("是否有自己的生产能力：否");
+        assertThat(steel.rejectedUnclassified()).isZero();
+        assertThat(steel.inReview()).isEqualTo(1);
+        CategoryStat pipe = stat(stats, PIPE);
+        assertThat(pipe.rejected()).isEqualTo(2);
+        assertThat(pipe.mainRejectReasons()).containsExactly(new RejectReason(ReviewCheck.BRAND_OWNED, 2));
+        assertThat(pipe.rejectedUnclassified()).isZero();
+        CategoryStat aux = stat(stats, NS);
+        assertThat(aux.rejected()).isEqualTo(3);
+        assertThat(aux.mainRejectReasons()).containsExactly(new RejectReason(ReviewCheck.AFFILIATES_CHECKED, 1));
+        assertThat(aux.rejectedUnclassified()).isEqualTo(2);
+        CategoryStat none = stat(stats, "MEDIUM_PLATE");
+        assertThat(none.mainRejectReasons()).isEmpty();
+        assertThat(none.rejectedUnclassified()).isZero();
+
+        // 钢材小计：甲、乙、丙、己四份，各算一次。生产能力 2、品牌 2 并列，按四项审核内容的先后都列出来
+        assertThat(stats.steelTotal().rejected()).isEqualTo(4);
+        assertThat(stats.steelTotal().mainRejectReasons()).containsExactly(
+                new RejectReason(ReviewCheck.CAPACITY, 2), new RejectReason(ReviewCheck.BRAND_OWNED, 2));
+        assertThat(stats.steelTotal().rejectedUnclassified()).isZero();
+        assertThat(stats.nonSteelTotal().rejected()).isEqualTo(3);
+        assertThat(stats.nonSteelTotal().mainRejectReasons())
+                .containsExactly(new RejectReason(ReviewCheck.AFFILIATES_CHECKED, 1));
+        assertThat(stats.nonSteelTotal().rejectedUnclassified()).isEqualTo(2);
+        // 合计：六份驳回的申请每份只算一次（各品类加起来是 8，两行小计加起来是 7）
+        CategoryStat total = stats.total();
+        assertThat(total.rejected()).isEqualTo(6);
+        assertThat(stats.categories().stream().mapToLong(CategoryStat::rejected).sum()).isEqualTo(8);
+        assertThat(stats.steelTotal().rejected() + stats.nonSteelTotal().rejected()).isEqualTo(7);
+        assertThat(total.applied()).isEqualTo(8);
+        assertThat(total.passed()).isEqualTo(1);
+        assertThat(total.inReview()).isEqualTo(1);
+        assertThat(total.mainRejectReasons()).containsExactly(
+                new RejectReason(ReviewCheck.CAPACITY, 2), new RejectReason(ReviewCheck.BRAND_OWNED, 2));
+        assertThat(total.rejectedUnclassified()).isEqualTo(2);
+        assertThat(total.qualifiedMills()).isEqualTo(1);
+        QualificationOverview overview = call(operator(FIRST_REVIEWER), fx.statistics::overview);
+        assertThat(overview.recentRejected()).isEqualTo(total.rejected());
+        assertThat(overview.recentPassed()).isEqualTo(total.passed());
+    }
+
+    @Test
+    void 指标卡_已取得资格的厂家_按购买主体归并_已生效的归并才算_类别取并集_企业数不变() {
+        long head = fx.approved(STEEL, PIPE);
+        long mill = fx.approved(NS);
+        // 两家不属于任何集团的：一家非钢材、一家钢材
+        fx.approved(NS);
+        fx.approved(STEEL);
+        long waiting = fx.approved(STEEL);
+        // 本部自己没有资格的集团：两家关联的厂家一家钢材、一家非钢材
+        long holding = fx.newCertified();
+        as(operator(FIRST_REVIEWER), () -> fx.profiles.grantUpstreamIdentity(holding, EnterpriseSource.PLATFORM_INVITE));
+        long holdingSteel = fx.approved(PIPE);
+        long holdingNs = fx.approved(NS);
+
+        QualificationOverview before = call(operator(FIRST_REVIEWER), fx.statistics::overview);
+        assertThat(before.grantedSteelOnly()).isEqualTo(4);
+        assertThat(before.grantedNonSteelOnly()).isEqualTo(3);
+        assertThat(before.grantedBoth()).isZero();
+        assertThat(before.grantedBuyers()).as("没有归并时和企业数一样").isEqualTo(new GrantedBuyers(7, 4, 3, 0, false));
+
+        long headBuyer = fx.buyers.buyerOf(head).orElseThrow().buyerId();
+        long holdingBuyer = fx.buyers.buyerOf(holding).orElseThrow().buyerId();
+        BuyerMember millMember = join(headBuyer, mill, MemberRole.AFFILIATED_MILL);
+        join(holdingBuyer, holdingSteel, MemberRole.AFFILIATED_MILL);
+        join(holdingBuyer, holdingNs, MemberRole.AFFILIATED_MILL);
+        // 一家没有资格的关联贸易公司：不多出一个
+        long trader = fx.newCertified();
+        as(operator(FIRST_REVIEWER), () -> fx.profiles.grantUpstreamIdentity(trader, EnterpriseSource.PLATFORM_INVITE));
+        join(headBuyer, trader, MemberRole.AFFILIATED_TRADER);
+        // 登记了还没有复核的归并：不算
+        BuyerMember pending = call(operator(FIRST_REVIEWER), () -> fx.buyerService.registerAffiliate(headBuyer,
+                waiting, MemberRole.AFFILIATED_MILL, AffiliationBasis.EQUITY, null));
+
+        QualificationOverview merged = call(operator(FIRST_REVIEWER), fx.statistics::overview);
+        assertThat(merged.grantedSteelOnly()).as("企业数保留，不受归并影响").isEqualTo(4);
+        assertThat(merged.grantedNonSteelOnly()).isEqualTo(3);
+        assertThat(merged.grantedBoth()).isZero();
+        // 归并以后：本部 + 关联厂家 = 两类都有 1；本部没有资格的集团 = 两类都有 1；单独的非钢材 1；单独的钢材 1、待复核归并的钢材 1
+        assertThat(merged.grantedBuyers()).isEqualTo(new GrantedBuyers(5, 2, 1, 2, false));
+        assertThat(merged.grantedBuyers().total())
+                .isLessThan(merged.grantedSteelOnly() + merged.grantedNonSteelOnly() + merged.grantedBoth());
+
+        // 待复核的归并复核通过：再少一个
+        as(operator(SECOND_REVIEWER), () -> fx.buyerService.confirmAffiliate(pending.memberId()));
+        assertThat(call(operator(FIRST_REVIEWER), fx.statistics::overview).grantedBuyers())
+                .isEqualTo(new GrantedBuyers(4, 1, 1, 2, false));
+
+        // 关联厂家被暂停：它不在已通过的资格里了，本部那个购买主体只剩钢材
+        long millId = fx.qualification(mill).qualificationId();
+        as(operator(FIRST_REVIEWER), () -> fx.reviews.suspend(millId, SuspendReason.OTHER, "核查"));
+        QualificationOverview suspended = call(operator(FIRST_REVIEWER), fx.statistics::overview);
+        assertThat(suspended.grantedNonSteelOnly()).isEqualTo(2);
+        assertThat(suspended.grantedBuyers()).isEqualTo(new GrantedBuyers(4, 2, 1, 1, false));
+        as(operator(SECOND_REVIEWER), () -> fx.reviews.resume(millId, "核查完毕"));
+
+        // 解除关联厂家的归并：它自己算一个只有非钢材的；本部名下还有刚复核通过的那家钢材，仍是只有钢材
+        as(operator(FIRST_REVIEWER), () -> fx.buyerService.removeAffiliate(millMember.memberId(), "股权已转让"));
+        assertThat(call(operator(FIRST_REVIEWER), fx.statistics::overview).grantedBuyers())
+                .isEqualTo(new GrantedBuyers(5, 2, 2, 1, false));
+
+        // 读不到购买主体的应用：归并以后的数不给（不拿企业数冒充），企业数照给
+        QualificationOverview own = call(operator(FIRST_REVIEWER), fx.ownStatistics::overview);
+        assertThat(own.grantedBuyers()).isNull();
+        assertThat(own.grantedSteelOnly() + own.grantedNonSteelOnly() + own.grantedBoth()).isEqualTo(7);
+    }
+
+    @Test
+    void 申请详情_带出营业执照经营范围_取自企业认证_只读不落库_认证那边没有就不带() {
+        long ent = fx.newCertified();
+        long applicationId = fx.submit(ent, STEEL).application().application().applicationId();
+        // 认证结果里没有经营范围
+        ApplicationDetail without = fx.detail(applicationId);
+        assertThat(without.certificationStatus()).isEqualTo(CertificationStatus.CERTIFIED);
+        assertThat(without.businessScope()).isNull();
+
+        fx.certification.businessScope(ent, "钢铁冶炼、钢压延加工；金属制品制造");
+        assertThat(fx.detail(applicationId).businessScope()).isEqualTo("钢铁冶炼、钢压延加工；金属制品制造");
+
+        // 不落库：企业认证那边改了，这里跟着变；初审、复核返回的详情里也带
+        fx.certification.businessScope(ent, "金属材料销售；钢材加工配送");
+        ApplicationDetail rejected = fx.firstReview(applicationId, FIRST_REVIEWER, new FirstReviewCommand(
+                ReviewResult.REJECT, "经营范围以销售为主，没有生产、制造", checks(ReviewCheck.CAPACITY, false), null, null,
+                null, null, null));
+        assertThat(rejected.businessScope()).isEqualTo("金属材料销售；钢材加工配送");
+        assertThat(fx.detail(applicationId).businessScope()).isEqualTo("金属材料销售；钢材加工配送");
+        // 别的企业的经营范围不会串过来
+        long other = fx.newCertified();
+        long otherApplication = fx.submit(other, NS).application().application().applicationId();
+        assertThat(fx.detail(otherApplication).businessScope()).isNull();
+
+        // 应用里没有接企业认证：认证状态和经营范围都不带，详情照常看得了
+        fx.port.set(Optional.empty());
+        ApplicationDetail disconnected = fx.detail(applicationId);
+        assertThat(disconnected.certificationStatus()).isNull();
+        assertThat(disconnected.businessScope()).isNull();
+        assertThat(disconnected.view().application().applicationId()).isEqualTo(applicationId);
+        // 只有运营看得到
+        as(upstreamAdmin(ent), () -> assertError(() -> fx.reviews.detail(applicationId), CommonErrorCode.FORBIDDEN));
+    }
+
     // ---------------------------------------------------------------- 小工具
+
+    /** 初审驳回一份申请，checks 是记下来的审核内容结论（null 是只写依据）。 */
+    private void reject(QualificationView submitted, Map<ReviewCheck, Boolean> checks) {
+        fx.firstReview(submitted.application().application().applicationId(), FIRST_REVIEWER,
+                new FirstReviewCommand(ReviewResult.REJECT, "不符合", checks, null, null, null, null, null));
+    }
+
+    private static Map<ReviewCheck, Boolean> checks(Object... pairs) {
+        Map<ReviewCheck, Boolean> checks = new EnumMap<>(ReviewCheck.class);
+        for (int i = 0; i < pairs.length; i += 2) {
+            checks.put((ReviewCheck) pairs[i], (Boolean) pairs[i + 1]);
+        }
+        return checks;
+    }
 
     /** 一家拿到资格的企业，有效期还剩 days 天。 */
     private long approvedFor(String code, int days) {
@@ -516,10 +727,11 @@ class QualificationOpsIT {
         return ent;
     }
 
-    private void join(long buyerId, long enterpriseId, MemberRole role) {
+    private BuyerMember join(long buyerId, long enterpriseId, MemberRole role) {
         BuyerMember member = call(operator(FIRST_REVIEWER),
                 () -> fx.buyerService.registerAffiliate(buyerId, enterpriseId, role, AffiliationBasis.EQUITY, null));
         as(operator(SECOND_REVIEWER), () -> fx.buyerService.confirmAffiliate(member.memberId()));
+        return member;
     }
 
     private List<Long> ids(ApplicationStatus status, ApplicationType type, Boolean steel, String keyword) {

@@ -2527,6 +2527,11 @@ export interface QualificationApplicationDetail {
   /** 系统提示，一条一句话 */
   hints: string[]
   certificationStatus?: QualificationCertificationStatus
+  /**
+   * 营业执照上的经营范围，取自企业认证，只读。应用里没有接企业认证、认证那边没有这家企业或者没有给经营范围时不带。
+   * 现在企业认证是替身，给的是带“（替身数据）”字样的固定文字；真的来源在 T-M9-04 接
+   */
+  businessScope?: string
   /** 这份资格的审核与变更记录，新的在前 */
   records: QualificationRecord[]
 }
@@ -2603,15 +2608,44 @@ export interface QualificationOverview {
   averageReviewHours?: number
   /** 申请太多、只按最近的一部分算的 */
   recentTruncated: boolean
+  grantedBuyers?: QualificationGrantedBuyers
 }
 
-/** 一个资格品类（或者一行小计）的统计 */
+/**
+ * “已取得资格的厂家”按购买主体归并以后的数。看的是和 grantedSteelOnly、grantedNonSteelOnly、grantedBoth 同一批资格
+ * （状态是已通过的）：企业有已生效的集团归并关系的，算在那个购买主体的本部企业名下，同一个购买主体下的几家算一个，
+ * 钢材、非钢材取并集；没有被归并的企业自己算一个；登记了还没有复核的、已解除的归并不算。所以 total 不会比企业数大，
+ * 没有集团归并时两边相等。读不到购买主体的归并关系时整个对象不带
+ */
+export interface QualificationGrantedBuyers {
+  /** 归并以后一共几个，等于下面三个数之和 */
+  total: number
+  /** 归并以后只有钢材大类的 */
+  steelOnly: number
+  /** 归并以后只有非钢材大类的 */
+  nonSteelOnly: number
+  /** 归并以后两类都有的（包括集团里一家有钢材、另一家有非钢材的） */
+  both: number
+  /** 已通过的资格太多、只按最近的一部分归并的 */
+  truncated: boolean
+}
+
+/** 驳回的一个主要原因：四项审核内容里的一项，和有几份驳回的申请在这一项上被判为不满足 */
+export interface QualificationRejectReason {
+  check: QualificationReviewCheck
+  /** 给人看的说法：这一项的叫法加上不满足时的答案，例如“是否有自己的生产能力：否” */
+  label: string
+  /** 这一行里有几份驳回的申请在这一项上被判为不满足 */
+  count: number
+}
+
+/** 一个资格品类（或者一行小计、合计）的统计 */
 export interface QualificationCategoryStat {
-  /** 大类编码；小计没有 */
+  /** 大类编码；小计、合计没有 */
   categoryCode?: string
-  /** 大类名称；小计是“钢材小计”“非钢材小计” */
+  /** 大类名称；小计是“钢材小计”“非钢材小计”，合计是“合计” */
   name: string
-  /** 是不是钢材 */
+  /** 是不是钢材。合计一行固定是 true，没有意义，不要用 */
   steel: boolean
   /** 申请量 */
   applied: number
@@ -2623,17 +2657,29 @@ export interface QualificationCategoryStat {
   inReview: number
   /** 有了结论的申请平均在审多少小时 */
   averageReviewHours?: number
-  /** 现在资格有效、登记了这个大类的厂家数 */
+  /** 现在资格有效、登记了这个大类的厂家数；小计是有钢材（非钢材）大类的，合计是至少有一个有效大类的，一家只算一次 */
   qualifiedMills: number
+  /**
+   * 驳回的主要原因。数这一行里驳回的申请在四项审核内容上各被判为不满足几次，次数最多的那一项就是主要原因；
+   * 并列最多的都给，按四项审核内容固定的先后排。一份申请有几项不满足的，每一项各计一次。
+   * 没有驳回的，或者驳回的申请都没有记哪一项不满足时是空的
+   */
+  mainRejectReasons: QualificationRejectReason[]
+  /** 这一行驳回的申请里，没有记哪一项审核内容不满足的份数（只写了依据，或者初审四项都满足、复核驳回的），归不了类 */
+  rejectedUnclassified: number
 }
 
-/** 按资格品类的统计。一份申请申报多个品类的，在每个品类各计一次；小计按申请份数去重 */
+/**
+ * 按资格品类的统计。一份申请申报多个品类的，在每个品类各计一次；小计、合计按申请份数去重：
+ * 申报了钢材的在钢材小计计一次，申报了非钢材的在非钢材小计计一次，合计里每份申请只计一次
+ */
 export interface QualificationStats {
   /** 看最近多少天提交的申请 */
   days: number
   categories: QualificationCategoryStat[]
   steelTotal: QualificationCategoryStat
   nonSteelTotal: QualificationCategoryStat
+  total: QualificationCategoryStat
   /** 申请或资格太多、只按一部分算的 */
   truncated: boolean
 }
@@ -5191,7 +5237,8 @@ export interface GetAdminQualificationApplicationParams {
 /**
  * 平台运营后台 · 厂家资格申请详情。GET /api/biz/admin/qualification-applications/{applicationId}
  *
- * 一份申请的详情：申报的内容、证明材料、材料清单、系统提示、品牌冲突、企业认证状态、审核与变更记录。
+ * 一份申请的详情：申报的内容、证明材料、材料清单、系统提示、品牌冲突、企业认证状态、营业执照经营范围、审核与变更记录。
+ * 营业执照经营范围取自企业认证（只读，不落库）；应用里没有接企业认证、认证那边没有这家企业或者没有给经营范围时不带。
  * 要“厂家资格审核”的权限（运营、超级管理员）。
  */
 export function getAdminQualificationApplication(params: GetAdminQualificationApplicationParams, options?: ApiCallOptions): Promise<QualificationApplicationDetail> {
@@ -5390,6 +5437,8 @@ export function listAdminQualificationRecords(params: ListAdminQualificationReco
  * 平台运营后台 · 厂家资格审核的指标卡。GET /api/biz/admin/qualification-overview
  *
  * 待初审、待复核、快到期、到期复核中的数量，已通过的资格按钢材非钢材的分布，最近一段时间的通过、驳回和平均在审时长。
+ * 已通过的资格给两套数：grantedSteelOnly、grantedNonSteelOnly、grantedBoth 是按企业数的；grantedBuyers 是按购买主体
+ * 归并以后的（同一个集团下的几家算一个），读不到购买主体的归并关系时不带，不拿企业数顶替。
  * 要“厂家资格审核”的权限（运营、超级管理员）。
  */
 export function getAdminQualificationOverview(options?: ApiCallOptions): Promise<QualificationOverview> {
@@ -5399,7 +5448,10 @@ export function getAdminQualificationOverview(options?: ApiCallOptions): Promise
 /**
  * 平台运营后台 · 按资格品类的统计。GET /api/biz/admin/qualification-stats
  *
- * 按资格品类看申请量、通过、驳回、在审、平均在审时长、现在资格有效的厂家数，另有钢材、非钢材两行小计。
+ * 按资格品类看申请量、通过、驳回、在审、平均在审时长、驳回的主要原因、现在资格有效的厂家数，另有钢材、非钢材两行小计和一行合计。
+ * 去重的办法：一份申请申报几个品类就在几个品类各计一次；申报了钢材的在钢材小计计一次、申报了非钢材的在非钢材小计计一次
+ * （两类都报的两边各一次）；合计里每份申请只计一次，所以合计不等于各品类之和，也可能不等于两行小计之和。
+ * 驳回的主要原因：驳回的申请上记着的四项审核内容里，被判为不满足的次数最多的那一项，并列的都给。
  * 要“厂家资格审核”的权限（运营、超级管理员）。
  */
 export function getAdminQualificationStats(options?: ApiCallOptions): Promise<QualificationStats> {

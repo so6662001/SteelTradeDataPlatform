@@ -33,9 +33,11 @@ import com.sdp.enterprise.qualification.QualificationMaterial;
 import com.sdp.enterprise.qualification.QualificationOpsViews.ApplicationDetail;
 import com.sdp.enterprise.qualification.QualificationOpsViews.ApplicationListItem;
 import com.sdp.enterprise.qualification.QualificationOpsViews.CategoryStat;
+import com.sdp.enterprise.qualification.QualificationOpsViews.GrantedBuyers;
 import com.sdp.enterprise.qualification.QualificationOpsViews.QualificationListItem;
 import com.sdp.enterprise.qualification.QualificationOpsViews.QualificationOverview;
 import com.sdp.enterprise.qualification.QualificationOpsViews.QualificationStats;
+import com.sdp.enterprise.qualification.QualificationOpsViews.RejectReason;
 import com.sdp.enterprise.qualification.QualificationStatus;
 import com.sdp.enterprise.qualification.QualificationView;
 import com.sdp.enterprise.qualification.RecordStep;
@@ -407,6 +409,7 @@ final class AdminQualificationViews {
             @Schema(requiredMode = RequiredMode.REQUIRED) List<QualificationCategoryOptionView> options,
             @Schema(requiredMode = RequiredMode.REQUIRED) List<String> hints,
             CertificationStatus certificationStatus,
+            String businessScope,
             @Schema(requiredMode = RequiredMode.REQUIRED) List<QualificationRecordView> records) {
 
         static QualificationApplicationDetailView of(ApplicationDetail detail, LocalDate today,
@@ -419,7 +422,7 @@ final class AdminQualificationViews {
                                     qualification.validTo(), today), detail.catalog()),
                     detail.items().stream().map(QualificationMaterialItemView::of).toList(),
                     detail.catalog().values().stream().map(QualificationCategoryOptionView::of).toList(),
-                    detail.hints(), detail.certificationStatus(),
+                    detail.hints(), detail.certificationStatus(), detail.businessScope(),
                     detail.records().stream().map(QualificationRecordView::of).toList());
         }
     }
@@ -495,6 +498,20 @@ final class AdminQualificationViews {
         }
     }
 
+    /** 契约的 QualificationGrantedBuyers。 */
+    record QualificationGrantedBuyersView(
+            @Schema(requiredMode = RequiredMode.REQUIRED) long total,
+            @Schema(requiredMode = RequiredMode.REQUIRED) long steelOnly,
+            @Schema(requiredMode = RequiredMode.REQUIRED) long nonSteelOnly,
+            @Schema(requiredMode = RequiredMode.REQUIRED) long both,
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean truncated) {
+
+        static QualificationGrantedBuyersView of(GrantedBuyers buyers) {
+            return buyers == null ? null : new QualificationGrantedBuyersView(buyers.total(), buyers.steelOnly(),
+                    buyers.nonSteelOnly(), buyers.both(), buyers.truncated());
+        }
+    }
+
     /** 契约的 QualificationOverview。 */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record QualificationOverviewView(
@@ -511,14 +528,27 @@ final class AdminQualificationViews {
             @Schema(requiredMode = RequiredMode.REQUIRED) long recentPassed,
             @Schema(requiredMode = RequiredMode.REQUIRED) long recentRejected,
             Double averageReviewHours,
-            @Schema(requiredMode = RequiredMode.REQUIRED) boolean recentTruncated) {
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean recentTruncated,
+            QualificationGrantedBuyersView grantedBuyers) {
 
         static QualificationOverviewView of(QualificationOverview overview) {
             return new QualificationOverviewView(overview.pendingFirst(), time(overview.oldestPendingFirst()),
                     overview.pendingSecond(), overview.expiringSoon(), overview.expiringWindowDays(),
                     overview.renewalInProgress(), overview.grantedSteelOnly(), overview.grantedNonSteelOnly(),
                     overview.grantedBoth(), overview.recentDays(), overview.recentPassed(),
-                    overview.recentRejected(), overview.averageReviewHours(), overview.recentTruncated());
+                    overview.recentRejected(), overview.averageReviewHours(), overview.recentTruncated(),
+                    QualificationGrantedBuyersView.of(overview.grantedBuyers()));
+        }
+    }
+
+    /** 契约的 QualificationRejectReason。 */
+    record QualificationRejectReasonView(
+            @Schema(requiredMode = RequiredMode.REQUIRED) ReviewCheck check,
+            @Schema(requiredMode = RequiredMode.REQUIRED) String label,
+            @Schema(requiredMode = RequiredMode.REQUIRED) long count) {
+
+        static QualificationRejectReasonView of(RejectReason reason) {
+            return new QualificationRejectReasonView(reason.check(), reason.label(), reason.count());
         }
     }
 
@@ -533,12 +563,16 @@ final class AdminQualificationViews {
             @Schema(requiredMode = RequiredMode.REQUIRED) long rejected,
             @Schema(requiredMode = RequiredMode.REQUIRED) long inReview,
             Double averageReviewHours,
-            @Schema(requiredMode = RequiredMode.REQUIRED) long qualifiedMills) {
+            @Schema(requiredMode = RequiredMode.REQUIRED) long qualifiedMills,
+            @Schema(requiredMode = RequiredMode.REQUIRED) List<QualificationRejectReasonView> mainRejectReasons,
+            @Schema(requiredMode = RequiredMode.REQUIRED) long rejectedUnclassified) {
 
         static QualificationCategoryStatView of(CategoryStat stat) {
             return new QualificationCategoryStatView(stat.categoryCode(), stat.name(), stat.steel(), stat.applied(),
                     stat.passed(), stat.rejected(), stat.inReview(), stat.averageReviewHours(),
-                    stat.qualifiedMills());
+                    stat.qualifiedMills(),
+                    stat.mainRejectReasons().stream().map(QualificationRejectReasonView::of).toList(),
+                    stat.rejectedUnclassified());
         }
     }
 
@@ -548,13 +582,15 @@ final class AdminQualificationViews {
             @Schema(requiredMode = RequiredMode.REQUIRED) List<QualificationCategoryStatView> categories,
             @Schema(requiredMode = RequiredMode.REQUIRED) QualificationCategoryStatView steelTotal,
             @Schema(requiredMode = RequiredMode.REQUIRED) QualificationCategoryStatView nonSteelTotal,
+            @Schema(requiredMode = RequiredMode.REQUIRED) QualificationCategoryStatView total,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean truncated) {
 
         static QualificationStatsView of(QualificationStats stats) {
             return new QualificationStatsView(stats.days(),
                     stats.categories().stream().map(QualificationCategoryStatView::of).toList(),
                     QualificationCategoryStatView.of(stats.steelTotal()),
-                    QualificationCategoryStatView.of(stats.nonSteelTotal()), stats.truncated());
+                    QualificationCategoryStatView.of(stats.nonSteelTotal()),
+                    QualificationCategoryStatView.of(stats.total()), stats.truncated());
         }
     }
 
