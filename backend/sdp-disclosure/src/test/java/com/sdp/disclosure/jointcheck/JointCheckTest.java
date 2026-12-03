@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Timeout;
 
 /**
  * 整张表联立检查原型的用例：逐对追加屏蔽的复刻和原版一致；原版挡不住的那个例子在联立检查下算不出来；
- * 随机的小表上联立检查以后查不出不够门槛的合计；跨周期的范围不带来新的等式。
+ * 随机的小表上联立检查以后查不出不够门槛的合计；查不完或者修不动的表退到做法 A；跨周期的范围不带来新的等式。
  */
 @Timeout(value = 300, unit = TimeUnit.SECONDS)
 class JointCheckTest {
@@ -160,6 +160,58 @@ class JointCheckTest {
         // 防止空转：有的表逐对追加屏蔽以后确实还有问题；联立检查以后下级地区确实还有单独显示的格子
         assertThat(tablesWithIssues).isGreaterThanOrEqualTo(3);
         assertThat(shownBelowNation).isGreaterThan(200);
+    }
+
+    @Test
+    void whenTheSearchCannotFinishOrAProblemCannotBeRepaired_theTableFallsBackToApproachA() {
+        // 两条退路各一张表（都是试算小表里的）：种子 7001 正常的上限下修得好，上限取 1,000 个节点时修了一格以后查不完；
+        // 种子 7002 有一个问题试过的格子都没有用。两种情形都要退到做法 A：下级地区品名以下一格不剩，全国的不动
+        Ledger.reset();
+        Scenarios.Scenario repairable = Scenarios.random("退", 7_001L, 6, 0, 6, 6, 200, 2.5);
+        JointCheck.Outcome repaired = JointCheck.run(repairable.hierarchy(), Scenarios.TOP, repairable.trees(), params(),
+                JointCheck.Options.strict());
+        assertThat(repaired.fellBack()).isFalse();
+        assertThat(repaired.hides()).isPositive();
+        assertThat(shownBelowTheProduct(repaired.resolved())).isGreaterThan(100);
+
+        JointCheck.Outcome unfinished = JointCheck.run(repairable.hierarchy(), Scenarios.TOP, repairable.trees(),
+                params(), new JointCheck.Options(true, false, 1_000, 2_000, 0));
+        assertFellBackToApproachA(repairable, unfinished);
+
+        Ledger.reset();
+        Scenarios.Scenario stuck = Scenarios.random("退", 7_002L, 6, 0, 6, 6, 200, 2.5);
+        JointCheck.Outcome unrepairable = JointCheck.run(stuck.hierarchy(), Scenarios.TOP, stuck.trees(), params(),
+                JointCheck.Options.strict());
+        assertThat(unrepairable.firstRoundIssues()).isPositive();
+        assertFellBackToApproachA(stuck, unrepairable);
+    }
+
+    private static void assertFellBackToApproachA(Scenarios.Scenario scenario, JointCheck.Outcome outcome) {
+        assertThat(outcome.fellBack()).isTrue();
+        assertThat(shownBelowTheProduct(outcome.resolved())).isZero();
+        Map<String, ResolvedTree> alone = JointCheck.approachA(scenario.trees(), JointCheck.productLevel(
+                scenario.hierarchy(), Scenarios.TOP, scenario.trees(), params()), params());
+        assertSameStates(outcome.resolved().get(Scenarios.TOP), alone.get(Scenarios.TOP));
+        RegionTable table = RegionTable.of(scenario.hierarchy(), Scenarios.TOP, scenario.trees());
+        LinearAudit.Analysis approachA = table.analyze(alone, true, true);
+        LinearAudit.Report report = table.analyze(outcome.resolved(), true, false)
+                .enumerate(params().disclosure(), List.of(), CAP, false);
+        for (LinearAudit.Finding finding : report.findings()) {
+            assertThat(finding.kind()).isEqualTo(LinearAudit.Kind.BELOW_THRESHOLD);
+            assertThat(approachA.isDeterminable(finding.unknowns())).isTrue();
+        }
+    }
+
+    /** 全国以外各地区品名以下单独显示的格子数。 */
+    private static int shownBelowTheProduct(Map<String, ResolvedTree> resolved) {
+        int shown = 0;
+        for (Map.Entry<String, ResolvedTree> entry : resolved.entrySet()) {
+            for (ResolvedNode node : entry.getValue().nodes()) {
+                shown += node.state().standalone() && !node.path().isRoot() && !entry.getKey().equals(Scenarios.TOP)
+                        ? 1 : 0;
+            }
+        }
+        return shown;
     }
 
     @Test
