@@ -2,6 +2,7 @@
  * mock 的示例数据是原型页面上的那些：待复核的那一条是吴靖（安全审计员）提交的；谁在操作按开发会话的角色定
  * （超级管理员是周明轩，安全审计员是吴靖，运营是林若彤、只读）。改过的数据放在这个标签页的会话存储里，
  * 用例里从开发会话面板换一个角色，就是另一个人来看同一份数据；每个用例开一个新的标签页，打开时都是原型的样子。
+ * 页面上“当前操作人”写的是登录的人（开发会话的姓名是“开发用户”）和他的角色；变更单上的提交人、复核人、撤销申请人是 mock 按角色给的那三个人。
  * mock 的“今天”是真实的今天：那条待复核的示例变更的日子换成了离今天同样远的，生效时间再留 3 天给复核。
  * 这里按 docs/prd/07-page-specs.md PG-O11 的“主要操作”逐个走一遍，再看只读、没有权限、加载中、出错几种状态。
  * “复核通过后即生效”只在这里和组件测试里走（mock），真库上不走。对着真实接口的用例在 live/privacy-params.live.spec.ts。 */
@@ -118,7 +119,7 @@ test.describe('防反推参数 · 超级管理员', () => {
     await expect(page.locator('#pane-params')).toContainText('品名以下的层级地区只有全国')
 
     await tab(page, '待复核变更').click()
-    await expect(page.locator('#pane-pending [data-role="operator"]')).toHaveText('当前操作人：周明轩（超级管理员）。提交和复核须是安全审计员、超级管理员里不同的两个人。')
+    await expect(page.locator('#pane-pending [data-role="operator"]')).toHaveText('当前操作人：开发用户（超级管理员）。提交和复核须是安全审计员、超级管理员里不同的两个人。')
     await expect(pendingRow(page, SEED_NO)).toContainText(SEED_EFF)
     await expect(pendingRow(page, SEED_NO).locator('button')).toHaveText(['公告预览', '通过', '驳回'])
 
@@ -428,7 +429,7 @@ test.describe('防反推参数 · 别的角色和几种状态', () => {
     await openPage(page, shell, 'OP_AUDITOR')
     await expect(tableRows(page, 'vol')).toHaveCount(15)
     await expect(page.locator('[data-role="readonly"]')).toHaveCount(0)
-    await expect(page.locator('#pane-pending [data-role="operator"]')).toContainText('吴靖（安全审计员）')
+    await expect(page.locator('#pane-pending [data-role="operator"]')).toContainText('开发用户（安全审计员）')
     /* 那条待复核的是吴靖自己提交的：通过是灰的，可以撤回 */
     await tab(page, '待复核变更').click()
     await expect(pendingRow(page, SEED_NO).getByRole('button', { name: '通过' })).toBeDisabled()
@@ -439,14 +440,14 @@ test.describe('防反推参数 · 别的角色和几种状态', () => {
     await approveSeed(page)
 
     await switchRole(page, shell, 'OP_OPERATOR')
-    await expect(page.locator('[data-role="readonly"]')).toContainText('只读　当前操作人 林若彤（运营）对防反推参数只读')
+    await expect(page.locator('[data-role="readonly"]')).toContainText('只读　当前操作人 开发用户（运营）对防反推参数只读')
     await expect(page.locator('[data-role="readonly"]')).toContainText('不能提交参数变更、不能复核、不能发起或复核生效前撤销')
     await expect(page.locator('#pane-params').getByRole('button', { name: '修改', disabled: true })).toHaveCount(23)
     await expect(page.locator('#pane-params').getByRole('button', { name: BOTH })).toBeDisabled()
     await tab(page, '待生效变更').click()
     await expect(queueRow(page, SEED_NO).locator('td').last()).toHaveText('只读')
     await expect(table(page, 'queue').locator('button')).toHaveCount(0)
-    await expect(page.locator('#pane-queue [data-role="operator"]')).toContainText('林若彤（运营）')
+    await expect(page.locator('#pane-queue [data-role="operator"]')).toContainText('开发用户（运营）')
     /* 公告预览看得了 */
     await page.getByRole('button', { name: '参数变更公告预览' }).click()
     await expect(dialog(page, '参数变更公告预览（发给全部下游企业）')).toBeVisible()
