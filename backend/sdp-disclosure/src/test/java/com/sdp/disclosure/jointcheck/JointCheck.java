@@ -33,7 +33,8 @@ import java.util.TreeMap;
  *   <li>查出的问题里，去掉“品名以下只出全国的、各地区只出品名合计”（做法 A）时就已经能算出来的——那不是分地区的
  *       规格明细带来的，在这里修不了，单独报；</li>
  *   <li>剩下的每个问题，在和它同一行或同一列上的可见的下级地区格子里挑一个指定不单独显示：先挑并进去以后这个合计
- *       就满足门槛的，其中数值最小的；没有这样的格子时挑数值最大的；回到第 2 步。</li>
+ *       就满足门槛的，其中数值最小的；没有这样的格子时挑数值最大的。挑了以后先验一下：隐藏了它，这一组是不是照样
+ *       能加减出来；照样能就换下一个（最多试 24 个）；都没有用，这张表走退路。回到第 2 步。</li>
  * </ol>
  * 指定隐藏的格子只增不减，所以一定会停。联立检查查不完（超过节点数上限）、或者挑不出可以隐藏的格子、或者轮数
  * 超过上限时走退路：把下级地区品名以下的格子全部隐藏，那就是做法 A。
@@ -67,6 +68,9 @@ final class JointCheck {
     }
 
     /** 不为空时，每一轮往里记一行耗时和规模（只给试算看哪里慢用）。 */
+    /** 一个问题最多试几个格子。 */
+    private static final int TRIES = 24;
+
     static List<String> trace;
 
     /** 试算超过了时间上限。 */
@@ -170,12 +174,53 @@ final class JointCheck {
                     }
                     CellContributions sum = finding.kind() == LinearAudit.Kind.BELOW_THRESHOLD
                             ? CellContributions.combine(dataOf(table, finding.unknowns())) : null;
-                    Candidate candidate = pick(table, resolved, finding.unknowns(), sum, params);
-                    if (candidate != null && forced.get(candidate.region()).add(candidate.path())) {
-                        added++;
-                        for (int atom : finding.unknowns()) {
-                            touched.add(atom);
+                    List<Candidate> ranked = rank(table, resolved, finding.unknowns(), sum, params);
+                    Candidate candidate = null;
+                    int tried = 0;
+                    for (Candidate one : ranked) {
+                        if (!one.related() || tried >= TRIES || !forced.get(one.region()).add(one.path())) {
+                            continue;
                         }
+                        tried++;
+                        // 隐藏了它以后，这一组还照样能加减出来的话，等于白隐藏：换下一个
+                        if (!stillDeterminable(table, hierarchy, trees, forced, params, top, options,
+                                finding.unknowns())) {
+                            candidate = one;
+                            break;
+                        }
+                        forced.get(one.region()).remove(one.path());
+                    }
+                    if (trace != null && added < 2) {
+                        CellContributions all = CellContributions.combine(dataOf(table, finding.unknowns()));
+                        Set<Integer> regions = new HashSet<>();
+                        Set<Integer> leaves = new HashSet<>();
+                        Map<Long, BigDecimal> byEnterprise = new HashMap<>();
+                        for (int atom : finding.unknowns()) {
+                            regions.add(table.leafRegionOfAtom(atom));
+                            leaves.add(table.leafOfAtom(atom));
+                            Ledger.detail(table.atomData(atom)).forEach((id, amount) ->
+                                    byEnterprise.merge(id, amount, BigDecimal::add));
+                        }
+                        BigDecimal largest1 = BigDecimal.ZERO;
+                        for (BigDecimal amount : byEnterprise.values()) {
+                            largest1 = largest1.max(amount);
+                        }
+                        trace.add("    问题：" + finding.unknowns().length + " 个数据块，跨 " + regions.size() + " 个最下级地区、"
+                                + leaves.size() + " 个最细成员，合计 " + DisclosureKernel.aggregate(all).total()
+                                + "，" + byEnterprise.size() + " 家企业，最大一家 " + largest1 + "；试了 " + tried
+                                + " 个格子，挑的格子：" + (candidate == null ? "挑不出" : candidate.region() + " "
+                                + candidate.path() + " 数值 " + candidate.total()
+                                + (candidate.related() ? "，同一行或同一列" : "，不相关")
+                                + (candidate.fixes() ? "，并进去就满足门槛" : "，并进去还不满足")));
+                    }
+                    if (candidate == null) {
+                        // 试过的格子隐藏了都没有用（或者没有可试的）：这个问题修不动，这张表走退路
+                        added = 0;
+                        break;
+                    }
+                    added++;
+                    for (int atom : finding.unknowns()) {
+                        touched.add(atom);
                     }
                 }
             }
@@ -257,20 +302,20 @@ final class JointCheck {
     }
 
     /**
-     * 挑一个下级地区里可见的格子去隐藏。先挑和这个问题同一行、同一列的；其中先挑“并进去以后这个合计就满足门槛”的，
-     * 这样的格子里取数值最小的；一个这样的格子都没有时取数值最大的（离满足门槛最近）。数值相同取地区编码小、路径小的。
+     * 下级地区里可见的格子，按隐藏的先后排好。和这个问题同一行、同一列的在前；其中“并进去以后这个合计就满足门槛”的在前，
+     * 这样的格子按数值从小到大；其余的按数值从大到小（离满足门槛最近）。数值相同按地区编码、路径。
      *
-     * @param sum 这个问题的合计；为 null 时不看“并进去以后满不满足”，只取最小的
+     * @param sum 这个问题的合计；为 null 时不看“并进去以后满不满足”，都按从小到大
      */
-    private static Candidate pick(RegionTable table, Map<String, ResolvedTree> resolved, int[] atoms,
-                                  CellContributions sum, RollupParams params) {
+    private static List<Candidate> rank(RegionTable table, Map<String, ResolvedTree> resolved, int[] atoms,
+                                        CellContributions sum, RollupParams params) {
         Set<Integer> regionsOfIssue = new HashSet<>();
         Set<Integer> leavesOfIssue = new HashSet<>();
         for (int atom : atoms) {
             regionsOfIssue.add(table.leafRegionOfAtom(atom));
             leavesOfIssue.add(table.leafOfAtom(atom));
         }
-        Candidate best = null;
+        List<Candidate> all = new ArrayList<>();
         for (Map.Entry<String, ResolvedTree> entry : resolved.entrySet()) {
             String region = entry.getKey();
             if (region.equals(table.top())) {
@@ -286,20 +331,26 @@ final class JointCheck {
                 boolean related = sameRegion
                         ? intersects(table.leavesUnder(node.path().parent()), leavesOfIssue)
                         : siblingRegion && intersects(table.leavesUnder(node.path()), leavesOfIssue);
-                if (!related && best != null && best.related()) {
-                    continue;
-                }
                 CellContributions own = node.source().contributions();
                 boolean fixes = sum == null || (related && !LinearAudit.belowThreshold(
                         CellContributions.combine(List.of(sum, own)), params.disclosure()));
-                Candidate candidate = new Candidate(region, node.path(), DisclosureKernel.aggregate(own).total(),
-                        related, fixes);
-                if (best == null || better(candidate, best)) {
-                    best = candidate;
-                }
+                all.add(new Candidate(region, node.path(), DisclosureKernel.aggregate(own).total(), related, fixes));
             }
         }
-        return best;
+        all.sort((one, other) -> better(one, other) ? -1 : better(other, one) ? 1 : 0);
+        return all;
+    }
+
+    /** 带着现在指定隐藏的格子重新做一遍逐对追加屏蔽，看这一组数据块是不是照样能加减出来。算不了的当作照样能。 */
+    private static boolean stillDeterminable(RegionTable table, RegionHierarchy hierarchy,
+                                             Map<String, RollupNode> trees, Map<String, Set<NodePath>> forced,
+                                             RollupParams params, String top, Options options, int[] atoms) {
+        try {
+            Map<String, ResolvedTree> resolved = PairwiseReplica.resolve(hierarchy, trees, forced, params, top);
+            return table.analyze(resolved, options.zerosKnown(), false).isDeterminable(atoms);
+        } catch (LinearAudit.TooHard e) {
+            return true;
+        }
     }
 
     private static boolean better(Candidate one, Candidate other) {

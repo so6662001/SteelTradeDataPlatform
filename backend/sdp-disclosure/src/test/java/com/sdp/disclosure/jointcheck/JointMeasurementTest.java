@@ -51,7 +51,7 @@ class JointMeasurementTest {
     }
 
     @Test
-    @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "province40")
+    @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "(.*,)?province40(,.*)?")
     void province40() throws IOException {
         measure("province40", List.of(
                 new Config("31省x40格，100家", 31, 0, 8, 5, 100, 3.0, 3),
@@ -62,7 +62,7 @@ class JointMeasurementTest {
     }
 
     @Test
-    @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "province160")
+    @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "(.*,)?province160(,.*)?")
     void province160() throws IOException {
         measure("province160", List.of(
                 new Config("31省x160格，600家", 31, 0, 16, 10, 600, 3.0, 2),
@@ -71,7 +71,7 @@ class JointMeasurementTest {
     }
 
     @Test
-    @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "city")
+    @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "(.*,)?city(,.*)?")
     void city() throws IOException {
         measure("city", List.of(
                 new Config("10省x5市x40格，300家", 10, 5, 8, 5, 300, 4.0, 2),
@@ -92,7 +92,7 @@ class JointMeasurementTest {
     }
 
     @Test
-    @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "sweep")
+    @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "(.*,)?sweep(,.*)?")
     void sweepFull_howOftenPairwiseLeavesAGap() throws IOException {
         sweep("full", new int[] {3, 6, 10}, new int[][] {{1, 6}, {1, 10}, {6, 6}, {8, 5}},
                 new int[] {40, 80, 160, 320}, 40);
@@ -176,7 +176,7 @@ class JointMeasurementTest {
 
     /** 看一张大表慢在哪里：每一轮的耗时和规模。 */
     @Test
-    @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "diag")
+    @EnabledIfSystemProperty(named = "jointcheck.measure", matches = "(.*,)?diag(,.*)?")
     void diag() throws IOException {
         StringBuilder out = new StringBuilder();
         // 省数、每省的市数、规格数、壁厚数、企业数、节点数上限、种子
@@ -203,7 +203,7 @@ class JointMeasurementTest {
                     .append("，").append(run.millis()).append(" ms\n");
             int line = 0;
             for (String text : JointCheck.trace) {
-                if (line < 12 || line >= JointCheck.trace.size() - 3) {
+                if (line < 24 || line >= JointCheck.trace.size() - 6) {
                     out.append("  ").append(text).append('\n');
                 }
                 line++;
