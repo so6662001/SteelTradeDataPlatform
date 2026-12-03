@@ -93,7 +93,7 @@
           <el-table-column label="屏蔽占比" width="80" align="right"><template #default="{row}"><span class="num" :style="{color: row.mask / row.hit >= 0.3 ? '#e5484d' : ''}">{{ (row.mask / row.hit * 100).toFixed(1) }}%</span></template></el-table-column>
           <el-table-column label="操作" width="62" align="center"><template #default="{row}"><el-button link type="primary" @click="openQuery(row)">详情</el-button></template></el-table-column>
         </el-table>
-        <div class="tbl-foot"><span>当前显示 {{ qRows.length }} 条（原型示例数据）。审计只记录条件与单元格计数，不保存返回给上游的聚合数值。示例里带省、市的查询是“分省、分市、销售大区的数暂不提供”这条临时限制以前的记录（需求 N-103）；这些历史记录要不要另外标注待确认（N-99）。</span><el-pagination layout="prev, pager, next" :total="18642" :page-size="50" small background /></div>
+        <div class="tbl-foot"><span>当前显示 {{ qRows.length }} 条（原型示例数据）。审计只记录条件与单元格计数，不保存返回给上游的聚合数值。示例里带省、市的查询是“分省、分市、销售大区的数暂不提供”这条临时限制以前的记录；这些历史记录要不要另外标注待确认（需求 N-103（6），OQ-451；N-99）。</span><el-pagination layout="prev, pager, next" :total="18642" :page-size="50" small background /></div>
       </el-tab-pane>
 
       <!-- ============ 导出审计 ============ -->

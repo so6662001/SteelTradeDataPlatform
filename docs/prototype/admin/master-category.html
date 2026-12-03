@@ -276,7 +276,7 @@
       <el-tab-pane name="open">
         <template #label>品名披露粒度<span class="ex-tag" style="margin-left:6px">V0.8</span></template>
         <div class="tip-box blue small mb12"><b>管材、板材不分段</b>：各维度固定披露到实际取值（单一规格 × 实际壁厚、实际厚度 × 实际宽度），这里不需要配置。型材、建材、其他品类逐个品名配置最细披露到<b>段</b>还是<b>单规格</b>（MD-28）；公斤数、负差率不开放取值。<span class="ex-tag">首批开放的品名为示例</span></div>
-        <div class="tip-box orange small mb12"><b>品名以下的层级可组合的地区粒度只有全国</b>，不能配到省、市（临时限制：整张表联立检查做完、反推测试通过、业务方再次确认以后才放开），也不能配到销售大区（定稿）。下表“可组合的最细粒度”一列的地区因此都是全国，只有时间粒度可配（PV-112，需求 21.21）。<br><b>V0.24：品名这一级分省、分市、销售大区的数现在也暂不向上游提供</b>（临时限制，需求 21.24 第三部分；不是业务方的选择，放开条件待确认 N-103）。各大类“最细地区”的配置保留，重新提供分地区的数以前用不上。</div>
+        <div class="tip-box orange small mb12"><b>品名以下的层级可组合的地区粒度只有全国</b>，不能配到省、市（临时限制：整张表联立检查做完、反推测试通过、业务方再次确认以后才放开），也不能配到销售大区（定稿）。下表“可组合的最细粒度”一列的地区因此都是全国，只有时间粒度可配（PV-112，需求 21.21）。<br><b>V0.24：品名这一级分省、分市、销售大区的数现在也暂不向上游提供</b>（临时限制，需求 21.24 第三部分）。V0.25：补法已定为整张表联立检查（从严口径：假定厂家知道哪些格子本来就没有数据），还没有实现；实现并通过反推测试、结果报业务方确认后才放开，放开后分地区的品名查询只能选整周期（需求 21.25）。各大类“最细地区”的配置保留，重新提供分地区的数以前用不上。</div>
         <table class="plain-table">
           <thead><tr><th style="width:120px">品名</th><th style="width:80px">模板</th><th>各维度最细披露到</th><th>披露层级路径</th><th style="width:150px">可组合的最细粒度</th><th style="width:80px">操作</th></tr></thead>
           <tbody>
@@ -713,7 +713,7 @@
         <el-form-item label="最细地区">
           <el-radio-group v-model="gf.geo"><el-radio-button value="市" label="地级市" /><el-radio-button value="省" label="省" /></el-radio-group>
           <div class="small muted" style="line-height:1.6;margin-top:4px">只管到品名这一级。品名以下（材质、规格段、规格等）只出全国的数，这里不能配到省、市、销售大区。</div>
-          <div class="small" style="line-height:1.6;margin-top:4px;color:#8a5a00">分省、分市、销售大区的数现在暂不向上游提供（临时限制，放开条件待确认，需求 N-103）。这一项照常可以配置和复核，重新提供分地区的数以前用不上。</div>
+          <div class="small" style="line-height:1.6;margin-top:4px;color:#8a5a00">分省、分市、销售大区的数现在暂不向上游提供（临时限制；补法已定为整张表联立检查，还没有实现，实现并通过反推测试、结果报业务方确认后才放开）。这一项照常可以配置和复核，重新提供分地区的数以前用不上。</div>
         </el-form-item>
         <el-form-item label="最细时间">
           <el-radio-group v-model="gf.time"><el-radio-button value="日" label="日" /><el-radio-button value="旬" label="旬" /><el-radio-button value="月" label="月" /></el-radio-group>

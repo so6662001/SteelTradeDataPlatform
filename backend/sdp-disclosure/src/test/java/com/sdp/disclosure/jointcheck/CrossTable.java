@@ -270,11 +270,25 @@ final class CrossTable {
      * @param zerosKnown 为真：假定厂家知道哪些格子没有数据（从严）；为假：没有数据的格子也是未知数
      */
     LinearAudit.Report audit(long nodeCap, boolean zerosKnown) {
+        return LinearAudit.analyze(unknowns(), equations(zerosKnown)).enumerate(params, List.of(), nodeCap, false);
+    }
+
+    /** 全部未知数（每个格子一个），下标见 {@link #unknown}。 */
+    List<CellContributions> unknowns() {
         List<CellContributions> unknowns = new ArrayList<>();
-        List<int[]> equations = new ArrayList<>();
         for (int i = 0; i < rows; i++) {
             for (int j = 0; j < cols; j++) {
                 unknowns.add(cells[i][j]);
+            }
+        }
+        return unknowns;
+    }
+
+    /** 这张表发布的数各是哪些未知数之和：可见的格子、可见的行合计、可见的列合计、总计。别的发布的数（销售大区）由调用方接在后面。 */
+    List<int[]> equations(boolean zerosKnown) {
+        List<int[]> equations = new ArrayList<>();
+        for (int i = 0; i < rows; i++) {
+            for (int j = 0; j < cols; j++) {
                 if (shown[i][j]) {
                     equations.add(new int[] {unknown(i, j)});
                 }
@@ -307,7 +321,11 @@ final class CrossTable {
         if (grandShown && !everything.isEmpty()) {
             equations.add(toArray(everything));
         }
-        return LinearAudit.analyze(unknowns, equations).enumerate(params, List.of(), nodeCap, false);
+        return equations;
+    }
+
+    CellContributions cell(int row, int col) {
+        return cells[row][col];
     }
 
     /** 把表和查出的问题写成文字（只在试算结果里用，带企业数，不是给厂家看的东西）。 */
