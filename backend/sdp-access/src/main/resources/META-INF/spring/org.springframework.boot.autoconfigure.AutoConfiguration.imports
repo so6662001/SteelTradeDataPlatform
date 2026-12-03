@@ -4,3 +4,5 @@ com.sdp.access.setting.persistence.biz.SdpUploadSettingStoreAutoConfiguration
 com.sdp.access.setting.SdpUploadSettingAutoConfiguration
 com.sdp.access.rule.persistence.biz.SdpUploadRuleStoreAutoConfiguration
 com.sdp.access.rule.SdpUploadRuleAutoConfiguration
+com.sdp.access.price.persistence.biz.SdpPriceUploadStoreAutoConfiguration
+com.sdp.access.price.SdpPriceUploadAutoConfiguration
