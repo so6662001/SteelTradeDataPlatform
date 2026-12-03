@@ -227,6 +227,21 @@ e2e/live/api-access.live.sh clean     # 删干净；count 看还剩几行
 Playwright 给失败用例写的 `test-results/<用例>/error-context.md` 带页面快照，关掉截图、录像、trace 也照写，
 别的页面的用例如果把敏感的字显示在页面上要自己照这个办法处理（OQ-319）。
 
+`live/upload-rules.live.spec.ts`（上传条件规则，下游经销端）。和上一个一样要起两个应用（接口在 `sdp-downstream-api` 上，会话和替身登录页在 `sdp-biz-api` 上），
+没有设 `DEV_PROXY_DOWNSTREAM` 时整个跳过。不用预置数据，但种子企业 9200011 在规则版本表 `upload_rule_version` 里不能有行：替身登录的账号固定在这家企业上，
+用例写的销售规则版本和草稿都在它名下，草稿没有地方做记号，清理是按企业删（应用账号 `sdp_biz`）。后端的 `DownstreamUploadRuleApiTest` 也清这家企业的行，
+两边不能同时跑，跑联调时占着 `/tmp/sdp-mvn.lock`：
+
+```bash
+e2e/live/upload-rules.live.sh count    # 先看：企业 9200011 不是 0 行就不要跑，先问是谁的
+cd e2e && E2E_LIVE=http://127.0.0.1:19091 DEV_PROXY_DOWNSTREAM=http://127.0.0.1:19090 pnpm exec playwright test --project=live upload-rules
+e2e/live/upload-rules.live.sh clean    # 删干净，再 count 看一遍
+```
+
+九条用例是接着走的（前一条留下的规则是后一条的开头），中间失败了要 clean 以后从头跑。真的后端现在试算一律是“算不了”，用例看的是页面写明“现在算不了”、
+一个数都不显示；“算得出来”的样子只在 mock 上看（`tests/upload-rules.spec.ts`）。保存时的变更说明以 `E2E-T-M2-22-` 开头。审计库里每次登录、每次改草稿、
+保存、撤销、回滚各一条（审计只能追加，删不了）。
+
 几个页面的联调用例互不相干，可以只跑一个（命令末尾带文件名里的词）；不带就是都跑，这时也要先把各自的 seed 都执行一遍。
 
 `live/master-category.live.spec.ts`（全品类主数据工作台，T-M1-13、T-M1-14）。不用先准备数据。只读的部分期望值是用同一个登录态直接问后端得到的，
