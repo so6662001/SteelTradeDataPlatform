@@ -37,6 +37,11 @@ public final class ParamChange {
     private final LocalDateTime supersededAt;
     private final Long supersededBy;
     private final Long pairId;
+    private final String announceOffReason;
+    private final LocalDateTime announceAt;
+    private final LocalDateTime announceStartedAt;
+    private final LocalDateTime announcedAt;
+    private final ParamCancelRequest cancelRequest;
 
     private ParamChange(Builder builder) {
         this.changeId = builder.changeId;
@@ -68,6 +73,11 @@ public final class ParamChange {
         this.supersededAt = builder.supersededAt;
         this.supersededBy = builder.supersededBy;
         this.pairId = builder.pairId;
+        this.announceOffReason = builder.announceOffReason;
+        this.announceAt = builder.announceAt;
+        this.announceStartedAt = builder.announceStartedAt;
+        this.announcedAt = builder.announcedAt;
+        this.cancelRequest = builder.cancelRequest;
     }
 
     public static Builder builder() {
@@ -105,6 +115,11 @@ public final class ParamChange {
         builder.supersededAt = supersededAt;
         builder.supersededBy = supersededBy;
         builder.pairId = pairId;
+        builder.announceOffReason = announceOffReason;
+        builder.announceAt = announceAt;
+        builder.announceStartedAt = announceStartedAt;
+        builder.announcedAt = announcedAt;
+        builder.cancelRequest = cancelRequest;
         return builder;
     }
 
@@ -225,21 +240,59 @@ public final class ParamChange {
     }
 
     /**
-     * “两项一起改”的变更单标识：一张变更单是两条变更（格子阈值 k 一条、最小回补批量一条），
-     * 两条都填主的那一条（k）的变更标识。单项变更为 null。
+     * “一起改”的变更单标识：一张变更单是两条或三条变更（格子阈值 k 一条，k_价、最小回补批量各一条里的一条或两条），
+     * 每一条都填主的那一条（k）的变更标识，申请编号也都是同一个。单项变更为 null。
      */
     public Long pairId() {
         return pairId;
     }
 
-    /** 是不是“两项一起改”的变更单里的一条。 */
+    /** 是不是“一起改”的变更单里的一条。 */
     public boolean paired() {
         return pairId != null;
     }
 
-    /** 是不是“两项一起改”的变更单里主的那一条（k）：申请编号、待发的通知都记在它上面。 */
+    /** 是不是“一起改”的变更单里主的那一条（k）：待发的通知、公告发没发都记在它上面。 */
     public boolean pairLead() {
         return pairId != null && pairId == changeId;
+    }
+
+    /** 关闭提前公告的原因。只有收紧类的变更关闭了公告才有；没有关闭、或者这条变更本来就不用公告的为 null。 */
+    public String announceOffReason() {
+        return announceOffReason;
+    }
+
+    /** 提前公告是不是关闭了：关闭了的在生效以前不公告，生效时通知全部下游。 */
+    public boolean announceOff() {
+        return announceOffReason != null;
+    }
+
+    /** 提前公告是不是开着：到 {@link #announceAt()} 那一天发出。 */
+    public boolean announceOn() {
+        return announceDays > 0;
+    }
+
+    /** 公告的发出日：生效时间减去提前的天数。到这一刻才发出，之前算没发过。不提前公告的为 null。 */
+    public LocalDateTime announceAt() {
+        return announceAt;
+    }
+
+    /**
+     * 公告开始往外发的时刻。从这一刻起就算“发过公告”：之后撤销的要通知下游公告作废。
+     * 一起改的变更单只记在主的一条上。
+     */
+    public LocalDateTime announceStartedAt() {
+        return announceStartedAt;
+    }
+
+    /** 公告发完的时刻；还没发完为 null。一起改的变更单只记在主的一条上。 */
+    public LocalDateTime announcedAt() {
+        return announcedAt;
+    }
+
+    /** 最近一次的生效前撤销申请；没有申请过为 null。 */
+    public ParamCancelRequest cancelRequest() {
+        return cancelRequest;
     }
 
     /** 在途键：变更类型:对象键。 */
@@ -284,6 +337,11 @@ public final class ParamChange {
         private LocalDateTime supersededAt;
         private Long supersededBy;
         private Long pairId;
+        private String announceOffReason;
+        private LocalDateTime announceAt;
+        private LocalDateTime announceStartedAt;
+        private LocalDateTime announcedAt;
+        private ParamCancelRequest cancelRequest;
 
         private Builder() {
         }
@@ -430,6 +488,31 @@ public final class ParamChange {
 
         public Builder pairId(Long value) {
             this.pairId = value;
+            return this;
+        }
+
+        public Builder announceOffReason(String value) {
+            this.announceOffReason = value;
+            return this;
+        }
+
+        public Builder announceAt(LocalDateTime value) {
+            this.announceAt = value;
+            return this;
+        }
+
+        public Builder announceStartedAt(LocalDateTime value) {
+            this.announceStartedAt = value;
+            return this;
+        }
+
+        public Builder announcedAt(LocalDateTime value) {
+            this.announcedAt = value;
+            return this;
+        }
+
+        public Builder cancelRequest(ParamCancelRequest value) {
+            this.cancelRequest = value;
             return this;
         }
 

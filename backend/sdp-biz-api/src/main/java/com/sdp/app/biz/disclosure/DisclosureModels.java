@@ -180,14 +180,17 @@ public final class DisclosureModels {
 
     /**
      * 提交一个大类披露粒度的变更（契约的 DisclosureGranularitySubmitRequest）。大类在地址里；谁提交的从登录态来。
-     * 这里只查“有没有填”；内容合不合要求、生效时间和公告天数对不对，都在服务层查。
+     * 这里只查“有没有填”；内容合不合要求、生效时间和公告天数对不对、能不能关闭提前公告、关闭的原因填没填，
+     * 都在服务层查（规则和参数中心的一样：收紧默认提前 7 天、可以关闭并填原因；放宽至少 7 天、不能关闭）。
      */
     public record DisclosureGranularitySubmitRequest(
             @NotNull @Valid DisclosureGranularityValue value,
             @NotBlank String reason,
             @NotNull EffectiveMode effectiveMode,
             OffsetDateTime effectiveAt,
-            Integer announceDays) {
+            Integer announceDays,
+            Boolean announceOff,
+            String announceOffReason) {
     }
 
     /** 新建的变更（契约的 DisclosureGranularityChange）。 */
@@ -198,12 +201,15 @@ public final class DisclosureModels {
             @Schema(requiredMode = RequiredMode.REQUIRED) ParamChangeStatus status,
             @Schema(requiredMode = RequiredMode.REQUIRED) ChangeDirection direction,
             OffsetDateTime effectiveAt,
-            @Schema(requiredMode = RequiredMode.REQUIRED) int announceDays) {
+            @Schema(requiredMode = RequiredMode.REQUIRED) int announceDays,
+            boolean announceOff,
+            OffsetDateTime announcePlannedAt) {
 
         static DisclosureGranularityChange of(ChangeView view) {
             ParamChange change = view.change();
             return new DisclosureGranularityChange(Long.toString(change.changeId()), change.changeNo(),
-                    change.status(), change.direction(), toApi(change.effectiveAt()), change.announceDays());
+                    change.status(), change.direction(), toApi(change.effectiveAt()), change.announceDays(),
+                    change.announceOff(), toApi(view.announceAt()));
         }
     }
 }

@@ -82,12 +82,18 @@ public interface ReviewableChangeType {
         return ChangeDirection.ADJUST;
     }
 
-    /** 这个对象的变更要不要在复核通过后、生效前公告并通知全部下游（PRD 08 第 8.2 节“披露参数将调整”）。 */
+    /** 这个对象的变更要不要向全部下游公告（PRD 08 第 8.2 节“披露参数将调整”）。 */
     default boolean announces(String objectKey) {
         return false;
     }
 
-    /** 这个方向的变更至少要提前公告多少天；0 是不要求提前天数。只在 {@link #announces} 为真时有意义。 */
+    /**
+     * 这个方向的变更至少要提前公告多少天。只在 {@link #announces} 为真时有意义。
+     *
+     * <p>大于 0：必须提前公告，不能关闭，天数不能比它少（放宽类，至少 {@link PlatformParams#LOOSEN_ANNOUNCE_MIN_DAYS} 天）。
+     * 0：收紧类。默认提前 {@link PlatformParams#TIGHTEN_ANNOUNCE_DEFAULT_DAYS} 天公告，天数可以填
+     * {@link PlatformParams#ANNOUNCE_MIN_DAYS} 天及以上；可以关闭公告，关闭必须填原因，关闭了的在生效时通知下游。
+     */
     default int minAnnounceDays(String objectKey, ChangeDirection direction) {
         return 0;
     }

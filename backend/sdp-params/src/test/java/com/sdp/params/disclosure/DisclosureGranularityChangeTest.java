@@ -356,10 +356,10 @@ class DisclosureGranularityChangeTest {
         assertThat(versions).extracting(CategoryDisclosureGranularity::versionNo).containsExactly(1, 0);
         assertThat(versions.get(1).granularity()).isEqualTo(HOT_ROLLED);
         assertThat(versions.get(1).initial()).isTrue();
-        // 公告：进入待生效时记在变更单上，由定时任务发（不在复核的请求里发）
+        // 这一条关闭了提前公告：生效时记下“已调整”的通知，由定时任务发（不在复核的请求里发）
         assertThat(kit.noticeDispatcher.dispatchPending()).isEqualTo(1);
         assertThat(kit.notices).extracting(ParamNotice::kind)
-                .containsExactly(ParamNotice.Kind.REVIEW_PENDING, ParamNotice.Kind.ANNOUNCEMENT);
+                .containsExactly(ParamNotice.Kind.REVIEW_PENDING, ParamNotice.Kind.EFFECTIVE_NOTICE);
         assertThat(kit.notices.get(1).paramType()).isEqualTo(CODE);
         assertThat(kit.notices.get(1).objectKey()).isEqualTo(HOT_ROLLED_COIL);
         // 审计：提交、复核、生效各一条，记成参数变更
@@ -398,7 +398,11 @@ class DisclosureGranularityChangeTest {
                 () -> kit.service.submit(d.at(PIPE, PIPE_LOOSER, kit.now().plusDays(7), null)));
         kit.as(SUPER, () -> kit.service.approve(submitted.change().changeId(), "同意"));
 
+        // 生效前撤销要另一人复核：申请以后还是会生效的，复核通过才撤销
         kit.as(AUDITOR, () -> kit.service.cancel(submitted.change().changeId(), "先不放开"));
+        assertThat(kit.changes.find(submitted.change().changeId()).orElseThrow().status())
+                .isEqualTo(ParamChangeStatus.CANCEL_REVIEW);
+        kit.as(SUPER, () -> kit.service.approveCancel(submitted.change().changeId(), "同意撤销"));
         kit.clock.advance(Duration.ofDays(8));
 
         assertThat(kit.activator.activateDue()).isZero();

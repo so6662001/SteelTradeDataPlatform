@@ -29,7 +29,10 @@ public final class ParamsItDb {
             "deploy/migration/tidb/biz/V60__param_change_notice.sql",
             "deploy/migration/tidb/biz/V61__param_change_notice_index.sql",
             "deploy/migration/tidb/biz/V240__param_change_pair.sql",
-            "deploy/migration/tidb/biz/V241__param_change_pair_index.sql");
+            "deploy/migration/tidb/biz/V241__param_change_pair_index.sql",
+            "deploy/migration/tidb/biz/V270__param_change_rework_columns.sql",
+            "deploy/migration/tidb/biz/V271__param_change_no_holder_index.sql",
+            "deploy/migration/tidb/biz/V272__param_change_no_single_drop.sql");
     private static final String EFFECTIVE_SCRIPT = "deploy/migration/tidb/biz/V31__param_effective.sql";
     private static final String RULE_SCRIPT = "deploy/migration/tidb/biz/V32__param_rule_effective.sql";
 
@@ -109,6 +112,26 @@ public final class ParamsItDb {
 
     public static TransactionTemplate transaction(JdbcTemplate jdbc) {
         return new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
+    }
+
+    /**
+     * 在临时表上执行一条改数据的迁移脚本（脚本里只有一条语句、只碰 table 这一张表），表名换成临时表的。
+     *
+     * @return 改到的行数
+     */
+    public static int runDataScript(String script, String table, String itTable) {
+        SdpTestEnv.requireItName(itTable);
+        String sql;
+        try {
+            sql = Files.readString(ENV.repoRoot().resolve(script), StandardCharsets.UTF_8)
+                    .replaceAll("(?m)^\\s*--.*$", "").trim().replaceAll(";$", "");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        if (!sql.startsWith("UPDATE " + table) || sql.contains(";")) {
+            throw new IllegalStateException(script + " 应当只有一条 UPDATE " + table + " 的语句");
+        }
+        return admin().update(sql.replaceAll("\\b" + table + "\\b", itTable));
     }
 
     /** 照后来改表的迁移脚本把临时表也改一遍。 */

@@ -46,12 +46,17 @@ class ParamPairChangeTest {
 
     private final ParamTestKit kit = new ParamTestKit();
 
+    /** k 和最小回补批量一起调大，复核通过后即生效。收紧类默认要提前 7 天公告，这里关闭公告并填了原因。 */
     private static PairSubmitCommand pairNow(String k, String batch) {
-        return new PairSubmitCommand(k, batch, REASON, EffectiveMode.ON_APPROVAL, null, null);
+        return new PairSubmitCommand(k, null, batch, REASON, EffectiveMode.ON_APPROVAL, null, null,
+                ParamTestKit.ANNOUNCE_OFF_REASON, true);
     }
 
+    /** k 和最小回补批量一起调大，指定时间生效。公告天数没填（null 或 0）的按关闭提前公告提交。 */
     private static PairSubmitCommand pairAt(String k, String batch, LocalDateTime effectiveAt, Integer announceDays) {
-        return new PairSubmitCommand(k, batch, REASON, EffectiveMode.AT_TIME, effectiveAt, announceDays);
+        boolean off = announceDays == null || announceDays == 0;
+        return new PairSubmitCommand(k, null, batch, REASON, EffectiveMode.AT_TIME, effectiveAt,
+                off ? null : announceDays, off ? ParamTestKit.ANNOUNCE_OFF_REASON : null, off ? Boolean.TRUE : null);
     }
 
     private ChangeView submitPair(PairSubmitCommand command) {
@@ -103,9 +108,9 @@ class ParamPairChangeTest {
         assertThat(companion.pairLead()).isFalse();
         assertThat(companion.changeId()).isNotEqualTo(lead.changeId());
 
-        // 两条是当日连着的两个申请编号，主的一条在前
+        // 整张变更单一个申请编号
         assertThat(lead.changeNo()).isEqualTo("CHG-20261123-01");
-        assertThat(companion.changeNo()).isEqualTo("CHG-20261123-02");
+        assertThat(companion.changeNo()).isEqualTo("CHG-20261123-01");
         for (ParamChange change : List.of(lead, companion)) {
             assertThat(change.paramType()).isEqualTo(PlatformParams.CHANGE_TYPE);
             assertThat(change.status()).isEqualTo(ParamChangeStatus.IN_REVIEW);
@@ -157,12 +162,12 @@ class ParamPairChangeTest {
         assertThat(rows).extracting(InMemoryAuditLogger.Row::outcome).containsExactly(AuditOutcome.STARTED,
                 AuditOutcome.STARTED, AuditOutcome.SUCCESS, AuditOutcome.SUCCESS);
         assertThat(rows.get(0).event().objectId()).isEqualTo(K);
-        assertThat(rows.get(0).event().summary()).isEqualTo("提交变更（两项一起改）：平台参数“单元格最小贡献企业数”");
+        assertThat(rows.get(0).event().summary()).isEqualTo("提交变更（一起改）：平台参数“单元格最小贡献企业数”");
         assertThat(rows.get(0).event().before().asMap()).containsEntry("content", "5");
         assertThat(rows.get(0).event().after().asMap()).containsEntry("content", "8")
                 .containsEntry("status", "IN_REVIEW").containsEntry("direction", "TIGHTEN");
         assertThat(rows.get(1).event().objectId()).isEqualTo(BATCH);
-        assertThat(rows.get(1).event().summary()).isEqualTo("提交变更（两项一起改）：平台参数“最小回补批量”");
+        assertThat(rows.get(1).event().summary()).isEqualTo("提交变更（一起改）：平台参数“最小回补批量”");
         assertThat(rows.get(1).event().after().asMap()).containsEntry("content", "9");
         assertThat(rows).allSatisfy(row -> {
             assertThat(row.actor().userId()).isEqualTo(AUDITOR.userId());
@@ -223,12 +228,13 @@ class ParamPairChangeTest {
     }
 
     @Test
-    void 最小回补批量的新值和现行的一样_不收_提示走k的单项变更() {
+    void 最小回补批量的新值和现行的一样_不收_提示不调的那一项不要放进变更单() {
         kit.withBackfillBatchHeadroom();
         BizException error = kit.rejected(AUDITOR, () -> kit.service.submitPair(pairNow("6", "10")),
                 ParamErrorCode.VALUE_UNCHANGED);
-        assertThat(error.getMessage()).contains("最小回补批量的新值和现行的值一样").contains("k 的单项变更");
-        // 提示的那条路走得通
+        assertThat(error.getMessage()).contains("最小回补批量的新值和现行的值一样")
+                .contains("不调的这一项不要放进变更单");
+        // 只调 k 的那条路走得通
         assertThat(kit.as(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "6"))).change().status())
                 .isEqualTo(ParamChangeStatus.IN_REVIEW);
     }
@@ -360,7 +366,7 @@ class ParamPairChangeTest {
         BizException error = kit.rejected(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "6")),
                 ParamErrorCode.CONSTRAINT_CONFLICT);
         assertThat(error.getMessage())
-                .isEqualTo("最小回补批量不能小于 k。可以用“两项一起改”，在一张变更单里同时调大 k 和最小回补批量");
+                .isEqualTo("最小回补批量不能小于 k。可以用“一起改”，在一张变更单里把 k 和 k_价、最小回补批量一起调大");
         assertThat(ParamErrorCode.CONSTRAINT_CONFLICT.code()).isEqualTo(3533);
         assertUntouched();
         assertThat(kit.audit.rows()).isEmpty();
@@ -399,10 +405,11 @@ class ParamPairChangeTest {
     }
 
     @Test
-    void 别的约束拦住k的_提示照原样_不带两项一起改那一句() {
-        // k_价默认 8：k 调到 9，先被 k_价拦住（这时候最小回补批量也比 9 小）
+    void 别的约束拦住k的_k价拦住的也带一起改那一句_数据池门槛拦住的照原样() {
+        // k_价默认 8：k 调到 9，先被 k_价拦住（这时候最小回补批量也比 9 小）。k_价现在也能放进一起改，提示里带上
         assertThat(kit.rejected(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "9")),
-                ParamErrorCode.CONSTRAINT_CONFLICT).getMessage()).isEqualTo("价格的最小有价企业数 k_价不能低于 k");
+                ParamErrorCode.CONSTRAINT_CONFLICT).getMessage())
+                .isEqualTo("价格的最小有价企业数 k_价不能低于 k。可以用“一起改”，在一张变更单里把 k 和 k_价、最小回补批量一起调大");
         // N_min 默认 20
         raisePriceKTo20();
         assertThat(kit.rejected(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "21")),
@@ -532,7 +539,8 @@ class ParamPairChangeTest {
         // 另一张一起改的也不行
         BizException error = kit.rejected(SUPER, () -> kit.service.submitPair(pairNow("7", "7")),
                 ParamErrorCode.CHANGE_IN_FLIGHT);
-        assertThat(error.getMessage()).contains("已经有一条在途的变更");
+        assertThat(error.getMessage()).isEqualTo(
+                "“单元格最小贡献企业数”已有一条待复核的变更，要等它复核通过并生效、被驳回或者撤回以后才能提交新的");
         assertThat(kit.changes.findPair(view.change().changeId())).hasSize(2);
         assertThat(kit.changes.findInFlightOfType(PlatformParams.CHANGE_TYPE)).hasSize(2);
     }
@@ -562,7 +570,7 @@ class ParamPairChangeTest {
 
         BizException error = kit.rejected(AUDITOR, () -> kit.service.submitPair(pairNow("8", "12")),
                 ParamErrorCode.CHANGE_IN_FLIGHT);
-        assertThat(error.getMessage()).contains("格子阈值 k 或最小回补批量已经有一条在途的变更");
+        assertThat(error.getMessage()).contains("“单元格最小贡献企业数”已有一条待复核的变更");
         assertThat(kit.changes.findInFlight(PlatformParams.CHANGE_TYPE, BATCH)).isEmpty();
     }
 
@@ -590,10 +598,10 @@ class ParamPairChangeTest {
         ParamChange template = single.change();
         ParamChange lead = template.toBuilder().changeId(5001L).changeNo("CHG-20261123-90").objectKey(K)
                 .pairId(5001L).build();
-        ParamChange companion = template.toBuilder().changeId(5002L).changeNo("CHG-20261123-91").pairId(5001L)
+        ParamChange companion = template.toBuilder().changeId(5002L).changeNo("CHG-20261123-90").pairId(5001L)
                 .build();
         assertThat(catchThrowable(
-                () -> kit.changes.insertPair(lead, companion, ParamNotice.Kind.REVIEW_PENDING)))
+                () -> kit.changes.insertPair(lead, List.of(companion), ParamNotice.Kind.REVIEW_PENDING)))
                 .isInstanceOf(ParamChangeStore.InFlightConflictException.class);
         assertThat(kit.changes.find(5001L)).isEmpty();
         assertThat(kit.changes.find(5002L)).isEmpty();
@@ -626,7 +634,7 @@ class ParamPairChangeTest {
             assertThat(row.errorCode()).isEqualTo(ParamErrorCode.SELF_REVIEW_FORBIDDEN.code());
         });
         assertThat(rows.get(0).event().summary())
-                .isEqualTo("复核通过（提交人复核自己提交的变更，已拒绝）（两项一起改）：平台参数“单元格最小贡献企业数”");
+                .isEqualTo("复核通过（提交人复核自己提交的变更，已拒绝）（一起改）：平台参数“单元格最小贡献企业数”");
         assertThat(rows.get(1).event().objectId()).isEqualTo(BATCH);
     }
 
@@ -684,25 +692,24 @@ class ParamPairChangeTest {
         assertThat(batch.changeId()).isEqualTo(companionId);
         assertThat(k.effectiveFrom()).isEqualTo(batch.effectiveFrom());
 
-        // 领域事件：两条各发复核通过、公告、生效
+        // 领域事件：两条各发复核通过、生效（关闭了提前公告，没有“公告已排定”）
         assertThat(kit.eventTypes()).containsExactly(ParamChangeEventType.APPROVED, ParamChangeEventType.APPROVED,
-                ParamChangeEventType.ANNOUNCED, ParamChangeEventType.ANNOUNCED, ParamChangeEventType.ACTIVATED,
-                ParamChangeEventType.ACTIVATED);
+                ParamChangeEventType.ACTIVATED, ParamChangeEventType.ACTIVATED);
         // 留痕：复核通过两条（人做的），生效两条（系统做的）
         List<InMemoryAuditLogger.Row> rows = kit.audit.rows();
         assertThat(rows).extracting(row -> row.event().summary() + "/" + row.outcome()).containsExactly(
-                "复核通过（两项一起改）：平台参数“单元格最小贡献企业数”/STARTED",
-                "复核通过（两项一起改）：平台参数“最小回补批量”/STARTED",
-                "复核通过（两项一起改）：平台参数“最小回补批量”/SUCCESS",
-                "复核通过（两项一起改）：平台参数“单元格最小贡献企业数”/SUCCESS",
-                "变更到时间生效（两项一起改）：平台参数“单元格最小贡献企业数”/STARTED",
-                "变更到时间生效（两项一起改）：平台参数“最小回补批量”/STARTED",
-                "变更到时间生效（两项一起改）：平台参数“最小回补批量”/SUCCESS",
-                "变更到时间生效（两项一起改）：平台参数“单元格最小贡献企业数”/SUCCESS");
+                "复核通过（一起改）：平台参数“单元格最小贡献企业数”/STARTED",
+                "复核通过（一起改）：平台参数“最小回补批量”/STARTED",
+                "复核通过（一起改）：平台参数“最小回补批量”/SUCCESS",
+                "复核通过（一起改）：平台参数“单元格最小贡献企业数”/SUCCESS",
+                "变更到时间生效（一起改）：平台参数“单元格最小贡献企业数”/STARTED",
+                "变更到时间生效（一起改）：平台参数“最小回补批量”/STARTED",
+                "变更到时间生效（一起改）：平台参数“最小回补批量”/SUCCESS",
+                "变更到时间生效（一起改）：平台参数“单元格最小贡献企业数”/SUCCESS");
         assertThat(rows.get(0).event().after().asMap()).containsEntry("status", "PENDING_EFFECTIVE")
                 .containsEntry(ParamAudit.PAIR_NO, "CHG-20261123-01");
         assertThat(rows.get(1).event().after().asMap()).containsEntry(ParamAudit.PAIR_NO, "CHG-20261123-01");
-        assertThat(rows.get(1).event().refNo()).isEqualTo("CHG-20261123-02");
+        assertThat(rows.get(1).event().refNo()).isEqualTo("CHG-20261123-01");
         assertThat(rows.get(4).actor().name()).isEqualTo(ParamActivator.TASK_NAME);
     }
 
@@ -723,15 +730,27 @@ class ParamPairChangeTest {
     }
 
     @Test
-    void 生效前公告照k的单项变更_一张变更单只发一次() {
-        // k 的单项变更（收紧、复核通过后即生效）怎么发的
+    void 生效前公告照k的单项变更_到发出日才发_一张变更单只发一次() {
+        LocalDateTime effectiveAt = kit.now().plusDays(10);
+        // k 的单项变更（收紧，默认提前 7 天公告）怎么发的
         ParamTestKit single = new ParamTestKit().withBackfillBatchHeadroom();
-        ChangeView one = single.as(AUDITOR, () -> single.service.submit(single.platformNow(K, "8")));
+        ChangeView one = single.as(AUDITOR, () -> single.service.submit(new SubmitCommand(
+                PlatformParams.CHANGE_TYPE, K, "8", REASON, EffectiveMode.AT_TIME, effectiveAt, null)));
         single.as(SUPER, () -> single.service.approve(one.change().changeId(), "同意"));
-        single.noticeDispatcher.dispatchPending();
+        assertThat(single.noticeDispatcher.dispatchPending()).isZero();
+        single.clock.advance(Duration.ofDays(3));
+        assertThat(single.noticeDispatcher.dispatchPending()).isEqualTo(1);
 
-        ChangeView view = submitPair(pairNow("8", "8"));
+        ChangeView view = kit.as(AUDITOR, () -> kit.service.submitPair(new PairSubmitCommand("8", null, "8", REASON,
+                EffectiveMode.AT_TIME, effectiveAt, null, null, null)));
         kit.as(SUPER, () -> kit.service.approve(view.change().changeId(), "同意"));
+        for (ParamChange change : kit.changes.findPair(view.change().changeId())) {
+            assertThat(change.announceDays()).isEqualTo(7);
+            assertThat(change.announceAt()).isEqualTo(effectiveAt.minusDays(7));
+        }
+        // 没到发出日不发
+        assertThat(kit.noticeDispatcher.dispatchPending()).isZero();
+        kit.clock.advance(Duration.ofDays(3));
         assertThat(kit.noticeDispatcher.dispatchPending()).isEqualTo(1);
         assertThat(kit.noticeDispatcher.dispatchPending()).isZero();
 
@@ -741,8 +760,34 @@ class ParamPairChangeTest {
         ParamNotice announcement = kit.notices.get(1);
         assertThat(announcement.changeId()).isEqualTo(view.change().changeId());
         assertThat(announcement.objectKey()).isEqualTo(K);
-        assertThat(announcement.effectiveAt()).isEqualTo(kit.now());
+        assertThat(announcement.effectiveAt()).isEqualTo(effectiveAt);
         assertThat(announcement.raisedOn()).isEqualTo(single.notices.get(1).raisedOn());
+        // 发出时间只记在主的一行上
+        assertThat(change(view.change().changeId()).announcedAt()).isEqualTo(kit.now());
+        assertThat(change(view.pair().partner().changeId()).announcedAt()).isNull();
+        // 到时间两条一起生效，不再另发“已调整”
+        kit.clock.advance(Duration.ofDays(7));
+        assertThat(kit.activator.activateDue()).isEqualTo(2);
+        assertThat(kit.noticeDispatcher.dispatchPending()).isZero();
+    }
+
+    @Test
+    void 关闭了提前公告的变更单_生效时给下游发一条已调整_一张变更单只发一次() {
+        ChangeView view = submitPair(pairAt("8", "8", kit.now().plusDays(3), 0));
+        kit.as(SUPER, () -> kit.service.approve(view.change().changeId(), "同意"));
+        for (ParamChange change : kit.changes.findPair(view.change().changeId())) {
+            assertThat(change.announceOff()).isTrue();
+            assertThat(change.announceOffReason()).isEqualTo(ParamTestKit.ANNOUNCE_OFF_REASON);
+        }
+        kit.notices.clear();
+        assertThat(kit.noticeDispatcher.dispatchPending()).isZero();
+
+        kit.clock.advance(Duration.ofDays(3));
+        assertThat(kit.activator.activateDue()).isEqualTo(2);
+        assertThat(kit.noticeDispatcher.dispatchPending()).isEqualTo(1);
+        assertThat(kit.noticeDispatcher.dispatchPending()).isZero();
+        assertThat(kit.notices).extracting(ParamNotice::kind).containsExactly(ParamNotice.Kind.EFFECTIVE_NOTICE);
+        assertThat(kit.notices.get(0).changeId()).isEqualTo(view.change().changeId());
     }
 
     @Test
@@ -819,7 +864,8 @@ class ParamPairChangeTest {
         assertThat(effective(PlatformParams.DISCLOSURE_MIN_BACKFILL_BATCH)).isEqualTo(5);
         // 驳回以后不能再复核；可以重新提交
         kit.rejected(SUPER, () -> kit.service.approve(leadId, "同意"), CommonErrorCode.STATE_CONFLICT);
-        assertThat(submitPair(pairNow("7", "7")).change().changeNo()).isEqualTo("CHG-20261123-03");
+        // 上一张变更单只用了一个申请编号
+        assertThat(submitPair(pairNow("7", "7")).change().changeNo()).isEqualTo("CHG-20261123-02");
     }
 
     @Test
@@ -852,7 +898,7 @@ class ParamPairChangeTest {
     }
 
     @Test
-    void 生效前撤销_两条一起撤销_到时间不再生效() {
+    void 生效前撤销_整张单一起申请_另一人复核通过后一起撤销_到时间不再生效() {
         ChangeView view = submitPair(pairAt("8", "8", kit.now().plusDays(3), 0));
         long leadId = view.change().changeId();
         long companionId = view.pair().partner().changeId();
@@ -861,12 +907,22 @@ class ParamPairChangeTest {
         kit.as(SUPER, () -> kit.service.approve(leadId, "同意"));
         kit.events.clear();
 
-        // 没有复核权限、也不是提交人的不行；要填原因
+        // 不能提交这项变更的人不行；要填原因
         kit.rejected(OPERATOR, () -> kit.service.cancel(leadId, "不调了"), CommonErrorCode.FORBIDDEN);
         kit.rejected(AUDITOR, () -> kit.service.cancel(leadId, " "), CommonErrorCode.REQUIRED_FIELD_MISSING);
         // 待生效的时候撤回不了（撤回只管待复核的）
         kit.rejected(AUDITOR, () -> kit.service.withdraw(leadId), CommonErrorCode.STATE_CONFLICT);
-        ChangeView cancelled = kit.as(SUPER_2, () -> kit.service.cancel(companionId, "不调了"));
+        // 对随行的那一条申请撤销，也是整张单一起；这时候只是“撤销待复核”
+        ChangeView requested = kit.as(SUPER_2, () -> kit.service.cancel(companionId, "不调了"));
+        assertThat(requested.change().status()).isEqualTo(ParamChangeStatus.CANCEL_REVIEW);
+        for (long id : List.of(leadId, companionId)) {
+            assertThat(change(id).status()).isEqualTo(ParamChangeStatus.CANCEL_REVIEW);
+            assertThat(change(id).cancelRequest().applicant().id()).isEqualTo(SUPER_2.userId());
+            assertThat(change(id).cancelRequest().reason()).isEqualTo("不调了");
+        }
+        // 申请撤销的人自己复核不了；另一人复核通过，整张单一起撤销（细的规则见 ParamCancelReviewTest）
+        kit.rejected(SUPER_2, () -> kit.service.approveCancel(leadId, null), ParamErrorCode.SELF_REVIEW_FORBIDDEN);
+        ChangeView cancelled = kit.as(SUPER, () -> kit.service.approveCancel(leadId, "同意撤销"));
 
         assertThat(cancelled.change().status()).isEqualTo(ParamChangeStatus.WITHDRAWN);
         for (long id : List.of(leadId, companionId)) {
@@ -874,8 +930,11 @@ class ParamPairChangeTest {
             assertThat(change(id).withdrawnBy().id()).isEqualTo(SUPER_2.userId());
             assertThat(change(id).withdrawReason()).isEqualTo("不调了");
         }
-        assertThat(kit.eventTypes()).containsExactly(ParamChangeEventType.CANCELLED, ParamChangeEventType.CANCELLED);
-        // 没发出去的公告作废；到时间什么都不生效
+        assertThat(kit.eventTypes()).containsExactly(ParamChangeEventType.CANCEL_REQUESTED,
+                ParamChangeEventType.CANCEL_REQUESTED, ParamChangeEventType.CANCELLED,
+                ParamChangeEventType.CANCELLED);
+        // 没有发过公告：不通知下游；到时间什么都不生效
+        kit.notices.clear();
         assertThat(kit.noticeDispatcher.dispatchPending()).isZero();
         kit.clock.advance(Duration.ofDays(3));
         assertThat(kit.activator.activateDue()).isZero();

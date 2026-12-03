@@ -231,6 +231,16 @@ public enum NotifyEvent {
             .variables(date("effectiveDate", "生效日期"))
             .template("平台的披露参数将调整", "平台的披露参数将在 {effectiveDate} 调整。请到“数据使用透明账本”页面查看说明。")),
 
+    DN_DISCLOSURE_PARAM_CHANGED(downstream("披露参数已调整（未提前公告）", "生效时", "全部下游的企业管理员", "DN-52")
+            .roles(Role.DN_ADMIN).page("PG-D09")
+            .variables(date("effectiveDate", "生效日期"))
+            .template("平台的披露参数已调整", "平台的披露参数已在 {effectiveDate} 调整。请到“数据使用透明账本”页面查看说明。")),
+
+    DN_DISCLOSURE_PARAM_NOTICE_VOID(downstream("披露参数调整公告作废", "已发过公告的变更在生效前撤销", "全部下游的企业管理员", "DN-52")
+            .roles(Role.DN_ADMIN).page("PG-D09")
+            .variables(date("effectiveDate", "原定的生效日期"))
+            .template("平台披露参数调整的公告作废", "平台原定在 {effectiveDate} 调整披露参数的公告作废：这次调整已在生效前撤销，现行的披露参数不变。请到“数据使用透明账本”页面查看说明。")),
+
     DN_DISCLOSURE_GRAIN_NOTICE(downstream("披露粒度将开放到更细", "开放前", "全部下游的企业管理员", "DN-52、MD-28")
             .roles(Role.DN_ADMIN).page("PG-D09")
             .variables(date("effectiveDate", "开放日期"))
@@ -322,7 +332,7 @@ public enum NotifyEvent {
 
     OP_SECURITY_REVIEW_PENDING(platform("参数变更待复核、异常查询告警、范围外品类的请求", "安全审计员")
             .roles(Role.OP_AUDITOR).page("PG-O15").level(NotifyLevel.WARN)
-            .variables(word("item", "哪种情况", "参数变更待复核", "异常查询告警", "范围外品类的请求"))
+            .variables(word("item", "哪种情况", "参数变更待复核", "参数变更的撤销申请待复核", "异常查询告警", "范围外品类的请求"))
             .template("{item}", "有新的{item}。请到“审计日志”页面查看并处理。")),
 
     OP_PRICE_GATE_EVENT(platform("价格闸口开启申请待复核、闸口已关闭、定期复核到期", "安全审计员、法务")

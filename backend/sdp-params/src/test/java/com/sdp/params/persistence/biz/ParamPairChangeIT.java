@@ -3,6 +3,7 @@ package com.sdp.params.persistence.biz;
 import static com.sdp.params.ParamTestKit.AUDITOR;
 import static com.sdp.params.ParamTestKit.AUDITOR_2;
 import static com.sdp.params.ParamTestKit.SUPER;
+import static com.sdp.params.ParamTestKit.SUPER_2;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -21,6 +22,7 @@ import com.sdp.params.CachedParamReader;
 import com.sdp.params.EffectiveMode;
 import com.sdp.params.EffectiveStores;
 import com.sdp.params.PairSubmitCommand;
+import com.sdp.params.ParamCancelStatus;
 import com.sdp.params.ParamChange;
 import com.sdp.params.ParamChangeStatus;
 import com.sdp.params.ParamChangeStore;
@@ -48,17 +50,21 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * “两项一起改”连真的 TiDB：用业务后台自己的账号、每个线程一条连接，表是照迁移脚本建的临时表（it_par_pair_ 开头）。
- * 看的是内存里看不出来的事：两个人同时提交只能成一个；两行要么一起写进去、一起改状态、一起生效，要么都不动；
+ * “一起改”（k 和 k_价、最小回补批量里的一项或两项在一张变更单里）连真的 TiDB：用业务后台自己的账号、
+ * 每个线程一条连接，表是照迁移脚本建的临时表（it_par_pair_ 开头）。
+ * 看的是内存里看不出来的事：两个人同时提交只能成一个；各行要么一起写进去、一起改状态、一起生效，要么都不动；
+ * 整张单一个申请编号、只有主的一行占着编号的唯一索引；生效和撤销撞在一起时不留半截；
  * 事务回滚以后不留只生效一条的样子。
  */
 @SdpIntegrationTest
 class ParamPairChangeIT {
 
     private static final String K = PlatformParams.DISCLOSURE_K.code();
+    private static final String PRICE = PlatformParams.PRICE_K.code();
     private static final String BATCH = PlatformParams.DISCLOSURE_MIN_BACKFILL_BATCH.code();
     private static final int THREADS = 8;
     /** 变更标识各个测试各用一段，从这里往上取（和 ParamConcurrencyIT 的那一段不挨着）。 */
@@ -97,11 +103,23 @@ class ParamPairChangeIT {
     }
 
     private static PairSubmitCommand pairNow(String k, String batch) {
-        return new PairSubmitCommand(k, batch, "测试用的变更原因", EffectiveMode.ON_APPROVAL, null, null);
+        return new PairSubmitCommand(k, null, batch, "测试用的变更原因", EffectiveMode.ON_APPROVAL, null, null,
+                ParamTestKit.ANNOUNCE_OFF_REASON, true);
     }
 
     private static PairSubmitCommand pairAt(String k, String batch, LocalDateTime effectiveAt) {
-        return new PairSubmitCommand(k, batch, "测试用的变更原因", EffectiveMode.AT_TIME, effectiveAt, 0);
+        return new PairSubmitCommand(k, null, batch, "测试用的变更原因", EffectiveMode.AT_TIME, effectiveAt, null,
+                ParamTestKit.ANNOUNCE_OFF_REASON, true);
+    }
+
+    private static PairSubmitCommand tripleNow(String k, String price, String batch) {
+        return new PairSubmitCommand(k, price, batch, "测试用的变更原因", EffectiveMode.ON_APPROVAL, null, null,
+                ParamTestKit.ANNOUNCE_OFF_REASON, true);
+    }
+
+    private static PairSubmitCommand tripleAt(String k, String price, String batch, LocalDateTime effectiveAt) {
+        return new PairSubmitCommand(k, price, batch, "测试用的变更原因", EffectiveMode.AT_TIME, effectiveAt, null,
+                ParamTestKit.ANNOUNCE_OFF_REASON, true);
     }
 
     /** 结果：成了，或者被拒绝时的错误码。 */
@@ -173,8 +191,10 @@ class ParamPairChangeIT {
         assertThat(rows).extracting(row -> row.get("in_flight_key")).containsExactlyInAnyOrder(
                 "PLATFORM_PARAM:" + K, "PLATFORM_PARAM:" + BATCH);
         assertThat(rows).extracting(row -> row.get("status")).containsOnly("IN_REVIEW");
-        assertThat(rows).extracting(row -> row.get("change_no"))
-                .containsExactlyInAnyOrder("CHG-20261123-01", "CHG-20261123-02");
+        // 整张单一个申请编号（OQ-282）：两行的编号一样，只有主的一行占着编号的唯一索引
+        assertThat(rows).extracting(row -> row.get("change_no")).containsOnly("CHG-20261123-01");
+        assertThat(rows("change_id = " + leadId + " AND change_no_holder = 1")).isEqualTo(1);
+        assertThat(rows("change_id = " + companionId + " AND change_no_holder IS NULL")).isEqualTo(1);
         assertThat(rows).extracting(row -> row.get("notice_pending")).containsOnlyNulls();
         assertThat(kit.notices).hasSize(1);
 
@@ -451,49 +471,109 @@ class ParamPairChangeIT {
     }
 
     @Test
-    void 生效和生效前撤销同时发生_只有一个成_两行要么都生效要么都撤销() throws Exception {
+    @Timeout(240)
+    void 生效和复核通过撤销同时发生_只有一个成_三行要么都生效要么都撤销() throws Exception {
         ParamTestKit other = newKit(tables.changeStore(bizJdbc), tables.effectiveStores(bizJdbc));
         int activatedRounds = 0;
         for (int round = 0; round < 12; round++) {
             tables.truncate();
-            long leadId = approvedPairDue(kit, "8", "8");
+            kit.clock.set(ParamTestKit.START);
+            long leadId = kit.as(AUDITOR, () -> kit.service.submitPair(tripleAt("8", "12", "8",
+                    kit.now().plusDays(1)))).change().changeId();
+            kit.as(SUPER, () -> kit.service.approve(leadId, null));
+            List<Long> ids = kit.changes.findPair(leadId).stream().map(ParamChange::changeId).toList();
+            assertThat(ids).hasSize(3);
+            long target = ids.get(round % 3);
+            // 撤销要另一人复核：先申请（整张单进撤销待复核），到了生效时间另一人复核通过和生效任务撞在一起
+            kit.as(SUPER, () -> kit.service.cancel(target, "同时撤销"));
+            assertThat(rows("status = 'CANCEL_REVIEW'")).isEqualTo(3);
+            kit.clock.set(ParamTestKit.START.plusDays(1));
             other.clock.set(kit.now());
-            long companionId = kit.changes.findPair(leadId).get(1).changeId();
 
             boolean[] activated = new boolean[1];
             long cancelDelay = round * 6L;
-            long target = round % 2 == 0 ? leadId : companionId;
             List<Outcome> outcomes = together(List.of(
                     () -> activated[0] = other.activator.activate(target),
                     () -> {
                         Thread.sleep(cancelDelay);
-                        return kit.as(SUPER, () -> kit.service.cancel(target, "同时撤销"));
+                        return kit.as(SUPER_2, () -> kit.service.approveCancel(target, null));
                     }));
 
             assertThat(outcomes.get(0).ok()).isTrue();
             if (activated[0]) {
                 activatedRounds++;
                 assertThat(outcomes.get(1).code()).isEqualTo(CommonErrorCode.STATE_CONFLICT);
-                for (long id : List.of(leadId, companionId)) {
+                for (long id : ids) {
                     assertThat(change(id).status()).isEqualTo(ParamChangeStatus.EFFECTIVE);
                     assertThat(change(id).withdrawnAt()).isNull();
                     assertThat(change(id).versionNo()).isEqualTo(1);
+                    assertThat(change(id).cancelRequest().status()).isEqualTo(ParamCancelStatus.CLOSED);
                 }
                 assertThat(effective(K).orElseThrow().changeId()).isEqualTo(leadId);
-                assertThat(effective(BATCH).orElseThrow().changeId()).isEqualTo(companionId);
+                assertThat(effective(PRICE).orElseThrow().changeId()).isEqualTo(ids.get(1));
+                assertThat(effective(BATCH).orElseThrow().changeId()).isEqualTo(ids.get(2));
             } else {
                 assertThat(outcomes.get(1).ok()).isTrue();
-                for (long id : List.of(leadId, companionId)) {
+                for (long id : ids) {
                     assertThat(change(id).status()).isEqualTo(ParamChangeStatus.WITHDRAWN);
                     assertThat(change(id).activatedAt()).isNull();
                     assertThat(change(id).versionNo()).isNull();
+                    assertThat(change(id).cancelRequest().status()).isEqualTo(ParamCancelStatus.APPROVED);
                 }
                 assertThat(effective(K)).isEmpty();
+                assertThat(effective(PRICE)).isEmpty();
                 assertThat(effective(BATCH)).isEmpty();
             }
+            assertThat(rows("in_flight_key IS NOT NULL")).isZero();
         }
-        System.out.println("变更单的生效与撤销竞争 12 轮：生效赢 " + activatedRounds + " 轮，撤销赢 " + (12 - activatedRounds)
-                + " 轮");
+        System.out.println("变更单的生效与复核通过撤销竞争 12 轮：生效赢 " + activatedRounds + " 轮，撤销赢 "
+                + (12 - activatedRounds) + " 轮");
+    }
+
+    @Test
+    @Timeout(240)
+    void 生效和申请撤销同时发生_整张单照常生效_三行的撤销申请要么都没有要么都关闭() throws Exception {
+        ParamTestKit other = newKit(tables.changeStore(bizJdbc), tables.effectiveStores(bizJdbc));
+        int closedRounds = 0;
+        for (int round = 0; round < 10; round++) {
+            tables.truncate();
+            kit.clock.set(ParamTestKit.START);
+            long leadId = kit.as(AUDITOR, () -> kit.service.submitPair(tripleAt("8", "12", "8",
+                    kit.now().plusDays(1)))).change().changeId();
+            kit.as(SUPER, () -> kit.service.approve(leadId, null));
+            List<Long> ids = kit.changes.findPair(leadId).stream().map(ParamChange::changeId).toList();
+            kit.clock.set(ParamTestKit.START.plusDays(1));
+            other.clock.set(kit.now());
+
+            boolean[] activated = new boolean[1];
+            long activateDelay = round * 4L;
+            long target = ids.get(round % 3);
+            List<Outcome> outcomes = together(List.of(
+                    () -> {
+                        Thread.sleep(activateDelay);
+                        return activated[0] = other.activator.activate(target);
+                    },
+                    () -> kit.as(SUPER, () -> kit.service.cancel(target, "同时申请撤销"))));
+
+            assertThat(outcomes.get(0).ok()).isTrue();
+            if (!activated[0]) {
+                // 生效任务这一次没动（动手时整张单已经成了撤销待复核），下一轮照常生效
+                assertThat(outcomes.get(1).ok()).isTrue();
+                assertThat(rows("status = 'CANCEL_REVIEW'")).isEqualTo(3);
+                assertThat(other.activator.activateDue()).isEqualTo(3);
+            }
+            assertThat(rows("status = 'EFFECTIVE' AND version_no = 1")).isEqualTo(3);
+            assertThat(effective(K).orElseThrow().changeId()).isEqualTo(leadId);
+            if (outcomes.get(1).ok()) {
+                closedRounds++;
+                assertThat(rows("cancel_status = 'CLOSED'")).isEqualTo(3);
+            } else {
+                assertThat(outcomes.get(1).code()).isEqualTo(CommonErrorCode.STATE_CONFLICT);
+                assertThat(rows("cancel_status IS NOT NULL")).isZero();
+            }
+        }
+        System.out.println("变更单的生效与申请撤销竞争 10 轮：撤销申请提成了随后关闭 " + closedRounds + " 轮，没提成 "
+                + (10 - closedRounds) + " 轮");
     }
 
     // ---------------------------------------------------------------- 事务：不留只动了一条的样子
@@ -586,6 +666,92 @@ class ParamPairChangeIT {
         assertThat(effective(BATCH)).isEmpty();
     }
 
+    @Test
+    void 三项一起改_库里三行一个申请编号_一起复核通过一起生效_读参数的一方读到三个新值() {
+        ChangeView view = kit.as(AUDITOR, () -> kit.service.submitPair(tripleNow("8", "12", "9")));
+        long leadId = view.change().changeId();
+
+        List<Map<String, Object>> rows = admin.queryForList("SELECT change_id, object_key, pair_id, change_no, "
+                + "change_no_holder, in_flight_key, announce_days, announce_off_reason, announce_at FROM "
+                + tables.change() + " ORDER BY change_id");
+        assertThat(rows).hasSize(3);
+        assertThat(rows).extracting(row -> row.get("object_key")).containsExactlyInAnyOrder(K, PRICE, BATCH);
+        assertThat(rows).extracting(row -> ((Number) row.get("pair_id")).longValue()).containsOnly(leadId);
+        assertThat(rows).extracting(row -> row.get("change_no")).containsOnly("CHG-20261123-01");
+        assertThat(rows).filteredOn(row -> row.get("change_no_holder") != null)
+                .extracting(row -> ((Number) row.get("change_id")).longValue()).containsExactly(leadId);
+        assertThat(rows).extracting(row -> row.get("in_flight_key")).containsExactlyInAnyOrder(
+                "PLATFORM_PARAM:" + K, "PLATFORM_PARAM:" + PRICE, "PLATFORM_PARAM:" + BATCH);
+        // 关闭提前公告的原因三行都记着
+        assertThat(rows).extracting(row -> row.get("announce_off_reason"))
+                .containsOnly(ParamTestKit.ANNOUNCE_OFF_REASON);
+        assertThat(rows).extracting(row -> row.get("announce_at")).containsOnlyNulls();
+
+        // 对变更单里哪一条做都是整张单一起：这里用最后一条（最小回补批量）
+        kit.as(SUPER, () -> kit.service.approve(view.pair().partners().get(1).changeId(), "同意"));
+        assertThat(rows("status = 'EFFECTIVE' AND version_no = 1 AND in_flight_key IS NULL")).isEqualTo(3);
+        assertThat(effective(K).orElseThrow().value()).isEqualTo("8");
+        assertThat(effective(PRICE).orElseThrow().value()).isEqualTo("12");
+        assertThat(effective(BATCH).orElseThrow().value()).isEqualTo("9");
+
+        // 下一张单的编号接着往下排，不因为上一张有三行就跳号
+        ChangeView next = kit.as(AUDITOR, () -> kit.service.submitPair(tripleNow("9", "13", "10")));
+        assertThat(next.change().changeNo()).isEqualTo("CHG-20261123-02");
+        assertThat(rows("change_no = 'CHG-20261123-02'")).isEqualTo(3);
+        assertThat(rows("change_no = 'CHG-20261123-02' AND change_no_holder = 1")).isEqualTo(1);
+    }
+
+    @Test
+    void 三项一起改_指定时间生效_申请撤销另一人复核通过_三行一起撤销_在途键都清掉() {
+        ChangeView view = kit.as(AUDITOR,
+                () -> kit.service.submitPair(tripleAt("8", "12", "9", kit.now().plusDays(1))));
+        long leadId = view.change().changeId();
+        kit.as(SUPER, () -> kit.service.approve(leadId, null));
+
+        kit.as(AUDITOR, () -> kit.service.cancel(view.pair().partners().get(1).changeId(), "不调了"));
+        assertThat(rows("status = 'CANCEL_REVIEW' AND cancel_status = 'APPLIED' AND in_flight_key IS NOT NULL"))
+                .isEqualTo(3);
+        // 申请的人自己复核不了
+        kit.rejected(AUDITOR, () -> kit.service.approveCancel(leadId, null), ParamErrorCode.SELF_REVIEW_FORBIDDEN);
+        assertThat(rows("status = 'CANCEL_REVIEW'")).isEqualTo(3);
+
+        kit.as(SUPER, () -> kit.service.approveCancel(leadId, "同意撤销"));
+        assertThat(rows("status = 'WITHDRAWN' AND cancel_status = 'APPROVED' AND in_flight_key IS NULL"))
+                .isEqualTo(3);
+        kit.clock.set(ParamTestKit.START.plusDays(1));
+        assertThat(kit.activator.activateDue()).isZero();
+        assertThat(effective(K)).isEmpty();
+        // 撤销以后三项都可以重新提交
+        assertThat(kit.as(AUDITOR, () -> kit.service.submitPair(tripleNow("8", "12", "9"))).change().changeNo())
+                .isEqualTo("CHG-20261124-01");
+    }
+
+    @Test
+    @Timeout(240)
+    void 变更单和单项变更同时提交_申请编号不重_每张变更单的各行编号相同() throws Exception {
+        for (int round = 0; round < 4; round++) {
+            tables.truncate();
+            kit.clock.set(ParamTestKit.START);
+            ParamTestKit other = newKit(tables.changeStore(bizJdbc), tables.effectiveStores(bizJdbc));
+            ParamTestKit third = newKit(tables.changeStore(bizJdbc), tables.effectiveStores(bizJdbc));
+            List<Outcome> outcomes = together(List.of(
+                    () -> kit.as(AUDITOR, () -> kit.service.submitPair(tripleNow("8", "12", "9"))),
+                    () -> other.as(AUDITOR_2, () -> other.service.submit(other.platformNow("disclosure.nMin", "25"))),
+                    () -> third.as(SUPER, () -> third.service.submit(
+                            third.platformNow("disclosure.dominance1", "45")))));
+
+            assertThat(outcomes).allMatch(Outcome::ok);
+            // 5 行、3 个编号：变更单的三行一个编号，两条单项变更各一个
+            assertThat(rows("1 = 1")).isEqualTo(5);
+            List<String> numbers = admin.queryForList("SELECT DISTINCT change_no FROM " + tables.change()
+                    + " ORDER BY change_no", String.class);
+            assertThat(numbers).containsExactly("CHG-20261123-01", "CHG-20261123-02", "CHG-20261123-03");
+            assertThat(rows("change_no_holder = 1")).isEqualTo(3);
+            assertThat(admin.queryForObject("SELECT COUNT(DISTINCT change_no) FROM " + tables.change()
+                    + " WHERE pair_id IS NOT NULL", Integer.class)).isEqualTo(1);
+        }
+    }
+
     /** 包一层存取：调用指定的方法之前先做一件事（用来在两步之间插进一个不该出现的改动）。 */
     private static ParamChangeStore before(ParamChangeStore real, String method, Consumer<Object[]> first) {
         return (ParamChangeStore) Proxy.newProxyInstance(ParamChangeStore.class.getClassLoader(),
@@ -637,27 +803,58 @@ class ParamPairChangeIT {
     }
 
     @Test
-    void 生效前撤销时只改到一行_整个回滚() {
-        long[] companion = new long[1];
-        ParamChangeStore store = before(tables.changeStore(bizJdbc), "cancelPair", args -> admin.update(
-                "UPDATE " + tables.change() + " SET status = 'WITHDRAWN', in_flight_key = NULL WHERE change_id = ?",
-                companion[0]));
-        ParamTestKit odd = newKit(store, tables.effectiveStores(bizJdbc));
-        ChangeView view = odd.as(AUDITOR, () -> odd.service.submitPair(pairAt("8", "8", odd.now().plusDays(1))));
-        long leadId = view.change().changeId();
-        companion[0] = view.pair().partner().changeId();
-        odd.as(SUPER, () -> odd.service.approve(leadId, null));
+    void 申请撤销_复核撤销时只改到一部分行_整个回滚() {
+        for (String method : List.of("requestCancelPair", "approveCancelPair", "rejectCancelPair")) {
+            tables.truncate();
+            long[] odd1 = new long[1];
+            // 在服务层查完状态、真正去改之前，随行的一条被别的途径改成了已撤回（正常的流程里不会有）
+            ParamChangeStore store = before(tables.changeStore(bizJdbc), method, args -> admin.update(
+                    "UPDATE " + tables.change() + " SET status = 'WITHDRAWN', in_flight_key = NULL WHERE change_id = ?",
+                    odd1[0]));
+            ParamTestKit odd = newKit(store, tables.effectiveStores(bizJdbc));
+            ChangeView view = odd.as(AUDITOR,
+                    () -> odd.service.submitPair(tripleAt("8", "12", "8", odd.now().plusDays(1))));
+            long leadId = view.change().changeId();
+            // 返回的是主的一条，partners 是另外两条：k_价、最小回补批量
+            long companionId = view.pair().partners().get(0).changeId();
+            odd.as(SUPER, () -> odd.service.approve(leadId, null));
+            ParamChangeStatus expected = ParamChangeStatus.PENDING_EFFECTIVE;
+            if (!method.equals("requestCancelPair")) {
+                odd.as(SUPER, () -> odd.service.cancel(leadId, "不调了"));
+                expected = ParamChangeStatus.CANCEL_REVIEW;
+            }
+            odd1[0] = view.pair().partners().get(1).changeId();
+            odd.events.clear();
 
-        odd.rejected(SUPER, () -> odd.service.cancel(leadId, "不调了"), CommonErrorCode.STATE_CONFLICT);
+            switch (method) {
+                case "requestCancelPair" -> odd.rejected(SUPER, () -> odd.service.cancel(leadId, "不调了"),
+                        CommonErrorCode.STATE_CONFLICT);
+                case "approveCancelPair" -> odd.rejected(SUPER_2, () -> odd.service.approveCancel(leadId, null),
+                        CommonErrorCode.STATE_CONFLICT);
+                default -> odd.rejected(SUPER_2, () -> odd.service.rejectCancel(leadId, "不同意"),
+                        CommonErrorCode.STATE_CONFLICT);
+            }
 
-        ParamChange lead = change(leadId);
-        assertThat(lead.status()).isEqualTo(ParamChangeStatus.PENDING_EFFECTIVE);
-        assertThat(lead.withdrawnBy()).isNull();
-        // 这样一张不完整的变更单到时间也不生效
-        odd.clock.set(ParamTestKit.START.plusDays(1));
-        assertThat(odd.activator.activateDue()).isZero();
-        assertThat(effective(K)).isEmpty();
-        assertThat(effective(BATCH)).isEmpty();
+            // 先改到的两行回滚了：状态、撤销申请上的复核人都没动
+            for (long id : List.of(leadId, companionId)) {
+                ParamChange row = change(id);
+                assertThat(row.status()).as(method).isEqualTo(expected);
+                assertThat(row.withdrawnBy()).as(method).isNull();
+                if (method.equals("requestCancelPair")) {
+                    assertThat(row.cancelRequest()).as(method).isNull();
+                } else {
+                    assertThat(row.cancelRequest().status()).as(method).isEqualTo(ParamCancelStatus.APPLIED);
+                    assertThat(row.cancelRequest().reviewer()).as(method).isNull();
+                }
+            }
+            assertThat(odd.events).as(method).isEmpty();
+            // 这样一张不完整的变更单到时间也不生效
+            odd.clock.set(ParamTestKit.START.plusDays(1));
+            assertThat(odd.activator.activateDue()).as(method).isZero();
+            assertThat(effective(K)).isEmpty();
+            assertThat(effective(PRICE)).isEmpty();
+            assertThat(effective(BATCH)).isEmpty();
+        }
     }
 
     @Test
@@ -682,8 +879,12 @@ class ParamPairChangeIT {
         }
         assertThat(effective(K)).isEmpty();
         assertThat(effective(BATCH)).isEmpty();
-        // 可以在生效前撤销
+        // 可以在生效前撤销：一人申请，另一人复核
         assertThat(kit.as(SUPER, () -> kit.service.cancel(leadId, "约束不成立了")).change().status())
+                .isEqualTo(ParamChangeStatus.CANCEL_REVIEW);
+        // 撤销待复核的时候生效任务照样每轮都试，约束不成立就还是不生效
+        assertThat(kit.activator.activateDue()).isZero();
+        assertThat(kit.as(SUPER_2, () -> kit.service.approveCancel(leadId, null)).change().status())
                 .isEqualTo(ParamChangeStatus.WITHDRAWN);
         assertThat(rows("in_flight_key IS NOT NULL")).isZero();
     }

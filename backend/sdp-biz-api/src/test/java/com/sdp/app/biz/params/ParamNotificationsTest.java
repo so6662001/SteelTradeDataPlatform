@@ -17,10 +17,11 @@ import java.util.stream.LongStream;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 
-/** 参数变更的两种通知翻译成通知组件的哪个事件、发给谁、带什么，以及重复发是不是同一件事。 */
+/** 参数变更的五种通知翻译成通知组件的哪个事件、发给谁、带什么，以及重复发是不是同一件事。 */
 class ParamNotificationsTest {
 
     private static final LocalDate RAISED_ON = LocalDate.of(2026, 11, 23);
+    private static final LocalDateTime RAISED_AT = LocalDateTime.of(2026, 11, 23, 10, 15, 30, 123_000_000);
     private static final LocalDateTime EFFECTIVE_AT = LocalDateTime.of(2026, 12, 1, 0, 0);
 
     private final InMemoryNotificationPublisher published = new InMemoryNotificationPublisher();
@@ -50,8 +51,13 @@ class ParamNotificationsTest {
     }
 
     private static ParamNotice notice(ParamNotice.Kind kind, LocalDateTime effectiveAt) {
-        return new ParamNotice(kind, 77001L, "CHG-20261123-01", "PLATFORM_PARAM", "disclosure.k",
-                "单元格最小贡献企业数", effectiveAt, RAISED_ON);
+        return notice(kind, effectiveAt, "单元格最小贡献企业数", RAISED_AT);
+    }
+
+    private static ParamNotice notice(ParamNotice.Kind kind, LocalDateTime effectiveAt, String objectName,
+            LocalDateTime raisedAt) {
+        return new ParamNotice(kind, 77001L, "CHG-20261123-01", "PLATFORM_PARAM", "disclosure.k", objectName,
+                effectiveAt, raisedAt == null ? RAISED_ON : raisedAt.toLocalDate(), raisedAt);
     }
 
     @Test
@@ -66,6 +72,83 @@ class ParamNotificationsTest {
         assertThat(request.occurredOn()).isEqualTo(RAISED_ON);
         assertThat(request.variables()).isEqualTo(Map.of("item", "参数变更待复核"));
         assertThat(request.recipientUserIds()).isEmpty();
+    }
+
+    @Test
+    void 撤销申请待复核_发一条给安全审计员的通知_写明是撤销申请_幂等键带这一次申请的时刻() {
+        ParamNotifications notifications = notifications(1, 3);
+        notifications.handle(notice(ParamNotice.Kind.CANCEL_REVIEW_PENDING, EFFECTIVE_AT));
+
+        assertThat(published.published()).hasSize(1);
+        NotificationRequest request = published.published().get(0);
+        assertThat(request.event()).isEqualTo(NotifyEvent.OP_SECURITY_REVIEW_PENDING);
+        assertThat(request.enterpriseId()).isNull();
+        assertThat(request.dedupKey()).isEqualTo("param-cancel-review-77001-20261123101530123");
+        assertThat(request.occurredOn()).isEqualTo(RAISED_ON);
+        assertThat(request.variables()).isEqualTo(Map.of("item", "参数变更的撤销申请待复核"));
+        // 这个说法是通知事件登记过的取值
+        assertThat(NotifyEvent.OP_SECURITY_REVIEW_PENDING.variables().get(0).allowed())
+                .contains(ParamNotifications.REVIEW_ITEM, ParamNotifications.CANCEL_REVIEW_ITEM);
+
+        // 同一次申请重发：同一个键。驳回以后再申请一次：另一个键，是另一件事
+        notifications.handle(notice(ParamNotice.Kind.CANCEL_REVIEW_PENDING, EFFECTIVE_AT));
+        notifications.handle(notice(ParamNotice.Kind.CANCEL_REVIEW_PENDING, EFFECTIVE_AT, "单元格最小贡献企业数",
+                RAISED_AT.plusHours(3)));
+        assertThat(published.published()).extracting(NotificationRequest::dedupKey).containsExactly(
+                "param-cancel-review-77001-20261123101530123", "param-cancel-review-77001-20261123101530123",
+                "param-cancel-review-77001-20261123131530123");
+        // 和提交时的待复核不是同一个键
+        assertThat(request.dedupKey()).isNotEqualTo("param-review-77001");
+        // 键的长度在通知组件的限制以内，变更标识取到最长也一样
+        ParamNotice longest = new ParamNotice(ParamNotice.Kind.CANCEL_REVIEW_PENDING, Long.MAX_VALUE,
+                "CHG-20261123-01", "PLATFORM_PARAM", "disclosure.k", "名称", EFFECTIVE_AT, RAISED_ON, RAISED_AT);
+        published.clear();
+        notifications.handle(longest);
+        assertThat(published.published().get(0).dedupKey()).hasSizeLessThanOrEqualTo(64);
+    }
+
+    @Test
+    void 生效时通知_关闭了提前公告的变更生效以后_每家下游企业一条_日期是实际生效的那一天() {
+        // 原定的生效时间是 12-01，实际生效（通知发生）在 11-23：通知里写实际的
+        notifications(9300001, 9300003).handle(notice(ParamNotice.Kind.EFFECTIVE_NOTICE, EFFECTIVE_AT));
+
+        assertThat(published.published()).hasSize(3);
+        assertThat(published.published()).extracting(NotificationRequest::enterpriseId)
+                .containsExactly(9300001L, 9300002L, 9300003L);
+        assertThat(published.published()).allSatisfy(request -> {
+            assertThat(request.event()).isEqualTo(NotifyEvent.DN_DISCLOSURE_PARAM_CHANGED);
+            assertThat(request.dedupKey()).isEqualTo("param-effective-77001");
+            assertThat(request.occurredOn()).isEqualTo(RAISED_ON);
+            assertThat(request.variables()).isEqualTo(Map.of("effectiveDate", "2026-11-23"));
+        });
+    }
+
+    @Test
+    void 公告作废_每家下游企业一条_只带原定的生效日期_不带参数的名称和取值() {
+        notifications(9300001, 9300002).handle(notice(ParamNotice.Kind.ANNOUNCE_VOID, EFFECTIVE_AT,
+                "单元格最小贡献企业数", RAISED_AT));
+
+        assertThat(published.published()).hasSize(2);
+        assertThat(published.published()).allSatisfy(request -> {
+            assertThat(request.event()).isEqualTo(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE_VOID);
+            assertThat(request.dedupKey()).isEqualTo("param-announce-void-77001");
+            assertThat(request.occurredOn()).isEqualTo(RAISED_ON);
+            // 和原来那条公告一样只有日期：公告没有说是哪一项，作废的通知也不说
+            assertThat(request.variables()).isEqualTo(Map.of("effectiveDate", "2026-12-01"));
+            assertThat(request.variables().toString()).doesNotContain("单元格最小贡献企业数");
+        });
+        // 和原来那条公告不是同一个键：公告发过了，作废的通知不能被当成重复的去掉
+        assertThat(published.published().get(0).dedupKey()).isNotEqualTo("param-announce-77001");
+    }
+
+    @Test
+    void 五种通知各用各的幂等键_同一条变更的几种通知不会互相当成重复的() {
+        ParamNotifications notifications = notifications(9300001, 9300001);
+        for (ParamNotice.Kind kind : ParamNotice.Kind.values()) {
+            notifications.handle(notice(kind, EFFECTIVE_AT));
+        }
+        assertThat(published.published()).hasSize(ParamNotice.Kind.values().length);
+        assertThat(published.published()).extracting(NotificationRequest::dedupKey).doesNotHaveDuplicates();
     }
 
     @Test
@@ -95,12 +178,15 @@ class ParamNotificationsTest {
     @Test
     void 重复调一次_发布的和第一次一模一样_通知组件按企业日期事件幂等键认得出是同一件事() {
         ParamNotifications notifications = notifications(9300001, 9300002);
-        notifications.handle(notice(ParamNotice.Kind.ANNOUNCEMENT, EFFECTIVE_AT));
-        notifications.handle(notice(ParamNotice.Kind.REVIEW_PENDING, null));
-        List<NotificationRequest> first = published.published();
+        for (ParamNotice.Kind kind : ParamNotice.Kind.values()) {
+            notifications.handle(notice(kind, EFFECTIVE_AT));
+        }
+        List<NotificationRequest> first = List.copyOf(published.published());
+        assertThat(first).hasSize(2 + 3 * 2);
         published.clear();
-        notifications.handle(notice(ParamNotice.Kind.ANNOUNCEMENT, EFFECTIVE_AT));
-        notifications.handle(notice(ParamNotice.Kind.REVIEW_PENDING, null));
+        for (ParamNotice.Kind kind : ParamNotice.Kind.values()) {
+            notifications.handle(notice(kind, EFFECTIVE_AT));
+        }
 
         assertThat(published.published()).isEqualTo(first);
     }
@@ -135,8 +221,20 @@ class ParamNotificationsTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> notifications.handle(notice(ParamNotice.Kind.ANNOUNCEMENT, EFFECTIVE_AT)))
                 .isInstanceOf(IllegalStateException.class);
-        // 待生效的变更一定有生效时间；万一没有，也不发一条没有日期的公告
+        assertThatThrownBy(() -> notifications.handle(notice(ParamNotice.Kind.CANCEL_REVIEW_PENDING, EFFECTIVE_AT)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> notifications.handle(notice(ParamNotice.Kind.EFFECTIVE_NOTICE, EFFECTIVE_AT)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> notifications.handle(notice(ParamNotice.Kind.ANNOUNCE_VOID, EFFECTIVE_AT)))
+                .isInstanceOf(IllegalStateException.class);
+        // 待生效的变更一定有生效时间；万一没有，也不发一条没有日期的公告、没有日期的作废通知
         assertThatThrownBy(() -> notifications(1, 1).handle(notice(ParamNotice.Kind.ANNOUNCEMENT, null)))
                 .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> notifications(1, 1).handle(notice(ParamNotice.Kind.ANNOUNCE_VOID, null)))
+                .isInstanceOf(IllegalStateException.class);
+        // 撤销申请没有申请的时刻就拼不出这一次的幂等键，不发
+        assertThatThrownBy(() -> notifications(1, 1).handle(notice(ParamNotice.Kind.CANCEL_REVIEW_PENDING,
+                EFFECTIVE_AT, "名称", null))).isInstanceOf(IllegalStateException.class);
+        assertThat(published.published()).isEmpty();
     }
 }

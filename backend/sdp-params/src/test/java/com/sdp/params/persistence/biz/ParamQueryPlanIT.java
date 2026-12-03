@@ -10,6 +10,7 @@ import com.sdp.common.params.PlatformParams;
 import com.sdp.params.CachedParamReader;
 import com.sdp.params.ParamChange;
 import com.sdp.params.ParamChangeStatus;
+import com.sdp.params.ParamChangeStore;
 import com.sdp.params.ParamChangeStore.Filter;
 import com.sdp.params.ParamClock;
 import com.sdp.params.ParamTestKit;
@@ -237,6 +238,16 @@ class ParamQueryPlanIT {
         return types;
     }
 
+    /** 找待发通知时用的“现在”：比造的数据都晚。 */
+    private static final LocalDateTime NOTICE_NOW = LocalDateTime.of(2027, 6, 1, 0, 0);
+
+    /** 只有一种状态情形的筛选，列表就是一条语句。 */
+    private static String listSql(Filter filter, List<Object> args) {
+        List<ParamChangeStore.StatusCase> cases = filter.statusCases();
+        assertThat(cases).hasSize(1);
+        return changes.listSql(filter, cases.get(0), args);
+    }
+
     private static Object[] listArgs(List<Object> args, int pageSize) {
         List<Object> all = new ArrayList<>(args);
         all.add(Long.MAX_VALUE);
@@ -300,13 +311,54 @@ class ParamQueryPlanIT {
                 FIRST_ID + 20);
         try {
             ExplainGuard.Plan plan = check("找还有通知没发的变更", 10, changes.findNoticePendingSql(),
-                    changes.findNoticePendingArgs(100));
+                    changes.findNoticePendingArgs(NOTICE_NOW, 100));
             assertThat(plan.hasFullScan()).isFalse();
-            assertThat(changes.findNoticePending(100)).extracting(pending -> pending.change().changeId())
+            assertThat(changes.findNoticePending(NOTICE_NOW, 100))
+                    .extracting(pending -> pending.change().changeId())
                     .containsExactly(FIRST_ID + 10, FIRST_ID + 5000, FIRST_ID + 20);
-            report("找还有通知没发的变更耗时：中位数 %.2f 毫秒", medianMillis(30, () -> changes.findNoticePending(100)));
+            report("找还有通知没发的变更耗时：中位数 %.2f 毫秒",
+                    medianMillis(30, () -> changes.findNoticePending(NOTICE_NOW, 100)));
         } finally {
             admin.update("UPDATE " + tables.change() + " SET notice_pending = NULL WHERE notice_pending IS NOT NULL");
+        }
+    }
+
+    @Test
+    void 找撤销申请还没通知复核人的变更_只碰撤销待复核的那几行_不随表的大小长() {
+        // 表里近两万行都不是撤销待复核，把其中 3 行（原来都是已撤回）改成撤销待复核：两行还没通知，一行通知过了
+        admin.update("UPDATE " + tables.change() + " SET status = 'CANCEL_REVIEW', cancel_status = 'APPLIED', "
+                + "cancel_applicant_id = 1, cancel_applied_at = ? WHERE change_id IN (?, ?, ?)", lastTime,
+                FIRST_ID + 27, FIRST_ID + 6002, FIRST_ID + 9002);
+        admin.update("UPDATE " + tables.change() + " SET cancel_notified_at = ? WHERE change_id = ?", lastTime,
+                FIRST_ID + 9002);
+        try {
+            ExplainGuard.Plan plan = check("找撤销申请还没通知复核人的变更", 10, changes.findCancelNoticePendingSql(), 100);
+            assertThat(plan.hasFullScan()).isFalse();
+            assertThat(plan.operators()).anySatisfy(operator ->
+                    assertThat(operator.accessObject()).contains("idx_param_change_status"));
+            assertThat(changes.findNoticePending(NOTICE_NOW, 100))
+                    .extracting(pending -> pending.change().changeId())
+                    .containsExactly(FIRST_ID + 27, FIRST_ID + 6002);
+
+            // 列表里“等我复核的撤销申请”：撤销待复核、不是我申请撤销的
+            List<ParamChangeStore.StatusCase> cases = new Filter(allTypes(), null, null, null, null, 2L).statusCases();
+            assertThat(cases).extracting(ParamChangeStore.StatusCase::status)
+                    .containsExactly(ParamChangeStatus.IN_REVIEW, ParamChangeStatus.CANCEL_REVIEW);
+            List<Object> args = new ArrayList<>();
+            String cancelToReview = changes.listSql(new Filter(allTypes(), null, null, null, null, 2L), cases.get(1),
+                    args);
+            check("列表：待我复核的撤销申请（撤销待复核、不是我申请的）", 20, cancelToReview, listArgs(args, 20));
+            assertThat(changes.list(new Filter(allTypes(), null, ParamChangeStatus.CANCEL_REVIEW, null, null, 2L),
+                    null, 20).items()).extracting(ParamChange::changeId)
+                    .containsExactly(FIRST_ID + 9002, FIRST_ID + 6002, FIRST_ID + 27);
+            // 申请的人自己看不到
+            assertThat(changes.list(new Filter(allTypes(), null, ParamChangeStatus.CANCEL_REVIEW, null, null, 1L),
+                    null, 20).items()).isEmpty();
+        } finally {
+            // 改回原来的已撤回
+            admin.update("UPDATE " + tables.change() + " SET status = 'WITHDRAWN', cancel_status = NULL, "
+                    + "cancel_applicant_id = NULL, cancel_applied_at = NULL, cancel_notified_at = NULL "
+                    + "WHERE status = 'CANCEL_REVIEW'");
         }
     }
 
@@ -362,17 +414,17 @@ class ParamQueryPlanIT {
     void 列表_带对象的_带状态的_带提交人的_扫描行数和一页的大小是一个量级_不随表的大小长() {
         int pageSize = 20;
         List<Object> args = new ArrayList<>();
-        String byObject = changes.listSql(new Filter(Set.of(PlatformParams.CHANGE_TYPE), "disclosure.k", null, null,
+        String byObject = listSql(new Filter(Set.of(PlatformParams.CHANGE_TYPE), "disclosure.k", null, null,
                 null), args);
         check("列表：一个对象的变更记录", 100, byObject, listArgs(args, pageSize));
 
         args = new ArrayList<>();
-        String toReview = changes.listSql(new Filter(allTypes(), null, ParamChangeStatus.IN_REVIEW, null,
+        String toReview = listSql(new Filter(allTypes(), null, ParamChangeStatus.IN_REVIEW, null,
                 FIRST_SUBMITTER), args);
         check("列表：待我复核（待复核、不是我提交的）", IN_REVIEW * 2L + 20, toReview, listArgs(args, pageSize));
 
         args = new ArrayList<>();
-        String byStatus = changes.listSql(new Filter(allTypes(), null, ParamChangeStatus.REJECTED, null, null),
+        String byStatus = listSql(new Filter(allTypes(), null, ParamChangeStatus.REJECTED, null, null),
                 args);
         // 已驳回的占全表两成：走（状态，标识，类型）的索引是五十来行，按主键倒着读是一两百行
         checkFirstPage("列表：某个状态的变更记录（第一页）", 600, byStatus, listArgs(args, pageSize));
@@ -382,7 +434,7 @@ class ParamQueryPlanIT {
         check("列表：某个状态的变更记录（后续页，带游标）", 600, byStatus, next.toArray());
 
         args = new ArrayList<>();
-        String mine = changes.listSql(new Filter(allTypes(), null, null, FIRST_SUBMITTER + 3, null), args);
+        String mine = listSql(new Filter(allTypes(), null, null, FIRST_SUBMITTER + 3, null), args);
         // 一个人提交的占全表十二分之一
         checkFirstPage("列表：我提交的（第一页）", 600, mine, listArgs(args, pageSize));
         next = new ArrayList<>(args);
@@ -396,7 +448,7 @@ class ParamQueryPlanIT {
     void 列表_什么筛选都不带_顺着主键从新到旧读到够一页就停() {
         int pageSize = 20;
         List<Object> args = new ArrayList<>();
-        String all = changes.listSql(new Filter(allTypes(), null, null, null, null), args);
+        String all = listSql(new Filter(allTypes(), null, null, null, null), args);
 
         // 第一页没有游标：按主键倒着读到够一页就停（见 checkFirstPage 的说明）
         checkFirstPage("列表：全部变更记录（第一页）", 100, all, listArgs(args, pageSize));
@@ -413,7 +465,7 @@ class ParamQueryPlanIT {
         // 这个类型只有 3 行，全在最老的一头：要是顺着主键从新到旧找，得扫过整张表才凑得出这一页。
         // 统计信息是新的时候，优化器会改走（变更类型，对象键，标识）的索引
         List<Object> args = new ArrayList<>();
-        String sql = changes.listSql(new Filter(Set.of(RARE_TYPE), null, null, null, null), args);
+        String sql = listSql(new Filter(Set.of(RARE_TYPE), null, null, null, null), args);
         check("列表：只看得到一个很少见的类型、不带别的筛选", 100, sql, listArgs(args, 20));
         KeysetPage<ParamChange> page = changes.list(new Filter(Set.of(RARE_TYPE), null, null, null, null), null, 20);
         assertThat(page.items()).hasSize(RARE_ROWS);
@@ -460,17 +512,21 @@ class ParamQueryPlanIT {
         updates.put("UPDATE " + table + " SET status = 'EFFECTIVE', in_flight_key = NULL, updated_at = ? "
                 + "WHERE change_id = ? AND status = 'PENDING_EFFECTIVE' AND effective_at <= ?",
                 new Object[] {now, FIRST_ID + 100, now});
-        updates.put("UPDATE " + table + " SET status = 'SUPERSEDED', updated_at = ? WHERE param_type = ? "
-                + "AND object_key = ? AND status = 'EFFECTIVE' AND change_id <> ?",
-                new Object[] {now, PlatformParams.CHANGE_TYPE, "disclosure.k", 1L});
+        // 取代上一个版本：用的就是存取实现里真的那一条语句
+        updates.put(changes.supersedeSql(),
+                new Object[] {now, 1L, now, PlatformParams.CHANGE_TYPE, "disclosure.k", 1L});
         long perObject = ROWS / OBJECTS.size() + 2;
         for (Map.Entry<String, Object[]> update : updates.entrySet()) {
             ExplainGuard.Plan plan = guard.explain(update.getKey(), update.getValue());
-            report("更新语句的计划：估计扫描 %d 行，算子 %s —— %s", plan.scannedRows(),
+            report("更新语句的计划：估计扫描 %d 行，算子 %s，读的是 %s —— %s", plan.scannedRows(),
                     plan.operators().stream().map(ExplainGuard.Operator::name).toList(),
+                    plan.operators().stream().filter(ExplainGuard.Operator::isScan)
+                            .map(ExplainGuard.Operator::accessObject).toList(),
                     update.getKey().substring(0, Math.min(70, update.getKey().length())).replace(table, "param_change"));
             plan.assertOk(perObject * 2);
         }
+        assertThat(guard.explain(changes.supersedeSql(), updates.get(changes.supersedeSql())).operators())
+                .anySatisfy(operator -> assertThat(operator.accessObject()).contains("idx_param_change_object"));
     }
 
     @Test

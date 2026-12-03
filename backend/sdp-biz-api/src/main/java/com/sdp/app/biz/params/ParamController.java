@@ -106,12 +106,13 @@ public class ParamController {
     }
 
     /**
-     * 两项一起改：一张变更单同时调大格子阈值 k 和最小回补批量。返回主的那一条变更（k），它的 pair 里是另一条。
-     * 之后的复核、驳回、撤回、撤销用已有的四个操作，对两条里哪一条的标识做都是两条一起。
+     * 一起改：一张变更单调大格子阈值 k，同时调大 k_价、最小回补批量里的一项或两项。返回主的那一条变更（k），
+     * 它的 pair 里是别的各条。之后的复核、驳回、撤回、申请撤销、复核撤销用单项变更的那几个操作，
+     * 对变更单里哪一条的标识做都是整张单一起。
      */
     @RequireLogin
     @PostMapping("/api/biz/param-change-pairs")
-    @Operation(operationId = "submitParamPairChange", summary = "提交两项一起改的变更单")
+    @Operation(operationId = "submitParamPairChange", summary = "提交一起改的变更单")
     public ApiResponse<ParamChangeDetailDto> submitParamPairChange(
             @Valid @RequestBody ParamPairSubmitRequest request) {
         return ApiResponse.ok(ParamChangeDetailDto.of(service.submitPair(request.toCommand())));
@@ -147,12 +148,31 @@ public class ParamController {
         return ApiResponse.ok(ParamChangeDetailDto.of(service.withdraw(id(changeId))));
     }
 
+    /**
+     * 申请生效前撤销。须复核的变更进入“撤销待复核”，等另一个人复核（下面两个操作）；不须复核的变更直接撤销。
+     */
     @RequireLogin
     @PostMapping("/api/biz/param-changes/{changeId}/cancel")
-    @Operation(operationId = "cancelParamChange", summary = "生效前撤销")
+    @Operation(operationId = "cancelParamChange", summary = "申请生效前撤销")
     public ApiResponse<ParamChangeDetailDto> cancelParamChange(@PathVariable String changeId,
             @Valid @RequestBody ParamCancelRequest request) {
         return ApiResponse.ok(ParamChangeDetailDto.of(service.cancel(id(changeId), request.reason())));
+    }
+
+    @RequireLogin
+    @PostMapping("/api/biz/param-changes/{changeId}/cancel/approve")
+    @Operation(operationId = "approveParamChangeCancel", summary = "复核通过撤销申请")
+    public ApiResponse<ParamChangeDetailDto> approveParamChangeCancel(@PathVariable String changeId,
+            @Valid @RequestBody ParamCancelApproveRequest request) {
+        return ApiResponse.ok(ParamChangeDetailDto.of(service.approveCancel(id(changeId), request.comment())));
+    }
+
+    @RequireLogin
+    @PostMapping("/api/biz/param-changes/{changeId}/cancel/reject")
+    @Operation(operationId = "rejectParamChangeCancel", summary = "驳回撤销申请")
+    public ApiResponse<ParamChangeDetailDto> rejectParamChangeCancel(@PathVariable String changeId,
+            @Valid @RequestBody ParamCancelRejectRequest request) {
+        return ApiResponse.ok(ParamChangeDetailDto.of(service.rejectCancel(id(changeId), request.comment())));
     }
 
     /** 变更标识在接口里是字符串。不是数字的标识不可能存在，按没有这条变更处理。 */

@@ -99,10 +99,10 @@ class PlatformParamsPrdTest {
                         .isTrue();
             }
         }
-        // PRD 这一节现在一共 68 行：55 行登记成了 59 个参数（有的行拆成两个），13 行没登记
+        // PRD 这一节现在一共 68 行：56 行登记成了 60 个参数（有的行拆成两个），12 行没登记
         assertThat(total).isEqualTo(68);
-        assertThat(PlatformParams.all()).hasSize(59);
-        assertThat(PlatformParams.unregistered()).hasSize(13);
+        assertThat(PlatformParams.all()).hasSize(60);
+        assertThat(PlatformParams.unregistered()).hasSize(12);
     }
 
     @Test
@@ -227,9 +227,14 @@ class PlatformParamsPrdTest {
             boolean sectionOpen = section.intro().contains("待确认");
             boolean rowOpen = rowText.contains("待确认") || rowText.contains("示例")
                     || issue.matcher(rowText).find();
+            // 小节整个标着待确认、这一行的取值后面紧跟着写了〔已确认〕的，按这一行的：它的值已经定了。
+            // 只认“取值〔已确认…”这种写法；格子里后面的说明文字提到别的事已确认的不算
+            boolean rowConfirmed = section.row(definition.prdRow()).stream()
+                    .anyMatch(cell -> cell.matches("(?s)[^〔（]*〔已确认.*"));
             assertThat(definition.tentative())
-                    .as(definition.code() + " 是不是暂定值应当和 PRD 一致（小节：" + sectionOpen + "，这一行：" + rowOpen + "）")
-                    .isEqualTo(sectionOpen || rowOpen);
+                    .as(definition.code() + " 是不是暂定值应当和 PRD 一致（小节：" + sectionOpen + "，这一行：" + rowOpen
+                            + "，这一行写明已确认：" + rowConfirmed + "）")
+                    .isEqualTo((sectionOpen && !rowConfirmed) || rowOpen);
             if (definition.openIssue() != null) {
                 assertThat(section.intro() + rowText).as(definition.code() + " 记的待确认事项编号")
                         .contains(definition.openIssue());

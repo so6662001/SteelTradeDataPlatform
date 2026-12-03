@@ -234,7 +234,26 @@ class DisclosureGranularityApiTest {
         return value;
     }
 
+    /** 测试里关闭提前公告时填的原因。 */
+    private static final String OFF_REASON = "测试：按监管要求尽快收紧，不提前公告";
+
+    /**
+     * 一条提交的请求。
+     *
+     * <p>T-M0-12 返工以后收紧类的变更默认提前 7 天公告，不提前的要关闭提前公告并填原因。这里约定：
+     * 复核通过后即生效的（effectiveAt 为 null）按“关闭提前公告并填了原因”提交；指定了生效时间的，公告的几项都不填
+     * （收紧默认 7 天，放宽至少 7 天）。公告的几项都不填的请求用 {@link #plainBody}。
+     */
     private static Map<String, Object> body(Map<String, Object> value, OffsetDateTime effectiveAt) {
+        Map<String, Object> body = plainBody(value, effectiveAt);
+        if (effectiveAt == null) {
+            body.put("announceOff", true);
+            body.put("announceOffReason", OFF_REASON);
+        }
+        return body;
+    }
+
+    private static Map<String, Object> plainBody(Map<String, Object> value, OffsetDateTime effectiveAt) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("value", value);
         body.put("reason", "T-M4-03 应用级测试提交的变更");
@@ -247,6 +266,10 @@ class DisclosureGranularityApiTest {
 
     private Reply submit(String account, String categoryCode, Map<String, Object> value, OffsetDateTime effectiveAt) {
         return client.post(account, BASE + "/" + categoryCode + "/changes", body(value, effectiveAt));
+    }
+
+    private Reply submitRaw(String account, String categoryCode, Map<String, Object> body) {
+        return client.post(account, BASE + "/" + categoryCode + "/changes", body);
     }
 
     private Reply approve(String account, String changeId) {
@@ -415,7 +438,10 @@ class DisclosureGranularityApiTest {
         assertThat(change.get("status").asText()).isEqualTo("IN_REVIEW");
         assertThat(change.get("direction").asText()).isEqualTo("TIGHTEN");
         assertThat(change.get("changeNo").asText()).startsWith("DSG-");
+        // 关闭了提前公告：天数是 0，没有排公告
         assertThat(change.get("announceDays").asInt()).isZero();
+        assertThat(change.get("announceOff").asBoolean()).isTrue();
+        assertThat(change.has("announcePlannedAt")).isFalse();
         assertThat(change.has("effectiveAt")).isFalse();
         // 待复核通知发给安全审计员（PRD 08 第 8.3 节“安全类待复核事项”）
         assertThat(notifications.published()).extracting(NotificationRequest::event)
@@ -480,11 +506,13 @@ class DisclosureGranularityApiTest {
         assertThat(after.get("version").get("versionNo").asInt()).isEqualTo(1);
         assertThat(after.get("version").get("changeNo").asText()).isEqualTo(change.get("changeNo").asText());
 
-        // 公告由定时任务发，发给全部下游企业（PRD 08 第 8.2 节“披露参数将调整”），只发一次
-        assertThat(notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE)).isEmpty();
+        // 关闭了提前公告的，生效以后由定时任务通知全部下游企业（PRD 08 第 8.2 节“披露参数已调整（未提前公告）”），
+        // 只发一次；没有“披露参数将调整”的公告
+        assertThat(notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_CHANGED)).isEmpty();
         assertThat(noticeDispatcher.dispatchPending()).isEqualTo(1);
-        assertThat(notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE))
+        assertThat(notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_CHANGED))
                 .extracting(NotificationRequest::enterpriseId).containsExactlyElementsOf(AUDIENCE);
+        assertThat(notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE)).isEmpty();
         assertThat(noticeDispatcher.dispatchPending()).isZero();
         assertThat(notifications.published()).hasSize(1 + AUDIENCE.size());
         // 审计：提交、复核、生效各一条
@@ -496,14 +524,23 @@ class DisclosureGranularityApiTest {
     void 放宽的变更_要指定生效时间并至少提前七天公告_到时间才生效() {
         // 钢管的起步值是地级市、日、规格段、省、旬（整周期已经是最细的一档）：把品名以下可组合的地区从省放到地级市
         Map<String, Object> looser = value("CITY", "DAY", "SPEC_BAND", "CITY", "TEN_DAY");
-        // 复核通过后即生效：不行；生效时间离现在不到七天：不行
-        submit("op_auditor", PIPE, looser, null).denied(400, 2531);
+        // 复核通过后即生效：不行；生效时间离现在不到七天：不行；放宽的不能关闭提前公告
+        submitRaw("op_auditor", PIPE, plainBody(looser, null)).denied(400, 2531);
         submit("op_auditor", PIPE, looser, now().plusDays(6)).denied(400, 2531);
+        submit("op_auditor", PIPE, looser, null).denied(400, 2532);
+        Map<String, Object> offAtTime = plainBody(looser, now().plusDays(7));
+        offAtTime.put("announceOff", true);
+        offAtTime.put("announceOffReason", OFF_REASON);
+        submitRaw("op_auditor", PIPE, offAtTime).denied(400, 2532);
 
         OffsetDateTime effectiveAt = now().plusDays(7);
         JsonNode change = submit("op_auditor", PIPE, looser, effectiveAt).ok();
         assertThat(change.get("direction").asText()).isEqualTo("LOOSEN");
         assertThat(change.get("announceDays").asInt()).isEqualTo(7);
+        assertThat(change.get("announceOff").asBoolean()).isFalse();
+        // 公告排在生效时间减 7 天，也就是现在
+        assertThat(OffsetDateTime.parse(change.get("announcePlannedAt").asText()).toInstant())
+                .isEqualTo(effectiveAt.minusDays(7).toInstant());
         assertThat(OffsetDateTime.parse(change.get("effectiveAt").asText()).toInstant())
                 .isEqualTo(effectiveAt.toInstant());
         String id = change.get("changeId").asText();
@@ -534,6 +571,42 @@ class DisclosureGranularityApiTest {
                 .get("versionNo").asInt()).isZero();
         assertThat(client.get("op_auditor", at(PIPE, effectiveAt)).ok().get("version").get("versionNo").asInt())
                 .isEqualTo(1);
+    }
+
+    @Test
+    void 收紧的变更_不填默认提前七天公告_到发出日才发_关闭提前公告必须填原因() {
+        // 钢管：整周期从旬收到季，只变粗，是收紧
+        Map<String, Object> tighter = value("CITY", "DAY", "SPEC_BAND", "PROVINCE", "QUARTER");
+        // 公告的几项都不填：默认提前 7 天，所以复核通过后即生效、生效时间不到 7 天的都不收
+        submitRaw("op_auditor", PIPE, plainBody(tighter, null)).denied(400, 2531);
+        submitRaw("op_auditor", PIPE, plainBody(tighter, now().plusDays(3))).denied(400, 2531);
+        // 关闭提前公告必须填原因；天数填 0 不是关闭
+        Map<String, Object> offWithoutReason = plainBody(tighter, null);
+        offWithoutReason.put("announceOff", true);
+        submitRaw("op_auditor", PIPE, offWithoutReason).denied(400, 2533);
+        Map<String, Object> zeroDays = plainBody(tighter, now().plusDays(10));
+        zeroDays.put("announceDays", 0);
+        submitRaw("op_auditor", PIPE, zeroDays).denied(400, 2003);
+        assertThat(client.get("op_super", PARAM_CHANGES).ok().get("items")).isEmpty();
+
+        OffsetDateTime effectiveAt = now().plusDays(8);
+        JsonNode change = submitRaw("op_auditor", PIPE, plainBody(tighter, effectiveAt)).ok();
+        assertThat(change.get("direction").asText()).isEqualTo("TIGHTEN");
+        assertThat(change.get("announceDays").asInt()).isEqualTo(7);
+        assertThat(change.get("announceOff").asBoolean()).isFalse();
+        assertThat(OffsetDateTime.parse(change.get("announcePlannedAt").asText()).toInstant())
+                .isEqualTo(effectiveAt.minusDays(7).toInstant());
+        approve("op_super", change.get("changeId").asText()).ok();
+
+        // 发出日（生效时间减 7 天）以前不发，到了才发
+        assertThat(noticeDispatcher.dispatchPending()).isZero();
+        assertThat(notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE)).isEmpty();
+        CLOCK.advance(Duration.ofDays(1));
+        assertThat(noticeDispatcher.dispatchPending()).isEqualTo(1);
+        assertThat(notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE)).hasSize(AUDIENCE.size())
+                .allSatisfy(request -> assertThat(request.variables())
+                        .isEqualTo(Map.of("effectiveDate", effectiveAt.toLocalDate().toString())));
+        assertThat(noticeDispatcher.dispatchPending()).isZero();
     }
 
     @Test
@@ -630,6 +703,8 @@ class DisclosureGranularityApiTest {
         global.put("value", "PROVINCE");
         global.put("reason", "T-M4-03 应用级测试");
         global.put("effectiveMode", "ON_APPROVAL");
+        global.put("announceOff", true);
+        global.put("announceOffReason", OFF_REASON);
         String id = client.post("op_auditor", PARAM_CHANGES, global).ok().get("change").get("changeId").asText();
         approve("op_super", id).ok();
 

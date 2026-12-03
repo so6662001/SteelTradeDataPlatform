@@ -26,19 +26,34 @@ class ParamEventTest {
     }
 
     @Test
-    void 写着对应通知事件的两种_PRD08第8节里确实有这一行_收件人也对得上() throws IOException {
+    void 写着对应通知事件的几种_PRD08第8节里确实有这一行_收件人也对得上() throws IOException {
         String section = section8();
         String toPlatform = section.substring(section.indexOf("### 8.3 给平台人员"));
         String toDownstream = section.substring(section.indexOf("### 8.2 给下游企业"),
                 section.indexOf("### 8.3 给平台人员"));
 
         assertThat(ParamChangeEventType.SUBMITTED.notification()).isEqualTo("8.3 参数变更待复核（给安全审计员）");
+        // 撤销申请没有另外的通知事件，沿用“参数变更待复核”这一行，内容里写明是撤销申请
+        assertThat(ParamChangeEventType.CANCEL_REQUESTED.notification())
+                .isEqualTo("8.3 参数变更待复核（给安全审计员，内容写明是撤销申请）");
         assertThat(toPlatform.lines().filter(line -> line.contains("参数变更待复核")).toList())
                 .hasSize(1).allSatisfy(line -> assertThat(line).contains("安全审计员"));
 
-        assertThat(ParamChangeEventType.ANNOUNCED.notification()).isEqualTo("8.2 披露参数将调整（给全部下游的企业管理员）");
+        assertThat(ParamChangeEventType.ANNOUNCED.notification())
+                .isEqualTo("8.2 披露参数将调整（给全部下游的企业管理员，到发出日才发）");
         assertThat(toDownstream.lines().filter(line -> line.contains("披露参数将调整")).toList())
                 .hasSize(1).allSatisfy(line -> assertThat(line).contains("生效前公告").contains("全部下游的企业管理员"));
+
+        assertThat(ParamChangeEventType.ACTIVATED.notification())
+                .isEqualTo("8.2 披露参数已调整（未提前公告）（只有关闭了提前公告的才通知）");
+        assertThat(toDownstream.lines().filter(line -> line.contains("披露参数已调整（未提前公告）")).toList())
+                .hasSize(1).allSatisfy(line -> assertThat(line).contains("生效时").contains("全部下游的企业管理员"));
+
+        assertThat(ParamChangeEventType.CANCELLED.notification())
+                .isEqualTo("8.2 披露参数调整公告作废（只有已经发过公告的才通知）");
+        assertThat(toDownstream.lines().filter(line -> line.contains("披露参数调整公告作废")).toList())
+                .hasSize(1).allSatisfy(line -> assertThat(line).contains("已发过公告").contains("生效前撤销")
+                        .contains("全部下游的企业管理员"));
     }
 
     @Test
@@ -52,10 +67,10 @@ class ParamEventTest {
             }
         }
         assertThat(without).containsExactly(ParamChangeEventType.APPROVED, ParamChangeEventType.REJECTED,
-                ParamChangeEventType.WITHDRAWN, ParamChangeEventType.CANCELLED, ParamChangeEventType.ACTIVATED);
-        // 第 8 节的各张表里提到参数的只有上面那两行（“范围变更已复核、已生效”说的是可见品类范围，不是参数）
+                ParamChangeEventType.WITHDRAWN, ParamChangeEventType.CANCEL_REJECTED);
+        // 第 8 节的各张表里提到参数的只有上面那四行（“范围变更已复核、已生效”说的是可见品类范围，不是参数）
         assertThat(section.lines().filter(line -> line.startsWith("|")).filter(line -> line.contains("参数"))
-                .toList()).hasSize(2);
+                .toList()).hasSize(4);
     }
 
     @Test

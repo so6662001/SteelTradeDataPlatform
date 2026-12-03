@@ -25,19 +25,19 @@ class ParamTransitionTest {
     }
 
     @Test
-    void 六个状态的名字和PRD的状态图一样() throws IOException {
+    void 七个状态的名字和PRD的状态图一样() throws IOException {
         Map<String, String> states = new LinkedHashMap<>();
         Matcher matcher = Pattern.compile("state \"([^\"]+)\" as (\\w+)").matcher(sm26());
         while (matcher.find()) {
             states.put(matcher.group(2), matcher.group(1));
         }
-        assertThat(states.values()).containsExactly("待复核", "待生效", "已生效", "已驳回", "已撤回", "已被取代");
+        assertThat(states.values()).containsExactly("待复核", "待生效", "撤销待复核", "已生效", "已驳回", "已撤回", "已被取代");
         assertThat(Arrays.stream(ParamChangeStatus.values()).map(ParamChangeStatus::label))
                 .containsExactlyInAnyOrderElementsOf(states.values());
     }
 
     @Test
-    void 七条转换和PRD的状态图一样_一条不多一条不少() throws IOException {
+    void 十条转换和PRD的状态图一样_一条不多一条不少() throws IOException {
         String diagram = sm26();
         Map<String, String> alias = new LinkedHashMap<>();
         Matcher state = Pattern.compile("state \"([^\"]+)\" as (\\w+)").matcher(diagram);
@@ -50,7 +50,7 @@ class ParamTransitionTest {
             inPrd.add(new Edge(edge.group(1).equals("[*]") ? null : alias.get(edge.group(1)),
                     alias.get(edge.group(2)), edge.group(3).strip()));
         }
-        assertThat(inPrd).hasSize(7);
+        assertThat(inPrd).hasSize(10);
 
         List<Edge> inCode = Arrays.stream(ParamTransition.values()).filter(ParamTransition::inSm26)
                 .map(transition -> new Edge(transition.from() == null ? null : transition.from().label(),
@@ -74,18 +74,37 @@ class ParamTransitionTest {
     }
 
     @Test
-    void SM26以外只多了一条_不须复核的变更提交后直接待生效() {
+    void SM26以外只多了两条_不须复核的变更提交后直接待生效_生效前一个人就能撤销() {
         List<ParamTransition> extra = Arrays.stream(ParamTransition.values())
                 .filter(transition -> !transition.inSm26()).toList();
-        assertThat(extra).containsExactly(ParamTransition.SUBMIT_WITHOUT_REVIEW);
+        assertThat(extra).containsExactly(ParamTransition.SUBMIT_WITHOUT_REVIEW,
+                ParamTransition.CANCEL_WITHOUT_REVIEW);
         assertThat(ParamTransition.SUBMIT_WITHOUT_REVIEW.from()).isNull();
         assertThat(ParamTransition.SUBMIT_WITHOUT_REVIEW.to()).isEqualTo(ParamChangeStatus.PENDING_EFFECTIVE);
+        assertThat(ParamTransition.CANCEL_WITHOUT_REVIEW.from()).isEqualTo(ParamChangeStatus.PENDING_EFFECTIVE);
+        assertThat(ParamTransition.CANCEL_WITHOUT_REVIEW.to()).isEqualTo(ParamChangeStatus.WITHDRAWN);
     }
 
     @Test
-    void 在途的状态只有待复核和待生效() {
+    void 须复核的变更在生效前撤销_状态图里只有经过撤销待复核这一条路() throws IOException {
+        // V1.7：待生效不能直接到已撤回。代码里从待生效直接到已撤回的只有 SM-26 以外、不须复核的那一条
+        assertThat(sm26()).doesNotContain("pending --> withdrawn");
+        assertThat(Arrays.stream(ParamTransition.values())
+                .filter(transition -> transition.from() == ParamChangeStatus.PENDING_EFFECTIVE
+                        && transition.to() == ParamChangeStatus.WITHDRAWN))
+                .containsExactly(ParamTransition.CANCEL_WITHOUT_REVIEW);
+    }
+
+    @Test
+    void 在途的状态是待复核_待生效_撤销待复核_后两个到了生效时间都生效() {
         assertThat(Arrays.stream(ParamChangeStatus.values()).filter(ParamChangeStatus::inFlight))
-                .containsExactly(ParamChangeStatus.IN_REVIEW, ParamChangeStatus.PENDING_EFFECTIVE);
+                .containsExactly(ParamChangeStatus.IN_REVIEW, ParamChangeStatus.PENDING_EFFECTIVE,
+                        ParamChangeStatus.CANCEL_REVIEW);
+        assertThat(Arrays.stream(ParamChangeStatus.values()).filter(ParamChangeStatus::awaitingEffect))
+                .containsExactly(ParamChangeStatus.PENDING_EFFECTIVE, ParamChangeStatus.CANCEL_REVIEW);
+        assertThat(Arrays.stream(ParamTransition.values())
+                .filter(transition -> transition.to() == ParamChangeStatus.EFFECTIVE).map(ParamTransition::from))
+                .containsExactly(ParamChangeStatus.PENDING_EFFECTIVE, ParamChangeStatus.CANCEL_REVIEW);
     }
 
     /** PRD 04 里 SM-26 那一节的状态图。 */

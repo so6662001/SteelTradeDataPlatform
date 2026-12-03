@@ -46,21 +46,27 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 参数与规则变更的流程：提交、复核通过、驳回、撤回、生效前撤销，以及页面要的各种查询。
+ * 参数与规则变更的流程：提交、复核通过、驳回、撤回、申请生效前撤销、复核撤销，以及页面要的各种查询。
  * 状态和转换照 PRD 04 的 SM-26（{@link ParamTransition}）。
  *
  * <p>这里强制的规则：
  * <ul>
  *   <li>只有平台运营后台的人能用；每个对象归权限矩阵里的哪项功能管由变更类型说了算（{@link ChangeAccess}），
- *       看要“只读”，提交要“可操作 + 提交的动作”，复核、驳回要“可操作 + 复核的动作”；</li>
+ *       看要“只读”，提交、申请撤销要“可操作 + 提交的动作”，复核、驳回、复核撤销要“可操作 + 复核的动作”；</li>
  *   <li>提交人不能复核（通过或驳回）自己提交的变更。按用户标识比，不看角色：同一个账号换了角色也还是同一个人。
  *       服务层先判一次，更新语句的条件里再带一次；</li>
  *   <li>改状态都是带条件的更新，改不到就是别人已经先动过了，按“当前状态不允许这个操作”报错；</li>
- *   <li>同一个对象同时只能有一条在途（待复核、待生效）的变更；</li>
- *   <li>要公告的变更，公告期从复核通过那一刻算起：复核时离生效时间不足公告天数的不能通过，只能驳回后重新提交；</li>
+ *   <li>同一个对象同时只能有一条在途（待复核、待生效、撤销待复核）的变更。待生效的要先撤销才能重新提交
+ *       （业务方 2026-12-01 确认，需求文档 21.17）；</li>
+ *   <li>要向下游公告的变更（业务方 2026-12-01 确认，需求文档 21.17 至 21.20）：放宽类至少提前 7 天，不能关闭；
+ *       收紧类默认提前 7 天，可以关闭，关闭必须填原因。天数 1 到 60。公告到发出日（生效时间减提前天数）才发出；
+ *       复核时已经过了发出日的不能通过，只能驳回后重新提交，公告期不缩短。关闭了公告的在生效时通知下游；</li>
+ *   <li>生效前撤销要另一人复核（需求文档 21.18、21.19）：对这个对象有提交变更权限的人都可以申请，原因必填；
+ *       申请以后变更是“撤销待复核”，仍按原定时间生效；申请撤销的人以外、有复核权限的人复核通过才算撤销，
+ *       驳回的回到待生效。不须复核的变更照原来一个人就能撤销〔暂定，OQ-304〕；</li>
  *   <li>生效以后的版本不能改，要改只能再提交一条新的变更；</li>
- *   <li>“两项一起改”的变更单是连在一起的两条变更（{@link ParamPairChanges}）：对其中任何一条做复核、驳回、撤回、
- *       生效前撤销，都是两条一起，规则和上面的一样。</li>
+ *   <li>“一起改”的变更单是连在一起的两条或三条变更、一个申请编号（{@link ParamPairChanges}）：对其中任何一条做复核、
+ *       驳回、撤回、申请撤销、复核撤销，都是整张单一起，规则和上面的一样。</li>
  * </ul>
  *
  * <p>每个动作都先留痕再动手（{@link AuditLogger}），业务库的事务提交以后再发领域事件。
@@ -80,11 +86,15 @@ public final class ParamChangeService {
     public enum Scope {
         /** 看得到的全部 */
         ALL,
-        /** 待我复核：待复核、不是我提交的、我有复核的权限 */
+        /** 待我复核：待复核、不是我提交的，或者撤销待复核、不是我申请撤销的；我有复核的权限 */
         TO_REVIEW,
         /** 我提交的 */
         MINE
     }
+
+    /** 申请撤销的人想复核自己的撤销申请时，留痕的摘要后缀和给他的提示。 */
+    static final String SELF_CANCEL_REVIEW_NOTE = "（申请撤销的人复核自己的撤销申请，已拒绝）";
+    static final String SELF_CANCEL_REVIEW_MESSAGE = "申请撤销的人不能复核自己提出的撤销申请，要由另一人复核";
 
     private static final int MAX_OBJECT_KEY = 64;
     static final int MAX_OBJECT_NAME = 128;
@@ -123,9 +133,9 @@ public final class ParamChangeService {
     // ---------------------------------------------------------------- 提交
 
     /**
-     * 提交一张“两项一起改”的变更单：同时调大格子阈值 k 和最小回补批量，一次复核、一起生效（{@link ParamPairChanges}）。
-     * 返回主的那一条变更（k），{@link ChangeView#pair()} 里是另一条。之后对两条里任何一条做复核、驳回、撤回、
-     * 生效前撤销，都是两条一起。
+     * 提交一张“一起改”的变更单：调大格子阈值 k，同时调大 k_价、最小回补批量里的一项或两项，一个申请编号，
+     * 一次复核、同时生效（{@link ParamPairChanges}）。返回主的那一条变更（k），{@link ChangeView#pair()} 里是别的各条。
+     * 之后对其中任何一条做复核、驳回、撤回、申请撤销、复核撤销，都是整张单一起。
      */
     public ChangeView submitPair(PairSubmitCommand command) {
         CurrentUser user = RequestContext.requireSide(PortalSide.PLATFORM);
@@ -160,9 +170,10 @@ public final class ParamChangeService {
         boolean reviewRequired = type.reviewRequired(objectKey);
         LocalDateTime now = clock.now();
         LocalDateTime effectiveAt = effectiveAt(command, now);
-        int announceDays = announceDays(type, objectKey, direction, command, effectiveAt, now);
-        if (changes.findInFlight(type.code(), objectKey).isPresent()) {
-            throw new BizException(ParamErrorCode.CHANGE_IN_FLIGHT);
+        Announce announce = announce(type, objectKey, direction, command, effectiveAt, now);
+        Optional<ParamChange> inFlight = changes.findInFlight(type.code(), objectKey);
+        if (inFlight.isPresent()) {
+            throw new BizException(ParamErrorCode.CHANGE_IN_FLIGHT, inFlightMessage(inFlight.get(), null));
         }
         try {
             type.check(new Check(type, objectKey, after));
@@ -189,15 +200,17 @@ public final class ParamChangeService {
                 .reason(reason)
                 .effectiveMode(command.effectiveMode())
                 .effectiveAt(effectiveAt)
-                .announceDays(announceDays)
+                .announceDays(announce.days())
+                .announceOffReason(announce.offReason())
+                .announceAt(announce.announceAt())
                 .reviewRequired(reviewRequired)
                 .status(status)
                 .submitter(Actor.of(user))
                 .submittedAt(now)
                 .build();
 
-        // 要发的通知和这一行一起写进去：须复核的通知复核人，不须复核的直接待生效，要公告的发公告
-        ParamNotice.Kind notice = reviewRequired ? ParamNotice.Kind.REVIEW_PENDING : announcement(type, objectKey);
+        // 要发的通知和这一行一起写进去：须复核的通知复核人；不须复核的直接待生效，开着提前公告的排上公告（到发出日才发）
+        ParamNotice.Kind notice = reviewRequired ? ParamNotice.Kind.REVIEW_PENDING : announcement(draft);
         ParamChange saved = audit.call(
                 ParamAudit.event(type, draft, reviewRequired ? "提交变更" : "提交不须复核的变更").reason(reason)
                         .before(ParamAudit.before(type, draft, null))
@@ -212,20 +225,22 @@ public final class ParamChangeService {
             events.publish(ParamChangeEventType.SUBMITTED, saved, user.userId(), now);
             notices.dispatchNow(saved.changeId(), ParamNotice.Kind.REVIEW_PENDING);
         } else {
-            enteredPending(type, saved, user.userId(), now);
+            enteredPending(saved, user.userId(), now);
         }
         return view(type, reload(saved.changeId()), user);
     }
 
     /**
-     * 申请编号是“前缀-日期-当日序号”，序号是当日已有的条数加一（变更单不删，所以序号连续）。
+     * 申请编号是“前缀-日期-当日序号”，序号是当日已经用掉的编号个数加一（变更单不删，所以序号连续）。
      * 两个人同时提交可能算出同一个序号，撞了就重新数一遍再试。
      */
     private ParamChange insertWithNumber(ReviewableChangeType type, ParamChange draft, LocalDateTime now,
             ParamNotice.Kind notice) {
         String prefix = type.numberPrefix() + "-" + now.toLocalDate().format(NUMBER_DATE) + "-";
+        int tried = 0;
         for (int attempt = 0; attempt < NUMBER_ATTEMPTS; attempt++) {
-            int sequence = changes.countByNoPrefix(prefix) + 1;
+            int sequence = nextSequence(changes.countByNoPrefix(prefix), tried);
+            tried = sequence;
             ParamChange change = draft.toBuilder().changeNo(prefix + String.format("%02d", sequence)).build();
             try {
                 changes.insert(change, notice);
@@ -237,6 +252,18 @@ public final class ParamChangeService {
             }
         }
         throw new BizException(CommonErrorCode.SERVICE_UNAVAILABLE, "现在提交的人太多，请稍后再试");
+    }
+
+    /**
+     * 下一个要试的当日序号：已经用掉的个数加一；刚试过的那个撞了、重新数出来的还不比它大，就再往后挪一个。
+     * 后一种情形是当日的序号中间有空号——老的“两项一起改”变更单并成一个申请编号以后（迁移脚本 V273），
+     * 随行的一行让出来的那个编号不再用，用掉的个数比最大的序号小。不往后挪的话每次重数都是同一个撞了的号。
+     *
+     * @param used  当日已经用掉的编号个数
+     * @param tried 这一次提交里上一个试过、撞了的序号；还没试过为 0
+     */
+    static int nextSequence(int used, int tried) {
+        return Math.max(used + 1, tried + 1);
     }
 
     static LocalDateTime effectiveAt(SubmitCommand command, LocalDateTime now) {
@@ -260,33 +287,126 @@ public final class ParamChangeService {
         return effectiveAt;
     }
 
-    static int announceDays(ReviewableChangeType type, String objectKey, ChangeDirection direction,
+    /**
+     * 一条变更的提前公告怎么定。
+     *
+     * @param days       提前公告的天数；关闭了公告、或者这条变更不用公告的是 0
+     * @param offReason  关闭提前公告的原因；没有关闭、或者不用公告的为 null
+     * @param announceAt 公告的发出日：生效时间减提前天数；不提前公告的为 null
+     */
+    record Announce(int days, String offReason, LocalDateTime announceAt) {
+
+        /** 两个里面更严的一个：提前得多的。一张变更单上各项各算一遍以后取它。 */
+        Announce stricter(Announce other) {
+            return other.days > days ? other : this;
+        }
+    }
+
+    /**
+     * 算一条变更的提前公告，不合规则的拒绝（需求文档 21.17 至 21.20）：
+     * <ul>
+     *   <li>不用公告的变更：天数、关闭开关、关闭原因都不用填，填了拒绝；</li>
+     *   <li>放宽类（{@link ReviewableChangeType#minAnnounceDays} 大于 0）：不能关闭，天数不能比要求的少，不填取要求的最少天数；</li>
+     *   <li>收紧类：默认 {@link PlatformParams#TIGHTEN_ANNOUNCE_DEFAULT_DAYS} 天；可以关闭，关闭必须填原因；</li>
+     *   <li>开着公告时天数 {@link PlatformParams#ANNOUNCE_MIN_DAYS} 到 {@link PlatformParams#ANNOUNCE_MAX_DAYS}，
+     *       必须指定生效时间，并且离现在不少于这么多天。没有“天数填 0 当作关闭”这种填法。</li>
+     * </ul>
+     */
+    static Announce announce(ReviewableChangeType type, String objectKey, ChangeDirection direction,
             SubmitCommand command, LocalDateTime effectiveAt, LocalDateTime now) {
+        boolean off = command.announceOffRequested();
+        boolean reasonGiven = command.announceOffReason() != null && !command.announceOffReason().isBlank();
         if (!type.announces(objectKey)) {
             if (command.announceDays() != null && command.announceDays() != 0) {
                 throw new BizException(CommonErrorCode.INVALID_FIELD_FORMAT, "这项变更不需要提前公告，公告天数不用填");
             }
-            return 0;
+            if (off) {
+                throw new BizException(CommonErrorCode.INVALID_FIELD_FORMAT, "这项变更不需要提前公告，没有公告可以关闭");
+            }
+            if (reasonGiven) {
+                throw new BizException(CommonErrorCode.INVALID_FIELD_FORMAT, "这项变更不需要提前公告，关闭公告的原因不用填");
+            }
+            return new Announce(0, null, null);
         }
-        int min = type.minAnnounceDays(objectKey, direction);
-        int days = command.announceDays() == null ? min : command.announceDays();
-        if (days < 0 || days > PlatformParams.ANNOUNCE_MAX_DAYS) {
+        int required = type.minAnnounceDays(objectKey, direction);
+        if (off) {
+            if (required > 0) {
+                throw new BizException(ParamErrorCode.ANNOUNCE_DAYS_INSUFFICIENT,
+                        "只有收紧类的变更可以关闭提前公告，这条变更至少要提前 " + required + " 天公告");
+            }
+            if (command.announceDays() != null) {
+                throw new BizException(CommonErrorCode.INVALID_FIELD_FORMAT, "关闭了提前公告，公告天数不用填");
+            }
+            if (!reasonGiven) {
+                throw new BizException(ParamErrorCode.ANNOUNCE_OFF_REASON_REQUIRED);
+            }
+            return new Announce(0, checkedText(command.announceOffReason()), null);
+        }
+        int days = command.announceDays() != null ? command.announceDays()
+                : required > 0 ? required : PlatformParams.TIGHTEN_ANNOUNCE_DEFAULT_DAYS;
+        if (days < PlatformParams.ANNOUNCE_MIN_DAYS || days > PlatformParams.ANNOUNCE_MAX_DAYS) {
             throw new BizException(CommonErrorCode.INVALID_FIELD_FORMAT,
-                    "提前公告的天数要在 0 到 " + PlatformParams.ANNOUNCE_MAX_DAYS + " 之间");
+                    "提前公告的天数要在 " + PlatformParams.ANNOUNCE_MIN_DAYS + " 到 " + PlatformParams.ANNOUNCE_MAX_DAYS
+                            + " 之间；不提前公告的要关闭提前公告并填写原因，不是把天数填成 0");
         }
-        if (days < min) {
-            throw new BizException(ParamErrorCode.ANNOUNCE_DAYS_INSUFFICIENT, "这条变更至少要提前 " + min + " 天公告");
+        if (reasonGiven) {
+            throw new BizException(CommonErrorCode.INVALID_FIELD_FORMAT, "提前公告没有关闭，关闭公告的原因不用填");
         }
-        if (days > 0) {
-            if (effectiveAt == null) {
-                throw new BizException(ParamErrorCode.EFFECTIVE_TIME_INVALID, "要提前公告的变更须指定生效时间");
-            }
-            if (effectiveAt.isBefore(now.plusDays(days))) {
-                throw new BizException(ParamErrorCode.EFFECTIVE_TIME_INVALID,
-                        "生效时间要在 " + days + " 天的公告期之后");
-            }
+        if (days < required) {
+            throw new BizException(ParamErrorCode.ANNOUNCE_DAYS_INSUFFICIENT, "这条变更至少要提前 " + required + " 天公告");
         }
-        return days;
+        if (effectiveAt == null) {
+            throw new BizException(ParamErrorCode.EFFECTIVE_TIME_INVALID, "要提前公告的变更须指定生效时间");
+        }
+        if (effectiveAt.isBefore(now.plusDays(days))) {
+            throw new BizException(ParamErrorCode.EFFECTIVE_TIME_INVALID,
+                    "生效时间要在 " + days + " 天的公告期之后");
+        }
+        return new Announce(days, null, effectiveAt.minusDays(days));
+    }
+
+    /** 公告的发出日。老数据（补迁移以前的行）没有记的，按生效时间减提前天数现算。 */
+    static LocalDateTime announceAtOf(ParamChange change) {
+        if (change.announceAt() != null || !change.announceOn() || change.effectiveAt() == null) {
+            return change.announceAt();
+        }
+        return change.effectiveAt().minusDays(change.announceDays());
+    }
+
+    /**
+     * 复核通过时定生效时间：“复核通过后即生效”的就是现在；指定了时间的不变，但生效时间已经过了、或者已经过了公告的发出日的
+     * 不能通过（3534），只能驳回或由提交人撤回以后重新提交，公告期不缩短、生效时间不顺延（业务方 2026-12-01 确认，OQ-305）。
+     */
+    static LocalDateTime effectiveAtOnApproval(ParamChange change, LocalDateTime now) {
+        if (change.effectiveMode() == EffectiveMode.ON_APPROVAL) {
+            return now;
+        }
+        LocalDateTime effectiveAt = change.effectiveAt();
+        LocalDateTime announceAt = announceAtOf(change);
+        if (!effectiveAt.isAfter(now) || (announceAt != null && now.isAfter(announceAt))) {
+            throw new BizException(ParamErrorCode.EFFECTIVE_TIME_TOO_CLOSE);
+        }
+        return effectiveAt;
+    }
+
+    /**
+     * 这个对象已有在途的变更时给提交的人看的话：待复核的等它处理完；待生效的要先撤销；撤销待复核的等撤销复核通过。
+     *
+     * @param name 对象的名称，一起改的变更单里要说明是哪一项；单项变更为 null
+     */
+    static String inFlightMessage(ParamChange existing, String name) {
+        String subject = name == null ? "这个对象" : "“" + name + "”";
+        return switch (existing.status()) {
+            case PENDING_EFFECTIVE -> subject + "已有一条复核通过、还没有生效的变更，要先撤销待生效的变更再重新提交";
+            case CANCEL_REVIEW -> subject + "已有一条复核通过、还没有生效的变更，它的撤销申请正在等另一人复核，撤销复核通过以后才能重新提交";
+            default -> subject + "已有一条待复核的变更，要等它复核通过并生效、被驳回或者撤回以后才能提交新的";
+        };
+    }
+
+    /** 这条变更现在的撤销申请是不是这个人提的。 */
+    static boolean cancelAppliedBy(ParamChange change, CurrentUser user) {
+        return change.cancelRequest() != null && change.cancelRequest().applicant() != null
+                && change.cancelRequest().applicant().id() == user.userId();
     }
 
     // ---------------------------------------------------------------- 复核、驳回
@@ -303,15 +423,7 @@ public final class ParamChangeService {
         requireReviewer(type, change, user, "复核通过");
         String opinion = optionalText(comment);
         LocalDateTime now = clock.now();
-        LocalDateTime effectiveAt;
-        if (change.effectiveMode() == EffectiveMode.ON_APPROVAL) {
-            effectiveAt = now;
-        } else {
-            effectiveAt = change.effectiveAt();
-            if (!effectiveAt.isAfter(now) || effectiveAt.isBefore(now.plusDays(change.announceDays()))) {
-                throw new BizException(ParamErrorCode.EFFECTIVE_TIME_TOO_CLOSE);
-            }
-        }
+        LocalDateTime effectiveAt = effectiveAtOnApproval(change, now);
         type.check(new Check(type, change.objectKey(), change.afterValue()));
 
         Actor reviewer = Actor.of(user);
@@ -319,15 +431,14 @@ public final class ParamChangeService {
                 .before(ParamAudit.status(change.status()))
                 .after(ParamAudit.status(ParamTransition.APPROVE.to())).build(),
                 operation -> {
-                    if (!changes.approve(changeId, reviewer, now, opinion, effectiveAt,
-                            announcement(type, change.objectKey()))) {
+                    if (!changes.approve(changeId, reviewer, now, opinion, effectiveAt, announcement(change))) {
                         throw lostRace(changeId, user);
                     }
                 });
 
         ParamChange approved = reload(changeId);
         events.publish(ParamChangeEventType.APPROVED, approved, user.userId(), now);
-        enteredPending(type, approved, user.userId(), now);
+        enteredPending(approved, user.userId(), now);
         return view(type, reload(changeId), user);
     }
 
@@ -421,34 +532,82 @@ public final class ParamChangeService {
     }
 
     /**
-     * 生效前撤销（SM-26：生效前撤销）。只能撤销还在待生效的；提交人自己、或者有复核权限的人可以撤销，要填原因〔自行决定〕。
-     * 和“到时间生效”抢同一行，谁先改到算谁的：已经生效了就撤销不了，只能再提交一条变更改回去。
+     * 申请生效前撤销（SM-26：申请生效前撤销，填写原因）。只能对还在待生效的申请，原因必填。
+     * 对这个对象有提交变更权限的人都可以申请，不限原提交人（业务方 2026-12-01 确认，OQ-295）；只读的人不行。
+     *
+     * <p>须复核的变更：申请以后是“撤销待复核”，还不是已撤销，到了原定的生效时间照常生效；
+     * 要申请人以外的另一人复核通过才算撤销（{@link #approveCancel}），驳回的回到待生效（{@link #rejectCancel}）。
+     * 不须复核的变更：照原来一个人就能撤销，申请即撤销〔暂定，OQ-304〕。
+     *
+     * <p>和“到时间生效”抢同一行，谁先改到算谁的：已经生效了就撤销不了，只能再提交一条变更改回去。
      */
     public ChangeView cancel(long changeId, String reason) {
         CurrentUser user = RequestContext.requireSide(PortalSide.PLATFORM);
         ParamChange change = require(changeId);
         ReviewableChangeType type = types.require(change.paramType());
         if (change.paired()) {
-            pairs.cancel(change, reason, user);
+            pairs.requestCancel(change, reason, user);
             return view(type, reload(changeId), user);
         }
         ChangeAccess access = type.access(change.objectKey());
-        Permissions.require(access.feature(), AccessLevel.READ);
-        if (change.submitter().id() != user.userId() && !access.canReview()) {
-            throw new BizException(CommonErrorCode.FORBIDDEN, "只有提交人和有复核权限的人可以在生效前撤销");
-        }
+        Permissions.require(access.feature(), AccessLevel.OPERATE, access.submitAction());
         if (change.status() != ParamChangeStatus.PENDING_EFFECTIVE) {
             throw new BizException(CommonErrorCode.STATE_CONFLICT);
         }
         String why = requiredText(reason, "请填写撤销的原因");
         LocalDateTime now = clock.now();
         Actor by = Actor.of(user);
-        audit.run(ParamAudit.event(type, change, "生效前撤销").reason(why)
-                .before(ParamAudit.status(change.status()))
-                .after(ParamAudit.status(ParamTransition.CANCEL.to())).build(),
+        if (!change.reviewRequired()) {
+            audit.run(ParamAudit.event(type, change, "生效前撤销（不须复核的变更）").reason(why)
+                    .before(ParamAudit.status(change.status()))
+                    .after(ParamAudit.status(ParamTransition.CANCEL_WITHOUT_REVIEW.to())).build(),
+                    operation -> {
+                        if (!changes.cancel(changeId, by, now, why)) {
+                            throw new BizException(CommonErrorCode.STATE_CONFLICT);
+                        }
+                    });
+            ParamChange cancelled = reload(changeId);
+            events.publish(ParamChangeEventType.CANCELLED, cancelled, user.userId(), now);
+            return view(type, cancelled, user);
+        }
+        audit.run(ParamAudit.event(type, change, "申请生效前撤销").reason(why)
+                .before(ParamAudit.cancel(change.status(), null, null))
+                .after(ParamAudit.cancel(ParamTransition.REQUEST_CANCEL.to(), ParamCancelStatus.APPLIED, null))
+                .build(),
                 operation -> {
-                    if (!changes.cancel(changeId, by, now, why)) {
+                    if (!changes.requestCancel(changeId, by, now, why)) {
                         throw new BizException(CommonErrorCode.STATE_CONFLICT);
+                    }
+                });
+        ParamChange requested = reload(changeId);
+        events.publish(ParamChangeEventType.CANCEL_REQUESTED, requested, user.userId(), now);
+        notices.dispatchNow(changeId, ParamNotice.Kind.CANCEL_REVIEW_PENDING);
+        return view(type, reload(changeId), user);
+    }
+
+    /**
+     * 复核通过撤销（SM-26：另一人复核通过撤销）。变更这才算撤销；已经发过公告的，通知全部下游原公告作废，
+     * 没发过的不通知、排着的公告不再发（需求文档 21.18、21.19）。
+     */
+    public ChangeView approveCancel(long changeId, String comment) {
+        CurrentUser user = RequestContext.requireSide(PortalSide.PLATFORM);
+        ParamChange change = require(changeId);
+        ReviewableChangeType type = types.require(change.paramType());
+        if (change.paired()) {
+            pairs.approveCancel(change, comment, user);
+            return view(type, reload(changeId), user);
+        }
+        requireCancelReviewer(type, change, user, "复核通过撤销");
+        String opinion = optionalText(comment);
+        LocalDateTime now = clock.now();
+        Actor reviewer = Actor.of(user);
+        audit.run(ParamAudit.event(type, change, "复核通过撤销").reason(opinion)
+                .before(ParamAudit.cancel(change.status(), ParamCancelStatus.APPLIED, null))
+                .after(ParamAudit.cancel(ParamTransition.APPROVE_CANCEL.to(), ParamCancelStatus.APPROVED, null))
+                .build(),
+                operation -> {
+                    if (!changes.approveCancel(changeId, reviewer, now, opinion)) {
+                        throw lostCancelRace(changeId, user);
                     }
                 });
         ParamChange cancelled = reload(changeId);
@@ -456,17 +615,72 @@ public final class ParamChangeService {
         return view(type, cancelled, user);
     }
 
-    /** 进入待生效以后要不要发生效前公告。 */
-    private static ParamNotice.Kind announcement(ReviewableChangeType type, String objectKey) {
-        return type.announces(objectKey) ? ParamNotice.Kind.ANNOUNCEMENT : null;
+    /** 驳回撤销（SM-26：撤销被驳回）。意见必填；变更回到待生效，生效时间不变，以后可以再次申请撤销〔暂定，OQ-304〕。 */
+    public ChangeView rejectCancel(long changeId, String comment) {
+        CurrentUser user = RequestContext.requireSide(PortalSide.PLATFORM);
+        ParamChange change = require(changeId);
+        ReviewableChangeType type = types.require(change.paramType());
+        if (change.paired()) {
+            pairs.rejectCancel(change, comment, user);
+            return view(type, reload(changeId), user);
+        }
+        requireCancelReviewer(type, change, user, "驳回撤销");
+        String opinion = requiredText(comment, "请填写驳回撤销的意见");
+        LocalDateTime now = clock.now();
+        Actor reviewer = Actor.of(user);
+        audit.run(ParamAudit.event(type, change, "驳回撤销").reason(opinion)
+                .before(ParamAudit.cancel(change.status(), ParamCancelStatus.APPLIED, null))
+                .after(ParamAudit.cancel(ParamTransition.REJECT_CANCEL.to(), ParamCancelStatus.REJECTED, null))
+                .build(),
+                operation -> {
+                    if (!changes.rejectCancel(changeId, reviewer, now, opinion)) {
+                        throw lostCancelRace(changeId, user);
+                    }
+                });
+        ParamChange back = reload(changeId);
+        events.publish(ParamChangeEventType.CANCEL_REJECTED, back, user.userId(), now);
+        return view(type, back, user);
     }
 
     /**
-     * 一条变更进入“待生效”以后：要公告的发公告事件；生效时间已经到了的当场生效，不等定时任务。
-     * 给下游企业的公告通知不在这里发，由定时任务按变更单上的标记发（{@link ParamNoticeDispatcher}）。
+     * 复核撤销、驳回撤销共同的前提，按这个顺序判：有复核的权限；现在是撤销待复核；不是申请撤销的人自己。
+     * 只排除申请撤销的人（业务方 2026-12-01 确认）：原变更的提交人、复核人都可以复核撤销。
+     * 申请人想复核自己的撤销申请，这一次尝试也留痕。
      */
-    private void enteredPending(ReviewableChangeType type, ParamChange change, long actorId, LocalDateTime now) {
-        if (type.announces(change.objectKey())) {
+    private void requireCancelReviewer(ReviewableChangeType type, ParamChange change, CurrentUser user,
+            String what) {
+        ChangeAccess access = type.access(change.objectKey());
+        Permissions.require(access.feature(), AccessLevel.OPERATE, access.reviewAction());
+        if (change.status() != ParamChangeStatus.CANCEL_REVIEW) {
+            throw new BizException(CommonErrorCode.STATE_CONFLICT);
+        }
+        if (cancelAppliedBy(change, user)) {
+            audit.recordFailure(ParamAudit.event(type, change, what + SELF_CANCEL_REVIEW_NOTE).build(),
+                    ParamErrorCode.SELF_REVIEW_FORBIDDEN);
+            throw new BizException(ParamErrorCode.SELF_REVIEW_FORBIDDEN, SELF_CANCEL_REVIEW_MESSAGE);
+        }
+    }
+
+    private BizException lostCancelRace(long changeId, CurrentUser user) {
+        Optional<ParamChange> now = changes.find(changeId);
+        if (now.isPresent() && now.get().status() == ParamChangeStatus.CANCEL_REVIEW
+                && cancelAppliedBy(now.get(), user)) {
+            return new BizException(ParamErrorCode.SELF_REVIEW_FORBIDDEN, SELF_CANCEL_REVIEW_MESSAGE);
+        }
+        return new BizException(CommonErrorCode.STATE_CONFLICT);
+    }
+
+    /** 进入待生效以后要不要排上生效前公告：开着提前公告的排上，到发出日才发。 */
+    private static ParamNotice.Kind announcement(ParamChange change) {
+        return change.announceOn() ? ParamNotice.Kind.ANNOUNCEMENT : null;
+    }
+
+    /**
+     * 一条变更进入“待生效”以后：开着提前公告的发“公告已排定”的事件；生效时间已经到了的当场生效，不等定时任务。
+     * 给下游企业的公告不在这里发，到发出日由定时任务按变更单上的标记发（{@link ParamNoticeDispatcher}）。
+     */
+    private void enteredPending(ParamChange change, long actorId, LocalDateTime now) {
+        if (change.announceOn()) {
             events.publish(ParamChangeEventType.ANNOUNCED, change, actorId, now);
         }
         if (change.effectiveAt() != null && !change.effectiveAt().isAfter(now)) {
@@ -491,7 +705,8 @@ public final class ParamChangeService {
     }
 
     /**
-     * 变更记录，新的在前。只返回当前的人有查看权限的对象的变更；“待我复核”只返回有复核权限的。
+     * 变更记录，新的在前。只返回当前的人有查看权限的对象的变更；“待我复核”只返回有复核权限的，
+     * 里面有等复核的变更，也有等复核的撤销申请。按“待生效”筛的时候把“撤销待复核”的一起带出来：它仍排在待生效的变更里。
      *
      * @param paramType 只看这个变更类型；为 null 不限
      * @param objectKey 只看这个对象；为 null 不限。填了它就必须同时填 paramType
@@ -508,7 +723,8 @@ public final class ParamChangeService {
         }
         Scope effectiveScope = scope == null ? Scope.ALL : scope;
         boolean toReview = effectiveScope == Scope.TO_REVIEW;
-        if (toReview && status != null && status != ParamChangeStatus.IN_REVIEW) {
+        if (toReview && status != null && status != ParamChangeStatus.IN_REVIEW
+                && status != ParamChangeStatus.CANCEL_REVIEW) {
             return new KeysetPage<>(List.of(), null);
         }
 
@@ -526,8 +742,8 @@ public final class ParamChangeService {
             }
             return new KeysetPage<>(List.of(), null);
         }
-        Filter filter = new Filter(typeCodes, objectKey, toReview ? ParamChangeStatus.IN_REVIEW : status,
-                effectiveScope == Scope.MINE ? user.userId() : null, toReview ? user.userId() : null);
+        Filter filter = new Filter(typeCodes, objectKey, status,
+                effectiveScope == Scope.MINE ? user.userId() : null, null, toReview ? user.userId() : null);
 
         // 同一个类型里的对象可能归不同的功能管（平台参数就是），所以取出来以后还要按对象再筛一遍；
         // 筛掉以后不够一页就接着往下取。游标始终是“看过的最后一行”，不会漏也不会重
@@ -647,11 +863,27 @@ public final class ParamChangeService {
         ChangeAccess access = access(type, change);
         boolean mine = change.submitter().id() == user.userId();
         boolean canReview = access != null && access.canReview();
+        boolean canSubmit = access != null && access.canSubmit();
+        ParamViews.PairView pair = pairs.viewOf(change);
+        // 公告发没发只记在主的一条上；一起改的变更单要每一项都有权限才能动
+        ParamChange noticeRow = change;
+        if (pair != null) {
+            for (ParamChange partner : pair.partners()) {
+                ChangeAccess other = access(type, partner);
+                canReview &= other != null && other.canReview();
+                canSubmit &= other != null && other.canSubmit();
+                if (partner.pairLead()) {
+                    noticeRow = partner;
+                }
+            }
+        }
         return new ChangeView(change, type.label(), mine,
                 change.status() == ParamChangeStatus.IN_REVIEW && !mine && canReview,
                 change.status() == ParamChangeStatus.IN_REVIEW && mine,
-                change.status() == ParamChangeStatus.PENDING_EFFECTIVE && (mine || canReview),
-                pairs.viewOf(change));
+                change.status() == ParamChangeStatus.PENDING_EFFECTIVE && canSubmit,
+                pair,
+                change.status() == ParamChangeStatus.CANCEL_REVIEW && !cancelAppliedBy(change, user) && canReview,
+                announceAtOf(change), noticeRow.announceStartedAt());
     }
 
     /** 变更的对象归哪项功能管；这个对象后来不在登记里了（参数被删掉了）时为 null，按看不到处理。 */
