@@ -91,7 +91,7 @@ const brandOptions = computed(() => {
     <div v-if="dirty && !locked && !applying" class="tip-box orange small mb12" data-role="profile-dirty">画像已修改 {{ changeCount }} 项，<b>尚未对厂家生效</b>。点击“确认并重新上架”后，名录中的展示才会更新。</div>
     <ElForm label-width="134px" :disabled="locked">
       <ElFormItem label="所在地">
-        <ElCascader v-model="form.loc" data-role="loc" :options="locOptions" :props="locProps" style="width:280px" :clearable="false" />
+        <ElCascader v-model="form.loc" :options="locOptions" :props="locProps" style="width:280px" :clearable="false" />
         <span class="small muted" style="margin-left:10px">展示到省、市；匿名编号中的大区随之变化</span>
       </ElFormItem>
       <ElFormItem label="经营大类" required>
