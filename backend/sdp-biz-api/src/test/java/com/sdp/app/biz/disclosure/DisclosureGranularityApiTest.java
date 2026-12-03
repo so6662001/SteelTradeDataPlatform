@@ -1062,6 +1062,26 @@ class DisclosureGranularityApiTest {
     }
 
     @Test
+    void 万一表里留着比默认值细的单独设的值_接口和读取入口给的实际执行的值仍然取更粗的_并标出来() {
+        coarsenDefault("QUARTER");
+        // 正常的流程留不下这样的一行，直接改表摆出来
+        TABLES.ownWholePeriodBehindDefault(PIPE, "MONTH");
+
+        JsonNode pipe = item(client.get("op_auditor", BASE).ok(), PIPE);
+        assertThat(pipe.get("value").get("wholePeriod").asText()).isEqualTo("MONTH");
+        assertThat(pipe.get("effective").get("wholePeriod").asText()).isEqualTo("QUARTER");
+        JsonNode status = pipe.get("wholePeriodStatus");
+        assertThat(status.get("ownSet").asBoolean()).isTrue();
+        assertThat(status.get("own").asText()).isEqualTo("MONTH");
+        assertThat(status.get("defaultValue").asText()).isEqualTo("QUARTER");
+        assertThat(status.get("effective").asText()).isEqualTo("QUARTER");
+        assertThat(status.get("effectiveLabel").asText()).isEqualTo("季");
+        assertThat(status.get("basis").asText()).isEqualTo("DEFAULT_OVER_OWN");
+        assertThat(status.get("ownFinerThanDefault").asBoolean()).isTrue();
+        assertThat(reader.fresh().effective(PIPE).wholePeriod()).isEqualTo(DisclosureWholePeriod.QUARTER);
+    }
+
+    @Test
     void 默认值由旬改月再改回旬_随着变粗的大类不跟着变细_要变细得另提放宽类的变更单() {
         // 钢管单独设旬（默认值是旬，实际执行的不变，收紧类）
         takeEffect(PIPE, value("CITY", "DAY", "SPEC_BAND", "NATIONAL", "TEN_DAY"));

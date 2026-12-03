@@ -128,6 +128,19 @@ public final class DisclosureApiItTables {
         }
     }
 
+    /**
+     * 把一个大类在现行表里单独设的整周期直接改掉，不经过变更。用来摆出“单独设的值比全平台默认值细”的一行：
+     * 正常的流程留不下这样的行（默认值改粗的变更生效时它们随着变粗），只有默认值的变更和大类的变更在两个事务里
+     * 前后脚生效时可能留下，接口和读取入口这时也不能给出更细的值。
+     */
+    public void ownWholePeriodBehindDefault(String categoryCode, String wholePeriod) {
+        int rows = admin().update("UPDATE " + current + " SET whole_period = ? WHERE category_code = ?",
+                wholePeriod, categoryCode);
+        if (rows != 1) {
+            throw new IllegalStateException(current + " 里 " + categoryCode + " 应当正好有一行");
+        }
+    }
+
     /** 披露粒度两张临时表各有多少行（迁移账号数）。 */
     public int[] granularityRows() {
         JdbcTemplate admin = admin();
