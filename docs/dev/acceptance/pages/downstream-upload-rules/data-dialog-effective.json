@@ -1,0 +1,47 @@
+{
+ "scope": "dialog-effective",
+ "title": "弹窗：试算预览与保存 · 生效时间",
+ "how": "接着上一个：点“下一步：选择生效时间”。",
+ "screenshots": [
+  {
+   "block": "弹窗：试算预览与保存 · 生效时间",
+   "proto": "screenshots/22-dialog-effective.prototype.png",
+   "project": "screenshots/22-dialog-effective.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 42,
+  "project": 43
+ },
+ "compared": 1351,
+ "diffs": [
+  {
+   "key": "表单[变更说明]/输入框1",
+   "prop": "文字",
+   "proto": "提示语：；取值：新增排除“大类 为 热轧板卷”；不可改：false",
+   "project": "提示语：选填。增减了哪些条件由平台自动记进变更摘要，这里写原因；取值：；不可改：false",
+   "step": "note-not-prefilled"
+  },
+  {
+   "key": "表单[变更说明]/输入框1/字数",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "note-not-prefilled"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：试算预览与保存 · 生效时间",
+   "protoSize": "780×511",
+   "projectSize": "780×511",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 398580,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}
