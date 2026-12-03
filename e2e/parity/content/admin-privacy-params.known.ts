@@ -210,6 +210,16 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     },
   },
   {
+    id: 'regress-note',
+    scopes: ['tab-queue'],
+    title: '示例变更复核通过以后，原型“反推测试用例集”指标卡的脚注多一句红字“参数已变更，须回归”，脚注折成两行，指标卡高出一截，下面的页签卡片下移 20 像素；工程的指标卡没有这一句',
+    reason: '这一句说的是“参数自上次执行用例集以后变过”，要有用例集执行记录的接口才知道（T-M4-13，现在没有），和这张卡上别的数一样等接口（见 stats-no-api）。工程在复核通过的提示里写了“请回归反推测试用例集”，“反推测试用例集”页签的验收规则里也写着复核通过后必须回归。',
+    ref: 'contracts/openapi/sdp-biz-api.yaml（没有用例集执行结果的接口）；docs/dev/tasks 里 T-M4-13；frontend/src/views/admin/privacy-params.vue 的 approve',
+    async apply(proto, project) {
+      await copyHtml(project, proto, `${STATS}:nth-child(3) > .foot`)
+    },
+  },
+  {
     id: 'run-no-api',
     scopes: ['page', 'tab-tests'],
     title: '“执行全部用例”（标题区和“反推测试用例集”页签各一个）：原型能点，工程不可点（鼠标停上去说明等哪个任务）',
