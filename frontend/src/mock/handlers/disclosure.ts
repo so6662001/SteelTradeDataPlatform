@@ -1,13 +1,22 @@
-/* 分品类披露粒度的 mock（T-M4-03）。
+/* 分品类披露粒度的 mock（T-M4-03；T-M4-24、T-M4-25 加了两条规则）。
  * 示例数据取自原型 mock.js 的 M.categories 和 M.nonSteel（各大类的标准化深度、最细地区、最细时间；后端的起步值也是九个大类）和 M.DIM_OPT.d2Combo
- * （品名以下层级可组合的最细地区和时间，其中的时间就是“品名以下查询的整周期”），和原型“防反推参数”页
+ * （其中的时间就是“品名以下查询的整周期”；地区那一项按原型的说明暂时用不上，品名以下只到全国），和原型“防反推参数”页
  * （docs/prototype/admin/privacy-params.html）的“分品类披露粒度”表是同一份。
  * 和原型不一样的地方：
  * - 大类编码是后端品类树里的编码，原型没有编码，按名称一一对应（CATEGORY_CODE）；
  * - 原型那张表是只读的，这里和后端一样可以提交变更：进入待复核，由另一个人复核。mock 里只有一个运营身份，
  *   自己提交的自己复核不了，所以提交以后这个大类一直带着一条在途的变更；
- * - 规则以后端为准：整周期只能是旬、月、季、年；品名以下不能比品名一级更细；规格层级不能超出标准化深度。 */
+ * - 规则以后端为准：品名以下可组合的地区只能是全国（带省、地级市的 3980，需求 21.21）；整周期分两层（需求 21.23）：
+ *   全平台默认值取 d2Combo.def 的时间（旬），各大类可以不单独设（wholePeriod 是 null，跟默认值）或者单独设成旬、月、季、年，
+ *   单独设的不能比默认值更细（3981）、不能比品名一级的最细时间粒度更细（2822）；实际执行的是默认值和单独设的值里更粗的。
+ *   原型里各大类的整周期和默认值一样（都是旬），所以示例数据里都不单独设；d2Combo.byCat 里哪个大类写得比默认值粗，就是单独设；
+ * - 全平台默认值是参数中心的平台参数 disclosure.wholePeriod，改它走参数中心。参数中心的 mock（params.ts）里还没有这个参数，
+ *   这里的默认值是这个文件自己的一份，测试用 setMockWholePeriodDefault 改；以后参数中心的 mock 补上这个参数时要接过去。
+ * - 公告的规则只照了一部分：放宽的至少提前 7 天、不能关闭（2532），关闭要填原因（2533）。
+ *   后端还有“收紧的不关闭公告就默认提前 7 天、所以不能复核通过后即生效（2531）”，这里没有照：
+ *   全品类主数据工作台的弹窗现在还是按老办法提交收紧的变更，照了它就提交不了，要等页面跟上（见任务报告）。 */
 import type {
+  DisclosureGranularityEffective,
   DisclosureGranularityInFlight,
   DisclosureGranularityItem,
   DisclosureGranularityOption,
@@ -15,8 +24,12 @@ import type {
   DisclosureGranularityVersion,
   DisclosureRegionGrain,
   DisclosureSpecLevel,
+  DisclosureSubProductRegion,
   DisclosureTimeGrain,
   DisclosureWholePeriod,
+  DisclosureWholePeriodBasis,
+  DisclosureWholePeriodImpactItem,
+  DisclosureWholePeriodStatus,
   ParamChangeDirection,
 } from '@/api/sdp-biz-api'
 import type { OperationTypes } from '@/api/operations'
@@ -56,6 +69,8 @@ const SPEC: Record<ProtoCategory['depth'], DisclosureSpecLevel> = { L2: 'PRODUCT
 const DEPTH_NAME: Record<number, string> = { 2: '品名', 3: '材质', 4: '规格段', 5: '单规格' }
 
 const REGION_LABEL: Record<DisclosureRegionGrain, string> = { CITY: '地级市', PROVINCE: '省' }
+/* 省、地级市只为了认得 2026-12 以前的历史版本；能选、能提交的只有全国 */
+const SUB_REGION_LABEL: Record<DisclosureSubProductRegion, string> = { NATIONAL: '全国', PROVINCE: '省', CITY: '地级市' }
 const TIME_LABEL: Record<DisclosureTimeGrain, string> = { DAY: '日', WEEK: '周', TEN_DAY: '旬', MONTH: '月' }
 const SPEC_LABEL: Record<DisclosureSpecLevel, string> = { PRODUCT: '品名', MATERIAL: '材质', SPEC_BAND: '规格段' }
 const WHOLE_LABEL: Record<DisclosureWholePeriod, string> = { TEN_DAY: '旬', MONTH: '月', QUARTER: '季', YEAR: '年' }
@@ -70,6 +85,8 @@ const DAYS: Record<DisclosureTimeGrain | DisclosureWholePeriod, number> = { DAY:
 const SPEC_DEPTH: Record<DisclosureSpecLevel, number> = { PRODUCT: 2, MATERIAL: 3, SPEC_BAND: 4 }
 
 const LOOSEN_ANNOUNCE_MIN_DAYS = 7
+/* 整周期的全平台默认值在参数中心里的参数编码 */
+const WHOLE_PERIOD_PARAM = 'disclosure.wholePeriod'
 
 interface MockCategory {
   code: string
@@ -82,6 +99,8 @@ interface MockCategory {
 
 interface MockState {
   categories: MockCategory[]
+  /* 整周期的全平台默认值 */
+  wholeDefault: DisclosureWholePeriod
   seq: number
 }
 
@@ -96,14 +115,17 @@ function mapped<T>(table: Record<string, T>, key: string, what: string): T {
 function load(): MockState {
   if (state) return state
   const combo = proto<{ def: ProtoCombo; byCat: Record<string, ProtoCombo> }>('M.DIM_OPT.d2Combo')
+  const wholeDefault = mapped(WHOLE, combo.def.time, '整周期')
   const categories = [...proto<ProtoCategory[]>('M.categories'), ...proto<ProtoCategory[]>('M.nonSteel')].map((c): MockCategory => {
-    const sub = combo.byCat[c.name] ?? combo.def
+    const own = mapped(WHOLE, (combo.byCat[c.name] ?? combo.def).time, '整周期')
     const value: DisclosureGranularityValue = {
       finestRegion: mapped(REGION, c.geo, '地区粒度'),
       finestTime: mapped(TIME, c.time, '时间粒度'),
       specLevel: SPEC[c.depth],
-      subProductRegion: mapped(REGION, sub.geo, '地区粒度'),
-      wholePeriod: mapped(WHOLE, sub.time, '整周期'),
+      /* 原型 d2Combo 里的地区（省、市）按它自己的说明暂时用不上：品名以下只到全国 */
+      subProductRegion: 'NATIONAL',
+      /* 和默认值一样的不单独设；比默认值粗的是单独设。单独设的不能比默认值细，原型要是那样写了按不单独设 */
+      wholePeriod: DAYS[own] > DAYS[wholeDefault] ? own : null,
     }
     return {
       code: mapped(CATEGORY_CODE, c.name, '大类'),
@@ -113,7 +135,7 @@ function load(): MockState {
       versions: [{ versionNo: 0, value, valueLabel: labelOf(value), initial: true }],
     }
   })
-  state = { categories, seq: 0 }
+  state = { categories, wholeDefault, seq: 0 }
   return state
 }
 
@@ -122,9 +144,44 @@ export function resetDisclosureMocks(): void {
   state = null
 }
 
+/** 测试和示例请求用：把整周期的全平台默认值改成另一档（真的环境里是参数中心的一条平台参数变更生效了）。各大类单独设的记录不动 */
+export function setMockWholePeriodDefault(value: DisclosureWholePeriod): void {
+  load().wholeDefault = value
+}
+
 function labelOf(v: DisclosureGranularityValue): string {
   return `品名一级：${REGION_LABEL[v.finestRegion]}、${TIME_LABEL[v.finestTime]}；规格层级：${SPEC_LABEL[v.specLevel]}；`
-    + `品名以下：${REGION_LABEL[v.subProductRegion]}、整${WHOLE_LABEL[v.wholePeriod]}`
+    + `品名以下：${SUB_REGION_LABEL[v.subProductRegion]}、${v.wholePeriod ? `整${WHOLE_LABEL[v.wholePeriod]}` : '整周期跟全平台默认值'}`
+}
+
+const coarser = (a: DisclosureWholePeriod, b: DisclosureWholePeriod): DisclosureWholePeriod => (DAYS[b] > DAYS[a] ? b : a)
+
+/* 不比这个时间粒度细的整周期里最细的那个：日、周、旬对应旬，月对应月 */
+const atLeast = (time: DisclosureTimeGrain): DisclosureWholePeriod => WHOLE_ORDER.find((w) => DAYS[w] >= DAYS[time]) ?? 'YEAR'
+
+/* 默认值和单独设的值里更粗的；没有单独设就是默认值 */
+function byDefaultAndOwn(v: DisclosureGranularityValue, wholeDefault: DisclosureWholePeriod): DisclosureWholePeriod {
+  return v.wholePeriod ? coarser(wholeDefault, v.wholePeriod) : wholeDefault
+}
+
+/* 实际执行的整周期：全平台默认值、单独设的值、不比品名一级的最细时间粒度细的最细整周期，三者里最粗的 */
+function executedWhole(v: DisclosureGranularityValue, wholeDefault: DisclosureWholePeriod): DisclosureWholePeriod {
+  return coarser(byDefaultAndOwn(v, wholeDefault), atLeast(v.finestTime))
+}
+
+/* 实际执行的披露粒度。原型里全平台的最细粒度是地级市和日，不比哪个大类粗，前三项就是大类自己的配置；
+ * 品名以下可组合的地区不管配置里写的是什么都是全国 */
+function effectiveOf(v: DisclosureGranularityValue, wholeDefault: DisclosureWholePeriod): DisclosureGranularityEffective {
+  return { finestRegion: v.finestRegion, finestTime: v.finestTime, specLevel: v.specLevel, subProductRegion: 'NATIONAL', wholePeriod: executedWhole(v, wholeDefault) }
+}
+
+function wholeStatusOf(v: DisclosureGranularityValue, wholeDefault: DisclosureWholePeriod): DisclosureWholePeriodStatus {
+  const own = v.wholePeriod ?? null
+  const effective = executedWhole(v, wholeDefault)
+  const finer = own !== null && DAYS[own] < DAYS[wholeDefault]
+  let basis: DisclosureWholePeriodBasis = own === null ? 'DEFAULT' : finer ? 'DEFAULT_OVER_OWN' : 'OWN'
+  if (effective !== byDefaultAndOwn(v, wholeDefault)) basis = 'FINEST_TIME'
+  return { ownSet: own !== null, own, defaultValue: wholeDefault, effective, effectiveLabel: WHOLE_LABEL[effective], basis, ownFinerThanDefault: finer }
 }
 
 function requireAdmin(): MockState {
@@ -140,7 +197,7 @@ function categoryOf(st: MockState, code: string): MockCategory {
   return c
 }
 
-function toItem(c: MockCategory): DisclosureGranularityItem {
+function toItem(c: MockCategory, wholeDefault: DisclosureWholePeriod): DisclosureGranularityItem {
   const current = c.versions[0]
   const item: DisclosureGranularityItem = {
     categoryCode: c.code,
@@ -150,8 +207,8 @@ function toItem(c: MockCategory): DisclosureGranularityItem {
     depthName: DEPTH_NAME[c.depth],
     value: c.value,
     valueLabel: labelOf(c.value),
-    /* 原型里全平台的最细粒度是地级市和日，不比哪个大类粗，实际起作用的就是大类自己的配置 */
-    effective: c.value,
+    effective: effectiveOf(c.value, wholeDefault),
+    wholePeriodStatus: wholeStatusOf(c.value, wholeDefault),
     specBandDrillOpen: c.value.specLevel === 'SPEC_BAND' && c.depth >= 4,
     versionNo: current.versionNo,
     initial: current.initial,
@@ -166,13 +223,14 @@ function options<T extends string>(order: T[], labels: Record<T, string>): Discl
   return order.map((value) => ({ value, label: labels[value] }))
 }
 
-function directionOf(before: DisclosureGranularityValue, after: DisclosureGranularityValue): ParamChangeDirection {
+/* 整周期比的是实际执行的值：从单独设改回不单独设、实际执行的变细了，也算放宽。
+ * 品名以下可组合的地区不参与比较（能提交的只有全国，实际执行的永远是全国） */
+function directionOf(before: DisclosureGranularityValue, after: DisclosureGranularityValue, wholeDefault: DisclosureWholePeriod): ParamChangeDirection {
   const steps = [
     REGION_ORDER.indexOf(after.finestRegion) - REGION_ORDER.indexOf(before.finestRegion),
     DAYS[after.finestTime] - DAYS[before.finestTime],
     SPEC_ORDER.indexOf(after.specLevel) - SPEC_ORDER.indexOf(before.specLevel),
-    REGION_ORDER.indexOf(after.subProductRegion) - REGION_ORDER.indexOf(before.subProductRegion),
-    DAYS[after.wholePeriod] - DAYS[before.wholePeriod],
+    DAYS[executedWhole(after, wholeDefault)] - DAYS[executedWhole(before, wholeDefault)],
   ]
   return steps.some((s) => s < 0) ? 'LOOSEN' : 'TIGHTEN'
 }
@@ -184,11 +242,12 @@ const asAdmin = (): void => {
   writeMockSession({ loggedIn: true, portal: 'admin' })
 }
 
+/* 热轧板卷原来不单独设（跟默认值旬），单独设成月：实际执行的从旬变成月，是收紧 */
 const TIGHTER_HOT_ROLLED: DisclosureGranularityValue = {
   finestRegion: 'CITY',
   finestTime: 'DAY',
   specLevel: 'SPEC_BAND',
-  subProductRegion: 'PROVINCE',
+  subProductRegion: 'NATIONAL',
   wholePeriod: 'MONTH',
 }
 
@@ -196,26 +255,84 @@ export function disclosureMocks(mocks: MockRegistry<OperationTypes>): void {
   mocks.define('listDisclosureGranularity', {
     handler() {
       const st = requireAdmin()
-      const items = st.categories.map(toItem)
+      const items = st.categories.map((c) => toItem(c, st.wholeDefault))
       return {
         items,
         options: {
           finestRegion: options(REGION_ORDER, REGION_LABEL),
           finestTime: options(TIME_ORDER, TIME_LABEL),
           specLevel: options(SPEC_ORDER, SPEC_LABEL),
-          subProductRegion: options(REGION_ORDER, REGION_LABEL),
+          /* 只有全国一个选项 */
+          subProductRegion: options<DisclosureSubProductRegion>(['NATIONAL'], SUB_REGION_LABEL),
           wholePeriod: options(WHOLE_ORDER, WHOLE_LABEL),
         },
         globalFinestRegion: 'CITY',
         globalFinestTime: 'DAY',
+        wholePeriodDefault: { paramCode: WHOLE_PERIOD_PARAM, value: st.wholeDefault, label: WHOLE_LABEL[st.wholeDefault] },
         loosenAnnounceMinDays: LOOSEN_ANNOUNCE_MIN_DAYS,
         revision: items.reduce((sum, i) => sum + i.versionNo, 0),
       }
     },
     examples: [
-      { name: '运营人员看各大类的披露粒度', before: asAdmin },
+      { name: '运营人员看各大类的披露粒度：品名以下只到全国，整周期都不单独设、按默认值旬执行', before: asAdmin },
+      {
+        name: '全平台默认值改粗到季以后：各大类按季执行',
+        before: () => {
+          asAdmin()
+          setMockWholePeriodDefault('QUARTER')
+        },
+      },
       { name: '没有登录', before: () => writeMockSession({ loggedIn: false }), error: 1101 },
       { name: '不是运营后台的人', before: () => writeMockSession({ loggedIn: true, portal: 'upstream' }), error: 1102 },
+    ],
+  })
+
+  mocks.define('getDisclosureWholePeriodImpact', {
+    handler({ params }) {
+      const st = requireAdmin()
+      const next = params.defaultValue
+      if (!WHOLE_ORDER.includes(next)) throw mockError(2821, '整周期只能是旬、月、季、年，不能配到日，也不提供周')
+      const items = st.categories.map((c): DisclosureWholePeriodImpactItem => {
+        const own = c.value.wholePeriod ?? null
+        const before = executedWhole(c.value, st.wholeDefault)
+        const after = executedWhole(c.value, next)
+        return {
+          categoryCode: c.code,
+          categoryName: c.name,
+          categoryEnabled: true,
+          ownSet: own !== null,
+          own,
+          effectiveBefore: before,
+          effectiveAfter: after,
+          changed: before !== after,
+          /* 单独设的比新默认值更细：改了以后按新默认值执行，单独设的记录不改不删 */
+          overridden: own !== null && DAYS[own] < DAYS[next],
+        }
+      })
+      return {
+        currentDefault: st.wholeDefault,
+        currentDefaultLabel: WHOLE_LABEL[st.wholeDefault],
+        newDefault: next,
+        newDefaultLabel: WHOLE_LABEL[next],
+        direction: next === st.wholeDefault ? null : DAYS[next] < DAYS[st.wholeDefault] ? 'LOOSEN' : 'TIGHTEN',
+        changedCount: items.filter((i) => i.changed).length,
+        overriddenCount: items.filter((i) => i.overridden).length,
+        items,
+      }
+    },
+    examples: [
+      { name: '默认值从旬改成月：没有单独设的大类都变成月', params: { defaultValue: 'MONTH' }, before: asAdmin },
+      { name: '和现在的默认值一样：谁都不变', params: { defaultValue: 'TEN_DAY' }, before: asAdmin },
+      {
+        name: '默认值是季的时候问改回旬：是放宽',
+        params: { defaultValue: 'TEN_DAY' },
+        before: () => {
+          asAdmin()
+          setMockWholePeriodDefault('QUARTER')
+        },
+      },
+      { name: '不是旬、月、季、年', params: { defaultValue: 'WEEK' as DisclosureWholePeriod }, before: asAdmin, error: 2821 },
+      { name: '没有登录', params: { defaultValue: 'MONTH' }, before: () => writeMockSession({ loggedIn: false }), error: 1101 },
     ],
   })
 
@@ -250,21 +367,28 @@ export function disclosureMocks(mocks: MockRegistry<OperationTypes>): void {
       const c = categoryOf(st, params.categoryCode)
       const v = body.value
       if (!body.reason?.trim()) throw mockError(2002, '请填写变更原因')
-      if (!WHOLE_ORDER.includes(v.wholePeriod)) throw mockError(2821, '整周期只能是旬、月、季、年，不能配到日，也不提供周')
-      if (REGION_ORDER.indexOf(v.subProductRegion) < REGION_ORDER.indexOf(v.finestRegion) || DAYS[v.wholePeriod] < DAYS[v.finestTime]) {
-        throw mockError(2822, '品名以下可组合的地区和时间不能比品名一级的更细')
-      }
+      /* 不给和给 null 都是不单独设 */
+      const own = v.wholePeriod ?? null
+      if (own !== null && !WHOLE_ORDER.includes(own)) throw mockError(2821, '整周期只能是旬、月、季、年，不能配到日，也不提供周')
+      if (v.subProductRegion !== 'NATIONAL') throw mockError(3980, '品名以下的层级只出全国的数，可组合的地区只能选全国，不能配到省、地级市', 409)
+      if (own !== null && DAYS[own] < DAYS[v.finestTime]) throw mockError(2822, '单独设的整周期不能比品名一级的最细时间粒度更细')
       if (SPEC_DEPTH[v.specLevel] > c.depth) throw mockError(3822, '规格层级不能超出这个大类的标准化深度', 409)
+      if (own !== null && DAYS[own] < DAYS[st.wholeDefault]) {
+        throw mockError(3981, `单独设的整周期不能比全平台默认值更细：现在的默认值是${WHOLE_LABEL[st.wholeDefault]}，可以不单独设，或者设得和默认值一样、比默认值更粗`, 409)
+      }
       if (c.inFlight) throw mockError(3531, '这个大类已有一条在途的变更，请先处理完再提交新的', 409)
-      if (labelOf(v) === labelOf(c.value)) throw mockError(3532, '新的配置和现行的配置相同', 409)
+      if (labelOf({ ...v, wholePeriod: own }) === labelOf(c.value)) throw mockError(3532, '新的配置和现行的配置相同', 409)
       if (body.effectiveMode === 'AT_TIME' && !body.effectiveAt) throw mockError(2531, '请填写生效时间')
-      const direction = directionOf(c.value, v)
-      const announceDays = body.announceDays ?? (direction === 'LOOSEN' ? LOOSEN_ANNOUNCE_MIN_DAYS : 0)
+      const direction = directionOf(c.value, v, st.wholeDefault)
+      if (body.announceOff && direction === 'LOOSEN') throw mockError(2532, '放宽披露的变更必须提前公告，不能关闭')
+      if (body.announceOff && !body.announceOffReason?.trim()) throw mockError(2533, '关闭提前公告要填写原因')
+      const announceDays = body.announceOff ? 0 : body.announceDays ?? (direction === 'LOOSEN' ? LOOSEN_ANNOUNCE_MIN_DAYS : 0)
       if (direction === 'LOOSEN' && announceDays < LOOSEN_ANNOUNCE_MIN_DAYS) throw mockError(2532, '放宽披露的变更至少提前 7 天公告')
       st.seq += 1
       const changeId = String(7420000000000000000n + BigInt(st.seq))
       const changeNo = `DSG-${now().slice(0, 10).replaceAll('-', '')}-${String(st.seq).padStart(2, '0')}`
-      c.inFlight = { changeId, changeNo, status: 'IN_REVIEW', direction, value: v, valueLabel: labelOf(v), submittedByMe: true }
+      const value: DisclosureGranularityValue = { ...v, wholePeriod: own }
+      c.inFlight = { changeId, changeNo, status: 'IN_REVIEW', direction, value, valueLabel: labelOf(value), submittedByMe: true }
       if (body.effectiveAt) c.inFlight.effectiveAt = body.effectiveAt
       return body.effectiveAt
         ? { changeId, changeNo, status: 'IN_REVIEW', direction, effectiveAt: body.effectiveAt, announceDays }
@@ -272,16 +396,28 @@ export function disclosureMocks(mocks: MockRegistry<OperationTypes>): void {
     },
     examples: [
       {
-        name: '把热轧板卷的整周期从旬收紧到月',
+        name: '给热轧板卷单独设整周期：从跟默认值（旬）收紧到月',
         params: { categoryCode: 'HOT_ROLLED_COIL' },
         body: { value: TIGHTER_HOT_ROLLED, reason: '近 30 日屏蔽率偏高，先收紧', effectiveMode: 'ON_APPROVAL' },
+        before: asAdmin,
+      },
+      {
+        name: '不单独设整周期（wholePeriod 给 null），只把最细地区收到省',
+        params: { categoryCode: 'PIPE' },
+        body: {
+          value: { finestRegion: 'PROVINCE', finestTime: 'DAY', specLevel: 'SPEC_BAND', subProductRegion: 'NATIONAL', wholePeriod: null },
+          reason: '管材在地级市的屏蔽率过高',
+          effectiveMode: 'ON_APPROVAL',
+          announceOff: true,
+          announceOffReason: '按监管要求尽快收紧',
+        },
         before: asAdmin,
       },
       {
         name: '规格层级超出标准化深度',
         params: { categoryCode: 'STAINLESS_STEEL' },
         body: {
-          value: { finestRegion: 'PROVINCE', finestTime: 'TEN_DAY', specLevel: 'SPEC_BAND', subProductRegion: 'PROVINCE', wholePeriod: 'MONTH' },
+          value: { finestRegion: 'PROVINCE', finestTime: 'TEN_DAY', specLevel: 'SPEC_BAND', subProductRegion: 'NATIONAL', wholePeriod: 'MONTH' },
           reason: '想开放到规格段',
           effectiveMode: 'ON_APPROVAL',
         },
@@ -289,7 +425,7 @@ export function disclosureMocks(mocks: MockRegistry<OperationTypes>): void {
         error: 3822,
       },
       {
-        name: '品名以下比品名一级更细',
+        name: '品名以下可组合的地区带了地级市：只能是全国',
         params: { categoryCode: 'SPECIAL_STEEL' },
         body: {
           value: { finestRegion: 'PROVINCE', finestTime: 'TEN_DAY', specLevel: 'MATERIAL', subProductRegion: 'CITY', wholePeriod: 'MONTH' },
@@ -297,7 +433,58 @@ export function disclosureMocks(mocks: MockRegistry<OperationTypes>): void {
           effectiveMode: 'ON_APPROVAL',
         },
         before: asAdmin,
+        error: 3980,
+      },
+      {
+        name: '品名以下可组合的地区带了省：也不行',
+        params: { categoryCode: 'SPECIAL_STEEL' },
+        body: {
+          value: { finestRegion: 'PROVINCE', finestTime: 'TEN_DAY', specLevel: 'MATERIAL', subProductRegion: 'PROVINCE', wholePeriod: 'MONTH' },
+          reason: '想把品名以下开放到省',
+          effectiveMode: 'AT_TIME',
+          effectiveAt: '2099-01-01T00:00:00+08:00',
+        },
+        before: asAdmin,
+        error: 3980,
+      },
+      {
+        name: '单独设的整周期比全平台默认值更细',
+        params: { categoryCode: 'HOT_ROLLED_COIL' },
+        body: {
+          value: { finestRegion: 'CITY', finestTime: 'DAY', specLevel: 'SPEC_BAND', subProductRegion: 'NATIONAL', wholePeriod: 'MONTH' },
+          reason: '默认值已经是季，想单独设成月',
+          effectiveMode: 'AT_TIME',
+          effectiveAt: '2099-01-01T00:00:00+08:00',
+        },
+        before: () => {
+          asAdmin()
+          setMockWholePeriodDefault('QUARTER')
+        },
+        error: 3981,
+      },
+      {
+        name: '单独设的整周期比品名一级的最细时间粒度更细',
+        params: { categoryCode: 'SPECIAL_STEEL' },
+        body: {
+          value: { finestRegion: 'PROVINCE', finestTime: 'MONTH', specLevel: 'MATERIAL', subProductRegion: 'NATIONAL', wholePeriod: 'TEN_DAY' },
+          reason: '品名一级收到月，整周期还想留在旬',
+          effectiveMode: 'ON_APPROVAL',
+        },
+        before: asAdmin,
         error: 2822,
+      },
+      {
+        name: '放宽的变更不能关闭提前公告',
+        params: { categoryCode: 'STAINLESS_STEEL' },
+        body: {
+          value: { finestRegion: 'CITY', finestTime: 'TEN_DAY', specLevel: 'PRODUCT', subProductRegion: 'NATIONAL', wholePeriod: null },
+          reason: '样本够了，最细地区放到地级市',
+          effectiveMode: 'ON_APPROVAL',
+          announceOff: true,
+          announceOffReason: '想马上生效',
+        },
+        before: asAdmin,
+        error: 2532,
       },
       {
         name: '没有这个大类',

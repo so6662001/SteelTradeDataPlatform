@@ -86,7 +86,11 @@ function lastOf(item: ParamItem, changes: ParamChange[]): ParamRow['last'] {
 /** 从分品类披露粒度汇总的一行：各大类都一样就写那个取值，不一样写“按大类配置” */
 function summary(list: DisclosureGranularityList | null, pick: 'wholePeriod' | 'specLevel'): string {
   if (!list || !list.items.length) return NO_DATA
-  const labels = list.items.map((i) => list.options[pick].find((o) => o.value === i.value[pick])?.label ?? i.value[pick])
+  /* 整周期按实际执行的汇总：大类自己可以不单独设（value.wholePeriod 是 null） */
+  const labels = list.items.map((i) => {
+    const picked = pick === 'wholePeriod' ? i.effective.wholePeriod : i.value.specLevel
+    return list.options[pick].find((o) => o.value === picked)?.label ?? picked
+  })
   const same = labels.every((l) => l === labels[0])
   if (pick === 'wholePeriod') return same ? `全部大类${labels[0]}` : '按大类配置'
   if (same) return labels[0]

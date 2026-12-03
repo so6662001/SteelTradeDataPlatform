@@ -2732,8 +2732,15 @@ export interface QualificationRevokeDecisionRequest {
   basis?: string
 }
 
-/** 地区粒度。CITY 地级市，PROVINCE 省 */
+/** 品名一级及以上的地区粒度。CITY 地级市，PROVINCE 省 */
 export type DisclosureRegionGrain = 'CITY' | 'PROVINCE'
+
+/**
+ * 品名以下层级（材质、规格、规格段和实际取值）可组合的地区。只能是 NATIONAL 全国：品名以下的数只出全国的，
+ * 分省、分市只出到品名（需求 21.21，PV-61、PV-112）。PROVINCE 省、CITY 地级市只会出现在 2026-12 以前的历史版本
+ * 和那时候提交的变更单里；提交的变更带这两个值的一律拒绝（3980），实际执行的永远是 NATIONAL
+ */
+export type DisclosureSubProductRegion = 'NATIONAL' | 'PROVINCE' | 'CITY'
 
 /** 品名一级的时间粒度。DAY 日，WEEK 周，TEN_DAY 旬，MONTH 月 */
 export type DisclosureTimeGrain = 'DAY' | 'WEEK' | 'TEN_DAY' | 'MONTH'
@@ -2746,17 +2753,125 @@ export type DisclosureSpecLevel = 'PRODUCT' | 'MATERIAL' | 'SPEC_BAND'
 
 /**
  * 品名以下查询的整周期，也就是品名以下层级可组合的最细时间粒度（PV-133）。TEN_DAY 旬，MONTH 月，QUARTER 季，YEAR 年。
- * 不能配到日，不提供周
+ * 不能配到日，不提供周。从细到粗就是这个顺序：旬比月细，月比季细，季比年细
  */
 export type DisclosureWholePeriod = 'TEN_DAY' | 'MONTH' | 'QUARTER' | 'YEAR'
 
-/** 一个大类的披露粒度，五项一起给 */
+/**
+ * 一个大类实际执行的整周期是按哪一条定的。DEFAULT 没有单独设，跟全平台默认值；
+ * OWN 单独设了，和默认值一样粗或者更粗，按单独设的；
+ * DEFAULT_OVER_OWN 单独设了但比默认值更细（默认值后来改粗了），按默认值执行，单独设的记录没有改；
+ * FINEST_TIME 品名一级实际执行的最细时间粒度比上面两个都粗（例如到月），整周期不能比它细，按它执行
+ */
+export type DisclosureWholePeriodBasis = 'DEFAULT' | 'OWN' | 'DEFAULT_OVER_OWN' | 'FINEST_TIME'
+
+/**
+ * 一个大类自己配置的披露粒度（现行的配置、历史版本、在途的变更、提交的请求都是它）。
+ * 前四项必有；wholePeriod 是这个大类单独设的整周期，不单独设（跟全平台默认值）的是 null，请求里不给这一项也一样
+ */
 export interface DisclosureGranularityValue {
   finestRegion: DisclosureRegionGrain
   finestTime: DisclosureTimeGrain
   specLevel: DisclosureSpecLevel
-  subProductRegion: DisclosureRegionGrain
+  subProductRegion: DisclosureSubProductRegion
+  /** 这个大类单独设的整周期；null 是不单独设，跟全平台默认值。单独设的不得比默认值更细 */
+  wholePeriod?: DisclosureWholePeriod | null
+}
+
+/**
+ * 一个大类实际执行的披露粒度：自己的配置和全平台参数合并以后的结果，五项都有值。
+ * subProductRegion 一定是 NATIONAL；wholePeriod 是实际执行的整周期（全平台默认值、单独设的值、
+ * 不比品名一级的最细时间粒度细的最细整周期，三者里最粗的）
+ */
+export interface DisclosureGranularityEffective {
+  finestRegion: DisclosureRegionGrain
+  finestTime: DisclosureTimeGrain
+  specLevel: DisclosureSpecLevel
+  subProductRegion: DisclosureSubProductRegion
   wholePeriod: DisclosureWholePeriod
+}
+
+/** 一个大类“品名以下查询的整周期”的两层取值 */
+export interface DisclosureWholePeriodStatus {
+  /** 这个大类有没有单独设整周期 */
+  ownSet: boolean
+  /** 单独设的值；没有单独设是 null */
+  own: DisclosureWholePeriod | null
+  defaultValue: DisclosureWholePeriod
+  effective: DisclosureWholePeriod
+  /** 实际执行的值，显示用（旬、月、季、年） */
+  effectiveLabel: string
+  basis: DisclosureWholePeriodBasis
+  /** 单独设的值是不是比全平台默认值更细。是的话按默认值执行，页面上要提示；要对齐由运营提交一条变更 */
+  ownFinerThanDefault: boolean
+}
+
+/** 全平台默认值在途的变更（待复核或待生效）。复核、撤回、撤销用参数中心的操作 */
+export interface DisclosureWholePeriodDefaultInFlight {
+  /** 变更标识 */
+  changeId: string
+  /** 申请编号 */
+  changeNo: string
+  status: ParamChangeStatus
+  direction: ParamChangeDirection
+  value: DisclosureWholePeriod
+  /** 变更后的默认值，显示用 */
+  valueLabel: string
+  /** 生效时间。复核通过后即生效的变更在复核之前没有 */
+  effectiveAt?: string
+  /** 是不是当前登录的人提交的 */
+  submittedByMe: boolean
+}
+
+/**
+ * “品名以下查询的整周期”的全平台默认值。它是平台参数，在这里只读；
+ * 修改用参数中心的 submitParamChange（变更类型 PLATFORM_PARAM，对象键是 paramCode）
+ */
+export interface DisclosureWholePeriodDefault {
+  /** 这个默认值在参数中心里的参数编码（disclosure.wholePeriod） */
+  paramCode: string
+  value: DisclosureWholePeriod
+  /** 现在生效的默认值，显示用 */
+  label: string
+  inFlight?: DisclosureWholePeriodDefaultInFlight
+}
+
+/** 全平台默认值改成另一档以后一个大类的变化 */
+export interface DisclosureWholePeriodImpactItem {
+  /** 大类编码 */
+  categoryCode: string
+  /** 大类名称 */
+  categoryName: string
+  /** 大类启用没有 */
+  categoryEnabled: boolean
+  /** 这个大类有没有单独设整周期 */
+  ownSet: boolean
+  /** 单独设的值；没有单独设是 null */
+  own: DisclosureWholePeriod | null
+  effectiveBefore: DisclosureWholePeriod
+  effectiveAfter: DisclosureWholePeriod
+  /** 实际执行的整周期变没变 */
+  changed: boolean
+  /** 单独设的值比新默认值更细：改了以后按新默认值执行，单独设的记录不改不删 */
+  overridden: boolean
+}
+
+/** 全平台默认值改成另一档的影响说明 */
+export interface DisclosureWholePeriodImpact {
+  currentDefault: DisclosureWholePeriod
+  /** 现在生效的默认值，显示用 */
+  currentDefaultLabel: string
+  newDefault: DisclosureWholePeriod
+  /** 打算改成的默认值，显示用 */
+  newDefaultLabel: string
+  /** 调细是 LOOSEN（放宽），调粗是 TIGHTEN（收紧）；和现在的默认值一样是 null */
+  direction: ParamChangeDirection | null
+  /** 实际执行的整周期会变的大类有几个 */
+  changedCount: number
+  /** 单独设得比新默认值更细、改了以后按新默认值执行的大类有几个 */
+  overriddenCount: number
+  /** 按品类树的顺序，每个大类一条，停用的大类也在里面 */
+  items: DisclosureWholePeriodImpactItem[]
 }
 
 /** 一个大类在途的变更（待复核或待生效） */
@@ -2791,12 +2906,13 @@ export interface DisclosureGranularityItem {
   value: DisclosureGranularityValue
   /** 现行的配置，显示用 */
   valueLabel: string
-  effective: DisclosureGranularityValue
+  effective: DisclosureGranularityEffective
+  wholePeriodStatus: DisclosureWholePeriodStatus
   /** 规格段下钻开放没有：配置到了规格段，并且标准化深度达到了 L4 */
   specBandDrillOpen: boolean
   /** 现行的是第几个生效版本；0 是起步值，还没有生效过任何变更 */
   versionNo: number
-  /** 现行的是不是起步值。起步值里品名以下查询的整周期（所有大类都是旬）业务方已确认（N-89）；其余四项照原型的示例，业务方还没有确认 */
+  /** 现行的是不是起步值。起步值里品名以下可组合的地区是全国、整周期不单独设（跟全平台默认值，起步是旬），业务方已确认（需求 21.21、21.23，N-89）；其余三项照原型的示例，业务方还没有确认 */
   initial: boolean
   /** 现行版本实际生效的时间；起步值没有 */
   effectiveFrom?: string
@@ -2813,7 +2929,10 @@ export interface DisclosureGranularityOption {
   label: string
 }
 
-/** 五项各自可选的取值，从细到粗 */
+/**
+ * 五项各自可选的取值，从细到粗。subProductRegion 只有全国一个选项；
+ * wholePeriod 是单独设时可选的四档，不单独设（提交时给 null）不在选项里，由页面自己加一项
+ */
 export interface DisclosureGranularityOptions {
   finestRegion: DisclosureGranularityOption[]
   finestTime: DisclosureGranularityOption[]
@@ -2829,9 +2948,10 @@ export interface DisclosureGranularityList {
   options: DisclosureGranularityOptions
   globalFinestRegion: DisclosureRegionGrain
   globalFinestTime: DisclosureTimeGrain
+  wholePeriodDefault: DisclosureWholePeriodDefault
   /** 放宽的变更至少提前公告多少天 */
   loosenAnnounceMinDays: number
-  /** 这一套配置的修订号：各大类版本号之和，任何一个大类有新版本生效它就变大 */
+  /** 这一套配置的修订号：各大类版本号之和，任何一个大类有新版本生效它就变大。全平台默认值变了它不变 */
   revision: number
 }
 
@@ -5445,14 +5565,37 @@ export function updateAdminQualificationMaterialItem(params: UpdateAdminQualific
 /**
  * 分品类披露粒度：各大类现行的配置。GET /api/biz/disclosure/granularity
  *
- * 防反推参数页（PG-O11）“分品类披露粒度”一块：每个大类最细可查的地区、时间、规格层级，
- * 品名以下层级可组合的最细地区，品名以下查询的整周期（就是品名以下层级可组合的最细时间粒度，PV-133）。
- * 每个大类带现行的配置、和全平台参数合并以后实际起作用的粒度、标准化深度、在途的变更。
+ * 防反推参数页（PG-O11）“分品类披露粒度”一块、全品类主数据工作台（PG-O07）按品类单独设整周期的一块：
+ * 每个大类最细可查的地区、时间、规格层级，品名以下层级可组合的地区（只能是全国，需求 21.21），
+ * 品名以下查询的整周期（就是品名以下层级可组合的最细时间粒度，PV-133）。
+ * 每个大类带现行的配置、和全平台参数合并以后实际执行的粒度、标准化深度、在途的变更。
+ * 整周期分两层（需求 21.23）：全平台默认值在 wholePeriodDefault 里（平台参数 disclosure.wholePeriod，
+ * 改它用参数中心的 submitParamChange）；每个大类的 wholePeriodStatus 给出是否单独设、单独设的值、
+ * 实际执行的值（默认值和单独设的值里更粗的）和它是按哪一条定的。
  * 修改走参数中心的双人复核：用 submitDisclosureGranularityChange 提交，复核、驳回、撤回、生效前撤销和变更记录
  * 用参数中心的操作（变更类型编码是 DISCLOSURE_GRANULARITY，对象键是大类编码）。
  */
 export function listDisclosureGranularity(options?: ApiCallOptions): Promise<DisclosureGranularityList> {
   return request<DisclosureGranularityList>('/biz/disclosure/granularity', { ...options, method: 'GET', operationId: 'listDisclosureGranularity' })
+}
+
+/** getDisclosureWholePeriodImpact 的参数 */
+export interface GetDisclosureWholePeriodImpactParams {
+  /** 打算改成的默认值 */
+  defaultValue: DisclosureWholePeriod
+}
+
+/**
+ * 品名以下查询的整周期：全平台默认值改成另一档的影响说明。GET /api/biz/disclosure/whole-period/impact
+ *
+ * 全平台默认值（平台参数 disclosure.wholePeriod）改成 defaultValue 以后，各大类实际执行的整周期怎么变。
+ * 提交默认值变更以前、复核默认值变更时各查一次，把结果显示在影响说明里：
+ * 默认值改粗以后，单独设得比新默认值更细的大类按新默认值执行，单独设的记录不改不删（overridden 为 true 的那些）；
+ * 没有单独设的大类跟着默认值变。只算不存，看到的是查的那一刻的情况；defaultValue 和现在的默认值一样时各大类都没有变化。
+ * 默认值的变更本身用参数中心的 submitParamChange 提交（调细是放宽类，至少提前 7 天公告；调粗是收紧类）。
+ */
+export function getDisclosureWholePeriodImpact(params: GetDisclosureWholePeriodImpactParams, options?: ApiCallOptions): Promise<DisclosureWholePeriodImpact> {
+  return request<DisclosureWholePeriodImpact>('/biz/disclosure/whole-period/impact', { ...options, method: 'GET', operationId: 'getDisclosureWholePeriodImpact', query: { defaultValue: params.defaultValue } })
 }
 
 /** listDisclosureGranularityVersions 的参数 */
@@ -5466,6 +5609,7 @@ export interface ListDisclosureGranularityVersionsParams {
  *
  * 一个大类生效过的全部版本，新的在前；最后一条是起步值（版本号 0，没有对应的变更）。
  * 生效以后的版本不能改，只能出新版本（SM-26）。
+ * 2026-12 以前生效的版本里，品名以下可组合的地区可能是省、地级市（那时候的规则），原样返回，只作历史，不再按它执行。
  */
 export function listDisclosureGranularityVersions(params: ListDisclosureGranularityVersionsParams, options?: ApiCallOptions): Promise<DisclosureGranularityVersion[]> {
   return request<DisclosureGranularityVersion[]>(`/biz/disclosure/granularity/${encodeURIComponent(String(params.categoryCode))}/versions`, { ...options, method: 'GET', operationId: 'listDisclosureGranularityVersions', pathParams: { categoryCode: String(params.categoryCode) } })
@@ -5499,10 +5643,12 @@ export interface SubmitDisclosureGranularityChangeParams {
  * 分品类披露粒度：提交一个大类的变更。POST /api/biz/disclosure/granularity/{categoryCode}/changes
  *
  * 提交一个大类披露粒度的变更，进入“待复核”，由另一个人复核通过后到生效时间生效（SM-26）。
- * 一次给出这个大类的整份配置。服务端强制的规则：整周期只能是旬、月、季、年，不能配到日，不提供周；
- * 品名以下可组合的地区、时间不能比这个大类品名一级的更细；规格层级不能超出这个大类的标准化深度；
+ * 一次给出这个大类的整份配置。服务端强制的规则：品名以下可组合的地区只能是全国，带省、地级市的拒绝（3980）；
+ * 整周期可以不单独设（wholePeriod 给 null 或者不给，跟全平台默认值），单独设只能是旬、月、季、年，不能配到日，不提供周，
+ * 不能比全平台默认值更细（3981），也不能比这个大类品名一级的最细时间粒度更细；规格层级不能超出这个大类的标准化深度；
  * 不能比全平台的最细地区、时间粒度更细；停用的大类不能调整。
- * 有任何一项变细的算放宽，至少提前 7 天公告并通知全部下游企业；只变粗的算收紧，可以不提前。
+ * 有任何一项变细的算放宽（整周期比的是实际执行的值），至少提前 7 天公告并通知全部下游企业，不能关闭公告；
+ * 只变粗的算收紧，默认提前 7 天公告，可以关闭公告并填原因。
  * 同一个大类同时只能有一条在途的变更。
  */
 export function submitDisclosureGranularityChange(params: SubmitDisclosureGranularityChangeParams, body: DisclosureGranularitySubmitRequest, options?: ApiCallOptions): Promise<DisclosureGranularityChange> {
@@ -6087,6 +6233,7 @@ export interface Operations {
   createAdminQualificationMaterialItem: { params: undefined; body: QualificationMaterialItemRequest; data: QualificationMaterialItem }
   updateAdminQualificationMaterialItem: { params: UpdateAdminQualificationMaterialItemParams; body: QualificationMaterialItemRequest; data: QualificationMaterialItem }
   listDisclosureGranularity: { params: undefined; body: undefined; data: DisclosureGranularityList }
+  getDisclosureWholePeriodImpact: { params: GetDisclosureWholePeriodImpactParams; body: undefined; data: DisclosureWholePeriodImpact }
   listDisclosureGranularityVersions: { params: ListDisclosureGranularityVersionsParams; body: undefined; data: DisclosureGranularityVersion[] }
   getDisclosureGranularityAt: { params: GetDisclosureGranularityAtParams; body: undefined; data: DisclosureGranularityAt }
   submitDisclosureGranularityChange: { params: SubmitDisclosureGranularityChangeParams; body: DisclosureGranularitySubmitRequest; data: DisclosureGranularityChange }

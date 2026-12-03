@@ -598,8 +598,8 @@ test.describe('全品类主数据工作台 · 变更流程、取值表、规格�
     const open = dim.locator('[data-table="open"]')
     await expect(open.locator('thead th')).toHaveText(['品名', '模板', '各维度最细披露到', '披露层级路径', '可组合的最细粒度', '操作'])
     await expect(open.locator('tbody tr')).toHaveCount(13)
-    await expect(open.locator('tbody tr').first().locator('td')).toHaveText(['热轧卷板热轧板卷', '板材', '厚度：实际取值不分段，按标准取值表宽度：实际取值不分段，按标准取值表', '厚度 × 宽度 → 厚度（不分宽度） → 品名', '地区到地级市、时间到旬设了宽度条件时', '不分段'])
-    await expect(open.locator('tbody tr').nth(7).locator('td')).toHaveText(['焊管管材', '管材', '规格：实际取值不分段，按标准规格（见“规格归一”）壁厚：实际取值不分段，按标准取值表', '规格 × 壁厚 → 规格（不分壁厚） → 品名', '地区到省、时间到旬设了壁厚条件时', '不分段'])
+    await expect(open.locator('tbody tr').first().locator('td')).toHaveText(['热轧卷板热轧板卷', '板材', '厚度：实际取值不分段，按标准取值表宽度：实际取值不分段，按标准取值表', '厚度 × 宽度 → 厚度（不分宽度） → 品名', '地区到全国、时间到旬设了宽度条件时', '不分段'])
+    await expect(open.locator('tbody tr').nth(7).locator('td')).toHaveText(['焊管管材', '管材', '规格：实际取值不分段，按标准规格（见“规格归一”）壁厚：实际取值不分段，按标准取值表', '规格 × 壁厚 → 规格（不分壁厚） → 品名', '地区到全国、时间到旬设了壁厚条件时', '不分段'])
     await expect(open.getByRole('button')).toHaveCount(0)
   })
 

@@ -124,6 +124,7 @@ export const OPERATIONS: { readonly [K in OperationId]: OperationMeta } = {
   createAdminQualificationMaterialItem: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/qualification-material-items', status: 200, tags: [], summary: '平台运营后台 · 新增一项资格材料' },
   updateAdminQualificationMaterialItem: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/admin/qualification-material-items/{itemId}', status: 200, tags: [], summary: '平台运营后台 · 修改一项资格材料' },
   listDisclosureGranularity: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/disclosure/granularity', status: 200, tags: [], summary: '分品类披露粒度：各大类现行的配置' },
+  getDisclosureWholePeriodImpact: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/disclosure/whole-period/impact', status: 200, tags: [], summary: '品名以下查询的整周期：全平台默认值改成另一档的影响说明' },
   listDisclosureGranularityVersions: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/disclosure/granularity/{categoryCode}/versions', status: 200, tags: [], summary: '分品类披露粒度：一个大类的历史版本' },
   getDisclosureGranularityAt: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/disclosure/granularity/{categoryCode}/at', status: 200, tags: [], summary: '分品类披露粒度：某个时刻生效的是哪一版' },
   submitDisclosureGranularityChange: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/disclosure/granularity/{categoryCode}/changes', status: 200, tags: [], summary: '分品类披露粒度：提交一个大类的变更' },

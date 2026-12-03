@@ -77,7 +77,7 @@ describe('全品类主数据工作台：最细披露粒度一列', () => {
   it('披露粒度的接口里没有的大类写“—”', async () => {
     kit.override = (req) => {
       if (req.operationId !== 'listDisclosureGranularity') return undefined
-      return { items: [], options: { finestRegion: [], finestTime: [], specLevel: [], subProductRegion: [], wholePeriod: [] }, globalFinestRegion: 'CITY', globalFinestTime: 'DAY', loosenAnnounceMinDays: 7, revision: 0 }
+      return { items: [], options: { finestRegion: [], finestTime: [], specLevel: [], subProductRegion: [], wholePeriod: [] }, globalFinestRegion: 'CITY', globalFinestTime: 'DAY', wholePeriodDefault: { paramCode: 'disclosure.wholePeriod', value: 'TEN_DAY', label: '旬' }, loosenAnnounceMinDays: 7, revision: 0 }
     }
     await open(['OP_SUPER'])
     expect(grainCells()).toEqual(Array(9).fill('—'))
@@ -97,7 +97,7 @@ describe('全品类主数据工作台：配置披露粒度', () => {
     expect(radioLabels(dlg, 'grain-spec')).toEqual([['品名', false, false], ['材质', true, false], ['规格段', false, true], ['单规格', false, true]])
     expect(text(dlg)).toContain('受标准化深度约束：冷轧及涂镀当前为 L3，高于该深度的层级不可选。单规格仅在满足披露门槛时展示。')
     expect(text(dlg)).toContain('披露粒度属于关键配置：提交后须由另一人复核方可生效，变更留痕，并在生效前向上游公告。')
-    expect(text(one('[data-role="grain-rest"]', dlg))).toBe('品名以下层级可组合的最细地区、整周期不在这里改（在“防反推参数”页），提交时原样带上；现在的配置：品名一级：地级市、日；规格层级：材质；品名以下：省、整旬。')
+    expect(text(one('[data-role="grain-rest"]', dlg))).toBe('品名以下层级可组合的最细地区、整周期不在这里改（在“防反推参数”页），提交时原样带上；现在的配置：品名一级：地级市、日；规格层级：材质；品名以下：全国、整周期跟全平台默认值。')
     expect(dlg.querySelector('[data-role="grain-effect"]')).toBeNull()
     expect(text(one('[data-role="block"]', dlg))).toBe('还没有修改')
     expect(button('提交复核', dlg).disabled).toBe(true)
@@ -124,7 +124,7 @@ describe('全品类主数据工作台：配置披露粒度', () => {
     expect(sent).toHaveLength(1)
     expect(sent[0].path).toEqual({ categoryCode: 'PIPE' })
     expect(sent[0].body).toEqual({
-      value: { finestRegion: 'PROVINCE', finestTime: 'DAY', specLevel: 'MATERIAL', subProductRegion: 'PROVINCE', wholePeriod: 'TEN_DAY' },
+      value: { finestRegion: 'PROVINCE', finestTime: 'DAY', specLevel: 'MATERIAL', subProductRegion: 'NATIONAL', wholePeriod: null },
       reason: '管材在地级市的屏蔽率过高',
       effectiveMode: 'ON_APPROVAL',
     })
@@ -155,7 +155,7 @@ describe('全品类主数据工作台：配置披露粒度', () => {
     await click(button('提交复核', dlg))
     await until(() => openTitles().length === 0, '提交以后弹窗关上')
     expect(requested('submitDisclosureGranularityChange')[0].body).toEqual({
-      value: { finestRegion: 'PROVINCE', finestTime: 'WEEK', specLevel: 'PRODUCT', subProductRegion: 'PROVINCE', wholePeriod: 'TEN_DAY' },
+      value: { finestRegion: 'PROVINCE', finestTime: 'WEEK', specLevel: 'PRODUCT', subProductRegion: 'NATIONAL', wholePeriod: null },
       reason: '样本够了',
       effectiveMode: 'AT_TIME',
       effectiveAt: `${dateAfter(10)}T00:00:00+08:00`,
@@ -163,15 +163,21 @@ describe('全品类主数据工作台：配置披露粒度', () => {
   })
 
   it('规则以后端为准：后端拒绝的照它的提示，弹窗不关', async () => {
+    /* 建筑钢材单独设了整周期旬（T-M4-25 以后示例数据里各大类都不单独设，这里由用例自己给一份）：
+     * 品名一级改成月，比单独设的整周期（旬）还粗，后端按 2822 拒绝 */
+    kit.override = (req) => {
+      if (req.operationId !== 'submitDisclosureGranularityChange') return undefined
+      const value = (req.body as { value: DisclosureGranularityItem['value'] }).value
+      return value.finestTime === 'MONTH' ? bizError(2822, '单独设的整周期不能比品名一级的最细时间粒度更细', 400) : undefined
+    }
     await open(['OP_SUPER'])
     await click(button('披露粒度', rowOf(overview(), '建筑钢材')))
     const dlg = dialog()
-    /* 品名一级改成月，比品名以下的整周期（旬）还粗：后端按 2822 拒绝 */
     await setValue('ElRadioGroup', 'MONTH', dlg, 'grain-time')
     await type(one('textarea', dlg), '改成按月')
     await click(button('提交复核', dlg))
     await until(() => kit.errors.length === 1, '后端的拒绝交给统一的错误提示')
-    expect([kit.errors[0].code, kit.errors[0].message]).toEqual([2822, '品名以下可组合的地区和时间不能比品名一级的更细'])
+    expect([kit.errors[0].code, kit.errors[0].message]).toEqual([2822, '单独设的整周期不能比品名一级的最细时间粒度更细'])
     expect(openTitles()).toEqual(['配置披露粒度 · 建筑钢材'])
     expect(rows(overview())[0][GRAIN_COL]).toBe('地级市 / 日 / 规格段')
   })
@@ -182,9 +188,10 @@ describe('披露粒度的几个判断', () => {
     categoryCode: 'PIPE',
     categoryName: '管材',
     categoryEnabled: true,
-    value: { finestRegion: 'PROVINCE', finestTime: 'TEN_DAY', specLevel: 'MATERIAL', subProductRegion: 'PROVINCE', wholePeriod: 'TEN_DAY' },
+    value: { finestRegion: 'PROVINCE', finestTime: 'TEN_DAY', specLevel: 'MATERIAL', subProductRegion: 'NATIONAL', wholePeriod: null },
     valueLabel: '',
-    effective: { finestRegion: 'PROVINCE', finestTime: 'TEN_DAY', specLevel: 'MATERIAL', subProductRegion: 'PROVINCE', wholePeriod: 'TEN_DAY' },
+    effective: { finestRegion: 'PROVINCE', finestTime: 'TEN_DAY', specLevel: 'MATERIAL', subProductRegion: 'NATIONAL', wholePeriod: 'TEN_DAY' },
+    wholePeriodStatus: { ownSet: false, own: null, defaultValue: 'TEN_DAY', effective: 'TEN_DAY', effectiveLabel: '旬', basis: 'DEFAULT', ownFinerThanDefault: false },
     specBandDrillOpen: false,
     versionNo: 0,
     initial: true,
@@ -201,6 +208,7 @@ describe('披露粒度的几个判断', () => {
     },
     globalFinestRegion: 'CITY' as const,
     globalFinestTime: 'DAY' as const,
+    wholePeriodDefault: { paramCode: 'disclosure.wholePeriod', value: 'TEN_DAY' as const, label: '旬' },
     loosenAnnounceMinDays: 7,
     revision: 0,
   }

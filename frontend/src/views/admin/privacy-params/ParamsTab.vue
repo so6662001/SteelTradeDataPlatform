@@ -53,7 +53,8 @@ const grainRows = computed<GrainRow[]>(() => {
       geo: label(list.options.finestRegion, v.finestRegion),
       time: label(list.options.finestTime, v.finestTime),
       day: v.finestTime === 'DAY',
-      whole: label(list.options.wholePeriod, v.wholePeriod),
+      /* 大类自己可以不单独设整周期（value.wholePeriod 是 null），这一列写实际执行的 */
+      whole: label(list.options.wholePeriod, i.effective.wholePeriod),
       drill: i.specBandDrillOpen,
       finest: v.finestRegion === first('finestRegion') && v.finestTime === first('finestTime') && i.specBandDrillOpen,
     }

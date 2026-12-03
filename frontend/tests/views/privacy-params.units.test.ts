@@ -150,9 +150,10 @@ describe('防反推参数：参数表的行', () => {
 
     expect(g.options.wholePeriod.find((o) => o.label === '月')?.value).toBe('MONTH')
     const month = 'MONTH' as const
-    const mixed: DisclosureGranularityList = { ...g, items: g.items.map((it, i) => (i === 0 ? { ...it, value: { ...it.value, wholePeriod: month } } : it)) }
+    /* 这一行按实际执行的整周期汇总（T-M4-25：大类自己可以不单独设），所以两处一起换 */
+    const mixed: DisclosureGranularityList = { ...g, items: g.items.map((it, i) => (i === 0 ? { ...it, value: { ...it.value, wholePeriod: month }, effective: { ...it.effective, wholePeriod: month } } : it)) }
     expect(rowOf(buildRows(items, mixed, []), 'whole')).toMatchObject({ valueText: '按大类配置', off: true })
-    const allMonth: DisclosureGranularityList = { ...g, items: g.items.map((it) => ({ ...it, value: { ...it.value, wholePeriod: month, specLevel: g.items[0].value.specLevel } })) }
+    const allMonth: DisclosureGranularityList = { ...g, items: g.items.map((it) => ({ ...it, value: { ...it.value, wholePeriod: month, specLevel: g.items[0].value.specLevel }, effective: { ...it.effective, wholePeriod: month } })) }
     expect(rowOf(buildRows(items, allMonth, []), 'whole')).toMatchObject({ valueText: '全部大类月', off: true })
     expect(rowOf(buildRows(items, allMonth, []), 'spec').valueText).toBe(g.options.specLevel.find((o) => o.value === g.items[0].value.specLevel)!.label)
 
