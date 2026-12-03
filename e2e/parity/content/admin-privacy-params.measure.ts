@@ -7,6 +7,7 @@
  * - 图标：比画的是不是同一个图形。
  * 位置是相对于它所在区块左上角的（区块自己的位置相对于内容区）。
  *
+ * “待生效变更”页签是两边各把那条待复核的示例变更复核通过以后量的。
  * 这两个函数会被原样送进浏览器执行，里面不能引用这个文件里别的东西。 */
 import type { Measured } from '../measure'
 
@@ -199,8 +200,12 @@ export function measureParamsPage(): Measured[] {
     groupTitle('分品类披露粒度/标题', titles[2] ?? null)
     link('分品类披露粒度/标题/链接', q(titles[2], 'a'))
     table('分品类披露粒度', tables[2] ?? null, firstCell)
-    const notes = qa(pane, ':scope > .small.muted')
-    add('分品类披露粒度/表下说明', notes[0] ?? null, clean(notes[0]?.textContent))
+    /* 表下面的几行小字：逐行比（带不带“待确认”的标签也比） */
+    const notes = qa(pane, ':scope > .small')
+    notes.forEach((n, i) => {
+      add(`分品类披露粒度/表下说明${i + 1}`, n, clean(n.textContent))
+      add(`分品类披露粒度/表下说明${i + 1}/标签`, q(n, '.el-tag'), clean(q(n, '.el-tag')?.textContent), 'size')
+    })
     fact('分品类披露粒度/表下说明/条数', String(notes.length))
   }
 
@@ -215,6 +220,18 @@ export function measureParamsPage(): Measured[] {
     add('待复核/当前操作人/姓名', q(who, 'b'), null, 'style')
     table('待复核', q(pane, ':scope > .el-table'), firstCell)
     tipBox('待复核/说明', q(pane, ':scope > .tip-box'))
+  }
+
+  if (activeName === 'queue') {
+    const tips = qa(pane, ':scope > .tip-box')
+    tipBox('待生效/说明', tips[0] ?? null)
+    tipBox('待生效/待确认', tips[1] ?? null)
+    add('待生效/待确认/标签', q(tips[1], '.el-tag'), clean(q(tips[1], '.el-tag')?.textContent))
+    fact('待生效/提示框个数', String(tips.length))
+    table('待生效', q(pane, ':scope > .el-table'), firstCell)
+    const who = q(pane, ':scope > .small.muted')
+    add('待生效/当前操作人', who, clean(who?.textContent))
+    add('待生效/当前操作人/姓名', q(who, 'b'), null, 'style')
   }
 
   if (activeName === 'history') {
@@ -268,7 +285,7 @@ export function measureParamsPage(): Measured[] {
   return out
 }
 
-/** 现在开着的弹窗（修改参数、两项一起改、公告预览） */
+/** 现在开着的弹窗（修改参数、一起改、公告预览、生效前撤销） */
 export function measureParamsDialog(): Measured[] {
   const PROPS = [
     'color', 'backgroundColor', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'textAlign', 'whiteSpace',
@@ -334,7 +351,7 @@ export function measureParamsDialog(): Measured[] {
     qa(tip, 'a').forEach((a) => add(`提示${i + 1}/链接[${clean(a.textContent)}]`, a, clean(a.textContent)))
   })
 
-  /* 两项一起改：两项的当前值和新值；公告预览：参数的调整前后 */
+  /* 一起改：三项放不放进变更单、当前值和新值；公告预览：参数的调整前后 */
   qa(dlg, '.plain-table').forEach((tb, t) => {
     const name = `表${t + 1}`
     add(name, tb)
@@ -345,6 +362,11 @@ export function measureParamsDialog(): Measured[] {
         add(`${name}/第${r + 1}行/第${i + 1}格`, td, input ? `取值：${input.value}；${clean(td.textContent)}` : clean(td.textContent))
         add(`${name}/第${r + 1}行/第${i + 1}格/数字输入框`, q(td, '.el-input-number'))
         add(`${name}/第${r + 1}行/第${i + 1}格/标签`, q(td, '.el-tag'), clean(q(td, '.el-tag')?.textContent))
+        const box = q(td, '.el-checkbox')
+        add(`${name}/第${r + 1}行/第${i + 1}格/复选框`, box)
+        if (box) fact(`${name}/第${r + 1}行/第${i + 1}格/复选框/状态`, `勾着：${box.classList.contains('is-checked')}；锁住：${box.classList.contains('is-disabled')}`)
+        const number = td.querySelector<HTMLInputElement>('.el-input-number input')
+        if (number) fact(`${name}/第${r + 1}行/第${i + 1}格/数字输入框/不可改`, String(number.disabled))
       }),
     )
   })

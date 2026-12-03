@@ -7,9 +7,9 @@
  * 工程多出来的说明，从工程里去掉。只换文字或者整格的内容，不动样式。 */
 import type { Page } from '@playwright/test'
 
-export type Scope = 'page' | 'tab-pending' | 'tab-history' | 'tab-tests' | 'tab-mask' | 'dialog-edit' | 'dialog-both' | 'dialog-notice'
+export type Scope = 'page' | 'tab-pending' | 'tab-queue' | 'tab-history' | 'tab-tests' | 'tab-mask' | 'dialog-edit' | 'dialog-both' | 'dialog-notice' | 'dialog-revoke'
 
-const PAGE_SCOPES: Scope[] = ['page', 'tab-pending', 'tab-history', 'tab-tests', 'tab-mask']
+const PAGE_SCOPES: Scope[] = ['page', 'tab-pending', 'tab-queue', 'tab-history', 'tab-tests', 'tab-mask']
 
 export interface KnownDifference {
   id: string
@@ -127,32 +127,63 @@ async function replaceDialogText(page: Page, within: string, pattern: string, to
   )
 }
 
+/** 把工程某一块里的日期（“2026-12-13”或带时分的“2026-12-02 16:42”）按先后抄到原型的同一块里：只换日期，别的字不动。
+ * inDialog 为真时在现在开着的弹窗里找，否则在整个页面里找 */
+async function projectDatesToProto(proto: Page, project: Page, selector: string, inDialog = false): Promise<void> {
+  /* 在页面里执行：dates 是 null 时把找到的日期按先后收集起来，否则按先后换成 dates 里的 */
+  const walk = ([sel, dialog, dates]: readonly [string, boolean, string[] | null]): string[] => {
+    const pattern = /\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?/g
+    let scope: ParentNode | undefined = document
+    if (dialog) {
+      const dialogs = Array.from(document.querySelectorAll<HTMLElement>('.el-overlay .el-dialog')).filter((d) => d.getBoundingClientRect().width > 0)
+      scope = dialogs[dialogs.length - 1]
+    }
+    const found: string[] = []
+    let i = 0
+    for (const root of Array.from(scope ? scope.querySelectorAll(sel) : [])) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const text = n.nodeValue || ''
+        if (dates === null) found.push(...(text.match(pattern) ?? []))
+        else if (pattern.test(text)) n.nodeValue = text.replace(pattern, (m) => dates[i++] ?? m)
+        pattern.lastIndex = 0
+      }
+    }
+    return found
+  }
+  const dates = await project.evaluate(walk, [selector, inDialog, null] as const)
+  await proto.evaluate(walk, [selector, inDialog, dates] as const)
+}
+
 const STATS = '.stp-content > .grid.c4 > .stat'
 
 export const KNOWN_DIFFERENCES: KnownDifference[] = [
   {
     id: 'demo-operator',
     scopes: PAGE_SCOPES,
-    title: '原型标题区多一个下拉按钮“原型状态 · 当前操作人：林若彤（运营主管）”，“待复核变更”页签右上角多一句“可在页面右上角切换为另一位复核人。”',
-    reason: '这是原型用来演示“换一个人复核”的开关，工程不做：当前操作人就是登录的人。原型的按钮区因此宽出一截，把标题下面的说明挤成三行，标题区高 21 像素，下面的指标卡和页签卡片跟着下移。',
+    title: '原型标题区多一个下拉按钮“原型状态 · 当前操作人：某某（角色）”；“待复核变更”页签右上角、“待生效变更”页签最下面那行各多一句“可在页面右上角切换操作人”',
+    reason: '这是原型用来演示“换一个人来看”的开关，工程不做：当前操作人就是登录的人。原型打开时的操作人是林若彤（运营主管，只读）；比对时先在原型里用这个下拉切到周明轩（超级管理员），两边都是能操作的人看到的样子（只读、没有权限两种样子由 e2e/tests/privacy-params.spec.ts 和组件测试走）。原型的按钮区因此宽出一截，把标题下面的说明挤成三行，标题区高 21 像素，下面的指标卡和页签卡片跟着下移。',
     ref: 'AGENTS.md“原型里带‘原型’‘演示’‘模拟’字样的是演示用的，不实现”；.cursor/rules/30-frontend-vue.mdc',
     async apply(proto) {
       await proto.evaluate(() => {
         document.querySelector('.stp-content .stp-page-head .actions .el-dropdown')?.remove()
-        const who = document.querySelector('.stp-content #pane-pending .row.between > span.small.muted')
-        const last = who?.lastChild
-        if (last && last.nodeType === Node.TEXT_NODE) last.nodeValue = (last.nodeValue || '').replace('可在页面右上角切换为另一位复核人。', '')
+        const strip = (el: Element | null | undefined, from: string, to: string): void => {
+          const last = el?.lastChild
+          if (last && last.nodeType === Node.TEXT_NODE) last.nodeValue = (last.nodeValue || '').replace(from, to)
+        }
+        strip(document.querySelector('.stp-content #pane-pending .row.between > span.small.muted'), '，可在页面右上角切换操作人。', '。')
+        strip(document.querySelector('.stp-content #pane-queue > .small.muted'), '可在页面右上角切换操作人。', '')
       })
     },
   },
   {
     id: 'operator-who',
-    scopes: ['tab-pending'],
-    title: '“待复核变更”页签右上角的“当前操作人”：原型是“林若彤（运营主管）”，工程是比对时登录的“开发用户（超级管理员）”',
-    reason: '工程显示的是登录的人的姓名和角色；比对用开发模式的身份打开，姓名是“开发用户”。两边都是“姓名（角色）”，只是人不同。',
-    ref: 'e2e/README.md“页面内容比对”：工程用开发模式的身份打开；frontend/src/views/admin/privacy-params/PendingTab.vue',
+    scopes: ['tab-pending', 'tab-queue'],
+    title: '“待复核变更”页签右上角、“待生效变更”页签最下面的“当前操作人”：原型是“周明轩（超级管理员）”，工程是比对时登录的“开发用户（超级管理员）”',
+    reason: '工程显示的是登录的人的姓名和角色；比对用开发模式的身份打开，姓名是“开发用户”。两边都是“姓名（角色）”，角色相同，只是姓名不同。（变更单上的提交人、复核人是 mock 按角色给的原型示例人员：超级管理员是周明轩。）',
+    ref: 'e2e/README.md“页面内容比对”：工程用开发模式的身份打开；frontend/src/views/admin/privacy-params/PendingTab.vue、QueueTab.vue',
     async apply(proto, project) {
-      await copyHtml(project, proto, '.stp-content #pane-pending .row.between > span.small.muted')
+      for (const sel of ['.stp-content #pane-pending .row.between > span.small.muted > b', '.stp-content #pane-queue > .small.muted > b']) await copyHtml(project, proto, sel)
     },
   },
   {
@@ -168,7 +199,7 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
   {
     id: 'stats-no-api',
     scopes: ['page'],
-    title: '指标卡“反推测试用例集”“全平台屏蔽率”：原型是示例数（245 / 245、上次执行 2026-11-24 10:05、12.4%、较上月 -0.9 个百分点、最高：不锈钢 41.2%），工程是“—”',
+    title: '指标卡“反推测试用例集”“全平台屏蔽率”：原型是示例数（通过的条数 / 用例总条数、上次执行 2026-11-24 10:05、12.4%、较上月 -0.9 个百分点、最高：不锈钢 41.2%），工程是“—”',
     reason: '用例集的执行结果由 T-M4-13 做，屏蔽率的统计还没有接口，也还没有任务认领（记在待确认问题里）。卡片、标签、图标、单位照原型画，数等接口。',
     ref: 'contracts/openapi/sdp-biz-api.yaml（没有用例集执行结果和屏蔽率统计的接口）；T-M4-15 汇报“没解决的问题”',
     async apply(proto, project) {
@@ -207,7 +238,7 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     id: 'compound-history',
     scopes: ['page', 'tab-history'],
     title: '原型的变更历史里有三条“一次配好多项”的记录（CHG-20261117-01 新增三项量指标参数、CHG-20260520-01 价格类参数首次配置、CHG-20250620-01），工程没有；参数表里“回补生效周期”“最小回补批量”的“最近修改”，原型指向 CHG-20261117-01，工程是“初始配置”',
-    reason: '接口里一张变更单改一项参数（或者 k 和最小回补批量两项一起改），没有“一次新增多项参数”的变更单：这些参数是上线时迁移脚本放进去的初始配置。mock 照接口能表达的给了另外三条（CHG-20261013-01、CHG-20260922-01、CHG-20260918-02）。少三行，表格和卡片矮 327 像素。',
+    reason: '接口里一张变更单改一项参数（或者 k 和 k_价、最小回补批量一起改），没有“一次新增多项参数”的变更单：这些参数是上线时迁移脚本放进去的初始配置。mock 照接口能表达的给了另外三条（CHG-20261013-01、CHG-20260922-01、CHG-20260918-02）。少三行，表格和卡片矮 327 像素。',
     ref: 'contracts/openapi/sdp-biz-api.yaml 的 ParamChange、submitParamChange、submitParamPairChange；frontend/src/mock/handlers/params.ts 开头的说明',
     async apply(proto, project) {
       await projectCellsToProto(proto, project, { pane: 'params', table: 0, keyCell: 1, cells: [5], rows: ['回补生效周期', '最小回补批量'] })
@@ -218,8 +249,8 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     id: 'per-category-rows',
     scopes: ['page'],
     title: '参数表“最细规格粒度”“品名以下查询的整周期”两行：原型当成能改的平台参数（“最细规格粒度”取值“规格段”、建议默认值“规格段”），工程这两行的“修改”不可点，“最细规格粒度”写“按大类配置，最细到规格段”、建议默认值“—”，“最近修改”都是“—”',
-    reason: '这两项在后端不是平台参数，是分品类披露粒度里按大类配置的（规格层级跟着标准化深度走，整周期每个大类一个），在全品类主数据工作台修改，那边有自己的复核。这两行的取值是下面“分品类披露粒度”那张表的汇总，按钮置灰并说明去哪里改。',
-    ref: 'contracts/openapi/sdp-biz-api.yaml 的 listParams（23 项里没有这两项）、listDisclosureGranularity；需求文档 PV-61、PV-63；T-M4-15 汇报“自行决定的事项”',
+    reason: '这两项在现在的接口里不是平台参数，是分品类披露粒度里按大类配置的（规格层级跟着标准化深度走，整周期每个大类一个），在全品类主数据工作台修改，那边有自己的复核。这两行的取值是下面“分品类披露粒度”那张表的汇总，按钮置灰并说明去哪里改。业务方 2026-12-03 确认（OQ-324）“品名以下查询的整周期”是全平台默认值、在本页提交变更单；后端接口在 T-M4-25，还没有，这一行改成能在本页提交是 T-M4-15 的第三步，这一步维持现状。',
+    ref: 'contracts/openapi/sdp-biz-api.yaml 的 listParams（23 项里没有这两项）、listDisclosureGranularity；需求文档 PV-61、PV-63；docs/open-questions.md 的 OQ-324；T-M4-15 第二步的任务说明“这一步不做的”',
     async apply(proto, project) {
       await projectCellsToProto(proto, project, { pane: 'params', table: 0, keyCell: 1, cells: [2, 3, 5, 6], rows: ['最细规格粒度'] })
       await projectCellsToProto(proto, project, { pane: 'params', table: 0, keyCell: 1, cells: [5, 6], rows: ['品名以下查询的整周期'] })
@@ -234,6 +265,18 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     async apply(proto, project) {
       await projectCellsToProto(proto, project, { pane: 'params', table: 2, keyCell: 1, cells: [8] })
       await project.evaluate(() => document.querySelector('.stp-content #pane-params [data-role="grain-wait"]')?.remove())
+    },
+  },
+  {
+    id: 'grain-whole-pending',
+    scopes: ['page'],
+    title: '“分品类披露粒度”表下面，原型多一行带“待确认”标签的话：“这张表在本页只读，没有操作列。各大类‘品名以下的整周期’在哪里改（本页，还是全品类主数据工作台）业务方尚未确认……”，工程没有这一行',
+    reason: '这句话说的那件事业务方已经在 2026-12-03 确认了（OQ-324：整周期是全平台默认值，在本页提交变更单；这张表列出实际执行的值），原型负责方正在改这一页，仓库里的原型还没有同步。工程不照没同步的原型写“尚未确认”，也不猜着做确认以后的样子：后端接口在 T-M4-25，这一块是 T-M4-15 的第三步。少这一行，页签卡片矮 28 像素左右。',
+    ref: 'docs/open-questions.md 的 OQ-324；T-M4-15 第二步的任务说明“这一步不做的”',
+    async apply(proto) {
+      await proto.evaluate(() => {
+        for (const el of Array.from(document.querySelectorAll('.stp-content #pane-params > .small'))) if ((el.textContent || '').includes('这张表在本页只读，没有操作列')) el.remove()
+      })
     },
   },
   {
@@ -268,9 +311,9 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
   {
     id: 'tests-no-api',
     scopes: ['tab-tests'],
-    title: '“反推测试用例集”页签里的执行数据：原型是示例（共 245 条、每类的用例数、上次执行时间、“通过 n / n”、四条执行记录、引擎版本 v1.8.2、参数版本 V1.3、闸口状态“未开放”），工程是“—”，执行记录写“还没有接口”，表下面多一行说明',
-    reason: '用例集的执行由 T-M4-13、T-M4-14 做，现在没有接口；价格闸口的状态由价格数据管控那边的任务给。23 类用例的类别、典型用例、期望结果是需求文档里的清单，照原型列出来了（两边一样，原样比过）。',
-    ref: 'contracts/openapi/sdp-biz-api.yaml（没有用例集的接口）；docs/dev/tasks 里 T-M4-13、T-M4-14；frontend/tests/views/privacy-params.units.test.ts 里 23 类用例和原型逐条对过',
+    title: '“反推测试用例集”页签里的执行数据：原型是示例（用例总条数、每类的用例数、上次执行时间、“通过 n / n”、V0.21 新增的 4 类写“新增，未执行”、四条执行记录、引擎版本 v1.8.2、参数版本 V1.3、闸口状态“未开放”），工程是“—”，执行记录写“还没有接口”，表下面多一行说明',
+    reason: '用例集的执行由 T-M4-13、T-M4-14 做，现在没有接口；价格闸口的状态由价格数据管控那边的任务给。27 类用例的类别、典型用例、期望结果是需求文档里的清单，照原型列出来了（两边一样，原样比过）。V0.21 新增的 4 类工程也写“—”，不写“新增，未执行”：有没有执行过要等接口说。',
+    ref: 'contracts/openapi/sdp-biz-api.yaml（没有用例集的接口）；docs/dev/tasks 里 T-M4-13、T-M4-14；frontend/tests/views/privacy-params.units.test.ts 里 27 类用例和原型逐条对过',
     async apply(proto, project) {
       await copyHtml(project, proto, '.stp-content #pane-tests .run-bar > div > span.small.muted')
       await copyHtml(project, proto, '.stp-content #pane-tests .run-bar > span.small')
@@ -327,37 +370,36 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
   },
   {
     id: 'today',
-    scopes: ['dialog-edit', 'dialog-both'],
-    title: '弹窗里默认的生效时间和“系统将于某天发送公告”的日期：原型是 2026-12-01 和 2026-11-24，工程是按比对当天算的',
-    reason: '原型把“今天”写死成 2026-11-24，默认生效时间取今天加 7 天。工程用真实的今天：默认生效时间是今天加提前公告天数再加 3 天（留出复核的时间；后端要求生效时间不早于“复核通过的时刻加提前公告天数”，选今天加 7 天一定会被拒），公告日期是生效时间减提前公告天数。两边“公告日期 = 生效时间 − 提前公告天数”是一样的。',
-    ref: 'backend/README.md“参数中心”里生效时间的要求；frontend/src/views/admin/privacy-params/model.ts 的 newCommonForm、noticeDate；T-M4-15 汇报“自行决定的事项”',
+    scopes: ['tab-pending', 'tab-queue', 'dialog-edit', 'dialog-both', 'dialog-notice', 'dialog-revoke'],
+    title: '日期：原型把“今天”写死成 2026-11-24，工程用真实的今天。弹窗里默认的生效时间和“系统将于某天发送公告”的日期、那条待复核的示例变更（CHG-20261123-01）的提交时间、生效时间、公告发出日、复核时间，两边不是同一天',
+    reason: '原型的默认生效时间取今天加 7 天，示例变更 2026-11-23 提交、2026-12-01 生效、公告 2026-11-24（原型的今天）发出。工程用真实的今天：默认生效时间是今天加提前公告天数再加 3 天（留出复核的时间；后端要求复核的时刻不晚于公告的发出时刻，选今天加 7 天，当天 0 时以后就复核不了）；mock 把那条示例变更的日子换成离今天同样远的（昨天提交），生效时间同样多留 3 天，否则它一打开就复核不了（后端按时刻比，3534；原型按日期比，当天还能通过）。两边“公告日期 = 生效时间 − 提前公告天数”是一样的。只把原型里的日期换成工程的，别的字不动。',
+    ref: 'backend/README.md“参数中心”里生效时间和复核的要求；frontend/src/views/admin/privacy-params/model.ts 的 newCommonForm、noticeDate；frontend/src/mock/handlers/params.ts 的 MOCK_REVIEW_MARGIN_DAYS；T-M4-15-2 的 .oq.md（按日期还是按时刻）',
     async apply(proto, project) {
-      const read = (): { eff: string; notice: string } => {
+      /* 页签里的表 */
+      await projectDatesToProto(proto, project, '.stp-content #pane-pending .el-table__body, .stp-content #pane-queue .el-table__body')
+      /* 弹窗：日期输入框的值、各处文字里的日期 */
+      const eff = await project.evaluate(() => {
         const dialogs = Array.from(document.querySelectorAll<HTMLElement>('.el-overlay .el-dialog')).filter((d) => d.getBoundingClientRect().width > 0)
-        const dialog = dialogs[dialogs.length - 1]
-        const tip = Array.from(dialog ? dialog.querySelectorAll('.tip-box.blue') : []).find((t) => (t.textContent || '').includes('系统将于'))
-        return {
-          eff: dialog?.querySelector<HTMLInputElement>('.el-date-editor input')?.value ?? '',
-          notice: /系统将于 (\d{4}-\d{2}-\d{2})/.exec(tip?.textContent || '')?.[1] ?? '',
-        }
+        return dialogs[dialogs.length - 1]?.querySelector<HTMLInputElement>('.el-date-editor input')?.value ?? null
+      })
+      if (eff !== null) {
+        await proto.evaluate((v) => {
+          const dialogs = Array.from(document.querySelectorAll<HTMLElement>('.el-overlay .el-dialog')).filter((d) => d.getBoundingClientRect().width > 0)
+          const input = dialogs[dialogs.length - 1]?.querySelector<HTMLInputElement>('.el-date-editor input')
+          if (input) input.value = v
+        }, eff)
       }
-      const mine = await project.evaluate(read)
-      await proto.evaluate((eff) => {
-        const dialogs = Array.from(document.querySelectorAll<HTMLElement>('.el-overlay .el-dialog')).filter((d) => d.getBoundingClientRect().width > 0)
-        const input = dialogs[dialogs.length - 1]?.querySelector<HTMLInputElement>('.el-date-editor input')
-        if (input) input.value = eff
-      }, mine.eff)
-      await replaceDialogText(proto, '.tip-box.blue', '系统将于 \\d{4}-\\d{2}-\\d{2}', `系统将于 ${mine.notice}`)
+      await projectDatesToProto(proto, project, '.tip-box, .el-descriptions, .notice-paper', true)
     },
   },
   {
     id: 'downstream-count',
-    scopes: ['dialog-edit', 'dialog-both', 'dialog-notice'],
+    scopes: ['dialog-edit', 'dialog-both', 'dialog-notice', 'dialog-revoke'],
     title: '弹窗里“全部 21,386 家下游企业”“全部已入驻下游企业（21,386 家）”：原型是示例数，工程是“—”',
     reason: '已入驻下游企业的家数现在没有运营后台能用的统计接口，工程写“—”（鼠标停上去说明）。公告预览里这一格的字短了，四个格子的宽度跟着重新分。',
     ref: 'contracts/openapi/sdp-biz-api.yaml（参数中心的接口不带下游企业数）；T-M4-15 汇报“没解决的问题”',
     async apply(proto) {
-      await replaceDialogText(proto, '.tip-box.blue, .el-descriptions', '21,386', '—')
+      await replaceDialogText(proto, '.tip-box, .el-descriptions', '21,386', '—')
     },
   },
 ]
@@ -372,18 +414,20 @@ export interface OpenDifference {
 
 export const OPEN_DIFFERENCES: OpenDifference[] = []
 
-/** 抹平以后按像素再比一遍的区块（“部分:区块”）：全部十个 */
+/** 抹平以后按像素再比一遍的区块（“部分:区块”）：全部十二个 */
 export const PIXEL_REGIONS: string[] = [
   'page:标题区',
   'page:指标卡',
   'page:参数配置',
   'tab-pending:页签：待复核变更',
+  'tab-queue:页签：待生效变更',
   'tab-history:页签：变更历史',
   'tab-tests:页签：反推测试用例集',
   'tab-mask:页签：屏蔽率监控',
   'dialog-edit:弹窗：修改参数',
-  'dialog-both:弹窗：两项一起改',
+  'dialog-both:弹窗：一起改',
   'dialog-notice:弹窗：参数变更公告预览',
+  'dialog-revoke:弹窗：生效前撤销',
 ]
 
 /** 没有放进比对的不同 */
