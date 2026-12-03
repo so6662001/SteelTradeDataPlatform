@@ -1,0 +1,40 @@
+{
+ "scope": "dialog-profile",
+ "title": "弹窗：确认并重新上架",
+ "how": "两边都把“规模档（钢材）”换成“100 万吨以上”，在“经营大类”里去掉“热轧板卷”，再点标题区的“确认并重新上架”。",
+ "screenshots": [
+  {
+   "block": "弹窗：确认并重新上架",
+   "proto": "screenshots/11-dialog-profile.prototype.png",
+   "project": "screenshots/11-dialog-profile.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 37,
+  "project": 37
+ },
+ "compared": 1359,
+ "diffs": [
+  {
+   "key": "提示[orange]",
+   "prop": "文字",
+   "proto": "去掉了经营大类 热轧板卷：自下一个数据池调整周期（2026-12-01）起生效。届时只因这个大类把你选入数据池的厂家，会把你移出它的数据池。经营大类不是数据范围的开关：在那之前和之后，你上传的热轧板卷数据是否进入聚合，都由上传条件规则决定。",
+   "project": "去掉了经营大类 热轧板卷：自下一个数据池调整周期（—）起生效。届时只因这个大类把你选入数据池的厂家，会把你移出它的数据池。经营大类不是数据范围的开关：在那之前和之后，你上传的热轧板卷数据是否进入聚合，都由上传条件规则决定。",
+   "step": "next-cycle-no-api"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：确认并重新上架",
+   "protoSize": "620×477",
+   "projectSize": "620×477",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 295740,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

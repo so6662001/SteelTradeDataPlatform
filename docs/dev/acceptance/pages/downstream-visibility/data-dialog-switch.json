@@ -1,0 +1,222 @@
+{
+ "scope": "dialog-switch",
+ "title": "弹窗：确认切换上架方式",
+ "how": "两边都点“匿名上架”卡片，再点提示条上的“确认切换”。",
+ "screenshots": [
+  {
+   "block": "弹窗：确认切换上架方式",
+   "proto": "screenshots/10-dialog-switch.prototype.png",
+   "project": "screenshots/10-dialog-switch.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 37,
+  "project": 37
+ },
+ "compared": 1322,
+ "diffs": [
+  {
+   "key": "弹窗/水平居中",
+   "prop": "高",
+   "proto": "561.84",
+   "project": "583.84",
+   "step": "dialog-dash-note"
+  },
+  {
+   "key": "弹窗",
+   "prop": "高",
+   "proto": "561.84",
+   "project": "583.84",
+   "step": "dialog-dash-note"
+  },
+  {
+   "key": "弹窗/内容",
+   "prop": "高",
+   "proto": "441.84",
+   "project": "463.84",
+   "step": "dialog-dash-note"
+  },
+  {
+   "key": "属性[当前方式]/名称",
+   "prop": "宽",
+   "proto": "116.55",
+   "project": "129.13",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "属性[当前方式]/取值",
+   "prop": "位置 x",
+   "proto": "133.05",
+   "project": "145.63",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "属性[当前方式]/取值",
+   "prop": "宽",
+   "proto": "470.45",
+   "project": "457.88",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "属性[切换为]/名称",
+   "prop": "宽",
+   "proto": "116.55",
+   "project": "129.13",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "属性[切换为]/取值",
+   "prop": "位置 x",
+   "proto": "133.05",
+   "project": "145.63",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "属性[切换为]/取值",
+   "prop": "宽",
+   "proto": "470.45",
+   "project": "457.88",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "属性[切换为]/取值/加粗",
+   "prop": "位置 x",
+   "proto": "140.55",
+   "project": "153.13",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "属性[名录展示]/名称",
+   "prop": "宽",
+   "proto": "116.55",
+   "project": "129.13",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "属性[名录展示]/取值",
+   "prop": "位置 x",
+   "proto": "133.05",
+   "project": "145.63",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "属性[名录展示]/取值",
+   "prop": "宽",
+   "proto": "470.45",
+   "project": "457.88",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "属性[已订阅你的厂家]/名称",
+   "prop": "宽",
+   "proto": "116.55",
+   "project": "129.13",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "属性[已订阅你的厂家]/取值",
+   "prop": "文字",
+   "proto": "下一周期（2026-12-01）起，其“数据来源企业名单”中的展示随之变化",
+   "project": "下一周期（—）起，其“数据来源企业名单”中的展示随之变化",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "属性[已订阅你的厂家]/取值",
+   "prop": "位置 x",
+   "proto": "133.05",
+   "project": "145.63",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "属性[已订阅你的厂家]/取值",
+   "prop": "宽",
+   "proto": "470.45",
+   "project": "457.88",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "提示[orange]",
+   "prop": "文字",
+   "proto": "切换的影响1. 匿名后，厂家在名录和它的“数据来源企业名单”中都看不到企业名称，只看到编号“华东·建材·A0321”和画像。2. 对已订阅你的厂家，下一周期（2026-12-01）起名单中的展示由企业名称改为编号；此前已经看到过名称的厂家，平台无法让其不知情。3. 实名、匿名、只对指定厂家可见三种方式享有的行业对标权益相同。",
+   "project": "切换的影响1. 匿名后，厂家在名录和它的“数据来源企业名单”中都看不到企业名称，只看到编号“华东·建材·*****”和画像。2. 对已订阅你的厂家，下一周期（—）起名单中的展示由企业名称改为编号；此前已经看到过名称的厂家，平台无法让其不知情。3. 实名、匿名、只对指定厂家可见三种方式享有的行业对标权益相同。",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "提示[orange]/第1条",
+   "prop": "文字",
+   "proto": "1. 匿名后，厂家在名录和它的“数据来源企业名单”中都看不到企业名称，只看到编号“华东·建材·A0321”和画像。",
+   "project": "1. 匿名后，厂家在名录和它的“数据来源企业名单”中都看不到企业名称，只看到编号“华东·建材·*****”和画像。",
+   "step": "anon-code-masked"
+  },
+  {
+   "key": "提示[orange]/第2条",
+   "prop": "文字",
+   "proto": "2. 对已订阅你的厂家，下一周期（2026-12-01）起名单中的展示由企业名称改为编号；此前已经看到过名称的厂家，平台无法让其不知情。",
+   "project": "2. 对已订阅你的厂家，下一周期（—）起名单中的展示由企业名称改为编号；此前已经看到过名称的厂家，平台无法让其不知情。",
+   "step": "next-cycle-no-api"
+  },
+  {
+   "key": "对“—”的说明/有没有",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "dialog-dash-note"
+  },
+  {
+   "key": "勾选",
+   "prop": "位置 y",
+   "proto": "465.84",
+   "project": "487.84",
+   "step": "dialog-dash-note"
+  },
+  {
+   "key": "勾选/方框",
+   "prop": "位置 y",
+   "proto": "474.84",
+   "project": "496.84",
+   "step": "dialog-dash-note"
+  },
+  {
+   "key": "勾选/文字",
+   "prop": "位置 y",
+   "proto": "474.84",
+   "project": "496.84",
+   "step": "dialog-dash-note"
+  },
+  {
+   "key": "底栏",
+   "prop": "位置 y",
+   "proto": "497.84",
+   "project": "519.84",
+   "step": "dialog-dash-note"
+  },
+  {
+   "key": "底栏/按钮[取消]",
+   "prop": "位置 y",
+   "proto": "513.84",
+   "project": "535.84",
+   "step": "dialog-dash-note"
+  },
+  {
+   "key": "底栏/按钮[确认切换]",
+   "prop": "位置 y",
+   "proto": "513.84",
+   "project": "535.84",
+   "step": "dialog-dash-note"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：确认切换上架方式",
+   "protoSize": "620×562",
+   "projectSize": "620×562",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 348440,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

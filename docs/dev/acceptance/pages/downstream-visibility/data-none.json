@@ -1,0 +1,105 @@
+{
+ "scope": "none",
+ "title": "选了“不上架”，还没有确认",
+ "how": "两边都点“不上架”卡片。",
+ "screenshots": [
+  {
+   "block": "上架方式",
+   "proto": "screenshots/04-none-mode.prototype.png",
+   "project": "screenshots/04-none-mode.project.png"
+  },
+  {
+   "block": "名录预览",
+   "proto": "screenshots/04-none-preview.prototype.png",
+   "project": "screenshots/04-none-preview.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 107,
+  "project": 107
+ },
+ "compared": 4624,
+ "diffs": [
+  {
+   "key": "上架方式/卡片[实名上架]/名录中显示",
+   "prop": "文字",
+   "proto": "名录中显示：苏州恒运钢铁贸易有限公司",
+   "project": "名录中显示：开发示例贸易有限公司",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "上架方式/卡片[实名上架]/名录中显示/名称",
+   "prop": "文字",
+   "proto": "苏州恒运钢铁贸易有限公司",
+   "project": "开发示例贸易有限公司",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "上架方式/卡片[实名上架]/名录中显示/名称",
+   "prop": "宽",
+   "proto": "144",
+   "project": "120",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "上架方式/卡片[匿名上架]/名录中显示",
+   "prop": "文字",
+   "proto": "名录中显示：华东·建材·A0321",
+   "project": "名录中显示：华东·建材·*****",
+   "step": "anon-code-masked"
+  },
+  {
+   "key": "上架方式/卡片[匿名上架]/名录中显示/名称",
+   "prop": "文字",
+   "proto": "华东·建材·A0321",
+   "project": "华东·建材·*****",
+   "step": "anon-code-masked"
+  },
+  {
+   "key": "上架方式/卡片[匿名上架]/名录中显示/名称",
+   "prop": "宽",
+   "proto": "111.17",
+   "project": "110.48",
+   "step": "anon-code-masked"
+  },
+  {
+   "key": "上架方式/卡片[只对指定厂家可见]/白名单/取值",
+   "prop": "文字",
+   "proto": "东岳钢铁｜海川特钢",
+   "project": "请选择厂家",
+   "step": "white-not-prefilled"
+  },
+  {
+   "key": "名录预览",
+   "prop": "高",
+   "proto": "842.73",
+   "project": "810.73",
+   "step": "upload-rule-no-api"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "上架方式",
+   "protoSize": "1184×534",
+   "projectSize": "1184×534",
+   "differing": 7,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 632256,
+   "box": "x 1182–1183，y 3–6",
+   "diffImage": "pixel-diff/04-none-mode.png"
+  },
+  {
+   "region": "名录预览",
+   "protoSize": "468×844",
+   "projectSize": "468×844",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 394992,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

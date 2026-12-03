@@ -1,0 +1,210 @@
+{
+ "scope": "white",
+ "title": "选了“只对指定厂家可见”，白名单里是东岳钢铁、海川特钢",
+ "how": "两边都点“只对指定厂家可见”卡片。原型的白名单里预先放着东岳钢铁、海川特钢；工程的是空的，在下拉里选上这两家。",
+ "screenshots": [
+  {
+   "block": "上架方式",
+   "proto": "screenshots/03-white-mode.prototype.png",
+   "project": "screenshots/03-white-mode.project.png"
+  },
+  {
+   "block": "名录预览",
+   "proto": "screenshots/03-white-preview.prototype.png",
+   "project": "screenshots/03-white-preview.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 154,
+  "project": 154
+ },
+ "compared": 7077,
+ "diffs": [
+  {
+   "key": "上架方式/卡片[实名上架]/名录中显示",
+   "prop": "文字",
+   "proto": "名录中显示：苏州恒运钢铁贸易有限公司",
+   "project": "名录中显示：开发示例贸易有限公司",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "上架方式/卡片[实名上架]/名录中显示/名称",
+   "prop": "文字",
+   "proto": "苏州恒运钢铁贸易有限公司",
+   "project": "开发示例贸易有限公司",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "上架方式/卡片[实名上架]/名录中显示/名称",
+   "prop": "宽",
+   "proto": "144",
+   "project": "120",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "上架方式/卡片[匿名上架]/名录中显示",
+   "prop": "文字",
+   "proto": "名录中显示：华东·建材·A0321",
+   "project": "名录中显示：华东·建材·*****",
+   "step": "anon-code-masked"
+  },
+  {
+   "key": "上架方式/卡片[匿名上架]/名录中显示/名称",
+   "prop": "文字",
+   "proto": "华东·建材·A0321",
+   "project": "华东·建材·*****",
+   "step": "anon-code-masked"
+  },
+  {
+   "key": "上架方式/卡片[匿名上架]/名录中显示/名称",
+   "prop": "宽",
+   "proto": "111.17",
+   "project": "110.48",
+   "step": "anon-code-masked"
+  },
+  {
+   "key": "名录预览",
+   "prop": "高",
+   "proto": "842.73",
+   "project": "810.73",
+   "step": "upload-rule-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/名称",
+   "prop": "文字",
+   "proto": "苏州恒运钢铁贸易有限公司",
+   "project": "开发示例贸易有限公司",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "名录预览/名录卡片/名称",
+   "prop": "宽",
+   "proto": "192",
+   "project": "160",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "名录预览/名录卡片/名称一行/标签[仅对指定厂家可见]",
+   "prop": "位置 x",
+   "proto": "236",
+   "project": "204",
+   "step": "org-name-from-session"
+  },
+  {
+   "key": "名录预览/名录卡片/标签一行/标签",
+   "prop": "文字",
+   "proto": "江苏 · 苏州市｜建筑钢材 · 主营｜热轧板卷｜配套辅材｜质量评级 A｜活跃",
+   "project": "江苏 · 苏州市｜建筑钢材 · 主营｜热轧板卷｜配套辅材｜质量评级 —｜活跃等级 —",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/标签一行/标签[质量评级 A]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/标签一行/标签[活跃]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[价格数据]/取值",
+   "prop": "文字",
+   "proto": "不提供企业确认",
+   "project": "—企业确认",
+   "step": "price-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[价格数据]/取值/来源",
+   "prop": "位置 x",
+   "proto": "199",
+   "project": "173",
+   "step": "price-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[接入时长]/取值",
+   "prop": "文字",
+   "proto": "14 个月平台记录",
+   "project": "—平台记录",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[接入时长]/取值/来源",
+   "prop": "位置 x",
+   "proto": "203.7",
+   "project": "173",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[数据质量评级]/取值",
+   "prop": "文字",
+   "proto": "A平台评定",
+   "project": "—平台评定",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[数据质量评级]/取值/来源",
+   "prop": "位置 x",
+   "proto": "167.91",
+   "project": "173",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[近 3 个月活跃等级]/取值",
+   "prop": "文字",
+   "proto": "活跃平台评定，只分 活跃 / 一般 / 停更",
+   "project": "—平台评定，只分 活跃 / 一般 / 停更",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片[近 3 个月活跃等级]/取值/来源",
+   "prop": "位置 x",
+   "proto": "186",
+   "project": "173",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/标签一行/标签[质量评级 —]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "platform-rating-no-api"
+  },
+  {
+   "key": "名录预览/名录卡片/标签一行/标签[活跃等级 —]",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "platform-rating-no-api"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "上架方式",
+   "protoSize": "1184×598",
+   "projectSize": "1184×598",
+   "differing": 15,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 708032,
+   "box": "x 0–1183，y 3–6",
+   "diffImage": "pixel-diff/03-white-mode.png"
+  },
+  {
+   "region": "名录预览",
+   "protoSize": "468×844",
+   "projectSize": "468×844",
+   "differing": 54,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 394992,
+   "box": "x 2–467，y 0–170",
+   "diffImage": "pixel-diff/03-white-preview.png"
+  }
+ ]
+}
