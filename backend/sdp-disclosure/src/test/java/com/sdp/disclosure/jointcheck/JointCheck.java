@@ -1,0 +1,275 @@
+package com.sdp.disclosure.jointcheck;
+
+import com.sdp.disclosure.DisclosureKernel;
+import com.sdp.disclosure.rollup.GroupMember;
+import com.sdp.disclosure.rollup.NodePath;
+import com.sdp.disclosure.rollup.RegionHierarchy;
+import com.sdp.disclosure.rollup.ResolvedNode;
+import com.sdp.disclosure.rollup.ResolvedTree;
+import com.sdp.disclosure.rollup.RollupNode;
+import com.sdp.disclosure.rollup.RollupParams;
+import com.sdp.disclosure.rollup.SiblingGroup;
+import com.sdp.disclosure.rollup.TreeRollup;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+/**
+ * 整张表联立检查的原型（T-M4-19 的试算用，不是正式实现）：在逐对追加屏蔽之上，把整张表发布的数放在一起检查，
+ * 能加减出不够门槛的合计就在下级地区里继续隐藏，直到查不出来。
+ *
+ * <p>做法：
+ * <ol>
+ *   <li>品名一级先做：各地区的品名合计照第 9 步在地区线上做补充屏蔽，品名合计不显示的地区品名以下都不显示；</li>
+ *   <li>带着已经指定隐藏的格子做一遍逐对追加屏蔽（{@link PairwiseReplica}，全国的格子不动）；</li>
+ *   <li>把结果列成等式做联立检查（{@link LinearAudit}）；</li>
+ *   <li>查出的问题里，去掉“品名以下只出全国的、各地区只出品名合计”（做法 A）时就已经能算出来的——那不是分地区的
+ *       规格明细带来的，在这里修不了，单独报；</li>
+ *   <li>剩下的每个问题，挑一个和它在同一行或同一列上、数值最小的可见的下级地区格子，指定它不单独显示；回到第 2 步。</li>
+ * </ol>
+ * 指定隐藏的格子只增不减，所以一定会停。停不下来的退路是把下级地区品名以下的格子全部隐藏，那就是做法 A。
+ * 每一步的选择只由数据决定（数值、地区编码、路径），同样的输入结果相同。
+ */
+final class JointCheck {
+
+    private JointCheck() {
+    }
+
+    /**
+     * @param zerosKnown   假定厂家知道哪些数据块没有数据（从严）
+     * @param protectCells 够门槛的格子被隐藏以后能被唯一算出来，也算问题（PV-130 第一句的字面）
+     * @param nodeCap      联立检查每一块搜索的节点数上限，超过按不通过处理
+     * @param maxRounds    修补的轮数上限，超过就退到做法 A
+     * @param budgetMillis 试算用的时间上限，超过就抛 {@link OverBudget}；0 表示不限。只为了试算不占着机器，
+     *                     正式实现不能按时间截断（那样同样的输入结果会不同），只能用轮数和节点数
+     */
+    record Options(boolean zerosKnown, boolean protectCells, long nodeCap, int maxRounds, long budgetMillis) {
+
+        static Options strict() {
+            return new Options(true, false, 200_000, 2_000, 0);
+        }
+    }
+
+    /** 试算超过了时间上限。 */
+    static final class OverBudget extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        OverBudget(String message) {
+            super(message);
+        }
+    }
+
+    /**
+     * @param resolved         各地区最后的结果
+     * @param rounds           做了几轮“逐对追加屏蔽 + 联立检查”
+     * @param hides            联立检查指定隐藏的格子数（不含逐对追加屏蔽自己隐藏的）
+     * @param fellBack         退到了做法 A（下级地区品名以下全部隐藏）
+     * @param inherent         做法 A 本身就能算出来的不够门槛的合计（没有修）
+     * @param firstRoundIssues 第一轮（只做逐对追加屏蔽）联立检查查出的、不属于做法 A 本身的问题数
+     * @param nodes            各轮联立检查搜索的节点数之和
+     * @param largestComponent 各轮里最大的一块有多少个未知类
+     */
+    record Outcome(Map<String, ResolvedTree> resolved, int rounds, int hides, boolean fellBack,
+                   List<LinearAudit.Finding> inherent, int firstRoundIssues, long nodes, int largestComponent) {
+    }
+
+    static Outcome run(RegionHierarchy hierarchy, String top, Map<String, RollupNode> trees, RollupParams params,
+                       Options options) {
+        RegionTable table = RegionTable.of(hierarchy, top, trees);
+        Map<String, Set<NodePath>> forced = productLevel(hierarchy, top, trees, params);
+        LinearAudit.Analysis approachA = table.analyze(approachA(trees, forced, params), options.zerosKnown(), true);
+        boolean fellBack = false;
+        int hides = 0;
+        int firstRoundIssues = -1;
+        long nodes = 0;
+        int largest = 0;
+        long started = System.nanoTime();
+        for (int round = 1; ; round++) {
+            if (options.budgetMillis() > 0 && (System.nanoTime() - started) / 1_000_000 > options.budgetMillis()) {
+                throw new OverBudget("第 " + round + " 轮时超过了试算的时间上限，已指定隐藏 " + hides + " 个格子");
+            }
+            Map<String, ResolvedTree> resolved = PairwiseReplica.resolve(hierarchy, trees, forced, params, top);
+            List<LinearAudit.Finding> inherent = new ArrayList<>();
+            List<LinearAudit.Finding> issues = new ArrayList<>();
+            boolean tooHard = false;
+            try {
+                LinearAudit.Analysis analysis = table.analyze(resolved, options.zerosKnown(), false);
+                largest = Math.max(largest, analysis.largestComponent());
+                LinearAudit.Report report = analysis.enumerate(params.disclosure(),
+                        options.protectCells() ? table.hiddenCells(resolved) : List.of(), options.nodeCap(), false);
+                nodes += report.nodes();
+                for (LinearAudit.Finding finding : report.findings()) {
+                    if (finding.kind() != LinearAudit.Kind.NOT_FINISHED
+                            && approachA.isDeterminable(finding.unknowns())) {
+                        if (finding.kind() == LinearAudit.Kind.BELOW_THRESHOLD) {
+                            inherent.add(finding);
+                        }
+                    } else {
+                        issues.add(finding);
+                    }
+                }
+            } catch (LinearAudit.TooHard e) {
+                tooHard = true;
+            }
+            if (firstRoundIssues < 0) {
+                firstRoundIssues = tooHard ? Integer.MAX_VALUE : issues.size();
+            }
+            if (!tooHard && issues.isEmpty()) {
+                return new Outcome(resolved, round, hides, fellBack, inherent, firstRoundIssues, nodes, largest);
+            }
+            if (fellBack) {
+                throw new IllegalStateException("退到做法 A 以后仍然查出问题：" + issues);
+            }
+            int added = 0;
+            if (!tooHard && round < options.maxRounds()) {
+                Set<Integer> touched = new HashSet<>();
+                for (LinearAudit.Finding finding : issues) {
+                    boolean overlaps = false;
+                    for (int atom : finding.unknowns()) {
+                        overlaps |= touched.contains(atom);
+                    }
+                    if (overlaps) {
+                        continue;
+                    }
+                    Candidate candidate = pick(table, resolved, finding.unknowns());
+                    if (candidate != null && forced.get(candidate.region()).add(candidate.path())) {
+                        added++;
+                        for (int atom : finding.unknowns()) {
+                            touched.add(atom);
+                        }
+                    }
+                }
+            }
+            hides += added;
+            if (added == 0) {
+                // 退路：下级地区品名以下全部隐藏
+                fellBack = true;
+                for (Map.Entry<String, RollupNode> entry : trees.entrySet()) {
+                    if (entry.getKey().equals(top)) {
+                        continue;
+                    }
+                    for (RollupNode child : entry.getValue().children()) {
+                        forced.get(entry.getKey()).add(NodePath.root().child(child.key()));
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * 品名一级的地区线：每个上级地区下面各下级地区的品名合计，照 PRD 08 第 1.1 节第 9 步做补充屏蔽
+     * （现有的 {@link SiblingGroup#resolveSupplementary}）。品名合计不显示的地区，品名以下也都不显示，它的下级地区也一样。
+     *
+     * @return 各地区一开始就指定不单独显示的格子：品名合计不显示的地区是“品名自己”，其余地区是空的
+     */
+    static Map<String, Set<NodePath>> productLevel(RegionHierarchy hierarchy, String top,
+                                                   Map<String, RollupNode> trees, RollupParams params) {
+        Map<String, Set<NodePath>> forced = new HashMap<>();
+        for (String region : trees.keySet()) {
+            forced.put(region, new LinkedHashSet<>());
+        }
+        if (LinearAudit.belowThreshold(trees.get(top).contributions(), params.disclosure())
+                || trees.get(top).contributions().hasNoData()) {
+            forced.get(top).add(NodePath.root());
+        }
+        for (String parent : hierarchy.parentsTopDown()) {
+            if (!trees.containsKey(parent)) {
+                continue;
+            }
+            List<GroupMember> members = new ArrayList<>();
+            for (String child : hierarchy.children(parent)) {
+                if (trees.containsKey(child)) {
+                    members.add(new GroupMember(child, members.size(), trees.get(child).contributions()));
+                }
+            }
+            Set<String> shown = new HashSet<>();
+            if (!forced.get(parent).contains(NodePath.root())) {
+                shown.addAll(SiblingGroup.resolveSupplementary(members, null, Set.of(), params.disclosure())
+                        .standalone());
+            }
+            for (GroupMember member : members) {
+                if (!shown.contains(member.key())) {
+                    forced.get(member.key()).add(NodePath.root());
+                }
+            }
+        }
+        return forced;
+    }
+
+    /** 做法 A 下各地区的结果：各地区单独判定（品名一级的地区线已经处理过），品名以下只有最上级地区的会发布。 */
+    static Map<String, ResolvedTree> approachA(Map<String, RollupNode> trees, Map<String, Set<NodePath>> forced,
+                                               RollupParams params) {
+        Map<String, ResolvedTree> alone = new TreeMap<>();
+        for (Map.Entry<String, RollupNode> entry : trees.entrySet()) {
+            alone.put(entry.getKey(), TreeRollup.resolve(entry.getValue(), forced.get(entry.getKey()), params));
+        }
+        return alone;
+    }
+
+    private record Candidate(String region, NodePath path, BigDecimal total, boolean related) {
+    }
+
+    /** 挑一个下级地区里可见的格子去隐藏：先挑和这个问题同一行、同一列的，数值最小的；数值相同取地区编码小、路径小的。 */
+    private static Candidate pick(RegionTable table, Map<String, ResolvedTree> resolved, int[] atoms) {
+        Set<Integer> regionsOfIssue = new HashSet<>();
+        Set<Integer> leavesOfIssue = new HashSet<>();
+        for (int atom : atoms) {
+            regionsOfIssue.add(table.leafRegionOfAtom(atom));
+            leavesOfIssue.add(table.leafOfAtom(atom));
+        }
+        Candidate best = null;
+        for (Map.Entry<String, ResolvedTree> entry : resolved.entrySet()) {
+            String region = entry.getKey();
+            if (region.equals(table.top())) {
+                continue;
+            }
+            boolean sameRegion = intersects(table.leafRegionsOf(region), regionsOfIssue);
+            boolean siblingRegion = !sameRegion
+                    && intersects(table.leafRegionsOf(table.parentOf(region)), regionsOfIssue);
+            for (ResolvedNode node : entry.getValue().nodes()) {
+                if (node.path().isRoot() || !node.state().standalone()) {
+                    continue;
+                }
+                boolean related = sameRegion
+                        ? intersects(table.leavesUnder(node.path().parent()), leavesOfIssue)
+                        : siblingRegion && intersects(table.leavesUnder(node.path()), leavesOfIssue);
+                Candidate candidate = new Candidate(region, node.path(),
+                        DisclosureKernel.aggregate(node.source().contributions()).total(), related);
+                if (best == null || better(candidate, best)) {
+                    best = candidate;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static boolean better(Candidate one, Candidate other) {
+        if (one.related() != other.related()) {
+            return one.related();
+        }
+        int byTotal = one.total().compareTo(other.total());
+        if (byTotal != 0) {
+            return byTotal < 0;
+        }
+        int byRegion = one.region().compareTo(other.region());
+        if (byRegion != 0) {
+            return byRegion < 0;
+        }
+        return one.path().toString().compareTo(other.path().toString()) < 0;
+    }
+
+    private static boolean intersects(int[] values, Set<Integer> set) {
+        for (int value : values) {
+            if (set.contains(value)) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

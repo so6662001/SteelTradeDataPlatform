@@ -63,7 +63,7 @@ class ProductLevelProbeTest {
         assertThat(derived).isEqualByComparingTo(total(cells[0][0])).isEqualByComparingTo("30");
         assertThat(passes(cells[0][0])).isFalse();
 
-        LinearAudit.Report report = table.audit(CAP);
+        LinearAudit.Report report = table.audit(CAP, true);
         assertThat(report.findings()).anySatisfy(finding -> {
             assertThat(finding.kind()).isEqualTo(LinearAudit.Kind.BELOW_THRESHOLD);
             assertThat(finding.unknowns()).containsExactly(table.unknown(0, 0));
@@ -103,7 +103,7 @@ class ProductLevelProbeTest {
         assertThat(derived).isEqualByComparingTo(total(two)).isEqualByComparingTo("60");
         assertThat(passes(two)).as("（省 1，品名 1）+（省 3，品名 2）只有 3 家企业").isFalse();
 
-        LinearAudit.Report report = table.audit(CAP);
+        LinearAudit.Report report = table.audit(CAP, true);
         assertThat(report.findings()).anySatisfy(finding -> {
             assertThat(finding.kind()).isEqualTo(LinearAudit.Kind.BELOW_THRESHOLD);
             assertThat(finding.unknowns()).containsExactly(table.unknown(0, 0), table.unknown(2, 1));
@@ -119,45 +119,59 @@ class ProductLevelProbeTest {
             {some(120, 6, "80"), some(130, 6, "85"), some(140, 6, "95")}};
         CrossTable table = CrossTable.resolve(cells, disclosure(), CrossTable.Mode.CONSISTENT);
         assertThat(table.shownCount()).isEqualTo(5);
-        assertThat(table.audit(CAP).clean()).isTrue();
+        assertThat(table.audit(CAP, true).clean()).isTrue();
     }
 
     @Test
     void oq303_oq320_randomSmallTables_countHowOftenTheLineRulesLeaveADerivableSum() throws IOException {
         // 小规模随机枚举：品名、客户类型、流向地这类有三个以上成员的维度，和品牌（只有“本厂”“其他品牌”两个成员）
         int[][] shapes = {{3, 3}, {4, 4}, {6, 5}, {4, 2}, {8, 2}};
-        StringBuilder out = new StringBuilder("行数\t列数\t读法\t表数\t能算出不够门槛的合计的表数\t没查完的表数\n");
+        StringBuilder out = new StringBuilder("行数\t列数\t第 9 步的读法\t厂家知不知道哪些格子没有数据\t表数"
+                + "\t能算出不够门槛的合计的表数\t没查完的表数\n");
+        StringBuilder examples = new StringBuilder("每种形状、每种读法下第一张能算出不够门槛的合计的表（构造的随机数据）\n");
         Map<String, Integer> leaks = new LinkedHashMap<>();
         for (int[] shape : shapes) {
             for (CrossTable.Mode mode : CrossTable.Mode.values()) {
-                Random random = new Random(303_000L + shape[0] * 10L + shape[1]);
-                int tables = 2000;
-                int leaking = 0;
-                int unfinished = 0;
-                for (int t = 0; t < tables; t++) {
-                    CellContributions[][] cells = new CellContributions[shape[0]][shape[1]];
-                    for (int i = 0; i < shape[0]; i++) {
-                        for (int j = 0; j < shape[1]; j++) {
-                            cells[i][j] = randomCell(random);
+                for (boolean zerosKnown : new boolean[] {true, false}) {
+                    Random random = new Random(303_000L + shape[0] * 10L + shape[1]);
+                    int tables = 2000;
+                    int leaking = 0;
+                    int unfinished = 0;
+                    for (int t = 0; t < tables; t++) {
+                        CellContributions[][] cells = new CellContributions[shape[0]][shape[1]];
+                        for (int i = 0; i < shape[0]; i++) {
+                            for (int j = 0; j < shape[1]; j++) {
+                                cells[i][j] = randomCell(random);
+                            }
                         }
+                        CrossTable table = CrossTable.resolve(cells, disclosure(), mode);
+                        LinearAudit.Report report = table.audit(CAP, zerosKnown);
+                        if (leaking == 0 && report.has(LinearAudit.Kind.BELOW_THRESHOLD)) {
+                            examples.append('\n').append(shape[0]).append(" 行 × ").append(shape[1]).append(" 列，")
+                                    .append(mode).append(zerosKnown ? "，知道哪些格子没有数据" : "，只凭发布的数")
+                                    .append("，第 ").append(t).append(" 张\n").append(table.describe(report));
+                        }
+                        leaking += report.has(LinearAudit.Kind.BELOW_THRESHOLD) ? 1 : 0;
+                        unfinished += report.has(LinearAudit.Kind.NOT_FINISHED) ? 1 : 0;
                     }
-                    LinearAudit.Report report = CrossTable.resolve(cells, disclosure(), mode).audit(CAP);
-                    leaking += report.has(LinearAudit.Kind.BELOW_THRESHOLD) ? 1 : 0;
-                    unfinished += report.has(LinearAudit.Kind.NOT_FINISHED) ? 1 : 0;
+                    String known = zerosKnown ? "知道" : "不知道";
+                    leaks.put(shape[0] + "x" + shape[1] + " " + mode + " " + known, leaking);
+                    out.append(shape[0]).append('\t').append(shape[1]).append('\t').append(mode).append('\t')
+                            .append(known).append('\t').append(tables).append('\t').append(leaking).append('\t')
+                            .append(unfinished).append('\n');
+                    assertThat(unfinished).isZero();
                 }
-                leaks.put(shape[0] + "x" + shape[1] + " " + mode, leaking);
-                out.append(shape[0]).append('\t').append(shape[1]).append('\t').append(mode).append('\t')
-                        .append(tables).append('\t').append(leaking).append('\t').append(unfinished).append('\n');
-                assertThat(unfinished).isZero();
             }
         }
         Path file = Path.of("target", "jointcheck", "product-level-enumeration.tsv");
         Files.createDirectories(file.getParent());
         Files.writeString(file, out.toString(), StandardCharsets.UTF_8);
+        Files.writeString(file.resolveSibling("product-level-first-leaks.txt"), examples.toString(),
+                StandardCharsets.UTF_8);
         // 三个以上成员的维度：两种读法都有表能算出不够门槛的合计
-        assertThat(leaks.get("3x3 PER_VIEW")).isPositive();
-        assertThat(leaks.get("4x4 CONSISTENT")).isPositive();
-        assertThat(leaks.get("6x5 CONSISTENT")).isPositive();
+        assertThat(leaks.get("3x3 PER_VIEW 不知道")).isPositive();
+        assertThat(leaks.get("4x4 CONSISTENT 知道")).isPositive();
+        assertThat(leaks.get("6x5 CONSISTENT 知道")).isPositive();
     }
 
     /** 随机的一个格子：两成没有数据，其余是 1 到 9 家企业（从 14 家里取），每家 1 到 200。 */

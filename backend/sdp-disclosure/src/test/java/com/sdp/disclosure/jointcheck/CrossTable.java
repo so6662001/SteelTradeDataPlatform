@@ -30,31 +30,36 @@ final class CrossTable {
     private final int rows;
     private final int cols;
     private final boolean[][] shown;
+    private final DisclosureParams params;
+    private final boolean grandShown;
     private final boolean[] rowTotalShown;
     private final boolean[] colTotalShown;
-    private final boolean grandShown;
-    private final DisclosureParams params;
 
     private CrossTable(CellContributions[][] cells, DisclosureParams params, Mode mode) {
         this.cells = cells;
         this.params = params;
         this.rows = cells.length;
         this.cols = cells[0].length;
-        this.rowTotalShown = new boolean[rows];
-        this.colTotalShown = new boolean[cols];
-        List<CellContributions> all = new ArrayList<>();
+        List<CellContributions> rowTotals = new ArrayList<>();
+        List<CellContributions> colTotals = new ArrayList<>();
         for (int i = 0; i < rows; i++) {
-            rowTotalShown[i] = passes(JointFixtures.sum(line(i, true)));
-            all.addAll(line(i, true));
+            rowTotals.add(JointFixtures.sum(line(i, true)));
         }
         for (int j = 0; j < cols; j++) {
-            colTotalShown[j] = passes(JointFixtures.sum(line(j, false)));
+            colTotals.add(JointFixtures.sum(line(j, false)));
         }
-        this.grandShown = passes(JointFixtures.sum(all));
+        this.grandShown = passes(JointFixtures.sum(rowTotals));
+        // 各行的合计、各列的合计自己也各是一条线（总计下面的各地区、各成员），同样做第 9 步
+        this.rowTotalShown = marginal(rowTotals);
+        this.colTotalShown = marginal(colTotals);
         boolean[][] hidden = new boolean[rows][cols];
         for (int i = 0; i < rows; i++) {
             for (int j = 0; j < cols; j++) {
                 hidden[i][j] = !passes(cells[i][j]);
+                if (mode == Mode.CONSISTENT) {
+                    // 最严的读法：合计不显示的线，它上面的格子都不显示（和品名以下“上一级不显示、下面都不显示”一样）
+                    hidden[i][j] |= !rowTotalShown[i] || !colTotalShown[j];
+                }
             }
         }
         this.shown = new boolean[rows][cols];
@@ -89,6 +94,22 @@ final class CrossTable {
                 }
             }
         }
+    }
+
+    private boolean[] marginal(List<CellContributions> totals) {
+        boolean[] result = new boolean[totals.size()];
+        Set<String> standalone = new HashSet<>();
+        if (grandShown) {
+            List<GroupMember> members = new ArrayList<>();
+            for (int at = 0; at < totals.size(); at++) {
+                members.add(new GroupMember("m" + at, at, totals.get(at)));
+            }
+            standalone.addAll(SiblingGroup.resolveSupplementary(members, null, Set.of(), params).standalone());
+        }
+        for (int at = 0; at < totals.size(); at++) {
+            result[at] = grandShown ? standalone.contains("m" + at) : passes(totals.get(at));
+        }
+        return result;
     }
 
     static CrossTable resolve(CellContributions[][] cells, DisclosureParams params, Mode mode) {
@@ -155,19 +176,23 @@ final class CrossTable {
         return count;
     }
 
-    /** 未知数的下标：第 row 行第 col 列是 row × 列数 + col。没有数据的格子当作已知是零（从严）。 */
+    /** 未知数的下标：第 row 行第 col 列是 row × 列数 + col。 */
     int unknown(int row, int col) {
         return row * cols + col;
     }
 
-    /** 把发布的数放在一起做联立检查。 */
-    LinearAudit.Report audit(long nodeCap) {
+    /**
+     * 把发布的数放在一起做联立检查。
+     *
+     * @param zerosKnown 为真：假定厂家知道哪些格子没有数据（从严）；为假：没有数据的格子也是未知数
+     */
+    LinearAudit.Report audit(long nodeCap, boolean zerosKnown) {
         List<CellContributions> unknowns = new ArrayList<>();
         List<int[]> equations = new ArrayList<>();
         for (int i = 0; i < rows; i++) {
             for (int j = 0; j < cols; j++) {
                 unknowns.add(cells[i][j]);
-                if (shown[i][j] && !cells[i][j].hasNoData()) {
+                if (shown[i][j]) {
                     equations.add(new int[] {unknown(i, j)});
                 }
             }
@@ -176,7 +201,7 @@ final class CrossTable {
         for (int i = 0; i < rows; i++) {
             List<Integer> own = new ArrayList<>();
             for (int j = 0; j < cols; j++) {
-                if (!cells[i][j].hasNoData()) {
+                if (!zerosKnown || !cells[i][j].hasNoData()) {
                     own.add(unknown(i, j));
                 }
             }
@@ -188,7 +213,7 @@ final class CrossTable {
         for (int j = 0; j < cols; j++) {
             List<Integer> own = new ArrayList<>();
             for (int i = 0; i < rows; i++) {
-                if (!cells[i][j].hasNoData()) {
+                if (!zerosKnown || !cells[i][j].hasNoData()) {
                     own.add(unknown(i, j));
                 }
             }
@@ -200,6 +225,37 @@ final class CrossTable {
             equations.add(toArray(everything));
         }
         return LinearAudit.analyze(unknowns, equations).enumerate(params, List.of(), nodeCap, false);
+    }
+
+    /** 把表和查出的问题写成文字（只在试算结果里用，带企业数，不是给厂家看的东西）。 */
+    String describe(LinearAudit.Report report) {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < rows; i++) {
+            for (int j = 0; j < cols; j++) {
+                com.sdp.disclosure.CellStats stats = com.sdp.disclosure.DisclosureKernel.aggregate(cells[i][j]);
+                text.append(shown[i][j] ? "  显示 " : "  隐藏 ").append(stats.contributorCount()).append("家/")
+                        .append(stats.total().toPlainString());
+            }
+            text.append(rowTotalShown[i] ? "  | 行合计显示" : "  | 行合计隐藏").append('\n');
+        }
+        text.append("  列合计：");
+        for (int j = 0; j < cols; j++) {
+            text.append(colTotalShown[j] ? "显示 " : "隐藏 ");
+        }
+        text.append(grandShown ? "；总计显示\n" : "；总计隐藏\n");
+        for (LinearAudit.Finding finding : report.findings()) {
+            text.append("  能算出：");
+            List<CellContributions> parts = new ArrayList<>();
+            for (int unknown : finding.unknowns()) {
+                text.append("(行").append(unknown / cols + 1).append(",列").append(unknown % cols + 1).append(")");
+                parts.add(cells[unknown / cols][unknown % cols]);
+            }
+            com.sdp.disclosure.CellStats sum = com.sdp.disclosure.DisclosureKernel
+                    .aggregate(CellContributions.combine(parts));
+            text.append(" 之和 = ").append(sum.total().toPlainString()).append("，").append(sum.contributorCount())
+                    .append(" 家企业，不够门槛\n");
+        }
+        return text.toString();
     }
 
     private List<CellContributions> line(int index, boolean isRow) {
