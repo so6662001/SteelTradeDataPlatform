@@ -64,6 +64,7 @@ public enum Feature {
     OP_DATA_QUALITY(PortalSide.PLATFORM, "数据质量监控、隔离处置、补传审批"),
     OP_GRAIN_MONITOR(PortalSide.PLATFORM, "上传粒度监控"),
     OP_PRIVACY_PARAMS(PortalSide.PLATFORM, "防反推参数"),
+    OP_EXPORT_TAKEDOWN(PortalSide.PLATFORM, "导出文件下架"),
     OP_PRICE_CONTROL(PortalSide.PLATFORM, "价格数据管控（闸口）"),
     OP_BILLING(PortalSide.PLATFORM, "订单与计费、核销、退款、发票"),
     OP_REFERRAL_REWARDS(PortalSide.PLATFORM, "带动奖励规则"),

@@ -1,0 +1,32 @@
+{
+ "scope": "dialog-add",
+ "title": "弹窗：添加条件",
+ "how": "点标题区的“添加条件”，选“排除（黑名单）”、维度“大类”（默认）、取值“热轧板卷”。",
+ "screenshots": [
+  {
+   "block": "弹窗：添加条件",
+   "proto": "screenshots/20-dialog-add.prototype.png",
+   "project": "screenshots/20-dialog-add.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 38,
+  "project": 38
+ },
+ "compared": 1364,
+ "diffs": [],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：添加条件",
+   "protoSize": "600×389",
+   "projectSize": "600×389",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 233400,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

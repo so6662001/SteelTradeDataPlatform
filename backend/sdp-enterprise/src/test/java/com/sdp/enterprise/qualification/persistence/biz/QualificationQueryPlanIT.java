@@ -7,19 +7,27 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.sdp.common.paging.KeysetPage;
 import com.sdp.enterprise.EnterpriseTestKit.TestClock;
 import com.sdp.enterprise.EnterpriseTestKit.TestIds;
+import com.sdp.enterprise.buyer.BuyerQueries;
+import com.sdp.enterprise.persistence.biz.EnterpriseTables;
+import com.sdp.enterprise.persistence.biz.JdbcBuyerStore;
 import com.sdp.enterprise.qualification.ApplicationStatus;
 import com.sdp.enterprise.qualification.ApplicationType;
+import com.sdp.enterprise.qualification.BuyerGroupLookup;
 import com.sdp.enterprise.qualification.InMemoryQualificationCategoryLookup;
 import com.sdp.enterprise.qualification.MillQualification;
 import com.sdp.enterprise.qualification.QualificationApplication;
 import com.sdp.enterprise.qualification.QualificationItDb;
 import com.sdp.enterprise.qualification.QualificationOpsViews.ApplicationListItem;
+import com.sdp.enterprise.qualification.QualificationOpsViews.GrantedBuyers;
 import com.sdp.enterprise.qualification.QualificationOpsViews.QualificationListItem;
 import com.sdp.enterprise.qualification.QualificationOpsViews.QualificationListScope;
+import com.sdp.enterprise.qualification.QualificationOpsViews.QualificationOverview;
+import com.sdp.enterprise.qualification.QualificationOpsViews.QualificationStats;
 import com.sdp.enterprise.qualification.QualificationProperties;
 import com.sdp.enterprise.qualification.QualificationReader;
 import com.sdp.enterprise.qualification.QualificationReviewService;
 import com.sdp.enterprise.qualification.QualificationScopeQueries;
+import com.sdp.enterprise.qualification.QualificationStatistics;
 import com.sdp.enterprise.qualification.QualificationStatus;
 import com.sdp.enterprise.qualification.QualifiedCategory;
 import com.sdp.enterprise.qualification.SdpQualificationAutoConfiguration;
@@ -67,6 +75,7 @@ class QualificationQueryPlanIT {
     private static final long FIRST_QUALIFICATION = 6_000_000L;
     private static final long FIRST_APPLICATION = 7_000_000L;
     private static final long FIRST_ENTERPRISE = 9_520_500L;
+    private static final long FIRST_BUYER = 7_500_000L;
     private static final String NUMBERS = SdpTestEnv.requireItName("it_qual_perf_num");
     private static final LocalDateTime BASE = LocalDateTime.of(2026, 11, 1, 8, 0);
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 30);
@@ -110,12 +119,16 @@ class QualificationQueryPlanIT {
             }
             return null;
         });
+        loadGroups(db.admin());
         long loadMillis = (System.nanoTime() - started) / 1_000_000;
         for (String table : List.of(t.qualification(), t.application(), t.declared(), t.brand(), t.material(),
-                t.usage(), t.category(), t.review())) {
+                t.usage(), t.category(), t.review(), db.enterpriseTables().buyer(), db.enterpriseTables().member())) {
             db.admin().execute("ANALYZE TABLE " + table);
         }
         report("规模：%d 家厂家，各一份资格、一份申请", MILLS);
+        report("集团归并（T-M1-23，按购买主体归并着数用）：每 10 家的头一家是一个购买主体的本部（%d 个），"
+                + "它后面 4 家是已生效的关联企业、第 5 家是登记了还没有复核的（归并关系 %d 行）",
+                count(db.enterpriseTables().buyer()), count(db.enterpriseTables().member()));
         report("造数据：资格 %d 行，申请 %d 行，申报的大类 %d 行，申报的品牌 %d 行，材料 %d 行，申请用到的材料 %d 行，"
                 + "登记的资格大类 %d 行，审核记录 %d 行；一条语句最多 %d 行，单连接顺序写；共 %d 毫秒",
                 count(t.qualification()), count(t.application()), count(t.declared()), count(t.brand()),
@@ -185,6 +198,26 @@ class QualificationQueryPlanIT {
                     + " + i, " + FIRST_ENTERPRISE + " + i, " + name + ", '"
                     + List.of("SUBMIT", "FIRST_REVIEW", "SECOND_REVIEW").get(step) + "', 0, 'PENDING_FIRST', '"
                     + (step == 0 ? "ENTERPRISE_ADMIN" : "OPERATOR") + "', 501, '运营', ? FROM " + all, BASE);
+        }
+    }
+
+    /**
+     * 集团归并：序号除以 10 余 0 的是一个购买主体的本部，余 1 到 4 的是它已生效的关联企业，余 5 的登记了还没有复核，
+     * 其余的不属于任何集团（也没有购买主体那一行，按购买主体归并着数时算它自己）。
+     */
+    private static void loadGroups(JdbcTemplate admin) {
+        EnterpriseTables e = db.enterpriseTables();
+        for (int from = 0; from < MILLS; from += LOAD_BATCH) {
+            String all = "(SELECT " + from + " + n AS i FROM " + NUMBERS + ") t";
+            admin.update("INSERT INTO " + e.buyer() + " (buyer_id, buyer_type, name, principal_enterprise_id, status, "
+                    + "version, created_at, updated_at) SELECT " + FIRST_BUYER + " + i, 'GROUP', "
+                    + "CONCAT('钢铁集团', LPAD(i, 6, '0')), " + FIRST_ENTERPRISE + " + i, 'ACTIVE', 1, ?, ? FROM " + all
+                    + " WHERE i % 10 = 0", BASE, BASE);
+            admin.update("INSERT INTO " + e.member() + " (member_id, buyer_id, enterprise_id, member_role, basis, "
+                    + "status, open_marker, registered_by, registered_at, reviewed_by, reviewed_at, updated_at) SELECT "
+                    + "7800000 + i, " + FIRST_BUYER + " + i - i % 10, " + FIRST_ENTERPRISE + " + i, 'AFFILIATED_MILL', "
+                    + "'EQUITY', IF(i % 10 = 5, 'PENDING_REVIEW', 'ACTIVE'), 1, 501, ?, IF(i % 10 = 5, NULL, 502), "
+                    + "IF(i % 10 = 5, NULL, ?), ? FROM " + all + " WHERE i % 10 BETWEEN 1 AND 5", BASE, BASE, BASE);
         }
     }
 
@@ -381,6 +414,54 @@ class QualificationQueryPlanIT {
         List<QualifiedCategory> own = timed("这家企业的可见大类", () -> scope.categoriesOfEnterprise(enterpriseId(PROBE)));
         assertThat(own).extracting(QualifiedCategory::categoryCode).containsExactly("CONSTRUCTION_STEEL", "PIPE");
         assertThat(scope.qualified(enterpriseId(MILLS / 2 + 15))).as("已暂停的").isFalse();
+    }
+
+    /**
+     * T-M1-23：指标卡多了“按购买主体归并”的数，按品类统计多了“驳回的主要原因”和合计。两个入口都没有新的读申请、读资格的语句；
+     * 归并要多读的是：已通过的资格一批 200 份翻一遍（上面“已通过的 从中间接着取”那一条），每批两条按键取的语句
+     * （归并关系按“企业、未结束标记”的唯一键，购买主体按主键；这两条的计划在 EnterpriseQueryPlanIT 里看）。
+     */
+    @Test
+    void 指标卡和按品类统计_带上按购买主体归并和驳回原因以后_合起来的耗时_结果对得上() {
+        QualificationProperties properties = new QualificationProperties();
+        InMemoryQualificationCategoryLookup categories = InMemoryQualificationCategoryLookup.prototypeCatalog();
+        TestClock clock = new TestClock(Instant.parse("2026-11-30T02:00:00Z"));
+        JdbcBuyerStore buyerStore = new JdbcBuyerStore(app, db.enterpriseTables());
+        QualificationStatistics merged = new QualificationStatistics(qualifications, applications, categories,
+                new BuyerGroupLookup(new BuyerQueries(buyerStore)), properties, clock);
+        QualificationStatistics own = new QualificationStatistics(qualifications, applications, categories,
+                new SdpQualificationAutoConfiguration.OwnEnterpriseGroupLookup(), properties, clock);
+
+        QualificationOverview before = timed("指标卡（读不到购买主体的应用里，不归并；改动前就是这些语句）",
+                () -> asOperator(own::overview));
+        assertThat(before.grantedBuyers()).isNull();
+        QualificationOverview overview = timed("指标卡（带按购买主体归并：已通过的 900 份资格分 5 批，每批再读归并关系、购买主体各一次）",
+                () -> asOperator(merged::overview));
+        // 每 20 家里已通过的是余 8 到 19 的 12 家：只有钢材的 9 家，两类都有的 3 家（余 8、12、16）
+        assertThat(overview.grantedSteelOnly()).isEqualTo(MILLS / 20 * 9L);
+        assertThat(overview.grantedNonSteelOnly()).isZero();
+        assertThat(overview.grantedBoth()).isEqualTo(MILLS / 20 * 3L);
+        // 归并以后：余 10 的本部和余 11 到 14 的关联企业合成一个（两类都有），余 15 的还没有复核不算；
+        // 所以每 20 家是 8 个：只有钢材的 5 个（余 9、15、17、18、19），两类都有的 3 个（那个集团、余 8、余 16）
+        assertThat(overview.grantedBuyers()).isEqualTo(
+                new GrantedBuyers(MILLS / 20 * 8L, MILLS / 20 * 5L, 0, MILLS / 20 * 3L, false));
+        report("指标卡的数：按企业 %d 家（钢材 %d、非钢材 %d、两类都有 %d），按购买主体归并以后 %d 个（钢材 %d、非钢材 %d、两类都有 %d）",
+                overview.grantedSteelOnly() + overview.grantedNonSteelOnly() + overview.grantedBoth(),
+                overview.grantedSteelOnly(), overview.grantedNonSteelOnly(), overview.grantedBoth(),
+                overview.grantedBuyers().total(), overview.grantedBuyers().steelOnly(),
+                overview.grantedBuyers().nonSteelOnly(), overview.grantedBuyers().both());
+
+        QualificationStats stats = timed("按资格品类统计（1500 份申请，带驳回的主要原因和合计；语句和改动前一样）",
+                () -> asOperator(merged::byCategory));
+        assertThat(stats.truncated()).isFalse();
+        assertThat(stats.total().applied()).as("每份申请只算一次").isEqualTo(MILLS);
+        assertThat(stats.total().rejected()).isEqualTo(MILLS / 20);
+        assertThat(stats.total().passed()).isEqualTo(overview.recentPassed());
+        assertThat(stats.total().rejectedUnclassified()).as("造的驳回申请没有记审核内容").isEqualTo(MILLS / 20);
+        assertThat(stats.total().mainRejectReasons()).isEmpty();
+        assertThat(stats.categories().stream().mapToLong(c -> c.applied()).sum()).as("每份申请报了两个大类")
+                .isEqualTo(MILLS * 2L);
+        assertThat(stats.total().qualifiedMills()).isEqualTo(stats.steelTotal().qualifiedMills());
     }
 
     // ---------------------------------------------------------------- 小工具

@@ -884,10 +884,12 @@ public class QualificationReviewService {
         Map<String, CategoryOption> catalog = categories.lookup(
                 QualificationSupport.codesOf(view.categories(), view.brands(), registered));
         Map<Long, String> clashes = application.status().open() ? clashNames(clashes(view.brands())) : Map.of();
+        // 认证状态和营业执照经营范围取自同一次查询：只读，不落库，企业认证那边变了这里跟着变
+        Optional<EnterpriseCertification> cert = certification.get()
+                .flatMap(port -> port.findByEnterpriseId(application.enterpriseId()));
         return new ApplicationDetail(view, qualification, registered, items.all(), catalog,
-                hints(view, catalog, clashes), clashes,
-                certification.get().flatMap(port -> port.findByEnterpriseId(application.enterpriseId()))
-                        .map(EnterpriseCertification::status).orElse(null),
+                hints(view, catalog, clashes), clashes, cert.map(EnterpriseCertification::status).orElse(null),
+                cert.map(EnterpriseCertification::businessScope).orElse(null),
                 qualifications.recordsOf(qualification.qualificationId(), QualificationReader.MAX_RECORDS));
     }
 

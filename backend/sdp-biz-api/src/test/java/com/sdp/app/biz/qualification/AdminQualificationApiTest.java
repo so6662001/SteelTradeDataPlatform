@@ -22,6 +22,7 @@ import com.sdp.enterprise.qualification.QualificationSubmission.DeclaredBrand;
 import com.sdp.enterprise.qualification.QualificationSubmission.DeclaredCategory;
 import com.sdp.enterprise.qualification.QualificationSubmission.DeclaredMaterial;
 import com.sdp.enterprise.qualification.QualificationView;
+import com.sdp.ports.certification.stub.StubEnterpriseCertificationPort;
 import com.sdp.testsupport.audit.InMemoryAuditConfig;
 import com.sdp.testsupport.audit.InMemoryAuditLogger;
 import com.sdp.testsupport.env.SdpIntegrationTest;
@@ -70,6 +71,7 @@ import org.springframework.test.context.ContextConfiguration;
                 "sdp.ports.enterprise-certification.stub.enterprises[1].enterprise-id=9520202",
                 "sdp.ports.enterprise-certification.stub.enterprises[1].name=接口测试资格乙特钢有限公司",
                 "sdp.ports.enterprise-certification.stub.enterprises[1].credit-code=91T000000009520202",
+                "sdp.ports.enterprise-certification.stub.enterprises[1].business-scope=金属材料销售；钢材加工、配送",
                 "sdp.ports.enterprise-certification.stub.enterprises[2].enterprise-id=9520203",
                 "sdp.ports.enterprise-certification.stub.enterprises[2].name=接口测试资格丙紧固件有限公司",
                 "sdp.ports.enterprise-certification.stub.enterprises[2].credit-code=91T000000009520203",
@@ -332,9 +334,15 @@ class AdminQualificationApiTest {
 
         JsonNode detail = client.get(FIRST, application(applicationId)).ok().data();
 
+        // T-M1-23：详情多了一个只读的 businessScope（营业执照经营范围），别的字段没有动
         assertThat(fieldNames(detail)).containsExactly("application", "qualification", "items", "options", "hints",
-                "certificationStatus", "records");
+                "certificationStatus", "businessScope", "records");
         assertThat(detail.get("certificationStatus").asText()).isEqualTo("CERTIFIED");
+        assertThat(detail.get("businessScope").asText()).as("替身没有配经营范围时给的是标明了“替身数据”的固定文字")
+                .isEqualTo(StubEnterpriseCertificationPort.STUB_BUSINESS_SCOPE).contains("替身数据");
+        String configured = submit(YI, true);
+        assertThat(client.get(SECOND, application(configured)).ok().data().get("businessScope").asText())
+                .as("配了的原样带出").isEqualTo("金属材料销售；钢材加工、配送");
         JsonNode application = detail.get("application");
         assertThat(fieldNames(application)).containsExactly("applicationId", "applicationNo", "qualificationId",
                 "enterpriseId", "enterpriseName", "type", "status", "hasSteel", "hasNonSteel", "submitSeq",
@@ -622,12 +630,118 @@ class AdminQualificationApiTest {
         assertThat(overview.get("grantedSteelOnly").asLong()).isGreaterThanOrEqualTo(1);
         assertThat(overview.get("expiringWindowDays").asInt()).isEqualTo(60);
 
+        // T-M1-23：指标卡多了按购买主体归并以后的数（这个应用读得到购买主体，所以带着）
+        JsonNode buyers = overview.get("grantedBuyers");
+        assertThat(fieldNames(buyers)).containsExactly("total", "steelOnly", "nonSteelOnly", "both", "truncated");
+        assertThat(buyers.get("total").asLong()).isGreaterThanOrEqualTo(1).isEqualTo(
+                buyers.get("steelOnly").asLong() + buyers.get("nonSteelOnly").asLong() + buyers.get("both").asLong());
+        assertThat(buyers.get("truncated").asBoolean()).isFalse();
+
+        // T-M1-23：统计多了合计一行，每一行多了驳回的主要原因、归不了类的驳回份数；原来的字段没有动
         JsonNode stats = client.get(FIRST, STATS).ok().data();
-        assertThat(fieldNames(stats)).containsExactly("days", "categories", "steelTotal", "nonSteelTotal",
+        assertThat(fieldNames(stats)).containsExactly("days", "categories", "steelTotal", "nonSteelTotal", "total",
                 "truncated");
         assertThat(stats.get("steelTotal").get("applied").asLong()).isGreaterThanOrEqualTo(2);
         assertThat(stats.get("steelTotal").get("qualifiedMills").asLong()).isGreaterThanOrEqualTo(1);
         assertThat(stats.get("steelTotal").has("categoryCode")).isFalse();
+        JsonNode total = stats.get("total");
+        assertThat(fieldNames(total)).contains("name", "steel", "applied", "passed", "rejected", "inReview",
+                "qualifiedMills", "mainRejectReasons", "rejectedUnclassified").doesNotContain("categoryCode");
+        assertThat(total.get("name").asText()).isEqualTo("合计");
+        assertThat(total.get("applied").asLong()).isGreaterThanOrEqualTo(2)
+                .isEqualTo(total.get("passed").asLong() + total.get("rejected").asLong()
+                        + total.get("inReview").asLong());
+        assertThat(total.get("mainRejectReasons").isArray()).isTrue();
+        stats.get("categories").forEach(row -> {
+            assertThat(row.get("mainRejectReasons").isArray()).as(row.toString()).isTrue();
+            assertThat(row.get("rejectedUnclassified").asLong()).as(row.toString())
+                    .isBetween(0L, row.get("rejected").asLong());
+        });
+    }
+
+    /** 接口返回的统计里，这个大类那一行。 */
+    private static JsonNode categoryRow(JsonNode stats, String categoryCode) {
+        for (JsonNode row : stats.get("categories")) {
+            if (categoryCode.equals(row.path("categoryCode").asText())) {
+                return row;
+            }
+        }
+        throw new AssertionError("统计里没有这个大类：" + categoryCode);
+    }
+
+    @Test
+    void 按品类的统计_驳回的主要原因_记了哪一项不满足的进排名_只写依据的归不了类_合计按申请去重() {
+        String classified = submit(BING, false);
+        String code = client.get(FIRST, application(classified)).ok().data().get("application").get("categories")
+                .get(0).get("categoryCode").asText();
+        JsonNode before = client.get(FIRST, STATS).ok().data();
+
+        // 丙：记了“生产能力”一项不满足；丁：只写了依据
+        client.post(FIRST, application(classified) + "/first-review", Map.of("result", "REJECT", "basis",
+                "经营范围以销售为主", "checks", List.of(Map.of("check", "CAPACITY", "satisfied", false),
+                        Map.of("check", "IN_SCOPE", "satisfied", true)))).ok();
+        client.post(SECOND, application(submit(DING, false)) + "/first-review",
+                Map.of("result", "REJECT", "basis", "不是生产厂家")).ok();
+
+        JsonNode after = client.get(SECOND, STATS).ok().data();
+        JsonNode row = categoryRow(after, code);
+        // 业务库是共用的，别的数据也在里面：数只和操作之前比，不写死
+        assertThat(row.get("rejected").asLong())
+                .isGreaterThanOrEqualTo(categoryRow(before, code).get("rejected").asLong() + 2);
+        assertThat(row.get("rejectedUnclassified").asLong())
+                .isGreaterThanOrEqualTo(categoryRow(before, code).get("rejectedUnclassified").asLong() + 1);
+        assertThat(after.get("total").get("rejected").asLong())
+                .isGreaterThanOrEqualTo(before.get("total").get("rejected").asLong() + 2);
+        assertThat(after.get("total").get("rejectedUnclassified").asLong())
+                .isGreaterThanOrEqualTo(before.get("total").get("rejectedUnclassified").asLong() + 1);
+        assertThat(after.get("total").get("rejected").asLong()).as("合计按申请去重，不会比两行小计之和大")
+                .isLessThanOrEqualTo(after.get("steelTotal").get("rejected").asLong()
+                        + after.get("nonSteelTotal").get("rejected").asLong());
+        // 这个大类现在至少有一份记了不满足项的驳回：主要原因不是空的，每一条的样子对，并列的次数一样
+        Map<String, String> labels = Map.of("CAPACITY", "是否有自己的生产能力：否", "IN_SCOPE", "资格品类是否在受理范围内：不在",
+                "BRAND_OWNED", "品牌是否归其所有：否", "AFFILIATES_CHECKED", "集团关联企业是否已核对：有疑问");
+        for (JsonNode reasons : List.of(row.get("mainRejectReasons"),
+                after.get("nonSteelTotal").get("mainRejectReasons"), after.get("total").get("mainRejectReasons"))) {
+            assertThat(reasons).isNotEmpty();
+            long top = reasons.get(0).get("count").asLong();
+            assertThat(top).isGreaterThanOrEqualTo(1);
+            reasons.forEach(reason -> {
+                assertThat(fieldNames(reason)).containsExactly("check", "label", "count");
+                assertThat(reason.get("label").asText()).isEqualTo(labels.get(reason.get("check").asText()));
+                assertThat(reason.get("count").asLong()).isEqualTo(top);
+            });
+        }
+    }
+
+    @Test
+    void 指标卡_已取得资格的厂家_集团归并生效以后_按购买主体归并的数比企业数少() {
+        approved(JIA, true);
+        approved(BING, false);
+        JsonNode before = client.get(FIRST, OVERVIEW).ok().data();
+        long buyerId = admin.queryForObject("SELECT buyer_id FROM buyer WHERE principal_enterprise_id = ?",
+                Long.class, JIA);
+
+        // 丙登记成甲的关联生产企业，另一人复核通过
+        Map<String, Object> affiliate = Map.of("enterpriseName", "接口测试资格丙紧固件有限公司", "creditCode",
+                "91T000000009520203", "relation", "AFFILIATED_MILL", "basis", "EQUITY");
+        JsonNode registered = client.post(FIRST, "/api/biz/admin/buyers/" + buyerId + "/affiliates", affiliate).ok()
+                .data();
+        JsonNode pending = client.get(FIRST, OVERVIEW).ok().data();
+        assertThat(merged(pending)).as("登记了还没有复核的不归并").isEqualTo(merged(before));
+        client.post(SECOND, "/api/biz/admin/affiliations/" + registered.get("memberId").asText() + "/confirm",
+                Map.of()).ok();
+
+        JsonNode after = client.get(SECOND, OVERVIEW).ok().data();
+        // 业务库是共用的：比的是“企业数减去归并以后的数”，这一对归并让它多 1；企业数那三个数不受归并影响
+        assertThat(merged(after)).isGreaterThanOrEqualTo(merged(before) + 1).isGreaterThanOrEqualTo(1);
+        assertThat(after.get("grantedBuyers").get("both").asLong()).as("甲只有钢材、丙只有非钢材，合起来两类都有")
+                .isGreaterThanOrEqualTo(1);
+    }
+
+    /** 指标卡里，企业数比按购买主体归并以后的数多出来多少：就是被归并掉的家数。 */
+    private static long merged(JsonNode overview) {
+        return overview.get("grantedSteelOnly").asLong() + overview.get("grantedNonSteelOnly").asLong()
+                + overview.get("grantedBoth").asLong() - overview.get("grantedBuyers").get("total").asLong();
     }
 
     // ---------------------------------------------------------------- 材料清单

@@ -1,0 +1,75 @@
+{
+ "scope": "dialog-trial",
+ "title": "弹窗：试算预览与保存 · 试算预览",
+ "how": "添加“排除 大类 为 热轧板卷”以后，点标题区的“试算并保存”。销售规则的试算在 mock 里是算得出来的样子。",
+ "screenshots": [
+  {
+   "block": "弹窗：试算预览与保存 · 试算预览",
+   "proto": "screenshots/21-dialog-trial.prototype.png",
+   "project": "screenshots/21-dialog-trial.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 110,
+  "project": 110
+ },
+ "compared": 4661,
+ "diffs": [
+  {
+   "key": "小字2/入口",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(122, 134, 153)",
+   "step": "file-trial-no-api"
+  },
+  {
+   "key": "小字2/入口",
+   "prop": "borderTopColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(122, 134, 153)",
+   "step": "file-trial-no-api"
+  },
+  {
+   "key": "小字2/入口",
+   "prop": "borderLeftColor",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(122, 134, 153)",
+   "step": "file-trial-no-api"
+  },
+  {
+   "key": "小字2/入口",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "file-trial-no-api"
+  },
+  {
+   "key": "小字2/入口/能点",
+   "prop": "文字",
+   "proto": "true",
+   "project": "false",
+   "step": "file-trial-no-api"
+  },
+  {
+   "key": "提示2",
+   "prop": "文字",
+   "proto": "对报送达标的影响：此规则下有多少天没有可报送的数据估算 只有本企业可见 按新规则估算，近 30 日（2026-10-25 至 2026-11-23）中：没有可报送的销售数据 0 天；没有可报送的库存快照 0 天；两者都没有的有 0 天。这 30 日里有 21 个应报送日（工作日）。每天都有可报送的数据，本次修改不影响报送达标。",
+   "project": "对报送达标的影响：此规则下有多少天没有可报送的数据估算 只有本企业可见 按新规则估算，近 30 日（2026-10-25 至 2026-11-23）中：没有可报送的销售数据 0 天；没有可报送的库存快照 0 天；两者都没有的有 0 天。这 30 日里有 22 个应报送日。每天都有可报送的数据，本次修改不影响报送达标。",
+   "step": "no-data-std-no-api"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：试算预览与保存 · 试算预览",
+   "protoSize": "780×911",
+   "projectSize": "780×911",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 710580,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}

@@ -95,6 +95,7 @@
         <template #default="{row}">
           {{ row.geo === '市' ? '地级市' : '省' }} / {{ row.time }} / {{ levels[row.spec - 1].t }}
           <el-tag v-if="row.pending" size="small" type="warning" style="margin-left:4px">变更待复核</el-tag>
+          <div class="small muted" style="margin-top:2px">品名以下整周期：整{{ row.whole || wholeDef }}<span :style="row.whole ? 'color:#b26a00' : ''">（{{ row.whole ? '单独设' : '按默认值' }}）</span></div>
         </template>
       </el-table-column>
       <el-table-column label="映射率" width="120">
@@ -120,7 +121,7 @@
       </el-table-column>
     </el-table>
     <div class="tbl-foot">
-      <span><b>“最细地区”是品名这一级的；品名以下的层级地区只有全国</b>，不能配到省、市（临时限制），也不能配到销售大区（定稿），见需求 21.21。规格层级的开放与该品类的标准化深度挂钩：未完成规格段标准化的品类不开放规格段下钻；上游下钻到未开放层级时提示“该品类暂不提供此粒度”。各大类上线时的深度为初步判断，以主数据评审为准。模板第二维度的段在该品类达到 L4 后开放；接口从上线起就按模板采集维度，未达 L4 的先采集、暂不披露，达到后自动回补。</span>
+      <span><b>“品名以下整周期”两处都能改：</b>全平台默认值在<a href="privacy-params.html">防反推参数</a>页定（走变更单，现在是整{{ wholeDef }}）；这里可以在“披露粒度”里按大类单独设，<b>单独设的不得比默认值更细</b>。<b>“最细地区”是品名这一级的；品名以下的层级地区只有全国</b>，不能配到省、市（临时限制），也不能配到销售大区（定稿），见需求 21.21。规格层级的开放与该品类的标准化深度挂钩：未完成规格段标准化的品类不开放规格段下钻；上游下钻到未开放层级时提示“该品类暂不提供此粒度”。各大类上线时的深度为初步判断，以主数据评审为准。模板第二维度的段在该品类达到 L4 后开放；接口从上线起就按模板采集维度，未达 L4 的先采集、暂不披露，达到后自动回补。</span>
     </div>
   </div>
 
@@ -275,7 +276,7 @@
       <el-tab-pane name="open">
         <template #label>品名披露粒度<span class="ex-tag" style="margin-left:6px">V0.8</span></template>
         <div class="tip-box blue small mb12"><b>管材、板材不分段</b>：各维度固定披露到实际取值（单一规格 × 实际壁厚、实际厚度 × 实际宽度），这里不需要配置。型材、建材、其他品类逐个品名配置最细披露到<b>段</b>还是<b>单规格</b>（MD-28）；公斤数、负差率不开放取值。<span class="ex-tag">首批开放的品名为示例</span></div>
-        <div class="tip-box orange small mb12"><b>品名以下的层级可组合的地区粒度只有全国</b>，不能配到省、市（临时限制：整张表联立检查做完、反推测试通过、业务方再次确认以后才放开），也不能配到销售大区（定稿）。下表“可组合的最细粒度”一列的地区因此都是全国，只有时间粒度可配（PV-112，需求 21.21）。</div>
+        <div class="tip-box orange small mb12"><b>品名以下的层级可组合的地区粒度只有全国</b>，不能配到省、市（临时限制：整张表联立检查做完、反推测试通过、业务方再次确认以后才放开），也不能配到销售大区（定稿）。下表“可组合的最细粒度”一列的地区因此都是全国，只有时间粒度可配（PV-112，需求 21.21）。<br><b>V0.24：品名这一级分省、分市、销售大区的数现在也暂不向上游提供</b>（临时限制，需求 21.24 第三部分；不是业务方的选择，放开条件待确认 N-103）。各大类“最细地区”的配置保留，重新提供分地区的数以前用不上。</div>
         <table class="plain-table">
           <thead><tr><th style="width:120px">品名</th><th style="width:80px">模板</th><th>各维度最细披露到</th><th>披露层级路径</th><th style="width:150px">可组合的最细粒度</th><th style="width:80px">操作</th></tr></thead>
           <tbody>
@@ -712,6 +713,7 @@
         <el-form-item label="最细地区">
           <el-radio-group v-model="gf.geo"><el-radio-button value="市" label="地级市" /><el-radio-button value="省" label="省" /></el-radio-group>
           <div class="small muted" style="line-height:1.6;margin-top:4px">只管到品名这一级。品名以下（材质、规格段、规格等）只出全国的数，这里不能配到省、市、销售大区。</div>
+          <div class="small" style="line-height:1.6;margin-top:4px;color:#8a5a00">分省、分市、销售大区的数现在暂不向上游提供（临时限制，放开条件待确认，需求 N-103）。这一项照常可以配置和复核，重新提供分地区的数以前用不上。</div>
         </el-form-item>
         <el-form-item label="最细时间">
           <el-radio-group v-model="gf.time"><el-radio-button value="日" label="日" /><el-radio-button value="旬" label="旬" /><el-radio-button value="月" label="月" /></el-radio-group>
@@ -722,8 +724,19 @@
           </el-radio-group>
           <div class="small muted" style="line-height:1.6;margin-top:4px">受标准化深度约束：{{ cur.name }}当前为 L{{ cur.depth }}，高于该深度的层级不可选。单规格仅在满足披露门槛时展示。</div>
         </el-form-item>
+        <el-form-item label="品名以下整周期">
+          <el-radio-group v-model="gf.whole">
+            <el-radio-button value="" :label="'按默认值（整' + wholeDef + '）'" />
+            <el-radio-button v-for="u in WHOLE_UNITS" :key="u" :value="u" :label="'整' + u" :disabled="wholeOff(u)" />
+          </el-radio-group>
+          <div class="small muted" style="line-height:1.6;margin-top:4px">查到品名以下（规格级）时，时间范围的起止要对齐的周期。全平台默认值在防反推参数页定，现在是<b>整{{ wholeDef }}</b>；这里可以给{{ cur.name }}单独设，<b>只能和默认值一样或更粗</b>，更细的选项置灰。选“按默认值”的大类跟着默认值走。</div>
+          <div v-if="wholeFiner.length" class="small" style="line-height:1.6;margin-top:2px;color:#8a5a00"><b>{{ wholeFiner.map((u) => '整' + u).join('、') }}不可选：</b>比全平台默认值（整{{ wholeDef }}）更细，单独设的整周期不得比默认值更细。要更细，先在防反推参数页把默认值改细（走变更单）。</div>
+          <div class="small muted" style="line-height:1.6;margin-top:2px">原型演示：把全平台默认值看作
+            <a href="javascript:;" v-for="u in WHOLE_UNITS.slice(0, 2)" :key="u" :style="{ margin: '0 4px', fontWeight: wholeDef === u ? 700 : 400 }" @click="setWholeDef(u)">整{{ u }}</a>（真实页面读防反推参数页当前生效的值，这里没有这个开关）</div>
+        </el-form-item>
         <el-form-item label="变更原因"><el-input v-model="gf.reason" type="textarea" :rows="2" placeholder="如：该品类在地级市的屏蔽率过高，调整为按省披露" /></el-form-item>
       </el-form>
+      <div class="tip-box small mb12" style="line-height:1.7"><b>“品名以下整周期”按大类单独设</b>（业务方 2026-12-03 12:35 UTC）：和披露粒度的其他变更一样，须由另一人复核，生效前公告。全平台默认值改粗以后，已经单独设、比新默认值更细的大类<b>随新默认值一起变粗</b>，防反推参数页的那张变更单里列出受影响的大类。默认值以后又改细时，这些大类<b>不跟着变细</b>：仍算“单独设”，停在变粗后的那一档；要变细须在这里另提变更单（业务方 2026-12-03 12:54 UTC）。</div>
       <div class="tip-box blue small">样本稀疏的品类默认更粗（如地区到省、时间到旬），以降低屏蔽率。披露粒度属于关键配置：<b>提交后须由另一人复核方可生效</b>，变更留痕，并在生效前向上游公告。价格指标的粒度不得比量指标更细。</div>
     </template>
     <template #footer><el-button @click="grainDlg = false">取消</el-button><el-button type="primary" :disabled="!gf.reason || !grainChanged" @click="submitGrain">提交复核</el-button></template>
@@ -1197,7 +1210,7 @@
   };
   const cats = M.categories.map((c) => {
     const depth = +c.depth.slice(1);
-    return Object.assign({ name: c.name, depth, geo: c.geo, time: c.time, spec: Math.min(depth, 4), products: c.products, pending: false, backfill: false }, META[c.name]);
+    return Object.assign({ name: c.name, depth, geo: c.geo, time: c.time, spec: Math.min(depth, 4), products: c.products, pending: false, backfill: false, whole: M.DIM_OPT.wholeOwn[c.name] || '' }, META[c.name]);
   });
 
   /* 牌号：钢种、别名、国标、美标、日标、欧标（近似对应） */
@@ -1341,6 +1354,7 @@
       const self = this;
       return {
         me: '林若彤', levels: LEVELS, cats, queue,
+        WHOLE_UNITS: ['旬', '月', '季'] /* 与防反推参数页“品名以下查询的整周期”的可选值一致 */, wholeDef: M.DIM_OPT.d2Combo.def.time,
         dimTab: 'tpl', bandProd: '角钢', bandVer: M.BAND_VER, valVer: M.VAL_VER, allCats: M.allCats,
         tpls: ['建材', '板材', '管材', '型材', '其他'].map((k) => Object.assign({}, M.DIM_TPL[k], { dims: M.DIM_TPL[k].dims.map((x) => Object.assign({ req: true, note: '' }, x)), paths: PATHS[k], pathIdx: 0, ver: 'DT-V1', eff: '2026-11-01', catList: M.allCats.filter((c) => (c.steel === false ? '其他' : M.CAT_TPL[c.name]) === k).map((c) => c.name) })),
         /* 主数据编辑器（MD-29）。ed 是当前打开的变更单；bandOv、attrOv、valOv、openSt 是生效后的本页覆盖值（原型只在本页生效，不改动其他页面的示例数据） */
@@ -1802,7 +1816,9 @@
         const order = this.cats.map((c) => c.name);
         return this.queue.filter((q) => (!this.qCat || q.cat === this.qCat) && (!this.qHigh || q.conf >= 0.9)).sort((a, b) => order.indexOf(a.cat) - order.indexOf(b.cat));
       },
-      grainChanged() { const c = this.cur, g = this.gf; return !!c && (c.geo !== g.geo || c.time !== g.time || c.spec !== g.spec); },
+      grainChanged() { const c = this.cur, g = this.gf; return !!c && (c.geo !== g.geo || c.time !== g.time || c.spec !== g.spec || c.whole !== g.whole); },
+      /* 品名以下整周期（业务方 2026-12-03 07:09 UTC）：全平台默认值在防反推参数页定，这里按大类单独设，单独设的不得比默认值更细 */
+      wholeFiner() { return this.WHOLE_UNITS.filter((u) => this.wholeOff(u)); },
       depthChecks() {
         const c = this.cur; if (!c) return [];
         const next = LEVELS[c.depth].t;
@@ -2131,11 +2147,23 @@
         this.$demo('复核通过，变更已生效并留痕');
       },
       reject(p) { if (p.onReject) p.onReject(); p.status = '已驳回'; p.reviewer = this.me; const c = this.cats.find((x) => x.name === p.cat); if (c) c.pending = false; this.$demo('已驳回，已通知提交人'); },
-      openGrain(row) { this.cur = row; this.gf = { geo: row.geo, time: row.time, spec: row.spec, reason: '' }; this.grainDlg = true; },
+      openGrain(row) { this.cur = row; this.gf = { geo: row.geo, time: row.time, spec: row.spec, whole: row.whole, reason: '' }; this.grainDlg = true; },
+      wholeOff(u) { return this.WHOLE_UNITS.indexOf(u) < this.WHOLE_UNITS.indexOf(this.wholeDef); },
+      /* 原型演示用：切换“全平台默认值”，看比默认值更细的选项置灰。已单独设、比新默认值更细的大类随新默认值一起变粗
+         （业务方 2026-12-03 12:35 UTC）；变粗以后仍算单独设、停在新默认值这一档，默认值再切回更细时不跟着变细（业务方 2026-12-03 12:54 UTC） */
+      setWholeDef(u) {
+        this.wholeDef = u;
+        this.cats.forEach((c) => { if (c.whole && this.wholeOff(c.whole)) c.whole = u; });
+        if (this.gf.whole && this.wholeOff(this.gf.whole)) this.gf.whole = u;
+      },
       submitGrain() {
         const c = this.cur, g = Object.assign({}, this.gf);
         const txt = (geo, time, spec) => (geo === '市' ? '地级市' : '省') + ' / ' + time + ' / ' + LEVELS[spec - 1].t;
-        this.submit('披露粒度', c, c.name + '：' + txt(c.geo, c.time, c.spec) + ' → ' + txt(g.geo, g.time, g.spec) + '（原因：' + g.reason + '）', '生效前向上游公告', () => { c.geo = g.geo; c.time = g.time; c.spec = g.spec; });
+        const wt = (w) => (w ? '单独设整' + w : '按默认值（整' + this.wholeDef + '）');
+        const parts = [];
+        if (c.geo !== g.geo || c.time !== g.time || c.spec !== g.spec) parts.push(txt(c.geo, c.time, c.spec) + ' → ' + txt(g.geo, g.time, g.spec));
+        if (c.whole !== g.whole) parts.push('品名以下整周期 ' + wt(c.whole) + ' → ' + wt(g.whole));
+        this.submit('披露粒度', c, c.name + '：' + parts.join('；') + '（原因：' + g.reason + '）', '生效前向上游公告', () => { c.geo = g.geo; c.time = g.time; c.spec = g.spec; c.whole = g.whole; });
         this.grainDlg = false;
       },
       openDepth(row) { this.cur = row; this.depthDlg = true; },

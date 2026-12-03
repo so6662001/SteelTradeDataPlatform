@@ -18,6 +18,8 @@ public abstract class EnterpriseCertificationPortContract {
     protected static final long CERTIFIED_ID = 1001L;
     protected static final String CERTIFIED_NAME = "华东某钢厂有限公司";
     protected static final String CERTIFIED_CODE = "91310000MA1K4AAA0A";
+    /** 已认证的那家企业营业执照上的经营范围。 */
+    protected static final String CERTIFIED_SCOPE = "钢铁冶炼、钢压延加工；金属制品制造";
     protected static final long IN_REVIEW_ID = 1002L;
     protected static final String IN_REVIEW_CODE = "91310000MA1K4BBB0B";
     protected static final long NOT_SUBMITTED_ID = 1003L;
@@ -95,5 +97,15 @@ public abstract class EnterpriseCertificationPortContract {
         EnterpriseCertification found = port().findByEnterpriseId(CERTIFIED_ID).orElseThrow();
 
         assertThat(found.toString()).doesNotContain(CERTIFIED_NAME).doesNotContain(CERTIFIED_CODE);
+    }
+
+    @Test
+    void 营业执照经营范围原样带出_按标识和按信用代码查到的一样_不进文字描述() {
+        EnterpriseCertification found = port().findByEnterpriseId(CERTIFIED_ID).orElseThrow();
+
+        assertThat(found.businessScope()).isEqualTo(CERTIFIED_SCOPE);
+        assertThat(port().findByCreditCode(CERTIFIED_CODE).orElseThrow().businessScope()).isEqualTo(CERTIFIED_SCOPE);
+        assertThat(port().requireCertified(CERTIFIED_ID).businessScope()).isEqualTo(CERTIFIED_SCOPE);
+        assertThat(found.toString()).doesNotContain(CERTIFIED_SCOPE).doesNotContain("钢压延");
     }
 }

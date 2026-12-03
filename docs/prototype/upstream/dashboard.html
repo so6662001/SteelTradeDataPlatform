@@ -59,7 +59,7 @@
     <el-form label-width="96px">
       <el-form-item label="导出内容">
         <el-checkbox-group v-model="exp.parts">
-          <el-checkbox value="kpi" label="概览指标" /><el-checkbox value="region" label="地区分布" /><el-checkbox value="cat" label="品类结构" /><el-checkbox value="trend" label="趋势" /><el-checkbox value="brand" label="本厂品牌" />
+          <el-checkbox value="kpi" label="概览指标" /><el-tooltip placement="top" :content="$geo.short + '（临时限制），导出里也没有这一部分'" :disabled="$geo.open"><el-checkbox value="region" :label="$geo.open ? '地区分布' : '地区分布（暂不提供）'" :disabled="!$geo.open" /></el-tooltip><el-checkbox value="cat" label="品类结构" /><el-checkbox value="trend" label="趋势" /><el-tooltip placement="top" content="本厂品牌视图是分地区的，暂不提供；全国的本厂品牌数据到多维查询导出" :disabled="$geo.open"><el-checkbox value="brand" :label="$geo.open ? '本厂品牌' : '本厂品牌（分地区，暂不提供）'" :disabled="!$geo.open" /></el-tooltip>
         </el-checkbox-group>
       </el-form-item>
       <el-form-item label="文件格式"><el-radio-group v-model="exp.fmt"><el-radio value="xlsx">Excel</el-radio><el-radio value="csv">CSV</el-radio></el-radio-group></el-form-item>
@@ -88,7 +88,7 @@
 <script>
 STP.mount({
   components: { 'up-board': UpBoard },
-  data() { return { state: 'normal', exportDlg: false, exp: { parts: ['kpi', 'region', 'cat', 'trend', 'brand'], fmt: 'xlsx', agree: false } }; },
+  data() { return { state: 'normal', exportDlg: false, exp: { parts: STP.GEO.open ? ['kpi', 'region', 'cat', 'trend', 'brand'] : ['kpi', 'cat', 'trend'], fmt: 'xlsx', agree: false } }; },
   methods: {
     doExport() {
       this.exportDlg = false;

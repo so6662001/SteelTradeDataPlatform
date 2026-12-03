@@ -3,11 +3,14 @@
  * 这一步里消失的差异记在这一条名下。全部抹平以后还剩下的，是没有解释的差异，必须是 OPEN_DIFFERENCES 里登记的那些，
  * 否则比对不通过。不能为了让比对通过往这里加东西：每一条都要写清楚为什么不算缺陷、依据是什么。
  *
- * 这个页面和原型的不同主要是四类：
+ * 这个页面和原型的不同主要是五类：
  *   1. 原型演示用的东西不做（“原型展示 N 条示例”“数字为示例”“原型：模拟赵启明复核通过”）；
  *   2. 示例数据不同：mock 的示例数据是后端任务按契约写的，企业、日期、家数和原型不一样；
  *   3. 现在没有接口的数据位：照原型画出来，取值写“—”或者整块说明等什么，按钮灰着；
- *   4. 接口的规则和原型的演示不同（下过结论的申请不能“重新审核”、通知没有通知方式、核对参数要不要复核没定）。 */
+ *   4. 接口的规则和原型的演示不同（下过结论的申请不能“重新审核”、通知没有通知方式、核对参数要不要复核没定）；
+ *   5. 原型没有、后端有的：档位调整的复核、驳回、生效前撤销（须复核的变更撤销只是申请，另一人复核通过才算撤销）。
+ *      原型连复核都只是一个演示链接，这些状态和弹窗原型没有画，没有可比的东西，也就没有能“抹平”的差异：
+ *      不放进下面的 KNOWN_DIFFERENCES（那里只放量得出来、抹得平的），写在 NOT_MEASURED 里，样子留截图（24 至 33）。 */
 import type { Page } from '@playwright/test'
 import type { Scope } from './admin-ns-downstream.measure'
 
@@ -510,7 +513,8 @@ export const OPEN_DIFFERENCES: OpenDifference[] = []
 export const NOT_MEASURED: { title: string; ref: string }[] = [
   { title: '原型的三个弹窗工程没有：“登记意向”（没有接口，按钮灰着）、“调整申报核对的参数”（要不要复核没定，入口灰着）、“排入非钢材品名字典建设”（没有接口）。原型的样子留了截图（15、16、17），没有可比的。', ref: 'OQ-352、OQ-353、OQ-354' },
   { title: '准入审核弹窗只逐项比了“认证通过、协议已签、大类都在受理范围内的贸易企业”这一种。部分不受理（上面多一句说明）、全部不受理（结论是“登记意向（暂不接入）”“退回补充”）、加工企业（“暂缓（待业务方确认）”“退回补充”）、认证没过或协议没签（只能“退回补充”）这几种的文字和原型一样，结论有哪几项听接口的（allowedConclusions），没有逐项比，看截图 18 至 20 和页面测试。', ref: 'frontend/tests/views/ns-downstream.test.ts“审核弹窗”一组；contracts 里 AdmissionDetail.allowedConclusions、approveBlockers' },
-  { title: '工程多出来的弹窗和状态原型没有画：暂缓的申请“放回待审核”（要写依据）、不是待审核的申请“查看”（只读，写明结论、要补充什么）、档位调整的“复核通过”“驳回”“生效前撤销”（公共的操作弹窗）、调整复核通过以后“待生效”的样子。看截图 21 至 26 和页面测试。〔自行决定〕', ref: 'contracts 里 reopenAdminAdmission、approveParamChange、rejectParamChange、cancelParamChange；frontend/tests/views/ns-downstream.tabs.test.ts' },
+  { title: '工程多出来的弹窗和状态原型没有画：暂缓的申请“放回待审核”（要写依据）、不是待审核的申请“查看”（只读，写明结论、要补充什么）、档位调整的“复核通过”“驳回”（公共的操作弹窗）。看截图 21 至 26 和页面测试。〔自行决定〕', ref: 'contracts 里 reopenAdminAdmission、approveParamChange、rejectParamChange；frontend/tests/views/ns-downstream.tabs.test.ts' },
+  { title: '原型没有、后端有的：档位调整生效前撤销要另一人复核。调整复核通过以后“待生效”，后面是“申请撤销”（弹窗“申请生效前撤销”，原因必填，写明“另一人复核通过才算撤销，复核以前仍按原定时间生效”）；申请以后是“撤销待复核”，那句话后面写明谁申请的、“等另一人复核；复核以前仍按原定时间生效”，申请人自己没有操作，别人（接口给的 canReviewCancel）看到“复核通过撤销”“驳回撤销”（两个弹窗，驳回意见必填）；驳回以后回到“待生效”，写明撤销申请被谁驳回、仍按原定时间生效，可以再申请；撤销待复核期间“调整档位”灰着。不须复核的变更（现在是申报核对的两个阈值）还是一个人“生效前撤销”。原型连复核都只是演示链接，这些都没有画，没有可比的；样子是照这一页“复核通过”“驳回变更”定的。看截图 27 至 33 和页面测试。〔自行决定〕', ref: 'backend/README.md“参数中心与双人复核”；contracts 里 cancelParamChange、approveParamChangeCancel、rejectParamChangeCancel、ParamChange 的 canReviewCancel 和 cancel 开头的几个字段；frontend/tests/views/ns-downstream.tabs.test.ts；e2e/tests/ns-downstream.spec.ts' },
   { title: '申请列表、意向列表只逐格比了第一行；核对列表四行都比了。申请的所在地：原型写“江苏 · 无锡”，工程按行政区划代码查行政区划的全称（真实环境里是“江苏省 · 苏州市”，省的写法比原型多一个“省”字）；mock 的申请没有所在地，比对里看不到这一处，页面测试里有。规模档：接口给的是档位编码，钢材的档位页面写成文字，非钢材的档位现在没有名称的接口，原样显示编码；mock 的申请没有规模档，比对里看不到，页面测试里有。', ref: 'frontend/tests/views/ns-downstream.test.ts“所在地写行政区划的名称”；OQ-357、OQ-358' },
   { title: '意向列表“已通知”的行：原型下面的小字是“2026-11-18 ‘配套辅材’开放受理后通知，已提交准入申请”，工程是“2026-11-24 通知可以接入，等企业重新提交”（接口只有最近一次通知的时间，没有通知的是哪些大类）。mock 的示例里没有已通知的行，没有比，页面测试里有。', ref: 'contracts 里 AdmissionListItem.scopeNoticedAt；frontend/tests/views/ns-downstream.test.ts' },
   { title: '申报核对的说明框里参数有在途调整时后面的那句话（原型：“待复核：连续 4 个月、占比不低于 10%（提交人 林若彤）”；工程：两个参数各一句，带“撤回”或“复核通过”“驳回”）。入口现在灰着，走不到，没有比；页面测试里用“接口说须复核”的 mock 走过。', ref: 'frontend/tests/views/ns-downstream.tabs.test.ts“调整核对参数（接口说须复核时）”' },

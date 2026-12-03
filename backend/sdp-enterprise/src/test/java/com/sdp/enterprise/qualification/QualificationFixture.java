@@ -97,6 +97,8 @@ final class QualificationFixture {
     final QualificationChecklistService checklist;
     final QualificationExpiryJob expiry;
     final QualificationStatistics statistics;
+    /** 读不到购买主体的应用里的统计：归并关系答不了。 */
+    final QualificationStatistics ownStatistics;
     final QualificationScopeQueries scope;
     final QualificationScopeQueries ownScope;
 
@@ -136,9 +138,12 @@ final class QualificationFixture {
         checklist = new QualificationChecklistService(items, ids, captured, db.appTransaction(), clock);
         expiry = new QualificationExpiryJob(qualifications, notifier, properties, ids, captured,
                 db.appTransaction(), clock);
-        statistics = new QualificationStatistics(qualifications, applicationStore, categories, properties, clock);
-        scope = new QualificationScopeQueries(qualifications, new BuyerGroupLookup(buyers),
+        BuyerGroupLookup groups = new BuyerGroupLookup(buyers);
+        statistics = new QualificationStatistics(qualifications, applicationStore, categories, groups, properties,
                 clock);
+        ownStatistics = new QualificationStatistics(qualifications, applicationStore, categories,
+                new SdpQualificationAutoConfiguration.OwnEnterpriseGroupLookup(), properties, clock);
+        scope = new QualificationScopeQueries(qualifications, groups, clock);
         ownScope = new QualificationScopeQueries(qualifications,
                 new SdpQualificationAutoConfiguration.OwnEnterpriseGroupLookup(), clock);
     }

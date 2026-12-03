@@ -8,10 +8,12 @@
  * （ns-downstream.live.seed.sql）：名称以 E2E-T-M1-20- 开头，企业标识 9676001 至 9676006（7I 线专用段）。
  * 用例会改它们的申请状态和核对的跟进状态，所以每跑一次之前都要重新 seed，跑完 clean。别的企业只读，不改。
  *
- * 平台参数一条都不让它生效：规模档的调整只走“提交（生效日期 30 天以后）→ 撤回”和“提交 → 另一人复核通过 → 生效前撤销”，
+ * 平台参数一条都不让它生效：规模档的调整只走“提交（生效日期 30 天以后）→ 撤回”和
+ * “提交 → 另一人复核通过 → 申请撤销 → 另一个账号复核通过撤销”（须复核的变更只调“生效前撤销”不算撤掉，
+ * 变更还在途，会留在共用库里；所以用例最后核对后端没有这条线留下的在途变更）。
  * 提交的原因都以 E2E-T-M1-20- 开头，清理脚本按这个删；申报核对的两个阈值不提交（页面上入口也灰着）。
  *
- * 清不掉的：审计库里每次登录、每次查看申请、每次变更各一条（审计只能追加）。
+ * 清不掉的：审计库里每次登录、每次查看申请、每次变更各一条，加上“申请撤销的人复核自己的撤销申请，已拒绝”一条（审计只能追加）。
  * 没有走的：
  *   - 准入“通过”：测试环境没接企业认证（后端报 5660），通过以后还会建企业档案和板块状态，共用库里收拾不干净；
  *   - “登记意向”和后面的“通知可以接入”“批量通知”：业务库里现在没有不在受理范围内的大类，真实环境里造不出
@@ -29,7 +31,7 @@ const B = { id: '9676002', name: `${PREFIX}乙辅材经营部` }
 const C = { id: '9676003', name: `${PREFIX}丙金属加工厂` }
 const D = { id: '9676004', name: `${PREFIX}丁钢贸有限公司` }
 const E = { id: '9676005', name: `${PREFIX}戊五金有限公司` }
-/* 己没有画像，只看不操作：对没有画像的企业提醒、记录说明，后端现在改了状态却返回 5001（见 seed.sql 里的说明） */
+/* 己没有画像。对没有画像的企业记录说明，后端以前改了状态却返回 5001（OQ-361），主干已经修了，这里操作一次核对 */
 const F = { id: '9676006', name: `${PREFIX}己建材经营部` }
 const BAND_TYPE = 'NS_SCALE_BAND'
 const BANDS_NOW = ['500 万元以下', '500–2000 万元', '2000 万–1 亿元', '1 亿元以上']
@@ -105,6 +107,18 @@ interface ParamDto {
   value: string
   reviewRequired: boolean
 }
+interface ChangeDto {
+  changeId: string
+  status: string
+  reason: string
+  cancelStatus?: string
+  cancelApplicantName?: string
+  cancelReviewerName?: string
+  withdrawnByName?: string
+  withdrawReason?: string
+  canCancel: boolean
+  canReviewCancel?: boolean
+}
 interface InFlightDto {
   changeId: string
   status: string
@@ -128,6 +142,9 @@ async function api<T>(page: Page, path: string): Promise<T> {
 const admissions = async (page: Page): Promise<AdmissionDto[]> => (await api<{ items: AdmissionDto[] }>(page, '/api/biz/admin/admissions?pageSize=100')).items
 const admission = (page: Page, id: string): Promise<AdmissionDto> => api<AdmissionDto>(page, `/api/biz/admin/admissions/${id}`)
 const checks = async (page: Page): Promise<CheckDto[]> => (await api<{ items: CheckDto[] }>(page, '/api/biz/admin/declaration-checks?pageSize=100')).items
+const bandChanges = async (page: Page): Promise<ChangeDto[]> => (await api<{ items: ChangeDto[] }>(page, `/api/biz/param-changes?paramType=${BAND_TYPE}&objectKey=default&pageSize=100`)).items
+const bandChange = async (page: Page, changeId: string): Promise<ChangeDto> => (await api<{ change: ChangeDto }>(page, `/api/biz/param-changes/${changeId}`)).change
+const IN_FLIGHT = ['IN_REVIEW', 'PENDING_EFFECTIVE', 'CANCEL_REVIEW']
 const bandObject = (page: Page): Promise<BandDto> => api<BandDto>(page, `/api/biz/param-objects/current?paramType=${BAND_TYPE}&objectKey=default`)
 
 /** 走替身登录页：点种子账号那一行的“以它登录”，登录后回到这个页面 */
@@ -395,6 +412,28 @@ test('戊：记录说明“企业说明了原因，申报不用改”以后，�
   await expect(row.nth(6)).toHaveText('—')
 })
 
+test('己：没有画像的企业也能记录说明（OQ-361 修了以后）：后端返回成功，列表是已说明，所在地还是“—”', async ({ page }) => {
+  await openAs(page, 'op_operator')
+  await tab(page, 'mis').click()
+  await expect(rowOf(pane(page, 'mis'), F.name).locator('td').nth(0)).toHaveText(`${F.name}—`)
+  await rowOf(pane(page, 'mis'), F.name).getByRole('button', { name: '记录说明' }).click()
+  const dlg = dialog(page, '记录企业的说明')
+  await dlg.locator('textarea').fill(`${PREFIX}联调：没有画像的企业记录说明`)
+  /* 后端要是还返回 5001，这里等不到“已记录”，用例最后还会因为那个失败的请求不通过 */
+  await dlg.getByRole('button', { name: '保存' }).click()
+  await expect(message(page, '已记录')).toBeVisible()
+  await expect(dlg).toBeHidden()
+
+  const after = (await checks(page)).find((c) => c.enterpriseId === F.id)!
+  expect(after.status).toBe('EXPLAINED')
+  expect(after.note).toBe(`${PREFIX}联调：没有画像的企业记录说明`)
+  expect(after.cityName).toBeUndefined()
+  const row = rowOf(pane(page, 'mis'), F.name).locator('td')
+  await expect(row.nth(0)).toHaveText(`${F.name}—`)
+  await expect(row.nth(5)).toContainText('已说明')
+  await expect(row.nth(6)).toHaveText('—')
+})
+
 test('按大类统计：没有接口，两张表都只有说明', async ({ page }) => {
   await openAs(page, 'op_operator')
   await tab(page, 'stat').click()
@@ -429,12 +468,20 @@ test('规模档：现行的四档和后端一致；提交调整（30 天以后�
   await expect(band(page).getByRole('button', { name: '调整档位' })).toBeEnabled()
 })
 
-test('规模档：运营提交，超级管理员复核通过以后是待生效，生效前撤销，现行值始终不变', async ({ page, browser }) => {
+test('规模档：运营提交、超管复核通过以后待生效；生效前撤销只是申请，申请人自己不能复核，另一个账号驳回以后回到待生效，再申请、另一个账号复核通过才算撤销；现行值始终不变', async ({ page, browser }) => {
+  test.setTimeout(120_000)
   await openAs(page, 'op_operator')
   await openBand(page)
-  const eff = await submitBandChange(page, `${PREFIX}联调：复核以后生效前撤销，不生效`)
+  const eff = await submitBandChange(page, `${PREFIX}联调：复核以后申请撤销，另一人复核通过撤销，不生效`)
   /* 提交人自己只有“撤回” */
   await expect(pending(page).locator('a')).toHaveText(['撤回'])
+  const changeId = (await bandObject(page)).inFlight!.changeId
+  const who = '提交人 虚构用户31，复核人 虚构用户36'
+  const reopenBand = async (p: Page): Promise<void> => {
+    await p.reload()
+    await expect(p.locator('.stp-page-head h1')).toHaveText('非钢材下游准入与申报核对')
+    await openBand(p)
+  }
 
   const context = await browser.newContext({ baseURL: new URL(page.url()).origin })
   const other = await context.newPage()
@@ -448,23 +495,82 @@ test('规模档：运营提交，超级管理员复核通过以后是待生效�
     await expect(info(approve, '生效')).toHaveText(`${eff} 生效`)
     await approve.getByRole('button', { name: '复核通过' }).click()
     await expect(message(other, '复核通过，新档位将按生效日期启用')).toBeVisible()
-    await expect(pending(other)).toContainText(`待生效的调整：${BANDS_NEXT}，${eff} 生效（提交人 虚构用户31，复核人 虚构用户36）。`)
+    await expect(pending(other)).toHaveText(`待生效的调整：${BANDS_NEXT}，${eff} 生效（${who}）。 申请撤销`)
     const approved = await bandObject(other)
     expect(approved.inFlight?.status).toBe('PENDING_EFFECTIVE')
     expect(approved.value, '复核通过了也还没有生效').toBe('[500,2000,10000]')
     await expect(band(other).locator('.band-row .box b')).toHaveText(BANDS_NOW)
 
-    await pending(other).locator('a', { hasText: '生效前撤销' }).click()
-    const cancel = dialog(other, '生效前撤销')
-    await cancel.locator('textarea').fill(`${PREFIX}联调：撤销，不让它生效`)
-    await cancel.getByRole('button', { name: '撤销' }).click()
-    await expect(message(other, '已撤销，现行的取值不变')).toBeVisible()
+    /* 超管申请撤销：只是申请，变更还在途 */
+    await pending(other).locator('a', { hasText: '申请撤销' }).click()
+    const request = dialog(other, '申请生效前撤销')
+    await expect(request.locator('.el-dialog__body .tip-box')).toHaveText('另一人复核通过才算撤销，复核以前仍按原定时间生效。撤销以后这条变更作废，现行的取值不变。')
+    await expect(request.getByRole('button', { name: '申请撤销' })).toBeDisabled()
+    await request.locator('textarea').fill(`${PREFIX}联调：第一次申请撤销，等运营驳回`)
+    await request.getByRole('button', { name: '申请撤销' }).click()
+    await expect(message(other, '已申请撤销，等另一人复核；复核以前仍按原定时间生效')).toBeVisible()
+    await expect(pending(other)).toHaveText(`撤销待复核的调整：${BANDS_NEXT}，${eff} 生效（${who}）。虚构用户36 已申请撤销，等另一人复核；复核以前仍按原定时间生效。`)
+    await expect(pending(other).locator('a'), '申请人自己没有复核撤销的操作').toHaveCount(0)
+    await expect(band(other).getByRole('button', { name: '调整档位' })).toBeDisabled()
+    const applied = await bandObject(other)
+    expect(applied.inFlight?.status, '申请了撤销，变更还在途').toBe('CANCEL_REVIEW')
+    expect(applied.value).toBe('[500,2000,10000]')
+    const mine = await bandChange(other, changeId)
+    expect([mine.status, mine.cancelStatus, mine.cancelApplicantName, mine.canReviewCancel, mine.canCancel]).toEqual(['CANCEL_REVIEW', 'APPLIED', '虚构用户36', false, false])
+    /* 页面上不给入口；申请人绕过页面直接调接口，后端也拒绝（1530） */
+    const self = await other.request.post(`/api/biz/param-changes/${changeId}/cancel/approve`, { data: {} })
+    expect([self.status(), (await body<null>(self)).code], '申请撤销的人复核自己的撤销申请').toEqual([403, 1530])
+    expect((await bandObject(other)).inFlight?.status).toBe('CANCEL_REVIEW')
+
+    /* 运营（不是申请人）看到“复核通过撤销”“驳回撤销”；先驳回：回到待生效，生效时间不变 */
+    await reopenBand(page)
+    await expect(pending(page)).toHaveText(`撤销待复核的调整：${BANDS_NEXT}，${eff} 生效（${who}）。虚构用户36 已申请撤销，等另一人复核；复核以前仍按原定时间生效。 复核通过撤销 驳回撤销`)
+    expect((await bandChange(page, changeId)).canReviewCancel).toBe(true)
+    await expect(band(page).getByRole('button', { name: '调整档位' })).toBeDisabled()
+    await pending(page).locator('a', { hasText: '驳回撤销' }).click()
+    const reject = dialog(page, '驳回撤销')
+    await expect(info(reject, '申请撤销')).toHaveText(/^虚构用户36 · \d{4}-\d\d-\d\d \d\d:\d\d$/)
+    await expect(info(reject, '撤销原因')).toHaveText(`${PREFIX}联调：第一次申请撤销，等运营驳回`)
+    await expect(reject.getByRole('button', { name: '驳回撤销' })).toBeDisabled()
+    await reject.locator('textarea').fill(`${PREFIX}联调：驳回撤销，回到待生效`)
+    await reject.getByRole('button', { name: '驳回撤销' }).click()
+    await expect(message(page, '已驳回撤销，变更仍按原定时间生效')).toBeVisible()
+    await expect(pending(page)).toHaveText(`待生效的调整：${BANDS_NEXT}，${eff} 生效（${who}）。撤销申请已被 虚构用户31 驳回，仍按原定时间生效。 申请撤销`)
+    const back = await bandChange(page, changeId)
+    expect([back.status, back.cancelStatus, back.cancelReviewerName, back.canCancel]).toEqual(['PENDING_EFFECTIVE', 'REJECTED', '虚构用户31', true])
+    expect((await bandObject(page)).inFlight?.status, '驳回以后还在途').toBe('PENDING_EFFECTIVE')
+    await expect(band(page).getByRole('button', { name: '调整档位' })).toBeDisabled()
+
+    /* 运营再申请（申请人不限原来那个人），这一次由超管复核通过：变更这才算撤销 */
+    await pending(page).locator('a', { hasText: '申请撤销' }).click()
+    const again = dialog(page, '申请生效前撤销')
+    await expect(info(again, '上次申请撤销')).toHaveText(`虚构用户36 申请，虚构用户31 驳回：${PREFIX}联调：驳回撤销，回到待生效`)
+    await again.locator('textarea').fill(`${PREFIX}联调：再申请撤销，不让它生效`)
+    await again.getByRole('button', { name: '申请撤销' }).click()
+    await expect(message(page, '已申请撤销，等另一人复核；复核以前仍按原定时间生效')).toBeVisible()
+    await expect(pending(page)).toHaveText(`撤销待复核的调整：${BANDS_NEXT}，${eff} 生效（${who}）。虚构用户31 已申请撤销，等另一人复核；复核以前仍按原定时间生效。`)
+    await expect(pending(page).locator('a')).toHaveCount(0)
+
+    await reopenBand(other)
+    await expect(pending(other).locator('a')).toHaveText(['复核通过撤销', '驳回撤销'])
+    await pending(other).locator('a', { hasText: '复核通过撤销' }).click()
+    const pass = dialog(other, '复核通过撤销')
+    await expect(info(pass, '撤销原因')).toHaveText(`${PREFIX}联调：再申请撤销，不让它生效`)
+    await pass.getByRole('button', { name: '复核通过撤销' }).click()
+    await expect(message(other, '已复核通过撤销，现行的取值不变')).toBeVisible()
     await expect(pending(other)).toHaveCount(0)
     const after = await bandObject(other)
     expect(after.inFlight).toBeUndefined()
     expect(after.value).toBe('[500,2000,10000]')
     expect(after.versionNo, '没有生效过，版本号没有变').toBe(0)
+    const done = await bandChange(other, changeId)
+    expect([done.status, done.cancelStatus, done.cancelReviewerName, done.withdrawnByName, done.withdrawReason]).toEqual(['WITHDRAWN', 'APPROVED', '虚构用户36', '虚构用户31', `${PREFIX}联调：再申请撤销，不让它生效`])
     await expect(band(other).locator('[data-role=band-history] tbody')).toHaveText('还没有调整过，用的是初始值')
+    await expect(band(other).getByRole('button', { name: '调整档位' })).toBeEnabled()
+
+    /* 这条线提交过的规模档变更后端里一条在途的都没有（留下在途的变更会挡住别的线提交） */
+    const left = (await bandChanges(other)).filter((c) => c.reason.startsWith(PREFIX) && IN_FLIGHT.includes(c.status))
+    expect(left.map((c) => `${c.changeId} ${c.status}`), '这条线留在后端的在途变更').toEqual([])
   } finally {
     await context.close()
   }

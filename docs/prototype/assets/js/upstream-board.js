@@ -279,7 +279,7 @@
 
   <!-- ========== 非钢材一组（数量） ========== -->
   <template v-if="grp === 'ns' || grp === 'both'">
-  <div class="grp-head"><span class="unit-pill ns">非钢材 · 数量</span><span>以下各项按数量统计，每个品名用自己的数量单位。不同品名之间不合计，也不与钢材的吨位相加；地区最细到省，暂不提供价格指标。</span></div>
+  <div class="grp-head"><span class="unit-pill ns">非钢材 · 数量</span><span>以下各项按数量统计，每个品名用自己的数量单位。不同品名之间不合计，也不与钢材的吨位相加；{{ $geo.open ? '地区最细到省，' : '都是全国的数，' }}暂不提供价格指标。</span></div>
   <div class="card">
     <div class="card-title"><span>非钢材品类<small>{{ nsCatName }} · 点一行，下面各块切换到这个品名</small></span><a v-if="!demo" href="query.html" style="font-weight:400;font-size:13px">到多维查询按规格查看 ›</a></div>
     <table class="plain-table ns-pick">
@@ -296,7 +296,11 @@
     <div class="stat"><div class="label">贡献企业数</div><div class="value" style="font-size:20px"><contrib-tag :n="nsCur.n" /></div><div class="foot"><span>数据池 {{ poolTotal }} 家里，上传过这个品名的企业</span></div></div>
   </div>
   <div class="grid c2">
-    <div class="card">
+    <div v-if="!$geo.open" class="card">
+      <div class="card-title"><span>{{ nsProd }} · 分省<small>暂不提供</small></span></div>
+      <geo-hold :what="nsProd + ' 分省'" :brief="grp !== 'ns'" :to="grp !== 'ns' ? '原因见下面钢材一组“地区分布”一块。' : ''"></geo-hold>
+    </div>
+    <div v-else class="card">
       <div class="card-title"><span>{{ nsProd }} · 分省<small>单位：{{ nsCur.unit }} · 地区最细到省</small></span>
         <el-radio-group v-model="nsMetric" size="small"><el-radio-button label="销量" value="sales" /><el-radio-button label="库存" value="stock" /></el-radio-group></div>
       <el-table :data="nsProvRows" size="small" height="300" :row-class-name="rowClass">
@@ -318,6 +322,7 @@
     <div class="card-title"><span>本厂品牌视图（非钢材）<small>{{ nsProd }} · 单位：{{ nsCur.unit }} · 其他品牌合并为“其他品牌”展示</small></span>
       <span class="right"><el-tag type="info" size="small" effect="plain">竞品品牌不实名披露</el-tag></span></div>
     <div v-if="!ownNs" class="empty-block" style="padding:26px 0">{{ mfr.short }}在“{{ nsCatName }}”大类没有登记品牌，这一组没有本厂品牌视图。<br><span class="small">本厂品牌按品牌主数据里登记在本购买主体名下的品牌认定，在大类内识别；这一组的数据仍可照常查看，品牌全部计入“其他品牌”。</span></div>
+    <geo-hold v-else-if="!$geo.open" what="本厂品牌在各省的销量、份额和渠道库存" brief :to="grp !== 'ns' ? '原因见下面钢材一组“地区分布”一块。' : '原因见上面“分省”一块。'">全国的本厂品牌销量与库存，可以到多维查询把品牌选为“本厂”查看。</geo-hold>
     <template v-else>
       <el-table :data="nsBrandRows" size="small">
         <el-table-column prop="name" label="省份" min-width="100" />
@@ -336,7 +341,7 @@
 
   <!-- ========== 钢材一组（吨） ========== -->
   <template v-if="grp !== 'ns'">
-  <div class="grp-head"><span class="unit-pill">钢材 · 吨</span><span v-if="demo">以下指标卡、地区分布、趋势、品类结构与本厂品牌视图，都是按吨位统计的钢材；非钢材按数量另列一组，两者不合计。</span><span v-else>以下各项按吨位统计，<b>合计只含贵厂的资格大类：{{ steelCats.join('、') }}</b>。占比和份额的分母也是这几个大类的合计，不提供占全部品类的比例。</span></div>
+  <div class="grp-head"><span class="unit-pill">钢材 · 吨</span><span v-if="demo">以下指标卡、趋势、品类结构{{ $geo.open ? '、地区分布与本厂品牌视图' : '' }}，都是按吨位统计的钢材；非钢材按数量另列一组，两者不合计。</span><span v-else>以下各项按吨位统计，<b>合计只含贵厂的资格大类：{{ steelCats.join('、') }}</b>。占比和份额的分母也是这几个大类的合计，不提供占全部品类的比例。</span></div>
   <div class="grid c5">
     <stat-card label="昨日销量" :value="K.sales" unit="吨" :mom="K.salesMom" :yoy="K.salesYoy" mom-label="较上周同日" icon="Sell" tip="销售出库重量 − 销售退货重量，按出库日期归属；环比与上周同一星期的那天比较，避免周末成交偏少造成的波动"></stat-card>
     <stat-card label="昨日日末库存" :value="K.stock" unit="吨" :mom="K.stockMom" :yoy="K.stockYoy" mom-label="日环比" icon="Box" tip="货权属于上传企业的账面实物库存，日末全量快照"></stat-card>
@@ -357,10 +362,14 @@
       <thead><tr><th>品名</th><th class="c">数量单位</th><th class="r">昨日销量</th><th class="r">昨日日末库存</th><th class="r">近 7 日日均销量</th><th class="r">库存可销天数</th><th class="c">贡献企业数</th></tr></thead>
       <tbody><tr v-for="r in nsRows" :key="r.name"><td><b>{{ r.name }}</b></td><td class="c"><span class="unit-pill ns">{{ r.unit }}</span></td><td class="r"><span class="num">{{ $fmt(r.sales) }}</span></td><td class="r"><span class="num">{{ $fmt(r.stock) }}</span></td><td class="r"><span class="num">{{ $fmt(r.avg7) }}</span></td><td class="r"><span class="num">{{ r.days }}</span> 天</td><td class="c"><contrib-tag :n="r.n" /></td></tr></tbody>
     </table>
-    <div class="small muted mt8">不同数量单位之间不相加，所以这里没有合计行，也没有占比；数量不换算成吨位。非钢材暂不提供价格指标，地区最细到省。非钢材的范围与各品名的数量单位由业务方确定，此处为示例。</div>
+    <div class="small muted mt8">不同数量单位之间不相加，所以这里没有合计行，也没有占比；数量不换算成吨位。非钢材暂不提供价格指标{{ $geo.open ? '，地区最细到省' : '' }}。非钢材的范围与各品名的数量单位由业务方确定，此处为示例。</div>
   </div>
 
-  <div class="grid" style="grid-template-columns:minmax(0,11fr) minmax(0,10fr)">
+  <div v-if="!$geo.open" class="card">
+    <div class="card-title"><span>地区分布<small>暂不提供</small></span></div>
+    <geo-hold what="地区分布地图、省级排行、地级市下钻"></geo-hold>
+  </div>
+  <div v-else class="grid" style="grid-template-columns:minmax(0,11fr) minmax(0,10fr)">
     <div class="card">
       <div class="card-title">
         <span>地区分布<small>{{ mapLevel==='china' ? '全国 · 省级（点击省份下钻）' : mapProv + ' · 地级市' }}</small></span>
@@ -452,8 +461,9 @@
         </el-table>
       </div>
       <div v-if="wp" class="small mt8" style="padding:6px 8px;line-height:1.6;color:#1f5fbf;background:#f3f8ff;border:1px solid #d6e6fb;border-radius:4px">品名以下的数按<b>整周期</b>给：这里是上一个整{{ wp.level }}（{{ wp.text }}，{{ wp.range[0] }} 至 {{ wp.range[1] }}），不是昨日的数；当期没有结束，本期结束后可查。原因：规格级的格子细，相差一天的两个范围相减会得到单日的数。大类、品名一级仍是昨日的数。</div>
-      <div class="small mt8" style="padding:6px 8px;line-height:1.6;color:#8a5a00;background:#fff8e6;border:1px solid #ffe2a8;border-radius:4px"><b>规格明细只提供全国的，分地区只到品名。</b>上面“地区分布”到省、市，只到品名这一级；这里品名以下的规格明细是全国的数，不随地区分布的下钻变化，销售大区同样只出到品名。原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。披露门槛不变。分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变。</div>
-      <div class="small muted mt8">品名以下按该品类的统计维度查看：管材直接到单一规格 × 实际壁厚，板材直接到实际厚度 × 实际宽度，都不分段；建材为规格，型材为规格加公斤段或负差段（按品名固定其一）；不提供按壁厚、宽度的列合计；冷轧及涂镀的标准化深度到材质，模板维度已采集、暂不披露。优特钢、不锈钢样本较稀疏，最细披露粒度为“地区到省、时间到旬”；看板为日粒度，这两个大类合并为“其他”一行，分品类数据请到<a v-if="!demo" href="query.html">多维查询</a><template v-else>多维查询</template>按旬查看。</div>
+      <div v-if="!$geo.open" class="small mt8" style="padding:6px 8px;line-height:1.6;color:#8a5a00;background:#fff8e6;border:1px solid #ffe2a8;border-radius:4px"><b>这里的大类、品名和品名以下的规格明细都是全国的数。</b>分省、分市、销售大区的数暂不提供（临时限制，见上面“地区分布”一块）；销售大区以后放开，也只出到品名。披露门槛不变。</div>
+      <div v-else class="small mt8" style="padding:6px 8px;line-height:1.6;color:#8a5a00;background:#fff8e6;border:1px solid #ffe2a8;border-radius:4px"><b>规格明细只提供全国的，分地区只到品名。</b>上面“地区分布”到省、市，只到品名这一级；这里品名以下的规格明细是全国的数，不随地区分布的下钻变化，销售大区同样只出到品名。原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。披露门槛不变。分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变。</div>
+      <div class="small muted mt8">品名以下按该品类的统计维度查看：管材直接到单一规格 × 实际壁厚，板材直接到实际厚度 × 实际宽度，都不分段；建材为规格，型材为规格加公斤段或负差段（按品名固定其一）；不提供按壁厚、宽度的列合计；冷轧及涂镀的标准化深度到材质，模板维度已采集、暂不披露。优特钢、不锈钢样本较稀疏，最细披露粒度为“{{ $geo.open ? '地区到省、' : '' }}时间到旬”；看板为日粒度，这两个大类合并为“其他”一行，分品类数据请到<a v-if="!demo" href="query.html">多维查询</a><template v-else>多维查询</template>按旬查看。</div>
     </div>
     <div class="card" v-if="priceOn">
       <div class="card-title"><span>量价速览<small>含税、自提、非暂估 · 加权均价 · 元/吨 · 日粒度（标“旬”的为旬粒度）</small></span><a v-if="!demo" href="price.html" style="font-weight:400;font-size:13px">进入量价视图 ›</a></div>
@@ -468,9 +478,10 @@
   </div>
 
   <div class="card">
-    <div class="card-title"><span>本厂品牌视图<small v-if="ownSteel">{{ brandName }} 品牌在各地区的渠道动销 · 其他品牌合并为“其他品牌”展示</small><small v-else>钢材</small></span>
+    <div class="card-title"><span>本厂品牌视图<small v-if="ownSteel && $geo.open">{{ brandName }} 品牌在各地区的渠道动销 · 其他品牌合并为“其他品牌”展示</small><small v-else-if="ownSteel">{{ brandName }} · 分地区暂不提供</small><small v-else>钢材</small></span>
       <span class="right"><el-tag type="info" size="small" effect="plain">竞品品牌不实名披露</el-tag></span></div>
     <div v-if="!ownSteel" class="empty-block" style="padding:26px 0">{{ mfr.short }}在钢材各大类没有登记品牌，这一组没有本厂品牌视图。<br><span class="small">本厂品牌按品牌主数据里登记在本购买主体名下的品牌认定，在大类内识别；钢材数据仍可照常查看，品牌全部计入“其他品牌”。</span></div>
+    <geo-hold v-else-if="!$geo.open" :what="brandName + ' 品牌在各地区的销量、份额和渠道库存'" brief to="原因见上面“地区分布”一块。">全国的本厂品牌销量与库存，可以到多维查询把品牌选为“本厂”查看。</geo-hold>
     <div v-else class="grid" style="grid-template-columns: minmax(0,1fr) 500px; margin-bottom:0">
       <ve-chart :option="brandOption" height="290px"></ve-chart>
       <el-table :data="brandRows" size="small" height="290">

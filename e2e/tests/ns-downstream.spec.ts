@@ -9,7 +9,9 @@
  *     通知会被拒绝（3650）；成功以后页面怎么变在视图测试里用改过的返回看（frontend/tests/views/ns-downstream.test.ts）；
  *   - “调整核对参数”：后端把两个阈值登记成不须复核，原型要求须另一人复核，没有定以前页面上灰着。
  * mock 里登录的人固定是“林若彤”。规模档的调整要另一人复核：用例里借开发服务器把 mock 里那条变更的提交人改成“赵启明”
- * （frontend/src/mock/handlers/ns-downstream.ts 的 withNsBandMockChange，和视图测试用的是同一个），再由她复核。 */
+ * （frontend/src/mock/handlers/ns-downstream.ts 的 withNsBandMockChange，和视图测试用的是同一个），再由她复核。
+ * 生效前撤销也要另一人复核：她自己申请的，页面上没有复核的操作；“别人申请的”同样借 mock 把申请人改成“赵启明”
+ * （withNsBandMockCancelRequest）。 */
 import { type Locator, type Page } from '@playwright/test'
 import { expect, expectPath, test, type Shell } from '../support/fixtures'
 import { pagePath, type RoleCode } from '../support/registry'
@@ -67,16 +69,21 @@ async function openApplication(page: Page, index: number, title: '准入审核' 
 }
 
 /** 借开发服务器调这一页 mock 里给示例和测试用的函数（和页面用的是同一个模块实例） */
-async function seedBandChange(page: Page, by: string, status?: 'PENDING_EFFECTIVE'): Promise<void> {
-  await page.evaluate(
-    async ([who, st]) => {
-      const path = '/src/mock/handlers/ns-downstream.ts'
-      const m = (await import(/* @vite-ignore */ path)) as { withNsBandMockChange(by?: string): void; setNsParamMockStatus(id: string, status: string): void; NS_NEXT_CHANGE: string }
-      m.withNsBandMockChange(who)
-      if (st) m.setNsParamMockStatus(m.NS_NEXT_CHANGE, st)
-    },
-    [by, status ?? ''] as const,
-  )
+async function seedBandChange(page: Page, by: string): Promise<void> {
+  await page.evaluate(async (who) => {
+    const path = '/src/mock/handlers/ns-downstream.ts'
+    const m = (await import(/* @vite-ignore */ path)) as { withNsBandMockChange(by?: string): void }
+    m.withNsBandMockChange(who)
+  }, by)
+}
+
+/** 赵启明提交、林若彤复核通过的调整，申请了生效前撤销，等另一人复核。applicant 是申请撤销的人 */
+async function seedBandCancelRequest(page: Page, applicant: string): Promise<void> {
+  await page.evaluate(async (who) => {
+    const path = '/src/mock/handlers/ns-downstream.ts'
+    const m = (await import(/* @vite-ignore */ path)) as { withNsBandMockCancelRequest(applicant?: string): void }
+    m.withNsBandMockCancelRequest(who)
+  }, applicant)
 }
 
 const band = (page: Page): Locator => pane(page, 'band').locator('[data-role=band]')
@@ -397,7 +404,7 @@ test.describe('非钢材下游准入与申报核对 · 非钢材规模档', () =
     await expect(edit).toBeEnabled()
   })
 
-  test('别人提交的调整：复核通过以后等生效日期，写明提交人和复核人；生效前可以撤销，撤销以后现行的档位不变', async ({ page, shell }) => {
+  test('别人提交的调整：复核通过以后等生效日期，写明提交人和复核人；生效前撤销只是申请，申请以后是撤销待复核，自己不能复核', async ({ page, shell }) => {
     await openPage(page, shell)
     await seedBandChange(page, OTHER)
     await openBand(page)
@@ -411,18 +418,65 @@ test.describe('非钢材下游准入与申报核对 · 非钢材规模档', () =
     await expect(approve.locator('.el-dialog__body .tip-box')).toHaveText('复核通过后等到生效日期启用，生效前可以撤销。复核须由提交人以外的另一人完成。')
     await approve.getByRole('button', { name: '复核通过' }).click()
     await expect(message(page, '复核通过，新档位将按生效日期启用')).toBeVisible()
-    await expect(pending(page)).toHaveText(`待生效的调整：${BANDS_NEXT}，2026-12-24 生效（提交人 ${OTHER}，复核人 ${ME}）。 生效前撤销`)
+    await expect(pending(page)).toHaveText(`待生效的调整：${BANDS_NEXT}，2026-12-24 生效（提交人 ${OTHER}，复核人 ${ME}）。 申请撤销`)
     await expect(band(page).locator('.band-row .box b').first()).toHaveText('500 万元以下')
 
-    await pending(page).locator('a', { hasText: '生效前撤销' }).click()
-    const cancel = dialog(page, '生效前撤销')
-    await expect(cancel.getByRole('button', { name: '撤销' })).toBeDisabled()
+    await pending(page).locator('a', { hasText: '申请撤销' }).click()
+    const cancel = dialog(page, '申请生效前撤销')
+    await expect(cancel.locator('.el-dialog__body .tip-box')).toHaveText('另一人复核通过才算撤销，复核以前仍按原定时间生效。撤销以后这条变更作废，现行的取值不变。')
+    await expect(cancel.getByRole('button', { name: '申请撤销' })).toBeDisabled()
+    await expect(cancel.locator('.el-dialog__footer')).toContainText('请填写：撤销原因')
     await cancel.locator('textarea').fill('分界值还要再核一遍，先撤销。')
-    await cancel.getByRole('button', { name: '撤销' }).click()
-    await expect(message(page, '已撤销，现行的取值不变')).toBeVisible()
+    await cancel.getByRole('button', { name: '申请撤销' }).click()
+    await expect(message(page, '已申请撤销，等另一人复核；复核以前仍按原定时间生效')).toBeVisible()
+    await expect(cancel).toBeHidden()
+    /* 只是申请：变更还在途，现行的档位没有变；申请人自己没有复核的操作，也不能再提交新的调整 */
+    await expect(pending(page)).toHaveText(`撤销待复核的调整：${BANDS_NEXT}，2026-12-24 生效（提交人 ${OTHER}，复核人 ${ME}）。${ME} 已申请撤销，等另一人复核；复核以前仍按原定时间生效。`)
+    await expect(pending(page).locator('a')).toHaveCount(0)
+    await expect(band(page).locator('.band-row .box b')).toHaveText(['500 万元以下', '500–2000 万元', '2000 万–1 亿元', '1 亿元以上'])
+    const edit = band(page).getByRole('button', { name: '调整档位' })
+    await expect(edit).toBeDisabled()
+    await expect(edit).toHaveAttribute('title', '已有一条在途的调整，它的撤销申请在等另一人复核，撤销复核通过以后才能再提交')
+  })
+
+  test('别人申请的撤销：复核通过撤销以后变更才算撤销，现行的档位不变，可以重新调整', async ({ page, shell }) => {
+    await openPage(page, shell)
+    await seedBandCancelRequest(page, OTHER)
+    await openBand(page)
+    await expect(pending(page)).toHaveText(`撤销待复核的调整：${BANDS_NEXT}，2026-12-24 生效（提交人 ${OTHER}，复核人 ${ME}）。${OTHER} 已申请撤销，等另一人复核；复核以前仍按原定时间生效。 复核通过撤销 驳回撤销`)
+    await expect(band(page).getByRole('button', { name: '调整档位' })).toBeDisabled()
+
+    await pending(page).locator('a', { hasText: '复核通过撤销' }).click()
+    const dlg = dialog(page, '复核通过撤销')
+    await expect(dlg.locator('.el-descriptions__label')).toHaveText(['变更', '改成', '生效', '提交', '原因', '申请撤销', '撤销原因'])
+    await expect(info(dlg, '申请撤销')).toHaveText(`${OTHER} · 2026-11-24 14:30`)
+    await expect(info(dlg, '撤销原因')).toHaveText('分界值还要再核一遍，先撤销。')
+    await expect(dlg.locator('.el-dialog__body .tip-box')).toHaveText('复核通过以后这条变更作废，现行的取值不变。复核须由申请撤销的人以外的另一人完成。')
+    /* 复核意见可不填 */
+    await dlg.getByRole('button', { name: '复核通过撤销' }).click()
+    await expect(message(page, '已复核通过撤销，现行的取值不变')).toBeVisible()
     await expect(pending(page)).toHaveCount(0)
     await expect(band(page).locator('.band-row .box b')).toHaveText(['500 万元以下', '500–2000 万元', '2000 万–1 亿元', '1 亿元以上'])
     await expect(band(page).locator('[data-role=band-history] tbody tr')).toHaveCount(1)
+    await expect(band(page).getByRole('button', { name: '调整档位' })).toBeEnabled()
+  })
+
+  test('别人申请的撤销：驳回撤销意见必填；驳回以后回到待生效，仍按原定时间生效，还是不能再调整', async ({ page, shell }) => {
+    await openPage(page, shell)
+    await seedBandCancelRequest(page, OTHER)
+    await openBand(page)
+    await pending(page).locator('a', { hasText: '驳回撤销' }).click()
+    const dlg = dialog(page, '驳回撤销')
+    await expect(dlg.locator('.el-dialog__body .tip-box')).toHaveText('驳回以后这条变更回到待生效，仍按原定时间生效；以后可以再次申请撤销。')
+    await expect(dlg.getByRole('button', { name: '驳回撤销' })).toBeDisabled()
+    await expect(dlg.locator('.el-dialog__footer')).toContainText('请填写：驳回意见')
+    await dlg.locator('textarea').fill('新档位已经和业务方对过，按原定时间生效。')
+    await dlg.getByRole('button', { name: '驳回撤销' }).click()
+    await expect(message(page, '已驳回撤销，变更仍按原定时间生效')).toBeVisible()
+    await expect(pending(page)).toHaveText(`待生效的调整：${BANDS_NEXT}，2026-12-24 生效（提交人 ${OTHER}，复核人 ${ME}）。撤销申请已被 ${ME} 驳回，仍按原定时间生效。 申请撤销`)
+    const edit = band(page).getByRole('button', { name: '调整档位' })
+    await expect(edit).toBeDisabled()
+    await expect(edit).toHaveAttribute('title', '已有一条在途的调整，处理完才能再提交')
   })
 
   test('驳回别人提交的调整：意见必填；驳回以后可以重新调整', async ({ page, shell }) => {

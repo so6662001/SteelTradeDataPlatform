@@ -41,7 +41,7 @@ Maven 多模块工程。Java 17，Spring Boot 3.5。技术选型和模块划分�
 | `sdp-ports` | `com.sdp.ports` | 货袋子能力的九个端口（八项业务能力加身份）、本地替身、按配置选实现。用法见 [`sdp-ports/README.md`](sdp-ports/README.md) | common |
 | `sdp-masterdata` | `com.sdp.masterdata` | 主数据。现在有行政区划字典与同步、标准仓库与别名（见“地区与标准仓库”），品类树、品名、计量与换算、品名和材质的兼容性规则（见“品类树、品名与计量”），统计维度、分段、标准取值表、规格归一和理论重量（见“统计维度、分段与取值表”），材质牌号、生产厂家与品牌（见“材质、生产厂家与品牌”），给 ERP 的字典查询与多级缓存（见“字典接口与缓存”） | common、ports |
 | `sdp-disclosure` | `com.sdp.disclosure` | 披露判定内核，纯函数（两级聚合的第二级、门槛判定、比率类指标、取整和企业数区间），见“披露判定内核”；子包 `rollup` 是合并、上卷与补充屏蔽，见“合并、上卷与补充屏蔽” | 不依赖其他模块，也不依赖 Spring 和数据库 |
-| `sdp-engine` | `com.sdp.engine` | 聚合引擎，事实库只有它能访问。现在有分析库的访问组件（查询、Stream Load 导入），引擎本身还没做 | common、ports、masterdata、disclosure |
+| `sdp-engine` | `com.sdp.engine` | 聚合引擎，事实库只有它能访问。现在有分析库的访问组件（查询、Stream Load 导入）和查询准入（子包 `admission`：查询形态校验、可见范围、品类有效池，见“查询准入”），查询执行器还没做 | common、ports、masterdata、disclosure |
 | `sdp-detail` | `com.sdp.detail` | 需要访问明细库的公共代码。现在只有企业数据密钥的存取（字段加密用）。只有能访问明细库的三个应用引用它 | common |
 | `sdp-audit` | `com.sdp.audit` | 审计组件的实现和审计库的访问代码。只有能用审计库的五个应用引用它，网关不引用。用法见下面“审计留痕” | common |
 | `sdp-notify` | `com.sdp.notify` | 通知组件的实现：发件箱、投递、站内信、外部通道的发送和重试、模板配置。业务代码发布通知用 `com.sdp.common.notify` 的接口，不引用这个模块。业务后台、数据处理、上游查询、下游业务四个应用引用它。用法见下面“通知组件” | common、ports |
@@ -204,6 +204,7 @@ public ApiResponse<Void> review(…) { … }
 
 - **权限点**是“功能 × 可操作或只读”。`Feature` 的每一项对应 PRD 01 第 3.4 节矩阵的一行（`title()` 就是那一行的原文），`AccessLevel.READ` 是只读、`OPERATE` 是可操作；可操作包含只读。
 - 15 个角色各有哪些权限点写在 `RolePermissions` 这一张表里。`RolePermissionsMatrixTest` 读 PRD 的三张表逐格核对，PRD 改了矩阵、代码没跟着改，构建失败。**不要在别处另写“哪个角色能做什么”的判断。**
+- 2026-12-03 平台运营后台加了一行 `OP_EXPORT_TAKEDOWN`“导出文件下架”（业务方 2026-12-03 12:54 UTC 确认：运营也可以申请，复核仍须是安全审计员或超级管理员）：运营 `Grant.operateOnly(APPLY)`，安全审计员、超级管理员可操作，其余角色没有。接口上申请用 `action = FeatureAction.APPLY`，复核（通过、驳回）用 `FeatureAction.REVIEW`；申请人本人不能复核在业务里按用户标识判。“防反推参数”一行没有动，运营对它仍只读。现在一共 54 行功能。
 - 矩阵里带括号的格子（“●（申请）”“●（隔离）”“●（复核）”“●（配置）”“●（审计）”“●（打款复核）”）只允许括号里那一个动作，声明时用 `action` 指明；没指明动作的 `OPERATE` 对这些格子不放行。带星号的格子（受配额、不含业务数值、默认）权限点照给，附带的限制（`Grant.note()`）由对应的业务功能去落实。“○（经授权）”（下游数据管理员看价格与金额列）按角色默认不给，成员级的授权由做 AUTH-07 的任务加。
 - 声明了具体权限点的接口自然只有那一端的人能进（权限点分属三端）。`@RequireLogin` 的接口三端的人都能进，要限定在某一端时在方法里调 `RequestContext.requireSide(...)`。
 - 同一个接口只能写一种声明；`@RequireAnyPermission` 里至少要有一个权限点。写错了启动失败。
@@ -2597,6 +2598,25 @@ T-M1-08。厂家申请资格、交证明材料、运营初审和另一人复核�
 
 留痕：提交 `QUALIFICATION_SUBMIT`，初审和复核 `QUALIFICATION_REVIEW`，暂停、恢复、撤销、到期 `QUALIFICATION_STATUS_CHANGE`，改材料清单 `QUALIFICATION_CHECKLIST_CHANGE`，运营看申请详情、资格详情、证明材料 `DATA_QUERY`。通知：提交以后给运营 `OP_PENDING_REVIEW`，有了结论给企业 `UP_QUALIFICATION_REVIEW_RESULT`，暂停、撤销、到期提醒给企业 `UP_QUALIFICATION_STATUS_CHANGED`。“已到期”“恢复”在通知词表里没有对应的事件，不发。
 
+### 审核页要的三样补充数据（T-M1-23）
+
+都是只读、只加字段，没有加表、加迁移脚本、加错误码，也没有新的读申请、读资格的语句：在统计本来就读出来的行上算。
+
+**一、申请详情里的营业执照经营范围**（`QualificationApplicationDetail.businessScope`）。取自企业认证端口 `EnterpriseCertification.businessScope`，每次看详情时现读，不落库；应用里没有接企业认证、认证那边没有这家企业、或者认证结果里没有经营范围时，这个字段不带。现在企业认证是替身：没有配的企业给一段带“（替身数据）”字样的固定文字，要别的内容就配 `sdp.ports.enterprise-certification.stub.enterprises[n].business-scope`。真的来源在 T-M9-04 接。
+
+**二、按资格品类统计**（`GET /api/biz/admin/qualification-stats`）多了每一行的“驳回的主要原因”和一行“合计”。
+
+- 驳回的主要原因（`mainRejectReasons`、`rejectedUnclassified`）〔自行决定，依据里没有写“主要”怎么定〕：看这一行里驳回的申请上记着的四项审核内容（`ReviewCheck`），数每一项被判为不满足的次数，次数最多的那一项就是主要原因；并列最多的都给，按四项固定的先后排；一份申请有几项不满足的，每一项各计一次。说法（`label`）是这一项的叫法加上不满足时的答案，例如“是否有自己的生产能力：否”。驳回的申请里没有记哪一项不满足的（初审只写了依据，或者初审四项都满足、复核驳回的）归不了类，单独数在 `rejectedUnclassified` 里，不进排名。原型那一列里的“经营范围以销售为主”之类是自由文字的示例，系统里没有对应的结构化数据，给不出来。
+- 去重的办法：一份申请申报几个品类就在几个品类各计一次；申报了钢材的在“钢材小计”计一次，申报了非钢材的在“非钢材小计”计一次（两类都报的两边各一次）；“合计”（`total`）里每份申请只计一次。所以合计不等于各品类之和，有两类都报的申请时也不等于两行小计之和。厂家数同理：合计是现在资格有效、至少登记着一个有效大类的企业数，一家只算一次。合计那一行的 `steel` 固定是 `true`，没有意义，不要用。合计的通过、驳回和指标卡的 `recentPassed`、`recentRejected` 是同一批申请，对得上。
+
+**三、指标卡“已取得资格的厂家”按购买主体归并的数**（`QualificationOverview.grantedBuyers`：`total`、`steelOnly`、`nonSteelOnly`、`both`、`truncated`）。原来按企业数的三个数（`grantedSteelOnly`、`grantedNonSteelOnly`、`grantedBoth`）照旧保留。
+
+- 看的是同一批资格（状态是已通过的，钢材、非钢材看资格上的两个标记）。企业有**已生效**的集团归并关系的，算在那个购买主体的本部企业名下；同一个购买主体下的几家算一个，钢材、非钢材取并集（一家只有钢材、另一家只有非钢材，合起来是“两类都有”）。登记了还没有复核的、复核不通过的、已解除的归并不算。没有被归并的企业自己算一个。所以归并以后的数不会比企业数大，没有集团归并时两边相等。
+- 怎么读：已通过的资格一批 200 份、按（状态，资格标识）索引翻，最多 5000 份（超过时 `truncated` 为真）；每批再读两条按键取的语句——归并关系按“企业、未结束标记”的唯一键（`uk_bm_enterprise_open`），购买主体按主键。入口是 `QualificationGroupLookup.principalsOf`。
+- 应用读不到购买主体时（没有 `BuyerQueries` 的应用用的是 `OwnEnterpriseGroupLookup`）答不了，`grantedBuyers` 不带，不拿企业数顶替。`sdp-biz-api` 读得到。
+
+原型里第五样“付费与在订名额”是 T-M3-06 的，这里没有做。
+
 ### 配置项
 
 | 配置项 | 默认 | 说明 |
@@ -2648,6 +2668,7 @@ P 线的 3750 至 3769，都在 `QualificationErrorCode`。
 - 品牌关联到品牌字典：`QualificationOpsIT` 看领域事件（通过才发、带什么、订阅方出错复核照样生效）；`QualificationBrandLinkerTest`（替身）看六种情况各自怎么判、只关联没有归属的同名品牌、出错不往外抛；`AdminQualificationApiTest` 里有一条走真的 HTTP 和真的品牌字典：往 `md_mill`、`md_brand` 等四张表里写一个生产厂家、四个品牌（标识 9600501 至 9600599），四家企业复核通过以后一个关联上、三个各因一种原因没关联，跑完连同变更日志一起删掉。
 - 测试用的企业标识在 9520000 至 9524999 里（上面说的种子企业除外）；种子脚本和它的测试用临时表 `it_cls_seed_` 开头。
 - **性能自检** `QualificationQueryPlanIT`：在临时表上造 1500 家厂家的资格和申请，看每一条查询的执行计划和用时，结果写到 `sdp-enterprise/target/qualification-perf-report.txt`，交付时的那一份存在 `docs/dev/acceptance/T-M1-08/perf-report.txt`。
+- T-M1-23 补的：`QualificationStatisticsTest`（不连库）看“驳回的主要原因”怎么定、按购买主体怎么归并；`QualificationOpsIT` 多了三条（驳回原因和合计的去重、按购买主体归并随归并关系的登记、复核、解除和资格暂停怎么变、详情里的经营范围），原来“指标卡和按品类统计”那一条补了合计和归并的断言；`QualificationQueryPlanIT` 在临时表里另造 150 个集团，量指标卡和按品类统计带上新数据以后的用时，`EnterpriseQueryPlanIT` 多看一条“按主键取一组购买主体”的计划；`AdminQualificationApiTest` 走真的 HTTP 看三个接口的新字段（业务库是共用的，数只和操作之前比）。端口那边 `EnterpriseCertificationPortContract` 多一条经营范围的。这一次的性能自检结果存在 `docs/dev/acceptance/T-M1-23/perf-report.txt`。
 
 ## 披露参数与分品类披露粒度
 
@@ -3858,6 +3879,131 @@ ResolvedTree.PickResult picked = one.pick(所选的格子);              // 条�
 ```bash
 cd backend && flock /tmp/sdp-mvn.lock ./mvnw -B -o -pl sdp-disclosure -am test \
     -Dtest='com.sdp.disclosure.rollup.*Test' -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+## 查询准入：查询形态、可见范围与品类有效池
+
+T-M4-06（US-S07、US-U23、US-S16；PRD 08 第 1.1 节第 2、4、5 步，第 1.4、1.7 节，第 2 节）。给上游出数以前先过的**一处**检查：这个查询的形态能不能接受、这个主体能看到哪些大类、每个大类在查询的日期里品类有效池够不够。看板、多维查询、量价视图、导出、保存的查询方案、定时发送、拉取接口都调同一个入口，所以同一个请求从哪个出口来结果都一样，不依赖前端的控件。
+
+代码在 `sdp-engine` 的 `com.sdp.engine.admission` 包（规则在子包 `rule`）。**它不出数，也没有 HTTP 接口**：不读事实库、不读预聚合，只读品类树、分品类披露粒度、平台参数和两个端口。出数的接口是 T-M4-07、T-M4-09 等后面的任务。注意别和 `com.sdp.enterprise.admission`（下游企业的准入与入驻）混了，两者没有关系。
+
+### 怎么用
+
+```java
+QuerySubject subject = new QuerySubject(购买主体所在企业的标识, 账号的键);   // 都取自登录态，不取自请求
+AdmittedQuery query = queryAdmission.admit(subject, new QueryShapeRequest(
+        QueryExit.MULTI_DIM_QUERY, rows, cols, filters, from, to, timeGrain));
+// 不合要求的抛 QueryRejectedException（2003，参数不合法）；点名了范围外或不存在的品类抛 3101“无此品类”
+```
+
+`QueryShapeRequest` 里没有企业、没有范围的字段，请求带不进来。`AdmittedQuery` 是出数代码往下做的依据，只有准入组件造得出来（构造器包内可见）：
+
+| 取什么 | 是什么 |
+| --- | --- |
+| `visibleCategories()` | 主体的可见范围（资格大类里品类树上还在的） |
+| `categories()`、`products()`、`singleProduct()` | 这次查询涉及的大类、点名的品名；只在这个范围里取数 |
+| `granularities()` | 涉及的每个大类此刻实际执行的披露粒度 |
+| `availability(大类)` | 这个大类在查询范围里哪些日期能出数（品类有效池不少于 N_min 的日期）；不能出数的日期这个大类不返回数据，别的大类不受影响，跨大类合计只含能出数的 |
+| `disclosureParams()`、`rollupParams()` | 披露门槛和上卷保留成员数，取自参数中心此刻生效的值，直接交给披露内核和 `rollup` |
+| `judgementPeriods()` | 用到品名以下的层级时，范围拆成的各个整周期（逐个周期判定用，推断 N-89）；没有用到时是空的 |
+| `paramRevision()`、`granularityRevision()`、`revisionKey()` | 参数和披露粒度的修订号；记进查询审计、拼进缓存键 |
+
+准入只做 PRD 08 第 1.1 节的第 2、4、5 步。第 1 步（企业可用、厂家资格有效）、第 3 步（权限、购买的服务）在调它以前由调用方做；第 6 步以后是执行器和披露内核的事。
+
+### 规则清单
+
+只看形态就能判断的（`QueryRules.SHAPE`，在读可见范围以前判，被拒绝的提示里不带任何数据）：
+
+| 规则 | 类 | 拒绝原因 | 来历 |
+| --- | --- | --- | --- |
+| 不提供企业维度 | `ForbiddenDimensions`（解析时） | `ENTERPRISE_DIMENSION` | 08 第 1.4 节 |
+| 不提供排除筛选 | `FilterModes`（解析时） | `EXCLUDE_FILTER`、`FILTER_MODE_UNSUPPORTED` | 08 第 1.4 节 |
+| 不提供带动属性维度 | `ForbiddenDimensions` | `DRIVE_ATTRIBUTE_DIMENSION` | 08 第 1.4 节 |
+| 不提供上传粒度维度 | `ForbiddenDimensions` | `UPLOAD_GRANULARITY_DIMENSION` | 08 第 1.4 节 |
+| 不认识的维度、重复的维度、不能筛选的维度、空的条件 | `QueryShapeParser` | `UNKNOWN_DIMENSION` 等 | 只收清单里有的（`QueryDim`） |
+| 品名以下 × 省、市：拒绝 | `SubProductProvinceCityRule` | `SUB_PRODUCT_WITH_PROVINCE_CITY` | 需求 21.21，**临时限制** |
+| 品名以下 × 销售大区：拒绝 | `SubProductSalesRegionRule` | `SUB_PRODUCT_WITH_SALES_REGION` | 需求 21.21，**定稿**（以后放开省、市时这一条不动） |
+| 品名 ×（省、市、销售大区）：拒绝 | `ProductRegionCrossProvisionalRule` | `PRODUCT_WITH_REGION_PROVISIONAL` | **暂定**，OQ-303、OQ-347，见下 |
+| 用到品名以下的层级时必须选定恰好一个品名 | `SubProductSingleProductRule` | `SUB_PRODUCT_NEEDS_SINGLE_PRODUCT` | 自行决定：整周期取哪一级、规格层级开不开放都按大类和品名定 |
+
+要对着大类的配置判断的（`QueryRules.SCOPED`，在可见范围定了以后判，只看涉及的大类）：
+
+| 规则 | 类 | 拒绝原因 | 来历 |
+| --- | --- | --- | --- |
+| 规格层级不超过大类开放的层级，也不超过品名当前的标准化深度；维度要在品名的模板里 | `SpecLevelRule` | `SPEC_LEVEL_NOT_OPEN`、`SPEC_LEVEL_BEYOND_DEPTH`、`DIMENSION_NOT_IN_TEMPLATE` | 08 第 1.1 节第 2 步，OQ-175 |
+| 品名以下：起点是整周期的首日、终点是整周期的末日；整周期是旬、月、季、年，不含周；取哪一级读大类的配置；按时间展开不能比它细 | `WholePeriodRule` | `WHOLE_PERIOD_REQUIRED`、`WHOLE_PERIOD_TIME_GRAIN` | PV-133，US-S16 第 1、2 条 |
+| 品名以下：当期未结束的周期不接受 | `UnfinishedPeriodRule` | `PERIOD_NOT_FINISHED` | 推断 N-89，单独一个类 |
+| 地区不细于大类开放的粒度 | `OpenRegionGrainRule` | `REGION_GRAIN_NOT_OPEN` | 08 第 1.1 节第 2 步 |
+| 时间不细于大类开放的粒度 | `OpenTimeGrainRule` | `TIME_GRAIN_NOT_OPEN` | 同上 |
+| 大类最细时间粒度比日粗时，范围由这个粒度的已结束的整周期拼成 | `OpenTimeRangeRule` | `TIME_RANGE_NOT_OPEN` | 自行决定，从严，待确认 |
+
+“跨多个周期逐个周期判定”（推断 N-89）在 `WholePeriods.split`，准入只负责拆，判定归执行器。
+
+几点要知道的：
+
+- **材质一级算品名以下**（V0.14）：`QueryDim` 里 `MATERIAL`、`SPEC`、`THICKNESS`、`WIDTH`、`WALL_THICKNESS`、`DIM2` 都是；作行、作列、设条件都算。
+- **分品类披露粒度里的 `subProductRegion` 准入不读**：种子里它是省或地级市，和已确认的规则不一致（T-M4-24 要把它改成只能是全国）。品名以下 × 地区一律拒绝，不看这一项。
+- **省市和销售大区是两条规则、两个拒绝原因、两份测试**，不共用开关。清单 `QueryRules.SHAPE`、`QueryRules.SCOPED` 写死在代码里，没有配置项，从外面关不掉；`QueryRulesTest` 守着这份清单。
+- **整周期取哪一级**读的是 `DisclosureGranularityReader.snapshot().effective(大类).wholePeriod()`，不直接读表、不写死成旬。
+- **拒绝一律是 2003（参数不合法，HTTP 400）**，不新增错误码；`QueryRejectedException.reason()` 给出是哪一条，提示是固定的话，不带数字、不带被屏蔽的内容。
+
+### 暂定规则：品名 ×（省、市、销售大区）也拒绝
+
+品名一级的联立已被试算证实（OQ-303、OQ-347，T-M4-19 的 `ProductLevelProbeTest`）：照现有规则，“省 × 品名”的表和销售大区在品名一级的数能用发布出来的数加减出不够门槛的合计。联立检查覆盖到品名一级、反推测试通过、业务方确认以前，这种交叉不出数。
+
+`ProductRegionCrossProvisionalRule` 判的是：查询用到了品名（作行、作列，或设了品名条件），同时用到了省、市、销售大区（作行、作列或设条件）。它和 21.21 的两条互不依赖：删掉它，“品名以下 × 地区”照旧拒绝。业务方定了怎么补以后，改或删这一个类和 `QueryRules.SHAPE` 里的一行、它的测试 `ProductRegionCrossProvisionalRuleTest`。**没有做成配置开关，没有实现联立检查。**
+
+它现在挡掉的（所有出口）：看板和多维查询里按品名看地区分布、选定品名以后按省、市、销售大区展开或只看某几个省市、量价视图里选定品名的分地区量价、销售大区 × 品名的全部查询。还能出的：全国的品名、大类 ×（省、市、销售大区）、不分品类的地区合计、全国的品名以下明细。
+
+它**没有**挡住的、同样可能有问题的形态（不在已登记的禁令里，没有自己加）：大类只有一个品名在用时“大类 × 省”实质上就是“品名 × 省”；“全国的品名 × 时间”的联立。见 T-M4-06 的待确认问题。
+
+### 可见范围
+
+- 范围只从 `VisibleScopeSource` 来，入参是登录态里的主体。上游查询服务里的实现是 `com.sdp.app.upstream.query.QualificationVisibleScopeSource`，读厂家资格登记（`QualificationScopeQueries.categoryCodesOfEnterprise`，集团取并集）。引擎模块依赖不到企业模块，所以用端口接。别的应用没有实现时用默认的 `VisibleScopeSource.NONE`：什么都看不到。
+- 资格里登记着、品类树上已经没有的大类不算在范围里。
+- 请求点名的大类或品名不在范围里、不存在、写法不对：都是 3101“无此品类”，同一个错误码、同一句话，分不出是哪一种。点名的是存在但在范围以外的大类时，另外交给 `OutOfScopeRequestSink` 记一笔（US-S07 第 7 条）；记不上不影响拒绝。
+- 没有点名时，涉及的大类就是整个可见范围；点名只能收窄。范围外的大类不出现在 `AdmittedQuery` 的任何一处，也不去问它的有效池。
+- 主体一个大类都看不到时抛 1102。正常到不了这里（没有有效资格的厂家在第 1 步就被拦了）。
+- 可见范围变更（T-M1-09）做完以后接在 `VisibleScopeSource` 的实现里；准入组件不缓存范围，每次都问。
+- `OutOfScopeRequestSink` 默认的实现只写日志（`LoggingOutOfScopeRequestSink`）。要记进 `scope_out_request_daily`（T-M1-09 的 `ScopeOutOfScopeRecorder`），上游查询服务的数据库账号要有这张表的写权限，现在没有，没有自己加。
+
+### 品类有效池
+
+- 家数从 `CategoryPoolSource` 来，够不够由披露内核判：每个涉及的资格大类、每一段日期各调一次 `DisclosureKernel.judgePool(家数, 参数)`，N_min 取自参数中心。
+- **数据池还没有做（T-M3-11），现在没有家数的来源。默认的实现 `CategoryPoolSource.UNAVAILABLE` 哪一天都答“不知道”，准入对不知道的日期一律按不足处理：不返回数据。** 也就是说 T-M3-11 接上以前，任何大类任何日期都不出数。这是有意的，不编数、不当作够。
+- T-M3-11 要做的：提供一个 `CategoryPoolSource` 的 Bean（会顶掉默认的），口径写在接口的注释里：按业务日期当日生效的池成员，不含冻结的，只数当日申报经营这个大类的；家数不变的日期合成一段；没有把握的日期不要返回。
+- 来源答的日期段重叠、越出所问的范围：整个大类按不可用处理。
+
+### 装配
+
+`SdpQueryAdmissionAutoConfiguration`：三个端口各有一个默认的 Bean（应用自己登记了就用应用的）；`QueryAdmission` 只在同时有 `ParamReader`、`DisclosureGranularityReader`、`CategoryDirectory` 的应用里有。
+
+| 应用 | 现在有没有 `QueryAdmission` | 说明 |
+| --- | --- | --- |
+| 聚合服务 | 有 | 三样都有；可见范围是默认的“什么都看不到” |
+| 上游查询服务 | **没有** | 可见范围已经接了资格登记，但这个应用没有 `DisclosureGranularityReader`：它的数据库账号没有 `disclosure_granularity` 的授权，`SdpDisclosureParamsStoreAutoConfiguration` 也没有把它算进去。这两样在披露粒度那条线手里，授权不由各线自己加。加上以后 `QueryAdmission` 自动就有，不用再改这边的代码 |
+| 业务后台 | 没有 | 不依赖引擎模块 |
+
+没有 `QueryAdmission` 就没法出数，不会退回成不校验。参数或披露粒度读不到时抛 5820，不用默认值顶替。
+
+### 没有做的
+
+- 地区、销售大区、规格、材质这些条件里的成员合不合法（存在不存在、在不在范围里）不在这里查，由出数的代码查。品牌只收 `OWN`、`OTHER` 两个值。
+- PV-23 的差集检查不在这里，也没有因为这个任务去动它；销售大区的功能本身还没有做，做的时候要先有 PV-23 的检查才能给成员。
+- 企业管理员在企业内部再收窄可见范围（推断）没有做。
+- 历史日期按哪一版参数判定没有定（OQ-172），现在给的是查询时刻的现行版本。
+- 周期最后一天的数据发布了没有，由执行器查；准入只按日历判断周期结束没有（时区 Asia/Shanghai）。
+
+### 测试
+
+- `sdp-engine/src/test/java/com/sdp/engine/admission/`：每条规则一个测试类（`rule/` 下），`QueryShapeParserTest`（不提供的维度和筛选）、`QueryAdmissionTest`（可见范围、有效池、参数、各出口一致）、`AdmissionStoryAcceptanceTest`（US-S07、US-U23、US-S16 逐条）、`QueryRulesTest`（清单写死）。都不连库。
+- `sdp-aggregator` 的 `AggregatorQueryAdmissionIT`：真的 TiDB 上的品类树、参数、披露粒度；带性能自检。
+- `sdp-upstream-api` 的 `UpstreamQueryAdmissionWiringTest`：可见范围接的是资格登记，范围外和不存在一模一样。
+
+```bash
+cd backend && flock /tmp/sdp-mvn.lock ./mvnw -B -o -pl sdp-upstream-api,sdp-aggregator -am test \
+    -Dtest='com.sdp.engine.admission.**,UpstreamQueryAdmissionWiringTest,AggregatorQueryAdmissionIT' \
+    -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
 ## 上传条件规则

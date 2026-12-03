@@ -60,8 +60,13 @@ public class SdpPortsAutoConfiguration {
         StubEnterpriseCertificationPort stub = new StubEnterpriseCertificationPort(clockOf(clock));
         for (SdpPortsProperties.EnterpriseCertification.Enterprise enterprise
                 : properties.getEnterpriseCertification().getStub().getEnterprises()) {
-            stub.register(enterprise.getEnterpriseId(), enterprise.getName(), enterprise.getCreditCode(),
-                    enterprise.getStatus());
+            if (enterprise.getBusinessScope() == null || enterprise.getBusinessScope().isBlank()) {
+                stub.register(enterprise.getEnterpriseId(), enterprise.getName(), enterprise.getCreditCode(),
+                        enterprise.getStatus());
+            } else {
+                stub.register(enterprise.getEnterpriseId(), enterprise.getName(), enterprise.getCreditCode(),
+                        enterprise.getStatus(), enterprise.getBusinessScope());
+            }
         }
         return stub;
     }
