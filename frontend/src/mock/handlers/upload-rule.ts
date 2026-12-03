@@ -287,6 +287,13 @@ function dropped(added: UploadRuleCondition[], category: string): boolean {
   return added.some((c) => c.dim === 'CATEGORY' && (c.mode === 'INCLUDE' ? !c.values.includes(category) : c.values.includes(category)))
 }
 
+/** 原型的估算办法：新规则下每天还剩多少条销售数据。一条都不剩，30 天全没有；剩得越少，出现“一天一条都没有”的日子越多 */
+function salesNoDataDays(added: UploadRuleCondition[]): number {
+  if (!added.length) return 0
+  const perDay = [...STEEL_BASE, ...QUANTITY_BASE].reduce((sum, p) => sum + (dropped(added, p.category) ? 0 : p.sales[0]), 0) / 7
+  return perDay < 0.05 ? 30 : Math.min(30, Math.round(30 * Math.exp(-perDay)))
+}
+
 function trialOf(dataType: UploadRuleDataType, d: Draft): UploadRuleTrial {
   const { added, removed } = diffOf(currentOf(dataType), d.conditions)
   const yesterday = addDays(today(), -1)
@@ -309,7 +316,8 @@ function trialOf(dataType: UploadRuleDataType, d: Draft): UploadRuleTrial {
       steel: STEEL_BASE.map((p) => ({ categoryName: p.categoryName, productName: p.productName, uploadedRows: p.sales[0], uploadedTons: p.sales[1], droppedRows: part(p)[0], droppedTons: part(p)[1] })),
       nonSteel: QUANTITY_BASE.map((p) => ({ categoryName: p.categoryName, productName: p.productName, unit: p.unit, uploadedRows: p.sales[0], uploadedQuantity: p.sales[1], droppedRows: part(p)[0], droppedQuantity: part(p)[1] })),
     },
-    noData: { hidden: false, available: true, ...noDataWindow, salesDays: 4, inventoryDays: 0, bothDays: 0, dueDays: 22, bothDueDays: 0 },
+    /* 库存规则没有动，库存快照每天都有：两者都没有的日子是 0 */
+    noData: { hidden: false, available: true, ...noDataWindow, salesDays: salesNoDataDays(added), inventoryDays: 0, bothDays: 0, dueDays: 22, bothDueDays: 0 },
   }
 }
 

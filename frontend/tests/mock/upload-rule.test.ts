@@ -302,8 +302,17 @@ describe('trialDownstreamUploadRuleDraft', () => {
     expect(t.conditions).toHaveLength(6)
     expect(t.impact).toMatchObject({ available: true, lookbackDays: 7, from: '2026-11-17', to: '2026-11-23' })
     expect(t.impact.unavailableReason).toBeUndefined()
-    expect(t.noData).toMatchObject({ hidden: false, available: true, windowDays: 30, from: '2026-10-25', to: '2026-11-23', salesDays: 4, inventoryDays: 0, bothDays: 0, dueDays: 22 })
+    expect(t.noData).toMatchObject({ hidden: false, available: true, windowDays: 30, from: '2026-10-25', to: '2026-11-23', salesDays: 0, inventoryDays: 0, bothDays: 0, dueDays: 22 })
     expect((await overview('SALES')).draft?.trialed).toBe(true)
+  })
+
+  it('销售规则：新规则把销售数据全拦下时，30 天都没有可报送的销售数据（原型的估算办法）；库存快照还在，两者都没有的是 0 天', async () => {
+    await put('SALES', [{ mode: 'INCLUDE', dim: 'CATEGORY', op: 'IN', values: ['COLD_ROLLED'], labels: ['冷轧'] }])
+
+    const t = await trial('SALES')
+
+    expect(t.impact.steel?.every((p) => p.droppedRows === p.uploadedRows)).toBe(true)
+    expect(t.noData).toMatchObject({ available: true, salesDays: 30, inventoryDays: 0, bothDays: 0, bothDueDays: 0 })
   })
 
   it('库存规则：后端现在真实的样子——算不了，原因是 NO_DATA_SOURCE，一个数都不给', async () => {

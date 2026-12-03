@@ -7,7 +7,7 @@ import { ElConfigProvider, ElDatePicker, ElDialog, ElInput, ElInputNumber, ElMes
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
-import type { ListingMine, UploadRuleConditionInput, UploadRuleDimensions, UploadRuleOverview, UploadRuleVersionPage } from '@/api/sdp-downstream-api'
+import type { ListingMine, UploadRuleConditionInput, UploadRuleDimensions, UploadRuleOverview, UploadRuleTrial, UploadRuleVersionPage } from '@/api/sdp-downstream-api'
 import type { RoleCode } from '@/config/roles'
 import { mocks } from '@/mock/handlers'
 import { resetUploadRuleMock } from '@/mock/handlers/upload-rule'
@@ -622,13 +622,36 @@ describe('上传条件规则：试算并保存', () => {
       ['钢材合计', '1,903', '11,752', '355', '2,191'],
     ])
     expect(all('tbody tr', role('non-steel-table', dlg)!).map((tr) => all('td', tr).map((c) => text(c)))).toEqual([['配套辅材', '钢筋连接套筒', '个', '32', '10,500', '0', '0']])
-    expect(role('no-data', dlg)!.className).toContain('blue')
-    expect(text(role('no-data', dlg))).toContain('按新规则估算，近 30 日（2026-10-25 至 2026-11-23）中：没有可报送的销售数据 4 天；没有可报送的库存快照 0 天；两者都没有的有 0 天。这 30 日里有 22 个应报送日。')
-    expect(text(role('no-data', dlg))).toContain('另一类数据每天仍有可报送的内容，这些日子仍算报送（库存快照或销售数据任一即可）。')
+    expect(role('no-data', dlg)!.className).toContain('green')
+    expect(text(role('no-data', dlg))).toBe('对报送达标的影响：此规则下有多少天没有可报送的数据估算 只有本企业可见 按新规则估算，近 30 日（2026-10-25 至 2026-11-23）中：没有可报送的销售数据 0 天；没有可报送的库存快照 0 天；两者都没有的有 0 天。这 30 日里有 22 个应报送日。每天都有可报送的数据，本次修改不影响报送达标。')
     expect([role('impact-unavailable', dlg), role('no-data-unavailable', dlg), role('removed-tip', dlg), role('erp-only-tip', dlg)]).toEqual([null, null, null, null])
     /* 上传样例文件试算还没有做：写出来但不是链接，停上去有说明 */
     expect(role('file-trial', dlg)!.tagName).toBe('SPAN')
     expect(role('file-trial', dlg)!.title).toBe(WAITING.fileTrial)
+  })
+
+  it('对报送达标的影响：只有一类数据有空日是蓝色的说明；两类都没有的日子大于 0 是橙色的，写明其中多少天是应报送日、将计为缺报；企业标了无库存经营时不显示', async () => {
+    await open()
+    await addCondition('EXCLUDE', 'CATEGORY', ['HOT_ROLLED_COIL'])
+    const real = await mockData<UploadRuleTrial>('trialDownstreamUploadRuleDraft', { body: { dataType: 'SALES' } })
+    let noData: UploadRuleTrial['noData'] = { ...real.noData, salesDays: 4 }
+    override = (req) => (req.operationId === 'trialDownstreamUploadRuleDraft' ? { ...real, noData } : undefined)
+
+    let dlg = await openTrial()
+    expect(role('no-data', dlg)!.className).toContain('blue')
+    expect(text(role('no-data', dlg))).toContain('没有可报送的销售数据 4 天；没有可报送的库存快照 0 天；两者都没有的有 0 天。这 30 日里有 22 个应报送日。另一类数据每天仍有可报送的内容，这些日子仍算报送（库存快照或销售数据任一即可）。')
+    await click(button('取消', dlg))
+
+    noData = { ...real.noData, salesDays: 9, inventoryDays: 30, bothDays: 9, bothDueDays: 7 }
+    dlg = await openTrial()
+    expect(role('no-data', dlg)!.className).toContain('orange')
+    expect(text(role('no-data', dlg))).toContain('没有可报送的销售数据 9 天；没有可报送的库存快照 30 天；两者都没有的有 9 天，其中约 7 天是应报送日、将计为缺报。这 30 日里有 22 个应报送日。可能影响报送达标。当日有实际数据才算报送，被上传条件全部过滤掉的日子计为缺报，不能用申报代替。与你有带动关系的厂家只看到达标或未达标，看不到原因，也看不到你设了什么条件。')
+    await click(button('取消', dlg))
+
+    noData = { ...real.noData, hidden: true }
+    dlg = await openTrial()
+    expect([role('no-data', dlg), role('no-data-unavailable', dlg)]).toEqual([null, null])
+    expect(role('impact-stats', dlg)).not.toBeNull()
   })
 
   it('库存规则（后端现在真实的样子）：两项都写“现在算不了”和原因，一个数都不显示，不显示 0', async () => {
@@ -673,7 +696,7 @@ describe('上传条件规则：试算并保存', () => {
     expect(flat(role('version'))).toBe(squash('当前生效版本 v6 生效时间 2026-11-10 00:00 · 修改人 陈海峰 v7 待生效，将于 2026-11-25 00:00 生效'))
     expect(text(role('locked-tip'))).toBe('v7 待生效，将于 2026-11-25 00:00 生效，在此之前仍按 v6 执行。要再修改销售规则，先在版本历史里撤销它。')
     expect(role('dirty-tip')).toBeNull()
-    /* 页面上列的是待生效的那一版的条件（排除的条件按编码排在一起） */
+    /* 页面上列的是待生效的那一版的条件 */
     expect(conditions()).toHaveLength(6)
     expect(conditions()).toContain('排除：大类为热轧板卷')
     expect(all('.natural-rule.added', block('rules'))).toHaveLength(0)
