@@ -10,12 +10,12 @@
    "scope": "page",
    "title": "页面内容：标题区、指标卡、“参数配置”页签",
    "elements": {
-    "proto": 718,
-    "project": 730
+    "proto": 723,
+    "project": 734
    },
-   "compared": 39007,
-   "rawDiffs": 105,
-   "explained": 105,
+   "compared": 39240,
+   "rawDiffs": 115,
+   "explained": 115,
    "pixels": [
     {
      "region": "标题区",
@@ -41,12 +41,12 @@
     },
     {
      "region": "参数配置",
-     "protoSize": "1184×2103",
-     "projectSize": "1184×2103",
+     "protoSize": "1184×2145",
+     "projectSize": "1184×2145",
      "differing": 0,
      "clearlyDiffering": 0,
      "maxDelta": 0,
-     "total": 2489952,
+     "total": 2539680,
      "box": null,
      "diffImage": null
     }
@@ -56,21 +56,45 @@
    "scope": "tab-pending",
    "title": "页签：待复核变更",
    "elements": {
-    "proto": 66,
-    "project": 66
+    "proto": 68,
+    "project": 68
    },
-   "compared": 3490,
-   "rawDiffs": 4,
-   "explained": 4,
+   "compared": 3606,
+   "rawDiffs": 28,
+   "explained": 28,
    "pixels": [
     {
      "region": "页签：待复核变更",
-     "protoSize": "1184×290",
-     "projectSize": "1184×290",
+     "protoSize": "1184×312",
+     "projectSize": "1184×312",
      "differing": 0,
      "clearlyDiffering": 0,
      "maxDelta": 0,
-     "total": 343360,
+     "total": 369408,
+     "box": null,
+     "diffImage": null
+    }
+   ]
+  },
+  {
+   "scope": "tab-queue",
+   "title": "页签：待生效变更",
+   "elements": {
+    "proto": 66,
+    "project": 66
+   },
+   "compared": 3543,
+   "rawDiffs": 5,
+   "explained": 5,
+   "pixels": [
+    {
+     "region": "页签：待生效变更",
+     "protoSize": "1184×481",
+     "projectSize": "1184×481",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 569504,
      "box": null,
      "diffImage": null
     }
@@ -80,10 +104,10 @@
    "scope": "tab-history",
    "title": "页签：变更历史",
    "elements": {
-    "proto": 161,
-    "project": 98
+    "proto": 162,
+    "project": 99
    },
-   "compared": 5438,
+   "compared": 5496,
    "rawDiffs": 82,
    "explained": 82,
    "pixels": [
@@ -104,21 +128,21 @@
    "scope": "tab-tests",
    "title": "页签：反推测试用例集",
    "elements": {
-    "proto": 498,
-    "project": 479
+    "proto": 576,
+    "project": 557
    },
-   "compared": 25834,
-   "rawDiffs": 234,
-   "explained": 234,
+   "compared": 30090,
+   "rawDiffs": 254,
+   "explained": 254,
    "pixels": [
     {
      "region": "页签：反推测试用例集",
-     "protoSize": "1184×1452",
-     "projectSize": "1184×1452",
+     "protoSize": "1184×1835",
+     "projectSize": "1184×1835",
      "differing": 0,
      "clearlyDiffering": 0,
      "maxDelta": 0,
-     "total": 1719168,
+     "total": 2172640,
      "box": null,
      "diffImage": null
     }
@@ -128,10 +152,10 @@
    "scope": "tab-mask",
    "title": "页签：屏蔽率监控",
    "elements": {
-    "proto": 136,
-    "project": 52
+    "proto": 137,
+    "project": 53
    },
-   "compared": 2710,
+   "compared": 2768,
    "rawDiffs": 150,
    "explained": 150,
    "pixels": [
@@ -152,21 +176,21 @@
    "scope": "dialog-edit",
    "title": "弹窗：修改参数",
    "elements": {
-    "proto": 50,
-    "project": 50
+    "proto": 53,
+    "project": 53
    },
-   "compared": 1850,
+   "compared": 1988,
    "rawDiffs": 2,
    "explained": 2,
    "pixels": [
     {
      "region": "弹窗：修改参数",
-     "protoSize": "640×492",
-     "projectSize": "640×492",
+     "protoSize": "640×623",
+     "projectSize": "640×623",
      "differing": 0,
      "clearlyDiffering": 0,
      "maxDelta": 0,
-     "total": 314880,
+     "total": 398720,
      "box": null,
      "diffImage": null
     }
@@ -174,23 +198,23 @@
   },
   {
    "scope": "dialog-both",
-   "title": "弹窗：两项一起改",
+   "title": "弹窗：一起改",
    "elements": {
-    "proto": 56,
-    "project": 56
+    "proto": 76,
+    "project": 76
    },
-   "compared": 2165,
+   "compared": 2841,
    "rawDiffs": 2,
    "explained": 2,
    "pixels": [
     {
-     "region": "弹窗：两项一起改",
-     "protoSize": "660×682",
-     "projectSize": "660×682",
+     "region": "弹窗：一起改",
+     "protoSize": "720×785",
+     "projectSize": "720×785",
      "differing": 0,
      "clearlyDiffering": 0,
      "maxDelta": 0,
-     "total": 450120,
+     "total": 565200,
      "box": null,
      "diffImage": null
     }
@@ -204,8 +228,8 @@
     "project": 34
    },
    "compared": 1477,
-   "rawDiffs": 15,
-   "explained": 15,
+   "rawDiffs": 18,
+   "explained": 18,
    "pixels": [
     {
      "region": "弹窗：参数变更公告预览",
@@ -219,22 +243,46 @@
      "diffImage": null
     }
    ]
+  },
+  {
+   "scope": "dialog-revoke",
+   "title": "弹窗：生效前撤销",
+   "elements": {
+    "proto": 27,
+    "project": 27
+   },
+   "compared": 1076,
+   "rawDiffs": 3,
+   "explained": 3,
+   "pixels": [
+    {
+     "region": "弹窗：生效前撤销",
+     "protoSize": "620×485",
+     "projectSize": "620×485",
+     "differing": 0,
+     "clearlyDiffering": 0,
+     "maxDelta": 0,
+     "total": 300700,
+     "box": null,
+     "diffImage": null
+    }
+   ]
   }
  ],
  "known": [
   {
    "id": "demo-operator",
-   "title": "原型标题区多一个下拉按钮“原型状态 · 当前操作人：林若彤（运营主管）”，“待复核变更”页签右上角多一句“可在页面右上角切换为另一位复核人。”",
-   "reason": "这是原型用来演示“换一个人复核”的开关，工程不做：当前操作人就是登录的人。原型的按钮区因此宽出一截，把标题下面的说明挤成三行，标题区高 21 像素，下面的指标卡和页签卡片跟着下移。",
+   "title": "原型标题区多一个下拉按钮“原型状态 · 当前操作人：某某（角色）”；“待复核变更”页签右上角、“待生效变更”页签最下面那行各多一句“可在页面右上角切换操作人”",
+   "reason": "这是原型用来演示“换一个人来看”的开关，工程不做：当前操作人就是登录的人。原型打开时的操作人是林若彤（运营主管，只读）；比对时先在原型里用这个下拉切到周明轩（超级管理员），两边都是能操作的人看到的样子（只读、没有权限两种样子由 e2e/tests/privacy-params.spec.ts 和组件测试走）。原型的按钮区因此宽出一截，把标题下面的说明挤成三行，标题区高 21 像素，下面的指标卡和页签卡片跟着下移。",
    "ref": "AGENTS.md“原型里带‘原型’‘演示’‘模拟’字样的是演示用的，不实现”；.cursor/rules/30-frontend-vue.mdc",
-   "explained": 9
+   "explained": 31
   },
   {
    "id": "operator-who",
-   "title": "“待复核变更”页签右上角的“当前操作人”：原型是“林若彤（运营主管）”，工程是比对时登录的“开发用户（超级管理员）”",
-   "reason": "工程显示的是登录的人的姓名和角色；比对用开发模式的身份打开，姓名是“开发用户”。两边都是“姓名（角色）”，只是人不同。",
-   "ref": "e2e/README.md“页面内容比对”：工程用开发模式的身份打开；frontend/src/views/admin/privacy-params/PendingTab.vue",
-   "explained": 3
+   "title": "“待复核变更”页签右上角、“待生效变更”页签最下面的“当前操作人”：原型是“周明轩（超级管理员）”，工程是比对时登录的“开发用户（超级管理员）”",
+   "reason": "工程显示的是登录的人的姓名和角色；比对用开发模式的身份打开，姓名是“开发用户”。两边都是“姓名（角色）”，角色相同，只是姓名不同。（变更单上的提交人、复核人是 mock 按角色给的原型示例人员：超级管理员是周明轩。）",
+   "ref": "e2e/README.md“页面内容比对”：工程用开发模式的身份打开；frontend/src/views/admin/privacy-params/PendingTab.vue、QueueTab.vue",
+   "explained": 4
   },
   {
    "id": "stat-note",
@@ -245,10 +293,17 @@
   },
   {
    "id": "stats-no-api",
-   "title": "指标卡“反推测试用例集”“全平台屏蔽率”：原型是示例数（245 / 245、上次执行 2026-11-24 10:05、12.4%、较上月 -0.9 个百分点、最高：不锈钢 41.2%），工程是“—”",
+   "title": "指标卡“反推测试用例集”“全平台屏蔽率”：原型是示例数（通过的条数 / 用例总条数、上次执行 2026-11-24 10:05、12.4%、较上月 -0.9 个百分点、最高：不锈钢 41.2%），工程是“—”",
    "reason": "用例集的执行结果由 T-M4-13 做，屏蔽率的统计还没有接口，也还没有任务认领（记在待确认问题里）。卡片、标签、图标、单位照原型画，数等接口。",
    "ref": "contracts/openapi/sdp-biz-api.yaml（没有用例集执行结果和屏蔽率统计的接口）；T-M4-15 汇报“没解决的问题”",
    "explained": 4
+  },
+  {
+   "id": "regress-note",
+   "title": "示例变更复核通过以后，原型“反推测试用例集”指标卡的脚注多一句红字“参数已变更，须回归”，脚注折成两行，指标卡高出一截，下面的页签卡片下移 20 像素；工程的指标卡没有这一句",
+   "reason": "这一句说的是“参数自上次执行用例集以后变过”，要有用例集执行记录的接口才知道（T-M4-13，现在没有），和这张卡上别的数一样等接口（见 stats-no-api）。工程在复核通过的提示里写了“请回归反推测试用例集”，“反推测试用例集”页签的验收规则里也写着复核通过后必须回归。",
+   "ref": "contracts/openapi/sdp-biz-api.yaml（没有用例集执行结果的接口）；docs/dev/tasks 里 T-M4-13；frontend/src/views/admin/privacy-params.vue 的 approve",
+   "explained": 1
   },
   {
    "id": "run-no-api",
@@ -262,20 +317,20 @@
    "title": "参数表“最近修改”一格：没有改过的参数，原型写“初始配置（2025-07-01）”“初始配置（2026-06-01）”，工程只写“初始配置”",
    "reason": "括号里是原型写死的两个上线日期。接口给的参数里没有“初始配置的日期”（参数是迁移脚本放进去的，没有对应的变更单），工程不编这个日期。",
    "ref": "contracts/openapi/sdp-biz-api.yaml 的 ParamItem（只有最近一次变更的时间和人）；T-M4-15 汇报“自行决定的事项”",
-   "explained": 17
+   "explained": 22
   },
   {
    "id": "compound-history",
    "title": "原型的变更历史里有三条“一次配好多项”的记录（CHG-20261117-01 新增三项量指标参数、CHG-20260520-01 价格类参数首次配置、CHG-20250620-01），工程没有；参数表里“回补生效周期”“最小回补批量”的“最近修改”，原型指向 CHG-20261117-01，工程是“初始配置”",
-   "reason": "接口里一张变更单改一项参数（或者 k 和最小回补批量两项一起改），没有“一次新增多项参数”的变更单：这些参数是上线时迁移脚本放进去的初始配置。mock 照接口能表达的给了另外三条（CHG-20261013-01、CHG-20260922-01、CHG-20260918-02）。少三行，表格和卡片矮 327 像素。",
+   "reason": "接口里一张变更单改一项参数（或者 k 和 k_价、最小回补批量一起改），没有“一次新增多项参数”的变更单：这些参数是上线时迁移脚本放进去的初始配置。mock 照接口能表达的给了另外三条（CHG-20261013-01、CHG-20260922-01、CHG-20260918-02）。少三行，表格和卡片矮 327 像素。",
    "ref": "contracts/openapi/sdp-biz-api.yaml 的 ParamChange、submitParamChange、submitParamPairChange；frontend/src/mock/handlers/params.ts 开头的说明",
    "explained": 72
   },
   {
    "id": "per-category-rows",
    "title": "参数表“最细规格粒度”“品名以下查询的整周期”两行：原型当成能改的平台参数（“最细规格粒度”取值“规格段”、建议默认值“规格段”），工程这两行的“修改”不可点，“最细规格粒度”写“按大类配置，最细到规格段”、建议默认值“—”，“最近修改”都是“—”",
-   "reason": "这两项在后端不是平台参数，是分品类披露粒度里按大类配置的（规格层级跟着标准化深度走，整周期每个大类一个），在全品类主数据工作台修改，那边有自己的复核。这两行的取值是下面“分品类披露粒度”那张表的汇总，按钮置灰并说明去哪里改。",
-   "ref": "contracts/openapi/sdp-biz-api.yaml 的 listParams（23 项里没有这两项）、listDisclosureGranularity；需求文档 PV-61、PV-63；T-M4-15 汇报“自行决定的事项”",
+   "reason": "这两项在现在的接口里不是平台参数，是分品类披露粒度里按大类配置的（规格层级跟着标准化深度走，整周期每个大类一个），在全品类主数据工作台修改，那边有自己的复核。这两行的取值是下面“分品类披露粒度”那张表的汇总，按钮置灰并说明去哪里改。业务方 2026-12-03 确认（OQ-324）“品名以下查询的整周期”是全平台默认值、在本页提交变更单；后端接口在 T-M4-25，还没有，这一行改成能在本页提交是 T-M4-15 的第三步，这一步维持现状。",
+   "ref": "contracts/openapi/sdp-biz-api.yaml 的 listParams（23 项里没有这两项）、listDisclosureGranularity；需求文档 PV-61、PV-63；docs/open-questions.md 的 OQ-324；T-M4-15 第二步的任务说明“这一步不做的”",
    "explained": 14
   },
   {
@@ -283,14 +338,21 @@
    "title": "“分品类披露粒度”表最后一列“近 30 日量指标屏蔽率”：原型是示例数（6.8%……41.2%），工程是“—”；表下面工程多一行说明",
    "reason": "屏蔽率的统计还没有接口（同“指标卡”那一条）。列照原型留着，数等接口；多的一行说明写的是这一列等接口、以及上面两行按大类配置的参数去哪里改。",
    "ref": "contracts/openapi/sdp-biz-api.yaml 的 DisclosureGranularity（没有屏蔽率）；T-M4-15 汇报“没解决的问题”",
-   "explained": 17
+   "explained": 18
+  },
+  {
+   "id": "grain-whole-pending",
+   "title": "“分品类披露粒度”表下面，原型多一行带“待确认”标签的话：“这张表在本页只读，没有操作列。各大类‘品名以下的整周期’在哪里改（本页，还是全品类主数据工作台）业务方尚未确认……”，工程没有这一行",
+   "reason": "这句话说的那件事业务方已经在 2026-12-03 确认了（OQ-324：整周期是全平台默认值，在本页提交变更单；这张表列出实际执行的值），原型负责方正在改这一页，仓库里的原型还没有同步。工程不照没同步的原型写“尚未确认”，也不猜着做确认以后的样子：后端接口在 T-M4-25，这一块是 T-M4-15 的第三步。少这一行，页签卡片矮 28 像素左右。",
+   "ref": "docs/open-questions.md 的 OQ-324；T-M4-15 第二步的任务说明“这一步不做的”",
+   "explained": 8
   },
   {
    "id": "grain-nine-categories",
    "title": "“分品类披露粒度”表工程多一行“配套辅材”：原型这张表只有 8 个钢材大类，工程是接口给的全部 9 个大类",
    "reason": "分品类披露粒度的接口给出全部大类，配套辅材（非钢材，按数量统计）也有自己的披露粒度。“全品类主数据工作台”的比对里登记过同一件事。多一行，表格和卡片高 49 像素。",
    "ref": "e2e/parity/content/admin-master-category.known.ts 里“配套辅材”那一条；frontend/src/mock/handlers/disclosure.ts",
-   "explained": 26
+   "explained": 27
   },
   {
    "id": "history-name",
@@ -301,10 +363,10 @@
   },
   {
    "id": "tests-no-api",
-   "title": "“反推测试用例集”页签里的执行数据：原型是示例（共 245 条、每类的用例数、上次执行时间、“通过 n / n”、四条执行记录、引擎版本 v1.8.2、参数版本 V1.3、闸口状态“未开放”），工程是“—”，执行记录写“还没有接口”，表下面多一行说明",
-   "reason": "用例集的执行由 T-M4-13、T-M4-14 做，现在没有接口；价格闸口的状态由价格数据管控那边的任务给。23 类用例的类别、典型用例、期望结果是需求文档里的清单，照原型列出来了（两边一样，原样比过）。",
-   "ref": "contracts/openapi/sdp-biz-api.yaml（没有用例集的接口）；docs/dev/tasks 里 T-M4-13、T-M4-14；frontend/tests/views/privacy-params.units.test.ts 里 23 类用例和原型逐条对过",
-   "explained": 230
+   "title": "“反推测试用例集”页签里的执行数据：原型是示例（用例总条数、每类的用例数、上次执行时间、“通过 n / n”、V0.21 新增的 4 类写“新增，未执行”、四条执行记录、引擎版本 v1.8.2、参数版本 V1.3、闸口状态“未开放”），工程是“—”，执行记录写“还没有接口”，表下面多一行说明",
+   "reason": "用例集的执行由 T-M4-13、T-M4-14 做，现在没有接口；价格闸口的状态由价格数据管控那边的任务给。27 类用例的类别、典型用例、期望结果是需求文档里的清单，照原型列出来了（两边一样，原样比过）。V0.21 新增的 4 类工程也写“—”，不写“新增，未执行”：有没有执行过要等接口说。",
+   "ref": "contracts/openapi/sdp-biz-api.yaml（没有用例集的接口）；docs/dev/tasks 里 T-M4-13、T-M4-14；frontend/tests/views/privacy-params.units.test.ts 里 27 类用例和原型逐条对过",
+   "explained": 245
   },
   {
    "id": "mask-no-api",
@@ -315,17 +377,17 @@
   },
   {
    "id": "today",
-   "title": "弹窗里默认的生效时间和“系统将于某天发送公告”的日期：原型是 2026-12-01 和 2026-11-24，工程是按比对当天算的",
-   "reason": "原型把“今天”写死成 2026-11-24，默认生效时间取今天加 7 天。工程用真实的今天：默认生效时间是今天加提前公告天数再加 3 天（留出复核的时间；后端要求生效时间不早于“复核通过的时刻加提前公告天数”，选今天加 7 天一定会被拒），公告日期是生效时间减提前公告天数。两边“公告日期 = 生效时间 − 提前公告天数”是一样的。",
-   "ref": "backend/README.md“参数中心”里生效时间的要求；frontend/src/views/admin/privacy-params/model.ts 的 newCommonForm、noticeDate；T-M4-15 汇报“自行决定的事项”",
-   "explained": 2
+   "title": "日期：原型把“今天”写死成 2026-11-24，工程用真实的今天。弹窗里默认的生效时间和“系统将于某天发送公告”的日期、那条待复核的示例变更（CHG-20261123-01）的提交时间、生效时间、公告发出日、复核时间，两边不是同一天",
+   "reason": "原型的默认生效时间取今天加 7 天，示例变更 2026-11-23 提交、2026-12-01 生效、公告 2026-11-24（原型的今天）发出。工程用真实的今天：默认生效时间是今天加提前公告天数再加 3 天（留出复核的时间；后端要求复核的时刻不晚于公告的发出时刻，选今天加 7 天，当天 0 时以后就复核不了）；mock 把那条示例变更的日子换成离今天同样远的（昨天提交），生效时间同样多留 3 天，否则它一打开就复核不了（后端按时刻比，3534；原型按日期比，当天还能通过）。两边“公告日期 = 生效时间 − 提前公告天数”是一样的。只把原型里的日期换成工程的，别的字不动。",
+   "ref": "backend/README.md“参数中心”里生效时间和复核的要求；frontend/src/views/admin/privacy-params/model.ts 的 newCommonForm、noticeDate；frontend/src/mock/handlers/params.ts 的 MOCK_REVIEW_MARGIN_DAYS；T-M4-15-2 的 .oq.md（按日期还是按时刻）",
+   "explained": 11
   },
   {
    "id": "downstream-count",
    "title": "弹窗里“全部 21,386 家下游企业”“全部已入驻下游企业（21,386 家）”：原型是示例数，工程是“—”",
    "reason": "已入驻下游企业的家数现在没有运营后台能用的统计接口，工程写“—”（鼠标停上去说明）。公告预览里这一格的字短了，四个格子的宽度跟着重新分。",
    "ref": "contracts/openapi/sdp-biz-api.yaml（参数中心的接口不带下游企业数）；T-M4-15 汇报“没解决的问题”",
-   "explained": 17
+   "explained": 19
   }
  ],
  "unexplained": [],

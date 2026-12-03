@@ -39,6 +39,8 @@ export interface TestCase {
   ex: string
   exp: string
   tag?: string
+  /** 需求文档 V0.21 附录 C 增补的，还没有执行过 */
+  fresh?: boolean
 }
 
 /** 两组参数的标题；“共 N 项”按页面上实际列出的行数写 */
@@ -50,7 +52,7 @@ export const GROUPS: { k: GroupKey; t: string; d: (n: number) => string }[] = [
 /* 原型页面脚本里的 PARAMS：顺序、名称、副标题、步长、方向、说明原样转写；取值、默认值、范围、选项用接口的，不在这里 */
 export const PARAM_COPY: ParamCopy[] = [
   { id: 'nMin', code: 'disclosure.nMin', g: 'vol', name: '最小数据池企业数', sub: 'N_min', loose: 'down', desc: '上游数据池的有效企业数低于该值时，不提供任何聚合数据（PV-01）。也是首次购买的最小名额数。' },
-  { id: 'k', code: 'disclosure.k', g: 'vol', name: '单元格最小贡献企业数', sub: 'k', loose: 'down', desc: '单元格贡献企业数低于 k 时屏蔽（PV-02）。销量与库存分别判定。不得高于最小回补批量；要调大到超过它，用“两项一起改”。' },
+  { id: 'k', code: 'disclosure.k', g: 'vol', name: '单元格最小贡献企业数', sub: 'k', loose: 'down', desc: '单元格贡献企业数低于 k 时屏蔽（PV-02）。销量与库存分别判定。不得高于 k_价和最小回补批量；要调大到越过它们，用“一起改”。' },
   { id: 'dom1', code: 'disclosure.dominance1', g: 'vol', name: '优势度 1', sub: '最大一家占比上限', step: 5, loose: 'up', desc: '单元格内最大一家企业的占比超过该值时屏蔽（PV-03）。库存按库存吨位计算。' },
   { id: 'dom2', code: 'disclosure.dominance2', g: 'vol', name: '优势度 2', sub: '前两家合计占比上限', step: 5, loose: 'up', desc: '单元格内前两家企业合计占比超过该值时屏蔽（PV-03）。' },
   { id: 'time', code: 'disclosure.finestTime', g: 'vol', name: '最细时间粒度', sub: '量指标', desc: '上游可查询的最细时间。日粒度本身须满足披露条件，否则该日只并入更长周期展示（PV-24）。' },
@@ -63,8 +65,8 @@ export const PARAM_COPY: ParamCopy[] = [
   { id: 'batch', code: 'disclosure.minChangeBatch', g: 'vol', name: '最小变更批量', sub: '历史重算门槛', loose: 'down', desc: '新旧成员差集企业数不低于该值且差集整体满足优势度门槛时，才允许按新成员重算历史（PV-33）。' },
   { id: 'whole', code: null, g: 'vol', name: '品名以下查询的整周期', sub: '按大类配置', desc: '品名以下（规格级）的查询、看板、导出、定时发送和拉取接口，时间范围的起止只能选整周期（PV-133）。当前所有大类都按旬：起止落在整旬的边界上，也可以选整月、整季、整年；不能配到日，也不提供周。各大类的取值见下方“分品类披露粒度”。当期没有结束的周期不能选，跨多个周期的范围逐个周期判定。' },
   { id: 'bfCycle', code: 'disclosure.backfillFrequency', g: 'vol', name: '回补生效周期', sub: '归一回补', desc: '规格归一引起的历史回补不是处理一条回补一条，在回补生效日集中生效（PV-134）。生效日取整周期的首日：每旬 1 次时是每月 1 日、11 日、21 日。批次在全品类主数据工作台的“归一回补批次”里查看，没有提前回补、强制回补的入口。' },
-  { id: 'bfBatch', code: 'disclosure.minBackfillBatch', g: 'vol', name: '最小回补批量', sub: '归一回补门槛', loose: 'down', desc: '一个历史格子里，本次待回补的数据涉及的企业数不少于该值，并且这部分数据整体满足优势度门槛，才回补；没达到的留到以后的回补生效日（PV-134）。当前等于格子阈值 k，不得小于 k：改成小于 k 的值提交时会被拦住。可以和 k 在一张变更单里一起调大（“两项一起改”），约束不变。' },
-  { id: 'kPrice', code: 'price.kPrice', g: 'price', name: '价格单元格最小有价企业数', sub: 'k_价', loose: 'down', desc: '只统计上传了价格且同意参与披露的企业，有价企业数低于 k_价时价格屏蔽（PV-50）。不得低于 k。' },
+  { id: 'bfBatch', code: 'disclosure.minBackfillBatch', g: 'vol', name: '最小回补批量', sub: '归一回补门槛', loose: 'down', desc: '一个历史格子里，本次待回补的数据涉及的企业数不少于该值，并且这部分数据整体满足优势度门槛，才回补；没达到的留到以后的回补生效日（PV-134）。当前等于格子阈值 k，不得小于 k：取值下限是 5，改成小于 k 的值提交时会被拦住。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。' },
+  { id: 'kPrice', code: 'price.kPrice', g: 'price', name: '价格单元格最小有价企业数', sub: 'k_价', loose: 'down', desc: '只统计上传了价格且同意参与披露的企业，有价企业数低于 k_价时价格屏蔽（PV-50）。不得低于 k。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。' },
   { id: 'pDom1', code: 'price.dominance1', g: 'price', name: '价格优势度 1', sub: '按有价销量，最大一家', step: 5, loose: 'up', desc: '按有价销量计算，最大一家占比超过该值时价格屏蔽（PV-51）。可比量指标单独收紧。' },
   { id: 'pDom2', code: 'price.dominance2', g: 'price', name: '价格优势度 2', sub: '按有价销量，前两家合计', step: 5, loose: 'up', desc: '按有价销量计算，前两家合计占比超过该值时价格屏蔽（PV-51）。' },
   { id: 'obN', code: 'price.otherBrandMinBrands', g: 'price', name: '“其他品牌”最少品牌数', sub: '其他品牌构成', loose: 'down', desc: '“其他品牌”合并均价至少由该数量的品牌构成，否则屏蔽（PV-57），避免合并项实际就是某一家竞品。' },
@@ -96,16 +98,26 @@ export const TEST_CASES: TestCase[] = [
   { cat: '多粒度一致', ex: '同一份数据分别以行级和日汇总上传', exp: '聚合结果和披露判定完全一致', tag: 'V0.2' },
   { cat: '粒度重复', ex: '同一来源系统同一业务日期先后以两种粒度上传', exp: '与当前设置不符的一方被拒收，销量不翻倍', tag: 'V0.2' },
   { cat: '品类粒度', ex: '对只开放到省、到旬的品类下钻到市、到日', exp: '不提供，并提示原因', tag: 'V0.2' },
-  { cat: '跨地区层级', ex: '焊管 DN50 × 3.5 在全国范围可见；分省查看，有货的省里只有一个省不可见。用全国的数减去其余各省的数', exp: '这个格子在数值最小的可见省里也不单独显示，相减只能得到两个省的合计，合计仍不满足披露条件的继续隐藏；下钻到市、四个出口的结果一致，标识不区分是样本不足还是追加隐藏', tag: 'V0.13' },
+  { cat: '跨地区层级', ex: '焊管 DN50 × 3.5 在全国范围可见；分省查看，有货的省里只有一个省不可见。用全国的数减去其余各省的数', exp: '这个格子在数值最小的可见省里也不单独显示，相减只能得到两个省的合计，合计仍不满足披露条件的继续隐藏；下钻到市、四个出口的结果一致，标识不区分是样本不足还是追加隐藏。V0.21：规则保留；分地区不出品名以下的数期间，厂家端这样的请求被拒绝，用不上', tag: 'V0.13' },
   { cat: '整周期', ex: '规格级查询先查“11 月 1 日至 23 日”，再查“11 月 1 日至 22 日”，两次相减；或把时间选到没有结束的本旬、按周选', exp: '不能这样查：起止只能选整周期，没有按日的日历，当期未结束的周期不能选，不提供周；拉取接口按参数不合法拒绝。跨周期的范围逐个周期判定', tag: 'V0.13' },
   { cat: '归一回补', ex: '只有 1 家企业使用的一种规格写法经运营处理后归入某个规格。厂家对比回补前后的两次导出', exp: '历史数据不回补，两次导出相同。任何格子回补前后的差或者是零，或者满足最小回补批量和优势度；回补生效日之前历史数据不变，后台没有提前回补、强制回补的入口', tag: 'V0.13' },
+  /* 需求文档 V0.21 附录 C 增补的 4 类 6 条（21.21） */
+  { cat: '分地区只到品名', ex: '厂家查河北的焊管，再按规格或壁厚展开；把规格筛成 DN50，再以省为行维度；查全国的焊管 DN50 各壁厚', exp: '前两种不提供：河北只显示焊管这一级的数，设了品名以下的条件时地区只能是全国，请求被拒绝，五个出口都一样。全国的规格明细照常提供，合并、上卷、补充屏蔽的规则不变', tag: 'V0.21', fresh: true },
+  { cat: '销售大区只到品名', ex: '厂家把江苏、山东划成“华东”，查华东的焊管 DN50 壁厚 3.5', exp: '不提供；华东只显示焊管这一级的数。以后放开分省的规格明细，大区仍然只到品名', tag: 'V0.21', fresh: true },
+  { cat: '两个方向联立', ex: '河北的两个壁厚各只有 3 家（同样 3 家），山西其中一个壁厚 3 家，江苏、山东都满足门槛；厂家想用全国的两个壁厚减各省、再减山西的“其他”得到河北两个壁厚的合计', exp: '算不出：分省不出壁厚的数，厂家拿不到各省的数和山西的“其他”', tag: 'V0.21', fresh: true },
+  { cat: '上卷保留成员数取 3', ex: 'DN50 下面六个壁厚，两个不满足门槛，并进“其他”时带走一个最小的可见壁厚，还剩三个能单独显示；另一个规格并完以后只剩两个', exp: '第一个规格保留明细，显示三个壁厚和“其他”；第二个规格整组上卷，只显示规格合计', tag: 'V0.21', fresh: true },
 ]
 
-/** 两项一起改的变更单在列表里的名称，和两项各自的名称（原型 bothDraft） */
-export const PAIR_NAME = '两项一起改：格子阈值 k、最小回补批量'
-export const PAIR_ITEM_NAME: Record<string, string> = { [K_CODE]: '单元格最小贡献企业数（k）', [BATCH_CODE]: '最小回补批量' }
-/** 两项的前后值合成一句时各自的叫法 */
-export const PAIR_ITEM_SHORT: Record<string, string> = { [K_CODE]: 'k', [BATCH_CODE]: '最小回补批量' }
+/** 一起改的变更单上各项的先后：k 在前，其余 k_价、最小回补批量（接口的 pair.partners 也是这个顺序） */
+export const PAIR_ORDER = [K_CODE, K_PRICE_CODE, BATCH_CODE]
+/** 一起改的变更单上各项的名称（原型 bothItems） */
+export const PAIR_ITEM_NAME: Record<string, string> = { [K_CODE]: '单元格最小贡献企业数（k）', [K_PRICE_CODE]: '价格单元格最小有价企业数（k_价）', [BATCH_CODE]: '最小回补批量' }
+/** 各项的前后值合成一句时各自的叫法，变更单在列表里的名称也用它 */
+export const PAIR_ITEM_SHORT: Record<string, string> = { [K_CODE]: 'k', [K_PRICE_CODE]: 'k_价', [BATCH_CODE]: '最小回补批量' }
+/** 一起改的变更单在列表里的名称（原型 bothDraft）：“一起改：k、最小回补批量” */
+export const pairName = (codes: string[]): string => `一起改：${codes.map((c) => PAIR_ITEM_SHORT[c] ?? c).join('、')}`
+/** 能操作这一页的两个角色，页面上几处说明都这样写（权限表“防反推参数”一行） */
+export const OPERATORS = '安全审计员或超级管理员'
 
 /** “品名以下查询的整周期”业务方确认的取值：所有大类都是旬（需求文档 V0.14，PRD 07 PG-O11） */
 export const WHOLE_DEFAULT = '全部大类旬'
@@ -124,7 +136,7 @@ export const WAITING = {
   wholeByCategory: '整周期按大类配置，这里写的是下方“分品类披露粒度”的汇总，去全品类主数据工作台修改',
   noParam: '接口没有返回这项参数',
   readonly: '当前角色只能查看（修改和复核要安全审计员或超级管理员）',
-  inFlight: '这项参数已有一条在途的变更，处理完才能再提交',
+  inReview: '这项参数有变更待复核，复核完成后才能再提交',
   granularityForbidden: '没有权限查看分品类披露粒度',
   granularityFailed: '分品类披露粒度没有取到',
 } as const
