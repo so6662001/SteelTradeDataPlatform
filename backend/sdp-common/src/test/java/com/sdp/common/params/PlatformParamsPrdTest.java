@@ -99,10 +99,10 @@ class PlatformParamsPrdTest {
                         .isTrue();
             }
         }
-        // PRD 这一节现在一共 68 行：55 行登记成了 59 个参数（有的行拆成两个），13 行没登记
+        // PRD 这一节现在一共 68 行：56 行登记成了 60 个参数（有的行拆成两个），12 行没登记
         assertThat(total).isEqualTo(68);
-        assertThat(PlatformParams.all()).hasSize(59);
-        assertThat(PlatformParams.unregistered()).hasSize(13);
+        assertThat(PlatformParams.all()).hasSize(60);
+        assertThat(PlatformParams.unregistered()).hasSize(12);
     }
 
     @Test

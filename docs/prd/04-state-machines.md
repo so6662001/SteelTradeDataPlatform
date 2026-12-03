@@ -1103,6 +1103,7 @@ stateDiagram-v2
   direction LR
   state "待复核" as review
   state "待生效" as pending
+  state "撤销待复核" as cancelReview
   state "已生效" as active
   state "已驳回" as rejected
   state "已撤回" as withdrawn
@@ -1112,7 +1113,10 @@ stateDiagram-v2
   review --> rejected: 复核驳回
   review --> withdrawn: 提交人撤回
   pending --> active: 到生效时间
-  pending --> withdrawn: 生效前撤销
+  pending --> cancelReview: 申请生效前撤销，填写原因
+  cancelReview --> withdrawn: 另一人复核通过撤销
+  cancelReview --> pending: 撤销被驳回
+  cancelReview --> active: 到生效时间
   active --> superseded: 新版本生效
   rejected --> [*]
   withdrawn --> [*]
@@ -1140,7 +1144,7 @@ V1.7（已确认，业务方 2026-12-01 13:37 UTC，需求文档 V0.18 的 21.18
 - 撤销复核通过以后，这条变更已经向下游发过公告的，通知全部下游，说明原公告作废；没发过公告的不通知。提前公告开着、公告还没有发出就撤销的，按没发过公告处理，不通知下游，原定的公告不再发出（从选项原文推出，业务方没有逐字写）。
 - 公告开着时提前的天数由运营填写，最少 1 天，默认 7 天。关闭提前公告的变更，生效时照常通知全部下游。
 
-V1.7 的状态和转换（上面的状态图有后端测试逐条对照，随后端的改动一起更新；更新以前以这张表为准）：
+V1.7 的状态和转换（上面的状态图有后端测试逐条对照，已随后端的改动（开发 T-M0-12）按这张表更新）：
 
 | 从 | 到 | 触发 | 说明 |
 |---|---|---|---|

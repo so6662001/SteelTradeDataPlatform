@@ -40,11 +40,17 @@ public final class PlatformParams {
     /** 平台参数在“可复核的变更类型”里的编码。一个参数是这个类型下面的一个对象，对象键就是参数编码。 */
     public static final String CHANGE_TYPE = "PLATFORM_PARAM";
 
-    /** 放宽披露的变更至少提前公告多少天。PRD 只说“生效前公告”，没有写天数；7 天是原型参数页上的值〔自行决定〕。 */
+    /** 放宽披露的变更至少提前公告多少天，不能关闭公告。PRD 只说“生效前公告”，没有写天数；7 天是原型参数页上的值〔自行决定〕。 */
     public static final int LOOSEN_ANNOUNCE_MIN_DAYS = 7;
 
-    /** 提前公告的天数最多填多少。保护性的上限〔自行决定〕。 */
-    public static final int ANNOUNCE_MAX_DAYS = 90;
+    /** 收紧类变更开着提前公告、又没有填天数时按多少天（业务方 2026-12-01 确认，OQ-284）。 */
+    public static final int TIGHTEN_ANNOUNCE_DEFAULT_DAYS = 7;
+
+    /** 提前公告开着时天数最少填多少（业务方 2026-12-01 确认，需求文档 21.18）。不提前公告的要关闭公告并填原因，没有“填 0”这种填法。 */
+    public static final int ANNOUNCE_MIN_DAYS = 1;
+
+    /** 提前公告的天数最多填多少（业务方 2026-12-01 确认，需求文档 21.19、21.20：收紧、放宽都是 60 天）。 */
+    public static final int ANNOUNCE_MAX_DAYS = 60;
 
     // ---------------------------------------------------------------- 7.1 披露参数〔待确认 D-09〕
 
@@ -89,6 +95,15 @@ public final class PlatformParams {
      */
     public static final ParamDefinition DISCLOSURE_MIN_BACKFILL_BATCH = ParamDefinition.integer("disclosure.minBackfillBatch", DISCLOSURE, "最小回补批量")
             .defaultValue(5).unit("家").range(5, 50, DEV).loosenWhen(LOWER).prd("最小回补批量", "5，等于 k，不得小于 k").tentative("N-89").build();
+
+    /**
+     * 合并（上卷）以后可单独显示的成员少于这个数就整组上卷（PV-82、PV-111，PRD 08 第 3.2 节）。
+     * 取 3 是业务方 2026-12-01 确认的（需求文档 V0.21，OQ-300）：从严起步，以后调小算放宽类变更，按放宽类流程公告。
+     * 取值范围业务方没有给：下限 1 是上卷库的约束，上限 10 是开发定的〔自行决定，OQ-322〕。
+     * 聚合时把这个值传给 RollupParams 是 T-M4-06 的事。
+     */
+    public static final ParamDefinition DISCLOSURE_ROLLUP_MIN_STANDALONE = ParamDefinition.integer("disclosure.rollupMinStandalone", DISCLOSURE, "上卷保留成员数")
+            .defaultValue(3).unit("个").range(1, 10, DEV).loosenWhen(LOWER).prd("上卷保留成员数", "3").build();
 
     // ---------------------------------------------------------------- 7.2 价格参数〔待确认 D-15、N-03〕
 
@@ -218,7 +233,7 @@ public final class PlatformParams {
             DISCLOSURE_N_MIN, DISCLOSURE_K, DISCLOSURE_DOMINANCE_1, DISCLOSURE_DOMINANCE_2, DISCLOSURE_FINEST_TIME,
             DISCLOSURE_FINEST_REGION, DISCLOSURE_TONNAGE_ROUNDING, DISCLOSURE_CONTRIBUTOR_BANDS,
             DISCLOSURE_POOL_CHANGE_FREQUENCY, DISCLOSURE_MIN_CHANGE_BATCH,
-            DISCLOSURE_BACKFILL_FREQUENCY, DISCLOSURE_MIN_BACKFILL_BATCH,
+            DISCLOSURE_BACKFILL_FREQUENCY, DISCLOSURE_MIN_BACKFILL_BATCH, DISCLOSURE_ROLLUP_MIN_STANDALONE,
             PRICE_K, PRICE_DOMINANCE_1, PRICE_DOMINANCE_2, PRICE_OTHER_BRAND_MIN_BRANDS, PRICE_OTHER_BRAND_MAX_SHARE,
             PRICE_FINEST_TIME, PRICE_ROUNDING, PRICE_COVERAGE_BANDS, PRICE_REVIEW_CYCLE_MONTHS,
             COMPLIANCE_CYCLE, COMPLIANCE_REPORTING_DAYS, COMPLIANCE_CUTOFF_TIME, COMPLIANCE_TIMELINESS_THRESHOLD,
@@ -273,7 +288,6 @@ public final class PlatformParams {
 
     private static final List<Unregistered> UNREGISTERED = List.of(
             new Unregistered("7.1", "数量修约", "按品名配置，是品名上的属性，不是一个全局的值；PRD 没有给值（N-50）", "T-M4-03"),
-            new Unregistered("7.1", "上卷保留成员数", "PRD 没有给值（N-50）", "T-M4-03"),
             new Unregistered("7.1", "分品类的最细地区、时间、规格层级", "按大类单独配置的整份内容，已按规则型变更 DISCLOSURE_GRANULARITY 登记，不是这张表里的标量参数", "T-M4-03"),
             new Unregistered("7.1", "品名以下查询的整周期", "按大类配置，和“分品类的最细地区、时间、规格层级”是同一份内容里的一项，已按规则型变更 DISCLOSURE_GRANULARITY 登记（所有大类的起步值都是旬，已确认 N-89）", "T-M4-03"),
             new Unregistered("7.2", "分品名的合理价格区间", "按品名维护的整份内容；原型里是调整即时生效，不走这里的复核", "T-M4-08"),

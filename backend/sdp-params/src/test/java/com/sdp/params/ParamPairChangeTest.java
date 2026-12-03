@@ -590,10 +590,10 @@ class ParamPairChangeTest {
         ParamChange template = single.change();
         ParamChange lead = template.toBuilder().changeId(5001L).changeNo("CHG-20261123-90").objectKey(K)
                 .pairId(5001L).build();
-        ParamChange companion = template.toBuilder().changeId(5002L).changeNo("CHG-20261123-91").pairId(5001L)
+        ParamChange companion = template.toBuilder().changeId(5002L).changeNo("CHG-20261123-90").pairId(5001L)
                 .build();
         assertThat(catchThrowable(
-                () -> kit.changes.insertPair(lead, companion, ParamNotice.Kind.REVIEW_PENDING)))
+                () -> kit.changes.insertPair(lead, List.of(companion), ParamNotice.Kind.REVIEW_PENDING)))
                 .isInstanceOf(ParamChangeStore.InFlightConflictException.class);
         assertThat(kit.changes.find(5001L)).isEmpty();
         assertThat(kit.changes.find(5002L)).isEmpty();

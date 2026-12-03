@@ -10,6 +10,7 @@ import com.sdp.common.params.PlatformParams;
 import com.sdp.params.CachedParamReader;
 import com.sdp.params.ParamChange;
 import com.sdp.params.ParamChangeStatus;
+import com.sdp.params.ParamChangeStore;
 import com.sdp.params.ParamChangeStore.Filter;
 import com.sdp.params.ParamClock;
 import com.sdp.params.ParamTestKit;
@@ -237,6 +238,16 @@ class ParamQueryPlanIT {
         return types;
     }
 
+    /** 找待发通知时用的“现在”：比造的数据都晚。 */
+    private static final LocalDateTime NOTICE_NOW = LocalDateTime.of(2027, 6, 1, 0, 0);
+
+    /** 只有一种状态情形的筛选，列表就是一条语句。 */
+    private static String listSql(Filter filter, List<Object> args) {
+        List<ParamChangeStore.StatusCase> cases = filter.statusCases();
+        assertThat(cases).hasSize(1);
+        return changes.listSql(filter, cases.get(0), args);
+    }
+
     private static Object[] listArgs(List<Object> args, int pageSize) {
         List<Object> all = new ArrayList<>(args);
         all.add(Long.MAX_VALUE);
@@ -300,11 +311,13 @@ class ParamQueryPlanIT {
                 FIRST_ID + 20);
         try {
             ExplainGuard.Plan plan = check("找还有通知没发的变更", 10, changes.findNoticePendingSql(),
-                    changes.findNoticePendingArgs(100));
+                    changes.findNoticePendingArgs(NOTICE_NOW, 100));
             assertThat(plan.hasFullScan()).isFalse();
-            assertThat(changes.findNoticePending(100)).extracting(pending -> pending.change().changeId())
+            assertThat(changes.findNoticePending(NOTICE_NOW, 100))
+                    .extracting(pending -> pending.change().changeId())
                     .containsExactly(FIRST_ID + 10, FIRST_ID + 5000, FIRST_ID + 20);
-            report("找还有通知没发的变更耗时：中位数 %.2f 毫秒", medianMillis(30, () -> changes.findNoticePending(100)));
+            report("找还有通知没发的变更耗时：中位数 %.2f 毫秒",
+                    medianMillis(30, () -> changes.findNoticePending(NOTICE_NOW, 100)));
         } finally {
             admin.update("UPDATE " + tables.change() + " SET notice_pending = NULL WHERE notice_pending IS NOT NULL");
         }
@@ -362,17 +375,17 @@ class ParamQueryPlanIT {
     void 列表_带对象的_带状态的_带提交人的_扫描行数和一页的大小是一个量级_不随表的大小长() {
         int pageSize = 20;
         List<Object> args = new ArrayList<>();
-        String byObject = changes.listSql(new Filter(Set.of(PlatformParams.CHANGE_TYPE), "disclosure.k", null, null,
+        String byObject = listSql(new Filter(Set.of(PlatformParams.CHANGE_TYPE), "disclosure.k", null, null,
                 null), args);
         check("列表：一个对象的变更记录", 100, byObject, listArgs(args, pageSize));
 
         args = new ArrayList<>();
-        String toReview = changes.listSql(new Filter(allTypes(), null, ParamChangeStatus.IN_REVIEW, null,
+        String toReview = listSql(new Filter(allTypes(), null, ParamChangeStatus.IN_REVIEW, null,
                 FIRST_SUBMITTER), args);
         check("列表：待我复核（待复核、不是我提交的）", IN_REVIEW * 2L + 20, toReview, listArgs(args, pageSize));
 
         args = new ArrayList<>();
-        String byStatus = changes.listSql(new Filter(allTypes(), null, ParamChangeStatus.REJECTED, null, null),
+        String byStatus = listSql(new Filter(allTypes(), null, ParamChangeStatus.REJECTED, null, null),
                 args);
         // 已驳回的占全表两成：走（状态，标识，类型）的索引是五十来行，按主键倒着读是一两百行
         checkFirstPage("列表：某个状态的变更记录（第一页）", 600, byStatus, listArgs(args, pageSize));
@@ -382,7 +395,7 @@ class ParamQueryPlanIT {
         check("列表：某个状态的变更记录（后续页，带游标）", 600, byStatus, next.toArray());
 
         args = new ArrayList<>();
-        String mine = changes.listSql(new Filter(allTypes(), null, null, FIRST_SUBMITTER + 3, null), args);
+        String mine = listSql(new Filter(allTypes(), null, null, FIRST_SUBMITTER + 3, null), args);
         // 一个人提交的占全表十二分之一
         checkFirstPage("列表：我提交的（第一页）", 600, mine, listArgs(args, pageSize));
         next = new ArrayList<>(args);
@@ -396,7 +409,7 @@ class ParamQueryPlanIT {
     void 列表_什么筛选都不带_顺着主键从新到旧读到够一页就停() {
         int pageSize = 20;
         List<Object> args = new ArrayList<>();
-        String all = changes.listSql(new Filter(allTypes(), null, null, null, null), args);
+        String all = listSql(new Filter(allTypes(), null, null, null, null), args);
 
         // 第一页没有游标：按主键倒着读到够一页就停（见 checkFirstPage 的说明）
         checkFirstPage("列表：全部变更记录（第一页）", 100, all, listArgs(args, pageSize));
@@ -413,7 +426,7 @@ class ParamQueryPlanIT {
         // 这个类型只有 3 行，全在最老的一头：要是顺着主键从新到旧找，得扫过整张表才凑得出这一页。
         // 统计信息是新的时候，优化器会改走（变更类型，对象键，标识）的索引
         List<Object> args = new ArrayList<>();
-        String sql = changes.listSql(new Filter(Set.of(RARE_TYPE), null, null, null, null), args);
+        String sql = listSql(new Filter(Set.of(RARE_TYPE), null, null, null, null), args);
         check("列表：只看得到一个很少见的类型、不带别的筛选", 100, sql, listArgs(args, 20));
         KeysetPage<ParamChange> page = changes.list(new Filter(Set.of(RARE_TYPE), null, null, null, null), null, 20);
         assertThat(page.items()).hasSize(RARE_ROWS);

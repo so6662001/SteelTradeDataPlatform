@@ -9,6 +9,7 @@ import com.sdp.common.context.RequestContext;
 import com.sdp.common.error.BizException;
 import com.sdp.common.error.ErrorCode;
 import com.sdp.common.params.ChangeAccess;
+import com.sdp.common.params.ChangeDirection;
 import com.sdp.common.params.EffectiveContent;
 import com.sdp.common.params.ParamErrorCode;
 import com.sdp.common.params.PlatformParams;
@@ -203,16 +204,53 @@ public final class ParamTestKit {
         return error;
     }
 
-    /** 提交一条平台参数的变更，指定时间生效。 */
+    /** 测试里关闭提前公告时填的原因。 */
+    public static final String ANNOUNCE_OFF_REASON = "测试：按监管要求尽快收紧，不提前公告";
+
+    /**
+     * 提交一条平台参数的变更，指定时间生效。
+     *
+     * <p>收紧类的变更现在默认提前 7 天公告。测试里大量用“把 k 调大、不提前、马上生效”来看提交、复核、生效这些流程，
+     * 所以这里约定：变更是要公告的收紧类、公告天数又没填（null 或 0）的，按“关闭提前公告并填了原因”提交；
+     * 要看默认 7 天、看关闭公告本身的用例，自己拼 {@link SubmitCommand}，不走这里。
+     */
     public SubmitCommand platform(String code, String value, LocalDateTime effectiveAt, Integer announceDays) {
-        return new SubmitCommand(PlatformParams.CHANGE_TYPE, code, value, "测试用的变更原因",
-                EffectiveMode.AT_TIME, effectiveAt, announceDays);
+        return command(code, value, EffectiveMode.AT_TIME, effectiveAt, announceDays);
     }
 
-    /** 提交一条平台参数的变更，复核通过后即生效。 */
+    /** 提交一条平台参数的变更，复核通过后即生效。收紧类的按关闭提前公告提交，见 {@link #platform}。 */
     public SubmitCommand platformNow(String code, String value) {
-        return new SubmitCommand(PlatformParams.CHANGE_TYPE, code, value, "测试用的变更原因",
-                EffectiveMode.ON_APPROVAL, null, null);
+        return command(code, value, EffectiveMode.ON_APPROVAL, null, null);
+    }
+
+    private SubmitCommand command(String code, String value, EffectiveMode mode, LocalDateTime effectiveAt,
+            Integer announceDays) {
+        boolean off = (announceDays == null || announceDays == 0) && tightensAnnounced(code, value);
+        return new SubmitCommand(PlatformParams.CHANGE_TYPE, code, value, "测试用的变更原因", mode, effectiveAt,
+                off || (announceDays != null && announceDays == 0) ? null : announceDays,
+                off ? ANNOUNCE_OFF_REASON : null, off ? Boolean.TRUE : null);
+    }
+
+    /** 这条变更是不是要公告的收紧类。说不清的（参数不存在、取值不合要求）按不是，让被测的代码自己去拒绝。 */
+    private boolean tightensAnnounced(String code, String value) {
+        try {
+            ReviewableChangeType type = registry.require(PlatformParams.CHANGE_TYPE);
+            if (!type.announces(code)) {
+                return false;
+            }
+            String before = effective.platform().find(PlatformParams.CHANGE_TYPE, code)
+                    .map(EffectiveContent::value).or(() -> type.defaultValue(code)).orElse(null);
+            return type.direction(code, before, type.normalize(code, value)) == ChangeDirection.TIGHTEN;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** 生效前撤销走完两步：applicant 申请，reviewer 复核通过。返回撤销以后的变更。 */
+    public ParamViews.ChangeView cancelFully(CurrentUser applicant, CurrentUser reviewer, long changeId,
+            String reason) {
+        as(applicant, () -> service.cancel(changeId, reason));
+        return as(reviewer, () -> service.approveCancel(changeId, null));
     }
 
     public SubmitCommand gateRule(String value) {
