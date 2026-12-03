@@ -67,6 +67,7 @@ const versionText = computed(() => {
 const editBlocked = computed(() => {
   if (!props.canOperate || !canSubmit.value) return WAITING.readonly
   if (!cuts.value) return '现行的分界值读不出来，不能在这里调整'
+  if (object.value?.inFlight?.status === 'CANCEL_REVIEW') return '已有一条在途的调整，它的撤销申请在等另一人复核，撤销复核通过以后才能再提交'
   if (object.value?.inFlight) return '已有一条在途的调整，处理完才能再提交'
   return ''
 })

@@ -25,6 +25,8 @@ case "${1:-}" in
     done
     echo "downstream_admission_category $(run -N -e "SELECT COUNT(*) FROM downstream_admission_category WHERE application_id BETWEEN 9675000 AND 9679999")"
     echo "param_change(NS_SCALE_BAND，原因以 E2E-T-M1-20- 开头) $(run -N -e "SELECT COUNT(*) FROM param_change WHERE param_type = 'NS_SCALE_BAND' AND reason LIKE 'E2E-T-M1-20-%'")"
+    echo "param_change(NS_SCALE_BAND，原因以 E2E-T-M1-20- 开头，在途：待复核、待生效、撤销待复核) $(run -N -e "SELECT COUNT(*) FROM param_change WHERE param_type = 'NS_SCALE_BAND' AND reason LIKE 'E2E-T-M1-20-%' AND status IN ('IN_REVIEW', 'PENDING_EFFECTIVE', 'CANCEL_REVIEW')")"
+    echo "param_change(全部，在途) $(run -N -e "SELECT COUNT(*) FROM param_change WHERE status IN ('IN_REVIEW', 'PENDING_EFFECTIVE', 'CANCEL_REVIEW')")"
     echo "param_change(NS_SCALE_BAND，全部) $(run -N -e "SELECT COUNT(*) FROM param_change WHERE param_type = 'NS_SCALE_BAND'")"
     echo "param_change(全部) $(run -N -e "SELECT COUNT(*) FROM param_change")"
     echo "param_effective(全部) $(run -N -e "SELECT COUNT(*) FROM param_effective")"

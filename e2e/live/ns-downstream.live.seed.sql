@@ -40,7 +40,7 @@ VALUES (9676003, 1, 'PIPE', 1, '2026-11-26 09:30:00'),
 -- 丁、戊、己：已经在板块里的下游企业，各有一条申报核对的结果（核对任务现在还没有启用，结果是直接写的）。
 -- 丁：上传了没有申报的“配套辅材”。用来看“提醒企业”
 -- 戊：申报的“管材”一直没有数据。用来看“记录说明”
--- 己：和丁一样的不符，但没有画像。只看不操作，用来看“所在地取不到时写‘—’”
+-- 己：和丁一样的不符，但没有画像。用来看“所在地取不到时写‘—’”，和“没有画像的企业也能记录说明”（OQ-361）
 INSERT INTO enterprise (enterprise_id, name, credit_code, upstream_identity, downstream_identity, enterprise_type, source,
                         joined_at, certified_at, cert_synced_at, profile_version, created_at, updated_at)
 VALUES (9676004, 'E2E-T-M1-20-丁钢贸有限公司', '91T000000009676004', 0, 1, 'TRADER', 'SELF_REGISTERED',
@@ -63,10 +63,9 @@ VALUES (9676004, 'FOLLOW_UP', 1, 3, 10, 'CONSTRUCTION_STEEL', NULL, 'AUX_MATERIA
         '2026-11-30 02:00:00', '2026-11-30 02:00:00', '2026-11-30 02:00:00');
 
 -- 丁（苏州市）、戊（无锡市）确认过画像，后来自己改成了不上架：核对列表里它们的所在地写得出来。己没有画像，所在地写“—”。
--- 注意，后端现在有一个问题（记在 T-M1-20 的报告里，没有在这条线上改）：DeclarationCheckService.items 在要返回的企业
--- 一家都没有现行的画像时，对着一张不可变的空表按空键取值，报 5001。两种情况会碰到：
---   列表这一页的企业都没有画像；对一家没有画像的企业“提醒企业”“记录说明”（这时状态已经改了，返回的却是 5001）。
--- 所以要操作的丁、戊都配了画像，己只看不操作。
+-- 后端以前有一个缺陷（OQ-361）：DeclarationCheckService.items 在要返回的企业一家都没有现行的画像时报 5001，
+-- 对一家没有画像的企业“提醒企业”“记录说明”时状态已经改了、返回的却是 5001。主干已经修了，
+-- 用例对己记录一次说明来核对。“列表这一页的企业都没有画像”在共用库里造不出来（别的企业有画像），这里核对不到。
 INSERT INTO listing (enterprise_id, status, version, status_changed_at, mode, requested_mode, profile_version, pending_profile_version,
                      latest_profile_version, applied_by, applied_at, review_conclusion, review_note, reviewed_by, reviewed_at,
                      listed_at, delist_reason, delist_note, delisted_at, created_at, updated_at)

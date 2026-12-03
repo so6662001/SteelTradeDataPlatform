@@ -1,16 +1,20 @@
-/* PG-O05 非钢材下游准入与申报核对：“申报核对”“按大类统计”“非钢材规模档”三个页签，以及在途变更的复核、驳回、撤回、生效前撤销。
+/* PG-O05 非钢材下游准入与申报核对：“申报核对”“按大类统计”“非钢材规模档”三个页签，以及在途变更的复核、驳回、撤回、生效前撤销（申请撤销、复核通过撤销、驳回撤销）。
  * 标题区、指标卡、“准入审核”“意向登记”在 ns-downstream.test.ts。接口走前端的 mock。 */
 import { ElDatePicker } from 'element-plus'
 import { describe, expect, it } from 'vitest'
 import type { ListingCheckPage } from '@/api/sdp-biz-api'
+import { mocks } from '@/mock/handlers'
 import {
   NS_NEXT_CHANGE,
   clearNsBandMockVersions,
+  nsMockDayAfter,
   setNsCheckMockReviewRequired,
-  setNsParamMockStatus,
   setNsParamMockSubmitter,
+  withNsBandMockCancelRequest,
   withNsBandMockChange,
+  withNsBandMockPendingEffective,
 } from '@/mock/handlers/ns-downstream'
+import { callMock } from '@/mock/transport'
 import {
   CHECKED,
   ME,
@@ -556,7 +560,7 @@ describe('非钢材下游准入与申报核对：非钢材规模档', () => {
     expect(editBand().disabled).toBe(false)
   })
 
-  it('别人提交的调整：复核通过以后等生效日期，写明提交人和复核人，可以生效前撤销', async () => {
+  it('别人提交的调整：复核通过以后等生效日期，写明提交人和复核人，可以申请撤销', async () => {
     withNsBandMockChange(OTHER)
     await openBand()
     await until(() => hasLink('复核通过', band()), '在途的调整')
@@ -580,8 +584,9 @@ describe('非钢材下游准入与申报核对：非钢材规模档', () => {
     expect(last('approveParamChange').path).toEqual({ changeId: NS_NEXT_CHANGE })
     expect(last('approveParamChange').body).toEqual({ comment: '同意' })
     expect(messages()).toContain('复核通过，新档位将按生效日期启用')
-    await until(() => hasLink('生效前撤销', band()), '待生效')
-    expect(pending()).toBe(`待生效的调整：${BANDS_NEXT}，2026-12-24 生效（提交人 ${OTHER}，复核人 ${ME}）。 生效前撤销`)
+    await until(() => hasLink('申请撤销', band()), '待生效')
+    expect(pending()).toBe(`待生效的调整：${BANDS_NEXT}，2026-12-24 生效（提交人 ${OTHER}，复核人 ${ME}）。 申请撤销`)
+    expect(hasLink('生效前撤销', band())).toBe(false)
     expect(boxes()[0]).toBe('第 1 档500 万元以下申报企业 — 家')
     expect(editBand().disabled).toBe(true)
   })
@@ -606,24 +611,159 @@ describe('非钢材下游准入与申报核对：非钢材规模档', () => {
     expect(history()).toHaveLength(1)
   })
 
-  it('生效前撤销：原因必填；撤销以后现行的档位不变', async () => {
-    withNsBandMockChange(OTHER)
-    setNsParamMockStatus(NS_NEXT_CHANGE, 'PENDING_EFFECTIVE')
+  it('申请撤销待生效的调整：原因必填，写明另一人复核通过才算撤销；申请以后是撤销待复核，仍在途，申请人自己不能复核', async () => {
+    withNsBandMockPendingEffective()
     await openBand()
-    await until(() => hasLink('生效前撤销', band()), '待生效')
-    const dlg = await clickToOp(link('生效前撤销', band()))
+    await until(() => hasLink('申请撤销', band()), '待生效')
+    const dlg = await clickToOp(link('申请撤销', band()))
+    expect(text(dlg.querySelector('.el-dialog__title'))).toBe('申请生效前撤销')
+    expect(Object.keys(descriptionsOf(dlg))).toEqual(['变更', '改成', '生效', '提交', '原因'])
+    expect(tip(dlg)).toBe('另一人复核通过才算撤销，复核以前仍按原定时间生效。撤销以后这条变更作废，现行的取值不变。')
+    expect(footer(dlg)).toEqual(['取消', '申请撤销'])
+    expect(button('申请撤销', dlg).disabled).toBe(true)
+    expect(text(dlg.querySelector('.el-dialog__footer'))).toContain('请填写：撤销原因')
+    await type(areaOf(dlg, '撤销原因'), ' 分界值还要再核一遍，先撤销。 ')
+    await click(button('申请撤销', dlg))
+    await until(() => !opOpen(), '弹窗关掉')
+    expect(last('cancelParamChange').path).toEqual({ changeId: NS_NEXT_CHANGE })
+    expect(last('cancelParamChange').body).toEqual({ reason: '分界值还要再核一遍，先撤销。' })
+    expect(messages()).toContain('已申请撤销，等另一人复核；复核以前仍按原定时间生效')
+    expect(messages()).not.toContain('已撤销，现行的取值不变')
+    await until(() => pending().startsWith('撤销待复核'), '撤销待复核')
+    expect(pending()).toBe(`撤销待复核的调整：${BANDS_NEXT}，2026-12-24 生效（提交人 ${OTHER}，复核人 ${ME}）。${ME} 已申请撤销，等另一人复核；复核以前仍按原定时间生效。`)
+    expect(all('a', band())).toHaveLength(0)
+    expect(boxes()[0]).toBe('第 1 档500 万元以下申报企业 — 家')
+    expect(editBand().disabled).toBe(true)
+    expect(editBand().title).toBe('已有一条在途的调整，它的撤销申请在等另一人复核，撤销复核通过以后才能再提交')
+  })
+
+  it('别人申请的撤销：复核通过撤销，意见可不填；通过以后变更才算撤销，现行的档位不变，可以再调整', async () => {
+    withNsBandMockCancelRequest(OTHER)
+    await openBand()
+    await until(() => hasLink('复核通过撤销', band()), '撤销待复核')
+    expect(pending()).toBe(`撤销待复核的调整：${BANDS_NEXT}，2026-12-24 生效（提交人 ${OTHER}，复核人 ${ME}）。${OTHER} 已申请撤销，等另一人复核；复核以前仍按原定时间生效。 复核通过撤销 驳回撤销`)
+    expect(hasLink('申请撤销', band())).toBe(false)
+    expect(editBand().disabled).toBe(true)
+    const dlg = await clickToOp(link('复核通过撤销', band()))
+    expect(text(dlg.querySelector('.el-dialog__title'))).toBe('复核通过撤销')
+    expect(descriptionsOf(dlg)).toEqual({
+      变更: expect.stringMatching(/^规模档（非钢材）分界值（NSB-\d{8}-\d{2}）$/),
+      改成: BANDS_NEXT,
+      生效: '2026-12-24 生效',
+      提交: `${OTHER} · 2026-11-24 14:30`,
+      原因: '第 1 档企业占比过高，区分度不够',
+      申请撤销: `${OTHER} · 2026-11-24 14:30`,
+      撤销原因: '分界值还要再核一遍，先撤销。',
+    })
+    expect(areaOf(dlg, '复核意见').placeholder).toBe('可不填，留痕')
+    expect(tip(dlg)).toBe('复核通过以后这条变更作废，现行的取值不变。复核须由申请撤销的人以外的另一人完成。')
+    expect(footer(dlg)).toEqual(['取消', '复核通过撤销'])
+    expect(button('复核通过撤销', dlg).disabled).toBe(false)
+    await click(button('复核通过撤销', dlg))
+    await until(() => !opOpen(), '弹窗关掉')
+    expect(last('approveParamChangeCancel').path).toEqual({ changeId: NS_NEXT_CHANGE })
+    expect(last('approveParamChangeCancel').body).toEqual({})
+    expect(messages()).toContain('已复核通过撤销，现行的取值不变')
+    await until(() => !band().querySelector('[data-role=pending-change]'), '在途的调整消失')
+    expect(boxes()[0]).toBe('第 1 档500 万元以下申报企业 — 家')
+    expect(editBand().disabled).toBe(false)
+    expect(history()).toHaveLength(1)
+  })
+
+  it('复核通过撤销时填了意见：一起送', async () => {
+    withNsBandMockCancelRequest(OTHER)
+    await openBand()
+    await until(() => hasLink('复核通过撤销', band()), '撤销待复核')
+    const dlg = await clickToOp(link('复核通过撤销', band()))
+    await type(areaOf(dlg, '复核意见'), ' 同意撤销 ')
+    await click(button('复核通过撤销', dlg))
+    await until(() => !opOpen(), '弹窗关掉')
+    expect(last('approveParamChangeCancel').body).toEqual({ comment: '同意撤销' })
+  })
+
+  it('别人申请的撤销：驳回撤销，意见必填；驳回以后回到待生效，仍然不能再调整，可以再申请撤销', async () => {
+    withNsBandMockCancelRequest(OTHER)
+    await openBand()
+    await until(() => hasLink('驳回撤销', band()), '撤销待复核')
+    const dlg = await clickToOp(link('驳回撤销', band()))
+    expect(text(dlg.querySelector('.el-dialog__title'))).toBe('驳回撤销')
+    expect(descriptionsOf(dlg)).toMatchObject({ 申请撤销: `${OTHER} · 2026-11-24 14:30`, 撤销原因: '分界值还要再核一遍，先撤销。' })
+    expect(tip(dlg)).toBe('驳回以后这条变更回到待生效，仍按原定时间生效；以后可以再次申请撤销。')
+    expect(footer(dlg)).toEqual(['取消', '驳回撤销'])
+    expect(button('驳回撤销', dlg).disabled).toBe(true)
+    expect(text(dlg.querySelector('.el-dialog__footer'))).toContain('请填写：驳回意见')
+    await type(areaOf(dlg, '驳回意见'), '新档位已经和业务方对过，按原定时间生效。')
+    await click(button('驳回撤销', dlg))
+    await until(() => !opOpen(), '弹窗关掉')
+    expect(last('rejectParamChangeCancel').path).toEqual({ changeId: NS_NEXT_CHANGE })
+    expect(last('rejectParamChangeCancel').body).toEqual({ comment: '新档位已经和业务方对过，按原定时间生效。' })
+    expect(messages()).toContain('已驳回撤销，变更仍按原定时间生效')
+    await until(() => hasLink('申请撤销', band()), '回到待生效')
+    expect(pending()).toBe(`待生效的调整：${BANDS_NEXT}，2026-12-24 生效（提交人 ${OTHER}，复核人 ${ME}）。撤销申请已被 ${ME} 驳回，仍按原定时间生效。 申请撤销`)
+    expect(hasLink('复核通过撤销', band())).toBe(false)
+    expect(editBand().disabled).toBe(true)
+    expect(editBand().title).toBe('已有一条在途的调整，处理完才能再提交')
+    const again = await clickToOp(link('申请撤销', band()))
+    expect(descriptionsOf(again)).toMatchObject({ 上次申请撤销: `${OTHER} 申请，${ME} 驳回：新档位已经和业务方对过，按原定时间生效。` })
+    await type(areaOf(again, '撤销原因'), '还是要撤')
+    await click(button('申请撤销', again))
+    await until(() => pending().startsWith('撤销待复核'), '又是撤销待复核')
+    expect(pending()).toContain(`${ME} 已申请撤销，等另一人复核`)
+    expect(all('a', band())).toHaveLength(0)
+  })
+
+  it.each([
+    ['approveParamChangeCancel', '复核通过撤销'],
+    ['rejectParamChangeCancel', '驳回撤销'],
+  ])('复核撤销被后端拒绝（申请人不能复核自己的撤销申请 1530，%s）：弹窗留着，变更还是撤销待复核', async (operationId, label) => {
+    withNsBandMockCancelRequest(OTHER)
+    await openBand()
+    await until(() => hasLink(label, band()), '撤销待复核')
+    const dlg = await clickToOp(link(label, band()))
+    if (label === '驳回撤销') await type(areaOf(dlg, '驳回意见'), '不同意')
+    kit.override = (req) => (req.operationId === operationId ? bizError(1530, '申请撤销的人不能复核自己提出的撤销申请，要由另一人复核', 403) : undefined)
+    await click(button(label, dlg))
+    expect(kit.errors.map((e) => e.code)).toEqual([1530])
+    expect(opOpen()).toBe(true)
+    expect(pending()).toContain('撤销待复核的调整')
+  })
+
+  it('撤销待复核，变更的详情取不到：照样写明复核以前仍按原定时间生效，不给操作', async () => {
+    withNsBandMockCancelRequest(OTHER)
+    kit.fault = { code: 5001, operationId: 'getParamChange' }
+    await openBand()
+    await settle()
+    expect(pending()).toBe(`撤销待复核的调整：${BANDS_NEXT}，2026-12-24 生效。已申请撤销，等另一人复核；复核以前仍按原定时间生效。`)
+    expect(all('a', band())).toHaveLength(0)
+    expect(editBand().disabled).toBe(true)
+  })
+
+  it.each([['OP_MASTER' as const], ['OP_QUALITY' as const]])('%s 只能看：撤销待复核的调整没有操作', async (role) => {
+    withNsBandMockCancelRequest(OTHER)
+    await openBand([role])
+    await settle()
+    expect(pending()).toBe(`撤销待复核的调整：${BANDS_NEXT}，2026-12-24 生效（提交人 ${OTHER}，复核人 ${ME}）。${OTHER} 已申请撤销，等另一人复核；复核以前仍按原定时间生效。`)
+    expect(all('a', band())).toHaveLength(0)
+  })
+
+  it('不须复核的变更（核对阈值）待生效时还是一个人“生效前撤销”，不用申请', async () => {
+    const submitted = await callMock(mocks, 'submitParamChange', { body: { paramType: 'PLATFORM_PARAM', objectKey: 'other.declarationCheckMonths', value: '4', reason: '试一下', effectiveMode: 'AT_TIME', effectiveAt: nsMockDayAfter(30) } })
+    expect(submitted.body).toMatchObject({ code: 0, data: { change: { status: 'PENDING_EFFECTIVE', reviewRequired: false } } })
+    await open()
+    await toTab('mis')
+    await until(() => hasLink('生效前撤销', rule()), '待生效')
+    expect(hasLink('申请撤销', rule())).toBe(false)
+    const dlg = await clickToOp(link('生效前撤销', rule()))
     expect(text(dlg.querySelector('.el-dialog__title'))).toBe('生效前撤销')
     expect(tip(dlg)).toBe('撤销以后这条变更作废，现行的取值不变。')
     expect(footer(dlg)).toEqual(['取消', '撤销'])
     expect(button('撤销', dlg).disabled).toBe(true)
-    await type(areaOf(dlg, '撤销原因'), '分界值还要再核一遍，先撤销。')
+    await type(areaOf(dlg, '撤销原因'), '先不调了')
     await click(button('撤销', dlg))
     await until(() => !opOpen(), '弹窗关掉')
-    expect(last('cancelParamChange').path).toEqual({ changeId: NS_NEXT_CHANGE })
-    expect(last('cancelParamChange').body).toEqual({ reason: '分界值还要再核一遍，先撤销。' })
+    expect(last('cancelParamChange').body).toEqual({ reason: '先不调了' })
     expect(messages()).toContain('已撤销，现行的取值不变')
-    await until(() => !band().querySelector('[data-role=pending-change]'), '在途的调整消失')
-    expect(boxes()[0]).toBe('第 1 档500 万元以下申报企业 — 家')
+    await until(() => !rule().querySelector('[data-role=pending-change]'), '在途的调整消失')
   })
 
   it('复核被后端拒绝（提交人不能复核自己的 1530）：弹窗留着', async () => {
