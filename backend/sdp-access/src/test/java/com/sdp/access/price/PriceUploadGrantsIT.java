@@ -140,8 +140,8 @@ class PriceUploadGrantsIT {
 
     private static Map<String, Object> pricedRow() {
         Map<String, Object> row = new LinkedHashMap<>();
-        row.put("sourceLineId", "L-1");
-        row.put("weightTon", "12.5");
+        row.put("docNo", "XS2611230158");
+        row.put("weight", "12.5");
         row.put("unitPrice", "3500");
         row.put("amount", "43750");
         return row;
@@ -165,9 +165,10 @@ class PriceUploadGrantsIT {
             CloseResult closed = service.close(true);
             assertThat(closed.view().setting().status()).isEqualTo(PriceUploadStatus.OFF);
             assertThat(closed.purge().dispatched()).isTrue();
+            // 关闭并清除是一次变更，留一条“开关”的记录（说明里写着同时清除）
             assertThat(service.changes(null, 20).items()).extracting(PriceUploadChange::type).containsExactly(
-                    PriceUploadChange.Type.PURGE, PriceUploadChange.Type.SWITCH, PriceUploadChange.Type.PURGE,
-                    PriceUploadChange.Type.DEFAULTS, PriceUploadChange.Type.SCOPE, PriceUploadChange.Type.SWITCH);
+                    PriceUploadChange.Type.SWITCH, PriceUploadChange.Type.PURGE, PriceUploadChange.Type.DEFAULTS,
+                    PriceUploadChange.Type.SCOPE, PriceUploadChange.Type.SWITCH);
             assertThat(service.purgeRequests(null, 20).items()).hasSize(2)
                     .allSatisfy(request -> assertThat(request.status())
                             .isEqualTo(PricePurgeRequest.Status.DISPATCHED));
@@ -234,7 +235,7 @@ class PriceUploadGrantsIT {
         assertThat(outcome.priceEnabled()).isTrue();
         assertThat(outcome.rows().get(0)).containsKeys("unitPrice", "amount");
         assertThat(outcome.rows().get(1)).as("范围以外的行：价格丢掉，销量留着").doesNotContainKeys("unitPrice", "amount")
-                .containsEntry("weightTon", "12.5");
+                .containsEntry("weight", "12.5");
         assertThat(outcome.priceKeptRows()).isEqualTo(1);
         assertThat(outcome.priceDroppedRows()).isEqualTo(1);
         PriceFieldGate.Outcome off = gate.apply(FIRST + 2, PriceFieldGate.DataType.SALES_LINE,
@@ -271,20 +272,25 @@ class PriceUploadGrantsIT {
                 "GRANT SELECT ON sdp_biz.price_upload_setting TO 'sdp_gateway'@'%';");
         assertThat(script.lines().filter(line -> line.startsWith("GRANT") && line.contains("sdp_biz.price_")))
                 .hasSize(4);
-        for (String account : List.of("sdp_downstream", "sdp_gateway", "sdp_upstream")) {
-            List<String> granted = admin.queryForList("SHOW GRANTS FOR '" + account + "'@'%'", String.class).stream()
-                    .filter(line -> line.contains("price_upload_") || line.contains("price_purge_")).sorted().toList();
+        // 各个账号用自己的连接看自己的授权（迁移账号看不了别的账号的）
+        Map<String, JdbcTemplate> accounts = new LinkedHashMap<>();
+        accounts.put("sdp_downstream", downstream);
+        accounts.put("sdp_gateway", gateway);
+        accounts.put("sdp_upstream", upstream);
+        accounts.forEach((account, jdbc) -> {
+            List<String> granted = jdbc.queryForList("SHOW GRANTS", String.class).stream()
+                    .filter(line -> line.contains("price_upload_") || line.contains("price_purge_"))
+                    .map(PriceUploadGrantsIT::plain).sorted().toList();
             List<String> expected = script.lines()
                     .filter(line -> line.startsWith("GRANT") && line.contains("sdp_biz.price_")
                             && line.contains("'" + account + "'"))
-                    .map(line -> line.substring(0, line.length() - 1)).sorted().toList();
-            assertThat(granted.stream().map(PriceUploadGrantsIT::plain)).as(account + " 在这三张表上的授权")
-                    .containsExactlyElementsOf(expected.stream().map(PriceUploadGrantsIT::plain).toList());
-        }
+                    .map(line -> plain(line.substring(0, line.length() - 1))).sorted().toList();
+            assertThat(granted).as(account + " 在这三张表上的授权").containsExactlyElementsOf(expected);
+        });
     }
 
-    /** 把授权语句写法上的差别抹掉（反引号、大小写、逗号后的空格），只比内容。 */
+    /** 把授权语句写法上的差别抹掉（反引号、引号、大小写、逗号后的空格），只比内容。 */
     private static String plain(String grant) {
-        return grant.replace("`", "").replace(", ", ",").toUpperCase();
+        return grant.replace("`", "").replace("'", "").replace(", ", ",").toUpperCase();
     }
 }

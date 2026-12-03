@@ -120,6 +120,8 @@ public final class SdpArchRules {
 
         rules.add(gatewayEntryUsesUploadRuleOnlyToRead());
 
+        rules.add(gatewayEntryUsesPriceUploadOnlyToRead());
+
         return rules;
     }
 
@@ -542,6 +544,32 @@ public final class SdpArchRules {
         return noClasses().that().resideInAPackage(root + ".access.gateway..")
                 .should().dependOnClassesThat(other)
                 .as("给网关的只读入口（access.gateway 包）对上传条件规则只用只读的查询（UploadRuleQueryService 和它用到的值），不用改规则的类和数据访问类")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * 给网关的只读入口（access.gateway 包）里有上传时丢弃价格字段和禁止字段的入口（T-M2-05）。这个包是网关唯一能用的一组，
+     * 所以它对价格上传（access.price 包）只能用只读的读取、丢弃字段的纯函数和几个值类型：开启、关闭、改范围、提交清除的服务，
+     * 发清除消息的类，状态机，这个包的数据访问类都不能用，否则这些会改东西的类就经这个包到了网关手里。
+     */
+    private ArchRule gatewayEntryUsesPriceUploadOnlyToRead() {
+        com.tngtech.archunit.base.DescribedPredicate<JavaClass> other =
+                new com.tngtech.archunit.base.DescribedPredicate<>("access.price 里读价格上传设置、丢弃字段用不到的类") {
+                    @Override
+                    public boolean test(JavaClass target) {
+                        String pkg = target.getPackageName();
+                        if (!(pkg + ".").startsWith(root + ".access.price.")) {
+                            return false;
+                        }
+                        return !(pkg.equals(root + ".access.price")
+                                && List.of("PriceUploadReader", "IngestFieldFilter", "IngestDataType", "IngestRowFacts",
+                                        "PriceUploadSetting", "PriceUploadStatus", "PriceScope", "PriceDefaults")
+                                        .contains(outermostName(target)));
+                    }
+                };
+        return noClasses().that().resideInAPackage(root + ".access.gateway..")
+                .should().dependOnClassesThat(other)
+                .as("给网关的只读入口（access.gateway 包）对价格上传只用只读的读取和丢弃字段的纯函数（PriceUploadReader、IngestFieldFilter 和它们的值），不用改设置、提交清除的类和数据访问类")
                 .allowEmptyShould(true);
     }
 
