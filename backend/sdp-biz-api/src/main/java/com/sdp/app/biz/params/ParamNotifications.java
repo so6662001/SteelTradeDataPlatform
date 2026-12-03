@@ -2,7 +2,6 @@ package com.sdp.app.biz.params;
 
 import com.sdp.common.notify.NotificationPublisher;
 import com.sdp.common.notify.NotificationRequest;
-import com.sdp.common.notify.NotifyContentRules;
 import com.sdp.common.notify.NotifyEvent;
 import com.sdp.common.params.event.ParamNotice;
 import com.sdp.common.params.event.ParamNoticeHandler;
@@ -30,7 +29,7 @@ import org.springframework.stereotype.Component;
  * 所以重发的和第一次发的是通知组件眼里的同一件事。
  * 给全部下游企业的三种分批发布，一批一个事务；发到一半出错，已经发布的不撤，下一轮整个重来，前面那些被去重。
  *
- * <p>通知里不带参数的取值。公告和生效时的通知只有日期；公告作废的通知另带原公告说的是哪一项（参数的名称）。
+ * <p>通知里不带参数的名称和取值：公告、生效时的通知、公告作废的通知都只有日期。
  */
 @Component
 public class ParamNotifications implements ParamNoticeHandler {
@@ -38,11 +37,6 @@ public class ParamNotifications implements ParamNoticeHandler {
     /** 8.3 那一行里的情况，要和通知事件登记的取值一字不差。 */
     static final String REVIEW_ITEM = "参数变更待复核";
     static final String CANCEL_REVIEW_ITEM = "参数变更的撤销申请待复核";
-    /** 公告作废的通知里说不出是哪一项时用的说法。 */
-    static final String VOID_ITEM_FALLBACK = "披露参数";
-    /** 变更单上几项的名称用顿号连着；太长的时候截到最后一个完整的名称，后面接这个字。 */
-    static final String VOID_ITEM_SEPARATOR = "、";
-    static final String VOID_ITEM_MORE = "等";
 
     private static final Logger log = LoggerFactory.getLogger(ParamNotifications.class);
     private static final DateTimeFormatter RAISED_AT = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
@@ -66,8 +60,7 @@ public class ParamNotifications implements ParamNoticeHandler {
             case EFFECTIVE_NOTICE -> toDownstream(notice, NotifyEvent.DN_DISCLOSURE_PARAM_CHANGED,
                     "param-effective-" + notice.changeId(), Map.of("effectiveDate", activatedDate(notice)));
             case ANNOUNCE_VOID -> toDownstream(notice, NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE_VOID,
-                    "param-announce-void-" + notice.changeId(),
-                    Map.of("item", voidItem(notice.objectName()), "effectiveDate", effectiveDate(notice)));
+                    "param-announce-void-" + notice.changeId(), Map.of("effectiveDate", effectiveDate(notice)));
             default -> throw new IllegalStateException("不认识的通知种类：" + notice.kind());
         }
     }
@@ -104,23 +97,6 @@ public class ParamNotifications implements ParamNoticeHandler {
             throw new IllegalStateException("已生效的变更没有生效的日期：" + notice.changeNo());
         }
         return date.toString();
-    }
-
-    /**
-     * 公告作废的通知里“原公告说的是哪一项”。通知组件里名称最长 64 个字符：超过的截到最后一个完整的名称、后面接“等”；
-     * 连一个完整的名称都放不下、或者没有名称的，说“披露参数”。
-     */
-    static String voidItem(String objectName) {
-        if (objectName == null || objectName.isBlank()) {
-            return VOID_ITEM_FALLBACK;
-        }
-        String name = objectName.strip();
-        if (name.length() <= NotifyContentRules.MAX_NAME_LENGTH) {
-            return name;
-        }
-        int room = NotifyContentRules.MAX_NAME_LENGTH - VOID_ITEM_MORE.length();
-        int cut = name.lastIndexOf(VOID_ITEM_SEPARATOR, room);
-        return cut <= 0 ? VOID_ITEM_FALLBACK : name.substring(0, cut) + VOID_ITEM_MORE;
     }
 
     private void toDownstream(ParamNotice notice, NotifyEvent event, String dedupKey, Map<String, String> variables) {

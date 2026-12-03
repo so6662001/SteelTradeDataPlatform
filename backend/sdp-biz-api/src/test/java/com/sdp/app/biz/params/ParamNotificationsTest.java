@@ -124,41 +124,21 @@ class ParamNotificationsTest {
     }
 
     @Test
-    void 公告作废_每家下游企业一条_带原公告说的是哪一项和原定的生效日期_不带取值() {
+    void 公告作废_每家下游企业一条_只带原定的生效日期_不带参数的名称和取值() {
         notifications(9300001, 9300002).handle(notice(ParamNotice.Kind.ANNOUNCE_VOID, EFFECTIVE_AT,
-                "单元格最小贡献企业数、价格类最小贡献企业数、最小回补批量", RAISED_AT));
+                "单元格最小贡献企业数", RAISED_AT));
 
         assertThat(published.published()).hasSize(2);
         assertThat(published.published()).allSatisfy(request -> {
             assertThat(request.event()).isEqualTo(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE_VOID);
             assertThat(request.dedupKey()).isEqualTo("param-announce-void-77001");
             assertThat(request.occurredOn()).isEqualTo(RAISED_ON);
-            assertThat(request.variables()).isEqualTo(Map.of("item",
-                    "单元格最小贡献企业数、价格类最小贡献企业数、最小回补批量", "effectiveDate", "2026-12-01"));
+            // 和原来那条公告一样只有日期：公告没有说是哪一项，作废的通知也不说
+            assertThat(request.variables()).isEqualTo(Map.of("effectiveDate", "2026-12-01"));
+            assertThat(request.variables().toString()).doesNotContain("单元格最小贡献企业数");
         });
         // 和原来那条公告不是同一个键：公告发过了，作废的通知不能被当成重复的去掉
         assertThat(published.published().get(0).dedupKey()).isNotEqualTo("param-announce-77001");
-    }
-
-    @Test
-    void 公告作废_名称太长的截到最后一个完整的名称_放不下或没有名称的说披露参数() {
-        assertThat(ParamNotifications.voidItem("单元格最小贡献企业数")).isEqualTo("单元格最小贡献企业数");
-        assertThat(ParamNotifications.voidItem("  单元格最小贡献企业数 ")).isEqualTo("单元格最小贡献企业数");
-        assertThat(ParamNotifications.voidItem(null)).isEqualTo("披露参数");
-        assertThat(ParamNotifications.voidItem("  ")).isEqualTo("披露参数");
-
-        String exact = "名".repeat(64);
-        assertThat(ParamNotifications.voidItem(exact)).isEqualTo(exact);
-        // 三个名称连起来 20 + 1 + 30 + 1 + 20 = 72 个字符，超过 64：留前两个，接“等”
-        String joined = "甲".repeat(20) + "、" + "乙".repeat(30) + "、" + "丙".repeat(20);
-        assertThat(ParamNotifications.voidItem(joined)).isEqualTo("甲".repeat(20) + "、" + "乙".repeat(30) + "等");
-        assertThat(ParamNotifications.voidItem(joined).length()).isLessThanOrEqualTo(64);
-        // 第一个名称自己就放不下
-        assertThat(ParamNotifications.voidItem("名".repeat(65))).isEqualTo("披露参数");
-        assertThat(ParamNotifications.voidItem("名".repeat(70) + "、乙")).isEqualTo("披露参数");
-        // 截完正好卡在上限：63 个字符加“等”
-        String edge = "甲".repeat(63) + "、" + "乙".repeat(5);
-        assertThat(ParamNotifications.voidItem(edge)).isEqualTo("甲".repeat(63) + "等").hasSize(64);
     }
 
     @Test

@@ -4,9 +4,7 @@ import com.sdp.common.params.event.ParamNotice;
 import com.sdp.common.params.event.ParamNoticeHandler;
 import com.sdp.params.ParamChangeStore.PendingNotice;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -37,8 +35,6 @@ public final class ParamNoticeDispatcher {
 
     private static final Logger log = LoggerFactory.getLogger(ParamNoticeDispatcher.class);
     private static final int BATCH = 100;
-    /** 公告作废的通知里，变更单上几项的名称用什么连起来。 */
-    static final String NAME_SEPARATOR = "、";
 
     private final ParamChangeStore changes;
     private final ParamNoticeHandler handler;
@@ -101,7 +97,7 @@ public final class ParamNoticeDispatcher {
             if (change.status() != ParamChangeStatus.CANCEL_REVIEW || request == null) {
                 return false;
             }
-            handler.handle(noticeOf(change, kind, change.objectName()));
+            handler.handle(noticeOf(change, kind));
             return changes.markCancelNotified(change.changeId(), request.appliedAt(), now);
         }
         if (kind == ParamNotice.Kind.ANNOUNCEMENT) {
@@ -114,28 +110,15 @@ public final class ParamNoticeDispatcher {
                 return false;
             }
         }
-        handler.handle(noticeOf(change, kind, kind == ParamNotice.Kind.ANNOUNCE_VOID ? sheetNames(change)
-                : change.objectName()));
+        handler.handle(noticeOf(change, kind));
         return changes.clearNotice(change.changeId(), kind, now);
-    }
-
-    /** 公告作废的通知要说原公告说的是哪一项：单项变更就是它的名称，一起改的变更单是各项的名称连起来。 */
-    private String sheetNames(ParamChange change) {
-        if (!change.paired()) {
-            return change.objectName();
-        }
-        List<ParamChange> members = changes.findPair(change.pairId());
-        if (members.isEmpty()) {
-            return change.objectName();
-        }
-        return members.stream().map(ParamChange::objectName).collect(Collectors.joining(NAME_SEPARATOR));
     }
 
     /**
      * 这件事发生的时刻：待复核是提交的时刻；生效前公告是公告的发出日；撤销申请待复核是申请撤销的时刻；
      * 生效时通知是实际生效的时刻；公告作废是撤销复核通过的时刻。重发时都不变。
      */
-    static ParamNotice noticeOf(ParamChange change, ParamNotice.Kind kind, String objectName) {
+    static ParamNotice noticeOf(ParamChange change, ParamNotice.Kind kind) {
         LocalDateTime raisedAt = switch (kind) {
             case REVIEW_PENDING -> change.submittedAt();
             case ANNOUNCEMENT -> firstNonNull(change.announceAt(), change.reviewedAt(), change.submittedAt());
@@ -146,7 +129,7 @@ public final class ParamNoticeDispatcher {
             case ANNOUNCE_VOID -> firstNonNull(change.withdrawnAt(), change.submittedAt());
         };
         return new ParamNotice(kind, change.changeId(), change.changeNo(), change.paramType(), change.objectKey(),
-                objectName, change.effectiveAt(), raisedAt.toLocalDate(), raisedAt);
+                change.objectName(), change.effectiveAt(), raisedAt.toLocalDate(), raisedAt);
     }
 
     private static LocalDateTime firstNonNull(LocalDateTime... candidates) {

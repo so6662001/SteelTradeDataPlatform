@@ -213,7 +213,7 @@ class ParamNoticeTest {
     }
 
     @Test
-    void 公告发出以后撤销_给下游发一条公告作废_说明原公告说的是哪一项_只发一次() {
+    void 公告发出以后撤销_给下游发一条公告作废_带原定的生效时间_只发一次() {
         long id = submittedAnnouncing();
         kit.as(SUPER, () -> kit.service.approve(id, null));
         kit.clock.set(ANNOUNCE_AT);

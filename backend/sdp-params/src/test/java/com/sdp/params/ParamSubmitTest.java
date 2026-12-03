@@ -507,4 +507,28 @@ class ParamSubmitTest {
         }
         return Integer.toString(value < max ? value + 1 : value - 1);
     }
+
+    @Test
+    void 当日序号_用掉的个数加一_撞了号重数还是它的就往后挪一个() {
+        // 平常：重新数出来的比刚试过的大，照数出来的
+        assertThat(ParamChangeService.nextSequence(0, 0)).isEqualTo(1);
+        assertThat(ParamChangeService.nextSequence(5, 0)).isEqualTo(6);
+        assertThat(ParamChangeService.nextSequence(6, 6)).isEqualTo(7);
+        assertThat(ParamChangeService.nextSequence(9, 6)).isEqualTo(10);
+        // 当日的序号中间有空号：用掉 3 个、04 已经有了，试 04 撞了以后重数还是 3，要挪到 05
+        assertThat(ParamChangeService.nextSequence(3, 4)).isEqualTo(5);
+        assertThat(ParamChangeService.nextSequence(3, 5)).isEqualTo(6);
+
+        // 连起来走一遍：表里当天有 01、02、04 三条（03 是空号），再提交的一条拿到 05，下一条 06
+        ParamChange template = kit.as(AUDITOR, () -> kit.service.submit(kit.platformNow("disclosure.nMin", "25")))
+                .change();
+        kit.changes.insert(template.toBuilder().changeId(9101L).changeNo("CHG-20261123-02")
+                .objectKey("gap.a").build(), null);
+        kit.changes.insert(template.toBuilder().changeId(9102L).changeNo("CHG-20261123-04")
+                .objectKey("gap.b").build(), null);
+        assertThat(kit.as(AUDITOR, () -> kit.service.submit(kit.platformNow("disclosure.dominance1", "45")))
+                .change().changeNo()).isEqualTo("CHG-20261123-05");
+        assertThat(kit.as(AUDITOR, () -> kit.service.submit(kit.platformNow("disclosure.dominance2", "65")))
+                .change().changeNo()).isEqualTo("CHG-20261123-06");
+    }
 }

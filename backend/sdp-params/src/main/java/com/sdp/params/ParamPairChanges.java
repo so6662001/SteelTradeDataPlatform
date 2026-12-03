@@ -294,8 +294,12 @@ final class ParamPairChanges {
      */
     private Members insertWithNumber(ReviewableChangeType type, List<ParamChange> drafts, LocalDateTime now) {
         String prefix = type.numberPrefix() + "-" + now.toLocalDate().format(NUMBER_DATE) + "-";
+        int tried = 0;
         for (int attempt = 0; attempt < NUMBER_ATTEMPTS; attempt++) {
-            String changeNo = prefix + String.format("%02d", changes.countByNoPrefix(prefix) + 1);
+            // 撞了号重新数；当日序号中间有空号时往后挪，见 ParamChangeService.nextSequence
+            int sequence = ParamChangeService.nextSequence(changes.countByNoPrefix(prefix), tried);
+            tried = sequence;
+            String changeNo = prefix + String.format("%02d", sequence);
             List<ParamChange> numbered = drafts.stream()
                     .map(draft -> draft.toBuilder().changeNo(changeNo).build()).toList();
             ParamChange lead = numbered.get(0);

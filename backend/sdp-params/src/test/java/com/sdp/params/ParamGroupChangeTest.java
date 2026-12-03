@@ -437,7 +437,7 @@ class ParamGroupChangeTest {
     }
 
     @Test
-    void 发过公告的变更单撤销_给下游发一条公告作废_写明是哪几项() {
+    void 发过公告的变更单撤销_给下游只发一条公告作废_记在主的一条上() {
         long leadId = pendingAnnouncing();
         kit.clock.advance(Duration.ofDays(3));
         assertThat(kit.noticeDispatcher.dispatchPending()).isEqualTo(1);
@@ -451,7 +451,7 @@ class ParamGroupChangeTest {
         ParamNotice notice = kit.notices.get(0);
         assertThat(notice.kind()).isEqualTo(ParamNotice.Kind.ANNOUNCE_VOID);
         assertThat(notice.changeId()).isEqualTo(leadId);
-        assertThat(notice.objectName()).isEqualTo(K_NAME + "、" + PRICE_NAME + "、" + BATCH_NAME);
+        assertThat(notice.objectName()).isEqualTo(K_NAME);
         assertThat(notice.effectiveAt()).isEqualTo(ParamTestKit.START.plusDays(10));
     }
 

@@ -114,6 +114,26 @@ public final class ParamsItDb {
         return new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
     }
 
+    /**
+     * 在临时表上执行一条改数据的迁移脚本（脚本里只有一条语句、只碰 table 这一张表），表名换成临时表的。
+     *
+     * @return 改到的行数
+     */
+    public static int runDataScript(String script, String table, String itTable) {
+        SdpTestEnv.requireItName(itTable);
+        String sql;
+        try {
+            sql = Files.readString(ENV.repoRoot().resolve(script), StandardCharsets.UTF_8)
+                    .replaceAll("(?m)^\\s*--.*$", "").trim().replaceAll(";$", "");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        if (!sql.startsWith("UPDATE " + table) || sql.contains(";")) {
+            throw new IllegalStateException(script + " 应当只有一条 UPDATE " + table + " 的语句");
+        }
+        return admin().update(sql.replaceAll("\\b" + table + "\\b", itTable));
+    }
+
     /** 照后来改表的迁移脚本把临时表也改一遍。 */
     private static void alterLike(String script, String table, String itTable) {
         SdpTestEnv.requireItName(itTable);

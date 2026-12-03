@@ -54,7 +54,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
 
 /**
- * “两项一起改”（一张变更单同时调大格子阈值 k 和最小回补批量，OQ-206）的页面接口，在真的应用上走真的 HTTP：
+ * “一起改”（一张变更单把格子阈值 k 和 k_价、最小回补批量一起调大，OQ-206、OQ-282）的页面接口，在真的应用上走真的 HTTP：
  * 真的启动类和 application.yml、替身登录、权限检查、统一的出错响应、业务库（用业务后台自己的账号）。
  * 和 {@link ParamApiTest} 一样，参数中心读写的三张表换成照迁移脚本建的临时表（这里是 it_par_api_ 开头的），
  * 不动整个环境共用的平台参数；审计、通知放在内存里；生效任务关掉，由测试拨时钟以后手动跑一轮。
@@ -77,6 +77,9 @@ class ParamPairApiTest {
     private static final String CHANGES = "/api/biz/param-changes";
     private static final String K = "disclosure.k";
     private static final String BATCH = "disclosure.minBackfillBatch";
+    private static final String PRICE_K = "price.kPrice";
+    /** 测试里关闭提前公告时填的原因。 */
+    private static final String OFF_REASON = "测试：按监管要求尽快收紧，不提前公告";
 
     @TestConfiguration(proxyBeanMethods = false)
     static class ItConfig {
@@ -159,18 +162,40 @@ class ParamPairApiTest {
         return OffsetDateTime.ofInstant(CLOCK.instant(), ZoneId.of("Asia/Shanghai"));
     }
 
+    /**
+     * 一张变更单的请求：k 和最小回补批量。
+     *
+     * <p>一起改都是收紧类，现在默认提前 7 天公告。这里大量用“不提前、复核通过后即生效”来看提交、复核、生效，
+     * 所以约定：公告天数没填（null 或 0）的按“关闭提前公告并填了原因”提交；要看默认 7 天、看关闭公告本身的用例
+     * 自己把这两项拿掉再填。
+     */
     private static Map<String, Object> pairBody(String k, String batch, OffsetDateTime effectiveAt,
             Integer announceDays) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("kValue", k);
         body.put("minBackfillBatchValue", batch);
-        body.put("reason", "应用级测试提交的两项一起改");
+        body.put("reason", "应用级测试提交的一起改");
         body.put("effectiveMode", effectiveAt == null ? "ON_APPROVAL" : "AT_TIME");
         if (effectiveAt != null) {
             body.put("effectiveAt", effectiveAt.toString());
         }
-        if (announceDays != null) {
+        if (announceDays != null && announceDays != 0) {
             body.put("announceDays", announceDays);
+        } else {
+            body.put("announceOff", true);
+            body.put("announceOffReason", OFF_REASON);
+        }
+        return body;
+    }
+
+    /** 三项一起改：k、k_价、最小回补批量；后两项给 null 是不放进变更单。 */
+    private static Map<String, Object> sheetBody(String k, String priceK, String batch) {
+        Map<String, Object> body = pairBody(k, batch);
+        if (batch == null) {
+            body.remove("minBackfillBatchValue");
+        }
+        if (priceK != null) {
+            body.put("kPriceValue", priceK);
         }
         return body;
     }
@@ -179,7 +204,16 @@ class ParamPairApiTest {
         return pairBody(k, batch, null, null);
     }
 
+    /** 一条单项变更，收紧类的：关闭提前公告并填了原因，复核通过后即生效。 */
     private static Map<String, Object> single(String code, String value) {
+        Map<String, Object> body = plainSingle(code, value);
+        body.put("announceOff", true);
+        body.put("announceOffReason", OFF_REASON);
+        return body;
+    }
+
+    /** 一条单项变更，提前公告的几项都不填（收紧类默认提前 7 天，放宽类至少 7 天）。 */
+    private static Map<String, Object> plainSingle(String code, String value) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("paramType", PlatformParams.CHANGE_TYPE);
         body.put("objectKey", code);
@@ -265,7 +299,8 @@ class ParamPairApiTest {
         assertThat(fieldNames(lead)).containsExactly("changeId", "changeNo", "paramType", "paramTypeName",
                 "objectKey", "objectName", "status", "direction", "beforeLabel", "afterLabel", "reason",
                 "effectiveMode", "announceDays", "reviewRequired", "submitterName", "submittedAt",
-                "submittedByMe", "canApprove", "canWithdraw", "canCancel", "pair");
+                "submittedByMe", "canApprove", "canWithdraw", "canCancel", "pair", "announceOff",
+                "announceOffReason", "announced", "canReviewCancel");
         String leadId = lead.get("changeId").asText();
         assertThat(lead.get("objectKey").asText()).isEqualTo(K);
         assertThat(lead.get("changeNo").asText()).matches("CHG-\\d{8}-01");
@@ -276,7 +311,7 @@ class ParamPairApiTest {
         assertThat(lead.get("canApprove").asBoolean()).isFalse();
         assertThat(lead.get("canWithdraw").asBoolean()).isTrue();
         JsonNode pair = lead.get("pair");
-        assertThat(fieldNames(pair)).containsExactly("pairId", "pairNo", "lead", "partner");
+        assertThat(fieldNames(pair)).containsExactly("pairId", "pairNo", "lead", "partner", "partners");
         assertThat(pair.get("pairId").asText()).isEqualTo(leadId);
         assertThat(pair.get("pairNo").asText()).isEqualTo(lead.get("changeNo").asText());
         assertThat(pair.get("lead").asBoolean()).isTrue();
@@ -284,8 +319,11 @@ class ParamPairApiTest {
                 "objectName", "status", "beforeLabel", "afterLabel");
         String companionId = pair.get("partner").get("changeId").asText();
         assertThat(pair.get("partner").get("objectKey").asText()).isEqualTo(BATCH);
-        assertThat(pair.get("partner").get("changeNo").asText()).matches("CHG-\\d{8}-02");
+        // 整张变更单一个申请编号（OQ-282）
+        assertThat(pair.get("partner").get("changeNo").asText()).isEqualTo(lead.get("changeNo").asText());
         assertThat(pair.get("partner").get("status").asText()).isEqualTo("IN_REVIEW");
+        assertThat(pair.get("partners")).hasSize(1);
+        assertThat(pair.get("partners").get(0)).isEqualTo(pair.get("partner"));
         // 响应里不带账号和用户标识
         assertThat(detail.toString()).doesNotContain("op_auditor").doesNotContain("9100035");
 
@@ -376,11 +414,10 @@ class ParamPairApiTest {
         client.post("op_auditor", CHANGES + "/" + leadId + "/cancel", "{\"reason\":\"想撤销\"}").denied(409, 3102);
         client.post("op_auditor", CHANGES + "/" + companionId + "/withdraw", "{}").denied(409, 3102);
 
-        // 事件：每一条变更各发一条
+        // 事件：每一条变更各发一条；关闭了提前公告的没有“公告已排定”
         assertThat(collector.events).extracting(ParamChangeEvent::type).containsExactlyInAnyOrder(
                 ParamChangeEventType.SUBMITTED, ParamChangeEventType.SUBMITTED,
                 ParamChangeEventType.APPROVED, ParamChangeEventType.APPROVED,
-                ParamChangeEventType.ANNOUNCED, ParamChangeEventType.ANNOUNCED,
                 ParamChangeEventType.ACTIVATED, ParamChangeEventType.ACTIVATED);
         // 留痕：提交、复核通过、生效，每一步两条变更各一条成功的；提交人自己复核的四次尝试每次两条失败的
         List<InMemoryAuditLogger.Row> rows = audit.of(AuditAction.PARAM_CHANGE);
@@ -389,15 +426,29 @@ class ParamPairApiTest {
                 .map(InMemoryAuditLogger.Row::errorCode)).hasSize(8).containsOnly(1530);
         // 待复核通知还是只有那一条
         assertThat(notifications.of(NotifyEvent.OP_SECURITY_REVIEW_PENDING)).hasSize(1);
+        // 关闭了提前公告：生效以后通知全部下游企业，整张变更单一次
+        assertThat(noticeDispatcher.dispatchPending()).isEqualTo(1);
+        List<NotificationRequest> changed = notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_CHANGED);
+        assertThat(changed).extracting(NotificationRequest::enterpriseId).containsExactlyElementsOf(AUDIENCE);
+        assertThat(changed).allSatisfy(request ->
+                assertThat(request.dedupKey()).isEqualTo("param-effective-" + leadId));
+        assertThat(noticeDispatcher.dispatchPending()).isZero();
+        assertThat(notifications.published()).hasSize(1 + AUDIENCE.size());
 
         // 生效以后：k 单独再调大仍然受“最小回补批量不能小于 k”约束；再一起改可以
         client.post("op_super", CHANGES, single(K, "9")).denied(409, 3533);
     }
 
     @Test
-    void 指定生效时间_复核通过后两条都是待生效_公告只发一次_到时间两条一起生效() {
-        OffsetDateTime effectiveAt = now().plusDays(2);
-        String[] ids = submittedPair("op_auditor", pairBody("6", "10", effectiveAt, 0));
+    void 指定生效时间_复核通过后两条都是待生效_公告到发出日发一次_到时间两条一起生效() {
+        OffsetDateTime effectiveAt = now().plusDays(8);
+        // 提前公告的几项都不填：默认提前 7 天
+        Map<String, Object> body = pairBody("6", "10", effectiveAt, null);
+        body.remove("announceOff");
+        body.remove("announceOffReason");
+        String[] ids = submittedPair("op_auditor", body);
+        assertThat(change(ids[0]).get("announceDays").asInt()).isEqualTo(7);
+        assertThat(change(ids[1]).get("announceDays").asInt()).isEqualTo(7);
         JsonNode approved = client.post("op_super", CHANGES + "/" + ids[0] + "/approve", "{}").ok().get("change");
         assertThat(approved.get("status").asText()).isEqualTo("PENDING_EFFECTIVE");
         assertThat(approved.get("canCancel").asBoolean()).isTrue();
@@ -406,8 +457,12 @@ class ParamPairApiTest {
         assertThat(approved.get("pair").get("partner").get("status").asText()).isEqualTo("PENDING_EFFECTIVE");
         assertThat(status(ids[1])).isEqualTo("PENDING_EFFECTIVE");
 
-        // 公告不在复核的请求里发；定时任务的一轮发一次（整张变更单一次），发给全部下游企业
+        // 公告不在复核的请求里发，发出日（生效时间减 7 天）以前也不发；到了发出日定时任务的一轮发一次
+        // （整张变更单一次），发给全部下游企业
         assertThat(notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE)).isEmpty();
+        assertThat(noticeDispatcher.dispatchPending()).isZero();
+        assertThat(notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE)).isEmpty();
+        CLOCK.advance(Duration.ofDays(1));
         assertThat(noticeDispatcher.dispatchPending()).isEqualTo(1);
         List<NotificationRequest> announced = notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE);
         assertThat(announced).extracting(NotificationRequest::enterpriseId).containsExactlyElementsOf(AUDIENCE);
@@ -427,7 +482,7 @@ class ParamPairApiTest {
         }
 
         // 到时间：生效任务的一轮里两条一起生效
-        CLOCK.advance(Duration.ofDays(2));
+        CLOCK.advance(Duration.ofDays(7));
         assertThat(activator.activateDue()).isEqualTo(2);
         assertThat(item(K).get("value").asText()).isEqualTo("6");
         assertThat(item(BATCH).get("value").asText()).isEqualTo("10");
@@ -454,7 +509,8 @@ class ParamPairApiTest {
         denied(submitPair("op_super", pairBody("6", "6")), 409, 3535, "最小回补批量");
         assertThat(allChanges()).isEmpty();
         // 调小仍走各自的单项变更和原来的规则：放宽要指定生效时间、提前公告
-        client.post("op_super", CHANGES, single(BATCH, "9")).denied(400, 2531);
+        client.post("op_super", CHANGES, plainSingle(BATCH, "9")).denied(400, 2531);
+        client.post("op_super", CHANGES, single(BATCH, "9")).denied(400, 2532);
         client.post("op_super", CHANGES, submitAt(BATCH, "9", now().plusDays(8))).ok();
     }
 
@@ -464,7 +520,7 @@ class ParamPairApiTest {
         Reply batchBelowK = submitPair("op_super", pairBody("8", "6"));
         batchBelowK.denied(409, 3533);
         assertThat(batchBelowK.body().get("message").asText()).isEqualTo("最小回补批量不能小于 k");
-        // k_价现行是 8：k 改成 9 被拒绝，哪怕最小回补批量也改成 9（k_价不在两项一起改里）
+        // k_价现行是 8、没有放进变更单：k 改成 9 被拒绝，哪怕最小回补批量也改成 9
         Reply abovePriceK = submitPair("op_super", pairBody("9", "9"));
         abovePriceK.denied(409, 3533);
         assertThat(abovePriceK.body().get("message").asText()).isEqualTo("价格的最小有价企业数 k_价不能低于 k");
@@ -485,6 +541,7 @@ class ParamPairApiTest {
 
     @Test
     void 提交时的各种拒绝_必填_取值范围_生效时间_错误码和HTTP状态() {
+        // 最小回补批量拿掉以后 k_价也没有放：除了 k 至少要放一项
         for (String field : List.of("kValue", "minBackfillBatchValue", "reason", "effectiveMode")) {
             Map<String, Object> body = pairBody("8", "8");
             body.remove(field);
@@ -501,6 +558,26 @@ class ParamPairApiTest {
         noTime.put("effectiveMode", "AT_TIME");
         submitPair("op_super", noTime).denied(400, 2531);
         submitPair("op_super", pairBody("8", "8", now().plusDays(1), 3)).denied(400, 2531);
+        submitPair("op_super", pairBody("8", "51", null, null)).denied(400, 2530);
+        submitPair("op_super", sheetBody("8", "51", "8")).denied(400, 2530);
+        // 提前公告：不填默认 7 天，复核通过后即生效、生效时间不够 7 天的都不收；关闭必须填原因；天数 1 到 60
+        Map<String, Object> defaults = pairBody("8", "8");
+        defaults.remove("announceOff");
+        defaults.remove("announceOffReason");
+        submitPair("op_super", defaults).denied(400, 2531);
+        Map<String, Object> tooSoon = pairBody("8", "8", now().plusDays(3), null);
+        tooSoon.remove("announceOff");
+        tooSoon.remove("announceOffReason");
+        submitPair("op_super", tooSoon).denied(400, 2531);
+        Map<String, Object> offWithoutReason = pairBody("8", "8");
+        offWithoutReason.remove("announceOffReason");
+        submitPair("op_super", offWithoutReason).denied(400, 2533);
+        Map<String, Object> zeroDays = pairBody("8", "8", now().plusDays(10), null);
+        zeroDays.remove("announceOff");
+        zeroDays.remove("announceOffReason");
+        zeroDays.put("announceDays", 0);
+        submitPair("op_super", zeroDays).denied(400, 2003);
+        submitPair("op_super", pairBody("8", "8", now().plusDays(70), 61)).denied(400, 2003);
         assertThat(allChanges()).isEmpty();
     }
 
@@ -516,20 +593,34 @@ class ParamPairApiTest {
         // 反过来：最小回补批量有一条在途的单项变更
         String batchOnly = client.post("op_auditor", CHANGES, single(BATCH, "9")).ok().get("change")
                 .get("changeId").asText();
-        denied(submitPair("op_super", pairBody("8", "10")), 409, 3531, "在途");
+        denied(submitPair("op_super", pairBody("8", "10")), 409, 3531, "已有一条待复核的变更");
         client.post("op_super", CHANGES + "/" + batchOnly + "/approve", "{}").ok();
         // k 有一条在途的单项变更（待生效的也算）
-        String kOnly = client.post("op_auditor", CHANGES, submitAt(K, "6", now().plusDays(3))).ok().get("change")
+        String kOnly = client.post("op_auditor", CHANGES, tightenAt(K, "6", now().plusDays(3))).ok().get("change")
                 .get("changeId").asText();
         submitPair("op_super", pairBody("8", "10")).denied(409, 3531);
         client.post("op_super", CHANGES + "/" + kOnly + "/approve", "{}").ok();
         submitPair("op_super", pairBody("8", "10")).denied(409, 3531);
+        // 申请了撤销、还没有另一人复核：仍是在途
         client.post("op_super", CHANGES + "/" + kOnly + "/cancel", "{\"reason\":\"改成一起改\"}").ok();
+        assertThat(status(kOnly)).isEqualTo("CANCEL_REVIEW");
+        denied(submitPair("op_super", pairBody("8", "10")), 409, 3531, "撤销");
+        client.post("op_auditor", CHANGES + "/" + kOnly + "/cancel/approve", "{}").ok();
+        assertThat(status(kOnly)).isEqualTo("WITHDRAWN");
         // 都处理完了，可以提交
         assertThat(submittedPair("op_super", pairBody("8", "10"))).hasSize(2);
     }
 
+    /** 指定时间生效的单项变更，提前公告的几项都不填。 */
     private static Map<String, Object> submitAt(String code, String value, OffsetDateTime effectiveAt) {
+        Map<String, Object> body = plainSingle(code, value);
+        body.put("effectiveMode", "AT_TIME");
+        body.put("effectiveAt", effectiveAt.toString());
+        return body;
+    }
+
+    /** 指定时间生效的收紧类单项变更，关闭提前公告并填了原因。 */
+    private static Map<String, Object> tightenAt(String code, String value, OffsetDateTime effectiveAt) {
         Map<String, Object> body = single(code, value);
         body.put("effectiveMode", "AT_TIME");
         body.put("effectiveAt", effectiveAt.toString());
@@ -537,7 +628,7 @@ class ParamPairApiTest {
     }
 
     @Test
-    void 驳回_撤回_生效前撤销_对哪一条做都是两条一起_规则和单项变更一样() {
+    void 驳回_撤回_生效前撤销及其复核_对哪一条做都是两条一起_规则和单项变更一样() {
         // 驳回：要填意见；两条一起驳回
         String[] rejected = submittedPair("op_auditor", pairBody("8", "8"));
         client.post("op_super", CHANGES + "/" + rejected[1] + "/reject", "{}").denied(400, 2002);
@@ -563,11 +654,44 @@ class ParamPairApiTest {
         client.post("op_super", CHANGES + "/" + cancelled[1] + "/approve", "{}").ok();
         client.post("op_super", CHANGES + "/" + cancelled[0] + "/cancel", "{}").denied(400, 2002);
         client.post("op_operator", CHANGES + "/" + cancelled[0] + "/cancel", "{\"reason\":\"x\"}").denied(403, 1102);
-        JsonNode done = client.post("op_super", CHANGES + "/" + cancelled[0] + "/cancel", "{\"reason\":\"暂缓\"}")
+        JsonNode requested = client.post("op_super", CHANGES + "/" + cancelled[0] + "/cancel",
+                "{\"reason\":\"暂缓\"}").ok().get("change");
+        // 申请撤销：两条一起进入撤销待复核，还没有撤销
+        assertThat(requested.get("status").asText()).isEqualTo("CANCEL_REVIEW");
+        assertThat(requested.get("cancelStatus").asText()).isEqualTo("APPLIED");
+        assertThat(requested.get("pair").get("partner").get("status").asText()).isEqualTo("CANCEL_REVIEW");
+        assertThat(change(cancelled[1]).get("cancelReason").asText()).isEqualTo("暂缓");
+        // 申请撤销的人自己复核：对哪一条做都是 1530；没有复核权限的运营 1102；驳回撤销要填意见
+        for (String id : cancelled) {
+            client.post("op_super", CHANGES + "/" + id + "/cancel/approve", "{}").denied(403, 1530);
+            client.post("op_super", CHANGES + "/" + id + "/cancel/reject", "{\"comment\":\"x\"}").denied(403, 1530);
+            client.post("op_operator", CHANGES + "/" + id + "/cancel/approve", "{}").denied(403, 1102);
+            client.post("op_auditor", CHANGES + "/" + id + "/cancel/reject", "{}").denied(400, 2002);
+            assertThat(status(id)).isEqualTo("CANCEL_REVIEW");
+        }
+        // 一张变更单只发一条撤销申请待复核的通知
+        assertThat(notifications.published().stream()
+                .filter(request -> request.dedupKey().startsWith("param-cancel-review-"))).hasSize(1);
+        // 另一人对随着的那一条驳回撤销：两条一起回到待生效
+        JsonNode back = client.post("op_auditor", CHANGES + "/" + cancelled[1] + "/cancel/reject",
+                "{\"comment\":\"按原计划\"}").ok().get("change");
+        assertThat(back.get("status").asText()).isEqualTo("PENDING_EFFECTIVE");
+        assertThat(back.get("cancelStatus").asText()).isEqualTo("REJECTED");
+        assertThat(status(cancelled[0])).isEqualTo("PENDING_EFFECTIVE");
+        assertThat(change(cancelled[0]).get("cancelReviewComment").asText()).isEqualTo("按原计划");
+        // 再申请一次，另一人对主的一条复核通过：两条一起撤销
+        client.post("op_auditor", CHANGES + "/" + cancelled[1] + "/cancel", "{\"reason\":\"确定暂缓\"}").ok();
+        JsonNode done = client.post("op_super", CHANGES + "/" + cancelled[0] + "/cancel/approve", "{}")
                 .ok().get("change");
         assertThat(done.get("status").asText()).isEqualTo("WITHDRAWN");
-        assertThat(done.get("withdrawReason").asText()).isEqualTo("暂缓");
-        assertThat(change(cancelled[1]).get("withdrawReason").asText()).isEqualTo("暂缓");
+        assertThat(done.get("withdrawReason").asText()).isEqualTo("确定暂缓");
+        assertThat(done.get("cancelStatus").asText()).isEqualTo("APPROVED");
+        assertThat(change(cancelled[1]).get("status").asText()).isEqualTo("WITHDRAWN");
+        assertThat(change(cancelled[1]).get("withdrawReason").asText()).isEqualTo("确定暂缓");
+        // 关闭了提前公告、没有发过公告：撤销以后没有给下游的通知
+        assertThat(noticeDispatcher.dispatchPending()).isZero();
+        assertThat(notifications.published()).extracting(NotificationRequest::event)
+                .containsOnly(NotifyEvent.OP_SECURITY_REVIEW_PENDING);
 
         // 三张变更单都结束了：两个参数的现行值没有变，到时间也不会生效
         CLOCK.advance(Duration.ofDays(4));
@@ -580,19 +704,114 @@ class ParamPairApiTest {
         assertThat(allChanges()).hasSize(6);
     }
 
+    // ---------------------------------------------------------------- 三项一起改
+
+    @Test
+    void 三项一起改_一个申请编号_对哪一条复核都是三条一起_同时生效_各个接口看到的都对() {
+        JsonNode lead = submitPair("op_auditor", sheetBody("9", "12", "10")).ok().get("change");
+        String leadId = lead.get("changeId").asText();
+        assertThat(lead.get("objectKey").asText()).isEqualTo(K);
+        JsonNode pair = lead.get("pair");
+        assertThat(pair.get("lead").asBoolean()).isTrue();
+        // 别的两条：k_价在前，最小回补批量在后；partner 是其中第一条
+        JsonNode partners = pair.get("partners");
+        assertThat(partners).hasSize(2);
+        assertThat(partners.get(0).get("objectKey").asText()).isEqualTo(PRICE_K);
+        assertThat(partners.get(1).get("objectKey").asText()).isEqualTo(BATCH);
+        assertThat(pair.get("partner")).isEqualTo(partners.get(0));
+        String priceId = partners.get(0).get("changeId").asText();
+        String batchId = partners.get(1).get("changeId").asText();
+        // 三条一个申请编号
+        String no = lead.get("changeNo").asText();
+        assertThat(no).matches("CHG-\\d{8}-01");
+        assertThat(pair.get("pairNo").asText()).isEqualTo(no);
+        assertThat(partners.get(0).get("changeNo").asText()).isEqualTo(no);
+        assertThat(partners.get(1).get("changeNo").asText()).isEqualTo(no);
+        assertThat(allChanges()).hasSize(3);
+
+        // 从随行的一条看：别的两条是主的一条在前
+        JsonNode fromBatch = change(batchId).get("pair");
+        assertThat(fromBatch.get("lead").asBoolean()).isFalse();
+        assertThat(fromBatch.get("pairId").asText()).isEqualTo(leadId);
+        assertThat(fromBatch.get("partners").get(0).get("changeId").asText()).isEqualTo(leadId);
+        assertThat(fromBatch.get("partners").get(1).get("changeId").asText()).isEqualTo(priceId);
+        assertThat(fromBatch.get("partner").get("changeId").asText()).isEqualTo(leadId);
+
+        // 三个参数都带着在途的变更，一张变更单只发一条待复核通知
+        for (String code : List.of(K, PRICE_K, BATCH)) {
+            assertThat(item(code).get("inFlight").get("pair").get("pairId").asText()).as(code).isEqualTo(leadId);
+        }
+        assertThat(notifications.published()).extracting(NotificationRequest::dedupKey)
+                .containsExactly("param-review-" + leadId);
+        // 下一张单子（另外的参数）的申请编号接着往下排：一张变更单只占一个序号
+        assertThat(client.post("op_auditor", CHANGES, single("disclosure.nMin", "21")).ok().get("change")
+                .get("changeNo").asText()).matches("CHG-\\d{8}-02");
+
+        // 提交人对哪一条复核都是 1530；另一人对 k_价的那一条复核通过：三条一起通过、一起生效
+        for (String id : List.of(leadId, priceId, batchId)) {
+            client.post("op_auditor", CHANGES + "/" + id + "/approve", "{}").denied(403, 1530);
+        }
+        JsonNode approved = client.post("op_super", CHANGES + "/" + priceId + "/approve", "{}").ok().get("change");
+        assertThat(approved.get("status").asText()).isEqualTo("EFFECTIVE");
+        for (String id : List.of(leadId, priceId, batchId)) {
+            assertThat(status(id)).isEqualTo("EFFECTIVE");
+            assertThat(change(id).get("activatedAt").asText()).isEqualTo(approved.get("activatedAt").asText());
+        }
+        ParamSnapshot snapshot = paramReader.fresh();
+        assertThat(snapshot.intValue(PlatformParams.DISCLOSURE_K)).isEqualTo(9);
+        assertThat(snapshot.intValue(PlatformParams.PRICE_K)).isEqualTo(12);
+        assertThat(snapshot.intValue(PlatformParams.DISCLOSURE_MIN_BACKFILL_BATCH)).isEqualTo(10);
+        for (String code : List.of(K, PRICE_K, BATCH)) {
+            JsonNode versions = client.get("op_operator", VERSIONS + object(code)).ok();
+            assertThat(versions).as(code).hasSize(1);
+            assertThat(versions.get(0).get("pair").get("pairNo").asText()).isEqualTo(no);
+        }
+        // 生效时通知（关闭了提前公告）整张变更单一次
+        assertThat(noticeDispatcher.dispatchPending()).isEqualTo(1);
+        assertThat(notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_CHANGED)).hasSize(AUDIENCE.size());
+        assertThat(noticeDispatcher.dispatchPending()).isZero();
+    }
+
+    @Test
+    void 一起改可以只放k和k价_放进变更单的各项互相用新值比_没放的那一项按现行值比() {
+        // 默认值上（最小回补批量是 5）只放 k 和 k_价：k 调大就超过了最小回补批量
+        Reply withoutBatch = submitPair("op_super", sheetBody("6", "9", null));
+        withoutBatch.denied(409, 3533);
+        assertThat(withoutBatch.body().get("message").asText()).contains("最小回补批量不能小于 k");
+        // 三项都放：k 9、k_价 8（没有变）报 3532；k_价调小报 3535；k_价 10、k 11 报 3533
+        denied(submitPair("op_super", sheetBody("9", "8", "9")), 409, 3532, "k_价");
+        denied(submitPair("op_super", sheetBody("9", "7", "9")), 409, 3535, "k_价");
+        submitPair("op_super", sheetBody("11", "10", "11")).denied(409, 3533);
+        assertThat(allChanges()).isEmpty();
+
+        // 最小回补批量有余地以后，只放 k 和 k_价可以提交：两条
+        LocalDateTime since = now().toLocalDateTime().minusDays(30);
+        platformEffective.put(new EffectiveContent(PlatformParams.CHANGE_TYPE, BATCH, 1, "10", since, 0L), since);
+        JsonNode lead = submitPair("op_auditor", sheetBody("9", "9", null)).ok().get("change");
+        assertThat(lead.get("pair").get("partners")).hasSize(1);
+        assertThat(lead.get("pair").get("partner").get("objectKey").asText()).isEqualTo(PRICE_K);
+        assertThat(allChanges()).hasSize(2);
+        assertThat(item(BATCH).has("inFlight")).isFalse();
+    }
+
     // ---------------------------------------------------------------- 已有的接口没有变
 
     @Test
     void 已有的单项提交没有变_默认值上单独把k调大仍被3533拒绝_单项变更不带pair() {
-        // 拦不拦、错误码都没变；提示后面多了一句可以用两项一起改
+        // 拦不拦、错误码都没变；提示后面多了一句可以用一起改
+        String hint = "。可以用“一起改”，在一张变更单里把 k 和 k_价、最小回补批量一起调大";
         Reply raiseK = client.post("op_super", CHANGES, single(K, "6"));
         raiseK.denied(409, 3533);
-        assertThat(raiseK.body().get("message").asText())
-                .isEqualTo("最小回补批量不能小于 k。可以用“两项一起改”，在一张变更单里同时调大 k 和最小回补批量");
-        // 别的约束拦住的提示照原样：k_价现行是 8
+        assertThat(raiseK.body().get("message").asText()).isEqualTo("最小回补批量不能小于 k" + hint);
+        // 被 k_价拦住的也带这一句（k_价现在也能放进变更单）：k_价现行是 8
         Reply abovePriceK = client.post("op_super", CHANGES, single(K, "9"));
         abovePriceK.denied(409, 3533);
-        assertThat(abovePriceK.body().get("message").asText()).isEqualTo("价格的最小有价企业数 k_价不能低于 k");
+        assertThat(abovePriceK.body().get("message").asText())
+                .isEqualTo("价格的最小有价企业数 k_价不能低于 k" + hint);
+        // 别的约束（最小数据池企业数）拦住的提示照原样
+        Reply aboveNMin = client.post("op_super", CHANGES, single(K, "21"));
+        aboveNMin.denied(409, 3533);
+        assertThat(aboveNMin.body().get("message").asText()).doesNotContain("一起改");
         assertThat(allChanges()).isEmpty();
         JsonNode change = client.post("op_super", CHANGES, single(BATCH, "6")).ok().get("change");
         assertThat(change.has("pair")).isFalse();

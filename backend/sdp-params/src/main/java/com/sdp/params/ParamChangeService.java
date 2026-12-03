@@ -231,14 +231,16 @@ public final class ParamChangeService {
     }
 
     /**
-     * 申请编号是“前缀-日期-当日序号”，序号是当日已有的条数加一（变更单不删，所以序号连续）。
+     * 申请编号是“前缀-日期-当日序号”，序号是当日已经用掉的编号个数加一（变更单不删，所以序号连续）。
      * 两个人同时提交可能算出同一个序号，撞了就重新数一遍再试。
      */
     private ParamChange insertWithNumber(ReviewableChangeType type, ParamChange draft, LocalDateTime now,
             ParamNotice.Kind notice) {
         String prefix = type.numberPrefix() + "-" + now.toLocalDate().format(NUMBER_DATE) + "-";
+        int tried = 0;
         for (int attempt = 0; attempt < NUMBER_ATTEMPTS; attempt++) {
-            int sequence = changes.countByNoPrefix(prefix) + 1;
+            int sequence = nextSequence(changes.countByNoPrefix(prefix), tried);
+            tried = sequence;
             ParamChange change = draft.toBuilder().changeNo(prefix + String.format("%02d", sequence)).build();
             try {
                 changes.insert(change, notice);
@@ -250,6 +252,18 @@ public final class ParamChangeService {
             }
         }
         throw new BizException(CommonErrorCode.SERVICE_UNAVAILABLE, "现在提交的人太多，请稍后再试");
+    }
+
+    /**
+     * 下一个要试的当日序号：已经用掉的个数加一；刚试过的那个撞了、重新数出来的还不比它大，就再往后挪一个。
+     * 后一种情形是当日的序号中间有空号——老的“两项一起改”变更单并成一个申请编号以后（迁移脚本 V273），
+     * 随行的一行让出来的那个编号不再用，用掉的个数比最大的序号小。不往后挪的话每次重数都是同一个撞了的号。
+     *
+     * @param used  当日已经用掉的编号个数
+     * @param tried 这一次提交里上一个试过、撞了的序号；还没试过为 0
+     */
+    static int nextSequence(int used, int tried) {
+        return Math.max(used + 1, tried + 1);
     }
 
     static LocalDateTime effectiveAt(SubmitCommand command, LocalDateTime now) {

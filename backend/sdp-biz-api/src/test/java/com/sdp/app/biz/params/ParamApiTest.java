@@ -264,8 +264,32 @@ class ParamApiTest {
                 PlatformParams.DISCLOSURE_MIN_BACKFILL_BATCH.code(), 1, "10", since, 0L), since);
     }
 
+    /** 测试里关闭提前公告时填的原因。 */
+    private static final String OFF_REASON = "测试：按监管要求尽快收紧，不提前公告";
+
+    /**
+     * 一条提交的请求。
+     *
+     * <p>收紧类的披露、价格参数现在默认提前 7 天公告。这里大量用“把 k 调大、不提前、马上生效”来看提交、复核、生效，
+     * 所以约定：要公告的平台参数、公告天数又没填（null 或 0）的，按“关闭提前公告并填了原因”提交；
+     * 要看默认 7 天、看关闭公告本身的用例用 {@link #plainBody}，它不替调用的人填这两项。
+     */
     private static Map<String, Object> submitBody(String paramType, String objectKey, String value,
             OffsetDateTime effectiveAt, Integer announceDays) {
+        Map<String, Object> body = plainBody(paramType, objectKey, value, effectiveAt);
+        if (announceDays != null && announceDays != 0) {
+            body.put("announceDays", announceDays);
+        } else if (PlatformParams.CHANGE_TYPE.equals(paramType)
+                && PlatformParams.find(objectKey).map(ParamDefinition::announce).orElse(false)) {
+            body.put("announceOff", true);
+            body.put("announceOffReason", OFF_REASON);
+        }
+        return body;
+    }
+
+    /** 一条提交的请求，提前公告的三项（天数、关闭、关闭原因）都不填。 */
+    private static Map<String, Object> plainBody(String paramType, String objectKey, String value,
+            OffsetDateTime effectiveAt) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("paramType", paramType);
         body.put("objectKey", objectKey);
@@ -275,10 +299,11 @@ class ParamApiTest {
         if (effectiveAt != null) {
             body.put("effectiveAt", effectiveAt.toString());
         }
-        if (announceDays != null) {
-            body.put("announceDays", announceDays);
-        }
         return body;
+    }
+
+    private static Map<String, Object> plainK(String value, OffsetDateTime effectiveAt) {
+        return plainBody(PlatformParams.CHANGE_TYPE, "disclosure.k", value, effectiveAt);
     }
 
     private static Map<String, Object> platform(String code, String value) {
@@ -315,7 +340,7 @@ class ParamApiTest {
         return values;
     }
 
-    /** 十一个接口各调一次（变更标识随便给一个）。 */
+    /** 十三个接口各调一次（变更标识随便给一个）。“一起改”的那一个在 ParamPairApiTest 里。 */
     private List<Reply> callAll(String account) {
         Map<String, Object> body = submitBody(PlatformParams.CHANGE_TYPE, "disclosure.k", "6", null, null);
         return List.of(
@@ -329,7 +354,9 @@ class ParamApiTest {
                 client.post(account, CHANGES + "/1/approve", "{}"),
                 client.post(account, CHANGES + "/1/reject", "{\"comment\":\"x\"}"),
                 client.post(account, CHANGES + "/1/withdraw", "{}"),
-                client.post(account, CHANGES + "/1/cancel", "{\"reason\":\"x\"}"));
+                client.post(account, CHANGES + "/1/cancel", "{\"reason\":\"x\"}"),
+                client.post(account, CHANGES + "/1/cancel/approve", "{}"),
+                client.post(account, CHANGES + "/1/cancel/reject", "{\"comment\":\"x\"}"));
     }
 
     // ---------------------------------------------------------------- 接线
@@ -364,7 +391,7 @@ class ParamApiTest {
                 loginOnly++;
             }
         }
-        assertThat(loginOnly).isEqualTo(11);
+        assertThat(loginOnly).isEqualTo(13);
         assertThat(declared).isEqualTo(PlatformParams.all().stream().map(ParamDefinition::feature)
                 .collect(Collectors.toCollection(TreeSet::new)));
     }
@@ -372,14 +399,14 @@ class ParamApiTest {
     // ---------------------------------------------------------------- 谁进得来
 
     @Test
-    void 没有登录_十一个接口都是1101() {
-        assertThat(callAll(null)).hasSize(11).allSatisfy(reply -> reply.denied(401, 1101));
+    void 没有登录_十三个接口都是1101() {
+        assertThat(callAll(null)).hasSize(13).allSatisfy(reply -> reply.denied(401, 1101));
     }
 
     @Test
-    void 上游和下游的人_十一个接口都是1102_提交的变更没有进库() {
+    void 上游和下游的人_十三个接口都是1102_提交的变更没有进库() {
         for (String account : List.of("up_admin", "dn_admin")) {
-            assertThat(callAll(account)).as(account).allSatisfy(reply -> reply.denied(403, 1102));
+            assertThat(callAll(account)).as(account).hasSize(13).allSatisfy(reply -> reply.denied(403, 1102));
         }
         assertThat(client.get("op_super", CHANGES).ok().get("items")).isEmpty();
     }
@@ -492,7 +519,14 @@ class ParamApiTest {
         assertThat(fieldNames(change)).containsExactly("changeId", "changeNo", "paramType", "paramTypeName",
                 "objectKey", "objectName", "status", "direction", "beforeLabel", "afterLabel", "reason",
                 "effectiveMode", "effectiveAt", "announceDays", "reviewRequired", "submitterName", "submittedAt",
-                "submittedByMe", "canApprove", "canWithdraw", "canCancel");
+                "submittedByMe", "canApprove", "canWithdraw", "canCancel", "announceOff", "announceOffReason",
+                "announced", "canReviewCancel");
+        // 关闭了提前公告：天数是 0，原因随变更单给复核人看；没有排公告
+        assertThat(change.get("announceDays").asInt()).isZero();
+        assertThat(change.get("announceOff").asBoolean()).isTrue();
+        assertThat(change.get("announceOffReason").asText()).isEqualTo(OFF_REASON);
+        assertThat(change.get("announced").asBoolean()).isFalse();
+        assertThat(change.get("canReviewCancel").asBoolean()).isFalse();
         String id = change.get("changeId").asText();
         assertThat(id).matches("\\d{15,19}");
         assertThat(change.get("changeNo").asText()).matches("CHG-\\d{8}-01");
@@ -531,6 +565,7 @@ class ParamApiTest {
         assertThat(approved.get("reviewerName").asText()).isEqualTo("虚构用户36");
         assertThat(approved.get("reviewComment").asText()).isEqualTo("同意");
         assertThat(approved.get("canCancel").asBoolean()).isTrue();
+        assertThat(approved.get("announceOffReason").asText()).isEqualTo(OFF_REASON);
         client.post("op_super", CHANGES + "/" + id + "/approve", "{}").denied(409, 3102);
 
         // 还没到生效时间：现行值不变，列表里带着在途的变更
@@ -571,11 +606,11 @@ class ParamApiTest {
         // 生效以后撤销不了、撤回不了
         client.post("op_auditor", CHANGES + "/" + id + "/cancel", "{\"reason\":\"想撤销\"}").denied(409, 3102);
         client.post("op_auditor", CHANGES + "/" + id + "/withdraw", "{}").denied(409, 3102);
+        client.post("op_auditor", CHANGES + "/" + id + "/cancel/approve", "{}").denied(409, 3102);
 
-        // 事件经 Spring 的事件机制发出来了
+        // 事件经 Spring 的事件机制发出来了；关闭了提前公告的没有“公告已排定”
         assertThat(collector.events).extracting(ParamChangeEvent::type).containsExactly(
-                ParamChangeEventType.SUBMITTED, ParamChangeEventType.APPROVED, ParamChangeEventType.ANNOUNCED,
-                ParamChangeEventType.ACTIVATED);
+                ParamChangeEventType.SUBMITTED, ParamChangeEventType.APPROVED, ParamChangeEventType.ACTIVATED);
         // 留痕：提交、复核通过、生效各有一条成功的；提交人自己复核的两次尝试是失败的
         List<InMemoryAuditLogger.Row> rows = audit.of(AuditAction.PARAM_CHANGE);
         assertThat(rows.stream().filter(row -> row.outcome() == AuditOutcome.SUCCESS)).hasSize(3);
@@ -584,7 +619,7 @@ class ParamApiTest {
     }
 
     @Test
-    void 驳回要填意见_撤回只有提交人能做_撤销要填原因() {
+    void 驳回要填意见_撤回只有提交人能做_撤销要填原因并由另一人复核() {
         backfillBatchHeadroom();
         String rejected = submitted("op_auditor", platform("disclosure.k", "6"));
         client.post("op_super", CHANGES + "/" + rejected + "/reject", "{}").denied(400, 2002);
@@ -605,10 +640,67 @@ class ParamApiTest {
         client.post("op_super", CHANGES + "/" + cancelled + "/approve", "{}").ok();
         client.post("op_super", CHANGES + "/" + cancelled + "/cancel", "{}").denied(400, 2002);
         client.post("op_operator", CHANGES + "/" + cancelled + "/cancel", "{\"reason\":\"x\"}").denied(403, 1102);
-        JsonNode done = client.post("op_super", CHANGES + "/" + cancelled + "/cancel", "{\"reason\":\"暂缓\"}").ok()
+        String cancelPath = CHANGES + "/" + cancelled + "/cancel";
+        JsonNode requested = client.post("op_super", cancelPath, "{\"reason\":\"暂缓\"}").ok().get("change");
+        // 申请撤销以后是“撤销待复核”，还没有撤销
+        assertThat(requested.get("status").asText()).isEqualTo("CANCEL_REVIEW");
+        assertThat(requested.get("cancelStatus").asText()).isEqualTo("APPLIED");
+        assertThat(requested.get("cancelApplicantName").asText()).isEqualTo("虚构用户36");
+        assertThat(requested.get("cancelReason").asText()).isEqualTo("暂缓");
+        assertThat(requested.has("cancelAppliedAt")).isTrue();
+        assertThat(requested.has("cancelReviewerName")).isFalse();
+        assertThat(requested.get("canCancel").asBoolean()).isFalse();
+        assertThat(requested.get("canReviewCancel").asBoolean()).isFalse();
+        assertThat(requested.has("withdrawnByName")).isFalse();
+        assertThat(requested.toString()).doesNotContain("op_super").doesNotContain("9100036");
+        client.post("op_auditor", cancelPath, "{\"reason\":\"再申请一次\"}").denied(409, 3102);
+
+        // 申请撤销的人自己复核：1530；没有复核权限的运营：1102；驳回撤销要填意见：2002。状态都没变
+        client.post("op_super", cancelPath + "/approve", "{}").denied(403, 1530);
+        client.post("op_super", cancelPath + "/reject", "{\"comment\":\"x\"}").denied(403, 1530);
+        client.post("op_operator", cancelPath + "/approve", "{}").denied(403, 1102);
+        client.post("op_operator", cancelPath + "/reject", "{\"comment\":\"x\"}").denied(403, 1102);
+        client.post("op_auditor", cancelPath + "/reject", "{}").denied(400, 2002);
+        client.post("op_auditor", cancelPath + "/reject", "{\"comment\":\"  \"}").denied(400, 2002);
+        JsonNode forOther = client.get("op_auditor", CHANGES + "/" + cancelled).ok().get("change");
+        assertThat(forOther.get("status").asText()).isEqualTo("CANCEL_REVIEW");
+        assertThat(forOther.get("canReviewCancel").asBoolean()).isTrue();
+
+        // 待我复核里有它（对不是申请人的那个人）；按“待生效”筛带着它，按“撤销待复核”筛只有它
+        assertThat(texts(client.get("op_auditor", CHANGES + "?scope=TO_REVIEW").ok().get("items"), "changeId"))
+                .containsExactly(cancelled);
+        assertThat(client.get("op_super", CHANGES + "?scope=TO_REVIEW").ok().get("items")).isEmpty();
+        assertThat(texts(client.get("op_super", CHANGES + "?status=PENDING_EFFECTIVE").ok().get("items"), "changeId"))
+                .containsExactly(cancelled);
+        assertThat(texts(client.get("op_super", CHANGES + "?status=CANCEL_REVIEW").ok().get("items"), "changeId"))
+                .containsExactly(cancelled);
+        // 撤销待复核仍是在途：这个参数不能再提交新的变更
+        submit("op_super", platform("disclosure.k", "9")).denied(409, 3531);
+
+        // 另一人驳回撤销：回到待生效，生效时间不变，申请的记录留着
+        JsonNode back = client.post("op_auditor", cancelPath + "/reject", "{\"comment\":\"还是按原计划\"}").ok()
+                .get("change");
+        assertThat(back.get("status").asText()).isEqualTo("PENDING_EFFECTIVE");
+        assertThat(back.get("effectiveAt").asText()).isEqualTo(requested.get("effectiveAt").asText());
+        assertThat(back.get("cancelStatus").asText()).isEqualTo("REJECTED");
+        assertThat(back.get("cancelReviewerName").asText()).isEqualTo("虚构用户35");
+        assertThat(back.get("cancelReviewComment").asText()).isEqualTo("还是按原计划");
+        assertThat(back.get("canCancel").asBoolean()).isTrue();
+        client.post("op_auditor", cancelPath + "/approve", "{}").denied(409, 3102);
+
+        // 再申请一次（这次是原提交人申请），另一人复核通过：这才撤销，撤销人记的是申请的人
+        client.post("op_auditor", cancelPath, "{\"reason\":\"确定暂缓\"}").ok();
+        JsonNode done = client.post("op_super", cancelPath + "/approve", "{\"comment\":\"同意撤销\"}").ok()
                 .get("change");
         assertThat(done.get("status").asText()).isEqualTo("WITHDRAWN");
-        assertThat(done.get("withdrawReason").asText()).isEqualTo("暂缓");
+        assertThat(done.get("withdrawReason").asText()).isEqualTo("确定暂缓");
+        assertThat(done.get("withdrawnByName").asText()).isEqualTo("虚构用户35");
+        assertThat(done.get("cancelStatus").asText()).isEqualTo("APPROVED");
+        assertThat(done.get("cancelReviewerName").asText()).isEqualTo("虚构用户36");
+        assertThat(done.get("cancelReviewComment").asText()).isEqualTo("同意撤销");
+        assertThat(done.get("canReviewCancel").asBoolean()).isFalse();
+        client.post("op_super", cancelPath + "/approve", "{}").denied(409, 3102);
+        client.post("op_super", cancelPath + "/reject", "{\"comment\":\"x\"}").denied(409, 3102);
 
         // 三条都结束了，这个参数的现行值没有变
         assertThat(item(client.get("op_super", PARAMS).ok(), "disclosure.k").get("value").asText()).isEqualTo("5");
@@ -644,6 +736,32 @@ class ParamApiTest {
         // 放宽披露要提前公告
         submit("op_super", submitBody(PlatformParams.CHANGE_TYPE, "disclosure.k", "4", now().plusDays(10), 3))
                 .denied(400, 2532);
+        // 收紧类不填天数默认提前 7 天：生效时间不够 7 天、复核通过后即生效的都不收
+        submit("op_super", plainK("6", now().plusDays(3))).denied(400, 2531);
+        submit("op_super", plainK("6", null)).denied(400, 2531);
+        // 关闭提前公告必须填原因
+        Map<String, Object> offWithoutReason = plainK("6", null);
+        offWithoutReason.put("announceOff", true);
+        submit("op_super", offWithoutReason).denied(400, 2533);
+        offWithoutReason.put("announceOffReason", "   ");
+        submit("op_super", offWithoutReason).denied(400, 2533);
+        // 天数 1 到 60；填 0 不是关闭
+        Map<String, Object> zeroDays = plainK("6", now().plusDays(10));
+        zeroDays.put("announceDays", 0);
+        submit("op_super", zeroDays).denied(400, 2003);
+        Map<String, Object> tooManyDays = plainK("6", now().plusDays(70));
+        tooManyDays.put("announceDays", 61);
+        submit("op_super", tooManyDays).denied(400, 2003);
+        // 放宽类不能关闭提前公告
+        Map<String, Object> loosenOff = plainK("4", null);
+        loosenOff.put("announceOff", true);
+        loosenOff.put("announceOffReason", OFF_REASON);
+        submit("op_super", loosenOff).denied(400, 2532);
+        // 不用公告的参数填了关闭
+        Map<String, Object> offOnPlain = platform("ingest.batchMaxRows", "2000");
+        offOnPlain.put("announceOff", true);
+        submit("op_quality", offOnPlain).denied(400, 2003);
+        assertThat(client.get("op_super", CHANGES).ok().get("items")).isEmpty();
         // 没有这个类型、这个参数
         submit("op_super", submitBody("NO_SUCH_TYPE", "x", "1", null, null)).denied(404, 3530);
         submit("op_super", platform("disclosure.noSuch", "1")).denied(404, 3530);
@@ -758,10 +876,18 @@ class ParamApiTest {
     }
 
     @Test
-    void 提交须复核的披露参数_安全审计员收到待复核通知_复核通过后公告发给全部下游企业_都只发一次() {
+    void 提交须复核的披露参数_安全审计员收到待复核通知_公告到发出日才发给全部下游企业_都只发一次() {
         backfillBatchHeadroom();
-        OffsetDateTime effectiveAt = now().plusDays(2);
-        String id = submitted("op_auditor", submitBody(PlatformParams.CHANGE_TYPE, "disclosure.k", "6", effectiveAt, 0));
+        OffsetDateTime effectiveAt = now().plusDays(8);
+        // 收紧类不填天数：默认提前 7 天，公告排在生效时间减 7 天
+        JsonNode change = submit("op_auditor", plainK("6", effectiveAt)).ok().get("change");
+        String id = change.get("changeId").asText();
+        assertThat(change.get("announceDays").asInt()).isEqualTo(7);
+        assertThat(change.get("announceOff").asBoolean()).isFalse();
+        assertThat(change.has("announceOffReason")).isFalse();
+        assertThat(OffsetDateTime.parse(change.get("announcePlannedAt").asText()).toInstant())
+                .isEqualTo(effectiveAt.minusDays(7).toInstant());
+        assertThat(change.get("announced").asBoolean()).isFalse();
 
         // 提交的请求里就发了待复核通知
         assertThat(notifications.published()).hasSize(1);
@@ -774,22 +900,133 @@ class ParamApiTest {
         assertThat(noticeDispatcher.dispatchPending()).isZero();
 
         client.post("op_super", CHANGES + "/" + id + "/approve", "{}").ok();
-        // 公告不在复核的请求里发
+        // 复核通过了，公告的发出日还没到：定时任务跑几轮都不发
+        assertThat(noticeDispatcher.dispatchPending()).isZero();
+        assertThat(notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE)).isEmpty();
+        CLOCK.advance(Duration.ofDays(1).minusMinutes(1));
+        assertThat(noticeDispatcher.dispatchPending()).isZero();
         assertThat(notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE)).isEmpty();
 
-        // 定时任务的一轮
+        // 到了发出日，定时任务的一轮
+        CLOCK.advance(Duration.ofMinutes(1));
         assertThat(noticeDispatcher.dispatchPending()).isEqualTo(1);
         List<NotificationRequest> announced = notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE);
         assertThat(announced).extracting(NotificationRequest::enterpriseId).containsExactlyElementsOf(AUDIENCE);
         assertThat(announced).allSatisfy(request -> {
             assertThat(request.dedupKey()).isEqualTo("param-announce-" + id);
-            assertThat(request.occurredOn()).isEqualTo(now().toLocalDate());
+            assertThat(request.occurredOn()).isEqualTo(effectiveAt.minusDays(7).toLocalDate());
             assertThat(request.variables())
                     .isEqualTo(Map.of("effectiveDate", effectiveAt.toLocalDate().toString()));
         });
+        JsonNode after = client.get("op_super", CHANGES + "/" + id).ok().get("change");
+        assertThat(after.get("announced").asBoolean()).isTrue();
+        assertThat(after.has("announcedAt")).isTrue();
         // 再跑几轮都没有可发的
         assertThat(noticeDispatcher.dispatchPending()).isZero();
         assertThat(notifications.published()).hasSize(1 + AUDIENCE.size());
+    }
+
+    @Test
+    void 关闭了提前公告的变更_生效以后通知全部下游企业_不在复核的请求里发_只发一次() {
+        backfillBatchHeadroom();
+        String id = submitted("op_auditor", platform("disclosure.k", "6"));
+        notifications.clear();
+
+        // 复核通过后即生效
+        JsonNode approved = client.post("op_super", CHANGES + "/" + id + "/approve", "{}").ok().get("change");
+        assertThat(approved.get("status").asText()).isEqualTo("EFFECTIVE");
+        assertThat(notifications.published()).isEmpty();
+
+        assertThat(noticeDispatcher.dispatchPending()).isEqualTo(1);
+        List<NotificationRequest> changed = notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_CHANGED);
+        assertThat(changed).extracting(NotificationRequest::enterpriseId).containsExactlyElementsOf(AUDIENCE);
+        assertThat(changed).allSatisfy(request -> {
+            assertThat(request.dedupKey()).isEqualTo("param-effective-" + id);
+            assertThat(request.occurredOn()).isEqualTo(now().toLocalDate());
+            assertThat(request.variables()).isEqualTo(Map.of("effectiveDate", now().toLocalDate().toString()));
+        });
+        // 没有“将调整”的公告
+        assertThat(notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE)).isEmpty();
+        assertThat(noticeDispatcher.dispatchPending()).isZero();
+        assertThat(notifications.published()).hasSize(AUDIENCE.size());
+    }
+
+    @Test
+    void 申请撤销_安全审计员收到撤销申请待复核的通知_公告发过以后撤销的_通知全部下游企业原公告作废() {
+        backfillBatchHeadroom();
+        OffsetDateTime effectiveAt = now().plusDays(8);
+        String id = submitted("op_auditor", plainK("6", effectiveAt));
+        client.post("op_super", CHANGES + "/" + id + "/approve", "{}").ok();
+        CLOCK.advance(Duration.ofDays(1));
+        assertThat(noticeDispatcher.dispatchPending()).isEqualTo(1);
+        assertThat(notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE)).hasSize(AUDIENCE.size());
+        notifications.clear();
+
+        // 申请撤销的请求里就通知了复核人；还没有撤销，不通知下游
+        client.post("op_super", CHANGES + "/" + id + "/cancel", "{\"reason\":\"暂缓\"}").ok();
+        assertThat(notifications.published()).hasSize(1);
+        NotificationRequest cancelReview = notifications.published().get(0);
+        assertThat(cancelReview.event()).isEqualTo(NotifyEvent.OP_SECURITY_REVIEW_PENDING);
+        assertThat(cancelReview.enterpriseId()).isNull();
+        assertThat(cancelReview.dedupKey()).matches("param-cancel-review-" + id + "-\\d{17}");
+        assertThat(cancelReview.variables()).isEqualTo(Map.of("item", "参数变更的撤销申请待复核"));
+        assertThat(noticeDispatcher.dispatchPending()).isZero();
+        assertThat(notifications.published()).hasSize(1);
+
+        // 另一人复核通过撤销：公告已经发过，通知下游原公告作废
+        client.post("op_auditor", CHANGES + "/" + id + "/cancel/approve", "{}").ok();
+        assertThat(notifications.published()).hasSize(1);
+        assertThat(noticeDispatcher.dispatchPending()).isEqualTo(1);
+        List<NotificationRequest> voided = notifications.of(NotifyEvent.DN_DISCLOSURE_PARAM_NOTICE_VOID);
+        assertThat(voided).extracting(NotificationRequest::enterpriseId).containsExactlyElementsOf(AUDIENCE);
+        assertThat(voided).allSatisfy(request -> {
+            assertThat(request.dedupKey()).isEqualTo("param-announce-void-" + id);
+            assertThat(request.occurredOn()).isEqualTo(now().toLocalDate());
+            // 和公告一样只有日期，不说是哪一项
+            assertThat(request.variables())
+                    .isEqualTo(Map.of("effectiveDate", effectiveAt.toLocalDate().toString()));
+        });
+        assertThat(noticeDispatcher.dispatchPending()).isZero();
+        assertThat(notifications.published()).hasSize(1 + AUDIENCE.size());
+    }
+
+    @Test
+    void 公告还没到发出日就撤销了的_公告不发_也不通知作废() {
+        backfillBatchHeadroom();
+        OffsetDateTime effectiveAt = now().plusDays(8);
+        String id = submitted("op_auditor", plainK("6", effectiveAt));
+        client.post("op_super", CHANGES + "/" + id + "/approve", "{}").ok();
+        client.post("op_super", CHANGES + "/" + id + "/cancel", "{\"reason\":\"暂缓\"}").ok();
+        client.post("op_auditor", CHANGES + "/" + id + "/cancel/approve", "{}").ok();
+
+        // 过了原定的发出日、生效时间，都没有给下游的通知
+        CLOCK.advance(Duration.ofDays(9));
+        assertThat(noticeDispatcher.dispatchPending()).isZero();
+        assertThat(activator.activateDue()).isZero();
+        assertThat(notifications.published()).extracting(NotificationRequest::event)
+                .containsExactly(NotifyEvent.OP_SECURITY_REVIEW_PENDING, NotifyEvent.OP_SECURITY_REVIEW_PENDING);
+        assertThat(paramReader.fresh().intValue(PlatformParams.DISCLOSURE_K)).isEqualTo(5);
+    }
+
+    @Test
+    void 撤销待复核时到了生效时间_照常生效_撤销申请关闭_之后复核撤销不了() {
+        backfillBatchHeadroom();
+        String id = submitted("op_auditor", submitBody(PlatformParams.CHANGE_TYPE, "disclosure.k", "6",
+                now().plusDays(2), null));
+        client.post("op_super", CHANGES + "/" + id + "/approve", "{}").ok();
+        client.post("op_super", CHANGES + "/" + id + "/cancel", "{\"reason\":\"暂缓\"}").ok();
+
+        CLOCK.advance(Duration.ofDays(2));
+        assertThat(activator.activateDue()).isEqualTo(1);
+        JsonNode change = client.get("op_auditor", CHANGES + "/" + id).ok().get("change");
+        assertThat(change.get("status").asText()).isEqualTo("EFFECTIVE");
+        assertThat(change.get("cancelStatus").asText()).isEqualTo("CLOSED");
+        assertThat(change.get("cancelReviewComment").asText()).isEqualTo("变更已按原定时间生效，撤销申请关闭");
+        assertThat(change.has("cancelReviewerName")).isFalse();
+        assertThat(change.get("canReviewCancel").asBoolean()).isFalse();
+        assertThat(paramReader.fresh().intValue(PlatformParams.DISCLOSURE_K)).isEqualTo(6);
+        client.post("op_auditor", CHANGES + "/" + id + "/cancel/approve", "{}").denied(409, 3102);
+        client.post("op_auditor", CHANGES + "/" + id + "/cancel/reject", "{\"comment\":\"x\"}").denied(409, 3102);
     }
 
     @Test

@@ -46,7 +46,7 @@ public final class ParamApiItTables {
         this.prefix = SdpTestEnv.requireItName(head + name);
     }
 
-    /** 表名以 it_par_ 加上 name 开头的一组（“两项一起改”的测试用的）。 */
+    /** 表名以 it_par_ 加上 name 开头的一组（“一起改”的测试用的）。 */
     public static ParamApiItTables par(String name) {
         return new ParamApiItTables("it_par_", name);
     }

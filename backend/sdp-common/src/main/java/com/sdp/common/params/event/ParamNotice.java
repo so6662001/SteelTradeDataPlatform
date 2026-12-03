@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
  * @param changeNo    申请编号
  * @param paramType   变更类型编码
  * @param objectKey   变更的对象
- * @param objectName  对象的名称；“公告作废”的通知里是变更单上各项的名称，用顿号连起来
+ * @param objectName  对象的名称；“一起改”的变更单是主的一条的。给日志和排查用，发给下游的通知里不写它
  * @param effectiveAt 生效时间；待复核并且“复核通过后即生效”的还没有，为 null。公告作废的通知里是原定的生效时间
  * @param raisedOn    这件事发生的日期。重发时不变，通知按它去重
  * @param raisedAt    这件事发生的时刻：提交、公告的发出日、申请撤销、生效、撤销复核通过。重发时不变。
