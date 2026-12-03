@@ -30,10 +30,15 @@ function ok(data: unknown): Response {
   return new Response(JSON.stringify({ code: 0, message: 'OK', requestId: 'req-test', data }), { status: 200 })
 }
 
+/* 参数的 mock 按开发会话里的运营后台角色认人：和页面打开时用的角色保持一致（默认主数据管理员） */
+const devRole = (role: string): void =>
+  window.localStorage.setItem('stp-dev-session', JSON.stringify({ loggedIn: true, portal: 'admin', role: { upstream: 'UP_ADMIN', downstream: 'DN_ADMIN', admin: role } }))
+
 beforeEach(() => {
   resetMasterRegionMock()
   resetParamMocks()
   writeMockSession({ loggedIn: true, portal: 'admin' })
+  devRole('OP_MASTER')
   calls.length = 0
   errors.length = 0
   fault = null
@@ -275,9 +280,9 @@ describe('地区与仓库：页面的区块', () => {
     expect(text(zones.querySelector('.card-title .el-tag'))).toBe('只读')
     expect(headers(zones)).toEqual(['购买主体', '大区名称', '包含的省、市', '状态'])
     expect(text(zones.querySelector('.el-table__empty-block'))).toBe('上游的自定义销售大区还没有上线。上线以后，各厂家建的大区会列在这里。')
-    /* 门槛 k 取参数中心此刻生效的值，不写死 */
+    /* 主数据管理员没有防反推参数的权限，说明里不写 k 的数值（业务方 2026-12-03 确认）；有权限的角色见下面单独的一条 */
     expect(text(zones.querySelector('.tip-box'))).toBe(
-      '各厂家的大区划分不同，自定义销售大区（省、市的分组）由上游自行创建和维护，平台不代为修改。销售大区只出到品名，品名以下（规格、壁厚、材质等）不按大区出数；大区怎么划不加限制，可以含整省，也可以含个别地级市，可以改（业务方 2026-12-01 定稿；以后放开分省、分市的规格明细，销售大区仍只到品名）。品名这一级：大区视为新的层级成员，按分组整体做披露判定：大区内贡献企业数仍受 k = 5 门槛与优势度约束；同一上游的两个大区若只相差少量成员，差集须同样满足门槛，否则后创建的大区不可用。',
+      '各厂家的大区划分不同，自定义销售大区（省、市的分组）由上游自行创建和维护，平台不代为修改。销售大区只出到品名，品名以下（规格、壁厚、材质等）不按大区出数；大区怎么划不加限制，可以含整省，也可以含个别地级市，可以改（业务方 2026-12-01 定稿；以后放开分省、分市的规格明细，销售大区仍只到品名）。品名这一级：大区视为新的层级成员，按分组整体做披露判定：大区内贡献企业数仍受 最小贡献企业数门槛与优势度约束；同一上游的两个大区若只相差少量成员，差集须同样满足门槛，否则后创建的大区不可用。',
     )
     expect(all('button', zones)).toHaveLength(0)
   })
@@ -287,6 +292,19 @@ describe('地区与仓库：页面的区块', () => {
     await open()
     expect(text(card('上游自定义销售大区').querySelector('.tip-box'))).toContain('大区内贡献企业数仍受 最小贡献企业数门槛与优势度约束')
     expect(errors).toEqual([])
+  })
+
+  it('门槛 k 的数值只给有防反推参数权限的角色：主数据管理员看不到，运营（只读）看得到，取的是参数中心此刻生效的值', async () => {
+    await open()
+    const tip = text(card('上游自定义销售大区').querySelector('.tip-box'))
+    expect(tip).toContain('大区内贡献企业数仍受 最小贡献企业数门槛与优势度约束')
+    expect(tip).not.toMatch(/k = \d/)
+    expect(errors).toEqual([])
+    wrapper?.unmount()
+
+    devRole('OP_OPERATOR')
+    await open(['OP_OPERATOR'])
+    expect(text(card('上游自定义销售大区').querySelector('.tip-box'))).toContain('大区内贡献企业数仍受 k = 5 门槛与优势度约束')
   })
 
   it('地区口径说明：五条口径和一段提示，带到全品类主数据工作台的链接', async () => {
