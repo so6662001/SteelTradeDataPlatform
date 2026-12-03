@@ -30,6 +30,7 @@ case "${1:-}" in
     echo "param_effective(全部) $(run -N -e "SELECT COUNT(*) FROM param_effective")"
     echo "param_rule_effective(全部) $(run -N -e "SELECT COUNT(*) FROM param_rule_effective")"
     echo "notify_outbox(不带企业标识的) $(run -N -e "SELECT COUNT(*) FROM notify_outbox WHERE enterprise_id = 0")"
+    echo "notify_event(不带企业标识的) $(run -N -e "SELECT COUNT(*) FROM notify_event WHERE enterprise_id = 0")"
     echo "notify_outbox(全部) $(run -N -e "SELECT COUNT(*) FROM notify_outbox")"
     echo "downstream_admission(全部) $(run -N -e "SELECT COUNT(*) FROM downstream_admission")"
     echo "listing_declaration_check(全部) $(run -N -e "SELECT COUNT(*) FROM listing_declaration_check")"
