@@ -1022,7 +1022,7 @@ describe('加载中、出错、后端拒绝', () => {
     expect(hasRole('pick-bar')).toBe(false)
   })
 
-  it('确认画像、申请上架时的“上架方式不对”（3774）不算状态过时：只提示，弹窗留着', async () => {
+  it('确认画像时的“上架方式不对”（3774）不算状态过时：只提示，弹窗留着', async () => {
     await open()
     await choose('coverage', 'FULL')
     await click(headButton('确认并重新上架'))
