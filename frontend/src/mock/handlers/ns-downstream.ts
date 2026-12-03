@@ -148,12 +148,6 @@ export function setNsParamMockSubmitter(changeId: string, name: string): void {
   if (d) d.change.submitterName = name
 }
 
-/** 把一条变更直接改成某个状态（例如已经复核通过、等生效日期）。示例和测试用 */
-export function setNsParamMockStatus(changeId: string, status: ParamChangeStatus): void {
-  const d = data().changes.find((x) => x.change.changeId === changeId)
-  if (d) d.change.status = status
-}
-
 /** 把一条变更的撤销申请人改成另一个人。mock 里登录的人只有一个，示例和测试用它演示“申请撤销的人和复核撤销的人不是同一个人” */
 export function setNsParamMockCancelApplicant(changeId: string, name: string): void {
   const d = data().changes.find((x) => x.change.changeId === changeId)
