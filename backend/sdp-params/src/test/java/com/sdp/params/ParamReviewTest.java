@@ -65,11 +65,10 @@ class ParamReviewTest {
         assertThat(view.canCancel()).isTrue();
         // 还没到生效时间：生效的值不变
         assertThat(kit.effective.platform().find(PlatformParams.CHANGE_TYPE, "disclosure.k")).isEmpty();
-        // 披露参数复核通过后要公告
-        assertThat(kit.eventTypes()).containsExactly(ParamChangeEventType.SUBMITTED, ParamChangeEventType.APPROVED,
-                ParamChangeEventType.ANNOUNCED);
+        // 这一条关闭了提前公告，没有“公告已排定”的事件（开着公告的见 ParamNoticeTest）
+        assertThat(kit.eventTypes()).containsExactly(ParamChangeEventType.SUBMITTED, ParamChangeEventType.APPROVED);
         assertThat(kit.events.get(1).actorId()).isEqualTo(SUPER.userId());
-        assertThat(kit.events.get(2).effectiveAt()).isEqualTo(ParamTestKit.START.plusDays(2));
+        assertThat(kit.events.get(1).effectiveAt()).isEqualTo(ParamTestKit.START.plusDays(2));
     }
 
     @Test
@@ -92,7 +91,7 @@ class ParamReviewTest {
         assertThat(kit.effective.platform().find(PlatformParams.CHANGE_TYPE, "disclosure.k"))
                 .contains(new EffectiveContent(PlatformParams.CHANGE_TYPE, "disclosure.k", 1, "6", kit.now(), id));
         assertThat(kit.eventTypes()).containsExactly(ParamChangeEventType.SUBMITTED, ParamChangeEventType.APPROVED,
-                ParamChangeEventType.ANNOUNCED, ParamChangeEventType.ACTIVATED);
+                ParamChangeEventType.ACTIVATED);
     }
 
     // ---------------------------------------------------------------- 提交人不能复核自己提交的变更
@@ -288,7 +287,7 @@ class ParamReviewTest {
     // ---------------------------------------------------------------- 生效前撤销
 
     @Test
-    void 生效前撤销_提交人和有复核权限的人可以_要填原因_撤销以后到时间不生效() {
+    void 生效前撤销_能提交这项变更的人申请_要填原因_另一人复核通过以后到时间不生效() {
         long id = submitted();
         kit.as(SUPER, () -> kit.service.approve(id, null));
 
@@ -297,7 +296,13 @@ class ParamReviewTest {
         kit.rejected(FINANCE, () -> kit.service.cancel(id, "x"), CommonErrorCode.FORBIDDEN);
         kit.rejected(AUDITOR, () -> kit.service.cancel(id, " "), CommonErrorCode.REQUIRED_FIELD_MISSING);
 
-        ChangeView view = kit.as(AUDITOR, () -> kit.service.cancel(id, "发现测算有误"));
+        // 申请以后是“撤销待复核”，还没有撤销（细的规则见 ParamCancelReviewTest）
+        ChangeView requested = kit.as(AUDITOR, () -> kit.service.cancel(id, "发现测算有误"));
+        assertThat(requested.change().status()).isEqualTo(ParamChangeStatus.CANCEL_REVIEW);
+        assertThat(requested.change().withdrawnAt()).isNull();
+        assertThat(kit.eventTypes()).endsWith(ParamChangeEventType.CANCEL_REQUESTED);
+
+        ChangeView view = kit.as(SUPER, () -> kit.service.approveCancel(id, "同意撤销"));
         assertThat(view.change().status()).isEqualTo(ParamChangeStatus.WITHDRAWN);
         assertThat(view.change().withdrawnBy().id()).isEqualTo(AUDITOR.userId());
         assertThat(view.change().withdrawReason()).isEqualTo("发现测算有误");
@@ -310,11 +315,12 @@ class ParamReviewTest {
     }
 
     @Test
-    void 生效前撤销_不是提交人但有复核权限的人也可以() {
+    void 生效前撤销_不是提交人但能提交这项变更的人也可以申请() {
         long id = submitted();
         kit.as(SUPER, () -> kit.service.approve(id, null));
         assertThat(kit.as(SUPER_2, () -> kit.service.cancel(id, "业务方要求暂缓")).change().status())
-                .isEqualTo(ParamChangeStatus.WITHDRAWN);
+                .isEqualTo(ParamChangeStatus.CANCEL_REVIEW);
+        assertThat(change(id).cancelRequest().applicant().id()).isEqualTo(SUPER_2.userId());
     }
 
     @Test
@@ -341,8 +347,12 @@ class ParamReviewTest {
                 new Attempt("复核通过", SUPER, id -> () -> kit.service.approve(id, null), ParamChangeStatus.IN_REVIEW),
                 new Attempt("复核驳回", SUPER, id -> () -> kit.service.reject(id, "x"), ParamChangeStatus.IN_REVIEW),
                 new Attempt("提交人撤回", AUDITOR, id -> () -> kit.service.withdraw(id), ParamChangeStatus.IN_REVIEW),
-                new Attempt("生效前撤销", AUDITOR, id -> () -> kit.service.cancel(id, "x"),
-                        ParamChangeStatus.PENDING_EFFECTIVE));
+                new Attempt("申请生效前撤销", AUDITOR, id -> () -> kit.service.cancel(id, "x"),
+                        ParamChangeStatus.PENDING_EFFECTIVE),
+                new Attempt("复核通过撤销", SUPER, id -> () -> kit.service.approveCancel(id, null),
+                        ParamChangeStatus.CANCEL_REVIEW),
+                new Attempt("驳回撤销", SUPER, id -> () -> kit.service.rejectCancel(id, "x"),
+                        ParamChangeStatus.CANCEL_REVIEW));
         int refused = 0;
         for (ParamChangeStatus status : ParamChangeStatus.values()) {
             for (Attempt attempt : attempts) {
@@ -363,8 +373,8 @@ class ParamReviewTest {
                 refused++;
             }
         }
-        // 6 个状态 × 4 个动作，减去 SM-26 允许的 4 条
-        assertThat(refused).isEqualTo(6 * 4 - 4);
+        // 7 个状态 × 6 个动作，减去 SM-26 允许的 6 条（到时间生效的两条由生效任务做，不在这里）
+        assertThat(refused).isEqualTo(7 * 6 - 6);
     }
 
     @Test
@@ -406,8 +416,10 @@ class ParamReviewTest {
         kit.changes.findInFlight(PlatformParams.CHANGE_TYPE, code).ifPresent(left -> {
             if (left.status() == ParamChangeStatus.IN_REVIEW) {
                 kit.as(SUPER, () -> kit.service.reject(left.changeId(), "清理"));
+            } else if (left.status() == ParamChangeStatus.CANCEL_REVIEW) {
+                kit.as(SUPER, () -> kit.service.approveCancel(left.changeId(), "清理"));
             } else {
-                kit.as(SUPER, () -> kit.service.cancel(left.changeId(), "清理"));
+                kit.cancelFully(SUPER, SUPER_2, left.changeId(), "清理");
             }
         });
         long id = submitNext(code);
@@ -415,6 +427,10 @@ class ParamReviewTest {
             case IN_REVIEW -> {
             }
             case PENDING_EFFECTIVE -> kit.as(SUPER, () -> kit.service.approve(id, null));
+            case CANCEL_REVIEW -> {
+                kit.as(SUPER, () -> kit.service.approve(id, null));
+                kit.as(AUDITOR, () -> kit.service.cancel(id, "再议"));
+            }
             case REJECTED -> kit.as(SUPER, () -> kit.service.reject(id, "不同意"));
             case WITHDRAWN -> kit.as(AUDITOR, () -> kit.service.withdraw(id));
             case EFFECTIVE, SUPERSEDED -> {

@@ -227,9 +227,14 @@ class PlatformParamsPrdTest {
             boolean sectionOpen = section.intro().contains("待确认");
             boolean rowOpen = rowText.contains("待确认") || rowText.contains("示例")
                     || issue.matcher(rowText).find();
+            // 小节整个标着待确认、这一行的取值后面紧跟着写了〔已确认〕的，按这一行的：它的值已经定了。
+            // 只认“取值〔已确认…”这种写法；格子里后面的说明文字提到别的事已确认的不算
+            boolean rowConfirmed = section.row(definition.prdRow()).stream()
+                    .anyMatch(cell -> cell.matches("(?s)[^〔（]*〔已确认.*"));
             assertThat(definition.tentative())
-                    .as(definition.code() + " 是不是暂定值应当和 PRD 一致（小节：" + sectionOpen + "，这一行：" + rowOpen + "）")
-                    .isEqualTo(sectionOpen || rowOpen);
+                    .as(definition.code() + " 是不是暂定值应当和 PRD 一致（小节：" + sectionOpen + "，这一行：" + rowOpen
+                            + "，这一行写明已确认：" + rowConfirmed + "）")
+                    .isEqualTo((sectionOpen && !rowConfirmed) || rowOpen);
             if (definition.openIssue() != null) {
                 assertThat(section.intro() + rowText).as(definition.code() + " 记的待确认事项编号")
                         .contains(definition.openIssue());

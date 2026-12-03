@@ -207,7 +207,7 @@ class BackfillParamsReviewTest {
 
         assertThat(kit.rejected(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "11")),
                 ParamErrorCode.CONSTRAINT_CONFLICT).getMessage())
-                .isEqualTo("最小回补批量不能小于 k。可以用“两项一起改”，在一张变更单里同时调大 k 和最小回补批量");
+                .isEqualTo("最小回补批量不能小于 k。可以用“一起改”，在一张变更单里把 k 和 k_价、最小回补批量一起调大");
         assertThat(approve(kit.as(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "10")))).change().status())
                 .isEqualTo(ParamChangeStatus.EFFECTIVE);
         assertThat(effective(PlatformParams.DISCLOSURE_K)).isEqualTo(10);
@@ -306,7 +306,7 @@ class BackfillParamsReviewTest {
         // k 单独收紧到 6：最小回补批量还是 5，比 k 小了，不收
         assertThat(kit.rejected(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "6")),
                 ParamErrorCode.CONSTRAINT_CONFLICT).getMessage())
-                .isEqualTo("最小回补批量不能小于 k。可以用“两项一起改”，在一张变更单里同时调大 k 和最小回补批量");
+                .isEqualTo("最小回补批量不能小于 k。可以用“一起改”，在一张变更单里把 k 和 k_价、最小回补批量一起调大");
         // 先把最小回补批量收紧到 6 并生效，k 才能到 6；再往上的 7 又不行
         approve(kit.as(AUDITOR, () -> kit.service.submit(kit.platformNow(BATCH, "6"))));
         assertThat(approve(kit.as(AUDITOR, () -> kit.service.submit(kit.platformNow(K, "6")))).change().status())

@@ -29,7 +29,10 @@ public final class ParamsItDb {
             "deploy/migration/tidb/biz/V60__param_change_notice.sql",
             "deploy/migration/tidb/biz/V61__param_change_notice_index.sql",
             "deploy/migration/tidb/biz/V240__param_change_pair.sql",
-            "deploy/migration/tidb/biz/V241__param_change_pair_index.sql");
+            "deploy/migration/tidb/biz/V241__param_change_pair_index.sql",
+            "deploy/migration/tidb/biz/V270__param_change_rework_columns.sql",
+            "deploy/migration/tidb/biz/V271__param_change_no_holder_index.sql",
+            "deploy/migration/tidb/biz/V272__param_change_no_single_drop.sql");
     private static final String EFFECTIVE_SCRIPT = "deploy/migration/tidb/biz/V31__param_effective.sql";
     private static final String RULE_SCRIPT = "deploy/migration/tidb/biz/V32__param_rule_effective.sql";
 

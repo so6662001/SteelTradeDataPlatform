@@ -225,22 +225,30 @@ public final class ParamTestKit {
 
     private SubmitCommand command(String code, String value, EffectiveMode mode, LocalDateTime effectiveAt,
             Integer announceDays) {
-        boolean off = (announceDays == null || announceDays == 0) && tightensAnnounced(code, value);
-        return new SubmitCommand(PlatformParams.CHANGE_TYPE, code, value, "测试用的变更原因", mode, effectiveAt,
-                off || (announceDays != null && announceDays == 0) ? null : announceDays,
-                off ? ANNOUNCE_OFF_REASON : null, off ? Boolean.TRUE : null);
+        return command(PlatformParams.CHANGE_TYPE, code, value, "测试用的变更原因", mode, effectiveAt, announceDays);
     }
 
-    /** 这条变更是不是要公告的收紧类。说不清的（参数不存在、取值不合要求）按不是，让被测的代码自己去拒绝。 */
-    private boolean tightensAnnounced(String code, String value) {
+    /**
+     * 拼一条提交，哪种变更类型都可以用：要公告的收紧类变更、公告天数又没填（null 或 0）的，
+     * 按“关闭提前公告并填了原因”提交；别的照给的填。
+     */
+    public SubmitCommand command(String paramType, String objectKey, String value, String reason,
+            EffectiveMode mode, LocalDateTime effectiveAt, Integer announceDays) {
+        boolean off = (announceDays == null || announceDays == 0) && tightensAnnounced(paramType, objectKey, value);
+        return new SubmitCommand(paramType, objectKey, value, reason, mode, effectiveAt,
+                off ? null : announceDays, off ? ANNOUNCE_OFF_REASON : null, off ? Boolean.TRUE : null);
+    }
+
+    /** 这条变更是不是要公告的收紧类。说不清的（对象不存在、取值不合要求）按不是，让被测的代码自己去拒绝。 */
+    private boolean tightensAnnounced(String paramType, String objectKey, String value) {
         try {
-            ReviewableChangeType type = registry.require(PlatformParams.CHANGE_TYPE);
-            if (!type.announces(code)) {
+            ReviewableChangeType type = registry.require(paramType);
+            if (!type.announces(objectKey)) {
                 return false;
             }
-            String before = effective.platform().find(PlatformParams.CHANGE_TYPE, code)
-                    .map(EffectiveContent::value).or(() -> type.defaultValue(code)).orElse(null);
-            return type.direction(code, before, type.normalize(code, value)) == ChangeDirection.TIGHTEN;
+            String before = effective.of(paramType).find(paramType, objectKey)
+                    .map(EffectiveContent::value).or(() -> type.defaultValue(objectKey)).orElse(null);
+            return type.direction(objectKey, before, type.normalize(objectKey, value)) == ChangeDirection.TIGHTEN;
         } catch (RuntimeException e) {
             return false;
         }

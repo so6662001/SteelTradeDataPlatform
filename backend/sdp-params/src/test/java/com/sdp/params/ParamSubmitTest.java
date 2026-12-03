@@ -152,9 +152,9 @@ class ParamSubmitTest {
                 }
             }
         }
-        // 58 个能改出不同值的参数（达标周期只有一个选项），每个 6 个角色
-        assertThat(allowed + denied).isEqualTo(58 * 6);
-        assertThat(allowed).isEqualTo(58 * 2);
+        // 59 个能改出不同值的参数（达标周期只有一个选项），每个 6 个角色
+        assertThat(allowed + denied).isEqualTo(59 * 6);
+        assertThat(allowed).isEqualTo(59 * 2);
     }
 
     @Test
@@ -228,20 +228,26 @@ class ParamSubmitTest {
         assertThat(kit.audit.rows()).isEmpty();
     }
 
+    /** 一条把 k 调大、关闭提前公告的变更，内容、原因、生效方式由用例给。 */
+    private static SubmitCommand tightenK(String value, String reason, EffectiveMode mode) {
+        return new SubmitCommand(PlatformParams.CHANGE_TYPE, "disclosure.k", value, reason, mode, null, null,
+                ParamTestKit.ANNOUNCE_OFF_REASON, true);
+    }
+
     @Test
     void 原因必填_太长的拒绝_内容和生效方式必填() {
-        kit.rejected(AUDITOR, () -> kit.service.submit(new SubmitCommand(PlatformParams.CHANGE_TYPE, "disclosure.k",
-                "6", " ", EffectiveMode.ON_APPROVAL, null, null)), CommonErrorCode.REQUIRED_FIELD_MISSING);
-        kit.rejected(AUDITOR, () -> kit.service.submit(new SubmitCommand(PlatformParams.CHANGE_TYPE, "disclosure.k",
-                "6", null, EffectiveMode.ON_APPROVAL, null, null)), CommonErrorCode.REQUIRED_FIELD_MISSING);
-        kit.rejected(AUDITOR, () -> kit.service.submit(new SubmitCommand(PlatformParams.CHANGE_TYPE, "disclosure.k",
-                "6", "因".repeat(501), EffectiveMode.ON_APPROVAL, null, null)), CommonErrorCode.INVALID_FIELD_FORMAT);
-        kit.rejected(AUDITOR, () -> kit.service.submit(new SubmitCommand(PlatformParams.CHANGE_TYPE, "disclosure.k",
-                null, "原因", EffectiveMode.ON_APPROVAL, null, null)), CommonErrorCode.REQUIRED_FIELD_MISSING);
-        kit.rejected(AUDITOR, () -> kit.service.submit(new SubmitCommand(PlatformParams.CHANGE_TYPE, "disclosure.k",
-                "6", "原因", null, null, null)), CommonErrorCode.REQUIRED_FIELD_MISSING);
-        ChangeView ok = kit.as(AUDITOR, () -> kit.service.submit(new SubmitCommand(PlatformParams.CHANGE_TYPE,
-                "disclosure.k", "6", "  " + "因".repeat(500) + "  ", EffectiveMode.ON_APPROVAL, null, null)));
+        kit.rejected(AUDITOR, () -> kit.service.submit(tightenK("6", " ", EffectiveMode.ON_APPROVAL)),
+                CommonErrorCode.REQUIRED_FIELD_MISSING);
+        kit.rejected(AUDITOR, () -> kit.service.submit(tightenK("6", null, EffectiveMode.ON_APPROVAL)),
+                CommonErrorCode.REQUIRED_FIELD_MISSING);
+        kit.rejected(AUDITOR, () -> kit.service.submit(tightenK("6", "因".repeat(501), EffectiveMode.ON_APPROVAL)),
+                CommonErrorCode.INVALID_FIELD_FORMAT);
+        kit.rejected(AUDITOR, () -> kit.service.submit(tightenK(null, "原因", EffectiveMode.ON_APPROVAL)),
+                CommonErrorCode.REQUIRED_FIELD_MISSING);
+        kit.rejected(AUDITOR, () -> kit.service.submit(tightenK("6", "原因", null)),
+                CommonErrorCode.REQUIRED_FIELD_MISSING);
+        ChangeView ok = kit.as(AUDITOR, () -> kit.service.submit(
+                tightenK("6", "  " + "因".repeat(500) + "  ", EffectiveMode.ON_APPROVAL)));
         assertThat(ok.change().reason()).hasSize(500);
     }
 
@@ -287,8 +293,13 @@ class ParamSubmitTest {
         // 天数不够
         kit.rejected(AUDITOR, () -> kit.service.submit(kit.platform("disclosure.k", "4", kit.now().plusDays(30), 6)),
                 ParamErrorCode.ANNOUNCE_DAYS_INSUFFICIENT);
+        // 天数填 0 不是“不公告”的填法，直接按格式不对拒绝；放宽类也不能关闭公告
         kit.rejected(AUDITOR, () -> kit.service.submit(kit.platform("disclosure.k", "4", kit.now().plusDays(30), 0)),
-                ParamErrorCode.ANNOUNCE_DAYS_INSUFFICIENT);
+                CommonErrorCode.INVALID_FIELD_FORMAT);
+        assertThat(kit.rejected(AUDITOR, () -> kit.service.submit(new SubmitCommand(PlatformParams.CHANGE_TYPE,
+                "disclosure.k", "4", "原因", EffectiveMode.AT_TIME, kit.now().plusDays(30), null, "想快一点", true)),
+                ParamErrorCode.ANNOUNCE_DAYS_INSUFFICIENT).getMessage())
+                .isEqualTo("只有收紧类的变更可以关闭提前公告，这条变更至少要提前 7 天公告");
         // 天数够了，但生效时间在公告期满之前
         kit.rejected(AUDITOR, () -> kit.service.submit(
                 kit.platform("disclosure.k", "4", kit.now().plusDays(7).minusSeconds(1), 7)),
@@ -304,14 +315,24 @@ class ParamSubmitTest {
     }
 
     @Test
-    void 收紧披露的变更_可以不提前_想提前也行() {
-        ChangeView tighten = kit.as(AUDITOR, () -> kit.service.submit(kit.platformNow("disclosure.k", "6")));
-        assertThat(tighten.change().direction()).isEqualTo(ChangeDirection.TIGHTEN);
-        assertThat(tighten.change().announceDays()).isZero();
+    void 收紧披露的变更_默认提前七天公告_天数可以改_关闭公告要填原因() {
+        // 什么都不填：提前 7 天，所以要指定生效时间，并且在 7 天以后（细的规则见 ParamAnnounceTest）
+        ChangeView byDefault = kit.as(AUDITOR, () -> kit.service.submit(new SubmitCommand(PlatformParams.CHANGE_TYPE,
+                "disclosure.k", "6", "原因", EffectiveMode.AT_TIME, kit.now().plusDays(7), null)));
+        assertThat(byDefault.change().direction()).isEqualTo(ChangeDirection.TIGHTEN);
+        assertThat(byDefault.change().announceDays()).isEqualTo(PlatformParams.TIGHTEN_ANNOUNCE_DEFAULT_DAYS);
+        assertThat(byDefault.change().announceOff()).isFalse();
 
         ChangeView announced = kit.as(AUDITOR,
                 () -> kit.service.submit(kit.platform("disclosure.nMin", "25", kit.now().plusDays(3), 3)));
         assertThat(announced.change().announceDays()).isEqualTo(3);
+
+        // 关闭了公告的可以复核通过后即生效
+        ChangeView off = kit.as(AUDITOR, () -> kit.service.submit(kit.platformNow("disclosure.dominance1", "45")));
+        assertThat(off.change().direction()).isEqualTo(ChangeDirection.TIGHTEN);
+        assertThat(off.change().announceDays()).isZero();
+        assertThat(off.change().announceOff()).isTrue();
+        assertThat(off.change().announceOffReason()).isEqualTo(ParamTestKit.ANNOUNCE_OFF_REASON);
     }
 
     @Test
@@ -327,7 +348,7 @@ class ParamSubmitTest {
 
     @Test
     void 公告天数的范围_不公告的参数不能填公告天数() {
-        kit.rejected(AUDITOR, () -> kit.service.submit(kit.platform("disclosure.k", "6", kit.now().plusDays(100), 91)),
+        kit.rejected(AUDITOR, () -> kit.service.submit(kit.platform("disclosure.k", "6", kit.now().plusDays(100), 61)),
                 CommonErrorCode.INVALID_FIELD_FORMAT);
         kit.rejected(AUDITOR, () -> kit.service.submit(kit.platform("disclosure.k", "6", kit.now().plusDays(100), -1)),
                 CommonErrorCode.INVALID_FIELD_FORMAT);

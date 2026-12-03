@@ -26,7 +26,7 @@ public enum ParamChangeEventType {
      */
     ANNOUNCED("生效前公告已排定", "8.2 披露参数将调整（给全部下游的企业管理员，到发出日才发）"),
     /** 到了生效时间，已经生效。 */
-    ACTIVATED("已生效", null);
+    ACTIVATED("已生效", "8.2 披露参数已调整（未提前公告）（只有关闭了提前公告的才通知）");
 
     private final String label;
     private final String notification;

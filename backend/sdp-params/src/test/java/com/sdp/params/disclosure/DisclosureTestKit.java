@@ -103,15 +103,18 @@ public final class DisclosureTestKit {
         return DisclosureGranularityCodec.canonical(value);
     }
 
-    /** 提交一个大类披露粒度的变更，复核通过后即生效。只有收紧的变更能这样提交。 */
+    /**
+     * 提交一个大类披露粒度的变更，复核通过后即生效。只有收紧的变更能这样提交，并且要关闭提前公告：
+     * 收紧的由 {@link ParamTestKit#command} 替它关闭公告并填上原因。
+     */
     public SubmitCommand now(String categoryCode, String json) {
-        return new SubmitCommand(DisclosureGranularityChangeType.CODE, categoryCode, json, "T-M4-03 测试用的变更原因",
+        return kit.command(DisclosureGranularityChangeType.CODE, categoryCode, json, "T-M4-03 测试用的变更原因",
                 EffectiveMode.ON_APPROVAL, null, null);
     }
 
-    /** 提交一个大类披露粒度的变更，指定时间生效。 */
+    /** 提交一个大类披露粒度的变更，指定时间生效。收紧的、公告天数没填的按关闭提前公告提交。 */
     public SubmitCommand at(String categoryCode, String json, LocalDateTime effectiveAt, Integer announceDays) {
-        return new SubmitCommand(DisclosureGranularityChangeType.CODE, categoryCode, json, "T-M4-03 测试用的变更原因",
+        return kit.command(DisclosureGranularityChangeType.CODE, categoryCode, json, "T-M4-03 测试用的变更原因",
                 EffectiveMode.AT_TIME, effectiveAt, announceDays);
     }
 

@@ -97,11 +97,13 @@ class ParamPairChangeIT {
     }
 
     private static PairSubmitCommand pairNow(String k, String batch) {
-        return new PairSubmitCommand(k, batch, "测试用的变更原因", EffectiveMode.ON_APPROVAL, null, null);
+        return new PairSubmitCommand(k, null, batch, "测试用的变更原因", EffectiveMode.ON_APPROVAL, null, null,
+                ParamTestKit.ANNOUNCE_OFF_REASON, true);
     }
 
     private static PairSubmitCommand pairAt(String k, String batch, LocalDateTime effectiveAt) {
-        return new PairSubmitCommand(k, batch, "测试用的变更原因", EffectiveMode.AT_TIME, effectiveAt, 0);
+        return new PairSubmitCommand(k, null, batch, "测试用的变更原因", EffectiveMode.AT_TIME, effectiveAt, null,
+                ParamTestKit.ANNOUNCE_OFF_REASON, true);
     }
 
     /** 结果：成了，或者被拒绝时的错误码。 */
