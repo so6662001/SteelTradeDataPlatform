@@ -12,11 +12,7 @@ import { alteredContracts, checkMocks } from '../helpers/mock-conformance'
 
 /* 契约里有、但暂时还没有 mock 的操作，连同原因。没有特别的原因就应该是空的：
  * 新接口进了契约，就给它登记一个 mock，前端才能不等后端先把页面做起来。 */
-const PENDING: Record<string, string> = {
-  approveParamChangeCancel:
-    'T-M0-12 返工（生效前撤销要另一人复核）只做了后端和契约；参数中心的 mock 还是老流程，没有“撤销待复核”，归做防反推参数页的任务（T-M4-15）连同页面一起补',
-  rejectParamChangeCancel: '同 approveParamChangeCancel',
-}
+const PENDING: Record<string, string> = {}
 
 const contracts = mainContracts()
 
