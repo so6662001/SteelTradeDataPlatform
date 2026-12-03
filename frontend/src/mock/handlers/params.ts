@@ -386,7 +386,9 @@ export function setParamMockSubmitter(changeId: string, name: string): void {
 }
 
 /** 进一个接口：登录没有、是不是运营后台的人、对防反推参数有没有要的权限；顺手把到了时间的事办掉。
- * read：列表类的，没有权限的人拿到空的（别的页面的参数也经这几个接口，不能一律拒绝）；object：看一个对象或一条变更；operate：提交、复核、撤回、撤销 */
+ * read：列表类的，不拒绝（别的页面也经这几个接口）；object：看一个对象或一条变更；operate：提交、复核、撤回、撤销。
+ * 参数列表对运营后台的人都给（各项不能提交）：地区与仓库页面给主数据管理员写“k = 5”靠它。后端按参数所属的功能过滤，
+ * 没有防反推参数权限的人拿不到这几项——这一处 mock 比后端松，和主干原来一样；变更记录对没有权限的人是空的。 */
 function enter(need: 'read' | 'object' | 'operate'): Ctx {
   const s = readMockSession()
   if (!s.loggedIn) throw mockError(1101, '未登录或登录已失效，请重新登录')
@@ -897,7 +899,7 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
   mocks.define('listParams', {
     handler({ params }) {
       const ctx = enter('read')
-      const items = ctx.who.perm === 'none' ? [] : registeredParams(ctx.st).map((p) => toItem(ctx, p)).filter((i) => !params.group || i.group === params.group)
+      const items = registeredParams(ctx.st).map((p) => toItem(ctx, p)).filter((i) => !params.group || i.group === params.group)
       return leave(ctx, { revision: PROTO_VERSION + ctx.st.activated, items })
     },
     examples: [
