@@ -1,45 +1,45 @@
 {
  "scope": "dialog-both",
- "title": "弹窗：两项一起改",
- "how": "点“量指标参数”标题右边的“两项一起改：k 和最小回补批量”。",
+ "title": "弹窗：一起改",
+ "how": "点“量指标参数”标题右边的“一起改：k、k_价、最小回补批量”。",
  "screenshots": [
   {
-   "block": "弹窗：两项一起改",
+   "block": "弹窗：一起改",
    "proto": "screenshots/09-dialog-both.prototype.png",
    "project": "screenshots/09-dialog-both.project.png"
   }
  ],
  "elements": {
-  "proto": 56,
-  "project": 56
+  "proto": 76,
+  "project": 76
  },
- "compared": 2165,
+ "compared": 2841,
  "diffs": [
   {
    "key": "提示2[blue]",
    "prop": "文字",
-   "proto": "提交后进入“待复核变更”列表，是一张变更单，须由另一位平台人员复核通过后才会生效；系统将于 2026-11-24 向全部 21,386 家下游企业发送公告。",
-   "project": "提交后进入“待复核变更”列表，是一张变更单，须由另一位平台人员复核通过后才会生效；系统将于 2026-12-04 向全部 — 家下游企业发送公告。",
+   "proto": "提交后进入“待复核变更”列表，是一张变更单，须由另一位有这项权限的人（安全审计员或超级管理员）复核通过后才会生效；系统将于 2026-11-24 向全部 21,386 家下游企业发送公告。",
+   "project": "提交后进入“待复核变更”列表，是一张变更单，须由另一位有这项权限的人（安全审计员或超级管理员）复核通过后才会生效；系统将于 2026-12-06 向全部 — 家下游企业发送公告。",
    "step": "downstream-count"
   },
   {
    "key": "表单[生效时间]/日期1",
    "prop": "文字",
    "proto": "提示语：；取值：2026-12-01；不可改：false",
-   "project": "提示语：；取值：2026-12-11；不可改：false",
+   "project": "提示语：；取值：2026-12-13；不可改：false",
    "step": "today"
   }
  ],
  "late": [],
  "pixels": [
   {
-   "region": "弹窗：两项一起改",
-   "protoSize": "660×682",
-   "projectSize": "660×682",
+   "region": "弹窗：一起改",
+   "protoSize": "720×785",
+   "projectSize": "720×785",
    "differing": 0,
    "clearlyDiffering": 0,
    "maxDelta": 0,
-   "total": 450120,
+   "total": 565200,
    "box": null,
    "diffImage": null
   }

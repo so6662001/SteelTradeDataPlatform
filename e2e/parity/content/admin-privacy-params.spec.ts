@@ -1,11 +1,18 @@
 /* PG-O11 防反推参数：页面内容与原型（docs/prototype/admin/privacy-params.html）的并排比对。
- * 外壳（侧栏、页头、标题、页脚）由 ../pages.spec.ts 比，这里比内容区（标题区、指标卡、五个页签）和三个弹窗：
+ * 外壳（侧栏、页头、标题、页脚）由 ../pages.spec.ts 比，这里比内容区（标题区、指标卡、六个页签）和四个弹窗：
  *   1. 逐区块原样各截一张图（原型、工程），留作对照；
  *   2. 量两边每个元素的文字、位置、尺寸和计算样式，逐项对比（admin-privacy-params.measure.ts）；
  *   3. 把已知的、有意的差异一条一条抹平，看每一条造成了哪些不同（admin-privacy-params.known.ts）；
  *   4. 全部抹平以后还剩下的是没有解释的差异；这时把内容应该一模一样的区块和弹窗按像素再比一遍。
  * 没有解释的差异必须和 OPEN_DIFFERENCES 里登记的一模一样，否则不通过。
  * 办法和代码照“地区与仓库”的那一份（admin-master-region.spec.ts）。
+ *
+ * 两边都是“能操作的人”看到的样子：原型打开时的操作人是林若彤（运营主管，只读），先用标题区的下拉切到周明轩（超级管理员）；
+ * 工程以超级管理员打开。只读、没有权限两种样子由 e2e/tests/privacy-params.spec.ts 和组件测试走，不在这里比。
+ * “待生效变更”页签和“生效前撤销”弹窗要先有一条待生效的变更：两边都把那条待复核的示例变更复核通过。
+ * 原型的“今天”正好是这张变更单的公告发出日，复核通过以后公告就算已发出；工程的 mock 给它多留了 3 天
+ * （后端按时刻比，不多留就复核不了），所以工程这边复核通过以后把浏览器的时钟拨到公告发出那一天、重新打开页面，
+ * 两边比的都是“已复核、待生效、公告已发出”的样子。“公告还没发出”的样子由 e2e/tests 和组件测试走。
  *
  * 结果写到 <PARITY_OUT>/admin-privacy-params/（默认 e2e/out/parity/admin-privacy-params/）。
  * 留作验收证据的那一份（只生成这一个页面的）：
@@ -54,7 +61,6 @@ interface PartResult {
 }
 
 const results: PartResult[] = []
-const projectOnly: { title: string; file: string }[] = []
 let browserName = ''
 
 mkdirSync(join(OUT, 'screenshots'), { recursive: true })
@@ -70,7 +76,21 @@ const tabCard = (page: Page): Locator => page.locator('.stp-content > .card').fi
 const paramRow = (page: Page, name: string): Locator => page.locator('#pane-params .el-table__body tr.el-table__row').filter({ has: page.locator(`.p-name b:text-is("${name}")`) })
 const openDialog = (page: Page): Locator => page.locator('.el-overlay:visible .el-dialog').last()
 
-/** 打开两边的页面：原型打开时就是“参数配置”页签；工程以超级管理员打开 */
+/** 那条待复核的示例变更 */
+const SEED_NO = 'CHG-20261123-01'
+/** mock 给示例变更的生效时间多留的天数（frontend/src/mock/handlers/params.ts 的 MOCK_REVIEW_MARGIN_DAYS）：过了这么多天公告才发出 */
+const MOCK_REVIEW_MARGIN_DAYS = 3
+const DAY = 24 * 60 * 60 * 1000
+
+/** 工程的页面每次打开以后：等数据出来，把只在开发模式出现的两个面板和吸顶的顶栏藏起来 */
+async function projectReady(project: Page): Promise<void> {
+  await expect(project.locator('#pane-params [data-table="vol"] .el-table__body tr.el-table__row')).toHaveCount(15)
+  await expect(project.locator('#pane-params [data-table="grain"] .el-table__body tr.el-table__row').first()).toBeVisible()
+  await expect(project.locator('.stp-page-head .actions button')).toHaveCount(2)
+  await project.addStyleTag({ content: 'body > [id^="stp-dev"] { display: none !important; } .stp-header { visibility: hidden !important; }' })
+}
+
+/** 打开两边的页面：原型打开以后切到周明轩（超级管理员），停在“参数配置”页签；工程以超级管理员打开 */
 async function openBoth(context: BrowserContext, project: Page): Promise<Page> {
   /* 超级管理员：修改、复核的按钮都看得到（原型画的是能操作的人看到的样子） */
   const state = devState({ portal: 'admin', role: 'OP_SUPER' })
@@ -83,18 +103,20 @@ async function openBoth(context: BrowserContext, project: Page): Promise<Page> {
     [JSON.stringify(state)] as const,
   )
   await project.goto(PROJECT_PATH, { waitUntil: 'networkidle' })
-  await expect(project.locator('#pane-params [data-table="vol"] .el-table__body tr.el-table__row')).toHaveCount(15)
-  await expect(project.locator('#pane-params [data-table="grain"] .el-table__body tr.el-table__row').first()).toBeVisible()
-  await expect(project.locator('.stp-page-head .actions button')).toHaveCount(2)
-  /* 只在开发模式出现的两个面板，比对时隐藏 */
-  await project.addStyleTag({ content: 'body > [id^="stp-dev"] { display: none !important; }' })
+  /* 外壳的顶栏是吸在窗口顶上的：页签卡片比窗口高，截图时顶栏会盖住卡片的最上面一截（页签条）。
+   * 顶栏由外壳的比对（../pages.spec.ts）比，这里两边都把它藏起来（位置还占着，不影响内容区的位置和尺寸）。 */
+  await projectReady(project)
 
   const proto = await context.newPage()
   await proto.goto(`${PROTOTYPE_URL}/admin/privacy-params.html`, { waitUntil: 'networkidle' })
   await expect(proto.locator('#pane-params .el-table').first().locator('.el-table__body tr.el-table__row')).toHaveCount(15)
-  /* 外壳的顶栏是吸在窗口顶上的：页签卡片比窗口高，截图时顶栏会盖住卡片的最上面一截（页签条）。
-   * 顶栏由外壳的比对（../pages.spec.ts）比，这里两边都把它藏起来（位置还占着，不影响内容区的位置和尺寸）。 */
-  for (const p of [proto, project]) await p.addStyleTag({ content: '.stp-header { visibility: hidden !important; }' })
+  /* 原型打开时的操作人是只读的林若彤：切到周明轩（超级管理员），“修改”“一起改”“通过”这些按钮才点得了 */
+  const who = proto.locator('.stp-content .stp-page-head .actions .el-dropdown button')
+  await who.click()
+  await proto.locator('.el-dropdown-menu:visible .el-dropdown-menu__item', { hasText: '周明轩（超级管理员）' }).click()
+  await expect(who).toContainText('当前操作人：周明轩（超级管理员）')
+  await expect(proto.locator('.el-dropdown-menu:visible')).toHaveCount(0)
+  await proto.addStyleTag({ content: '.stp-header { visibility: hidden !important; }' })
   await settle(proto)
   await settle(project)
   return proto
@@ -110,6 +132,27 @@ async function switchTab(proto: Page, project: Page, name: string): Promise<void
   await proto.waitForTimeout(700)
   await settle(proto)
   await settle(project)
+}
+
+/** 两边都把那条待复核的示例变更复核通过；工程这边再把时钟拨到公告发出那一天、重新打开页面（为什么见文件开头） */
+async function approveSeed(proto: Page, project: Page): Promise<void> {
+  for (const p of [proto, project]) {
+    await p.locator('.stp-content #tab-pending').click()
+    const row = p.locator('.stp-content #pane-pending .el-table__body tr.el-table__row').filter({ hasText: SEED_NO })
+    await row.getByRole('button', { name: '通过', exact: true }).click()
+    await p.locator('.el-message-box:visible button', { hasText: '确认通过' }).click()
+    await expect(row).toHaveCount(0)
+  }
+  await project.clock.setFixedTime(Date.now() + MOCK_REVIEW_MARGIN_DAYS * DAY)
+  await project.reload({ waitUntil: 'networkidle' })
+  await projectReady(project)
+  await switchTab(proto, project, 'queue')
+  for (const p of [proto, project]) {
+    const row = p.locator('.stp-content #pane-queue .el-table__body tr.el-table__row').filter({ hasText: SEED_NO })
+    await expect(row).toContainText('已发出')
+    /* 复核通过的提示条浮在页面最上面，等它收起来再截图 */
+    await expect(p.locator('.el-message')).toHaveCount(0, { timeout: 15_000 })
+  }
 }
 
 async function shoot(part: PartResult, block: string, file: string, proto: Locator, project: Locator): Promise<void> {
@@ -215,8 +258,11 @@ test('页面内容：标题区、指标卡、“参数配置”页签', async ({
   writeFileSync(join(OUT, 'data-page.json'), JSON.stringify(part, null, 1) + '\n')
 })
 
-const TABS: { scope: Scope; name: string; title: string; file: string }[] = [
+const APPROVED_HOW = `两边都先把待复核的示例变更（${SEED_NO}）复核通过；工程这边再把浏览器的时钟拨到这张变更单的公告发出那一天（${MOCK_REVIEW_MARGIN_DAYS} 天后）、重新打开页面（原型的“今天”就是公告发出日，工程的 mock 多留了 ${MOCK_REVIEW_MARGIN_DAYS} 天）。`
+
+const TABS: { scope: Scope; name: string; title: string; file: string; approved?: boolean }[] = [
   { scope: 'tab-pending', name: 'pending', title: '页签：待复核变更', file: '04-tab-pending' },
+  { scope: 'tab-queue', name: 'queue', title: '页签：待生效变更', file: '11-tab-queue', approved: true },
   { scope: 'tab-history', name: 'history', title: '页签：变更历史', file: '05-tab-history' },
   { scope: 'tab-tests', name: 'tests', title: '页签：反推测试用例集', file: '06-tab-tests' },
   { scope: 'tab-mask', name: 'mask', title: '页签：屏蔽率监控', file: '07-tab-mask' },
@@ -226,7 +272,8 @@ for (const t of TABS) {
   test(t.title, async ({ context, page: project }) => {
     test.setTimeout(120_000)
     const proto = await openBoth(context, project)
-    const part = newPart(t.scope, t.title, `两边都点“${t.title.replace('页签：', '')}”页签。`)
+    const part = newPart(t.scope, t.title, `${t.approved ? APPROVED_HOW : ''}两边都点“${t.title.replace('页签：', '')}”页签。`)
+    if (t.approved) await approveSeed(proto, project)
     await switchTab(proto, project, t.name)
     await shoot(part, t.title, t.file, tabCard(proto), tabCard(project))
     await compare(part, proto, project, measureParamsPage)
@@ -236,7 +283,7 @@ for (const t of TABS) {
   })
 }
 
-const DIALOGS: { scope: Scope; title: string; file: string; how: string; open(p: Page): Promise<void> }[] = [
+const DIALOGS: { scope: Scope; title: string; file: string; how: string; approved?: boolean; open(p: Page): Promise<void> }[] = [
   {
     scope: 'dialog-edit',
     title: '弹窗：修改参数',
@@ -246,10 +293,10 @@ const DIALOGS: { scope: Scope; title: string; file: string; how: string; open(p:
   },
   {
     scope: 'dialog-both',
-    title: '弹窗：两项一起改',
+    title: '弹窗：一起改',
     file: '09-dialog-both',
-    how: '点“量指标参数”标题右边的“两项一起改：k 和最小回补批量”。',
-    open: (p) => p.locator('#pane-params .grp-title button', { hasText: '两项一起改' }).click(),
+    how: '点“量指标参数”标题右边的“一起改：k、k_价、最小回补批量”。',
+    open: (p) => p.locator('#pane-params .grp-title button', { hasText: '一起改' }).click(),
   },
   {
     scope: 'dialog-notice',
@@ -258,13 +305,22 @@ const DIALOGS: { scope: Scope; title: string; file: string; how: string; open(p:
     how: '点标题区的“参数变更公告预览”（看的是第一条待复核的变更）。',
     open: (p) => p.locator('.stp-page-head .actions button', { hasText: '参数变更公告预览' }).click(),
   },
+  {
+    scope: 'dialog-revoke',
+    title: '弹窗：生效前撤销',
+    file: '12-dialog-revoke',
+    how: `${APPROVED_HOW}两边都在“待生效变更”页签点这张变更单的“生效前撤销”。`,
+    approved: true,
+    open: (p) => p.locator('.stp-content #pane-queue .el-table__body tr.el-table__row').filter({ hasText: SEED_NO }).getByRole('button', { name: '生效前撤销' }).click(),
+  },
 ]
 
 for (const d of DIALOGS) {
   test(d.title, async ({ context, page: project }) => {
-    test.setTimeout(90_000)
+    test.setTimeout(150_000)
     const proto = await openBoth(context, project)
     const part = newPart(d.scope, d.title, d.how)
+    if (d.approved) await approveSeed(proto, project)
     for (const p of [proto, project]) {
       await d.open(p)
       await expect(openDialog(p)).toBeVisible()
@@ -280,24 +336,6 @@ for (const d of DIALOGS) {
     writeFileSync(join(OUT, `data-${d.scope}.json`), JSON.stringify(part, null, 1) + '\n')
   })
 }
-
-test('工程自己加的“生效前撤销”：截图留档（原型没有画，没有可比的）', async ({ context, page: project }) => {
-  const proto = await openBoth(context, project)
-  await proto.close()
-  await project.locator('.stp-content #tab-pending').click()
-  await project.locator('[data-table="pending"] .el-table__body tr.el-table__row').first().locator('button', { hasText: '通过' }).click()
-  await project.locator('.el-message-box:visible button', { hasText: '确认通过' }).click()
-  await project.locator('.stp-content #tab-history').click()
-  await expect(project.locator('[data-table="history"] .el-table__body tr.el-table__row').first()).toContainText('已复核，待生效')
-  await project.waitForTimeout(500)
-  await tabCard(project).screenshot({ path: join(OUT, 'screenshots/11-history-pending-effective.project.png'), animations: 'disabled' })
-  projectOnly.push({ title: '变更历史：已复核、待生效的一行，状态下面有“生效前撤销”', file: 'screenshots/11-history-pending-effective.project.png' })
-  await project.locator('[data-table="history"] button', { hasText: '生效前撤销' }).click()
-  await expect(project.locator('.el-message-box:visible')).toBeVisible()
-  await project.waitForTimeout(500)
-  await project.locator('.el-message-box:visible').screenshot({ path: join(OUT, 'screenshots/12-cancel-prompt.project.png'), animations: 'disabled' })
-  projectOnly.push({ title: '生效前撤销：要填撤销原因', file: 'screenshots/12-cancel-prompt.project.png' })
-})
 
 interface Unexplained {
   where: string
@@ -337,7 +375,7 @@ function render(unexplained: Unexplained[]): string {
   w('这份清单由 `e2e/parity/content/admin-privacy-params.spec.ts` 生成，不要手改。重新生成（只生成这一个页面的）：', '')
   w('```bash', 'cd e2e && PARITY_OUT=../docs/dev/acceptance/pages pnpm exec playwright test --project=parity-content admin-privacy-params', '```', '')
   w(`- 原型：\`${PROTO_FILE}\`；工程：\`${PROJECT_PATH}\`（开发服务器，接口走前端的 mock，mock 的示例数据是原型页面上的那些）`)
-  w(`- 浏览器：${browserName}，视口 1440×900；工程用超级管理员（能看到全部按钮）`)
+  w(`- 浏览器：${browserName}，视口 1440×900；两边都是超级管理员看到的样子（能看到全部按钮）：原型先用标题区的下拉切到周明轩（超级管理员），工程以超级管理员打开。只读、没有权限两种样子不在这里比，由 \`e2e/tests/privacy-params.spec.ts\` 和组件测试走`)
   w(`- 位置和尺寸相差超过 ${RECT_TOLERANCE} 像素算不同；位置是相对于所在区块（弹窗）左上角的`)
   w('- 外壳（侧栏、页头、标题、页脚）不在这里比，见同目录上一级的 `shell-parity.md`', '')
 
@@ -363,11 +401,6 @@ function render(unexplained: Unexplained[]): string {
       w('| 原型 | 工程 |', '| --- | --- |', `| ![原型](${s.proto}) | ![工程](${s.project}) |`, '')
     }
   }
-  if (projectOnly.length) {
-    w('### 工程自己加的（原型没有画）', '')
-    for (const p of projectOnly) w(`**${p.title}**`, '', `![工程](${p.file})`, '')
-  }
-
   w('## 清单一：已知的差异', '', '每一条是有意的，写明了原因和依据。“解释了几条”是把这一条抹平以后消失的不同的条数。', '')
   w('| 编号 | 差异 | 原因 | 依据 | 解释了几条 |', '| --- | --- | --- | --- | --- |')
   for (const k of KNOWN_DIFFERENCES) {
@@ -403,7 +436,7 @@ function render(unexplained: Unexplained[]): string {
       w(`| ${r.title} | ${p.region} | ${p.protoSize} / ${p.projectSize} | ${p.differing} / ${p.total} | ${p.clearlyDiffering} | ${p.maxDelta} | ${p.box ?? '—'} | ${p.diffImage ? `[差异图](${p.diffImage})` : '—'} |`)
     }
   }
-  w('', '三个区块、四个页签、三个弹窗都按像素比了。有示例数的地方（指标卡、参数表的几格、用例集的执行数据、屏蔽率的图和表）比的是抹平以后的样子：两边是同一份内容，比的是它周围的版面和样式有没有走样。', '')
+  w('', '三个区块、五个页签、四个弹窗都按像素比了。有示例数的地方（指标卡、参数表的几格、用例集的执行数据、屏蔽率的图和表）比的是抹平以后的样子：两边是同一份内容，比的是它周围的版面和样式有没有走样。', '')
   w('按像素比之前做了三件事，都只为了让截图比的是内容本身：', '')
   w('- 外壳的顶栏吸在窗口顶上，会盖住比窗口高的卡片的最上面一截；两边都把顶栏藏起来了（顶栏由外壳的比对比）。')
   w('- 抹平是直接改画面里的文字，浏览器只重画它认为变了的那一块，字的边缘渗出去的一个像素会留着改之前的样子；所以两边都把内容区整个重画了一遍再截图。')
@@ -416,7 +449,7 @@ function render(unexplained: Unexplained[]): string {
 }
 
 test('汇总成差异清单：没有解释的差异必须和登记的一模一样', async () => {
-  expect(results.map((r) => r.scope), '前面八部分都量过了').toEqual(['page', 'tab-pending', 'tab-history', 'tab-tests', 'tab-mask', 'dialog-edit', 'dialog-both', 'dialog-notice'])
+  expect(results.map((r) => r.scope), '前面十部分都量过了').toEqual(['page', 'tab-pending', 'tab-queue', 'tab-history', 'tab-tests', 'tab-mask', 'dialog-edit', 'dialog-both', 'dialog-notice', 'dialog-revoke'])
   const unexplained = collectUnexplained()
   writeFileSync(join(OUT, 'content-parity.md'), render(unexplained))
   writeFileSync(

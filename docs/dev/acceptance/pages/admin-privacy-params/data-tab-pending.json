@@ -10,10 +10,10 @@
   }
  ],
  "elements": {
-  "proto": 66,
-  "project": 66
+  "proto": 68,
+  "project": 68
  },
- "compared": 3490,
+ "compared": 3606,
  "diffs": [
   {
    "key": "页签卡片",
@@ -23,37 +23,205 @@
    "step": "stat-note"
   },
   {
+   "key": "页签卡片",
+   "prop": "高",
+   "proto": "335.28",
+   "project": "311.28",
+   "step": "demo-operator"
+  },
+  {
+   "key": "页签内容/高度",
+   "prop": "文字",
+   "proto": "250",
+   "project": "226",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/流程条",
+   "prop": "高",
+   "proto": "42",
+   "project": "18",
+   "step": "demo-operator"
+  },
+  {
    "key": "待复核/当前操作人",
    "prop": "文字",
-   "proto": "当前操作人：林若彤（运营主管）。可在页面右上角切换为另一位复核人。",
-   "project": "当前操作人：开发用户（超级管理员）。",
+   "proto": "当前操作人：周明轩（超级管理员）。提交和复核须是安全审计员、超级管理员里不同的两个人，可在页面右上角切换操作人。",
+   "project": "当前操作人：开发用户（超级管理员）。提交和复核须是安全审计员、超级管理员里不同的两个人。",
    "step": "operator-who"
   },
   {
    "key": "待复核/当前操作人",
    "prop": "位置 x",
-   "proto": "750",
-   "project": "930",
+   "proto": "0",
+   "project": "618",
    "step": "operator-who"
   },
   {
    "key": "待复核/当前操作人",
+   "prop": "位置 y",
+   "proto": "28",
+   "project": "2",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/当前操作人",
    "prop": "宽",
-   "proto": "396",
-   "project": "216",
+   "proto": "672",
+   "project": "528",
    "step": "operator-who"
+  },
+  {
+   "key": "待复核/表格",
+   "prop": "位置 y",
+   "proto": "54",
+   "project": "30",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/表头[申请编号]",
+   "prop": "位置 y",
+   "proto": "54",
+   "project": "30",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/表头[申请编号]/字",
+   "prop": "位置 y",
+   "proto": "58",
+   "project": "34",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/表头[变更内容]",
+   "prop": "位置 y",
+   "proto": "54",
+   "project": "30",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/表头[变更内容]/字",
+   "prop": "位置 y",
+   "proto": "58",
+   "project": "34",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/表头[变更原因]",
+   "prop": "位置 y",
+   "proto": "54",
+   "project": "30",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/表头[变更原因]/字",
+   "prop": "位置 y",
+   "proto": "58",
+   "project": "34",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/表头[生效时间]",
+   "prop": "位置 y",
+   "proto": "54",
+   "project": "30",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/表头[生效时间]/字",
+   "prop": "位置 y",
+   "proto": "58",
+   "project": "34",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/表头[提前公告]",
+   "prop": "位置 y",
+   "proto": "54",
+   "project": "30",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/表头[提前公告]/字",
+   "prop": "位置 y",
+   "proto": "58",
+   "project": "34",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/表头[提交人]",
+   "prop": "位置 y",
+   "proto": "54",
+   "project": "30",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/表头[提交人]/字",
+   "prop": "位置 y",
+   "proto": "58",
+   "project": "34",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/表头[操作]",
+   "prop": "位置 y",
+   "proto": "54",
+   "project": "30",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/表头[操作]/字",
+   "prop": "位置 y",
+   "proto": "58",
+   "project": "34",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/行[CHG-20261123-01]/第4格",
+   "prop": "文字",
+   "proto": "2026-12-01",
+   "project": "2026-12-13",
+   "step": "today"
+  },
+  {
+   "key": "待复核/行[CHG-20261123-01]/第6格",
+   "prop": "文字",
+   "proto": "吴靖2026-11-23 16:42",
+   "project": "吴靖2026-12-02 16:42",
+   "step": "today"
+  },
+  {
+   "key": "待复核/说明",
+   "prop": "位置 y",
+   "proto": "164",
+   "project": "140",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/说明/加粗[不让复核通过]",
+   "prop": "位置 y",
+   "proto": "199.09",
+   "project": "175.09",
+   "step": "demo-operator"
+  },
+  {
+   "key": "待复核/说明/加粗[须重新执行反推测试用例集]",
+   "prop": "位置 y",
+   "proto": "199.09",
+   "project": "175.09",
+   "step": "demo-operator"
   }
  ],
  "late": [],
  "pixels": [
   {
    "region": "页签：待复核变更",
-   "protoSize": "1184×290",
-   "projectSize": "1184×290",
+   "protoSize": "1184×312",
+   "projectSize": "1184×312",
    "differing": 0,
    "clearlyDiffering": 0,
    "maxDelta": 0,
-   "total": 343360,
+   "total": 369408,
    "box": null,
    "diffImage": null
   }
