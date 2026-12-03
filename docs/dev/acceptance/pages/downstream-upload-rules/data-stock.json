@@ -1,0 +1,259 @@
+{
+ "scope": "stock",
+ "title": "库存数据规则页签",
+ "how": "两边都点“库存数据规则”。",
+ "screenshots": [
+  {
+   "block": "来源系统、当前生效版本、页签",
+   "proto": "screenshots/08-stock-overview.prototype.png",
+   "project": "screenshots/08-stock-overview.project.png"
+  },
+  {
+   "block": "上传条件",
+   "proto": "screenshots/09-stock-rules.prototype.png",
+   "project": "screenshots/09-stock-rules.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 85,
+  "project": 85
+ },
+ "compared": 4201,
+ "diffs": [
+  {
+   "key": "概览",
+   "prop": "高",
+   "proto": "145",
+   "project": "133.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/来源系统一排",
+   "prop": "高",
+   "proto": "69",
+   "project": "57.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/来源[SRC-HQ]",
+   "prop": "高",
+   "proto": "69",
+   "project": "57.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/来源[SRC-HQ]/粒度",
+   "prop": "文字",
+   "proto": "行级模式 · 日约 260 行",
+   "project": "行级模式",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/来源[SRC-WX]",
+   "prop": "高",
+   "proto": "69",
+   "project": "57.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/来源[SRC-WX]/粒度",
+   "prop": "文字",
+   "proto": "日汇总模式（自 2026-10-01 业务日期起） · 日约 40 条汇总记录",
+   "project": "日汇总模式（自 2026-10-01 业务日期起）",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/来源[SRC-WX]/粒度",
+   "prop": "高",
+   "proto": "28",
+   "project": "14",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/版本",
+   "prop": "位置 x",
+   "proto": "935.94",
+   "project": "947.94",
+   "step": "version-per-type"
+  },
+  {
+   "key": "概览/版本",
+   "prop": "宽",
+   "proto": "229.06",
+   "project": "217.06",
+   "step": "version-per-type"
+  },
+  {
+   "key": "概览/版本",
+   "prop": "高",
+   "proto": "69",
+   "project": "57.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/版本",
+   "prop": "marginLeft",
+   "proto": "260.938px",
+   "project": "272.938px",
+   "step": "version-per-type"
+  },
+  {
+   "key": "概览/版本/第1行",
+   "prop": "文字",
+   "proto": "当前生效版本 v7",
+   "project": "当前生效版本 v4",
+   "step": "version-per-type"
+  },
+  {
+   "key": "概览/版本/第1行",
+   "prop": "位置 x",
+   "proto": "935.94",
+   "project": "947.94",
+   "step": "version-per-type"
+  },
+  {
+   "key": "概览/版本/第1行",
+   "prop": "宽",
+   "proto": "229.06",
+   "project": "217.06",
+   "step": "version-per-type"
+  },
+  {
+   "key": "概览/版本/第2行",
+   "prop": "文字",
+   "proto": "生效时间 2026-11-10 00:00 · 修改人 陈海峰",
+   "project": "生效时间 2026-06-23 00:00 · 修改人 刘雯",
+   "step": "version-per-type"
+  },
+  {
+   "key": "概览/版本/第2行",
+   "prop": "位置 x",
+   "proto": "935.94",
+   "project": "947.94",
+   "step": "version-per-type"
+  },
+  {
+   "key": "概览/版本/第2行",
+   "prop": "宽",
+   "proto": "229.06",
+   "project": "217.06",
+   "step": "version-per-type"
+  },
+  {
+   "key": "概览/版本/版本号",
+   "prop": "文字",
+   "proto": "v7",
+   "project": "v4",
+   "step": "version-per-type"
+  },
+  {
+   "key": "概览/页签一行",
+   "prop": "位置 y",
+   "proto": "98",
+   "project": "86.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/页签[销售数据规则]",
+   "prop": "位置 y",
+   "proto": "98",
+   "project": "86.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/页签[销售数据规则]/字",
+   "prop": "位置 y",
+   "proto": "98",
+   "project": "86.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/页签[库存数据规则]",
+   "prop": "位置 y",
+   "proto": "98",
+   "project": "86.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/页签[库存数据规则]/字",
+   "prop": "位置 y",
+   "proto": "98",
+   "project": "86.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/页签说明",
+   "prop": "位置 y",
+   "proto": "106",
+   "project": "94.59",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "上传条件",
+   "prop": "位置 y",
+   "proto": "260.59",
+   "project": "249.19",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "上传条件",
+   "prop": "高",
+   "proto": "503.64",
+   "project": "481.55",
+   "step": "filtered-no-api"
+  },
+  {
+   "key": "上传条件/第1条/内容",
+   "prop": "文字",
+   "proto": "只上传：大类属于建筑钢材热轧板卷配套辅材",
+   "project": "只上传：大类属于配套辅材建筑钢材热轧板卷",
+   "step": "values-sorted"
+  },
+  {
+   "key": "上传条件/第1条/方块2",
+   "prop": "文字",
+   "proto": "建筑钢材",
+   "project": "配套辅材",
+   "step": "values-sorted"
+  },
+  {
+   "key": "上传条件/第1条/方块3",
+   "prop": "文字",
+   "proto": "热轧板卷",
+   "project": "建筑钢材",
+   "step": "values-sorted"
+  },
+  {
+   "key": "上传条件/第1条/方块4",
+   "prop": "文字",
+   "proto": "配套辅材",
+   "project": "热轧板卷",
+   "step": "values-sorted"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "来源系统、当前生效版本、页签",
+   "protoSize": "1184×146",
+   "projectSize": "1184×146",
+   "differing": 59,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 172864,
+   "box": "x 0–1183，y 3–143",
+   "diffImage": "pixel-diff/08-stock-overview.png"
+  },
+  {
+   "region": "上传条件",
+   "protoSize": "780×505",
+   "projectSize": "780×505",
+   "differing": 8,
+   "clearlyDiffering": 0,
+   "maxDelta": 1,
+   "total": 393900,
+   "box": "x 0–2，y 498–501",
+   "diffImage": "pixel-diff/09-stock-rules.png"
+  }
+ ]
+}

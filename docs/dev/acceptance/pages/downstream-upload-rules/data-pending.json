@@ -1,0 +1,2192 @@
+{
+ "scope": "pending",
+ "title": "有待生效的版本",
+ "how": "接着上一个状态：两边都点“试算并保存”→“下一步：选择生效时间”→（默认的“次日 00:00 生效”）“确认并生成新版本”→“完成”。",
+ "screenshots": [
+  {
+   "block": "标题区",
+   "proto": "screenshots/14-pending-page-head.prototype.png",
+   "project": "screenshots/14-pending-page-head.project.png"
+  },
+  {
+   "block": "来源系统、当前生效版本、页签",
+   "proto": "screenshots/15-pending-overview.prototype.png",
+   "project": "screenshots/15-pending-overview.project.png"
+  },
+  {
+   "block": "覆盖声明的提醒",
+   "proto": "screenshots/16-pending-cover-alert.prototype.png",
+   "project": "screenshots/16-pending-cover-alert.project.png"
+  },
+  {
+   "block": "上传条件",
+   "proto": "screenshots/17-pending-rules.prototype.png",
+   "project": "screenshots/17-pending-rules.project.png"
+  },
+  {
+   "block": "规则模板",
+   "proto": "screenshots/18-pending-templates.prototype.png",
+   "project": "screenshots/18-pending-templates.project.png"
+  },
+  {
+   "block": "版本历史",
+   "proto": "screenshots/19-pending-history.prototype.png",
+   "project": "screenshots/19-pending-history.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 297,
+  "project": 273
+ },
+ "compared": 13939,
+ "diffs": [
+  {
+   "key": "标题区/按钮[添加条件]",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "标题区/按钮[添加条件]",
+   "prop": "borderTopColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "标题区/按钮[添加条件]",
+   "prop": "borderRightColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "标题区/按钮[添加条件]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "标题区/按钮[添加条件]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "标题区/按钮[添加条件]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "标题区/按钮[添加条件]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "标题区/按钮[添加条件]/图标",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "标题区/按钮[添加条件]/图标",
+   "prop": "borderTopColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "标题区/按钮[添加条件]/图标",
+   "prop": "borderRightColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "标题区/按钮[添加条件]/图标",
+   "prop": "borderBottomColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "标题区/按钮[添加条件]/图标",
+   "prop": "borderLeftColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "标题区/按钮[添加条件]/图标",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "概览/来源[SRC-HQ]/粒度",
+   "prop": "文字",
+   "proto": "行级模式 · 日约 260 行",
+   "project": "行级模式",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/来源[SRC-WX]/粒度",
+   "prop": "文字",
+   "proto": "日汇总模式（自 2026-10-01 业务日期起） · 日约 40 条汇总记录",
+   "project": "日汇总模式（自 2026-10-01 业务日期起）",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/来源[SRC-WX]/粒度",
+   "prop": "高",
+   "proto": "28",
+   "project": "14",
+   "step": "source-volume-no-api"
+  },
+  {
+   "key": "概览/版本/第1行",
+   "prop": "文字",
+   "proto": "当前生效版本 v7",
+   "project": "当前生效版本 v6",
+   "step": "version-per-type"
+  },
+  {
+   "key": "概览/版本/第3行",
+   "prop": "文字",
+   "proto": "v8 待生效，将于 2026-11-25 00:00 生效",
+   "project": "v7 待生效，将于 2026-11-25 00:00 生效",
+   "step": "version-per-type"
+  },
+  {
+   "key": "概览/版本/版本号",
+   "prop": "文字",
+   "proto": "v7",
+   "project": "v6",
+   "step": "version-per-type"
+  },
+  {
+   "key": "上传条件",
+   "prop": "高",
+   "proto": "584.19",
+   "project": "580.28",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/标题/小字",
+   "prop": "文字",
+   "proto": "SRC-HQ · 行级模式 · 共 7 个条件",
+   "project": "SRC-HQ · 行级模式 · 共 6 个条件",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/按钮[添加条件]",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/按钮[添加条件]",
+   "prop": "borderTopColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/按钮[添加条件]",
+   "prop": "borderRightColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/按钮[添加条件]",
+   "prop": "borderBottomColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/按钮[添加条件]",
+   "prop": "borderLeftColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/按钮[添加条件]",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/按钮[添加条件]/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/按钮[添加条件]/图标",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/按钮[添加条件]/图标",
+   "prop": "borderTopColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/按钮[添加条件]/图标",
+   "prop": "borderRightColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/按钮[添加条件]/图标",
+   "prop": "borderBottomColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/按钮[添加条件]/图标",
+   "prop": "borderLeftColor",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/按钮[添加条件]/图标",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/条数",
+   "prop": "文字",
+   "proto": "7",
+   "project": "6",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第1条",
+   "prop": "位置 y",
+   "proto": "53",
+   "project": "107.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/内容",
+   "prop": "文字",
+   "proto": "只上传：大类属于建筑钢材热轧板卷配套辅材",
+   "project": "只上传：大类属于配套辅材建筑钢材热轧板卷",
+   "step": "values-sorted"
+  },
+  {
+   "key": "上传条件/第1条/内容",
+   "prop": "位置 y",
+   "proto": "64",
+   "project": "118.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/开头",
+   "prop": "位置 y",
+   "proto": "66",
+   "project": "120.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/方块1",
+   "prop": "位置 y",
+   "proto": "64",
+   "project": "118.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/方块2",
+   "prop": "文字",
+   "proto": "建筑钢材",
+   "project": "配套辅材",
+   "step": "values-sorted"
+  },
+  {
+   "key": "上传条件/第1条/方块2",
+   "prop": "位置 y",
+   "proto": "64",
+   "project": "118.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/方块3",
+   "prop": "文字",
+   "proto": "热轧板卷",
+   "project": "建筑钢材",
+   "step": "values-sorted"
+  },
+  {
+   "key": "上传条件/第1条/方块3",
+   "prop": "位置 y",
+   "proto": "64",
+   "project": "118.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/方块4",
+   "prop": "文字",
+   "proto": "配套辅材",
+   "project": "热轧板卷",
+   "step": "values-sorted"
+  },
+  {
+   "key": "上传条件/第1条/方块4",
+   "prop": "位置 y",
+   "proto": "64",
+   "project": "118.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/字1",
+   "prop": "位置 y",
+   "proto": "66",
+   "project": "120.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/执行位置",
+   "prop": "位置 y",
+   "proto": "64",
+   "project": "118.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/执行位置/图标",
+   "prop": "位置 y",
+   "proto": "69",
+   "project": "123.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/删除",
+   "prop": "位置 y",
+   "proto": "65",
+   "project": "119.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/删除",
+   "prop": "color",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/删除",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/删除/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/删除/图标",
+   "prop": "位置 y",
+   "proto": "68",
+   "project": "122.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/删除/图标",
+   "prop": "color",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/删除/图标",
+   "prop": "borderTopColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/删除/图标",
+   "prop": "borderRightColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/删除/图标",
+   "prop": "borderBottomColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/删除/图标",
+   "prop": "borderLeftColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第1条/删除/图标",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条",
+   "prop": "位置 y",
+   "proto": "111",
+   "project": "165.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/内容",
+   "prop": "位置 y",
+   "proto": "122",
+   "project": "176.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/开头",
+   "prop": "位置 y",
+   "proto": "124",
+   "project": "178.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/方块1",
+   "prop": "位置 y",
+   "proto": "122",
+   "project": "176.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/方块2",
+   "prop": "位置 y",
+   "proto": "122",
+   "project": "176.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/方块3",
+   "prop": "位置 y",
+   "proto": "122",
+   "project": "176.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/方块4",
+   "prop": "位置 y",
+   "proto": "122",
+   "project": "176.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/字1",
+   "prop": "位置 y",
+   "proto": "124",
+   "project": "178.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/执行位置",
+   "prop": "位置 y",
+   "proto": "122",
+   "project": "176.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/执行位置/图标",
+   "prop": "位置 y",
+   "proto": "127",
+   "project": "181.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/删除",
+   "prop": "位置 y",
+   "proto": "123",
+   "project": "177.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/删除",
+   "prop": "color",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/删除",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/删除/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/删除/图标",
+   "prop": "位置 y",
+   "proto": "126",
+   "project": "180.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/删除/图标",
+   "prop": "color",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/删除/图标",
+   "prop": "borderTopColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/删除/图标",
+   "prop": "borderRightColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/删除/图标",
+   "prop": "borderBottomColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/删除/图标",
+   "prop": "borderLeftColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第2条/删除/图标",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条",
+   "prop": "位置 y",
+   "proto": "169",
+   "project": "223.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/内容",
+   "prop": "位置 y",
+   "proto": "180",
+   "project": "234.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/开头",
+   "prop": "位置 y",
+   "proto": "182",
+   "project": "236.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/方块1",
+   "prop": "位置 y",
+   "proto": "180",
+   "project": "234.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/方块2",
+   "prop": "位置 y",
+   "proto": "180",
+   "project": "234.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/字1",
+   "prop": "位置 y",
+   "proto": "182",
+   "project": "236.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/执行位置",
+   "prop": "位置 y",
+   "proto": "180",
+   "project": "234.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/执行位置/图标",
+   "prop": "位置 y",
+   "proto": "185",
+   "project": "239.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/删除",
+   "prop": "位置 y",
+   "proto": "181",
+   "project": "235.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/删除",
+   "prop": "color",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/删除",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/删除/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/删除/图标",
+   "prop": "位置 y",
+   "proto": "184",
+   "project": "238.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/删除/图标",
+   "prop": "color",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/删除/图标",
+   "prop": "borderTopColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/删除/图标",
+   "prop": "borderRightColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/删除/图标",
+   "prop": "borderBottomColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/删除/图标",
+   "prop": "borderLeftColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第3条/删除/图标",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条",
+   "prop": "位置 y",
+   "proto": "227",
+   "project": "281.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/内容",
+   "prop": "位置 y",
+   "proto": "238",
+   "project": "292.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/开头",
+   "prop": "位置 y",
+   "proto": "240",
+   "project": "294.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/方块1",
+   "prop": "位置 y",
+   "proto": "238",
+   "project": "292.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/方块2",
+   "prop": "位置 y",
+   "proto": "238",
+   "project": "292.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/字1",
+   "prop": "位置 y",
+   "proto": "240",
+   "project": "294.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/执行位置",
+   "prop": "位置 y",
+   "proto": "238",
+   "project": "292.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/执行位置/图标",
+   "prop": "位置 y",
+   "proto": "243",
+   "project": "297.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/删除",
+   "prop": "位置 y",
+   "proto": "239",
+   "project": "293.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/删除",
+   "prop": "color",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/删除",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/删除/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/删除/图标",
+   "prop": "位置 y",
+   "proto": "242",
+   "project": "296.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/删除/图标",
+   "prop": "color",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/删除/图标",
+   "prop": "borderTopColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/删除/图标",
+   "prop": "borderRightColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/删除/图标",
+   "prop": "borderBottomColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/删除/图标",
+   "prop": "borderLeftColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第4条/删除/图标",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条",
+   "prop": "位置 y",
+   "proto": "285",
+   "project": "339.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/内容",
+   "prop": "位置 y",
+   "proto": "296",
+   "project": "350.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/开头",
+   "prop": "位置 y",
+   "proto": "298",
+   "project": "352.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/方块1",
+   "prop": "位置 y",
+   "proto": "296",
+   "project": "350.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/方块2",
+   "prop": "位置 y",
+   "proto": "296",
+   "project": "350.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/字1",
+   "prop": "位置 y",
+   "proto": "298",
+   "project": "352.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/执行位置",
+   "prop": "位置 y",
+   "proto": "296",
+   "project": "350.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/执行位置/图标",
+   "prop": "位置 y",
+   "proto": "301",
+   "project": "355.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/删除",
+   "prop": "位置 y",
+   "proto": "297",
+   "project": "351.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/删除",
+   "prop": "color",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/删除",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/删除/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/删除/图标",
+   "prop": "位置 y",
+   "proto": "300",
+   "project": "354.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/删除/图标",
+   "prop": "color",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/删除/图标",
+   "prop": "borderTopColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/删除/图标",
+   "prop": "borderRightColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/删除/图标",
+   "prop": "borderBottomColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/删除/图标",
+   "prop": "borderLeftColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第5条/删除/图标",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条",
+   "prop": "位置 y",
+   "proto": "343",
+   "project": "397.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/内容",
+   "prop": "文字",
+   "proto": "排除：ERP 客户编码命中清单3 个编码（平台只保存不可逆摘要，不接收名称）",
+   "project": "排除：大类为热轧板卷",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/内容",
+   "prop": "位置 y",
+   "proto": "354",
+   "project": "408.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/开头",
+   "prop": "位置 y",
+   "proto": "356",
+   "project": "410.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/方块1",
+   "prop": "文字",
+   "proto": "ERP 客户编码",
+   "project": "大类",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/方块1",
+   "prop": "位置 y",
+   "proto": "354",
+   "project": "408.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/方块1",
+   "prop": "宽",
+   "proto": "93.41",
+   "project": "42",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/方块2",
+   "prop": "文字",
+   "proto": "3 个编码",
+   "project": "热轧板卷",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/方块2",
+   "prop": "位置 x",
+   "proto": "261.41",
+   "project": "168",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/方块2",
+   "prop": "位置 y",
+   "proto": "354",
+   "project": "408.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/方块2",
+   "prop": "宽",
+   "proto": "65.55",
+   "project": "68",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/字1",
+   "prop": "文字",
+   "proto": "命中清单",
+   "project": "为",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/字1",
+   "prop": "位置 x",
+   "proto": "197.41",
+   "project": "146",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/字1",
+   "prop": "位置 y",
+   "proto": "356",
+   "project": "410.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/字1",
+   "prop": "宽",
+   "proto": "56",
+   "project": "14",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/字2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第6条/执行位置",
+   "prop": "位置 y",
+   "proto": "354",
+   "project": "408.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/执行位置/图标",
+   "prop": "位置 y",
+   "proto": "359",
+   "project": "413.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/删除",
+   "prop": "位置 y",
+   "proto": "355",
+   "project": "409.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/删除",
+   "prop": "color",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/删除",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/删除/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/删除/图标",
+   "prop": "位置 y",
+   "proto": "358",
+   "project": "412.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/删除/图标",
+   "prop": "color",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/删除/图标",
+   "prop": "borderTopColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/删除/图标",
+   "prop": "borderRightColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/删除/图标",
+   "prop": "borderBottomColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/删除/图标",
+   "prop": "borderLeftColor",
+   "proto": "rgb(144, 147, 153)",
+   "project": "rgb(200, 201, 204)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第6条/删除/图标",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/第7条",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/新增",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/内容",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/开头",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/方块1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/方块2",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/字1",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/执行位置",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/执行位置/图标",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/删除",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/删除/不可点",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/第7条/删除/图标",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/执行位置说明",
+   "prop": "位置 y",
+   "proto": "463",
+   "project": "459.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/执行位置说明/加粗[行级模式下全部条件为“ERP 端与平台双重执行”：]",
+   "prop": "位置 y",
+   "proto": "476",
+   "project": "472.09",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/去别处设置",
+   "prop": "位置 y",
+   "proto": "539.19",
+   "project": "535.28",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/去别处设置/链接[上传设置 · 价格与金额上传]",
+   "prop": "位置 y",
+   "proto": "539.19",
+   "project": "535.28",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/去别处设置/链接[已上传数据自查]",
+   "prop": "位置 y",
+   "proto": "553.19",
+   "project": "549.28",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板",
+   "prop": "位置 y",
+   "proto": "922.97",
+   "project": "919.06",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[全量上传]/套用",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[全量上传]/套用",
+   "prop": "borderTopColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[全量上传]/套用",
+   "prop": "borderRightColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[全量上传]/套用",
+   "prop": "borderBottomColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[全量上传]/套用",
+   "prop": "borderLeftColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[全量上传]/套用",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[全量上传]/套用/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅建材]/套用",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅建材]/套用",
+   "prop": "borderTopColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅建材]/套用",
+   "prop": "borderRightColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅建材]/套用",
+   "prop": "borderBottomColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅建材]/套用",
+   "prop": "borderLeftColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅建材]/套用",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅建材]/套用/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅指定品牌]/套用",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅指定品牌]/套用",
+   "prop": "borderTopColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅指定品牌]/套用",
+   "prop": "borderRightColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅指定品牌]/套用",
+   "prop": "borderBottomColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅指定品牌]/套用",
+   "prop": "borderLeftColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅指定品牌]/套用",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅指定品牌]/套用/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅指定仓库]/说明",
+   "prop": "文字",
+   "proto": "只上传指定仓库的数据。套用后默认为苏州望亭库，可再调整。",
+   "project": "只上传指定仓库的数据。套用时填写仓库编码，可再调整。",
+   "step": "template-defaults"
+  },
+  {
+   "key": "规则模板[仅指定仓库]/套用",
+   "prop": "color",
+   "proto": "rgb(96, 98, 102)",
+   "project": "rgb(168, 171, 178)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅指定仓库]/套用",
+   "prop": "borderTopColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅指定仓库]/套用",
+   "prop": "borderRightColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅指定仓库]/套用",
+   "prop": "borderBottomColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅指定仓库]/套用",
+   "prop": "borderLeftColor",
+   "proto": "rgb(220, 223, 230)",
+   "project": "rgb(228, 231, 237)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅指定仓库]/套用",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "规则模板[仅指定仓库]/套用/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史",
+   "prop": "位置 y",
+   "proto": "1157.25",
+   "project": "1153.34",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史",
+   "prop": "高",
+   "proto": "368.09",
+   "project": "338.58",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/表格",
+   "prop": "高",
+   "proto": "304.09",
+   "project": "274.58",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/行数",
+   "prop": "文字",
+   "proto": "8",
+   "project": "7",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第1行/第1格",
+   "prop": "文字",
+   "proto": "v8",
+   "project": "v7",
+   "step": "version-per-type"
+  },
+  {
+   "key": "版本历史/第1行/第5格",
+   "prop": "文字",
+   "proto": "销售：新增排除“大类 为 热轧板卷”",
+   "project": "新增排除“大类 为 热轧板卷”",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/第2行/第1格",
+   "prop": "文字",
+   "proto": "v7",
+   "project": "v6",
+   "step": "version-per-type"
+  },
+  {
+   "key": "版本历史/第2行/第5格",
+   "prop": "文字",
+   "proto": "销售：新增排除“单笔吨位 大于 500 吨”",
+   "project": "新增排除“单笔吨位 大于 500 吨”",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/第3行",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第1格",
+   "prop": "文字",
+   "proto": "v6",
+   "project": "v5",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第1格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第2格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第3格",
+   "prop": "文字",
+   "proto": "2026-09-28 10:15",
+   "project": "2026-06-22 09:30",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第3格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第4格",
+   "prop": "文字",
+   "proto": "2026-10-01 00:00",
+   "project": "2026-06-23 00:00",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第4格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第5格",
+   "prop": "文字",
+   "proto": "销售：新增按 ERP 客户编码排除（3 个编码）；配合 SRC-WX 切换为日汇总模式",
+   "project": "新增排除“品牌 为 北辰”",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/第3行/第5格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第6格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/第7格",
+   "prop": "高",
+   "proto": "49",
+   "project": "29.52",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第3行/操作",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史/第3行/操作",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史/第3行/操作/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史/第4行",
+   "prop": "位置 y",
+   "proto": "184.03",
+   "project": "164.55",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第1格",
+   "prop": "文字",
+   "proto": "v5",
+   "project": "v4",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第1格",
+   "prop": "位置 y",
+   "proto": "184.03",
+   "project": "164.55",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第1格",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第2格",
+   "prop": "文字",
+   "proto": "刘雯 数据管理员",
+   "project": "陈海峰 企业管理员",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第2格",
+   "prop": "位置 y",
+   "proto": "184.03",
+   "project": "164.55",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第2格",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第3格",
+   "prop": "文字",
+   "proto": "2026-06-22 09:30",
+   "project": "2026-03-16 14:08",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第3格",
+   "prop": "位置 y",
+   "proto": "184.03",
+   "project": "164.55",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第3格",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第4格",
+   "prop": "文字",
+   "proto": "2026-06-23 00:00",
+   "project": "2026-03-17 00:00",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第4格",
+   "prop": "位置 y",
+   "proto": "184.03",
+   "project": "164.55",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第4格",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第5格",
+   "prop": "文字",
+   "proto": "销售、库存：新增排除“品牌 为 北辰”",
+   "project": "新增只上传“仓库 属于 苏州望亭库、上海宝山库、无锡惠山库”；新增只上传“业务日期 不早于 2025-10-01”",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/第4行/第5格",
+   "prop": "位置 y",
+   "proto": "184.03",
+   "project": "164.55",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第5格",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第6格",
+   "prop": "位置 y",
+   "proto": "184.03",
+   "project": "164.55",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第6格",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第7格",
+   "prop": "位置 y",
+   "proto": "184.03",
+   "project": "164.55",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/第7格",
+   "prop": "高",
+   "proto": "29.52",
+   "project": "49",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第4行/操作",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史/第4行/操作",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史/第4行/操作/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史/第5行/第1格",
+   "prop": "文字",
+   "proto": "v4",
+   "project": "v3",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第5行/第3格",
+   "prop": "文字",
+   "proto": "2026-03-16 14:08",
+   "project": "2025-12-02 11:20",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第5行/第4格",
+   "prop": "文字",
+   "proto": "2026-03-17 00:00",
+   "project": "2025-12-03 00:00",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第5行/第5格",
+   "prop": "文字",
+   "proto": "销售、库存：限定仓库为苏州望亭库、上海宝山库、无锡惠山库（不含常州新北库）；销售：业务日期不早于 2025-10-01",
+   "project": "新增只上传“大类 属于 配套辅材、建筑钢材、热轧板卷”；移除只上传“大类 属于 建筑钢材”",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/第5行/操作",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史/第5行/操作",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史/第5行/操作/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史/第6行/第1格",
+   "prop": "文字",
+   "proto": "v3",
+   "project": "v2",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第6行/第3格",
+   "prop": "文字",
+   "proto": "2025-12-02 11:20",
+   "project": "2025-10-08 15:46",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第6行/第4格",
+   "prop": "文字",
+   "proto": "2025-12-03 00:00",
+   "project": "2025-10-09 00:00",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第6行/第5格",
+   "prop": "文字",
+   "proto": "销售、库存：大类增加“热轧板卷”“配套辅材”（非钢材，按数量）",
+   "project": "新增只上传“大类 属于 建筑钢材”",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/第6行/操作",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史/第6行/操作",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史/第6行/操作/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史/第7行/第1格",
+   "prop": "文字",
+   "proto": "v2",
+   "project": "v1",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第7行/第3格",
+   "prop": "文字",
+   "proto": "2025-10-08 15:46",
+   "project": "2025-09-25 16:02",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第7行/第4格",
+   "prop": "文字",
+   "proto": "2025-10-09 00:00",
+   "project": "2025-09-25 16:02",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第7行/第5格",
+   "prop": "文字",
+   "proto": "套用模板“仅建材”：只上传大类为建筑钢材",
+   "project": "首次设置：全量上传",
+   "step": "summary-generated"
+  },
+  {
+   "key": "版本历史/第7行/操作",
+   "prop": "color",
+   "proto": "rgb(64, 158, 255)",
+   "project": "rgb(160, 207, 255)",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史/第7行/操作",
+   "prop": "cursor",
+   "proto": "pointer",
+   "project": "not-allowed",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史/第7行/操作/不可点",
+   "prop": "文字",
+   "proto": "false",
+   "project": "true",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "版本历史/第8行",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第8行/第1格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第8行/第2格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第8行/第3格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第8行/第4格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第8行/第5格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第8行/第6格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第8行/第7格",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第8行/版本号",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第8行/角色",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第8行/状态",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第8行/操作",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "版本历史/第8行/操作/不可点",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "code-exclusion-phase2"
+  },
+  {
+   "key": "上传条件/上方提示1",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "pending-blocks-edit"
+  },
+  {
+   "key": "上传条件/上方提示1/颜色",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "pending-blocks-edit"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "标题区",
+   "protoSize": "1184×72",
+   "projectSize": "1184×72",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 85248,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "来源系统、当前生效版本、页签",
+   "protoSize": "1184×156",
+   "projectSize": "1184×156",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 184704,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "覆盖声明的提醒",
+   "protoSize": "1184×41",
+   "projectSize": "1184×41",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 48544,
+   "box": null,
+   "diffImage": null
+  },
+  {
+   "region": "上传条件",
+   "protoSize": "780×527",
+   "projectSize": "780×527",
+   "differing": 32,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 411060,
+   "box": "x 573–779，y 3–125",
+   "diffImage": "pixel-diff/17-pending-rules.png"
+  },
+  {
+   "region": "规则模板",
+   "protoSize": "1184×222",
+   "projectSize": "1184×222",
+   "differing": 62,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 262848,
+   "box": "x 0–976，y 141–218",
+   "diffImage": "pixel-diff/18-pending-templates.png"
+  },
+  {
+   "region": "版本历史",
+   "protoSize": "1184×320",
+   "projectSize": "1184×320",
+   "differing": 24,
+   "clearlyDiffering": 0,
+   "maxDelta": 2,
+   "total": 378880,
+   "box": "x 0–1183，y 2–316",
+   "diffImage": "pixel-diff/19-pending-history.png"
+  }
+ ]
+}
