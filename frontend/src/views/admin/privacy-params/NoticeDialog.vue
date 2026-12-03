@@ -18,7 +18,7 @@ const sendDate = computed(() => (props.model ? noticeDate(props.model, props.tod
       <ElDescriptions :column="2" border size="small" class="mb12">
         <ElDescriptionsItem label="发送对象">全部已入驻下游企业（<span :title="WAITING.downstreamCount">{{ NO_DATA }}</span> 家）的企业管理员</ElDescriptionsItem>
         <ElDescriptionsItem label="发送渠道">站内信、短信、邮件；下游端工作台置顶</ElDescriptionsItem>
-        <ElDescriptionsItem label="发送时间">{{ model.notice ? sendDate + '（生效前 ' + model.days + ' 天）' : '生效后补发' }}</ElDescriptionsItem>
+        <ElDescriptionsItem label="发送时间">{{ model.notice ? sendDate + '（生效前 ' + model.days + ' 天）' : '不提前公告，生效时发送' }}</ElDescriptionsItem>
         <ElDescriptionsItem label="发送条件">变更经另一人复核通过后才会发送</ElDescriptionsItem>
       </ElDescriptions>
       <div class="notice-paper">
@@ -33,7 +33,7 @@ const sendDate = computed(() => (props.model ? noticeDate(props.model, props.tod
         <p v-if="model.dir === '放宽'">本次调整会放宽披露门槛。如贵司不同意，可在生效日前到“数据安全中心 → 暂停与退出”暂停上传或申请退出；暂停期间平台不再接收贵司数据。</p>
         <p v-else>本次调整不会降低对贵司数据的保护强度，贵司无需进行任何操作。</p>
         <p>无论参数如何调整，厂家在任何页面、导出文件和接口中都看不到单家企业的销量、库存和价格；已披露的历史聚合结果不回溯修改。当前生效的全部披露规则可随时在下游端“数据安全中心”查看。</p>
-        <div class="sign">货袋子平台 · 数据板块<br>{{ model.notice ? sendDate : today }}</div>
+        <div class="sign">货袋子平台 · 数据板块<br>{{ model.notice ? sendDate : model.effMode === 'now' ? today : model.eff }}</div>
       </div>
     </template>
     <template #footer><ElButton type="primary" @click="open = false">关闭预览</ElButton></template>
