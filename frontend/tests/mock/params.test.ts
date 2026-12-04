@@ -179,12 +179,17 @@ describe('谁在操作：按开发会话的角色对到原型的示例人员，�
     expect((await changeOf(pending.changeId)).status).toBe('IN_REVIEW')
   })
 
-  it('没有防反推参数权限的角色：参数列表看得到、各项不能提交（地区与仓库页面取 k 靠它），变更记录是空的，看一个对象、做任何操作都是 1102', async () => {
+  it('没有防反推参数权限的角色：参数列表里一项也没有（看不到 k 的数值，照后端按功能过滤），变更记录是空的，看一个对象、做任何操作都是 1102', async () => {
+    for (const role of ['OP_MASTER', 'OP_QUALITY', 'OP_FINANCE']) {
+      devRole(role)
+      expect((await data<ParamList>('listParams')).items, role).toEqual([])
+      expect((await data<ParamList>('listParams', { params: { group: 'DISCLOSURE' } })).items, role).toEqual([])
+    }
+    for (const role of ['OP_OPERATOR', 'OP_AUDITOR', 'OP_SUPER']) {
+      devRole(role)
+      expect((await data<ParamList>('listParams')).items.find((i) => i.code === 'disclosure.k')?.value, role).toBe('5')
+    }
     devRole('OP_MASTER')
-    const items = (await data<ParamList>('listParams')).items
-    expect(items).toHaveLength(21)
-    expect(items.find((i) => i.code === 'disclosure.k')?.value).toBe('5')
-    expect(items.some((i) => i.canSubmit)).toBe(false)
     expect(await changes()).toEqual([])
     await refused('getParamObject', { params: { paramType: 'PLATFORM_PARAM', objectKey: 'disclosure.k' } }, 403, 1102)
     await refused('getParamChange', { params: { changeId: '7410000000000000001' } }, 403, 1102)

@@ -387,8 +387,9 @@ export function setParamMockSubmitter(changeId: string, name: string): void {
 
 /** 进一个接口：登录没有、是不是运营后台的人、对防反推参数有没有要的权限；顺手把到了时间的事办掉。
  * read：列表类的，不拒绝（别的页面也经这几个接口）；object：看一个对象或一条变更；operate：提交、复核、撤回、撤销。
- * 参数列表对运营后台的人都给（各项不能提交）：地区与仓库页面给主数据管理员写“k = 5”靠它。后端按参数所属的功能过滤，
- * 没有防反推参数权限的人拿不到这几项——这一处 mock 比后端松，和主干原来一样；变更记录对没有权限的人是空的。
+ * 参数列表照后端按参数所属的功能过滤：这里登记的参数都属于“防反推参数”这一项功能，没有这项权限的人（主数据管理员、
+ * 数据质量专员、财务）一项也拿不到，地区与仓库页面给他们写的是不带数值的说法（业务方 2026-12-03 确认，OQ-466）。
+ * 后端在一项也看不到时回 1102；这里回空列表，因为别的页面的 mock 经这个接口加自己的参数。变更记录对没有权限的人是空的。
  * 按变更标识进来的（changeId）：照后端的次序，先找这条变更（没有就是 3101），再判权限——权限是按变更的对象判的。
  * 非钢材下游准入页的 mock 把不是它的变更交回这里，不认识的标识要回 3101。 */
 function enter(need: 'read' | 'object' | 'operate', changeId?: string): Ctx {
@@ -846,6 +847,11 @@ const asReader = (): void => {
   asAdmin()
   setParamMockOperator(READER)
 }
+
+const asOutsider = (): void => {
+  asAdmin()
+  setParamMockOperator('何志远')
+}
 /** 那条待复核的变更已经由周明轩复核通过，还没有生效 */
 const afterApproval = (): void => {
   asAdmin()
@@ -902,13 +908,14 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
   mocks.define('listParams', {
     handler({ params }) {
       const ctx = enter('read')
-      const items = registeredParams(ctx.st).map((p) => toItem(ctx, p)).filter((i) => !params.group || i.group === params.group)
+      const items = ctx.who.perm === 'none' ? [] : registeredParams(ctx.st).map((p) => toItem(ctx, p)).filter((i) => !params.group || i.group === params.group)
       return leave(ctx, { revision: PROTO_VERSION + ctx.st.activated, items })
     },
     examples: [
       { name: '全部参数', before: asAdmin },
       { name: '只看价格参数', params: { group: 'PRICE' }, before: asAdmin },
       { name: '只读的人（运营）：看得到，各项都不能提交', before: asReader },
+      { name: '没有防反推参数权限的人（财务）：一项也拿不到', before: asOutsider },
       { name: '没有登录', before: () => writeMockSession({ loggedIn: false }), error: 1101 },
     ],
   })
