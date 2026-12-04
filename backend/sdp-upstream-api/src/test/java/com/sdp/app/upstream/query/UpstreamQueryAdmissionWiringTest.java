@@ -159,6 +159,13 @@ class UpstreamQueryAdmissionWiringTest {
                 List.of("PROVINCE"), List.of(QueryShapeRequest.Filter.include("PRODUCT", REBAR)),
                 LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), null)),
                 QueryRejectReason.SUB_PRODUCT_WITH_PROVINCE_CITY);
+        // 大类 × 省、不分品类只按销售大区（暂定，OQ-412）：分地区的一律暂不提供
+        assertRejected(() -> admission.admit(millA, new QueryShapeRequest(QueryExit.DASHBOARD, List.of("PROVINCE"),
+                List.of("CATEGORY"), List.of(), LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), null)),
+                QueryRejectReason.SUB_NATIONAL_REGION_PROVISIONAL);
+        assertRejected(() -> admission.admit(millPipe, new QueryShapeRequest(QueryExit.SCHEDULED_SEND,
+                List.of("SALES_REGION"), List.of(), List.of(), LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30),
+                null)), QueryRejectReason.SUB_NATIONAL_REGION_PROVISIONAL);
     }
 
     private static QueryShapeRequest byCategory() {

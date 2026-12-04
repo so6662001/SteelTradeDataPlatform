@@ -378,7 +378,7 @@
         <div class="grid c3" style="margin-bottom:12px">
           <div class="bf-stat"><span>下一个回补生效日</span><b class="num">{{ bf.next }}</b><i>调度任务在当日的聚合窗口内统一执行</i></div>
           <div class="bf-stat"><span>回补生效周期</span><b>{{ bf.cycleText }}</b><i>生效日取{{ bf.dayText }}，是整周期的首日，一个整周期不会前一半按旧规则、后一半按新规则</i></div>
-          <div class="bf-stat"><span>最小回补批量</span><b><span class="num">{{ bf.minBatch }}</span> 家</b><i>{{ bf.minBatch === kMin ? '等于格子阈值 k（' + kMin + '），不得小于 k' : '不得小于 k（' + kMin + '）' }}；按格子数企业，并要满足优势度门槛</i></div>
+          <div class="bf-stat"><span>最小回补批量</span><b>本页不显示数值</b><i>取值在“防反推参数”里定，不得小于格子阈值 k；没有“防反推参数”权限的角色（主数据管理员等）看不到 k 和它的具体数值。按格子数企业，并要满足优势度门槛</i></div>
         </div>
         <div class="small muted" style="margin:-4px 0 12px">回补生效周期和最小回补批量是防反推参数，在<a href="privacy-params.html">防反推参数</a>里调整，须双人复核并在生效前公告；这里不能修改。</div>
 
@@ -396,7 +396,7 @@
             <tr v-if="!bfItems.length"><td colspan="7" class="muted small" style="text-align:center">本批暂无待回补项</td></tr>
           </tbody>
         </table>
-        <div class="small muted mt8">“涉及企业”是这项变更在全部历史数据里涉及的企业数，只用于运营排查；能不能回补要到回补生效日逐个历史格子判定，这里的数达到 {{ bf.minBatch }} 家不代表每个格子都能回补。一种写法改归另一个公称口径的，移出和移入两边的格子都达到才回补。</div>
+        <div class="small muted mt8">“涉及企业”是这项变更在全部历史数据里涉及的企业数，只用于运营排查；能不能回补要到回补生效日逐个历史格子判定，这里的数达到最小回补批量不代表每个格子都能回补。一种写法改归另一个公称口径的，移出和移入两边的格子都达到才回补。</div>
 
         <div class="small" style="margin:18px 0 6px"><b>历次批次的执行结果</b>（由调度任务执行，逐项记录，写入审计日志）</div>
         <table class="plain-table">
@@ -1379,7 +1379,7 @@
         normTick: 0, tryProd: '方矩管', tryText: '100*50*2.75',
         sqBase: M.SQ_BASE.slice(), sqGroups: M.SQ_GROUPS.map((g) => g.slice()), sqProds: M.SQ_PRODS, dnList: JSON.parse(JSON.stringify(M.PIPE_DN)), dnTol: M.DN_TOL.v,
         /* 归一回补批次（MD-42、PV-134，V0.13）。周期和最小批量取自 M.BACKFILL（示例参数，在防反推参数页调整）；本页不提供提前回补、强制回补 */
-        bf: M.BACKFILL, kMin: STP.PV.k,
+        bf: M.BACKFILL,
         /* 示例数据按“每旬 1 次、每旬首日生效”写（业务方 2026-12-01 确认）；回补生效周期改了，这里的批次日期和周期写法要跟着改。
            本批（下一个回补生效日）的待回补项：上一个批次执行之后复核通过的，加上以前批次没有达到条件、留下来重新判定的 */
         bfItems: [

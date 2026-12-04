@@ -559,6 +559,28 @@ export interface ParamInFlight {
   pair?: ParamPairInfo
 }
 
+/** 已向下游公示的披露门槛的当前值 */
+export interface DisclosureNotice {
+  /** 按公示页的次序：k 门槛、优势度 1、优势度 2、最小数据池规模 */
+  items: DisclosureNoticeItem[]
+}
+
+/** 公示的一项：只有编码、名称和此刻生效的值 */
+export interface DisclosureNoticeItem {
+  /** 参数编码，和参数中心的一致（disclosure.k 等） */
+  code: string
+  /** 参数名称 */
+  name: string
+  /** 此刻生效的取值 */
+  value: string
+  /** 取值的显示写法（带单位） */
+  valueLabel: string
+  /** 单位；没有的不给 */
+  unit?: string
+  /** 此刻生效的版本从什么时候起生效；用默认值时没有 */
+  effectiveFrom?: string
+}
+
 /** 一个键值型参数：定义和此刻生效的取值 */
 export interface ParamItem {
   /** 参数编码 */
@@ -4420,6 +4442,19 @@ export function listParams(params: ListParamsParams = {}, options?: ApiCallOptio
   return request<ParamList>('/biz/params', { ...options, method: 'GET', operationId: 'listParams', query: { group: params.group } })
 }
 
+/**
+ * 已向下游公示的披露门槛的当前值。GET /api/biz/disclosure-notice
+ *
+ * 需求 DN-52 向下游公示的几项披露门槛（k 门槛、优势度 1、优势度 2、最小数据池规模）此刻生效的值。
+ * 业务方 2026-12-04 确认（修订 OQ-466）：已经向下游公示的当前值不算秘密，可以出现在别的页面的说明文字里，
+ * 所以运营后台里任何登录的人都能读；别的页面要写门槛数值的从这里取，不经参数列表。
+ * 只给当前生效的值：在途的变更、历史版本、取值范围、默认值这些参数页才有的内容不在这里；
+ * 公示清单以外的参数（k_价等）也不经这里出去。
+ */
+export function getDisclosureNotice(options?: ApiCallOptions): Promise<DisclosureNotice> {
+  return request<DisclosureNotice>('/biz/disclosure-notice', { ...options, method: 'GET', operationId: 'getDisclosureNotice' })
+}
+
 /** getParamObject 的参数 */
 export interface GetParamObjectParams {
   /** 变更类型编码，取自 listParamChangeTypes */
@@ -6257,6 +6292,7 @@ export interface Operations {
   markAllNotifyInboxRead: { params: undefined; body: undefined; data: NotifyMarkReadResult }
   listParamChangeTypes: { params: undefined; body: undefined; data: ParamChangeType[] }
   listParams: { params: ListParamsParams; body: undefined; data: ParamList }
+  getDisclosureNotice: { params: undefined; body: undefined; data: DisclosureNotice }
   getParamObject: { params: GetParamObjectParams; body: undefined; data: ParamObject }
   listParamVersions: { params: ListParamVersionsParams; body: undefined; data: ParamVersion[] }
   listParamChanges: { params: ListParamChangesParams; body: undefined; data: ParamChangePage }

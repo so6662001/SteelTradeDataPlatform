@@ -36,6 +36,9 @@ public enum QueryRejectReason {
     // 暂定：品名一级的联立已证实（OQ-303、OQ-347），业务方定了怎么补以后替换
     PRODUCT_WITH_REGION_PROVISIONAL("按品名分省、市、销售大区的数据暂不提供；可以改为全国看品名，或者按大类看地区"),
 
+    // 暂定：临时限制（OQ-412 已确认，需求 21.25）。分地区的表的联立检查通过以前，地区只接受全国
+    SUB_NATIONAL_REGION_PROVISIONAL("分省、分市、销售大区的数暂不提供"),
+
     // PV-133
     WHOLE_PERIOD_REQUIRED("看品名以下的层级，时间范围的起止要选整周期：起点是周期的第一天，终点是周期的最后一天"),
     WHOLE_PERIOD_TIME_GRAIN("看品名以下的层级，按时间展开只能用不比整周期细的旬、月、季、年，不提供日和周"),

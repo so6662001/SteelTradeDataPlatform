@@ -577,12 +577,47 @@ class QueryAdmissionTest {
                     QueryRejectReason.PRODUCT_WITH_REGION_PROVISIONAL);
         }
 
-        /** 大类一级和以上分地区、品名一级只看全国，照常可以。 */
+        /**
+         * 暂定（OQ-412，平台加的临时限制）：只要用到省、地级市、销售大区，不管品类到哪一级，一律拒绝。
+         * 这里是前三条没有说到的形态：大类 × 地区、不分品类的地区合计、只设地区条件。
+         */
+        @Test
+        void anyProvinceCityOrSalesRegionIsRejectedForNow() {
+            QueryRejectReason reason = QueryRejectReason.SUB_NATIONAL_REGION_PROVISIONAL;
+            for (String region : List.of("PROVINCE", "CITY", "SALES_REGION")) {
+                // 不分品类，只按地区
+                assertRejected(MILL, Shapes.query().rows(region), reason);
+                assertRejected(MILL, Shapes.query().cols(region), reason);
+                // 大类 × 地区
+                assertRejected(MILL, Shapes.query().rows(region).cols("CATEGORY"), reason);
+                assertRejected(MILL, Shapes.query().rows("CATEGORY").cols(region), reason);
+                assertRejected(MILL, Shapes.query().rows(region).filter("CATEGORY", "CONSTRUCTION_STEEL"), reason);
+                // 地区只设条件、不展开：按大类看、按时间看、只看合计
+                assertRejected(MILL, Shapes.query().rows("CATEGORY").filter(region, "A"), reason);
+                assertRejected(MILL, Shapes.query().rows("TIME").grain("MONTH").filter(region, "A"), reason);
+                assertRejected(MILL, Shapes.query().rows("MEASURE").filter(region, "A", "B"), reason);
+                // 地区 × 时间、地区 × 品牌
+                assertRejected(MILL, Shapes.query().rows(region).cols("TIME").grain("MONTH"), reason);
+                assertRejected(MILL, Shapes.query().rows(region).cols("BRAND"), reason);
+                // 和全国放在一起也不行
+                assertRejected(MILL, Shapes.query().rows("NATION").cols(region), reason);
+            }
+            // 被拒绝的时候还没有去读可见范围、有效池
+            assertThat(scopes.asked).isEmpty();
+            assertThat(pools.asked).isEmpty();
+        }
+
+        /** 这条暂定规则在的期间，还能出的只有全国的数：不带地区，或者地区是全国。 */
         @Test
         void whatStaysOpen() {
-            assertThat(admit(MILL, Shapes.query().rows("PROVINCE").cols("CATEGORY")).categories()).hasSize(2);
-            assertThat(admit(MILL, Shapes.query().rows("CITY")).categories()).hasSize(2);
-            assertThat(admit(MILL, Shapes.query().rows("SALES_REGION").cols("CATEGORY")).categories()).hasSize(2);
+            assertThat(admit(MILL, Shapes.query().rows("CATEGORY")).categories()).hasSize(2);
+            assertThat(admit(MILL, Shapes.query().rows("CATEGORY").cols("NATION")).categories()).hasSize(2);
+            assertThat(admit(MILL, Shapes.query().rows("NATION")).categories()).hasSize(2);
+            assertThat(admit(MILL, Shapes.query().rows("CATEGORY").cols("TIME").grain("DAY")).categories())
+                    .hasSize(2);
+            assertThat(admit(MILL, Shapes.query().rows("TIME").grain("MONTH")).categories()).hasSize(2);
+            assertThat(admit(MILL, Shapes.query().rows("BRAND").filter("CATEGORY", "CONSTRUCTION_STEEL"))
+                    .categories()).containsExactly("CONSTRUCTION_STEEL");
             assertThat(admit(MILL, Shapes.query().rows("PRODUCT").cols("TIME").grain("DAY")).categories())
                     .hasSize(2);
             assertThat(admit(MILL, Shapes.query().rows("PRODUCT").cols("NATION")).categories()).hasSize(2);
@@ -645,37 +680,48 @@ class QueryAdmissionTest {
             assertRejected(MILL, Shapes.query().rows("SPEC"), QueryRejectReason.SUB_PRODUCT_NEEDS_SINGLE_PRODUCT);
         }
 
-        /** 第 2 步：时间和地区不细于该品类开放的粒度。特钢、不锈钢到省、到旬。 */
+        /**
+         * 第 2 步：时间不细于该品类开放的粒度。特钢、不锈钢到省、到旬。
+         *
+         * <p>“地区不细于该品类开放的粒度”（OpenRegionGrainRule）现在从准入的入口走不到：分地区的查询先被暂定规则
+         * 整个拦掉了（OQ-412）。那条规则还在清单里，它自己的测试在 OpenGrainRulesTest；暂定规则拿掉以后它照旧起作用。
+         * 这里原来按省、按地级市看的用例，改成断言被暂定规则拒绝；时间的用例把“按省”换成了“按大类”。
+         */
         @Test
-        void regionAndTimeNotFinerThanWhatTheCategoryOpens() {
+        void timeNotFinerThanWhatTheCategoryOpensAndRegionIsClosedAltogether() {
             Shapes special = Shapes.query().filter("CATEGORY", "SPECIAL_STEEL").range("2026-11-01", "2026-11-30");
-            assertRejected(WIDE_MILL, special.rows("CITY"), QueryRejectReason.REGION_GRAIN_NOT_OPEN);
+            assertRejected(WIDE_MILL, special.rows("CITY"), QueryRejectReason.SUB_NATIONAL_REGION_PROVISIONAL);
+            assertRejected(WIDE_MILL, Shapes.query().filter("CATEGORY", "SPECIAL_STEEL").rows("PROVINCE")
+                    .range("2026-11-01", "2026-11-30"), QueryRejectReason.SUB_NATIONAL_REGION_PROVISIONAL);
             assertRejected(WIDE_MILL, Shapes.query().filter("CATEGORY", "SPECIAL_STEEL").rows("TIME").grain("DAY")
                     .range("2026-11-01", "2026-11-30"), QueryRejectReason.TIME_GRAIN_NOT_OPEN);
-            assertRejected(WIDE_MILL, Shapes.query().filter("CATEGORY", "SPECIAL_STEEL").rows("PROVINCE")
+            assertRejected(WIDE_MILL, Shapes.query().filter("CATEGORY", "SPECIAL_STEEL").rows("CATEGORY")
                     .range("2026-11-01", "2026-11-23"), QueryRejectReason.TIME_RANGE_NOT_OPEN);
-            assertRejected(WIDE_MILL, Shapes.query().filter("CATEGORY", "SPECIAL_STEEL").rows("PROVINCE")
+            assertRejected(WIDE_MILL, Shapes.query().filter("CATEGORY", "SPECIAL_STEEL").rows("CATEGORY")
                     .range("2026-12-01", "2026-12-10"), QueryRejectReason.TIME_RANGE_NOT_OPEN);
-            assertThat(admit(WIDE_MILL, Shapes.query().filter("CATEGORY", "SPECIAL_STEEL").rows("PROVINCE")
+            assertThat(admit(WIDE_MILL, Shapes.query().filter("CATEGORY", "SPECIAL_STEEL").rows("CATEGORY")
                     .cols("TIME").grain("TEN_DAY").range("2026-11-01", "2026-11-30")).categories())
                     .containsExactly("SPECIAL_STEEL");
-            // 没有点名大类时涉及全部可见大类：有一个只到省、到旬，整个查询就得照它来
-            assertRejected(WIDE_MILL, Shapes.query().rows("CITY").range("2026-11-01", "2026-11-30"),
-                    QueryRejectReason.REGION_GRAIN_NOT_OPEN);
-            assertThat(admit(WIDE_MILL, Shapes.query().rows("CITY").filter("CATEGORY", "CONSTRUCTION_STEEL")
+            // 没有点名大类时涉及全部可见大类：有一个只到旬，整个查询的时间就得照它来
+            assertRejected(WIDE_MILL, Shapes.query().rows("CATEGORY").range("2026-11-03", "2026-11-23"),
+                    QueryRejectReason.TIME_RANGE_NOT_OPEN);
+            assertThat(admit(WIDE_MILL, Shapes.query().rows("CATEGORY").filter("CATEGORY", "CONSTRUCTION_STEEL")
                     .range("2026-11-03", "2026-11-23")).categories()).containsExactly("CONSTRUCTION_STEEL");
+            // 最细到地级市的大类，按地级市看现在也不行
+            assertRejected(WIDE_MILL, Shapes.query().rows("CITY").filter("CATEGORY", "CONSTRUCTION_STEEL")
+                    .range("2026-11-03", "2026-11-23"), QueryRejectReason.SUB_NATIONAL_REGION_PROVISIONAL);
         }
 
         /** 实际执行的粒度取自读取入口：大类的配置变粗以后立刻按新的判断。 */
         @Test
         void usesTheGranularityInForceAtQueryTime() {
-            Shapes byCity = Shapes.query().rows("CITY").filter("CATEGORY", "HOT_ROLLED_COIL");
-            assertThat(admit(MILL, byCity).granularities().get("HOT_ROLLED_COIL").finestRegion())
-                    .isEqualTo(DisclosureRegionGrain.CITY);
-            granularity.set("HOT_ROLLED_COIL", DisclosureRegionGrain.PROVINCE, DisclosureTimeGrain.DAY,
+            Shapes byDay = Shapes.query().rows("TIME").grain("DAY").filter("CATEGORY", "HOT_ROLLED_COIL");
+            assertThat(admit(MILL, byDay).granularities().get("HOT_ROLLED_COIL").finestTime())
+                    .isEqualTo(DisclosureTimeGrain.DAY);
+            granularity.set("HOT_ROLLED_COIL", DisclosureRegionGrain.CITY, DisclosureTimeGrain.TEN_DAY,
                     DisclosureSpecLevel.SPEC_BAND, DisclosureWholePeriod.TEN_DAY, 1);
-            assertRejected(MILL, Shapes.query().rows("CITY").filter("CATEGORY", "HOT_ROLLED_COIL"),
-                    QueryRejectReason.REGION_GRAIN_NOT_OPEN);
+            assertRejected(MILL, Shapes.query().rows("TIME").grain("DAY").filter("CATEGORY", "HOT_ROLLED_COIL"),
+                    QueryRejectReason.TIME_GRAIN_NOT_OPEN);
         }
     }
 
@@ -695,6 +741,9 @@ class QueryAdmissionTest {
         rejected.add(Shapes.query().rows("SPEC").cols("SALES_REGION").filter("PRODUCT", String.valueOf(REBAR)));
         rejected.add(Shapes.query().rows("PRODUCT").cols("PROVINCE"));
         rejected.add(Shapes.query().rows("PRODUCT").cols("SALES_REGION"));
+        rejected.add(Shapes.query().rows("PROVINCE").cols("CATEGORY"));
+        rejected.add(Shapes.query().rows("CITY"));
+        rejected.add(Shapes.query().rows("CATEGORY").filter("SALES_REGION", "EAST"));
         rejected.add(Shapes.query().rows("SPEC").filter("PRODUCT", String.valueOf(REBAR))
                 .range("2026-11-01", "2026-11-23"));
         rejected.add(Shapes.query().rows("MATERIAL").filter("PRODUCT", String.valueOf(REBAR))
@@ -706,6 +755,8 @@ class QueryAdmissionTest {
                 QueryRejectReason.UPLOAD_GRANULARITY_DIMENSION, QueryRejectReason.SUB_PRODUCT_WITH_PROVINCE_CITY,
                 QueryRejectReason.SUB_PRODUCT_WITH_PROVINCE_CITY, QueryRejectReason.SUB_PRODUCT_WITH_SALES_REGION,
                 QueryRejectReason.PRODUCT_WITH_REGION_PROVISIONAL, QueryRejectReason.PRODUCT_WITH_REGION_PROVISIONAL,
+                QueryRejectReason.SUB_NATIONAL_REGION_PROVISIONAL, QueryRejectReason.SUB_NATIONAL_REGION_PROVISIONAL,
+                QueryRejectReason.SUB_NATIONAL_REGION_PROVISIONAL,
                 QueryRejectReason.WHOLE_PERIOD_REQUIRED, QueryRejectReason.WHOLE_PERIOD_REQUIRED,
                 QueryRejectReason.PERIOD_NOT_FINISHED);
         for (int i = 0; i < rejected.size(); i++) {

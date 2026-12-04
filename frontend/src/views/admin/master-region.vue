@@ -12,10 +12,10 @@ import { ElButton, ElCheckbox, ElDescriptions, ElDescriptionsItem, ElIcon, ElInp
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
+  getDisclosureNotice,
   getRegion,
   getRegionSummary,
   getWarehouseSummary,
-  listParams,
   listRegionChangeLogs,
   listRegions,
   listWarehouses,
@@ -209,11 +209,13 @@ async function loadLogs(more = false): Promise<void> {
 
 const k = ref<string | null>(null)
 
+/* k 是已向下游公示的当前值（需求 DN-52），不算秘密，运营后台里任何登录的人都能看（业务方 2026-12-04 确认，修订 OQ-466）；
+ * 从公示值接口取，不经参数列表——参数列表对没有防反推参数权限的角色是空的，参数页也照旧进不去 */
 async function loadK(): Promise<void> {
   try {
     /* 取不到只是说明里少一个数，不打扰人 */
-    const list = await listParams({}, { silent: true })
-    k.value = list.items.find((p) => p.code === PARAM_K)?.value ?? null
+    const notice = await getDisclosureNotice({ silent: true })
+    k.value = notice.items.find((p) => p.code === PARAM_K)?.value ?? null
   } catch {
     k.value = null
   }

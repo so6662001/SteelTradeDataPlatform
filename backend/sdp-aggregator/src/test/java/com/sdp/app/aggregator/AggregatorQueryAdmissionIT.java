@@ -11,7 +11,6 @@ import com.sdp.common.params.PlatformParams;
 import com.sdp.common.params.disclosure.DisclosureGranularity;
 import com.sdp.common.params.disclosure.DisclosureGranularityReader;
 import com.sdp.common.params.disclosure.DisclosureGranularitySnapshot;
-import com.sdp.common.params.disclosure.DisclosureRegionGrain;
 import com.sdp.common.params.disclosure.DisclosureSpecLevel;
 import com.sdp.common.params.disclosure.DisclosureTimeGrain;
 import com.sdp.engine.admission.AdmittedQuery;
@@ -222,8 +221,12 @@ class AggregatorQueryAdmissionIT {
         }
     }
 
+    /**
+     * 分地区的现在一律不提供（暂定，OQ-412）：不管这个大类的披露粒度配到省还是配到地级市，按省、按地级市、
+     * 按销售大区看都被拒绝，原因是暂定规则的那一个，不是“该品类不开放这个粒度”。时间粒度照旧按大类的配置判断。
+     */
     @Test
-    void 真的披露粒度_只开放到品名的大类不提供材质_只到省的不提供地级市() {
+    void 真的披露粒度_分地区的不管配置成什么都暂不提供_时间粒度照大类的配置() {
         QueryAdmission admission = admission(CategoryPoolSource.UNAVAILABLE);
         DisclosureGranularitySnapshot snapshot = context.getBean(DisclosureGranularityReader.class).snapshot();
         DateSpan year = lastFinished(QueryTimeGrain.YEAR);
@@ -231,13 +234,19 @@ class AggregatorQueryAdmissionIT {
         for (String code : List.of("CONSTRUCTION_STEEL", "HOT_ROLLED_COIL", "PIPE", "SPECIAL_STEEL",
                 "STAINLESS_STEEL")) {
             DisclosureGranularity granularity = snapshot.effective(code);
-            QueryShapeRequest byCity = request(List.of("CITY"), List.of(), year.from(), year.to(), null,
-                    category(code));
-            if (granularity.finestRegion() == DisclosureRegionGrain.PROVINCE) {
-                assertRejected(() -> admission.admit(MILL, byCity), QueryRejectReason.REGION_GRAIN_NOT_OPEN);
-            } else if (granularity.finestTime() == DisclosureTimeGrain.DAY) {
-                assertThat(admission.admit(MILL, byCity).categories()).containsExactly(code);
+            for (String region : List.of("PROVINCE", "CITY", "SALES_REGION")) {
+                assertRejected(() -> admission.admit(MILL, request(List.of(region), List.of(), year.from(),
+                        year.to(), null, category(code))), QueryRejectReason.SUB_NATIONAL_REGION_PROVISIONAL);
+                assertRejected(() -> admission.admit(MILL, request(List.of("CATEGORY"), List.of(region),
+                        year.from(), year.to(), null, category(code))),
+                        QueryRejectReason.SUB_NATIONAL_REGION_PROVISIONAL);
+                assertRejected(() -> admission.admit(MILL, request(List.of("CATEGORY"), List.of(), year.from(),
+                        year.to(), null, category(code), QueryShapeRequest.Filter.include(region, "A"))),
+                        QueryRejectReason.SUB_NATIONAL_REGION_PROVISIONAL);
             }
+            // 全国的照常
+            assertThat(admission.admit(MILL, request(List.of("CATEGORY"), List.of("NATION"), year.from(),
+                    year.to(), null, category(code))).categories()).containsExactly(code);
             checkedRegion++;
 
             QueryShapeRequest byDay = request(List.of("TIME"), List.of(), year.from(), year.to(), "DAY",
@@ -249,6 +258,40 @@ class AggregatorQueryAdmissionIT {
             }
         }
         assertThat(checkedRegion).isEqualTo(5);
+    }
+
+    /** 暂定规则（OQ-412）从七个出口进来结果一样；不点名大类、不分品类的地区合计也一样；全国的不拦。 */
+    @Test
+    void 分省_分市_销售大区的数暂不提供_七个出口一样_全国的照常() {
+        QueryAdmission admission = admission(CategoryPoolSource.UNAVAILABLE);
+        DateSpan year = lastFinished(QueryTimeGrain.YEAR);
+        for (QueryExit exit : QueryExit.values()) {
+            for (String region : List.of("PROVINCE", "CITY", "SALES_REGION")) {
+                List<QueryShapeRequest> refused = List.of(
+                        new QueryShapeRequest(exit, List.of(region), List.of(), List.of(), year.from(), year.to(),
+                                null),
+                        new QueryShapeRequest(exit, List.of(region), List.of("CATEGORY"), List.of(), year.from(),
+                                year.to(), null),
+                        new QueryShapeRequest(exit, List.of("TIME"), List.of(region), List.of(), year.from(),
+                                year.to(), "MONTH"),
+                        new QueryShapeRequest(exit, List.of("CATEGORY"), List.of(),
+                                List.of(QueryShapeRequest.Filter.include(region, "A")), year.from(), year.to(),
+                                null));
+                for (QueryShapeRequest request : refused) {
+                    assertThatThrownBy(() -> admission.admit(MILL, request)).as("出口 %s，%s", exit, region)
+                            .isInstanceOfSatisfying(QueryRejectedException.class, e -> {
+                                assertThat(e.reason()).isEqualTo(QueryRejectReason.SUB_NATIONAL_REGION_PROVISIONAL);
+                                assertThat(e.errorCode().code()).isEqualTo(2003);
+                                assertThat(e.getMessage()).isEqualTo("分省、分市、销售大区的数暂不提供");
+                            });
+                }
+            }
+            // 全国的表：大类 × 全国、品名 × 时间
+            assertThat(admission.admit(MILL, new QueryShapeRequest(exit, List.of("CATEGORY"), List.of("NATION"),
+                    List.of(), year.from(), year.to(), null)).categories()).hasSize(5);
+            assertThat(admission.admit(MILL, new QueryShapeRequest(exit, List.of("PRODUCT"), List.of("TIME"),
+                    List.of(), year.from(), year.to(), "YEAR")).categories()).hasSize(5);
+        }
     }
 
     @Test
