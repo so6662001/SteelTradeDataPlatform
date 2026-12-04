@@ -177,6 +177,19 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     },
   },
   {
+    id: 'takedown-tab',
+    scopes: PAGE_SCOPES,
+    title: '原型的页签条多一个“导出文件下架”页签（排在最后，“屏蔽率监控”后面），工程没有。“屏蔽率监控”在原型里因此不是最后一个页签，右边多 20 像素的留白',
+    reason: '另开任务 T-M4-26。“导出文件下架”（申请下架已生成的导出文件、另一人复核）的后端接口还没有，不在 T-M4-15 的范围。这一条只把原型页签条上的这一个页签和它的页签内容拿掉，别的不动。',
+    ref: 'docs/dev/tasks/M4.md 的 T-M4-26；需求 N-102（6）、docs/dev/progress/open-questions.md 的 OQ-417；7D2 线第三步的任务说明',
+    async apply(proto) {
+      await proto.evaluate(() => {
+        document.querySelector('.stp-content #tab-takedown')?.remove()
+        document.querySelector('.stp-content #pane-takedown')?.remove()
+      })
+    },
+  },
+  {
     id: 'operator-who',
     scopes: ['tab-pending', 'tab-queue'],
     title: '“待复核变更”页签右上角、“待生效变更”页签最下面的“当前操作人”：原型是“周明轩（超级管理员）”，工程是比对时登录的“开发用户（超级管理员）”',
@@ -258,12 +271,28 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
   {
     id: 'per-category-rows',
     scopes: ['page'],
-    title: '参数表“最细规格粒度”“品名以下查询的整周期”两行：原型当成能改的平台参数（“最细规格粒度”取值“规格段”、建议默认值“规格段”），工程这两行的“修改”不可点，“最细规格粒度”写“按大类配置，最细到规格段”、建议默认值“—”，“最近修改”都是“—”',
-    reason: '这两项在现在的接口里不是平台参数，是分品类披露粒度里按大类配置的（规格层级跟着标准化深度走，整周期每个大类一个），在全品类主数据工作台修改，那边有自己的复核。这两行的取值是下面“分品类披露粒度”那张表的汇总，按钮置灰并说明去哪里改。业务方 2026-12-03 确认（OQ-324）“品名以下查询的整周期”是全平台默认值、在本页提交变更单；后端接口在 T-M4-25，还没有，这一行改成能在本页提交是 T-M4-15 的第三步，这一步维持现状。',
-    ref: 'contracts/openapi/sdp-biz-api.yaml 的 listParams（23 项里没有这两项）、listDisclosureGranularity；需求文档 PV-61、PV-63；docs/open-questions.md 的 OQ-324；T-M4-15 第二步的任务说明“这一步不做的”',
+    title: '参数表“最细规格粒度”一行：原型当成能改的平台参数（取值“规格段”、建议默认值“规格段”），工程这一行的“修改”不可点，取值写“按大类配置，最细到规格段”、建议默认值“—”，“最近修改”是“—”',
+    reason: '这一项在现在的接口里不是平台参数，是分品类披露粒度里按大类配置的（规格层级跟着标准化深度走），在全品类主数据工作台修改，那边有自己的复核。这一行的取值是下面“分品类披露粒度”那张表的汇总，按钮置灰并说明去哪里改。（T-M4-15 第二步时这一条连“品名以下查询的整周期”一行的后两格一起盖着；第三步把那一行整个挪到下面的 whole-default 名下，这一条只剩“最细规格粒度”一行。）',
+    ref: 'contracts/openapi/sdp-biz-api.yaml 的 listParams（23 项里没有这一项）、listDisclosureGranularity；需求文档 PV-61、PV-63',
     async apply(proto, project) {
       await projectCellsToProto(proto, project, { pane: 'params', table: 0, keyCell: 1, cells: [2, 3, 5, 6], rows: ['最细规格粒度'] })
-      await projectCellsToProto(proto, project, { pane: 'params', table: 0, keyCell: 1, cells: [5, 6], rows: ['品名以下查询的整周期'] })
+    },
+  },
+  {
+    id: 'whole-default',
+    scopes: ['page'],
+    title: '“品名以下查询的整周期”这一块没有做。参数表里这一行：原型是全平台默认值（代号“全平台默认值”，取值和建议默认值“整旬”，说明写“这里定的是全平台默认值，改动走本页的变更单……”，“修改”能点），工程还是按大类配置的写法（代号“按大类配置”，取值“全部大类旬”，“修改”不可点，“最近修改”是“—”）。“分品类披露粒度”表“品名以下的整周期”一列：原型每格是“整旬”加“按默认值”或“单独设”的标签，工程是“整旬，不能配到日”。表下面原型多两段说明（“‘品名以下的整周期’两处都能改……”“默认值以后又改细时，随默认值变粗过的大类不跟着变细……”）',
+    reason: '等 T-M4-25 的接口，第三步第二段。业务方已确认整周期是全平台默认值、在本页提交变更单、各大类可以单独设且不得比默认值更细（OQ-324）；后端在 T-M4-25，还没有合并进主干。在那以前工程维持原来的样子，不照着还没有的接口猜。这一条只盖这三处：参数表的这一行、粒度表的这一列、表下面的这两段话。原型这一行说明长、高 60 像素，粒度表每行的标签让表高出 11 像素，下面的“价格类参数”“分品类披露粒度”和页签卡片跟着下移，也记在这一条名下。',
+    ref: 'docs/dev/progress/open-questions.md 的 OQ-324、OQ-350、OQ-351；docs/dev/tasks/M4.md 的 T-M4-25、T-M4-15“第三步分两段”；7D2 线第三步的任务说明',
+    async apply(proto, project) {
+      await projectCellsToProto(proto, project, { pane: 'params', table: 0, keyCell: 1, cells: [1, 2, 3, 4, 5, 6], rows: ['品名以下查询的整周期'] })
+      await projectCellsToProto(proto, project, { pane: 'params', table: 2, keyCell: 1, cells: [5] })
+      await proto.evaluate(() => {
+        for (const el of Array.from(document.querySelectorAll('.stp-content #pane-params > .small'))) {
+          const text = (el.textContent || '').trim()
+          if (text.startsWith('“品名以下的整周期”两处都能改') || text.startsWith('默认值以后又改细时，随默认值变粗过的大类不跟着变细')) el.remove()
+        }
+      })
     },
   },
   {
@@ -275,18 +304,6 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     async apply(proto, project) {
       await projectCellsToProto(proto, project, { pane: 'params', table: 2, keyCell: 1, cells: [8] })
       await project.evaluate(() => document.querySelector('.stp-content #pane-params [data-role="grain-wait"]')?.remove())
-    },
-  },
-  {
-    id: 'grain-whole-pending',
-    scopes: ['page'],
-    title: '“分品类披露粒度”表下面，原型多一行带“待确认”标签的话：“这张表在本页只读，没有操作列。各大类‘品名以下的整周期’在哪里改（本页，还是全品类主数据工作台）业务方尚未确认……”，工程没有这一行',
-    reason: '这句话说的那件事业务方已经在 2026-12-03 确认了（OQ-324：整周期是全平台默认值，在本页提交变更单；这张表列出实际执行的值），原型负责方正在改这一页，仓库里的原型还没有同步。工程不照没同步的原型写“尚未确认”，也不猜着做确认以后的样子：后端接口在 T-M4-25，这一块是 T-M4-15 的第三步。少这一行，页签卡片矮 28 像素左右。',
-    ref: 'docs/open-questions.md 的 OQ-324；T-M4-15 第二步的任务说明“这一步不做的”',
-    async apply(proto) {
-      await proto.evaluate(() => {
-        for (const el of Array.from(document.querySelectorAll('.stp-content #pane-params > .small'))) if ((el.textContent || '').includes('这张表在本页只读，没有操作列')) el.remove()
-      })
     },
   },
   {
@@ -441,4 +458,10 @@ export const PIXEL_REGIONS: string[] = [
 ]
 
 /** 没有放进比对的不同 */
-export const NOT_MEASURED: { title: string; ref: string }[] = []
+export const NOT_MEASURED: { title: string; ref: string }[] = [
+  {
+    title:
+      '“修改参数”弹窗里，变更既不算收紧也不算放宽时的那句提示（比的是调大 k 的弹窗，这句话不出现，量不到）：原型写“公告暂按收紧类的做法（默认提前 7 天，可以关闭，关闭须填原因），是否沿用尚未确认”，前面带“待确认”的标签；工程写“公告暂按放宽类的做法（至少提前 7 天，不能关闭）”，不带标签，公告也照放宽类办。业务方 2026-12-03 15:56 UTC 确认按放宽类，等原型更新',
+    ref: 'OQ-465；需求文档 V0.26 的 21.26 第四部分；frontend/tests/views/privacy-params.test.ts“修改参数”一组',
+  },
+]

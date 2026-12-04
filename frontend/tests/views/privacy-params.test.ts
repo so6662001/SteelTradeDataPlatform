@@ -515,7 +515,9 @@ describe('防反推参数：修改参数', () => {
     expect(one('.el-switch', dlg).className).toContain('is-disabled')
     expect(text(one('[data-role="days-hint"]', dlg))).toBe('这类变更按放宽类处理，最少 7 天，不能关闭，最多 60 天。')
     expect(tips(dlg).at(-2)).toMatch(/^提交后进入“待复核变更”列表/)
-    expect(text(one('[data-role="adjust-tip"]', dlg))).toBe('待确认这项变更既不算收紧也不算放宽。公告暂按放宽类的做法（至少提前 7 天，不能关闭），是否沿用尚未确认。')
+    /* OQ-465 已确认（业务方 2026-12-03 15:56 UTC：按放宽类）：这句话不再带“待确认”的标签；文字等原型更新以后照原型 */
+    expect(text(one('[data-role="adjust-tip"]', dlg))).toBe('这项变更既不算收紧也不算放宽。公告暂按放宽类的做法（至少提前 7 天，不能关闭），是否沿用尚未确认。')
+    expect(all('[data-role="adjust-tip"] .el-tag', dlg)).toHaveLength(0)
   })
 
   it('不提前公告、复核通过后即生效：另一个人复核通过，参数随即更新（只在 mock 里走这条路）', async () => {

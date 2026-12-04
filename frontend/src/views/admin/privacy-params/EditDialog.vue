@@ -129,7 +129,7 @@ function toBoth(): void {
       <div v-if="dir === '放宽'" class="tip-box red small">本次为<b>放宽</b>类变更，会降低对下游企业数据的保护强度：必须提前不少于 7 天公告全部下游企业，下游可在生效前暂停上传或退出。</div>
       <div v-else-if="!form.notice" class="tip-box orange small">下游端公示的披露规则要求“参数调整前通知全部下游”。收紧类变更默认在生效前提前 7 天公告并通知全部下游；可以关闭，<b>关闭时必须填写原因</b>，没填不能提交，原因随变更单给复核人看并留痕。关闭后不提前公告，<b>生效时照常通知全部下游</b>。</div>
       <div v-else class="tip-box blue small">提交后进入“待复核变更”列表，须由<b>另一位</b>有这项权限的人（{{ OPERATORS }}）复核通过后才会生效；系统将于 {{ noticeDate(noticeOfForm(form), today) }} 向全部 <span :title="WAITING.downstreamCount">{{ NO_DATA }}</span> 家下游企业发送公告。</div>
-      <div v-if="dir === '调整'" class="tip-box orange small mt8" data-role="adjust-tip"><ElTag size="small" type="warning" style="margin-right:6px">待确认</ElTag>这项变更既不算收紧也不算放宽。公告暂按放宽类的做法（至少提前 7 天，不能关闭），是否沿用尚未确认。</div>
+      <div v-if="dir === '调整'" class="tip-box orange small mt8" data-role="adjust-tip">这项变更既不算收紧也不算放宽。公告暂按放宽类的做法（至少提前 7 天，不能关闭），是否沿用尚未确认。</div>
     </template>
     <template #footer>
       <ElButton @click="open = false">取消</ElButton>
