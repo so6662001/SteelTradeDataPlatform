@@ -23,7 +23,7 @@ describe('GEO 常量', () => {
     expect(Object.keys(GEO)).toEqual(Object.keys(STP.GEO))
     expect({ ...GEO }).toEqual({ ...STP.GEO })
     const texts = Object.entries(GEO).filter(([k]) => k !== 'open')
-    expect(texts.map(([k]) => k)).toEqual(['short', 'scope', 'why', 'rule', 'fix', 'brief', 'nat', 'tbd'])
+    expect(texts.map(([k]) => k)).toEqual(['short', 'scope', 'why', 'rule', 'fix', 'brief', 'nat', 'zone', 'tbd'])
     for (const [k, v] of texts) expect(typeof v === 'string' && v.length > 10, k).toBe(true)
   })
 
