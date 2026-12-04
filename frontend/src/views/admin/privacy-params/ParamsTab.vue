@@ -10,14 +10,14 @@ import { GROUPS, NO_DATA, WAITING, type GroupKey } from './text'
 
 const props = defineProps<{
   rows: ParamRow[]
-  /** 能不能提交变更（按接口给的 canSubmit）；不能的话“两项一起改”的入口点不了 */
+  /** 能不能提交变更（按接口给的 canSubmit）；不能的话“一起改”的入口点不了 */
   canSubmit: boolean
   granularity: DisclosureGranularityList | null
   /** 分品类披露粒度没取到时的说明；取到了是空串 */
   granularityNote: string
 }>()
 
-defineEmits<{ edit: [row: ParamRow]; both: [] }>()
+defineEmits<{ edit: [row: ParamRow]; both: []; queue: [] }>()
 
 const rowsOf = (g: GroupKey): ParamRow[] => props.rows.filter((r) => r.g === g)
 
@@ -68,7 +68,7 @@ const grainRows = computed<GrainRow[]>(() => {
   </div>
   <template v-for="g in GROUPS" :key="g.k">
     <div class="grp-title" :data-group="g.k"><i></i>{{ g.t }}<small>{{ g.d(rowsOf(g.k).length) }}</small>
-      <template v-if="g.k === 'vol'"><span style="flex:1"></span><ElButton size="small" :disabled="!canSubmit" :title="canSubmit ? '' : WAITING.readonly" @click="$emit('both')"><ElIcon><Connection /></ElIcon>两项一起改：k 和最小回补批量</ElButton></template>
+      <template v-if="g.k === 'vol'"><span style="flex:1"></span><ElButton size="small" :disabled="!canSubmit" :title="canSubmit ? '' : WAITING.readonly" @click="$emit('both')"><ElIcon><Connection /></ElIcon>一起改：k、k_价、最小回补批量</ElButton></template>
     </div>
     <ElTable :data="rowsOf(g.k)" border size="small" row-key="id" :data-table="g.k">
       <ElTableColumn label="参数" width="200">
@@ -79,7 +79,7 @@ const grainRows = computed<GrainRow[]>(() => {
           <span class="p-val">{{ row.valueText }}</span>
           <ElTag v-if="row.off" size="small" type="warning" style="margin-left:6px">偏离建议值</ElTag>
           <ElTag v-if="row.copy.legal" size="small" type="info" style="margin-left:6px">待法务意见</ElTag>
-          <div v-if="row.nextText" class="small" style="color:#b26a00">{{ row.nextText }}</div>
+          <div v-if="row.nextText" class="small" style="color:#b26a00">{{ row.nextText }}　<a href="javascript:;" @click="$emit('queue')">待生效</a></div>
           <div v-if="row.pending" class="small" style="color:#409eff">有 1 项变更待复核</div>
         </template>
       </ElTableColumn>
@@ -110,6 +110,7 @@ const grainRows = computed<GrainRow[]>(() => {
     <ElTableColumn label="上游下钻到未开放层级时" min-width="260"><template #default="{ row }"><span class="muted">{{ row.finest ? '—' : '提示“该品类暂不提供此粒度”，不返回任何数值' }}</span></template></ElTableColumn>
     <ElTableColumn label="近 30 日量指标屏蔽率" width="170" align="right"><template #default><span class="num" :title="WAITING.maskColumn">{{ NO_DATA }}</span></template></ElTableColumn>
   </ElTable>
+  <div class="small muted mt8">“最细地区粒度”是品名这一级的。<b>品名以下的层级地区只有全国</b>：规格明细只提供全国的，分省、分市、销售大区只到品名（需求 21.21；省、市是临时限制，销售大区是定稿）。</div>
   <div class="small muted mt8">上传粒度（单据行级 / 按日汇总）不是披露参数，也不作为上游可见的维度或筛选条件（PV-60）；两种粒度的数据在企业日粒度事实层合并后统一判定（PV-62）。</div>
   <div class="small muted mt8" data-role="grain-wait">{{ WAITING.maskColumn }}“最细规格粒度”“品名以下查询的整周期”两行按大类配置，取值是这张表的汇总，在全品类主数据工作台修改。</div>
 </template>

@@ -17,7 +17,7 @@ import type {
 } from '@/api/sdp-biz-api'
 import { mocks } from '@/mock/handlers'
 import { mockWholePeriodImpact, resetDisclosureMocks, setMockOwnWholePeriod, setMockWholePeriodDefault } from '@/mock/handlers/disclosure'
-import { mockDayAfter, resetParamMocks, setParamMockSubmitter } from '@/mock/handlers/params'
+import { mockDayAfter, resetParamMocks, setParamMockOperator, setParamMockSubmitter } from '@/mock/handlers/params'
 import { writeMockSession } from '@/mock/session-state'
 import { callMock } from '@/mock/transport'
 
@@ -71,6 +71,8 @@ beforeEach(() => {
   resetDisclosureMocks()
   resetParamMocks()
   writeMockSession({ loggedIn: true, portal: 'admin' })
+  /* 参数中心的 mock 按“当前操作人”判权限：由超级管理员周明轩来操作（运营只读，提交不了） */
+  setParamMockOperator('周明轩')
 })
 
 describe('披露粒度的 mock：品名以下可组合的地区固定为全国（T-M4-24）', () => {
@@ -301,7 +303,9 @@ describe('披露粒度的 mock：默认值改粗时单独设得更细的大类�
 
   it('参数中心的 mock：复核通过后即生效的默认值变更生效时，管材变成单独设月，版本上记着这条变更；改回旬是放宽、清单为空', async () => {
     setMockOwnWholePeriod('PIPE', 'TEN_DAY')
-    const submitted = await submitDefault('MONTH')
+    /* 改粗是收紧：复核通过后即生效的要关闭提前公告并填原因，不关闭又不指定生效时间的是 2531 */
+    expect((await submitDefault('MONTH')).code).toBe(2531)
+    const submitted = await submitDefault('MONTH', { announceOff: true, announceOffReason: '测试：紧急收紧' })
     expect(submitted.code, JSON.stringify(submitted)).toBe(0)
     const change = (submitted.data as ParamChangeDetail).change
     setParamMockSubmitter(change.changeId, '吴靖')
@@ -317,8 +321,9 @@ describe('披露粒度的 mock：默认值改粗时单独设得更细的大类�
     const versions = await ok<DisclosureGranularityVersion[]>(VERSIONS, { params: { categoryCode: 'PIPE' } })
     expect(versions[0]).toMatchObject({ versionNo: 2, followUp: true, changeId: change.changeId, changeNo: change.changeNo })
 
-    /* 改回旬：放宽，至少提前 7 天；没有受影响的大类，明确给空清单 */
-    expect((await submitDefault('TEN_DAY', { announceDays: 0 })).code).toBe(2532)
+    /* 改回旬：放宽，至少提前 7 天、不能关闭提前公告；没有受影响的大类，明确给空清单 */
+    expect((await submitDefault('TEN_DAY', { announceOff: true, announceOffReason: '来不及' })).code).toBe(2532)
+    expect((await submitDefault('TEN_DAY', { effectiveMode: 'AT_TIME', effectiveAt: mockDayAfter(14), announceDays: 3 })).code).toBe(2532)
     const back = await submitDefault('TEN_DAY', { effectiveMode: 'AT_TIME', effectiveAt: mockDayAfter(14), announceDays: 7 })
     expect((back.data as ParamChangeDetail).change).toMatchObject({ direction: 'LOOSEN', impact: { items: [] } })
     /* 别的参数的变更单没有这个字段 */

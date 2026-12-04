@@ -1,0 +1,54 @@
+{
+ "scope": "dialog-revoke",
+ "title": "弹窗：生效前撤销",
+ "how": "两边都先把待复核的示例变更（CHG-20261123-01）复核通过；工程这边再把浏览器的时钟拨到这张变更单的公告发出那一天（3 天后）、重新打开页面（原型的“今天”就是公告发出日，工程的 mock 多留了 3 天）。两边都在“待生效变更”页签点这张变更单的“生效前撤销”。",
+ "screenshots": [
+  {
+   "block": "弹窗：生效前撤销",
+   "proto": "screenshots/12-dialog-revoke.prototype.png",
+   "project": "screenshots/12-dialog-revoke.project.png"
+  }
+ ],
+ "elements": {
+  "proto": 27,
+  "project": 27
+ },
+ "compared": 1076,
+ "diffs": [
+  {
+   "key": "属性[原定生效时间]/取值",
+   "prop": "文字",
+   "proto": "2026-12-01",
+   "project": "2026-12-13",
+   "step": "today"
+  },
+  {
+   "key": "提示2[plain]",
+   "prop": "文字",
+   "proto": "这张变更单的公告已于 2026-11-24 发出。撤销后，系统通知全部 21,386 家下游企业，说明原公告作废。",
+   "project": "这张变更单的公告已于 2026-12-06 发出。撤销后，系统通知全部 — 家下游企业，说明原公告作废。",
+   "step": "downstream-count"
+  },
+  {
+   "key": "提示2/加粗[原公告作废]",
+   "prop": "宽",
+   "proto": "560.22",
+   "project": "547.17",
+   "step": "downstream-count"
+  }
+ ],
+ "late": [],
+ "pixels": [
+  {
+   "region": "弹窗：生效前撤销",
+   "protoSize": "620×485",
+   "projectSize": "620×485",
+   "differing": 0,
+   "clearlyDiffering": 0,
+   "maxDelta": 0,
+   "total": 300700,
+   "box": null,
+   "diffImage": null
+  }
+ ]
+}
