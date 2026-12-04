@@ -26,12 +26,23 @@
 <body>
 <div id="app"></div>
 <script type="text/x-template" id="page">
-<app-layout portal="admin" active="pools" title="数据池管理"
+<app-layout portal="admin" :user="me" :role="roleOf(me)" active="pools" title="数据池管理"
   desc="查看各上游购买主体的名额与数据池，处理下游状态变化引起的补偿（冻结、顺延、免费替换），监控数据池变更的周期生效任务。数据池成员按日期版本化，变更下一周期生效，历史默认不重算。">
   <template #actions>
+    <!-- 操作人按 PRD 01 第 3.4 节权限表“数据池管理、补偿处理”一行：运营、超级管理员可操作，财务只读，其余角色没有权限。
+         业务方 2026-12-04 14:55 UTC：最小变更批量（PV-33）没有向下游公示，没有“防反推参数”权限的后台角色（这一页上是财务）看不到它的数值，
+         页面改成不带数值的说法；有参数权限的角色（运营只读、超级管理员）照常看到数值 -->
+    <el-dropdown trigger="click" @command="v => me = v">
+      <el-button><el-icon><UserFilled /></el-icon>原型状态 · 当前操作人：{{ me }}（{{ roleOf(me) }}）<el-icon class="el-icon--right"><ArrowDown /></el-icon></el-button>
+      <template #dropdown><el-dropdown-menu>
+        <el-dropdown-item v-for="s in staff" :key="s.n" :command="s.n" :disabled="s.n===me">{{ s.n }}（{{ s.r }}）</el-dropdown-item>
+      </el-dropdown-menu></template>
+    </el-dropdown>
     <el-button @click="$file('导出数据池清单', '生成各数据池的名额与成员版本清单，不含聚合数值')"><el-icon><Download /></el-icon>导出</el-button>
     <el-button type="primary" @click="tab = 'task'"><el-icon><Timer /></el-icon>2026-12-01 生效批次</el-button>
   </template>
+
+  <div v-if="ro" class="tip-box small mb12">当前操作人 {{ me }}（{{ roleOf(me) }}）对“数据池管理、补偿处理”<b>只读</b>：可以查看数据池、补偿记录和周期生效任务，不能处理补偿、执行预校验、通知上游。{{ roleOf(me) }}没有“防反推参数”的权限：没有向下游公示的参数（最小变更批量）这里不显示数值；已向下游公示的（最小数据池规模、替换比例上限等）照常显示。</div>
 
   <div class="grid c5">
     <stat-card label="付费购买主体" :value="438" unit="家" icon="Coin" tip="按集团归并后的购买主体；每个购买主体同一时间只有一个生效数据池"><span>入驻上游 <b>512</b></span></stat-card>
@@ -102,7 +113,7 @@
           <el-table-column label="状态" width="112"><template #default="{row}"><span class="dot" :class="row.status === '待处理' ? 'err' : row.status === '已处理' ? 'ok' : 'warn'"></span>{{ row.status }}</template></el-table-column>
           <el-table-column prop="time" label="触发时间" width="136" />
           <el-table-column label="操作" width="76" align="center">
-            <template #default="{row}"><el-button v-if="row.status !== '已处理'" type="primary" size="small" plain @click="openComp(row)">处理</el-button><el-button v-else link type="primary" @click="openComp(row)">查看</el-button></template>
+            <template #default="{row}"><el-button v-if="row.status !== '已处理' && !ro" type="primary" size="small" plain @click="openComp(row)">处理</el-button><el-button v-else link type="primary" @click="openComp(row)">查看</el-button></template>
           </el-table-column>
         </el-table>
         <div class="tbl-foot"><span>断传与暂停的冻结由系统自动执行；运营负责确认处理方式、通知上游并跟进下游恢复。断传企业的跟进见 <a href="quality.html">数据质量监控</a>。</span></div>
@@ -117,7 +128,7 @@
           <span>变更申请截止 <b>2026-11-28 18:00</b></span>
           <span class="muted">最近预校验：{{ pre.time }}</span>
           <span class="flex1"></span>
-          <el-button size="small" type="primary" :loading="pre.running" @click="runPre"><el-icon><Refresh /></el-icon>执行预校验</el-button>
+          <el-button size="small" type="primary" :loading="pre.running" :disabled="ro" @click="runPre"><el-icon><Refresh /></el-icon>执行预校验</el-button>
         </div>
         <div class="task-head">
           <div class="box"><span>待生效变更</span><b class="num">4,860<em>条</em></b></div>
@@ -134,7 +145,7 @@
               <tbody>
                 <tr v-for="c in checks" :key="c.k">
                   <td><b>{{ c.t }}</b></td>
-                  <td>{{ c.rule }} <el-tag v-if="c.demo" size="small" type="warning" effect="plain">示例参数，待业务方确定</el-tag></td>
+                  <td>{{ noParam && c.ruleNo ? c.ruleNo : c.rule }} <el-tag v-if="c.demo" size="small" type="warning" effect="plain">示例参数，待业务方确定</el-tag></td>
                   <td class="c"><span class="num" style="color:#18a058">{{ $fmt(c.ok) }}</span></td>
                   <td class="c"><b v-if="c.bad" class="num" style="color:#e5484d">{{ c.bad }}</b><span v-else class="muted">0</span></td>
                   <td class="c"><el-button v-if="c.bad" link type="primary" @click="openFail(c)">查看</el-button><span v-else class="muted">—</span></td>
@@ -142,7 +153,7 @@
               </tbody>
             </table>
             <div class="tip-box blue small mt12">
-              <b>为什么集中生效：</b>若上游今天导出一批历史数据，明天换掉 1 家再导出，两份相减就是被换企业的全部历史。因此数据池成员按日期版本化，变更按周期集中生效，默认不重算历史；仅当新旧成员差集不少于 10 家且差集整体满足优势度门槛时，才允许按新成员重算历史。未通过校验的变更不生效，系统通知上游调整，超出部分可顺延到下一周期。
+              <b>为什么集中生效：</b>若上游今天导出一批历史数据，明天换掉 1 家再导出，两份相减就是被换企业的全部历史。因此数据池成员按日期版本化，变更按周期集中生效，默认不重算历史；仅当新旧成员差集{{ noParam ? '达到最小变更批量' : '不少于 ' + minBatch + ' 家' }}且差集整体满足优势度门槛时，才允许按新成员重算历史。未通过校验的变更不生效，系统通知上游调整，超出部分可顺延到下一周期。
             </div>
           </div>
           <div class="card tight" style="margin-bottom:0">
@@ -231,7 +242,7 @@
     </template>
     <template #footer>
       <el-button @click="compDlg = false">{{ curComp && curComp.status === '已处理' ? '关闭' : '取消' }}</el-button>
-      <el-button v-if="curComp && curComp.status !== '已处理'" type="primary" :disabled="!cf.methods.length" @click="doComp">确认处理</el-button>
+      <el-button v-if="curComp && curComp.status !== '已处理'" type="primary" :disabled="!cf.methods.length || ro" @click="doComp">确认处理</el-button>
     </template>
   </el-dialog>
 
@@ -239,9 +250,9 @@
   <el-dialog v-model="failDlg" :title="curFail ? curFail.t + ' · 未通过项' : ''" width="680px">
     <el-table v-if="curFail" :data="curFail.fails" size="small" border>
       <el-table-column prop="name" label="购买主体" min-width="200" />
-      <el-table-column prop="why" label="未通过原因" min-width="250" />
+      <el-table-column label="未通过原因" min-width="250"><template #default="{row}">{{ noParam && row.whyNo ? row.whyNo : row.why }}</template></el-table-column>
       <el-table-column label="处理" width="150" align="center">
-        <template #default="{row}"><el-tag v-if="row.sent" size="small" type="success">已通知上游调整</el-tag><el-button v-else link type="primary" @click="row.sent = true; $demo('已通知上游在 2026-11-28 18:00 前调整')">通知上游调整</el-button></template>
+        <template #default="{row}"><el-tag v-if="row.sent" size="small" type="success">已通知上游调整</el-tag><el-button v-else link type="primary" :disabled="ro" @click="row.sent = true; $demo('已通知上游在 2026-11-28 18:00 前调整')">通知上游调整</el-button></template>
       </el-table-column>
     </el-table>
     <div class="small muted mt12">截止时仍未通过的变更不生效：替换超额部分顺延到下一周期；低于最小规模的数据池自生效日起暂停提供聚合数据。</div>
@@ -309,9 +320,13 @@
     C('CP-1118-008', '下游断传', '合肥天润实业有限公司', '11-18 达到连续 10 天无有效上传并冻结，11-22 恢复上传（共断传 14 天）', 5, 5, '冻结 4 天后解冻；冻结天数顺延', '已处理', '2026-11-18 08:00'),
   ];
 
+  const STAFF = [{ n: '林若彤', r: '运营主管' }, { n: '何志远', r: '财务' }, { n: '周明轩', r: '超级管理员' }];
+  /* 最小变更批量（PV-33，防反推参数，示例值）：没有向下游公示 */
+  const MIN_BATCH = 10;
   STP.mount({
     data() {
       return {
+        staff: STAFF, me: '林若彤', minBatch: MIN_BATCH,
         tab: 'pool', kw: '', onlyLow: false, onlyChange: false, pools,
         drawer: false, cur: null, verFilter: '', vers: [],
         comps, compTypes: ['下游断传', '主动暂停', '退出', '收紧规则', '最小规模'], compFilter: '', compDlg: false, curComp: null, cf: { methods: [], notify: ['上游'], note: '' },
@@ -325,9 +340,9 @@
             { name: '中洲钢铁集团有限公司', why: '生效后有效企业 17 家（3 家冻结，补足申请 3 条尚未提交支付）', sent: true },
             { name: '另有 1 个购买主体（原型略）', why: '移除 4 家后有效企业 19 家', sent: false }] },
           { k: 'one', t: '单一生效数据池', rule: '每个购买主体（含关联企业）同一时间只有一个生效数据池。', ok: 312, bad: 0 },
-          { k: 'diff', t: '差集与历史重算条件', rule: '申请“按新成员重算历史”的 14 个主体：新旧成员差集不少于 10 家，且差集整体满足优势度门槛；不符合的按版本化保留历史。', ok: 9, bad: 5, fails: [
-            { name: '云岭钢铁集团有限公司', why: '差集 6 家，少于最小变更批量 10 家：不重算历史，趋势图标注口径变更点', sent: true },
-            { name: '另有 4 个购买主体（原型略）', why: '差集不足 10 家，或差集整体不满足优势度门槛', sent: true }] },
+          { k: 'diff', t: '差集与历史重算条件', rule: '申请“按新成员重算历史”的 14 个主体：新旧成员差集不少于 ' + MIN_BATCH + ' 家，且差集整体满足优势度门槛；不符合的按版本化保留历史。', ruleNo: '申请“按新成员重算历史”的 14 个主体：新旧成员差集达到最小变更批量，且差集整体满足优势度门槛；不符合的按版本化保留历史。', ok: 9, bad: 5, fails: [
+            { name: '云岭钢铁集团有限公司', why: '差集 6 家，少于最小变更批量 ' + MIN_BATCH + ' 家：不重算历史，趋势图标注口径变更点', whyNo: '变更批量不够：不重算历史，趋势图标注口径变更点', sent: true },
+            { name: '另有 4 个购买主体（原型略）', why: '差集不足 ' + MIN_BATCH + ' 家，或差集整体不满足优势度门槛', whyNo: '变更批量不够，或差集整体不满足优势度门槛', sent: true }] },
           { k: 'vis', t: '下游可见性', rule: '新增成员的上架方式允许该上游订阅（“只对指定厂家可见”的企业仅限被指定的厂家）；已暂停、退出的企业不可新增。', ok: 4458, bad: 2, fails: [
             { name: '昆仑钢铁股份有限公司', why: '新增的 2 家企业已于 11-22 暂停上传，不可新增', sent: false }] },
         ],
@@ -358,9 +373,13 @@
           { t: '已分配（待生效）', n: wait, c: '#409eff' }, { t: '未分配', n: p.quota - p.alloc - wait, c: '#d5dbe3' },
         ].filter((d) => d.n > 0);
       },
+      /* 财务：对本页只读（权限表），没有“防反推参数”的权限 */
+      ro() { return this.roleOf(this.me) === '财务'; },
+      noParam() { return this.roleOf(this.me) === '财务'; },
       verRows() { return this.vers.filter((v) => !this.verFilter || v.st === this.verFilter); },
     },
     methods: {
+      roleOf(n) { return STAFF.find((s) => s.n === n).r; },
       /* 已分配待生效：新增入池占用的未分配名额（替换不占用）。东岳为新增 14 家，名额包 200 个已全部分配 */
       waitOf(p) { return p.id === 'U20001' ? 14 : Math.min(3, p.chg, p.quota - p.alloc); },
       compTag(t) { return { 下游断传: 'danger', 主动暂停: 'warning', 退出: 'info', 收紧规则: 'primary', 最小规模: 'danger' }[t]; },
@@ -371,14 +390,16 @@
         this.compDlg = true;
       },
       doComp() {
+        if (this.ro) return;
         this.curComp.method = this.cf.methods.map((m) => (m === '冻结' ? '冻结名额' : m === '顺延' ? '剩余天数顺延' : '开放免费替换（不占替换额度）')).join('；');
         this.curComp.status = '已处理';
         this.compDlg = false;
         this.$demo('补偿已处理，已通知' + (this.cf.notify.join('、') || '相关方') + '，处理记录已留痕');
       },
       runPre() {
+        if (this.ro) return;
         this.pre.running = true;
-        setTimeout(() => { this.pre.running = false; this.pre.done = true; this.pre.time = '2026-11-24 14:20（手动，林若彤）'; this.$demo('预校验完成，未通过项已更新到校验表'); }, 900);
+        setTimeout(() => { this.pre.running = false; this.pre.done = true; this.pre.time = '2026-11-24 14:20（手动，' + this.me + '）'; this.$demo('预校验完成，未通过项已更新到校验表'); }, 900);
       },
       openFail(c) { this.curFail = c; this.failDlg = true; },
     },
