@@ -196,20 +196,37 @@ describe('谁在操作：按开发会话的角色对到原型的示例人员，�
     await refused('submitParamChange', { body: submit }, 403, 1102)
   })
 
-  it('已向下游公示的四项（k、优势度 1、优势度 2、最小数据池规模）的当前值：没有防反推参数权限的角色也拿得到，只有编码、名称和当前值；清单以外的不给；没登录 1101', async () => {
+  it('已向下游公示的十三项（DN-52 V0.28 修订，以透明账本为准）的当前值：没有防反推参数权限的角色也拿得到，只有编码、名称和当前值；清单以外的不给；没登录 1101', async () => {
     for (const role of ['OP_MASTER', 'OP_QUALITY', 'OP_FINANCE', 'OP_OPERATOR', 'OP_AUDITOR', 'OP_SUPER']) {
       devRole(role)
       const notice = await data<DisclosureNotice>('getDisclosureNotice')
-      expect(notice.items.map((i) => i.code), role).toEqual(['disclosure.k', 'disclosure.dominance1', 'disclosure.dominance2', 'disclosure.nMin'])
+      expect(notice.items.map((i) => i.code), role).toEqual([
+        'disclosure.nMin', 'disclosure.k', 'disclosure.dominance1', 'disclosure.dominance2', 'disclosure.minBackfillBatch',
+        'price.kPrice', 'price.dominance1', 'price.dominance2', 'price.otherBrandMinBrands', 'price.otherBrandMaxShare',
+        'price.rounding', 'price.coverageBands', 'price.finestTime',
+      ])
       expect(notice.items.map((i) => [i.value, i.valueLabel]), role).toEqual([
+        ['20', '20 家'],
         ['5', '5 家'],
         ['50', '50%'],
         ['80', '80%'],
-        ['20', '20 家'],
+        ['5', '5 家'],
+        ['8', '8 家'],
+        ['50', '50%'],
+        ['80', '80%'],
+        ['3', '3 个'],
+        ['50', '50%'],
+        ['10', '取整到 10 元/吨'],
+        ['30,60', '低于 30%、30%–60%、高于 60%'],
+        ['DAY_T1', '日，T+1'],
       ])
       for (const item of notice.items) {
-        expect(Object.keys(item).sort(), role).toEqual(['code', 'name', 'unit', 'value', 'valueLabel'])
+        const keys = Object.keys(item).sort()
+        expect(keys, role + ' ' + item.code).toEqual(expect.arrayContaining(['code', 'name', 'value', 'valueLabel']))
+        expect(keys.filter((k) => !['code', 'name', 'unit', 'value', 'valueLabel', 'effectiveFrom'].includes(k)), role + ' ' + item.code).toEqual([])
       }
+      /* 没有公示的不经这里出去 */
+      expect(notice.items.map((i) => i.code), role).not.toContain('disclosure.minChangeBatch')
     }
     writeMockSession({ loggedIn: false })
     await refused('getDisclosureNotice', {}, 401, 1101)

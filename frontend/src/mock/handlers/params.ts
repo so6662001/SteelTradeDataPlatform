@@ -476,7 +476,9 @@ function toItem(ctx: Ctx, p: ProtoParam): ParamItem {
 const registeredParams = (st: MockState): ProtoParam[] => st.params.filter((p) => REGISTERED[p.id])
 
 /** 需求 DN-52 向下游公示的几项，次序照公示页；和后端 PublishedDisclosureParams 一致 */
-const PUBLISHED = ['disclosure.k', 'disclosure.dominance1', 'disclosure.dominance2', 'disclosure.nMin']
+/** 已向下游公示的十三项（需求 DN-52，V0.28 修订：以透明账本“披露规则公示”为准），按账本的次序；和后端 PublishedDisclosureParams 一致。 */
+const PUBLISHED = ['disclosure.nMin', 'disclosure.k', 'disclosure.dominance1', 'disclosure.dominance2', 'disclosure.minBackfillBatch',
+  'price.kPrice', 'price.dominance1', 'price.dominance2', 'price.otherBrandMinBrands', 'price.otherBrandMaxShare', 'price.rounding', 'price.coverageBands', 'price.finestTime']
 
 function paramOf(st: MockState, paramType: string, objectKey: string): ProtoParam {
   const p = paramType === PARAM_TYPE ? registeredParams(st).find((x) => REGISTERED[x.id].code === objectKey) : undefined
@@ -932,9 +934,10 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
     ],
   })
 
-  /* 已向下游公示的几项（需求 DN-52：k 门槛、优势度 1、优势度 2、最小数据池规模）的当前值，运营后台里登录的人都能读
-   * （业务方 2026-12-04 确认，修订 OQ-466：已公示的当前值不算秘密）。照后端只给当前生效的值，不给在途变更、范围、默认值；
-   * 清单以外的参数不经这里出去。别的页面要写门槛数值的从这里取（地区与仓库页的“k = 5”）。 */
+  /* 已向下游公示的十三项（需求 DN-52，V0.28 修订：量类四项、最小回补批量、价格类八项）的当前值，运营后台里登录的人都能读
+   * （业务方 2026-12-04 确认，修订 OQ-466：已公示的当前值不算秘密；14:39、14:55 UTC：范围以透明账本为准，价格类现在就公示）。
+   * 照后端只给当前生效的值，不给在途变更、范围、默认值；清单以外的参数（最小变更批量等）不经这里出去。
+   * 别的页面要写门槛数值的从这里取（地区与仓库页的“k = 5”）。 */
   mocks.define('getDisclosureNotice', {
     handler() {
       const ctx = enter('read')
@@ -949,7 +952,7 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
     },
     examples: [
       { name: '有防反推参数权限的人（安全审计员）', before: asAdmin },
-      { name: '没有防反推参数权限的人（财务）：公示的四项照样看得到', before: asOutsider },
+      { name: '没有防反推参数权限的人（财务）：公示的各项照样看得到', before: asOutsider },
       { name: '没有登录', before: () => writeMockSession({ loggedIn: false }), error: 1101 },
     ],
   })
