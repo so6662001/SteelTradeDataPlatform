@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # 单机测试环境的统一入口。开发也用这一套。说明见 deploy/README.md。
 #
-#   deploy/env.sh up         启动数据库和中间件，并完成初始化
+#   deploy/env.sh up         启动数据库和中间件，并完成初始化，最后逐项自检（有不通过的以 1 退出）
+#   deploy/env.sh start      只做 up 的启动和初始化，不自检。给流水线用：自检另作一步 check，环境起来了自检失败也能看到后面各步的结果
 #   deploy/env.sh up-all     up 做的事都做，再把六个后端应用和前端打成容器一起启动
 #   deploy/env.sh up-apps    只构建并启动六个后端应用和前端（数据库和中间件要已经在运行，不会动它们）
 #   deploy/env.sh down-apps  只停掉并删除六个后端应用和前端的容器
@@ -206,6 +207,16 @@ cmd_up() {
   guard_same_checkout up
   infra_up
   cmd_check
+}
+
+# 流水线把“起环境”和“自检”分成两步（.github/workflows/check-all.yml）：环境没起来照旧在这里中止，
+# 自检失败由 check 那一步报出来，不挡住后面的检查。本机用 up 即可，行为不变。
+cmd_start() {
+  preflight
+  guard_same_checkout start
+  infra_up
+  say
+  say "数据库和中间件已经启动。自检：deploy/env.sh check"
 }
 
 cmd_up_all() {
@@ -1070,7 +1081,7 @@ print_access() {
 Redis              ${host}:${REDIS_PORT}
 RocketMQ           代理 ${host}:${ROCKETMQ_PROXY_PORT}（应用连这个），名称服务 ${host}:${ROCKETMQ_NAMESRV_PORT}
 对象存储 MinIO     http://${host}:${MINIO_PORT}，管理页面 http://${host}:${MINIO_CONSOLE_PORT}
-XXL-Job            http://${host}:${XXL_JOB_PORT}/xxl-job-admin  账号 admin，初始密码 123456
+XXL-Job            http://${host}:${XXL_JOB_PORT}/xxl-job-admin  登录账号见 deploy/README.md“账号”一节
 
 各应用用各自的数据库账号（docs/dev/architecture.md 第 3.2 节）：
   sdp-open-gateway   TiDB：sdp_gateway
@@ -1111,7 +1122,7 @@ usage() {
 main() {
   local cmd=${1:-}
   case $cmd in
-    up|down|reset|check|status)
+    up|start|down|reset|check|status)
       load_env
       "cmd_$cmd"
       ;;

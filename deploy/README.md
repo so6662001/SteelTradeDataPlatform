@@ -7,7 +7,8 @@
 ## 怎么用
 
 ```bash
-deploy/env.sh up          # 启动数据库和中间件，并完成初始化。第一次要下载镜像，约 14 GB
+deploy/env.sh up          # 启动数据库和中间件，并完成初始化，最后逐项自检。第一次要下载镜像，约 14 GB
+deploy/env.sh start       # 只做 up 的启动和初始化，不自检（流水线用：自检另作一步 check）
 deploy/env.sh up-all      # up 做的事都做，再把六个后端应用和前端打成容器一起启动
 deploy/env.sh up-apps     # 只构建并启动六个后端应用和前端（数据库和中间件要已经在运行，不会动它们）
 deploy/env.sh down-apps   # 只停掉并删除六个后端应用和前端的容器
@@ -191,7 +192,7 @@ deploy/env.sh logs tidb   # 看某个容器的日志
 - `sdp_migrator`：只给数据库迁移用，只有它能建表、改表。应用运行时不用它。
 - `xxl_job`：只给 XXL-Job 用，只能访问 `xxl_job` 库。
 
-密码在 `deploy/env.defaults`。这些密码只用于本机的测试环境。XXL-Job 调度中心的登录账号是 `admin`，初始密码 `123456`。
+密码在 `deploy/env.defaults`。**这组口令只用于本机和流水线（GitHub Actions）里的临时测试环境**，仓库是公开的，它们也是公开的：不得用于任何能从外网访问的环境，不得用于生产；生产和任何对外环境的口令另行生成、另行保管，不进版本库（业务方 2026-12-04 认可的做法）。XXL-Job 调度中心的登录账号是 `admin`，初始密码 `123456`（镜像自带的默认值，只在测试环境的回环口上；`env.sh up` 的输出里不再打印它）。
 
 授权分两层：
 

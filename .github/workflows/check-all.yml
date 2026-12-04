@@ -1,6 +1,6 @@
 # 持续集成：每次合并请求和主分支有新提交时，把全部检查跑一遍。
 #
-# 这里只做四件事：准备环境、起测试环境、调用 scripts/check-all.sh、把报告和截图收上来。
+# 这里只做五件事：准备环境、起测试环境、环境自检、调用 scripts/check-all.sh、把报告和截图收上来。
 # 检查的内容全在 scripts/check-all.sh 里，和本机跑的是同一个脚本，不要在这里另写一套。
 #
 # 对运行机器的要求（和 deploy/README.md“机器要求”一致）：
@@ -87,11 +87,21 @@ jobs:
           node --version
           pnpm --version
 
-      # 数据库和中间件。迁移脚本和分析库的建表脚本在这一步里自动执行，做完会自己跑一遍 check
+      # 数据库和中间件。迁移脚本和分析库的建表脚本在这一步里自动执行。环境没起来（容器不健康、迁移失败）在这里中止
       - name: 起测试环境
-        run: deploy/env.sh up
+        id: env-up
+        run: deploy/env.sh start
 
+      # 环境的逐项自检单独一步：失败就记为失败（不用 continue-on-error，界面上显示为失败），但不挡住后面的检查。
+      # 已知：TiDB v8.5.8 的两条授权探测在含修复的版本发布以前会失败（deploy/README.md“已知风险”，上线门槛），
+      # 所以在那之前这一步是红的，整次运行的结论也是失败；后面各步照跑，结果每次都看得到
+      - name: 测试环境自检
+        if: ${{ !cancelled() && steps.env-up.outcome == 'success' }}
+        run: deploy/env.sh check
+
+      # 环境起来了就跑全部检查，不管自检通没通过；任何一步失败，整次运行就是失败
       - name: 全部检查
+        if: ${{ !cancelled() && steps.env-up.outcome == 'success' }}
         run: scripts/check-all.sh
 
       - name: 测试环境的状态
