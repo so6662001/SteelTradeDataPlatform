@@ -42,8 +42,12 @@ class TimingTrialTest {
     private static final long TABLE_MILLIS = Long.getLong("jointcheck.tableSeconds", 600L) * 1000;
     /** 一组最多跑多久；到点以后剩下的表不再开始，记“没轮到”。Maven 的锁是各线共用的，不长时间占着。 */
     private static final long GROUP_MILLIS = Long.getLong("jointcheck.groupSeconds", 480L) * 1000;
-    /** 只跑名字里含这段文字的表（留空就是全部）。 */
-    private static final String ONLY = System.getProperty("jointcheck.only", "");
+    /** 只跑名字里含这些文字之一的表（逗号分开；留空就是全部）。 */
+    private static final List<String> ONLY = List.of(System.getProperty("jointcheck.only", "").split(","));
+    /** 只跑这几种稠密程度（逗号分开，写 sparse、medium、dense 或者中文名；留空就是全部）。 */
+    private static final List<String> ONLY_DENSITY = List.of(System.getProperty("jointcheck.density", "").split(","));
+    /** 从第几个种子开始（接着上一次没轮到的种子跑时用）。 */
+    private static final int FIRST_SEED = Integer.getInteger("jointcheck.firstSeed", 1);
     private static final int SEEDS = Integer.getInteger("jointcheck.seeds", 0);
 
     /**
@@ -51,11 +55,24 @@ class TimingTrialTest {
      * 企业数 = 平均数 × 最下级地区数 ÷（0.8 × reach × 一家企业选中一个最细成员的可能）。
      * 企业在地区上不是均匀的（越靠前的地区越容易被选中），所以同一张表里前面的地区稠、后面的地区稀。
      */
-    record Density(String name, double perCell) {
+    record Density(String name, String alias, double perCell) {
     }
 
-    static final List<Density> DENSITIES = List.of(new Density("稀疏", 1.5), new Density("中等", 5),
-            new Density("稠密", 15));
+    static final List<Density> DENSITIES = List.of(new Density("稀疏", "sparse", 1.5),
+            new Density("中等", "medium", 5), new Density("稠密", "dense", 15));
+
+    private static boolean selected(Spec spec, Density density) {
+        boolean name = false;
+        for (String part : ONLY) {
+            name |= spec.name().contains(part.trim());
+        }
+        boolean wanted = false;
+        for (String part : ONLY_DENSITY) {
+            String text = part.trim();
+            wanted |= text.isEmpty() || text.equals(density.name()) || text.equals(density.alias());
+        }
+        return name && wanted;
+    }
 
     private static final double P_TOP = 0.6;
     private static final double P_BELOW = 0.5;
@@ -275,10 +292,10 @@ class TimingTrialTest {
                 + "\t逐条线之后可见的格子数\t联立检查之后可见的格子数\t格子全部不显示\t最后查不出问题\t耗时ms\t结果\n");
         long groupStarted = System.nanoTime();
         int seeds = SEEDS > 0 ? SEEDS : 10;
-        for (int seed = 1; seed <= seeds; seed++) {
+        for (int seed = FIRST_SEED; seed <= seeds; seed++) {
             for (Density density : DENSITIES) {
                 for (Spec spec : specs) {
-                    if (!spec.name().contains(ONLY)) {
+                    if (!selected(spec, density)) {
                         continue;
                     }
                     String head = spec.kind() + '\t' + spec.name() + '\t' + spec.leafRegions() + '\t'
@@ -369,10 +386,10 @@ class TimingTrialTest {
         StringBuilder out = new StringBuilder(HEADER);
         long groupStarted = System.nanoTime();
         // 先把每张表的第一个种子跑一遍，再跑第二个：时间用完时每种大小至少都有结果
-        for (int seed = 1; seed <= seeds; seed++) {
+        for (int seed = FIRST_SEED; seed <= seeds; seed++) {
             for (Density density : DENSITIES) {
                 for (Spec spec : specs) {
-                    if (!spec.name().contains(ONLY)) {
+                    if (!selected(spec, density)) {
                         continue;
                     }
                     boolean late = (System.nanoTime() - groupStarted) / 1_000_000 > GROUP_MILLIS;

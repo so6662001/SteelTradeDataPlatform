@@ -1,0 +1,51 @@
+对象	名称	计量	统计维度模板	各级成员数（自上而下）	最细成员数	出处
+地区	省级			34		V46__md_region_seed.sql，level = 1
+地区	下面有地级的省级			31		同上（台湾、香港、澳门下面没有地级）
+地区	地级			342		同上，level = 2；各省的个数 [1, 1, 11, 11, 12, 14, 9, 13, 1, 13, 11, 16, 9, 11, 16, 18, 14, 14, 21, 14, 5, 2, 21, 9, 16, 7, 10, 14, 8, 5, 15]
+大类	建筑钢材	TONNAGE		4	4	V78__md_category_seed.sql 的 md_product（含“其他品名”）
+品名	建筑钢材 / 螺纹钢	TONNAGE	7101	3/11	11	V118__md_dim_seed.sql
+品名	建筑钢材 / 盘螺	TONNAGE	7101	2	2	V118__md_dim_seed.sql
+品名	建筑钢材 / 高线	TONNAGE	7101	2	2	V118__md_dim_seed.sql
+品名	建筑钢材 / 其他品名	TONNAGE	7105	（品名以下没有成员）	0	V118__md_dim_seed.sql
+大类	热轧板卷	TONNAGE		3	3	V78__md_category_seed.sql 的 md_product（含“其他品名”）
+品名	热轧板卷 / 热轧卷板	TONNAGE	7102	15/75	75	V118__md_dim_seed.sql
+品名	热轧板卷 / 热轧带钢	TONNAGE	7102	7/35	35	V118__md_dim_seed.sql
+品名	热轧板卷 / 其他品名	TONNAGE	7105	（品名以下没有成员）	0	V118__md_dim_seed.sql
+大类	中厚板	TONNAGE		3	3	V78__md_category_seed.sql 的 md_product（含“其他品名”）
+品名	中厚板 / 普碳中厚板	TONNAGE	7102	10/50	50	V118__md_dim_seed.sql
+品名	中厚板 / 低合金中厚板	TONNAGE	7102	10/50	50	V118__md_dim_seed.sql
+品名	中厚板 / 其他品名	TONNAGE	7105	（品名以下没有成员）	0	V118__md_dim_seed.sql
+大类	冷轧及涂镀	TONNAGE		4	4	V78__md_category_seed.sql 的 md_product（含“其他品名”）
+品名	冷轧及涂镀 / 冷轧卷板	TONNAGE	7102	9/36	36	V118__md_dim_seed.sql
+品名	冷轧及涂镀 / 镀锌板卷	TONNAGE	7102	8/32	32	V118__md_dim_seed.sql
+品名	冷轧及涂镀 / 彩涂板卷	TONNAGE	7102	5/15	15	V118__md_dim_seed.sql
+品名	冷轧及涂镀 / 其他品名	TONNAGE	7105	（品名以下没有成员）	0	V118__md_dim_seed.sql
+大类	管材	TONNAGE		7	7	V78__md_category_seed.sql 的 md_product（含“其他品名”）
+品名	管材 / 焊管	TONNAGE	7103	12/108	108	V118__md_dim_seed.sql
+品名	管材 / 镀锌管	TONNAGE	7103	11/88	88	V118__md_dim_seed.sql
+品名	管材 / 无缝管	TONNAGE	7103	10/80	80	V118__md_dim_seed.sql
+品名	管材 / 方矩管	TONNAGE	7103	13/117	117	V118__md_dim_seed.sql
+品名	管材 / 镀锌带方矩管	TONNAGE	7103	10/60	60	V118__md_dim_seed.sql
+品名	管材 / 热镀锌方矩管	TONNAGE	7103	13/104	104	V118__md_dim_seed.sql
+品名	管材 / 其他品名	TONNAGE	7105	（品名以下没有成员）	0	V118__md_dim_seed.sql
+大类	型钢	TONNAGE		5	5	V78__md_category_seed.sql 的 md_product（含“其他品名”）
+品名	型钢 / H 型钢	TONNAGE	7104	3/17/68	68	V118__md_dim_seed.sql
+品名	型钢 / 工字钢	TONNAGE	7104	2/8	8	V118__md_dim_seed.sql
+品名	型钢 / 槽钢	TONNAGE	7104	2/8	8	V118__md_dim_seed.sql
+品名	型钢 / 角钢	TONNAGE	7104	2/7/28	28	V118__md_dim_seed.sql
+品名	型钢 / 其他品名	TONNAGE	7105	（品名以下没有成员）	0	V118__md_dim_seed.sql
+大类	优特钢	TONNAGE		5	5	V78__md_category_seed.sql 的 md_product（含“其他品名”）
+品名	优特钢 / 碳结钢	TONNAGE	7105	3	3	V118__md_dim_seed.sql
+品名	优特钢 / 合结钢	TONNAGE	7105	3	3	V118__md_dim_seed.sql
+品名	优特钢 / 轴承钢	TONNAGE	7105	2	2	V118__md_dim_seed.sql
+品名	优特钢 / 齿轮钢	TONNAGE	7105	2	2	V118__md_dim_seed.sql
+品名	优特钢 / 其他品名	TONNAGE	7105	（品名以下没有成员）	0	V118__md_dim_seed.sql
+大类	不锈钢	TONNAGE		3	3	V78__md_category_seed.sql 的 md_product（含“其他品名”）
+品名	不锈钢 / 不锈钢冷轧卷板	TONNAGE	7105	3	3	V118__md_dim_seed.sql
+品名	不锈钢 / 不锈钢热轧卷板	TONNAGE	7105	2	2	V118__md_dim_seed.sql
+品名	不锈钢 / 其他品名	TONNAGE	7105	（品名以下没有成员）	0	V118__md_dim_seed.sql
+大类	配套辅材	QUANTITY		4	4	V78__md_category_seed.sql 的 md_product（含“其他品名”）
+品名	配套辅材 / 钢筋连接套筒	QUANTITY	7105	3/9	9	V118__md_dim_seed.sql
+品名	配套辅材 / 脚手架扣件	QUANTITY	7105	3/3	3	V118__md_dim_seed.sql
+品名	配套辅材 / 法兰	QUANTITY	7105	3	3	V118__md_dim_seed.sql
+品名	配套辅材 / 其他品名	QUANTITY	7105	（品名以下没有成员）	0	V118__md_dim_seed.sql
