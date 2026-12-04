@@ -195,4 +195,65 @@
             </plugin>
         </plugins>
     </build>
+
+    <!--
+      执行计划类的集成测试（类名以 PlanIT 结尾：造一批数据、ANALYZE TABLE、再 EXPLAIN 核对执行计划）对测试环境的 TiDB 内存
+      压力大，共用一个测试环境时和别的测试一起跑会被 TiDB 以 8176（超过 tidb-server 内存上限）取消（OQ-264、T-M0-10）。
+      业务方 2026-12-04 15:50 UTC 定：这一类从全量里拿出来、另一步串行单跑，两步都是必跑项，任一步失败整体失败；
+      不调 TiDB 的内存上限。scripts/check-all.sh 的 backend 步骤带 -Dsdp.planTests=exclude，backend-plan 步骤带 -Dsdp.planTests=only。
+      不带这个属性时（本机直接 ./mvnw verify）照旧全部一起跑。清单：find . -name '*PlanIT.java'。
+    -->
+    <profiles>
+        <profile>
+            <id>plan-tests-exclude</id>
+            <activation>
+                <property>
+                    <name>sdp.planTests</name>
+                    <value>exclude</value>
+                </property>
+            </activation>
+            <build>
+                <pluginManagement>
+                    <plugins>
+                        <plugin>
+                            <groupId>org.apache.maven.plugins</groupId>
+                            <artifactId>maven-surefire-plugin</artifactId>
+                            <configuration>
+                                <excludes>
+                                    <exclude>**/*PlanIT.java</exclude>
+                                </excludes>
+                            </configuration>
+                        </plugin>
+                    </plugins>
+                </pluginManagement>
+            </build>
+        </profile>
+        <profile>
+            <id>plan-tests-only</id>
+            <activation>
+                <property>
+                    <name>sdp.planTests</name>
+                    <value>only</value>
+                </property>
+            </activation>
+            <build>
+                <pluginManagement>
+                    <plugins>
+                        <plugin>
+                            <groupId>org.apache.maven.plugins</groupId>
+                            <artifactId>maven-surefire-plugin</artifactId>
+                            <configuration>
+                                <includes combine.self="override">
+                                    <include>**/*PlanIT.java</include>
+                                </includes>
+                                <!-- 一个 JVM 顺着跑，不并行，不复用上一类的进程状态 -->
+                                <forkCount>1</forkCount>
+                                <reuseForks>false</reuseForks>
+                            </configuration>
+                        </plugin>
+                    </plugins>
+                </pluginManagement>
+            </build>
+        </profile>
+    </profiles>
 </project>

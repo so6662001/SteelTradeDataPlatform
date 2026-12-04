@@ -561,7 +561,7 @@ export interface ParamInFlight {
 
 /** 已向下游公示的披露门槛的当前值 */
 export interface DisclosureNotice {
-  /** 按公示页的次序：k 门槛、优势度 1、优势度 2、最小数据池规模 */
+  /** 按公示页（下游透明账本“披露规则公示”）的次序，清单见 getDisclosureNotice 的说明 */
   items: DisclosureNoticeItem[]
 }
 
@@ -4279,13 +4279,17 @@ export function listParams(params: ListParamsParams = {}, options?: ApiCallOptio
 }
 
 /**
- * 已向下游公示的披露门槛的当前值。GET /api/biz/disclosure-notice
+ * 已向下游公示的披露参数的当前值。GET /api/biz/disclosure-notice
  *
- * 需求 DN-52 向下游公示的几项披露门槛（k 门槛、优势度 1、优势度 2、最小数据池规模）此刻生效的值。
+ * 需求 DN-52（V0.28 修订）向下游透明账本公示的各项披露参数此刻生效的值，按账本的次序，共二十项：最小数据池规模、k 门槛、
+ * 优势度 1、优势度 2、企业数展示区间、吨位修约、最细地区粒度、最细时间粒度、池变更频率、每周期可替换比例上限、
+ * 回补生效周期、最小回补批量、k_价、价格优势度 1、价格优势度 2、“其他品牌”最少品牌数、“其他品牌”单一品牌占比上限、
+ * 均价修约、价格覆盖率区间、价格最细时间粒度与延迟（价格类的现在就公示，不等上游价格功能开放）。
+ * 清单以 sdp-common 的 PublishedDisclosureParams 为准。
  * 业务方 2026-12-04 确认（修订 OQ-466）：已经向下游公示的当前值不算秘密，可以出现在别的页面的说明文字里，
  * 所以运营后台里任何登录的人都能读；别的页面要写门槛数值的从这里取，不经参数列表。
  * 只给当前生效的值：在途的变更、历史版本、取值范围、默认值这些参数页才有的内容不在这里；
- * 公示清单以外的参数（k_价等）也不经这里出去。
+ * 公示清单以外的参数（最小变更批量、上卷保留成员数等）也不经这里出去。
  */
 export function getDisclosureNotice(options?: ApiCallOptions): Promise<DisclosureNotice> {
   return request<DisclosureNotice>('/biz/disclosure-notice', { ...options, method: 'GET', operationId: 'getDisclosureNotice' })
