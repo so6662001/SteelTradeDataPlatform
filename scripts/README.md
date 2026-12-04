@@ -12,12 +12,13 @@ deploy/env.sh up          # 先把测试环境起起来（已经起着就不用�
 scripts/check-all.sh      # 全部检查
 ```
 
-依次跑四步：
+依次跑五步：
 
 | 步骤 | 命令 | 里面有什么 |
 |---|---|---|
 | `repo` | `scripts/check-repo.sh` | 仓库结构 |
-| `backend` | `cd backend && ./mvnw clean verify` | 编译、代码规范（Checkstyle）、单元测试、集成测试（连测试环境里真的 TiDB、StarRocks）、架构测试和守卫测试 |
+| `backend` | `cd backend && ./mvnw clean verify -Dsdp.planTests=exclude` | 编译、代码规范（Checkstyle）、单元测试、集成测试（连测试环境里真的 TiDB、StarRocks）、架构测试和守卫测试；**不含**执行计划类的集成测试 |
+| `backend-plan` | `cd backend && ./mvnw test -Dsdp.planTests=only` | 执行计划类的集成测试（类名以 `PlanIT` 结尾：造一批数据、`ANALYZE TABLE`、`EXPLAIN` 核对执行计划），接在 `backend` 后面单独串行跑，这时没有别的测试在打测试环境。必跑项，不能单独跳过，失败即整体失败，汇总里单列它的测试数。拆开的原因：共用一个 TiDB 时它们和别的测试一起跑会被 8176（内存上限）取消；业务方 2026-12-04 定拆成串行必跑的一步，不调 TiDB 内存（OQ-264、T-M0-10）。清单：`cd backend && find . -name '*PlanIT.java'`（2026-12-04 共 21 个类，见 docs/dev/tasks/M0.md T-M0-10 的记录） |
 | `frontend` | `cd frontend && pnpm check` | 类型检查、代码规范（ESLint）、单元测试（Vitest）、构建、构建产物检查 |
 | `e2e` | `cd e2e && pnpm check` | 类型检查、三端外壳的端到端用例（Playwright）、外壳与原型的并排比对 |
 
@@ -27,7 +28,7 @@ scripts/check-all.sh      # 全部检查
 
 ```bash
 scripts/check-all.sh --skip-e2e               # 不跑端到端，汇总里会写明“跳过”
-scripts/check-all.sh --only backend           # 只跑后端
+scripts/check-all.sh --only backend           # 只跑后端（backend 和 backend-plan 两步）
 scripts/check-all.sh --only frontend,e2e      # 只跑前端和端到端
 scripts/check-all.sh --fail-fast              # 有一步失败就停（默认是接着跑完，一次看全）
 scripts/check-all.sh --help                   # 全部选项和环境变量
