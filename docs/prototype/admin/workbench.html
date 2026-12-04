@@ -38,9 +38,25 @@
 <body>
 <div id="app"></div>
 <script type="text/x-template" id="page">
-<app-layout portal="admin" active="workbench" title="运营工作台"
+<app-layout portal="admin" :user="me" :role="roleOf(me)" active="workbench" title="运营工作台"
   desc="聚合平台规模、今日 T+1 发布状态与各模块待办。平台人员默认不可查看下游企业上传明细，工作台只展示状态、计数与质量指标。">
   <template #actions>
+    <!-- 操作人切换（PRD 01 第 3.4 节：六类后台角色都能进运营工作台）。
+         需求 21.28 第四部分第 3 件（业务方 2026-12-04 15:15 UTC），PRD V1.17 的 PG-O01：待复核（未生效）的分品类披露粒度变更，
+         这条消息只给有权提交或复核它的角色看，其他角色整条不出现；有权的角色照 PRD 01 第 3.4 节“防反推参数”一行（V1.8 说明：分品类披露粒度看这一行），
+         是安全审计员和超级管理员。待办“待复核的关键配置变更”里的“披露粒度 1”也只对这两类角色计数。
+         同一行的“防反推参数 1”照同一规则（协调方 2026-12-04 15:57 UTC，按现有规则推出，已告知业务方）：没有“防反推参数”权限的角色
+         （主数据管理员、数据质量专员、财务）看不到待生效、待复核的参数变更，计数也不出现；运营对防反推参数只读，看得到这一项。
+         各大类已生效的披露粒度（供需匹配表、已发布的公告）算公开信息，各角色照常显示。
+         业务方 2026-12-04 16:06 UTC：披露粒度变更只有安全审计员、超级管理员能提交和复核；这条消息的“去处理”指向防反推参数页（提交和复核的入口暂时放在那一页），
+         申请编号改为那一页的 CHG-20261124-01（原来是全品类主数据工作台的 MDC-1124-002）。
+         切换只影响这两处；权限表里带 * 的角色各自能看到工作台的哪些部分没有画 -->
+    <el-dropdown trigger="click" @command="v => me = v">
+      <el-button><el-icon><UserFilled /></el-icon>原型状态 · 当前操作人：{{ me }}（{{ roleOf(me) }}）<el-icon class="el-icon--right"><ArrowDown /></el-icon></el-button>
+      <template #dropdown><el-dropdown-menu>
+        <el-dropdown-item v-for="s in staff" :key="s.n" :command="s.n" :disabled="s.n===me">{{ s.n }}（{{ s.r }}）</el-dropdown-item>
+      </el-dropdown-menu></template>
+    </el-dropdown>
     <span class="muted small">今天 {{ today }}（周二）　最新数据日期 {{ dataDate }}</span>
     <el-button @click="$file('刷新工作台', '重新拉取各模块的待办计数；原型里的数字是固定的示例')"><el-icon><Refresh /></el-icon>刷新</el-button>
     <el-button type="primary" @click="annDlg = true"><el-icon><Promotion /></el-icon>发布公告</el-button>
@@ -105,8 +121,8 @@
       <div class="todo-group">{{ g.group }}</div>
       <div class="grid c4" style="margin-bottom:0">
         <a class="todo-item" v-for="t in g.items" :key="t.t" :href="t.href">
-          <div class="n num" :class="t.lv">{{ $fmt(t.n) }}</div>
-          <div class="t">{{ t.t }}<span>{{ t.d }}</span></div>
+          <div class="n num" :class="t.lv">{{ $fmt(t.parts ? cfgTodo(t).n : t.n) }}</div>
+          <div class="t">{{ t.t }}<span>{{ t.parts ? cfgTodo(t).d : t.d }}</span></div>
           <el-icon class="go"><ArrowRight /></el-icon>
         </a>
       </div>
@@ -165,7 +181,7 @@
     </el-table>
     <div class="tbl-foot">
       <span>屏蔽率 = 上游在该地区 × 品类下查询命中的单元格中，被屏蔽的单元格占比。此处只统计计数与比率，不涉及任何单家企业的销量、库存、价格。分地区的数暂不向上游提供（临时限制），这张表是限制以前的统计；限制期间怎么统计待确认（需求 N-103（6），OQ-451）。</span>
-      <span>披露粒度可在 <a href="master-category.html">全品类主数据工作台</a> 按品类调整</span>
+      <span>披露粒度由安全审计员、超级管理员在 <a href="privacy-params.html">防反推参数</a> 页按品类调整</span>
     </div>
   </div>
 
@@ -181,7 +197,7 @@
     </div>
     <div class="card">
       <div class="card-title"><span>通知<small>系统与流程通知</small></span><span class="right"><el-button size="small" link type="primary" @click="readAll">全部标为已读</el-button></span></div>
-      <div class="ann-item" v-for="n in notices" :key="n.title">
+      <div class="ann-item" v-for="n in noticesShown" :key="n.title">
         <span class="dot" :class="n.read ? '' : n.lv" style="margin-top:7px"></span>
         <div class="bd" :class="{muted: n.read}">{{ n.title }}<span>{{ n.time }} · {{ n.src }}</span></div>
         <a :href="n.href">去处理</a>
@@ -237,10 +253,14 @@
   /* 图例与右侧坐标轴名称错开；柱状图所在的右轴从 0 起 */
   const fixAxis = (o) => { o.grid.top = 58; o.yAxis[1].scale = false; o.yAxis[1].min = 0; return o; };
 
+  const STAFF = [{ n: '林若彤', r: '运营主管' }, { n: '赵启明', r: '主数据管理员' }, { n: '孙雅婷', r: '数据质量专员' }, { n: '何志远', r: '财务' }, { n: '吴靖', r: '安全审计员' }, { n: '周明轩', r: '超级管理员' }];
+  const GRAIN_ROLES = ['安全审计员', '超级管理员'];
+  const PARAM_ROLES = ['运营主管', '安全审计员', '超级管理员'];
   STP.mount({
     data() {
       return {
         SRC: M.REF.source, srcColor: ['#409eff', '#18a058', '#f7b500', '#a0a9b6'], srcTotal: M.REF.source.reduce((s, x) => s + x.n, 0),
+        staff: STAFF, me: '林若彤',
         today: M.TODAY, dataDate: M.DATA_DATE, annDlg: false, pubDlg: false, matchView: 'high',
         ann: { to: '全部', type: '规则与参数变更', title: '', body: '', ch: ['站内信'] },
         pubSteps: [
@@ -277,7 +297,7 @@
           ] },
           { group: '安全审计与关键配置', items: [
             { n: 3, t: '异常查询告警', d: '待处置 2，终止服务待复核 1', href: 'audit.html', lv: 'hot' },
-            { n: 4, t: '待复核的关键配置变更', d: '防反推参数 1、披露粒度 1、带动奖励规则 1、定价 1；分段字典与达标参数同样须双人复核', href: 'privacy-params.html', lv: 'warm' },
+            { n: 4, t: '待复核的关键配置变更', parts: [{ t: '防反推参数', n: 1, need: 'param' }, { t: '披露粒度', n: 1, need: 'grain' }, { t: '带动奖励规则', n: 1 }, { t: '定价', n: 1 }], tail: '；分段字典与达标参数同样须双人复核', href: 'privacy-params.html', lv: 'warm' },
             { n: 3, t: '明细访问工单', d: '待企业授权 2，授权中 1', href: 'audit.html', lv: '' },
           ] },
         ],
@@ -299,7 +319,7 @@
           { to: '上游', title: '2026 年第三季度带动奖励（奖励名额）已核算发放，请在“协议户邀请与接入”查看', time: '2026-10-12 11:00', by: '林若彤', status: '已发布，送达 312 家' },
         ],
         notices: [
-          { title: '披露粒度变更 MDC-1124-002 待复核：管材最细地区由地级市调整到省', time: '今天 09:26', src: '关键配置', lv: 'err', href: 'master-category.html', read: false },
+          { title: '披露粒度变更 CHG-20261124-01 待复核：管材最细地区由地级市调整到省', time: '今天 09:26', src: '关键配置', lv: 'err', href: 'privacy-params.html', read: false, grainPending: true },
           { title: '异常查询告警 AL-20261123-0007：1 个购买主体 10 分钟内提交 46 次仅相差一个筛选项的查询', time: '昨天 20:19', src: '审计与风控', lv: 'err', href: 'audit.html', read: false },
           { title: '2026-12-01 生效批次预校验：3 个购买主体替换比例超过 20%', time: '今天 08:05', src: '数据池管理', lv: 'warn', href: 'pools.html', read: false },
           { title: '不锈钢大类待映射积压连续 3 日上升，当前 239 项', time: '昨天 18:20', src: '主数据', lv: 'warn', href: 'master-category.html', read: false },
@@ -317,6 +337,11 @@
       };
     },
     computed: {
+      /* 有权提交或复核分品类披露粒度变更的角色 */
+      grainRight() { return GRAIN_ROLES.indexOf(this.roleOf(this.me)) >= 0; },
+      /* 有“防反推参数”权限的角色（运营只读、安全审计员、超级管理员）：看得到待生效、待复核的参数变更 */
+      paramRight() { return PARAM_ROLES.indexOf(this.roleOf(this.me)) >= 0; },
+      noticesShown() { return this.notices.filter((n) => !n.grainPending || this.grainRight); },
       todoTotal() { return this.todos.reduce((a, g) => a + g.items.length, 0); },
       /* 上游厂家按资格品类分列（示例数据；合计与顶部指标卡、厂家资格审核页一致） */
       kindRows() {
@@ -347,10 +372,15 @@
       },
     },
     methods: {
+      roleOf(n) { return STAFF.find((s) => s.n === n).r; },
+      cfgTodo(t) {
+        const ps = t.parts.filter((p) => !p.need || (p.need === 'grain' ? this.grainRight : this.paramRight));
+        return { n: ps.reduce((a, p) => a + p.n, 0), d: ps.map((p) => p.t + ' ' + p.n).join('、') + t.tail };
+      },
       invite(row) { row.task = true; this.$demo('已创建定向邀约任务：' + row.region + ' · ' + row.cat + '，指派给运营 林若彤'); },
       readAll() { this.notices.forEach((n) => { n.read = true; }); this.$demo('已全部标为已读'); },
       publish() {
-        this.anns.unshift({ to: this.ann.to, title: this.ann.title, time: '2026-11-24 14:10', by: '林若彤', status: '已发布，送达中' });
+        this.anns.unshift({ to: this.ann.to, title: this.ann.title, time: '2026-11-24 14:10', by: this.me, status: '已发布，送达中' });
         this.annDlg = false; this.ann.title = ''; this.ann.body = '';
         this.$demo('公告已发布');
       },

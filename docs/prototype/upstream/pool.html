@@ -236,7 +236,7 @@
         <li><b>下一周期统一生效：</b>本次调整在 <b>2026-12-01</b> 统一生效，周期内不可反复调整。</li>
         <li><b>历史默认不重算：</b>2026-12-01 之前的数据仍按旧成员集合展示，趋势图在变更日标注“口径变更”。</li>
         <li><b>替换有上限：</b>每周期替换不超过在用名额的 20%（本周期 37 个，已用 {{ stat.used }} 个，剩余 {{ 37 - stat.used }} 个）。</li>
-        <li><b>按新成员重算历史：</b>仅当新旧成员差集不少于 {{ minBatch }} 家时可选。</li>
+        <li><b>按新成员重算历史：</b>仅当新旧成员差集达到最小变更批量时可选；选历史数据时页面会告诉你“已达到”还是“未达到”。</li>
       </ol>
     </div>
     <el-form label-width="104px" class="mt16">
@@ -274,15 +274,18 @@
         <div class="muted small">减少已购名额数（降配）只能在续费时进行，下一订阅周期生效。数据池有效企业少于 {{ $PV.nMin }} 家时，聚合数据暂停提供。</div>
       </el-form-item>
       <el-form-item label="生效日期"><b class="num">2026-12-01</b><span class="muted small" style="margin-left:10px">每自然月调整 1 次，下一周期统一生效</span></el-form-item>
+      <!-- 需求 PV-33 的 V0.28 说明、21.28 第四部分第 1 件（业务方 2026-12-04 15:15 UTC），PRD V1.17：最小变更批量不向下游公示，对厂家也不显示数值，
+           只告诉厂家“已达到 / 未达到”；上游侧的接口不返回门槛值，只返回是否达到。
+           原来这两句里和结论并列的“移出 N 家、移入 M 家”一并去掉（和结论放在一起能读出门槛的范围）；厂家自己选了哪些企业、待生效变更的名单照常显示 -->
       <el-form-item label="历史数据">
         <el-radio-group v-model="adj.history" style="display:block">
           <el-radio value="keep" style="display:flex;height:auto;margin:4px 0">历史不重算（默认）<span class="muted small" style="margin-left:8px">变更日前的数据按旧成员集合展示</span></el-radio>
           <el-radio value="recalc" :disabled="!recalcOk" style="display:flex;height:auto;margin:4px 0">按新成员重算历史</el-radio>
         </el-radio-group>
         <div v-if="!recalcOk" class="tip-box small" style="width:100%;margin-top:4px">
-          <el-icon style="vertical-align:-2px"><Lock /></el-icon> 当前不可选：算上本次调整，新旧成员差集为移出 <b>{{ diff.out }}</b> 家、移入 <b>{{ diff.in }}</b> 家，任一侧少于最小变更批量 {{ minBatch }} 家即不可重算。差集过小时重算历史，新旧两份历史相减可推算出被替换企业的数据，因此不提供。
+          <el-icon style="vertical-align:-2px"><Lock /></el-icon> 当前不可选：算上本次调整，新旧成员差集<b>未达到</b>最小变更批量（移出、移入两侧都要达到）。差集过小时重算历史，新旧两份历史相减可推算出被替换企业的数据，因此不提供。
         </div>
-        <div v-else class="tip-box green small" style="width:100%;margin-top:4px">新旧成员差集为移出 <b>{{ diff.out }}</b> 家、移入 <b>{{ diff.in }}</b> 家，已达到最小变更批量 {{ minBatch }} 家，可选择重算。提交后系统还会校验差集整体是否满足披露条件，不满足时仍按“历史不重算”处理。</div>
+        <div v-else class="tip-box green small" style="width:100%;margin-top:4px">算上本次调整，新旧成员差集<b>已达到</b>最小变更批量，可选择重算。提交后系统还会校验差集整体是否满足披露条件，不满足时仍按“历史不重算”处理。</div>
       </el-form-item>
     </el-form>
     <el-checkbox v-model="adj.agree">我已知晓：调整在 2026-12-01 统一生效，生效前可撤销，生效后本周期内不可再次调整{{ adj.history === 'keep' ? '；历史数据不重算' : '' }}</el-checkbox>
@@ -406,11 +409,12 @@
     template: `<span v-if="e.mode === '匿名'" class="anon-name">{{ e.anon }}</span><span v-else>{{ e.name }}</span>`,
   };
 
+  const RECALC_REACHED = (d) => d.out >= 10 && d.in >= 10;
   STP.mount({
     components: { 'ent-name': EntName },
     data() {
       return {
-        NS_CAT: STP.NS_CAT, tab: 'list', rows: ROWS, pending: PENDING, history: HISTORY, cands: CAND, minBatch: 10,
+        NS_CAT: STP.NS_CAT, tab: 'list', rows: ROWS, pending: PENDING, history: HISTORY, cands: CAND,
         f: { region: [], cat: '', st: '', mode: '', kw: '' }, page: 1, pageSize: 10, seq: 20,
         stOpts: [{ k: 'on', t: '生效中' }, { k: 'off', t: '冻结 · 断传' }, { k: 'pause', t: '冻结 · 暂停' }, { k: 'in', t: '待生效 12-01' }, { k: 'out', t: '待移出 12-01' }],
         adj: { show: false, mode: 'replace', outId: '', inId: '', addIds: [], removeIds: [], history: 'keep', agree: false },
@@ -469,7 +473,8 @@
         const i = p.filter((x) => x.in).length + (a.mode === 'replace' ? (a.inId ? 1 : 0) : a.mode === 'add' ? a.addIds.length : 0);
         return { out: o, in: i };
       },
-      recalcOk() { return this.diff.out >= this.minBatch && this.diff.in >= this.minBatch; },
+      /* 是否达到最小变更批量：接口只返回是或否，不返回门槛值（PV-33 的 V0.28 说明）。RECALC_REACHED 模拟后端的判定，页面上不出现这个数 */
+      recalcOk() { return RECALC_REACHED(this.diff); },
       adjReady() {
         const a = this.adj;
         if (!a.agree) return false;

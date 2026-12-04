@@ -170,6 +170,18 @@
         <div class="tip-box green small mt12">价格上传由你自愿开启，默认关闭。未开启时，你的数据不进入任何价格指标。</div>
       </div>
     </div>
+    <!-- 分品类披露粒度（需求 DN-52 的 V0.28 说明、21.28 第四部分第 2 件，业务方 2026-12-04 15:15 UTC；PRD V1.17 的 PG-D09）：
+         分品类披露粒度算公开信息，公示里补上各大类已生效的最细地区、最细时间粒度；只放已生效的，不放待复核、待生效的。
+         品类和取值与全品类主数据工作台的配置、运营工作台和已发公告的文字是同一份（M.categories）。
+         照条文带各大类“品名以下查询的整周期”一列：取全品类主数据工作台上各大类现在的值（单独设了的用单独设的，没有单独设的用全平台默认值） -->
+    <div class="small muted mb8">分品类的地区、时间粒度<span style="margin-left:8px">只列已经生效的</span></div>
+    <table class="plain-table rule-table" style="margin-bottom:12px">
+      <thead><tr><th style="width:320px">品类</th><th style="width:150px">最细地区、最细时间</th><th style="width:150px">品名以下查询的整周期</th><th>对你意味着什么</th></tr></thead>
+      <tbody>
+        <tr v-for="g in catGrain" :key="g.cats"><td><b>{{ g.cats }}</b></td><td class="v" style="white-space:normal">{{ g.geo }}、{{ g.time }}</td><td class="v">整{{ g.whole }}</td><td>{{ g.mean }}</td></tr>
+      </tbody>
+    </table>
+    <div class="small muted" style="margin:-4px 0 12px;line-height:1.7">“品名以下查询的整周期”是厂家查到规格这一级时，时间范围起止要对齐的周期，见下方三项处理的第 1 项。样本少的品类粒度设得更粗，屏蔽会少一些；粒度调整前通知全部下游企业。分省、分市的数现在暂不给厂家（临时限制），地区粒度要到恢复提供以后才用得上。<template v-if="ns">非钢材品类的地区、时间粒度后台和公告里还没有写出，这里没有列。<el-tag size="small" type="warning" style="margin-left:4px">待确认</el-tag></template></div>
     <!-- 规格披露到哪一层（DN-52） -->
     <div class="small muted mb8">规格披露到哪一层</div>
     <table class="plain-table rule-table" style="margin-bottom:12px">
@@ -472,6 +484,16 @@
     : [{ name: '建筑钢材', main: true, n: 19, d: 2, note: '生产建筑钢材的订阅厂家' },
       { name: '热轧板卷', n: 9, d: 1, note: '其中 1 家是原有订阅厂家在 2026-10-08 增加了资格品类“热轧板卷”' },
       { name: '配套辅材', n: 3, d: 0, note: '生产配套辅材（非钢材）的订阅厂家，按数量披露' }];
+  /* 分品类披露粒度：取各钢材大类此刻生效的最细地区、最细时间、品名以下查询的整周期（和全品类主数据工作台同一份数据），取值相同的大类并成一行；比全平台最细粒度更粗的排在前面 */
+  const CAT_GRAIN = (() => {
+    const first = ['不锈钢', '优特钢'], pri = (n) => (first.indexOf(n) >= 0 ? first.indexOf(n) : 9);
+    const m = {};
+    M.fullCats.filter((c) => c.steel !== false).forEach((c) => { const whole = M.DIM_OPT.wholeOwn[c.name] || M.DIM_OPT.d2Combo.def.time, k = c.geo + '|' + c.time + '|' + whole; (m[k] = m[k] || { geo: c.geo === '市' ? '地级市' : '省', time: c.time, whole, names: [], fine: c.geo === '市' && c.time === '日' }).names.push(c.name); });
+    return Object.keys(m).map((k) => m[k]).sort((a, b) => a.fine - b.fine).map((g) => ({
+      cats: g.names.slice().sort((a, b) => pri(a) - pri(b)).join('、'), geo: g.geo, time: g.time, whole: g.whole,
+      mean: g.fine ? '与上面的“最细粒度”相同' : '厂家查这些大类，地区最细到' + g.geo + '、时间最细到' + g.time + '，看不到' + (g.geo === '省' ? '地级市' : '') + (g.geo === '省' && g.time !== '日' ? '和' : '') + (g.time !== '日' ? '按日、按周' : '') + '的数',
+    }));
+  })();
   STP.mount({
     data() {
       return {
@@ -520,6 +542,7 @@
         wholeCoarser: M.periodUnits().slice(1).join('、'),
         /* 示例表的合计：一个整月 22,340 吨，按上一个整周期的天数折算 */
         wholeTotal: (() => { const rg = M.lastWhole(M.DIM_OPT.d2Combo.def.time, 1); return Math.round(22340 * (Math.round((new Date(rg[1]) - new Date(rg[0])) / 864e5) + 1) / 31 / 10) * 10; })(),
+        catGrain: CAT_GRAIN,
         /* 规格披露到哪一层（DN-52）：与运营后台“品名披露粒度”的配置一致 */
         openRows: [
           { prod: '管材（焊管、镀锌管、无缝管、方矩管、镀锌带方矩管、热镀锌方矩管）', to: '单一规格 × 实际壁厚，不分段', mean: '厂家看到每个规格、每个壁厚各自的合计，如 50*100 × 2.75。样本不足的壁厚合并披露，仍不足的只显示这个规格的合计' },

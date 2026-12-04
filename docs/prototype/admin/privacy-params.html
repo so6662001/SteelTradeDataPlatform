@@ -121,21 +121,32 @@
         </template>
 
         <div class="grp-title"><i></i>分品类披露粒度<small>各品类最细可查的地区、时间、规格层级可单独配置，样本稀疏的品类默认更粗（PV-61）；规格层级的开放与标准化深度挂钩（PV-63）</small>
-          <span style="flex:1"></span><a href="master-category.html" style="font-weight:400;font-size:13px">去全品类主数据工作台配置 ›</a></div>
+          <span style="flex:1"></span><el-tag size="small" type="warning">入口位置待确认</el-tag></div>
+        <!-- 业务方 2026-12-04 16:06 UTC：分品类披露粒度变更只有安全审计员和超级管理员能提交和复核，主数据管理员、运营不能（PRD 01 第 3.4 节“防反推参数”一行）。
+             PRD 07 的 PG-O07 把“配置披露粒度”写在全品类主数据工作台，安全审计员进不了那一页；提交和复核的入口暂时放在本页（原型暂取的位置，待确认），
+             沿用本页参数变更的规矩：同一个修改弹窗、待复核、待生效、变更历史、生效前撤销、提交人不能复核自己的申请 -->
+        <div class="tip-box blue small mb12" style="line-height:1.75"><b>分品类披露粒度的变更只有安全审计员、超级管理员能提交和复核</b>，主数据管理员、运营不能（业务方 2026-12-04 16:06 UTC）。入口放在这张表的“修改”里，<b>沿用本页参数变更的规矩</b>：提交后由另一位有这项权限的人复核，提交人不能复核自己的申请；调粗算收紧，调细算放宽，一处调细、一处调粗的算放宽；提前公告、生效日期、生效前撤销都和参数变更一样，变更单列在“待复核变更”“待生效变更”“变更历史”里。全品类主数据工作台只读显示各大类已生效的值。<el-tag size="small" type="warning" style="margin-left:4px">待确认</el-tag> 入口放在本页是原型暂取的位置。</div>
         <el-table :data="catGrain" border size="small">
           <el-table-column prop="name" label="大类" min-width="120" />
           <el-table-column label="标准化深度" width="150"><template #default="{row}"><el-tag size="small" :type="row.depth==='L4' ? 'success' : row.depth==='L3' ? 'primary' : 'info'">{{ row.depth }} · {{ row.depthName }}</el-tag></template></el-table-column>
           <el-table-column label="最细地区粒度" width="130"><template #default="{row}">{{ row.geo==='市' ? '地级市' : '省' }}</template></el-table-column>
           <el-table-column label="最细时间粒度" width="130"><template #default="{row}">{{ row.time }}<span v-if="row.time==='日'">（T+1）</span></template></el-table-column>
           <el-table-column width="150"><template #header>品名以下的整周期<span class="level-tag">V0.13</span></template><template #default="{row}">整{{ wholeOf(row) }}<el-tag size="small" :type="row.own ? 'warning' : 'info'" effect="plain" style="margin-left:6px">{{ row.own ? '单独设' : '按默认值' }}</el-tag></template></el-table-column>
-          <el-table-column label="规格段下钻" width="130"><template #default="{row}"><span v-if="row.depth==='L4'"><span class="dot ok"></span>已开放</span><span v-else class="muted"><span class="dot"></span>未开放</span></template></el-table-column>
-          <el-table-column label="上游下钻到未开放层级时" min-width="260"><template #default="{row}"><span class="muted">{{ row.geo==='市' && row.time==='日' && row.depth==='L4' ? '—' : '提示“该品类暂不提供此粒度”，不返回任何数值' }}</span></template></el-table-column>
-          <el-table-column label="近 30 日量指标屏蔽率" width="170" align="right"><template #default="{row}"><span class="num">{{ row.mask.toFixed(1) }}%</span></template></el-table-column>
+          <el-table-column label="最细规格层级" width="130"><template #default="{row}">{{ SPEC_T[row.spec] }}<div class="small"><span v-if="row.spec>=4"><span class="dot ok"></span>规格段下钻已开放</span><span v-else class="muted"><span class="dot"></span>规格段下钻未开放</span></div></template></el-table-column>
+          <el-table-column label="上游下钻到未开放层级时" min-width="200"><template #default="{row}"><span class="muted">{{ row.geo==='市' && row.time==='日' && row.spec>=4 ? '—' : '提示“该品类暂不提供此粒度”，不返回任何数值' }}</span></template></el-table-column>
+          <el-table-column label="近 30 日量指标屏蔽率" width="150" align="right"><template #default="{row}"><span class="num">{{ row.mask.toFixed(1) }}%</span></template></el-table-column>
+          <el-table-column label="操作" width="170" align="center">
+            <template #default="{row}">
+              <el-button link type="primary" :disabled="!canOp || !!pendingOf(row)" @click="openEdit(row)">修改</el-button>
+              <div v-if="pendingOf(row)" class="small" style="color:#409eff">有 1 项变更待复核</div>
+              <div v-if="row.next" class="small" style="color:#b26a00">{{ row.next.eff }} 起有变更生效　<a href="javascript:;" @click="tab='queue'">待生效</a></div>
+            </template>
+          </el-table-column>
         </el-table>
         <div class="small muted mt8">“最细地区粒度”是品名这一级的。<b>品名以下的层级地区只有全国</b>：规格明细只提供全国的，分省、分市、销售大区只到品名（需求 21.21；省、市是临时限制，销售大区是定稿）。销售大区恢复出数以后怎么出，业务方 2026-12-03 15:55 UTC 已定（需求 21.26），见<a href="master-region.html">地区与仓库</a>。</div>
         <div class="tip-box orange small mt8" style="line-height:1.75"><b>“最细地区粒度”这一列现在用不上：在平台的整张表联立检查做完并通过反推测试以前，分省、分市、销售大区的数暂不向上游提供</b>（需求 21.24 第三部分）。品名这一级分地区的数和全国的数、各地区的合计放在一起加减，能算出样本不足、本该不显示的数，现有的屏蔽规则挡不住；所以“品名 × 省、市、销售大区”和品名以下一样不出数，“省 × 大类”这类两个方向都有合计的表也不打开，看板、多维查询、导出、定时发送、拉取接口五个出口都一样。各大类配的最细地区粒度保留，不改不删。披露门槛不变。<br>现在的限制是临时的。补法已定为整张表联立检查（从严口径：假定厂家知道哪些格子本来就没有数据），还没有实现；实现并通过反推测试、结果报业务方确认后才放开；放开后分地区的品名查询只能选整周期（业务方 2026-12-03 14:50、14:58 UTC 确认，需求 21.25）。“省 × 大类”这类表和“品名 × 省、市”用同一种补法，补法落地并通过反推测试以前不打开。联立检查在逐对追加屏蔽的结果上只再多隐藏，不把已经隐藏的格子放出来。<br><el-tag size="small" type="warning" style="margin-right:6px">待确认</el-tag>（1）只按省、市、销售大区、不分品类的合计出不出，业务方没有单独说到，原型按最保守也不出；补法落地以后是否一并放开待确认（需求 N-103（3），OQ-448）。（2）全国的“品名 × 时间”“大类 × 时间”同样受影响，现在不拦，登记为上线门槛（上游出数功能上线前必须有补法并通过反推测试），用哪一种补法还没有定（需求 N-105（3），OQ-454）。（3）从严口径下少数表只凭两个方向的合计就能算出不够门槛的数，要连某些合计也不显示，这一步还没有设计（需求 N-105（1），OQ-452）。</div>
-        <div class="small muted mt8"><b>“品名以下的整周期”两处都能改：</b>本页定全平台默认值（上面量指标参数里的“品名以下查询的整周期”，走变更单、另一人复核，现在是{{ wholeDef }}）；各大类可以在<a href="master-category.html">全品类主数据工作台</a>的“披露粒度”里单独设，<b>单独设的不得比默认值更细</b>，和披露粒度的其他变更一样由另一人复核、生效前公告。这张表在本页只读，标“按默认值”的大类跟着默认值走。<b>全平台默认值改粗以后，已经单独设、比新默认值更细的大类随新默认值一起变粗，变更单里列出受影响的大类</b>（业务方 2026-12-03 12:35 UTC）。</div>
-        <div class="small muted mt8"><b>默认值以后又改细时，随默认值变粗过的大类不跟着变细</b>（业务方 2026-12-03 12:54 UTC）：这些大类仍算“单独设”，停在变粗后的那一档；要变细须在全品类主数据工作台另提变更单。</div>
+        <div class="small muted mt8"><b>“品名以下的整周期”两处都能改：</b>本页定全平台默认值（上面量指标参数里的“品名以下查询的整周期”，走变更单、另一人复核，现在是{{ wholeDef }}）；各大类可以在这张表的“修改”里单独设，<b>单独设的不得比默认值更细</b>，和披露粒度的其他变更一样由另一人复核、生效前公告。标“按默认值”的大类跟着默认值走。<b>全平台默认值改粗以后，已经单独设、比新默认值更细的大类随新默认值一起变粗，变更单里列出受影响的大类</b>（业务方 2026-12-03 12:35 UTC）。</div>
+        <div class="small muted mt8"><b>默认值以后又改细时，随默认值变粗过的大类不跟着变细</b>（业务方 2026-12-03 12:54 UTC）：这些大类仍算“单独设”，停在变粗后的那一档；要变细须在这张表里另提变更单。</div>
         <div class="small muted mt8">上传粒度（单据行级 / 按日汇总）不是披露参数，也不作为上游可见的维度或筛选条件（PV-60）；两种粒度的数据在企业日粒度事实层合并后统一判定（PV-62）。</div>
       </el-tab-pane>
 
@@ -185,7 +196,7 @@
            有参数修改权限的运营人员都可以发起生效前撤销；撤销的复核人只要不是申请撤销的人本人即可；提前公告天数上限 60 天。
            仍待确认（N-95）：撤销被驳回以后怎样、申请人能不能撤回撤销申请。页面照文档记的“现在的做法”画，不提供撤回撤销申请。
            业务方 2026-12-01 14:33 UTC 确认：维持现有权限表，只有安全审计员和超级管理员能改防反推参数，“运营”只读，“有参数修改权限的运营人员”即这两个角色；
-           复核时已过公告发出时间的不让复核通过（2026-12-04 13:46 UTC：按时刻比），只能驳回或撤回后重新提交，公告期不缩短；放宽类也最多 60 天 ============ -->
+           复核时已过公告发出时间的不让复核通过（需求 21.27，业务方 2026-12-04 13:46 UTC：按时刻比），只能驳回或撤回后重新提交，公告期不缩短；放宽类也最多 60 天 ============ -->
       <el-tab-pane name="queue">
         <template #label>待生效变更<el-badge v-if="queue.length" :value="queue.length" type="warning" style="margin-left:6px" /></template>
         <div class="tip-box blue small mb12">
@@ -308,6 +319,7 @@
               4b. 销售大区（V0.26，需求 21.26，业务方 2026-12-03 15:55 UTC）：<b>保存划分时不按数据拦，出数时逐格检查，通不过的格不出数</b>；原来的“后创建的大区不可用”和“这次改动不能保存”作废。“分组差分”6 条和“分组差分：改划分”1 条的期望结果照附录 C 修订后的文字改了，<b>改了以后还没有执行</b>（前 6 条标“期望已改，未执行”，不计入通过数）。<br>
               4c. V0.25 照需求文档附录 C 增补 5 条（整张表联立：品名 × 省、市；整张表联立：全国带时间的表；只凭合计能算出；分地区的品名查询只能选整周期；联立检查不少于逐对追加屏蔽），<b>新增后还没有执行</b>。其中“整张表联立：全国带时间的表”是上线门槛：没有通过以前，上游任何出数功能不得上线。<br>
               4d. V0.26 照需求文档附录 C 增补 6 条（销售大区：成员不单独显示时不出数；销售大区：没有数据的成员；销售大区的数等于成员显示的数之和；销售大区不出企业数区间和价格；分组差分：出数时逐格检查；改划分以后的历史），<b>新增后还没有执行</b>；销售大区的出数、差集检查都还没有开发，销售大区的数现在一格都不出。“分组差分：出数时逐格检查”里不出的是哪一个大区的格子、差出来的成员都没有数据时怎么算，是需求文档暂取的，<b>待确认</b>（N-106（1）（3））；“成员不单独显示”的另三种情形是需求文档对“单独显示”的推论，也待确认。<br>
+              4e. 照需求文档附录 C 再补 2 条（参数变更：方向既不算收紧也不算放宽，V0.26；没有防反推参数权限的角色看得到已公示的当前值、看不到参数页，V0.27 新增、V0.28 修订预期，需求 21.27、21.28），<b>新增后还没有执行</b>。第二条取代了 V0.26 的“看不到门槛数值”一条：已向下游公示的十三项当前值可以显示，最小变更批量等没有公示的仍不显示。<br>
               5. “闸口”类用例校验价格闸口关闭时，上游侧四个出口均不出现任何价格内容。当前闸口状态：<b>{{ $state.gate==='open' ? '已开放' : '未开放' }}</b>，见<a href="price-control.html">价格数据管控</a>。
             </div>
           </div>
@@ -342,7 +354,7 @@
             <div class="grp-title"><i></i>说明</div>
             <div class="tip-box blue small">
               屏蔽率 = 被屏蔽单元格数 ÷ 查询命中单元格数，只统计单元格个数，<b>不含任何企业的销量、库存、价格数值</b>。<br>
-              屏蔽率偏高说明该位置样本稀疏。处理方向依次是：定向招募该地区、品类的下游企业；在购买前的池可用性预估中向上游说明；把该品类的披露粒度调粗（如地区到省、时间到旬），见<a href="master-category.html">全品类主数据工作台</a>。<b>不应通过降低 k 或放宽优势度来压低屏蔽率。</b><br>
+              屏蔽率偏高说明该位置样本稀疏。处理方向依次是：定向招募该地区、品类的下游企业；在购买前的池可用性预估中向上游说明；把该品类的披露粒度调粗（如地区到省、时间到旬），在本页“参数配置”的“分品类披露粒度”里提交。<b>不应通过降低 k 或放宽优势度来压低屏蔽率。</b><br>
               价格指标屏蔽率高于量指标是预期结果：k_价（{{ valOf('kPrice') }}）高于 k（{{ valOf('k') }}），且只有已开启价格上传的企业参与。<template v-if="$state.gate!=='open'">上游价格功能闸口当前<b>未开放</b>，价格指标屏蔽率为引擎预演结果，上游不可见。</template>
             </div>
           </div>
@@ -434,16 +446,39 @@
   </el-dialog>
 
   <!-- 修改参数 -->
-  <el-dialog v-model="dlg.show" :title="'修改参数：' + (dlg.p ? dlg.p.name : '')" width="640px">
+  <el-dialog v-model="dlg.show" :title="(dlg.p && dlg.p.type==='grain' ? '修改披露粒度：' : '修改参数：') + (dlg.p ? dlg.p.name : '')" width="640px">
     <template v-if="dlg.p">
       <el-descriptions :column="2" border size="small" class="mb12">
         <el-descriptions-item label="当前值"><b>{{ disp(dlg.p, dlg.p.v) }}</b></el-descriptions-item>
-        <el-descriptions-item label="建议默认值">{{ disp(dlg.p, dlg.p.def) }}</el-descriptions-item>
+        <el-descriptions-item v-if="dlg.p.type==='grain'" label="标准化深度">{{ dlg.p.depth }} · {{ dlg.p.depthName }}</el-descriptions-item>
+        <el-descriptions-item v-else label="建议默认值">{{ disp(dlg.p, dlg.p.def) }}</el-descriptions-item>
         <el-descriptions-item label="说明" :span="2">{{ dlg.p.desc }}</el-descriptions-item>
       </el-descriptions>
       <div v-if="dlg.p.id==='k' || dlg.p.id==='bfBatch' || dlg.p.id==='kPrice'" class="tip-box small mb12">k 不得高于 k_价，最小回补批量不得小于 k。要把 k 调大到越过这两条约束，用 <a href="javascript:;" @click="dlg.show=false; openBoth()">一起改</a>：一张变更单把 k 和 k_价、最小回补批量一起调大，照常由另一人复核，同时生效。</div>
       <el-form label-width="110px">
-        <el-form-item label="新值" required>
+        <template v-if="dlg.p.type==='grain'">
+          <el-form-item label="最细地区">
+            <el-radio-group v-model="form.v.geo"><el-radio-button value="市" label="地级市" /><el-radio-button value="省" label="省" /></el-radio-group>
+            <el-tag v-if="formDir" :type="formDir==='放宽' ? 'danger' : formDir==='收紧' ? 'success' : 'info'" style="margin-left:10px">{{ formDir==='调整' ? '粒度没有变粗也没有变细，按放宽类' : formDir }}</el-tag>
+            <div class="small muted" style="width:100%;line-height:1.6">只管到品名这一级。品名以下（材质、规格段、规格等）只出全国的数，这里不能配到省、市、销售大区。</div>
+            <div class="small" style="width:100%;line-height:1.6;color:#8a5a00">分省、分市、销售大区的数现在暂不向上游提供（临时限制；补法已定为整张表联立检查，还没有实现，实现并通过反推测试、结果报业务方确认后才放开）。这一项照常可以配置和复核，重新提供分地区的数以前用不上。</div>
+          </el-form-item>
+          <el-form-item label="最细时间">
+            <el-radio-group v-model="form.v.time"><el-radio-button v-for="t in GRAIN_TIME" :key="t" :value="t" :label="t" /></el-radio-group>
+          </el-form-item>
+          <el-form-item label="最细规格层级">
+            <el-radio-group v-model="form.v.spec"><el-radio-button v-for="n in [2, 3, 4]" :key="n" :value="n" :label="SPEC_T[n]" :disabled="n > dlg.p.depthN" /></el-radio-group>
+            <div class="small muted" style="width:100%;line-height:1.6">受标准化深度约束：{{ dlg.p.name }}当前为 {{ dlg.p.depth }}，高于该深度的层级不可选。单规格仅在满足披露门槛时展示。标准化深度在全品类主数据工作台提升。</div>
+          </el-form-item>
+          <el-form-item label="品名以下整周期">
+            <el-radio-group v-model="form.v.whole">
+              <el-radio-button value="" :label="'按默认值（' + wholeDef + '）'" />
+              <el-radio-button v-for="u in WHOLE_U" :key="u" :value="u" :label="'整' + u" :disabled="wholeFiner(u)" />
+            </el-radio-group>
+            <div class="small muted" style="width:100%;line-height:1.6">查到品名以下（规格级）时，时间范围的起止要对齐的周期。可以给{{ dlg.p.name }}单独设，<b>只能和全平台默认值（{{ wholeDef }}）一样或更粗</b>，更细的选项置灰；选“按默认值”的大类跟着默认值走。全平台默认值改粗以后，已经单独设、比新默认值更细的大类随新默认值一起变粗；默认值以后又改细时不跟着变细，要变细须在这里另提变更单。</div>
+          </el-form-item>
+        </template>
+        <el-form-item v-else label="新值" required>
           <template v-if="dlg.p.type==='num'">
             <el-input-number v-model="form.v" :min="dlg.p.min" :max="dlg.p.max" :step="dlg.p.step || 1" style="width:160px" />
             <span style="margin-left:8px">{{ dlg.p.unit.trim() }}</span>
@@ -474,7 +509,8 @@
       <div v-else-if="formDir==='调整'" class="tip-box red small">本次变更<b>既不算收紧也不算放宽</b>。提前公告<b>按放宽类</b>：必须提前不少于 7 天公告全部下游企业，不能关闭公告（业务方 2026-12-03 15:56 UTC）。</div>
       <div v-else-if="!form.notice" class="tip-box orange small">下游端公示的披露规则要求“参数调整前通知全部下游”。收紧类变更默认在生效前提前 7 天公告并通知全部下游；可以关闭，<b>关闭时必须填写原因</b>，没填不能提交，原因随变更单给复核人看并留痕。关闭后不提前公告，<b>生效时照常通知全部下游</b>。</div>
       <div v-else class="tip-box blue small">提交后进入“待复核变更”列表，须由<b>另一位</b>有这项权限的人（安全审计员或超级管理员）复核通过后才会生效；系统将于 {{ noticeDate(form) }} 向全部 21,386 家下游企业发送公告。</div>
-      <div v-if="dlg.p.id==='whole'" class="tip-box small mt8" style="line-height:1.75">这里改的是<b>全平台默认值</b>，对没有单独设的大类都生效；改粗（如整旬改整月）是收紧，改细是放宽。各大类单独设在全品类主数据工作台，单独设的不得比默认值更细。<br>
+      <div v-if="dlg.p.type==='grain'" class="tip-box small mt8" style="line-height:1.75">披露粒度调粗是收紧，调细是放宽；一处调细、一处调粗的算放宽。样本稀疏的品类默认更粗（如地区到省、时间到旬），以降低屏蔽率。披露粒度属于关键配置：提交后须由另一人复核方可生效，变更留痕，并在生效前向上游公告。价格指标的粒度不得比量指标更细。</div>
+      <div v-if="dlg.p.id==='whole'" class="tip-box small mt8" style="line-height:1.75">这里改的是<b>全平台默认值</b>，对没有单独设的大类都生效；改粗（如整旬改整月）是收紧，改细是放宽。各大类单独设在本页的“分品类披露粒度”，单独设的不得比默认值更细。<br>
         <b>受影响的大类</b>（已单独设、比新默认值更细，随新默认值一起变粗；写进这张变更单，复核人看得到）：
         <template v-if="wholeHit.length"><span v-for="h in wholeHit" :key="h.name" style="margin-right:10px"><el-tag size="small" type="warning" effect="plain">{{ h.name }}</el-tag> 整{{ h.from }} → {{ form.v }}</span></template>
         <b v-else-if="form.v === dlg.p.v" class="muted">选了新值以后列出</b>
@@ -650,7 +686,7 @@
     P({ id: 'batch', g: 'vol', name: '最小变更批量', code: '历史重算门槛', type: 'num', v: 10, def: 10, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '新旧成员差集企业数不低于该值且差集整体满足优势度门槛时，才允许按新成员重算历史（PV-33）。' }),
     /* V0.13（PV-133、PV-134，已确认 N-86、N-87）：整周期、回补生效周期、最小回补批量。
        数值为业务方 2026-12-01 确认：整周期所有大类按旬；回补每旬 1 次、每旬首日生效；最小回补批量 5 家，等于 k、不得小于 k。取值来自 M.DIM_OPT、M.BACKFILL */
-    P({ id: 'whole', g: 'vol', name: '品名以下查询的整周期', code: '全平台默认值', type: 'select', v: WHOLE_DEF_V, def: WHOLE_DEF_V, opts: ['整旬', '整月', '整季'], desc: '品名以下（规格级）的查询、看板、导出、定时发送和拉取接口，时间范围的起止只能选整周期（PV-133）。这里定的是全平台默认值，改动走本页的变更单，由另一人复核。各大类可以在全品类主数据工作台单独设，单独设的不得比默认值更细。当前默认值是' + WHOLE_DEF_V + '：起止落在整' + WHOLE_DEF + '的边界上，也可以选更粗的整周期；不能配到日，也不提供周。各大类现在的取值见下方“分品类披露粒度”。当期没有结束的周期不能选，跨多个周期的范围逐个周期判定。', last: { t: '2026-11-16 15:46', by: '吴靖', rv: '周明轩' } }),
+    P({ id: 'whole', g: 'vol', name: '品名以下查询的整周期', code: '全平台默认值', type: 'select', v: WHOLE_DEF_V, def: WHOLE_DEF_V, opts: ['整旬', '整月', '整季'], desc: '品名以下（规格级）的查询、看板、导出、定时发送和拉取接口，时间范围的起止只能选整周期（PV-133）。这里定的是全平台默认值，改动走本页的变更单，由另一人复核。各大类可以在本页“分品类披露粒度”里单独设，单独设的不得比默认值更细。当前默认值是' + WHOLE_DEF_V + '：起止落在整' + WHOLE_DEF + '的边界上，也可以选更粗的整周期；不能配到日，也不提供周。各大类现在的取值见下方“分品类披露粒度”。当期没有结束的周期不能选，跨多个周期的范围逐个周期判定。', last: { t: '2026-11-16 15:46', by: '吴靖', rv: '周明轩' } }),
     P({ id: 'bfCycle', g: 'vol', name: '回补生效周期', code: '归一回补', type: 'select', v: BF_V, def: BF_V, opts: BF_OPTS.indexOf(BF_V) < 0 ? [BF_V].concat(BF_OPTS) : BF_OPTS, desc: '规格归一引起的历史回补不是处理一条回补一条，在回补生效日集中生效（PV-134）。生效日取整周期的首日：每旬 1 次时是每月 1 日、11 日、21 日。批次在全品类主数据工作台的“归一回补批次”里查看，没有提前回补、强制回补的入口。', last: { t: '2026-11-16 15:46', by: '吴靖', rv: '周明轩' } }),
     P({ id: 'bfBatch', g: 'vol', name: '最小回补批量', code: '归一回补门槛', type: 'num', v: M.BACKFILL.minBatch, def: M.BACKFILL.minBatch, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '一个历史格子里，本次待回补的数据涉及的企业数不少于该值，并且这部分数据整体满足优势度门槛，才回补；没达到的留到以后的回补生效日（PV-134）。当前等于格子阈值 k，不得小于 k：取值下限是 5，改成小于 k 的值提交时会被拦住。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-11-16 15:46', by: '吴靖', rv: '周明轩' } }),
     P({ id: 'kPrice', g: 'price', name: '价格单元格最小有价企业数', code: 'k_价', type: 'num', v: 8, def: 8, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '只统计上传了价格且同意参与披露的企业，有价企业数低于 k_价时价格屏蔽（PV-50）。不得低于 k。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-10-13 17:05', by: '吴靖', rv: '周明轩' } }),
@@ -697,9 +733,16 @@
     ['销售大区不出企业数区间和价格', '在看板、多维查询、导出、定时发送、拉取接口按销售大区要贡献企业数区间、价格、量价', '五个出口都不给：大区的格子不带贡献企业数区间；按销售大区的价格、量价不出', 1, 0, 'V0.26', 'new'],
     ['分组差分：出数时逐格检查', '同一个厂家的两个大区只相差 1 个市（新建的，或者改划分改成这样的）；某个品名、某个周期上这个市不满足披露条件，另一个品名上满足', '两个大区都能保存，保存时不提示够不够门槛。出数时，差集不满足门槛的那一格不出数，满足的格子照出；不出的格子和其他不显示的格子显示得一样。不出的是哪一个大区的格子、差集里的成员都没有数据时怎么算，待确认（N-106（1）（3）），答复以前按后创建的不出、按不通过', 1, 0, 'V0.26', 'new'],
     ['改划分以后的历史', '大区“苏南”（苏州、无锡、常州）查过 11 月上旬并导出；之后改成再加上镇江；再查 11 月上旬', '11 月上旬按新划分重算，和以前查到的可以不同；已导出的文件不变。新旧两个数相减，得到的只能是镇江在这一格单独显示的数（镇江不单独显示时新划分这一格不出数），得不到没有单独显示的数', 1, 0, 'V0.26', 'new'],
+    /* 需求文档附录 C 的两条（V0.26 新增；第二条经 V0.27 修订、V0.28 再修订预期，这里写的是修订后的）。新增，还没有执行过。
+       附录 C 里 V0.26 原来那条“没有防反推参数权限的角色看不到门槛数值”已被 V0.27 的一条取代，没有另加一行 */
+    ['参数变更：方向既不算收紧也不算放宽', '提交一项方向既不算收紧也不算放宽的变更（例如本身没有“往哪边改算放宽”的参数，或者此前没有取值、第一次设的一项）；分别试：关闭公告、提前天数填 6、提前天数填 7', '关闭公告的、提前不足 7 天的都不能提交，提示必须提前不少于 7 天公告全部下游；填 7 天的可以提交。页面上公告开关是锁住的，直接调接口同样被拒绝', 1, 0, 'V0.26', 'new'],
+    ['没有防反推参数权限的角色看得到已公示的当前值、看不到参数页', '主数据管理员打开“地区与仓库”页看销售大区的说明；再直接调参数列表接口、参数页的各接口；再调公示值接口', '说明里出现“k = 5”这样的当前值（从公示值接口取，不写死）；参数列表接口返回的列表里仍没有防反推参数各项，参数页、待生效变更、变更历史的接口仍拒绝。公示值接口给的是需求 DN-52 的 V0.28 说明里的十三项（最小数据池规模、k、优势度 1、优势度 2、最小回补批量、k_价、价格优势度 1、价格优势度 2、“其他品牌”最少品牌数、“其他品牌”单一品牌占比上限、均价修约、价格覆盖率区间、价格的时间粒度与时效），每项只有编码、名称、当前值、显示文字、单位、生效起点；没有最小变更批量、上卷保留成员数、企业数区间、吨位修约等没有公示的各项，没有在途变更、历史、默认值和版本号。数据质量专员打开价格数据管控页看到 k_价的当前值；财务打开数据池管理页看最小变更批量，只看到不带数值的说法。安全审计员、超级管理员在防反推参数页照常看到全部。权限表没有变', 1, 0, 'V0.28 修订', 'new'],
   ].map((a) => ({ cat: a[0], ex: a[1], exp: a[2], n: a[3], v2: !!a[4], tag: a[5] || '', t: a[6] === 'new' ? '' : '2026-11-24 10:05', st: a[6] || 'pass' }));
   const MASK = { 建筑钢材: [6.8, 18.5], 热轧板卷: [9.4, 24.1], 中厚板: [14.2, 31.6], 冷轧及涂镀: [17.5, 38.2], 管材: [21.3, 44.7], 型钢: [19.6, 42.3], 优特钢: [33.8, 58.9], 不锈钢: [41.2, 66.4] };
   const DEPTH = { L2: '品名', L3: '材质', L4: '规格段' };
+  /* 分品类披露粒度：最细规格层级的名称、最细时间和整周期的可选值（由细到粗） */
+  const SPEC_T = { 2: '品名', 3: '材质', 4: '规格段' }, GRAIN_TIME = ['日', '旬', '月'], WHOLE_U = ['旬', '月', '季'];
+  const GRAIN_LAST = { 不锈钢: { t: '2026-11-13 15:40', by: '吴靖', rv: '周明轩' }, 优特钢: { t: '2026-11-13 15:40', by: '吴靖', rv: '周明轩' } };
 
   STP.mount({
     data() {
@@ -711,9 +754,14 @@
         params: PARAMS,
         TD_CLS, tds: TD_LOAD(), td: { show: false, cls: TD_CLS[0].t, reason: '' },
         pending: [
+          /* 管材的披露粒度变更（原来画在全品类主数据工作台，编号 MDC-1124-002、主数据管理员提交）：业务方 2026-12-04 16:06 UTC 定只有安全审计员、超级管理员能提交和复核，
+             移到本页，按本页的申请编号，提交人改为安全审计员。运营工作台的那条消息指向这里 */
+          { id: 'CHG-20261124-01', pid: 'grain:管材', name: '管材 · 披露粒度', from: '地级市 / 日 / 规格段 / 整周期按默认值', to: '省 / 日 / 规格段 / 整周期按默认值', raw: { geo: '省', time: '日', spec: 4, whole: '' }, dir: '收紧', reason: '地级市层级屏蔽率 57%，最细地区由地级市调整到省。', effMode: 'date', eff: '2026-12-04', notice: true, days: 7, by: '吴靖', t: '2026-11-24 09:26' },
           { id: 'CHG-20261123-01', pid: 'pTime', name: '价格最细时间粒度与延迟', from: '日，T+1', to: '日，T+3', raw: '日，T+3', dir: '收紧', reason: '法务初步意见：成交价格的发布延迟不宜少于 3 天，以降低即时价格信息交换的风险。', effMode: 'date', eff: '2026-12-03', notice: true, days: 7, by: '吴靖', t: '2026-11-23 16:42' }],
         history: [
           { id: 'CHG-20261116-01', name: '新增三项量指标参数（整周期、回补生效周期、最小回补批量）', from: '', to: '品名以下查询的整周期：' + WHOLE_V + '；回补生效周期：' + BF_V + '；最小回补批量：' + M.BACKFILL.minBatch + ' 家（等于 k）', reason: '管材、板材不分段以后，补上跨地区层级、任意起止时间、历史回补前后三处相减的途径；取值已由业务方确认。属于收紧。', by: '吴靖', t: '2026-11-16 10:20', rv: '周明轩', rvT: '2026-11-16 15:46', effMode: 'date', eff: '2026-11-24', notice: true, days: 7, status: '已生效' },
+          /* 不锈钢、优特钢 11 月 18 日生效的那次（原来在全品类主数据工作台的变更记录里，主数据管理员提交、运营复核）：提交人、复核人改为有这项权限的两个人 */
+          { id: 'CHG-20261113-01', name: '不锈钢、优特钢 · 披露粒度', from: '地级市 / 日', to: '省 / 旬', reason: '两个大类样本稀疏，地级市和按日的屏蔽率过高，最细地区调到省、最细时间调到旬。', by: '吴靖', t: '2026-11-13 10:20', rv: '周明轩', rvT: '2026-11-13 15:40', effMode: 'date', eff: '2026-11-18', notice: true, days: 3, status: '已生效' },
           { id: 'CHG-20261013-01', name: '价格单元格最小有价企业数（k_价）', from: '6 家', to: '8 家', reason: '与待确认事项 N-03 的建议值对齐，在价格功能联调前收紧。', by: '吴靖', t: '2026-10-13 15:20', rv: '周明轩', rvT: '2026-10-13 17:05', effMode: 'date', eff: '2026-10-21', notice: true, days: 7, status: '已生效' },
           { id: 'CHG-20260922-01', name: '替换比例上限', from: '25%', to: '20%', reason: '按 D-16 建议值执行，降低通过轮换遍历企业的可行性。', by: '周明轩', t: '2026-09-22 14:10', rv: '吴靖', rvT: '2026-09-22 16:40', effMode: 'date', eff: '2026-10-01', notice: true, days: 7, status: '已生效',
             /* 撤销申请还在待复核时到了生效时间：变更照常生效，撤销申请自动关闭并记入审计，不通知下游（业务方 2026-12-01 13:55 UTC）。变更历史里这样显示（OQ-467 第 3 点） */
@@ -731,7 +779,9 @@
           { t: '2026-11-20 02:14', why: '聚合引擎 v1.8.2 发布前回归', by: '系统（发布流水线）', n: 212 },
           { t: '2026-10-13 17:20', why: '参数变更 CHG-20261013-01 复核通过后、生效前回归', by: '吴靖', n: 212 },
           { t: '2026-09-22 16:55', why: '参数变更 CHG-20260922-01 复核通过后、生效前回归', by: '吴靖', n: 204 }],
-        catGrain: M.categories.map((c) => ({ name: c.name, depth: c.depth, depthName: DEPTH[c.depth], geo: c.geo, time: c.time, whole: M.DIM_OPT.wholeOwn[c.name] || M.DIM_OPT.d2Combo.def.time, own: !!M.DIM_OPT.wholeOwn[c.name], mask: MASK[c.name][0] })),
+        /* 每个大类的披露粒度当一个变更对象：id、type、last、next 和参数行的用法一样，修改、复核、待生效、撤销走同一套 */
+        catGrain: M.categories.map((c) => ({ id: 'grain:' + c.name, type: 'grain', code: '分品类披露粒度', desc: '该大类最细可查的地区、时间、规格层级，以及查到品名以下时时间范围要对齐的整周期（PV-61、PV-63、PV-133）。', name: c.name, depth: c.depth, depthN: +c.depth.slice(1), depthName: DEPTH[c.depth], geo: c.geo, time: c.time, spec: Math.min(+c.depth.slice(1), 4), whole: M.DIM_OPT.wholeOwn[c.name] || M.DIM_OPT.d2Combo.def.time, own: !!M.DIM_OPT.wholeOwn[c.name], mask: MASK[c.name][0], last: GRAIN_LAST[c.name] || null, next: null })),
+        SPEC_T, GRAIN_TIME, WHOLE_U,
         maskTop: [
           { geo: '甘肃', cat: '不锈钢', r: 92, cells: 1260, band: '低于 5', act: '定向招募；披露粒度已调到省、旬' },
           { geo: '重庆', cat: '优特钢', r: 84, cells: 2140, band: '5–9', act: '定向招募' },
@@ -761,7 +811,7 @@
       formDir() { return this.dlg.p ? this.dirOf(this.dlg.p, this.form.v) : ''; },
       /* 业务方 2026-12-03 15:56 UTC（OQ-465）：既不算收紧也不算放宽的变更（“调整”），提前公告按放宽类：至少提前 7 天，不能关闭 */
       strictNotice() { return this.formDir === '放宽' || this.formDir === '调整'; },
-      /* 默认生效日期和最早可选日期（业务方 2026-12-04 13:46 UTC，照后端；OQ-325、OQ-467 第 4 点）：
+      /* 默认生效日期和最早可选日期（需求文档 V0.27 的 21.27，业务方 2026-12-04 13:46 UTC，照后端；OQ-325、OQ-467 第 4 点）：
          默认是今天加提前公告天数再加 3 天，最早可选今天加提前公告天数再加 1 天；关闭提前公告的，天数按 0 算。
          生效时间按生效日 0 点算，公告发出时间是生效时间减提前天数；复核通过的时刻不能晚于公告发出时间，按时刻比 */
       effLead() { return this.form.notice ? (this.form.days || 7) : 0; },
@@ -842,7 +892,7 @@
       /* 参数有在途变更时不能再提交新变更：待复核的等复核完成；已复核待生效的先做生效前撤销 */
       busyMsg(p) {
         /* 只有字母开头的副标题（k、k_价、N_min）是参数代号；“量指标”“价格指标”“数值修约”这类副标题不是，用参数名称 */
-        const n = this.isCode(p) ? p.code + ' ' : '“' + p.name + '”', a = this.pendingOf(p), q = this.queueOf(p);
+        const n = p.type === 'grain' ? p.name + '的披露粒度' : this.isCode(p) ? p.code + ' ' : '“' + p.name + '”', a = this.pendingOf(p), q = this.queueOf(p);
         if (a) return n + '有变更待复核（' + a.id + '），复核完成后才能再提交';
         if (q && q.revoke) return n + '有已复核、待生效的变更（' + q.id + '，' + q.eff + ' 生效），它的撤销申请正在等另一人复核，现在不能再提交新变更。撤销复核通过以后才能重新提交；复核通过前这项变更仍按原定时间生效' + (q.items ? '；' + q.id + ' 是一张一起改的变更单，整单撤销' : '');
         if (q) return n + '有已复核、待生效的变更（' + q.id + '，' + q.eff + ' 生效），不能再提交新变更。请先到“待生效变更”做生效前撤销，撤销后再重新提交' + (q.items ? '；' + q.id + ' 是一张一起改的变更单，只能整单撤销' : '');
@@ -857,9 +907,27 @@
         const b = vs.reduce((a, c) => ((pick === 'max' ? c.v > a.v : c.v < a.v) ? c : a));
         return { v: b.v, text: (b.cur ? '当前 ' : '在途变更 ') + b.v + ' 家' };
       },
-      disp(p, v) { return p.type === 'num' ? v + p.unit : v; },
+      /* 分品类披露粒度的当前值 */
+      gv(p) { return { geo: p.geo, time: p.time, spec: p.spec, whole: p.own ? p.whole : '' }; },
+      wholeFiner(u) { return WHOLE_U.indexOf(u) < WHOLE_U.indexOf(this.wholeDef.slice(1)); },
+      /* 变更对象：参数，或某个大类的披露粒度 */
+      tgt(id) { return this.params.find((x) => x.id === id) || this.catGrain.find((x) => x.id === id); },
+      setV(p, v) { if (p.type === 'grain') Object.assign(p, { geo: v.geo, time: v.time, spec: v.spec, own: !!v.whole, whole: v.whole || this.wholeDef.slice(1) }); else p.v = v; },
+      disp(p, v) {
+        if (p.type === 'grain') { const x = v || this.gv(p); return (x.geo === '市' ? '地级市' : '省') + ' / ' + x.time + ' / ' + SPEC_T[x.spec] + ' / ' + (x.whole ? '单独设整' + x.whole : '整周期按默认值'); }
+        return p.type === 'num' ? v + p.unit : v;
+      },
       valOf(id) { const p = this.params.find((x) => x.id === id); return this.disp(p, p.v); },
       dirOf(p, v) {
+        if (p.type === 'grain') {
+          /* 调粗算收紧，调细算放宽；一处变细、一处变粗的算放宽（需求 21.26）。粒度实际没有变（只是由按默认值改成单独设同一档，或者反过来）的，
+             条文没有写，原型按既不收紧也不放宽处理（提前公告按放宽类），待确认 */
+          const c = this.gv(p), d = this.wholeDef.slice(1), ew = (x) => WHOLE_U.indexOf(x.whole || d);
+          if (!v || (v.geo === c.geo && v.time === c.time && v.spec === c.spec && v.whole === c.whole)) return '';
+          const ds = [v.geo === c.geo ? 0 : v.geo === '省' ? 1 : -1, GRAIN_TIME.indexOf(v.time) - GRAIN_TIME.indexOf(c.time), c.spec - v.spec, ew(v) - ew(c)];
+          const up = ds.some((x) => x > 0), dn = ds.some((x) => x < 0);
+          return dn ? '放宽' : up ? '收紧' : '调整';
+        }
         if (v === p.v || v === null || v === '') return '';
         if (p.type === 'num') return (v < p.v) === (p.loose === 'down') ? '放宽' : '收紧';
         if (p.type === 'select') return p.opts.indexOf(v) < p.opts.indexOf(p.v) ? '放宽' : '收紧';
@@ -877,11 +945,11 @@
         const busy = this.busyMsg(p);
         if (busy) return ElementPlus.ElMessage({ message: busy, type: 'warning', duration: 6000 });
         this.dlg = { show: true, p };
-        this.form = { v: p.v, reason: '', notice: true, noNoticeReason: '', days: 7, effMode: 'date', eff: STP.addDays(M.TODAY, 10), effPicked: false };
+        this.form = { v: p.type === 'grain' ? this.gv(p) : p.v, reason: '', notice: true, noNoticeReason: '', days: 7, effMode: 'date', eff: STP.addDays(M.TODAY, 10), effPicked: false };
       },
       draft() {
         const p = this.dlg.p, f = this.form;
-        return { pid: p.id, name: p.name + (this.isCode(p) ? '（' + p.code + '）' : ''), from: this.disp(p, p.v), to: this.disp(p, f.v), raw: f.v, dir: this.formDir || '调整', reason: f.reason || '（未填写）', effMode: f.effMode, eff: f.eff, notice: f.notice, noNoticeReason: f.notice ? '' : (f.noNoticeReason || '').trim(), days: f.days, affected: p.id === 'whole' ? this.wholeHit.map((h) => Object.assign({}, h)) : undefined };
+        return { pid: p.id, name: p.type === 'grain' ? p.name + ' · 披露粒度' : p.name + (this.isCode(p) ? '（' + p.code + '）' : ''), from: this.disp(p, p.v), to: this.disp(p, f.v), raw: p.type === 'grain' ? Object.assign({}, f.v) : f.v, dir: this.formDir || '调整', reason: f.reason || '（未填写）', effMode: f.effMode, eff: f.eff, notice: f.notice, noNoticeReason: f.notice ? '' : (f.noNoticeReason || '').trim(), days: f.days, affected: p.id === 'whole' ? this.wholeHit.map((h) => Object.assign({}, h)) : undefined };
       },
       submit() {
         if (this.deny()) return;
@@ -889,7 +957,8 @@
         const warn = (m) => ElementPlus.ElMessage({ message: m, type: 'warning' });
         const busy = this.busyMsg(p);
         if (busy) return warn(busy);
-        if (f.v === p.v || f.v === '' || f.v === null) return warn('新值与当前值相同，无需提交');
+        if (p.type === 'grain' ? !this.formDir : (f.v === p.v || f.v === '' || f.v === null)) return warn('新值与当前值相同，无需提交');
+        if (p.type === 'grain' && f.v.whole && this.wholeFiner(f.v.whole)) return warn('单独设的整周期不得比全平台默认值（' + this.wholeDef + '）更细');
         if (!f.reason.trim()) return warn('请填写变更原因');
         if (this.formDir === '放宽' && (!f.notice || f.days < 7)) return warn('放宽类变更必须提前不少于 7 天公告全部下游企业');
         if (this.formDir === '调整' && (!f.notice || f.days < 7)) return warn('既不算收紧也不算放宽的变更，提前公告按放宽类：必须提前不少于 7 天公告全部下游企业，不能关闭');
@@ -912,7 +981,7 @@
         if (f.notice && !f.days) f.days = 7;
         if (f.notice && f.effMode === 'now') f.effMode = 'date';
         if (f.effMode === 'date' && f.eff < this.effMin) return warn(f.notice ? '生效日期最早可选 ' + this.effMin + '（今天加提前公告的 ' + f.days + ' 天再加 1 天）；默认是 ' + this.effDef : '生效日期最早可选 ' + this.effMin + '（今天加 1 天）');
-        const row = Object.assign(this.draft(), { id: 'CHG-20261124-0' + (this.pending.length + this.history.filter((h) => h.id.indexOf('20261124') > 0).length + 1), by: this.me, t: nowStr() });
+        const row = Object.assign(this.draft(), { id: 'CHG-20261124-0' + (this.pending.concat(this.history).filter((h) => h.id.indexOf('20261124') > 0).length + 1), by: this.me, t: nowStr() });
         this.pending.unshift(row);
         this.dlg.show = false; this.tab = 'pending';
         this.$demo('已提交，等待另一位有这项权限的人（安全审计员或超级管理员）复核。提交人不能复核自己的申请。');
@@ -969,7 +1038,7 @@
         if (f.notice && !f.days) f.days = 7;
         if (f.notice && f.effMode === 'now') f.effMode = 'date';
         if (f.effMode === 'date' && f.eff < this.effMin) return warn(f.notice ? '生效日期最早可选 ' + this.effMin + '（今天加提前公告的 ' + f.days + ' 天再加 1 天）；默认是 ' + this.effDef : '生效日期最早可选 ' + this.effMin + '（今天加 1 天）');
-        const row = Object.assign(this.bothDraft(), { id: 'CHG-20261124-0' + (this.pending.length + this.history.filter((h) => h.id.indexOf('20261124') > 0).length + 1), by: this.me, t: nowStr() });
+        const row = Object.assign(this.bothDraft(), { id: 'CHG-20261124-0' + (this.pending.concat(this.history).filter((h) => h.id.indexOf('20261124') > 0).length + 1), by: this.me, t: nowStr() });
         this.pending.unshift(row);
         this.both.show = false; this.tab = 'pending';
         this.$demo('已提交一张变更单（一起改，' + row.items.length + ' 项），等待另一位有这项权限的人（安全审计员或超级管理员）复核。提交人不能复核自己的申请。');
@@ -978,15 +1047,15 @@
         if (this.deny()) return;
         if (row.by === this.me) return this.$info('提交人不能复核自己的申请，请切换为另一位有这项权限的人');
         /* 业务方 2026-12-01 14:33 UTC 确认：复核时已过公告发出时间的不让复核通过，只能驳回或撤回后重新提交，公告期不缩短。
-           业务方 2026-12-04 13:46 UTC：照后端按时刻比（原来按日期比，发出日当天还能通过） */
+           需求 21.27，业务方 2026-12-04 13:46 UTC：照后端按时刻比（原来按日期比，发出日当天还能通过） */
         if (row.notice && row.effMode !== 'now' && this.noticeAt(row) <= NOW_T) return ElementPlus.ElMessage({ message: '这张变更单的公告发出时间（' + this.noticeAt(row) + '，生效日 0 点减提前的 ' + row.days + ' 天）已经过了，现在是 ' + NOW_T + '，不能复核通过。按时刻比，发出日当天也算已过。只能驳回，或由提交人撤回后重新提交；公告期不缩短', type: 'warning', duration: 8000 });
         ElementPlus.ElMessageBox.confirm('确认通过“' + row.name + '：' + row.from + ' → ' + row.to + '”？' + (row.items ? row.items.length + ' 项同时生效。' : '') + '通过后将按生效时间进入聚合引擎，并须回归全部反推测试用例。', '复核参数变更', { type: 'warning', confirmButtonText: '确认通过', cancelButtonText: '取消' }).then(() => {
           const t = nowStr();
           (row.items || [row]).forEach((it) => {
-            const p = this.params.find((x) => x.id === it.pid);
+            const p = this.tgt(it.pid);
             it.prevLast = p.last;
             p.last = { t, by: row.by, rv: this.me };
-            if (row.effMode === 'now') { p.v = it.raw; p.next = null; } else p.next = { v: it.raw, eff: row.eff };
+            if (row.effMode === 'now') { this.setV(p, it.raw); p.next = null; } else p.next = { v: it.raw, eff: row.eff };
           });
           this.pending = this.pending.filter((x) => x !== row);
           this.history.unshift(Object.assign({}, row, { rv: this.me, rvT: t, status: row.effMode === 'now' ? '已生效' : '已复核，待生效' }));
@@ -1031,7 +1100,7 @@
         if (this.deny()) return;
         if (row.revoke.by === this.me) return this.$info('申请撤销的人不能复核自己的撤销申请，请切换为另一位有这项权限的人');
         ElementPlus.ElMessageBox.confirm('确认撤销“' + row.id + ' ' + row.name + '”？' + (row.items ? '这是一张一起改的变更单，' + row.items.length + ' 项一起撤销。' : '') + '撤销后参数保持现行值。' + (this.noticeSent(row) ? '公告已经发出，系统将通知全部下游原公告作废。' : '这张变更单没发过公告，不通知下游。'), '复核生效前撤销', { type: 'warning', confirmButtonText: '确认撤销', cancelButtonText: '取消' }).then(() => {
-          (row.items || [row]).forEach((it) => { const p = this.pOf(it.pid); p.next = null; p.last = it.prevLast || null; });
+          (row.items || [row]).forEach((it) => { const p = this.tgt(it.pid); p.next = null; p.last = it.prevLast || null; });
           const sent = this.noticeSent(row);
           row.revoked = Object.assign({}, row.revoke, { rv: this.me, rvT: nowStr(), notified: sent }); row.revoke = null; row.status = '已撤回';
           this.$demo('撤销已复核通过。' + row.id + (row.items ? ' 整单' : ' ') + '不再生效，参数保持现行值，可以重新提交变更。' + (sent ? '公告已经发出，系统通知全部下游原公告作废。' : '这张变更单没发过公告，不通知下游。'));
