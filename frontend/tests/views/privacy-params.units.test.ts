@@ -97,12 +97,14 @@ describe('防反推参数：页面上的文字和原型一字不差', () => {
     expect(GROUPS.map((g) => ({ k: g.k, t: g.t, d: g.d(PARAM_COPY.filter((c) => c.g === g.k).length) }))).toEqual(groups)
   })
 
-  it('反推测试用例集的 27 类：类别、典型用例、期望结果、版本标记，V0.21 新增、还没有执行过的 4 类', () => {
+  it('反推测试用例集：有多少类、每一类的类别、典型用例、期望结果、版本标记、是不是新增后还没有执行过，都照原型页面脚本', () => {
     const literal = /const TESTS = (\[[\s\S]*?\n {2}\])\.map\(/.exec(page)![1]
     const tests = (new Function(`return (${literal})`)() as (string | number)[][]).map((a) => ({ cat: a[0], ex: a[1], exp: a[2], tag: a[5] || (a[4] ? 'V0.2' : undefined), fresh: a[6] === 'new' }))
-    expect(tests).toHaveLength(27)
+    /* 原型是多少类就是多少类（V0.21 是 27 类，V0.24 增补“分组差分：改划分”以后是 28 类），不在这里写死 */
+    expect(tests.length).toBeGreaterThanOrEqual(28)
     expect(TEST_CASES.map((t) => ({ cat: t.cat, ex: t.ex, exp: t.exp, tag: t.tag, fresh: !!t.fresh }))).toEqual(tests)
-    expect(TEST_CASES.filter((t) => t.fresh).map((t) => [t.cat, t.tag])).toEqual([['分地区只到品名', 'V0.21'], ['销售大区只到品名', 'V0.21'], ['两个方向联立', 'V0.21'], ['上卷保留成员数取 3', 'V0.21']])
+    expect(new Set(TEST_CASES.map((t) => t.cat)).size).toBe(TEST_CASES.length)
+    expect(TEST_CASES.filter((t) => t.fresh).map((t) => [t.cat, t.tag])).toEqual([['分地区只到品名', 'V0.21'], ['销售大区只到品名', 'V0.21'], ['两个方向联立', 'V0.21'], ['上卷保留成员数取 3', 'V0.21'], ['分组差分：改划分', 'V0.24']])
     expect(TEST_CASES.filter((t) => t.tag === 'V0.13').map((t) => t.cat)).toEqual(['跨地区层级', '整周期', '归一回补'])
   })
 })

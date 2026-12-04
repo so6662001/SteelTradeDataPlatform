@@ -134,8 +134,9 @@ test.describe('防反推参数 · 超级管理员', () => {
     await expect(table(page, 'history').locator('button')).toHaveCount(0)
 
     await tab(page, '反推测试用例集').click()
-    await expect(tableRows(page, 'tests')).toHaveCount(27)
-    await expect(page.locator('#pane-tests .run-bar')).toContainText('共 27 类 — 条用例')
+    await expect(tableRows(page, 'tests')).toHaveCount(28)
+    await expect(tableRows(page, 'tests').last()).toContainText('分组差分：改划分')
+    await expect(page.locator('#pane-tests .run-bar')).toContainText('共 28 类 — 条用例')
     await expect(page.locator('#pane-tests').getByRole('button', { name: '执行全部用例' })).toBeDisabled()
     await expect(page.locator('#pane-tests [data-role="tests-wait"]')).toContainText('T-M4-13')
 

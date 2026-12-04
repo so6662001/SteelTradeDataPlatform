@@ -24,7 +24,7 @@ defineProps<{
   </div>
   <div class="grid c-3-2 mt12" style="margin-bottom:0">
     <div>
-      <div class="grp-title"><i></i>屏蔽率最高的“地区 × 大类”组合<small>供需匹配：样本不足导致上游“买了看不到”的位置</small></div>
+      <div class="grp-title"><i></i>屏蔽率最高的“地区 × 大类”组合<small>供需匹配：样本不足导致上游“买了看不到”的位置。分地区的数暂不向上游提供（临时限制），这张表是限制以前的统计；限制期间怎么统计待确认（需求 N-103（6），OQ-451）</small></div>
       <ElTable :data="[]" border size="small" class="note-table" data-table="mask-top" :empty-text="WAITING.mask">
         <ElTableColumn prop="geo" label="地区" width="70" />
         <ElTableColumn prop="cat" label="大类" width="100" />

@@ -15,6 +15,7 @@ import type { InterceptedRequest } from '@/request'
 import PrivacyParams from '@/views/admin/privacy-params.vue'
 import { PARAM_COPY, TEST_CASES, WAITING, addDays, today } from '@/views/admin/privacy-params/text'
 import { makeApp, sessionOf } from '../helpers/app'
+import { readProto } from '../helpers/prototype'
 import { all, bizError, box, button, click, dialog, emptyText, hasButton, headers, kit, messages, one, openTitles, plainHead, plainRows, requested, rowOf, rows, setValue, settle, switchTab, tabLabels, text, type, until, useKit, writes } from './master-category.kit'
 
 useKit()
@@ -215,6 +216,12 @@ describe('防反推参数：页面的区块', () => {
     expect(body.some((r) => r[5] === '未开放' && r[6] === '提示“该品类暂不提供此粒度”，不返回任何数值')).toBe(true)
     expect(text(pane('params'))).toContain('“最细地区粒度”是品名这一级的。品名以下的层级地区只有全国：规格明细只提供全国的，分省、分市、销售大区只到品名（需求 21.21；省、市是临时限制，销售大区是定稿）。')
     expect(text(one('[data-role="grain-wait"]'))).toContain(WAITING.maskColumn)
+    /* 表下面“分地区的数暂不向上游提供”的说明：和原型一字不差，带“待确认”的标签 */
+    const hold = one('[data-role="geo-hold"]')
+    expect(text(hold)).toBe(protoText(/<div class="tip-box orange small mt8" style="line-height:1.75">(<b>“最细地区粒度”这一列现在用不上[\s\S]*?)<\/div>\n/))
+    expect(text(hold)).toMatch(/^“最细地区粒度”这一列现在用不上：在平台的整张表联立检查做完并通过反推测试以前，分省、分市、销售大区的数暂不向上游提供（需求 21\.24 第三部分）。.*披露门槛不变。 ?现在的限制是临时的。/)
+    expect(all('.el-tag', hold).map((t) => text(t))).toEqual(['待确认'])
+    expect(all('b', hold)).toHaveLength(1)
     expect(hasButton('修改', grain)).toBe(false)
   })
 
@@ -270,24 +277,28 @@ describe('防反推参数：页面的区块', () => {
     expect(text(pane('history'))).toContain('变更记录不可修改、不可删除，同步写入审计日志“后台参数变更”分类。')
   })
 
-  it('反推测试用例集：清单照原型的 27 类，执行数据等接口，按钮点不了', async () => {
+  it('反推测试用例集：清单照原型（现在 28 类），执行数据等接口，按钮点不了', async () => {
     await open()
     await switchTab(content(), 'tests')
     const p = pane('tests')
     expect(headers(table('tests'))).toEqual(['#', '类别', '典型用例', '期望结果', '用例数', '上次执行时间', '结果'])
-    expect(TEST_CASES).toHaveLength(27)
     expect(rows(table('tests'))).toEqual(TEST_CASES.map((t, i) => [String(i + 1), t.cat + (t.tag ?? ''), t.ex, t.exp, '—', '—', '—']))
-    expect(TEST_CASES.filter((t) => t.fresh).map((t) => t.tag)).toEqual(['V0.21', 'V0.21', 'V0.21', 'V0.21'])
+    expect(TEST_CASES.filter((t) => t.fresh).map((t) => t.tag)).toEqual(['V0.21', 'V0.21', 'V0.21', 'V0.21', 'V0.24'])
+    expect(rows(table('tests')).at(-1)!.slice(0, 2)).toEqual([String(TEST_CASES.length), '分组差分：改划分V0.24'])
     const run = button('执行全部用例', p)
     expect(run.disabled).toBe(true)
     expect(run.title).toBe(WAITING.run)
-    expect(text(one('.run-bar', p))).toBe('执行全部用例共 27 类 — 条用例。全部通过方可上线；参数或聚合引擎变更后须回归（PV-43、PV-59）。上次执行 — · 引擎版本 — · 参数版本 —')
+    expect(text(one('.run-bar', p))).toBe(`执行全部用例共 ${TEST_CASES.length} 类 — 条用例。全部通过方可上线；参数或聚合引擎变更后须回归（PV-43、PV-59）。上次执行 — · 引擎版本 — · 参数版本 —`)
     expect(text(one('[data-role="tests-wait"]', p))).toBe(WAITING.tests)
     expect(plainHead(table('run-log'))).toEqual(['执行时间', '触发原因', '执行人', '用例数', '结果'])
     expect(plainRows(table('run-log'))).toEqual([[WAITING.runLog]])
     const rules = text(all('.tip-box', p).at(-1))
     expect(rules).toMatch(/^1\. 用例集是上线验收项：全部通过方可上线，任一类失败则阻断发布。.*当前闸口状态：—，见价格数据管控。$/)
-    expect(rules).toContain('4a. V0.21 新增 4 类 6 条（分地区只到品名、销售大区只到品名、两个方向联立、上卷保留成员数取 3），新增后还没有执行；“品名以下 × 省、市、销售大区”的请求在看板、多维查询、导出、定时发送、拉取接口五个出口都被拒绝。')
+    /* 六条规则（含 4a、4b）和原型一字不差；只有最后的闸口状态原型是示例，工程等接口写“—” */
+    expect(rules).toBe(protoText(/<div class="grp-title"><i><\/i>验收规则<\/div>\s*<div class="tip-box small">([\s\S]*?)<\/div>/, '—'))
+    expect(rules).toContain('4a. V0.21 新增 4 类 6 条')
+    expect(rules).toContain('V0.24：品名这一级的联立已证实，“品名 × 省、市、销售大区”临时也不出数')
+    expect(rules).toContain('4b. “分组差分”一类现有的 6 条都是新建大区的情形')
   })
 
   it('屏蔽率监控：两张图和一张表的位置留着，写明等什么，不画编出来的数', async () => {
@@ -297,9 +308,10 @@ describe('防反推参数：页面的区块', () => {
     expect(all('.grp-title', p).map((g) => text(g))).toEqual([
       '按大类的屏蔽单元格比例近 30 日，全部上游的查询命中单元格',
       '全平台屏蔽率趋势近 12 周，量指标',
-      '屏蔽率最高的“地区 × 大类”组合供需匹配：样本不足导致上游“买了看不到”的位置',
+      `屏蔽率最高的“地区 × 大类”组合${protoText(/屏蔽率最高的“地区 × 大类”组合<small>([\s\S]*?)<\/small>/)}`,
       '说明',
     ])
+    expect(text(all('.grp-title small', p)[2])).toBe('供需匹配：样本不足导致上游“买了看不到”的位置。分地区的数暂不向上游提供（临时限制），这张表是限制以前的统计；限制期间怎么统计待确认（需求 N-103（6），OQ-451）')
     expect(all('.chart-wait', p).map((c) => text(c))).toEqual([WAITING.mask, WAITING.mask])
     expect(headers(table('mask-top'))).toEqual(['地区', '大类', '屏蔽率', '命中单元格', '已上架企业数', '建议动作'])
     expect(rows(table('mask-top'))).toEqual([])
@@ -308,6 +320,13 @@ describe('防反推参数：页面的区块', () => {
     expect(all('canvas', p)).toHaveLength(0)
   })
 })
+
+/** 原型那一页模板里的一段文字：取正则的第一组，去掉标签，“{{ … }}”换成 slot，空白并成一个空格（和 text() 读页面的办法一样） */
+function protoText(pattern: RegExp, slot = ''): string {
+  const m = pattern.exec(readProto('admin/privacy-params.html'))
+  if (!m) throw new Error(`原型里没有找到：${pattern}`)
+  return m[1].replace(/\{\{[\s\S]*?\}\}/g, slot).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+}
 
 const EDIT_TIP = 'k 不得高于 k_价，最小回补批量不得小于 k。要把 k 调大到越过这两条约束，用 一起改：一张变更单把 k 和 k_价、最小回补批量一起调大，照常由另一人复核，同时生效。'
 const NO_NOTICE_TIP = '下游端公示的披露规则要求“参数调整前通知全部下游”。收紧类变更默认在生效前提前 7 天公告并通知全部下游；可以关闭，关闭时必须填写原因，没填不能提交，原因随变更单给复核人看并留痕。关闭后不提前公告，生效时照常通知全部下游。'
