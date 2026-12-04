@@ -11,9 +11,9 @@
  ],
  "elements": {
   "proto": 162,
-  "project": 99
+  "project": 98
  },
- "compared": 5496,
+ "compared": 5489,
  "diffs": [
   {
    "key": "页签卡片",
@@ -25,22 +25,43 @@
   {
    "key": "页签卡片",
    "prop": "高",
-   "proto": "670",
-   "project": "343",
+   "proto": "792",
+   "project": "465",
    "step": "history-name"
+  },
+  {
+   "key": "页签[屏蔽率监控]",
+   "prop": "宽",
+   "proto": "110",
+   "project": "90",
+   "step": "takedown-tab"
+  },
+  {
+   "key": "页签[屏蔽率监控]",
+   "prop": "paddingRight",
+   "proto": "20px",
+   "project": "0px",
+   "step": "takedown-tab"
+  },
+  {
+   "key": "页签[导出文件下架]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "takedown-tab"
   },
   {
    "key": "页签内容/高度",
    "prop": "文字",
-   "proto": "585",
-   "project": "258",
+   "proto": "707",
+   "project": "380",
    "step": "history-name"
   },
   {
    "key": "变更历史/表格",
    "prop": "高",
-   "proto": "563",
-   "project": "236",
+   "proto": "663",
+   "project": "336",
    "step": "history-name"
   },
   {
@@ -51,147 +72,147 @@
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]",
+   "key": "变更历史/行[CHG-20261116-01]",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第1格",
+   "key": "变更历史/行[CHG-20261116-01]/第1格",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第1格/字",
+   "key": "变更历史/行[CHG-20261116-01]/第1格/字",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第2格",
+   "key": "变更历史/行[CHG-20261116-01]/第2格",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第2格/字",
+   "key": "变更历史/行[CHG-20261116-01]/第2格/字",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第2格/小件1",
+   "key": "变更历史/行[CHG-20261116-01]/第2格/小件1",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第3格",
+   "key": "变更历史/行[CHG-20261116-01]/第3格",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第3格/字",
+   "key": "变更历史/行[CHG-20261116-01]/第3格/字",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第4格",
+   "key": "变更历史/行[CHG-20261116-01]/第4格",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第4格/字",
+   "key": "变更历史/行[CHG-20261116-01]/第4格/字",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第4格/小件1",
+   "key": "变更历史/行[CHG-20261116-01]/第4格/小件1",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第5格",
+   "key": "变更历史/行[CHG-20261116-01]/第5格",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第5格/字",
+   "key": "变更历史/行[CHG-20261116-01]/第5格/字",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第5格/小件1",
+   "key": "变更历史/行[CHG-20261116-01]/第5格/小件1",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第6格",
+   "key": "变更历史/行[CHG-20261116-01]/第6格",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第6格/字",
+   "key": "变更历史/行[CHG-20261116-01]/第6格/字",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第7格",
+   "key": "变更历史/行[CHG-20261116-01]/第7格",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第7格/字",
+   "key": "变更历史/行[CHG-20261116-01]/第7格/字",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第8格",
+   "key": "变更历史/行[CHG-20261116-01]/第8格",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第8格/字",
+   "key": "变更历史/行[CHG-20261116-01]/第8格/字",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
   },
   {
-   "key": "变更历史/行[CHG-20261117-01]/第8格/标签[已生效]",
+   "key": "变更历史/行[CHG-20261116-01]/第8格/标签[已生效]",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
@@ -571,22 +592,8 @@
   {
    "key": "变更历史/表下说明",
    "prop": "位置 y",
-   "proto": "571",
-   "project": "244",
-   "step": "history-name"
-  },
-  {
-   "key": "变更历史/表下说明/图标",
-   "prop": "位置 y",
-   "proto": "572",
-   "project": "245",
-   "step": "history-name"
-  },
-  {
-   "key": "变更历史/表下说明/链接",
-   "prop": "位置 y",
-   "proto": "571",
-   "project": "244",
+   "proto": "671",
+   "project": "344",
    "step": "history-name"
   }
  ],
@@ -594,12 +601,12 @@
  "pixels": [
   {
    "region": "页签：变更历史",
-   "protoSize": "1184×344",
-   "projectSize": "1184×344",
+   "protoSize": "1184×466",
+   "projectSize": "1184×466",
    "differing": 0,
    "clearlyDiffering": 0,
    "maxDelta": 0,
-   "total": 407296,
+   "total": 551744,
    "box": null,
    "diffImage": null
   }

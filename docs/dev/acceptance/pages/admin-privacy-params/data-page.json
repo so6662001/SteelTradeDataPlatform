@@ -20,10 +20,10 @@
   }
  ],
  "elements": {
-  "proto": 723,
-  "project": 734
+  "proto": 727,
+  "project": 737
  },
- "compared": 39240,
+ "compared": 38975,
  "diffs": [
   {
    "key": "标题区",
@@ -86,35 +86,35 @@
    "prop": "backgroundColor",
    "proto": "rgb(64, 158, 255)",
    "project": "rgb(160, 207, 255)",
-   "step": "initial-config-date"
+   "step": "run-no-api"
   },
   {
    "key": "标题区/按钮[执行全部用例]",
    "prop": "borderTopColor",
    "proto": "rgb(64, 158, 255)",
    "project": "rgb(160, 207, 255)",
-   "step": "initial-config-date"
+   "step": "run-no-api"
   },
   {
    "key": "标题区/按钮[执行全部用例]",
    "prop": "borderRightColor",
    "proto": "rgb(64, 158, 255)",
    "project": "rgb(160, 207, 255)",
-   "step": "initial-config-date"
+   "step": "run-no-api"
   },
   {
    "key": "标题区/按钮[执行全部用例]",
    "prop": "borderBottomColor",
    "proto": "rgb(64, 158, 255)",
    "project": "rgb(160, 207, 255)",
-   "step": "initial-config-date"
+   "step": "run-no-api"
   },
   {
    "key": "标题区/按钮[执行全部用例]",
    "prop": "borderLeftColor",
    "proto": "rgb(64, 158, 255)",
    "project": "rgb(160, 207, 255)",
-   "step": "initial-config-date"
+   "step": "run-no-api"
   },
   {
    "key": "标题区/按钮[执行全部用例]",
@@ -147,7 +147,7 @@
   {
    "key": "指标卡[反推测试用例集]/数值",
    "prop": "文字",
-   "proto": "245 / 251通过",
+   "proto": "239 / 263通过",
    "project": "— / —通过",
    "step": "stats-no-api"
   },
@@ -175,7 +175,7 @@
   {
    "key": "指标卡下面多出来的行",
    "prop": "文字",
-   "proto": " /  /  / ",
+   "proto": " /  /  /  / ",
    "project": "指标卡里显示“—”的数现在没有接口：反推测试用例集的通过数和上次执行时间等“反推测试用例集”（T-M4-13）；全平台屏蔽率还没有统计接口。 /  /  /  / ",
    "step": "stat-note"
   },
@@ -189,16 +189,44 @@
   {
    "key": "页签卡片",
    "prop": "高",
-   "proto": "2172.28",
-   "project": "2215.28",
+   "proto": "2545.13",
+   "project": "2484.13",
    "step": "grain-nine-categories"
+  },
+  {
+   "key": "页签[屏蔽率监控]",
+   "prop": "宽",
+   "proto": "110",
+   "project": "90",
+   "step": "takedown-tab"
+  },
+  {
+   "key": "页签[屏蔽率监控]",
+   "prop": "paddingRight",
+   "proto": "20px",
+   "project": "0px",
+   "step": "takedown-tab"
+  },
+  {
+   "key": "页签[导出文件下架]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "takedown-tab"
   },
   {
    "key": "页签内容/高度",
    "prop": "文字",
-   "proto": "2087",
-   "project": "2130",
+   "proto": "2460",
+   "project": "2399",
    "step": "grain-nine-categories"
+  },
+  {
+   "key": "量指标参数/表格",
+   "prop": "高",
+   "proto": "1064",
+   "project": "1004",
+   "step": "whole-default"
   },
   {
    "key": "量指标参数/行[最小数据池企业数]/第5格",
@@ -320,58 +348,156 @@
    "step": "initial-config-date"
   },
   {
+   "key": "量指标参数/行[品名以下查询的整周期]",
+   "prop": "高",
+   "proto": "189",
+   "project": "129",
+   "step": "whole-default"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第1格",
+   "prop": "文字",
+   "proto": "品名以下查询的整周期全平台默认值",
+   "project": "品名以下查询的整周期按大类配置",
+   "step": "whole-default"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第1格",
+   "prop": "高",
+   "proto": "189",
+   "project": "129",
+   "step": "whole-default"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第1格/小件2",
+   "prop": "宽",
+   "proto": "72",
+   "project": "60",
+   "step": "whole-default"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第2格",
+   "prop": "文字",
+   "proto": "整旬",
+   "project": "全部大类旬",
+   "step": "whole-default"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第2格",
+   "prop": "高",
+   "proto": "189",
+   "project": "129",
+   "step": "whole-default"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第2格/小件1",
+   "prop": "宽",
+   "proto": "28",
+   "project": "70",
+   "step": "whole-default"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第3格",
+   "prop": "文字",
+   "proto": "整旬",
+   "project": "全部大类旬",
+   "step": "whole-default"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第3格",
+   "prop": "高",
+   "proto": "189",
+   "project": "129",
+   "step": "whole-default"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第4格",
+   "prop": "文字",
+   "proto": "品名以下（规格级）的查询、看板、导出、定时发送和拉取接口，时间范围的起止只能选整周期（PV-133）。这里定的是全平台默认值，改动走本页的变更单，由另一人复核。各大类可以在全品类主数据工作台单独设，单独设的不得比默认值更细。当前默认值是整旬：起止落在整旬的边界上，也可以选更粗的整周期；不能配到日，也不提供周。各大类现在的取值见下方“分品类披露粒度”。当期没有结束的周期不能选，跨多个周期的范围逐个周期判定。",
+   "project": "品名以下（规格级）的查询、看板、导出、定时发送和拉取接口，时间范围的起止只能选整周期（PV-133）。当前所有大类都按旬：起止落在整旬的边界上，也可以选整月、整季、整年；不能配到日，也不提供周。各大类的取值见下方“分品类披露粒度”。当期没有结束的周期不能选，跨多个周期的范围逐个周期判定。",
+   "step": "whole-default"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第4格",
+   "prop": "高",
+   "proto": "189",
+   "project": "129",
+   "step": "whole-default"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第4格/字",
+   "prop": "高",
+   "proto": "180",
+   "project": "120",
+   "step": "whole-default"
+  },
+  {
    "key": "量指标参数/行[品名以下查询的整周期]/第5格",
    "prop": "文字",
-   "proto": "2026-11-17 15:46吴靖 提交 · 周明轩 复核",
+   "proto": "2026-11-16 15:46吴靖 提交 · 周明轩 复核",
    "project": "—",
-   "step": "per-category-rows"
+   "step": "whole-default"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第5格",
+   "prop": "高",
+   "proto": "189",
+   "project": "129",
+   "step": "whole-default"
   },
   {
    "key": "量指标参数/行[品名以下查询的整周期]/第5格/字",
    "prop": "高",
    "proto": "40",
    "project": "20",
-   "step": "per-category-rows"
+   "step": "whole-default"
   },
   {
    "key": "量指标参数/行[品名以下查询的整周期]/第5格/小件1",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
-   "step": "per-category-rows"
+   "step": "whole-default"
   },
   {
    "key": "量指标参数/行[品名以下查询的整周期]/第5格/小件2",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
-   "step": "per-category-rows"
+   "step": "whole-default"
+  },
+  {
+   "key": "量指标参数/行[品名以下查询的整周期]/第6格",
+   "prop": "高",
+   "proto": "189",
+   "project": "129",
+   "step": "whole-default"
   },
   {
    "key": "量指标参数/行[品名以下查询的整周期]/第6格/按钮[修改]",
    "prop": "color",
    "proto": "rgb(64, 158, 255)",
    "project": "rgb(160, 207, 255)",
-   "step": "per-category-rows"
+   "step": "whole-default"
   },
   {
    "key": "量指标参数/行[品名以下查询的整周期]/第6格/按钮[修改]",
    "prop": "cursor",
    "proto": "pointer",
    "project": "not-allowed",
-   "step": "per-category-rows"
+   "step": "whole-default"
   },
   {
    "key": "量指标参数/行[品名以下查询的整周期]/第6格/按钮[修改]/不可点",
    "prop": "文字",
    "proto": "false",
    "project": "true",
-   "step": "per-category-rows"
+   "step": "whole-default"
   },
   {
    "key": "量指标参数/行[回补生效周期]/第5格",
    "prop": "文字",
-   "proto": "2026-11-17 15:46吴靖 提交 · 周明轩 复核",
+   "proto": "2026-11-16 15:46吴靖 提交 · 周明轩 复核",
    "project": "初始配置",
    "step": "compound-history"
   },
@@ -399,7 +525,7 @@
   {
    "key": "量指标参数/行[最小回补批量]/第5格",
    "prop": "文字",
-   "proto": "2026-11-17 15:46吴靖 提交 · 周明轩 复核",
+   "proto": "2026-11-16 15:46吴靖 提交 · 周明轩 复核",
    "project": "初始配置",
    "step": "compound-history"
   },
@@ -423,6 +549,118 @@
    "proto": "有",
    "project": "没有",
    "step": "compound-history"
+  },
+  {
+   "key": "价格类参数/标题",
+   "prop": "位置 y",
+   "proto": "1220.28",
+   "project": "1160.28",
+   "step": "whole-default"
+  },
+  {
+   "key": "价格类参数/标题/色条",
+   "prop": "位置 y",
+   "proto": "1221.28",
+   "project": "1161.28",
+   "step": "whole-default"
+  },
+  {
+   "key": "价格类参数/标题/小字",
+   "prop": "位置 y",
+   "proto": "1221.28",
+   "project": "1161.28",
+   "step": "whole-default"
+  },
+  {
+   "key": "价格类参数/表格",
+   "prop": "位置 y",
+   "proto": "1246.28",
+   "project": "1186.28",
+   "step": "whole-default"
+  },
+  {
+   "key": "价格类参数/表头[参数]",
+   "prop": "位置 y",
+   "proto": "1246.28",
+   "project": "1186.28",
+   "step": "whole-default"
+  },
+  {
+   "key": "价格类参数/表头[参数]/字",
+   "prop": "位置 y",
+   "proto": "1250.28",
+   "project": "1190.28",
+   "step": "whole-default"
+  },
+  {
+   "key": "价格类参数/表头[当前值]",
+   "prop": "位置 y",
+   "proto": "1246.28",
+   "project": "1186.28",
+   "step": "whole-default"
+  },
+  {
+   "key": "价格类参数/表头[当前值]/字",
+   "prop": "位置 y",
+   "proto": "1250.28",
+   "project": "1190.28",
+   "step": "whole-default"
+  },
+  {
+   "key": "价格类参数/表头[建议默认值]",
+   "prop": "位置 y",
+   "proto": "1246.28",
+   "project": "1186.28",
+   "step": "whole-default"
+  },
+  {
+   "key": "价格类参数/表头[建议默认值]/字",
+   "prop": "位置 y",
+   "proto": "1250.28",
+   "project": "1190.28",
+   "step": "whole-default"
+  },
+  {
+   "key": "价格类参数/表头[说明]",
+   "prop": "位置 y",
+   "proto": "1246.28",
+   "project": "1186.28",
+   "step": "whole-default"
+  },
+  {
+   "key": "价格类参数/表头[说明]/字",
+   "prop": "位置 y",
+   "proto": "1250.28",
+   "project": "1190.28",
+   "step": "whole-default"
+  },
+  {
+   "key": "价格类参数/表头[最近修改]",
+   "prop": "位置 y",
+   "proto": "1246.28",
+   "project": "1186.28",
+   "step": "whole-default"
+  },
+  {
+   "key": "价格类参数/表头[最近修改]/字",
+   "prop": "位置 y",
+   "proto": "1250.28",
+   "project": "1190.28",
+   "step": "whole-default"
+  },
+  {
+   "key": "价格类参数/表头[操作]",
+   "prop": "位置 y",
+   "proto": "1246.28",
+   "project": "1186.28",
+   "step": "whole-default"
+  },
+  {
+   "key": "价格类参数/表头[操作]/字",
+   "prop": "位置 y",
+   "proto": "1250.28",
+   "project": "1190.28",
+   "step": "whole-default"
   },
   {
    "key": "价格类参数/行[价格优势度 1]/第5格",
@@ -474,6 +712,41 @@
    "step": "initial-config-date"
   },
   {
+   "key": "分品类披露粒度/标题",
+   "prop": "位置 y",
+   "proto": "1726.8",
+   "project": "1666.8",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/标题/色条",
+   "prop": "位置 y",
+   "proto": "1727.8",
+   "project": "1667.8",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/标题/小字",
+   "prop": "位置 y",
+   "proto": "1727.8",
+   "project": "1667.8",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/标题/链接",
+   "prop": "位置 y",
+   "proto": "1727.3",
+   "project": "1667.3",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表格",
+   "prop": "位置 y",
+   "proto": "1752.8",
+   "project": "1692.8",
+   "step": "whole-default"
+  },
+  {
    "key": "分品类披露粒度/表格",
    "prop": "高",
    "proto": "344.58",
@@ -481,11 +754,151 @@
    "step": "grain-nine-categories"
   },
   {
+   "key": "分品类披露粒度/表头[大类]",
+   "prop": "位置 y",
+   "proto": "1752.8",
+   "project": "1692.8",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表头[大类]/字",
+   "prop": "位置 y",
+   "proto": "1767.3",
+   "project": "1707.3",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表头[标准化深度]",
+   "prop": "位置 y",
+   "proto": "1752.8",
+   "project": "1692.8",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表头[标准化深度]/字",
+   "prop": "位置 y",
+   "proto": "1767.3",
+   "project": "1707.3",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表头[最细地区粒度]",
+   "prop": "位置 y",
+   "proto": "1752.8",
+   "project": "1692.8",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表头[最细地区粒度]/字",
+   "prop": "位置 y",
+   "proto": "1767.3",
+   "project": "1707.3",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表头[最细时间粒度]",
+   "prop": "位置 y",
+   "proto": "1752.8",
+   "project": "1692.8",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表头[最细时间粒度]/字",
+   "prop": "位置 y",
+   "proto": "1767.3",
+   "project": "1707.3",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表头[品名以下的整周期V0.13]",
+   "prop": "位置 y",
+   "proto": "1752.8",
+   "project": "1692.8",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表头[品名以下的整周期V0.13]/字",
+   "prop": "位置 y",
+   "proto": "1756.8",
+   "project": "1696.8",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表头[品名以下的整周期V0.13]/标记",
+   "prop": "位置 y",
+   "proto": "1777.8",
+   "project": "1717.8",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表头[规格段下钻]",
+   "prop": "位置 y",
+   "proto": "1752.8",
+   "project": "1692.8",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表头[规格段下钻]/字",
+   "prop": "位置 y",
+   "proto": "1767.3",
+   "project": "1707.3",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表头[上游下钻到未开放层级时]",
+   "prop": "位置 y",
+   "proto": "1752.8",
+   "project": "1692.8",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表头[上游下钻到未开放层级时]/字",
+   "prop": "位置 y",
+   "proto": "1767.3",
+   "project": "1707.3",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表头[近 30 日量指标屏蔽率]",
+   "prop": "位置 y",
+   "proto": "1752.8",
+   "project": "1692.8",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表头[近 30 日量指标屏蔽率]/字",
+   "prop": "位置 y",
+   "proto": "1767.3",
+   "project": "1707.3",
+   "step": "whole-default"
+  },
+  {
    "key": "分品类披露粒度/行数",
    "prop": "文字",
    "proto": "8",
    "project": "9",
    "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/行[建筑钢材]/第5格",
+   "prop": "文字",
+   "proto": "整旬按默认值",
+   "project": "整旬，不能配到日",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[建筑钢材]/第5格/字",
+   "prop": "高",
+   "proto": "20.52",
+   "project": "20",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[建筑钢材]/第5格/标签[按默认值]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "whole-default"
   },
   {
    "key": "分品类披露粒度/行[建筑钢材]/第8格",
@@ -502,6 +915,27 @@
    "step": "grain-mask-column"
   },
   {
+   "key": "分品类披露粒度/行[热轧板卷]/第5格",
+   "prop": "文字",
+   "proto": "整旬单独设",
+   "project": "整旬，不能配到日",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[热轧板卷]/第5格/字",
+   "prop": "高",
+   "proto": "20.52",
+   "project": "20",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[热轧板卷]/第5格/标签[单独设]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "whole-default"
+  },
+  {
    "key": "分品类披露粒度/行[热轧板卷]/第8格",
    "prop": "文字",
    "proto": "9.4%",
@@ -514,6 +948,27 @@
    "proto": "29.64",
    "project": "13",
    "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[中厚板]/第5格",
+   "prop": "文字",
+   "proto": "整旬按默认值",
+   "project": "整旬，不能配到日",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[中厚板]/第5格/字",
+   "prop": "高",
+   "proto": "20.52",
+   "project": "20",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[中厚板]/第5格/标签[按默认值]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "whole-default"
   },
   {
    "key": "分品类披露粒度/行[中厚板]/第8格",
@@ -530,6 +985,27 @@
    "step": "grain-mask-column"
   },
   {
+   "key": "分品类披露粒度/行[冷轧及涂镀]/第5格",
+   "prop": "文字",
+   "proto": "整旬按默认值",
+   "project": "整旬，不能配到日",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[冷轧及涂镀]/第5格/字",
+   "prop": "高",
+   "proto": "20.52",
+   "project": "20",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[冷轧及涂镀]/第5格/标签[按默认值]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "whole-default"
+  },
+  {
    "key": "分品类披露粒度/行[冷轧及涂镀]/第8格",
    "prop": "文字",
    "proto": "17.5%",
@@ -542,6 +1018,27 @@
    "proto": "36.88",
    "project": "13",
    "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[管材]/第5格",
+   "prop": "文字",
+   "proto": "整旬按默认值",
+   "project": "整旬，不能配到日",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[管材]/第5格/字",
+   "prop": "高",
+   "proto": "20.52",
+   "project": "20",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[管材]/第5格/标签[按默认值]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "whole-default"
   },
   {
    "key": "分品类披露粒度/行[管材]/第8格",
@@ -558,6 +1055,27 @@
    "step": "grain-mask-column"
   },
   {
+   "key": "分品类披露粒度/行[型钢]/第5格",
+   "prop": "文字",
+   "proto": "整旬按默认值",
+   "project": "整旬，不能配到日",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[型钢]/第5格/字",
+   "prop": "高",
+   "proto": "20.52",
+   "project": "20",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[型钢]/第5格/标签[按默认值]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "whole-default"
+  },
+  {
    "key": "分品类披露粒度/行[型钢]/第8格",
    "prop": "文字",
    "proto": "19.6%",
@@ -572,6 +1090,27 @@
    "step": "grain-mask-column"
   },
   {
+   "key": "分品类披露粒度/行[优特钢]/第5格",
+   "prop": "文字",
+   "proto": "整旬按默认值",
+   "project": "整旬，不能配到日",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[优特钢]/第5格/字",
+   "prop": "高",
+   "proto": "20.52",
+   "project": "20",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[优特钢]/第5格/标签[按默认值]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "whole-default"
+  },
+  {
    "key": "分品类披露粒度/行[优特钢]/第8格",
    "prop": "文字",
    "proto": "33.8%",
@@ -584,6 +1123,27 @@
    "proto": "36.88",
    "project": "13",
    "step": "grain-mask-column"
+  },
+  {
+   "key": "分品类披露粒度/行[不锈钢]/第5格",
+   "prop": "文字",
+   "proto": "整旬按默认值",
+   "project": "整旬，不能配到日",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[不锈钢]/第5格/字",
+   "prop": "高",
+   "proto": "20.52",
+   "project": "20",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[不锈钢]/第5格/标签[按默认值]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "whole-default"
   },
   {
    "key": "分品类披露粒度/行[不锈钢]/第8格",
@@ -602,86 +1162,121 @@
   {
    "key": "分品类披露粒度/表下说明2",
    "prop": "位置 y",
-   "proto": "2023.28",
-   "project": "2072.28",
+   "proto": "2105.38",
+   "project": "2094.38",
    "step": "grain-nine-categories"
-  },
-  {
-   "key": "分品类披露粒度/表下说明3",
-   "prop": "文字",
-   "proto": "待确认这张表在本页只读，没有操作列。各大类“品名以下的整周期”在哪里改（本页，还是全品类主数据工作台）业务方尚未确认；上面的链接只是原型现有的入口，不代表结论。",
-   "project": "上传粒度（单据行级 / 按日汇总）不是披露参数，也不作为上游可见的维度或筛选条件（PV-60）；两种粒度的数据在企业日粒度事实层合并后统一判定（PV-62）。",
-   "step": "grain-whole-pending"
   },
   {
    "key": "分品类披露粒度/表下说明3",
    "prop": "位置 y",
-   "proto": "2045.28",
-   "project": "2094.28",
+   "proto": "2141.38",
+   "project": "2130.38",
    "step": "grain-nine-categories"
   },
   {
-   "key": "分品类披露粒度/表下说明3",
+   "key": "分品类披露粒度/表下说明4",
+   "prop": "文字",
+   "proto": "“品名以下的整周期”两处都能改：本页定全平台默认值（上面量指标参数里的“品名以下查询的整周期”，走变更单、另一人复核，现在是整旬）；各大类可以在全品类主数据工作台的“披露粒度”里单独设，单独设的不得比默认值更细，和披露粒度的其他变更一样由另一人复核、生效前公告。这张表在本页只读，标“按默认值”的大类跟着默认值走。全平台默认值改粗以后，已经单独设、比新默认值更细的大类随新默认值一起变粗，变更单里列出受影响的大类（业务方 2026-12-03 12:35 UTC）。",
+   "project": "上传粒度（单据行级 / 按日汇总）不是披露参数，也不作为上游可见的维度或筛选条件（PV-60）；两种粒度的数据在企业日粒度事实层合并后统一判定（PV-62）。",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/表下说明4",
+   "prop": "位置 y",
+   "proto": "2374.13",
+   "project": "2363.13",
+   "step": "grain-nine-categories"
+  },
+  {
+   "key": "分品类披露粒度/表下说明4",
    "prop": "高",
-   "proto": "20",
+   "proto": "42",
    "project": "14",
-   "step": "grain-whole-pending"
+   "step": "whole-default"
   },
   {
-   "key": "分品类披露粒度/表下说明3",
-   "prop": "color",
-   "proto": "rgb(138, 90, 0)",
-   "project": "rgb(122, 134, 153)",
-   "step": "grain-whole-pending"
+   "key": "分品类披露粒度/表下说明5",
+   "prop": "文字",
+   "proto": "默认值以后又改细时，随默认值变粗过的大类不跟着变细（业务方 2026-12-03 12:54 UTC）：这些大类仍算“单独设”，停在变粗后的那一档；要变细须在全品类主数据工作台另提变更单。",
+   "project": "近 30 日量指标屏蔽率还没有统计接口，显示“—”。“最细规格粒度”“品名以下查询的整周期”两行按大类配置，取值是这张表的汇总，在全品类主数据工作台修改。",
+   "step": "whole-default"
   },
   {
-   "key": "分品类披露粒度/表下说明3",
-   "prop": "borderTopColor",
-   "proto": "rgb(138, 90, 0)",
-   "project": "rgb(122, 134, 153)",
-   "step": "grain-whole-pending"
+   "key": "分品类披露粒度/表下说明5",
+   "prop": "位置 y",
+   "proto": "2424.13",
+   "project": "2385.13",
+   "step": "whole-default"
   },
   {
-   "key": "分品类披露粒度/表下说明3",
-   "prop": "borderRightColor",
-   "proto": "rgb(138, 90, 0)",
-   "project": "rgb(122, 134, 153)",
-   "step": "grain-whole-pending"
-  },
-  {
-   "key": "分品类披露粒度/表下说明3",
-   "prop": "borderBottomColor",
-   "proto": "rgb(138, 90, 0)",
-   "project": "rgb(122, 134, 153)",
-   "step": "grain-whole-pending"
-  },
-  {
-   "key": "分品类披露粒度/表下说明3",
-   "prop": "borderLeftColor",
-   "proto": "rgb(138, 90, 0)",
-   "project": "rgb(122, 134, 153)",
-   "step": "grain-whole-pending"
-  },
-  {
-   "key": "分品类披露粒度/表下说明3/标签",
+   "key": "分品类披露粒度/表下说明6",
    "prop": "存在",
    "proto": "有",
    "project": "没有",
-   "step": "grain-whole-pending"
+   "step": "whole-default"
   },
   {
-   "key": "分品类披露粒度/表下说明4",
+   "key": "分品类披露粒度/表下说明/条数",
    "prop": "文字",
-   "proto": "上传粒度（单据行级 / 按日汇总）不是披露参数，也不作为上游可见的维度或筛选条件（PV-60）；两种粒度的数据在企业日粒度事实层合并后统一判定（PV-62）。",
-   "project": "近 30 日量指标屏蔽率还没有统计接口，显示“—”。“最细规格粒度”“品名以下查询的整周期”两行按大类配置，取值是这张表的汇总，在全品类主数据工作台修改。",
+   "proto": "6",
+   "project": "5",
    "step": "grain-mask-column"
   },
   {
-   "key": "分品类披露粒度/表下说明4",
-   "prop": "位置 y",
-   "proto": "2073.28",
-   "project": "2116.28",
-   "step": "grain-mask-column"
+   "key": "分品类披露粒度/行[建筑钢材]/第5格/小件1",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[热轧板卷]/第5格/小件1",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[中厚板]/第5格/小件1",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[冷轧及涂镀]/第5格/小件1",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[管材]/第5格/小件1",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[型钢]/第5格/小件1",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[优特钢]/第5格/小件1",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "whole-default"
+  },
+  {
+   "key": "分品类披露粒度/行[不锈钢]/第5格/小件1",
+   "prop": "存在",
+   "proto": "没有",
+   "project": "有",
+   "step": "whole-default"
   },
   {
    "key": "分品类披露粒度/行[配套辅材]",
@@ -857,12 +1452,12 @@
   },
   {
    "region": "参数配置",
-   "protoSize": "1184×2145",
-   "projectSize": "1184×2145",
+   "protoSize": "1184×2414",
+   "projectSize": "1184×2414",
    "differing": 0,
    "clearlyDiffering": 0,
    "maxDelta": 0,
-   "total": 2539680,
+   "total": 2858176,
    "box": null,
    "diffImage": null
   }

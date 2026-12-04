@@ -10,10 +10,10 @@
   }
  ],
  "elements": {
-  "proto": 137,
+  "proto": 138,
   "project": 53
  },
- "compared": 2768,
+ "compared": 2769,
  "diffs": [
   {
    "key": "页签卡片",
@@ -25,35 +25,56 @@
   {
    "key": "页签卡片",
    "prop": "高",
-   "proto": "692",
+   "proto": "708",
    "project": "645.75",
    "step": "mask-no-api"
   },
   {
+   "key": "页签[屏蔽率监控]",
+   "prop": "宽",
+   "proto": "110",
+   "project": "90",
+   "step": "takedown-tab"
+  },
+  {
+   "key": "页签[屏蔽率监控]",
+   "prop": "paddingRight",
+   "proto": "20px",
+   "project": "0px",
+   "step": "takedown-tab"
+  },
+  {
+   "key": "页签[导出文件下架]",
+   "prop": "存在",
+   "proto": "有",
+   "project": "没有",
+   "step": "takedown-tab"
+  },
+  {
    "key": "页签内容/高度",
    "prop": "文字",
-   "proto": "607",
+   "proto": "623",
    "project": "561",
    "step": "mask-no-api"
   },
   {
    "key": "屏蔽率/第2排",
    "prop": "高",
-   "proto": "269",
+   "proto": "285",
    "project": "222.75",
    "step": "mask-no-api"
   },
   {
    "key": "屏蔽率/组合",
    "prop": "高",
-   "proto": "269",
+   "proto": "285",
    "project": "222.75",
    "step": "mask-no-api"
   },
   {
    "key": "屏蔽率/说明",
    "prop": "高",
-   "proto": "269",
+   "proto": "285",
    "project": "222.75",
    "step": "mask-no-api"
   },
