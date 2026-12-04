@@ -106,7 +106,7 @@
       <div class="small muted" style="margin-top:22px"><span class="dim-chip">{{ dim.tpl.name }}模板</span>统计维度：{{ dim.d1.name }}<template v-if="dim.d2"> + {{ dim.tplKey === '型材' ? dim.d2.segName + '（该品名固定）' : dim.d2.name }}（{{ canBand ? '选定' + dim.d1.segName + '后，见下方“按' + dim.d2.segName + '的均价”' : '已采集，暂不披露' }}）</template>。价格指标只对按吨位统计的钢材提供，非钢材暂不提供价格。</div>
       <div v-if="specOn" class="small" style="margin-top:8px;padding:6px 8px;line-height:1.6;color:#1f5fbf;background:#f3f8ff;border:1px solid #d6e6fb;border-radius:4px"><b>已选定{{ f.band ? dim.d1.segName : '材质' }}，查到品名以下，时间范围只能选整周期：</b>{{ product.cat.name }}配置到{{ wLevel }}，粒度最细到{{ wLevel }}，不提供日和周；指标卡和各表是上一个整{{ f.grain }}（{{ wholeText }}），当期没有结束，本期结束后可查。原因：规格级的格子细，相差一天的两个范围相减会得到单日的数。材质和{{ dim.d1.segName }}都选“全部”时不受这个限制。</div>
       <div v-if="!$geo.open" class="small" style="margin-top:8px;padding:6px 8px;line-height:1.6;color:#8a5a00;background:#fff8e6;border:1px solid #ffe2a8;border-radius:4px"><b>{{ $geo.short }}，量价都是全国的数。</b>地区固定为全国；品名一级、材质和{{ dim.d1.segName }}的量价照常提供。临时限制，原因见下面“分地区量价”一块。披露门槛不变。</div>
-      <div v-else class="small" style="margin-top:8px;padding:6px 8px;line-height:1.6;color:#8a5a00;background:#fff8e6;border:1px solid #ffe2a8;border-radius:4px"><b>规格明细只提供全国的，分地区只到品名。</b>材质、规格段等品名以下的量价只出全国的，分省、分市、销售大区只出到品名。选定材质或{{ dim.d1.segName }}后不能再选地区，选了地区后不能再选材质和{{ dim.d1.segName }}。原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。披露门槛不变。分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变。</div>
+      <div v-else class="small" style="margin-top:8px;padding:6px 8px;line-height:1.6;color:#8a5a00;background:#fff8e6;border:1px solid #ffe2a8;border-radius:4px"><b>规格明细只提供全国的，分地区只到品名。</b>材质、规格段等品名以下的量价只出全国的，分省、分市、销售大区只出到品名。选定材质或{{ dim.d1.segName }}后不能再选地区，选了地区后不能再选材质和{{ dim.d1.segName }}。原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。披露门槛不变。分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变；恢复提供以后，大区的每个成员省、市在同一品名、同一周期都单独显示的格子才出数（成员本来没有数据的不妨碍），不显示贡献企业数区间，也不出价格（需求 21.26，业务方 2026-12-03 15:55 UTC）。</div>
       <div v-if="coarse" class="small muted" style="margin-top:6px"><el-icon style="vertical-align:-2px"><InfoFilled /></el-icon> {{ product.cat.name }}样本较稀疏，{{ $geo.open ? '当前最细披露粒度为“地区到省、时间到旬”，日、周粒度与地级市下钻暂不提供。' : '当前最细时间粒度为旬，日、周粒度暂不提供。' }}</div>
     </div>
 
@@ -174,11 +174,11 @@
         <div class="card-title"><span>地区 × {{ crossDim }} 均价<small>暂不提供</small></span></div>
         <div v-if="!$geo.open" class="empty-block" style="padding:40px 24px;line-height:1.8">
           <div class="big"><el-icon><Lock /></el-icon></div>
-          <b>{{ $geo.short }}。</b>这张“地区 × {{ crossDim }}”的表在品名以下，同样不出。<br>以后放开分地区的数，{{ crossDim }}等品名以下的均价仍只在全国范围出，销售大区只出到品名。
+          <b>{{ $geo.short }}。</b>这张“地区 × {{ crossDim }}”的表在品名以下，同样不出。<br>以后放开分地区的数，{{ crossDim }}等品名以下的均价仍只在全国范围出；销售大区只出到品名，而且不出价格、不显示贡献企业数区间（需求 21.26，业务方 2026-12-03 15:55 UTC）。
         </div>
         <div v-else class="empty-block" style="padding:40px 24px;line-height:1.8">
           <div class="big"><el-icon><Lock /></el-icon></div>
-          <b>分地区只出到品名。</b>{{ crossDim }}等品名以下的均价只在全国范围出，这张“地区 × {{ crossDim }}”的表暂不提供。<br>原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。<br>分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变。
+          <b>分地区只出到品名。</b>{{ crossDim }}等品名以下的均价只在全国范围出，这张“地区 × {{ crossDim }}”的表暂不提供。<br>原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。<br>分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变；恢复提供以后，大区的每个成员省、市在同一品名、同一周期都单独显示的格子才出数（成员本来没有数据的不妨碍），不显示贡献企业数区间，也不出价格（需求 21.26，业务方 2026-12-03 15:55 UTC）。
         </div>
         <div class="tip-box blue small mt12"><b>为什么价格的屏蔽比销量多？</b> 只有自愿上传价格的企业计入价格样本。每个价格单元格须满足：有价企业数 ≥ {{ $PV.kPrice }} 家；按有价销量计，最大一家占比 ≤ {{ $PV.dom1 }}%、前两家合计 ≤ {{ $PV.dom2 }}%；只剩 1 个被屏蔽单元格时追加屏蔽。</div>
       </div>
