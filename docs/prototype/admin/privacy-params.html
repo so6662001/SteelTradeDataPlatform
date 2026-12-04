@@ -176,7 +176,7 @@
             </template>
           </el-table-column>
         </el-table>
-        <div class="tip-box blue small mt12">复核通过后，变更按设定的生效时间进入聚合引擎的下一发布批次；需要提前公告的变更，系统在“生效日减提前天数”那天向全部下游企业发送通知，并更新下游端“披露规则公示”。复核时如果已经过了这一天，<b>不让复核通过</b>，只能驳回，或由提交人撤回后重新提交；公告期不缩短。复核通过即视为参数发生变更，<b>须重新执行反推测试用例集并全部通过</b>。复核通过、还没到生效时间的变更列在“待生效变更”里，可以做生效前撤销。</div>
+        <div class="tip-box blue small mt12">复核通过后，变更按设定的生效时间进入聚合引擎的下一发布批次；需要提前公告的变更，系统在“生效日减提前天数”那天向全部下游企业发送通知，并更新下游端“披露规则公示”。复核通过的时刻如果已经过了公告发出时间（生效日 0 点减提前天数），<b>不让复核通过</b>，只能驳回，或由提交人撤回后重新提交；公告期不缩短。<b>按时刻比，不按日期比</b>，发出日当天也算已过；所以提交时生效日期最早可选今天加提前公告天数再加 1 天，默认再加 3 天，给复核留出时间（业务方 2026-12-04 13:46 UTC，照后端）。复核通过即视为参数发生变更，<b>须重新执行反推测试用例集并全部通过</b>。复核通过、还没到生效时间的变更列在“待生效变更”里，可以做生效前撤销。</div>
       </el-tab-pane>
 
       <!-- ============ 待生效变更（SM-26 的“待生效”和“撤销待复核”；需求 V0.17 的 21.17、V0.18 的 21.18：待生效期间该参数不能再提交新变更，要先做生效前撤销；一起改的变更单整单撤销）
@@ -185,7 +185,7 @@
            有参数修改权限的运营人员都可以发起生效前撤销；撤销的复核人只要不是申请撤销的人本人即可；提前公告天数上限 60 天。
            仍待确认（N-95）：撤销被驳回以后怎样、申请人能不能撤回撤销申请。页面照文档记的“现在的做法”画，不提供撤回撤销申请。
            业务方 2026-12-01 14:33 UTC 确认：维持现有权限表，只有安全审计员和超级管理员能改防反推参数，“运营”只读，“有参数修改权限的运营人员”即这两个角色；
-           复核时已过公告发出日的不让复核通过，只能驳回或撤回后重新提交，公告期不缩短；放宽类也最多 60 天 ============ -->
+           复核时已过公告发出时间的不让复核通过（2026-12-04 13:46 UTC：按时刻比），只能驳回或撤回后重新提交，公告期不缩短；放宽类也最多 60 天 ============ -->
       <el-tab-pane name="queue">
         <template #label>待生效变更<el-badge v-if="queue.length" :value="queue.length" type="warning" style="margin-left:6px" /></template>
         <div class="tip-box blue small mb12">
@@ -466,7 +466,8 @@
             <el-radio value="date">指定日期</el-radio>
             <el-radio value="now" :disabled="form.notice">复核通过后的下一发布批次</el-radio>
           </el-radio-group>
-          <el-date-picker v-if="form.effMode==='date'" v-model="form.eff" type="date" value-format="YYYY-MM-DD" :clearable="false" style="width:160px;margin-left:12px" />
+          <el-date-picker v-if="form.effMode==='date'" v-model="form.eff" type="date" value-format="YYYY-MM-DD" :clearable="false" :disabled-date="effOff" @change="form.effPicked = true" style="width:160px;margin-left:12px" />
+          <div v-if="form.effMode==='date'" class="small muted" style="width:100%;line-height:1.6">{{ effHint }}</div>
         </el-form-item>
       </el-form>
       <div v-if="formDir==='放宽'" class="tip-box red small">本次为<b>放宽</b>类变更，会降低对下游企业数据的保护强度：必须提前不少于 7 天公告全部下游企业，下游可在生效前暂停上传或退出。</div>
@@ -528,8 +529,8 @@
           <el-radio value="date">指定日期</el-radio>
           <el-radio value="now" :disabled="form.notice">复核通过后的下一发布批次</el-radio>
         </el-radio-group>
-        <el-date-picker v-if="form.effMode==='date'" v-model="form.eff" type="date" value-format="YYYY-MM-DD" :clearable="false" style="width:160px;margin-left:12px" />
-        <div class="small muted" style="width:100%">放进变更单的各项用同一个生效时间。</div>
+        <el-date-picker v-if="form.effMode==='date'" v-model="form.eff" type="date" value-format="YYYY-MM-DD" :clearable="false" :disabled-date="effOff" @change="form.effPicked = true" style="width:160px;margin-left:12px" />
+        <div class="small muted" style="width:100%;line-height:1.6">放进变更单的各项用同一个生效时间。<template v-if="form.effMode==='date'">{{ effHint }}</template></div>
       </el-form-item>
     </el-form>
     <div v-if="!form.notice" class="tip-box orange small">下游端公示的披露规则要求“参数调整前通知全部下游”。收紧类变更默认在生效前提前 7 天公告并通知全部下游；可以关闭，<b>关闭时必须填写原因</b>，没填不能提交，原因随变更单给复核人看并留痕。关闭后不提前公告，<b>生效时照常通知全部下游</b>。</div>
@@ -623,6 +624,8 @@
   };
   const TD_SAVE = (list) => { try { localStorage.setItem('stp-proto-takedown', JSON.stringify(list)); } catch (e) { /* ignore */ } };
   let tick = 0;
+  /* 现在的时刻，只用来和公告发出时间比 */
+  const NOW_T = M.TODAY + ' 14:30';
   const nowStr = () => { const m = 32 + (tick++) * 4; return '2026-11-24 ' + (14 + Math.floor(m / 60)) + ':' + STP.pad(m % 60); };
   const P = (o) => Object.assign({ last: null, next: null }, o);
   /* 整周期和回补生效周期在参数表里的写法，由示例数据的配置（M.DIM_OPT.d2Combo、M.BACKFILL）得出 */
@@ -647,9 +650,9 @@
     P({ id: 'batch', g: 'vol', name: '最小变更批量', code: '历史重算门槛', type: 'num', v: 10, def: 10, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '新旧成员差集企业数不低于该值且差集整体满足优势度门槛时，才允许按新成员重算历史（PV-33）。' }),
     /* V0.13（PV-133、PV-134，已确认 N-86、N-87）：整周期、回补生效周期、最小回补批量。
        数值为业务方 2026-12-01 确认：整周期所有大类按旬；回补每旬 1 次、每旬首日生效；最小回补批量 5 家，等于 k、不得小于 k。取值来自 M.DIM_OPT、M.BACKFILL */
-    P({ id: 'whole', g: 'vol', name: '品名以下查询的整周期', code: '全平台默认值', type: 'select', v: WHOLE_DEF_V, def: WHOLE_DEF_V, opts: ['整旬', '整月', '整季'], desc: '品名以下（规格级）的查询、看板、导出、定时发送和拉取接口，时间范围的起止只能选整周期（PV-133）。这里定的是全平台默认值，改动走本页的变更单，由另一人复核。各大类可以在全品类主数据工作台单独设，单独设的不得比默认值更细。当前默认值是' + WHOLE_DEF_V + '：起止落在整' + WHOLE_DEF + '的边界上，也可以选更粗的整周期；不能配到日，也不提供周。各大类现在的取值见下方“分品类披露粒度”。当期没有结束的周期不能选，跨多个周期的范围逐个周期判定。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } }),
-    P({ id: 'bfCycle', g: 'vol', name: '回补生效周期', code: '归一回补', type: 'select', v: BF_V, def: BF_V, opts: BF_OPTS.indexOf(BF_V) < 0 ? [BF_V].concat(BF_OPTS) : BF_OPTS, desc: '规格归一引起的历史回补不是处理一条回补一条，在回补生效日集中生效（PV-134）。生效日取整周期的首日：每旬 1 次时是每月 1 日、11 日、21 日。批次在全品类主数据工作台的“归一回补批次”里查看，没有提前回补、强制回补的入口。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } }),
-    P({ id: 'bfBatch', g: 'vol', name: '最小回补批量', code: '归一回补门槛', type: 'num', v: M.BACKFILL.minBatch, def: M.BACKFILL.minBatch, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '一个历史格子里，本次待回补的数据涉及的企业数不少于该值，并且这部分数据整体满足优势度门槛，才回补；没达到的留到以后的回补生效日（PV-134）。当前等于格子阈值 k，不得小于 k：取值下限是 5，改成小于 k 的值提交时会被拦住。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } }),
+    P({ id: 'whole', g: 'vol', name: '品名以下查询的整周期', code: '全平台默认值', type: 'select', v: WHOLE_DEF_V, def: WHOLE_DEF_V, opts: ['整旬', '整月', '整季'], desc: '品名以下（规格级）的查询、看板、导出、定时发送和拉取接口，时间范围的起止只能选整周期（PV-133）。这里定的是全平台默认值，改动走本页的变更单，由另一人复核。各大类可以在全品类主数据工作台单独设，单独设的不得比默认值更细。当前默认值是' + WHOLE_DEF_V + '：起止落在整' + WHOLE_DEF + '的边界上，也可以选更粗的整周期；不能配到日，也不提供周。各大类现在的取值见下方“分品类披露粒度”。当期没有结束的周期不能选，跨多个周期的范围逐个周期判定。', last: { t: '2026-11-16 15:46', by: '吴靖', rv: '周明轩' } }),
+    P({ id: 'bfCycle', g: 'vol', name: '回补生效周期', code: '归一回补', type: 'select', v: BF_V, def: BF_V, opts: BF_OPTS.indexOf(BF_V) < 0 ? [BF_V].concat(BF_OPTS) : BF_OPTS, desc: '规格归一引起的历史回补不是处理一条回补一条，在回补生效日集中生效（PV-134）。生效日取整周期的首日：每旬 1 次时是每月 1 日、11 日、21 日。批次在全品类主数据工作台的“归一回补批次”里查看，没有提前回补、强制回补的入口。', last: { t: '2026-11-16 15:46', by: '吴靖', rv: '周明轩' } }),
+    P({ id: 'bfBatch', g: 'vol', name: '最小回补批量', code: '归一回补门槛', type: 'num', v: M.BACKFILL.minBatch, def: M.BACKFILL.minBatch, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '一个历史格子里，本次待回补的数据涉及的企业数不少于该值，并且这部分数据整体满足优势度门槛，才回补；没达到的留到以后的回补生效日（PV-134）。当前等于格子阈值 k，不得小于 k：取值下限是 5，改成小于 k 的值提交时会被拦住。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-11-16 15:46', by: '吴靖', rv: '周明轩' } }),
     P({ id: 'kPrice', g: 'price', name: '价格单元格最小有价企业数', code: 'k_价', type: 'num', v: 8, def: 8, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '只统计上传了价格且同意参与披露的企业，有价企业数低于 k_价时价格屏蔽（PV-50）。不得低于 k。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-10-13 17:05', by: '吴靖', rv: '周明轩' } }),
     P({ id: 'pDom1', g: 'price', name: '价格优势度 1', code: '按有价销量，最大一家', type: 'num', v: 50, def: 50, unit: '%', min: 20, max: 90, step: 5, loose: 'up', desc: '按有价销量计算，最大一家占比超过该值时价格屏蔽（PV-51）。可比量指标单独收紧。' }),
     P({ id: 'pDom2', g: 'price', name: '价格优势度 2', code: '按有价销量，前两家合计', type: 'num', v: 80, def: 80, unit: '%', min: 30, max: 95, step: 5, loose: 'up', desc: '按有价销量计算，前两家合计占比超过该值时价格屏蔽（PV-51）。' }),
@@ -708,9 +711,9 @@
         params: PARAMS,
         TD_CLS, tds: TD_LOAD(), td: { show: false, cls: TD_CLS[0].t, reason: '' },
         pending: [
-          { id: 'CHG-20261123-01', pid: 'pTime', name: '价格最细时间粒度与延迟', from: '日，T+1', to: '日，T+3', raw: '日，T+3', dir: '收紧', reason: '法务初步意见：成交价格的发布延迟不宜少于 3 天，以降低即时价格信息交换的风险。', effMode: 'date', eff: '2026-12-01', notice: true, days: 7, by: '吴靖', t: '2026-11-23 16:42' }],
+          { id: 'CHG-20261123-01', pid: 'pTime', name: '价格最细时间粒度与延迟', from: '日，T+1', to: '日，T+3', raw: '日，T+3', dir: '收紧', reason: '法务初步意见：成交价格的发布延迟不宜少于 3 天，以降低即时价格信息交换的风险。', effMode: 'date', eff: '2026-12-03', notice: true, days: 7, by: '吴靖', t: '2026-11-23 16:42' }],
         history: [
-          { id: 'CHG-20261117-01', name: '新增三项量指标参数（整周期、回补生效周期、最小回补批量）', from: '', to: '品名以下查询的整周期：' + WHOLE_V + '；回补生效周期：' + BF_V + '；最小回补批量：' + M.BACKFILL.minBatch + ' 家（等于 k）', reason: '管材、板材不分段以后，补上跨地区层级、任意起止时间、历史回补前后三处相减的途径；取值已由业务方确认。属于收紧。', by: '吴靖', t: '2026-11-17 10:20', rv: '周明轩', rvT: '2026-11-17 15:46', effMode: 'date', eff: '2026-11-24', notice: true, days: 7, status: '已生效' },
+          { id: 'CHG-20261116-01', name: '新增三项量指标参数（整周期、回补生效周期、最小回补批量）', from: '', to: '品名以下查询的整周期：' + WHOLE_V + '；回补生效周期：' + BF_V + '；最小回补批量：' + M.BACKFILL.minBatch + ' 家（等于 k）', reason: '管材、板材不分段以后，补上跨地区层级、任意起止时间、历史回补前后三处相减的途径；取值已由业务方确认。属于收紧。', by: '吴靖', t: '2026-11-16 10:20', rv: '周明轩', rvT: '2026-11-16 15:46', effMode: 'date', eff: '2026-11-24', notice: true, days: 7, status: '已生效' },
           { id: 'CHG-20261013-01', name: '价格单元格最小有价企业数（k_价）', from: '6 家', to: '8 家', reason: '与待确认事项 N-03 的建议值对齐，在价格功能联调前收紧。', by: '吴靖', t: '2026-10-13 15:20', rv: '周明轩', rvT: '2026-10-13 17:05', effMode: 'date', eff: '2026-10-21', notice: true, days: 7, status: '已生效' },
           { id: 'CHG-20260922-01', name: '替换比例上限', from: '25%', to: '20%', reason: '按 D-16 建议值执行，降低通过轮换遍历企业的可行性。', by: '周明轩', t: '2026-09-22 14:10', rv: '吴靖', rvT: '2026-09-22 16:40', effMode: 'date', eff: '2026-10-01', notice: true, days: 7, status: '已生效',
             /* 撤销申请还在待复核时到了生效时间：变更照常生效，撤销申请自动关闭并记入审计，不通知下游（业务方 2026-12-01 13:55 UTC）。变更历史里这样显示（OQ-467 第 3 点） */
@@ -719,7 +722,7 @@
           { id: 'CHG-20260520-01', name: '价格类参数首次配置', from: '', to: '新增 8 项价格类参数，按待确认事项 N-03 的建议值配置（其中 k_价初始为 6 家）', reason: '下游价格上传功能上线前配置；上游价格功能闸口保持关闭。', by: '吴靖', t: '2026-05-20 10:00', rv: '周明轩', rvT: '2026-05-21 15:30', effMode: 'date', eff: '2026-06-01', notice: true, days: 7, status: '已生效' },
           { id: 'CHG-20250620-01', name: '初始参数集上线', from: '', to: '12 项量指标参数按需求文档建议默认值配置（其中替换比例上限初始为 25%）', reason: '板块一期上线初始配置。', by: '吴靖', t: '2025-06-20 10:00', rv: '周明轩', rvT: '2025-06-20 16:10', effMode: 'date', eff: '2025-07-01', notice: false, days: 0, status: '已生效' }],
         both: { show: false, k: 5, p: 8, b: 5, incP: false, incB: true },
-        dlg: { show: false, p: null }, form: { v: null, reason: '', notice: true, noNoticeReason: '', days: 7, effMode: 'date', eff: '2026-12-01' },
+        dlg: { show: false, p: null }, form: { v: null, reason: '', notice: true, noNoticeReason: '', days: 7, effMode: 'date', eff: STP.addDays(M.TODAY, 10), effPicked: false },
         notice: { show: false, row: null },
         rv: { show: false, row: null, reason: '' },
         tests: TESTS, run: { on: false, done: false, pct: 0, cur: '' },
@@ -758,6 +761,17 @@
       formDir() { return this.dlg.p ? this.dirOf(this.dlg.p, this.form.v) : ''; },
       /* 业务方 2026-12-03 15:56 UTC（OQ-465）：既不算收紧也不算放宽的变更（“调整”），提前公告按放宽类：至少提前 7 天，不能关闭 */
       strictNotice() { return this.formDir === '放宽' || this.formDir === '调整'; },
+      /* 默认生效日期和最早可选日期（业务方 2026-12-04 13:46 UTC，照后端；OQ-325、OQ-467 第 4 点）：
+         默认是今天加提前公告天数再加 3 天，最早可选今天加提前公告天数再加 1 天；关闭提前公告的，天数按 0 算。
+         生效时间按生效日 0 点算，公告发出时间是生效时间减提前天数；复核通过的时刻不能晚于公告发出时间，按时刻比 */
+      effLead() { return this.form.notice ? (this.form.days || 7) : 0; },
+      effMin() { return STP.addDays(M.TODAY, this.effLead + 1); },
+      effDef() { return STP.addDays(M.TODAY, this.effLead + 3); },
+      effHint() {
+        const f = this.form;
+        if (!f.notice) return '默认 ' + this.effDef + '（今天加 3 天），最早可选 ' + this.effMin + '（今天加 1 天）；不提前公告的，提前天数按 0 算。';
+        return '默认 ' + this.effDef + '（今天加提前公告的 ' + this.effLead + ' 天再加 3 天），最早可选 ' + this.effMin + '（再加 1 天）。多出来的几天留给复核：复核通过的时刻已经过了公告发出时间（生效日 0 点减提前天数）的，不能通过。改了提前天数以后日期不够的，改回默认值。';
+      },
       /* 已复核、还没到生效时间的变更单 */
       queue() { return this.history.filter((h) => h.status === '已复核，待生效'); },
       /* 一起改弹窗里随填随显的红色提示：只在 k 已经调大以后显示约束类的问题 */
@@ -777,6 +791,8 @@
     },
     watch: {
       me() { if (!this.canOp) { this.dlg.show = false; this.both.show = false; this.rv.show = false; } if (this.perm === 'none') this.td.show = false; },
+      'form.days'() { this.effSync(); },
+      'form.notice'() { this.effSync(); },
       strictNotice(v) { if (v && this.dlg.show) { this.form.notice = true; this.form.noNoticeReason = ''; if (!this.form.days || this.form.days < 7) this.form.days = 7; if (this.form.effMode === 'now') this.form.effMode = 'date'; } },
     },
     methods: {
@@ -850,6 +866,10 @@
         return '调整';
       },
       noticeDate(r) { return r.effMode === 'now' ? '2026-11-24' : STP.addDays(r.eff, -r.days); },
+      /* 公告发出时间：生效日 0 点减提前天数。复核时按时刻和现在比（照后端），不按日期比 */
+      noticeAt(r) { return this.noticeDate(r) + ' 00:00'; },
+      effOff(d) { return STP.dateStr(d) < this.effMin; },
+      effSync() { const f = this.form; if (f.effMode === 'date' && (!f.effPicked || f.eff < this.effMin)) { f.eff = this.effDef; f.effPicked = false; } },
       /* 公告发过没有：开着提前公告，且发出日（生效日减提前天数）不晚于今天；在此之前撤销的算没发过公告（业务方 2026-12-01 13:55 UTC 确认） */
       noticeSent(r) { return !!r.notice && this.noticeDate(r) <= M.TODAY; },
       openEdit(p) {
@@ -857,7 +877,7 @@
         const busy = this.busyMsg(p);
         if (busy) return ElementPlus.ElMessage({ message: busy, type: 'warning', duration: 6000 });
         this.dlg = { show: true, p };
-        this.form = { v: p.v, reason: '', notice: true, noNoticeReason: '', days: 7, effMode: 'date', eff: '2026-12-01' };
+        this.form = { v: p.v, reason: '', notice: true, noNoticeReason: '', days: 7, effMode: 'date', eff: STP.addDays(M.TODAY, 10), effPicked: false };
       },
       draft() {
         const p = this.dlg.p, f = this.form;
@@ -891,7 +911,7 @@
         if ((p.id === 'pDom1' && f.v > val('pDom2')) || (p.id === 'pDom2' && f.v < val('pDom1'))) return warn('价格优势度 1 不得高于价格优势度 2');
         if (f.notice && !f.days) f.days = 7;
         if (f.notice && f.effMode === 'now') f.effMode = 'date';
-        if (f.effMode === 'date' && f.eff < STP.addDays(M.TODAY, f.notice ? f.days : 1)) return warn(f.notice ? '生效日期须不早于 ' + STP.addDays(M.TODAY, f.days) + '（今天起满 ' + f.days + ' 天公告期）' : '生效日期须晚于今天');
+        if (f.effMode === 'date' && f.eff < this.effMin) return warn(f.notice ? '生效日期最早可选 ' + this.effMin + '（今天加提前公告的 ' + f.days + ' 天再加 1 天）；默认是 ' + this.effDef : '生效日期最早可选 ' + this.effMin + '（今天加 1 天）');
         const row = Object.assign(this.draft(), { id: 'CHG-20261124-0' + (this.pending.length + this.history.filter((h) => h.id.indexOf('20261124') > 0).length + 1), by: this.me, t: nowStr() });
         this.pending.unshift(row);
         this.dlg.show = false; this.tab = 'pending';
@@ -906,7 +926,7 @@
         if (this.busyNote('kPrice') && this.busyNote('bfBatch')) return ElementPlus.ElMessage({ message: 'k_价和最小回补批量都有变更在途，现在不能一起改。待复核的等复核完成；待生效的先到“待生效变更”做生效前撤销，已经申请撤销的等撤销复核通过', type: 'warning', duration: 6000 });
         /* 默认放进现在就卡住 k 的那一项：它的现行值不比 k 大，k 一调大就越过它 */
         this.both = { show: true, k: k.v, p: kp.v, b: b.v, incP: !this.busyNote('kPrice') && kp.v <= k.v, incB: !this.busyNote('bfBatch') && b.v <= k.v };
-        this.form = { v: null, reason: '', notice: true, noNoticeReason: '', days: 7, effMode: 'date', eff: '2026-12-01' };
+        this.form = { v: null, reason: '', notice: true, noNoticeReason: '', days: 7, effMode: 'date', eff: STP.addDays(M.TODAY, 10), effPicked: false };
       },
       bothToggle(w) { if (w === 'p' && !this.both.incP) this.both.p = this.pOf('kPrice').v; if (w === 'b' && !this.both.incB) this.both.b = this.pOf('bfBatch').v; },
       /* inc：放进变更单的项对不对（至少一项、每项都调大）；rule：提交后的组合是否满足全部既有约束 */
@@ -948,7 +968,7 @@
         if (!f.notice && !(f.noNoticeReason || '').trim()) return warn('关闭提前公告须填写原因');
         if (f.notice && !f.days) f.days = 7;
         if (f.notice && f.effMode === 'now') f.effMode = 'date';
-        if (f.effMode === 'date' && f.eff < STP.addDays(M.TODAY, f.notice ? f.days : 1)) return warn(f.notice ? '生效日期须不早于 ' + STP.addDays(M.TODAY, f.days) + '（今天起满 ' + f.days + ' 天公告期）' : '生效日期须晚于今天');
+        if (f.effMode === 'date' && f.eff < this.effMin) return warn(f.notice ? '生效日期最早可选 ' + this.effMin + '（今天加提前公告的 ' + f.days + ' 天再加 1 天）；默认是 ' + this.effDef : '生效日期最早可选 ' + this.effMin + '（今天加 1 天）');
         const row = Object.assign(this.bothDraft(), { id: 'CHG-20261124-0' + (this.pending.length + this.history.filter((h) => h.id.indexOf('20261124') > 0).length + 1), by: this.me, t: nowStr() });
         this.pending.unshift(row);
         this.both.show = false; this.tab = 'pending';
@@ -957,8 +977,9 @@
       approve(row) {
         if (this.deny()) return;
         if (row.by === this.me) return this.$info('提交人不能复核自己的申请，请切换为另一位有这项权限的人');
-        /* 业务方 2026-12-01 14:33 UTC 确认：复核时已过公告发出日的不让复核通过，只能驳回或撤回后重新提交，公告期不缩短 */
-        if (row.notice && row.effMode !== 'now' && this.noticeDate(row) < M.TODAY) return ElementPlus.ElMessage({ message: '这张变更单的公告发出日（' + this.noticeDate(row) + '，生效日减提前天数）已经过了，不能复核通过。只能驳回，或由提交人撤回后重新提交；公告期不缩短', type: 'warning', duration: 6000 });
+        /* 业务方 2026-12-01 14:33 UTC 确认：复核时已过公告发出时间的不让复核通过，只能驳回或撤回后重新提交，公告期不缩短。
+           业务方 2026-12-04 13:46 UTC：照后端按时刻比（原来按日期比，发出日当天还能通过） */
+        if (row.notice && row.effMode !== 'now' && this.noticeAt(row) <= NOW_T) return ElementPlus.ElMessage({ message: '这张变更单的公告发出时间（' + this.noticeAt(row) + '，生效日 0 点减提前的 ' + row.days + ' 天）已经过了，现在是 ' + NOW_T + '，不能复核通过。按时刻比，发出日当天也算已过。只能驳回，或由提交人撤回后重新提交；公告期不缩短', type: 'warning', duration: 8000 });
         ElementPlus.ElMessageBox.confirm('确认通过“' + row.name + '：' + row.from + ' → ' + row.to + '”？' + (row.items ? row.items.length + ' 项同时生效。' : '') + '通过后将按生效时间进入聚合引擎，并须回归全部反推测试用例。', '复核参数变更', { type: 'warning', confirmButtonText: '确认通过', cancelButtonText: '取消' }).then(() => {
           const t = nowStr();
           (row.items || [row]).forEach((it) => {

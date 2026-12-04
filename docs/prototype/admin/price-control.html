@@ -183,18 +183,21 @@
   <div class="grid c2">
     <div class="card">
       <div class="card-title"><span>价格披露参数摘要</span><span class="right"><a href="privacy-params.html">防反推参数 ›</a></span></div>
-      <!-- 业务方 2026-12-03 15:56 UTC（OQ-466）：没有“防反推参数”权限的角色不能看到 k 这类门槛的具体数值。
-           权限表里数据质量专员对防反推参数没有权限，切到她时这里不显示数值；“法务”不是权限表里的平台角色（OQ-321 待确认），没有动 -->
-      <div v-if="noParam" class="tip-box small" style="line-height:1.75"><b>不显示具体数值。</b>当前操作人 {{ me }}（{{ roleOf(me) }}）没有“防反推参数”的权限。价格披露有最小有价企业数、价格优势度、其他品牌构成等门槛，具体数值在“防反推参数”里，只有对该页有权限的角色（运营只读，安全审计员、超级管理员可改）看得到。</div>
-      <dl v-else class="kv" style="grid-template-columns:120px 1fr">
+      <!-- 没有“防反推参数”权限的角色（这里是数据质量专员）能看到什么：
+           业务方 2026-12-04 14:39 UTC：下游公示的数值范围以“数据使用透明账本”现在画的为准，那里写出的当前值可以在后台其他页面显示，
+           所以这几项价格披露参数对数据质量专员照常显示（修订 12-03 15:56 的 OQ-466 和 12-04 13:46 的做法）。
+           仍不显示的：参数的变更历史（时间线里 k_价 由 6 改 8 的记录不带数值）；下游页面没有写出的内容（“涨跌幅保留一位小数”）。
+           “法务”不是权限表里的平台角色（OQ-321 待确认），没有动 -->
+      <dl class="kv" style="grid-template-columns:120px 1fr">
         <dt>最小有价企业数</dt><dd><b>k_价 = {{ $PV.kPrice }} 家</b>，不得低于 k（{{ $PV.k }} 家）</dd>
         <dt>价格优势度</dt><dd>{{ $PV.dom1 }}% / {{ $PV.dom2 }}%，按有价销量计算</dd>
         <dt>其他品牌构成</dt><dd>至少 {{ $PV.otherBrands }} 个品牌，单一品牌不超过 50%</dd>
         <dt>时间粒度与延迟</dt><dd>日，T+1 <el-tag size="small" type="info">待法务意见</el-tag></dd>
-        <dt>均价取整</dt><dd>取整到 {{ $PV.roundPrice }} 元/吨，涨跌幅保留一位小数</dd>
+        <dt>均价取整</dt><dd>取整到 {{ $PV.roundPrice }} 元/吨<template v-if="!noParam">，涨跌幅保留一位小数</template></dd>
         <dt>覆盖率展示</dt><dd>只给区间：{{ $PV.coverBands.join('、') }}</dd>
       </dl>
       <div class="small muted mt8">建议默认值，示例参数，待业务方确定（N-03）。修改须在“防反推参数”页走双人复核。</div>
+      <div class="small muted" style="margin-top:4px;line-height:1.6">这几项的当前值和下游“数据使用透明账本”披露规则公示的价格类一表相同，那里同样标“示例参数（建议默认值），待业务方确定”。上游价格功能受法务闸口控制，当前<b>{{ $state.gate==='open' ? '已开放' : '未开放，厂家端没有任何价格入口' }}</b>。<template v-if="noParam">当前操作人 {{ me }}（{{ roleOf(me) }}）没有“防反推参数”的权限：只显示已向下游公示的当前值，参数的变更历史不显示数值。</template></div>
     </div>
     <div class="card">
       <div class="card-title"><span>定期复核提醒</span><el-tag size="small" type="warning">距下次复核 {{ review.left }} 天</el-tag></div>
