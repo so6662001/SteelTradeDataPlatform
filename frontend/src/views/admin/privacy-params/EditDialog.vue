@@ -5,8 +5,8 @@
 import { ElButton, ElDatePicker, ElDescriptions, ElDescriptionsItem, ElDialog, ElForm, ElFormItem, ElInput, ElInputNumber, ElMessage, ElOption, ElRadio, ElRadioGroup, ElSelect, ElSwitch, ElTag } from 'element-plus'
 import { computed, reactive, ref, watch } from 'vue'
 import { submitParamChange, type ParamItem } from '@/api/sdp-biz-api'
-import { DIR_TAG, LOOSEN_MIN_DAYS, checkSingle, dirOf, effectiveOf, isCode, newCommonForm, noticeDate, noticeOfForm, withUnit, type CommonForm, type NoticeModel, type ParamRow } from './model'
-import { BATCH_CODE, K_CODE, K_PRICE_CODE, NO_DATA, OPERATORS, PLATFORM_PARAM, WAITING } from './text'
+import { DIR_TAG, LOOSEN_MIN_DAYS, checkSingle, dirOf, earliestDate, effHint, effectiveOf, isCode, newCommonForm, noticeDate, noticeOfForm, syncEff, withUnit, type CommonForm, type NoticeModel, type ParamRow } from './model'
+import { BATCH_CODE, K_CODE, K_PRICE_CODE, NO_DATA, OPERATORS, PLATFORM_PARAM, WAITING, cellDate } from './text'
 
 const props = defineProps<{ modelValue: boolean; row: ParamRow | null; items: ParamItem[]; today: string }>()
 const emit = defineEmits<{ 'update:modelValue': [open: boolean]; submitted: []; preview: [model: NoticeModel]; both: [] }>()
@@ -45,13 +45,20 @@ watch(mustAnnounce, (must) => {
 })
 const pairable = computed(() => [K_CODE, BATCH_CODE, K_PRICE_CODE].includes(item.value?.code ?? ''))
 const daysHint = computed(() => (dir.value === '放宽' ? '放宽类最少 7 天，不能关闭' : dir.value === '调整' ? '既不算收紧也不算放宽的变更按放宽类：最少 7 天，不能关闭' : '默认 7 天，天数由运营填写，最少 1 天，不填按 7 天'))
-/* 开着提前公告就只能指定日期 */
+/* 开着提前公告就只能指定日期。提前天数、公告开关变了以后生效日期跟着走：没手选过的跟着默认值变，手选过但不够早的改回默认值
+ * （业务方 2026-12-04 13:46 UTC，照后端；关掉提前公告时提前天数按 0 算。OQ-325） */
 watch(
   () => form.notice,
   (notice) => {
     if (notice) form.effMode = 'date'
+    syncEff(form, props.today)
   },
 )
+watch(
+  () => form.days,
+  () => syncEff(form, props.today),
+)
+const effOff = (d: Date): boolean => cellDate(d) < earliestDate(form, props.today)
 
 function label(v: string): string {
   const it = item.value
@@ -125,7 +132,8 @@ function toBoth(): void {
             <ElRadio value="date">指定日期</ElRadio>
             <ElRadio value="now" :disabled="form.notice">复核通过后的下一发布批次</ElRadio>
           </ElRadioGroup>
-          <ElDatePicker v-if="form.effMode === 'date'" v-model="form.eff" type="date" value-format="YYYY-MM-DD" :clearable="false" style="width:160px;margin-left:12px" />
+          <ElDatePicker v-if="form.effMode === 'date'" v-model="form.eff" type="date" value-format="YYYY-MM-DD" :clearable="false" :disabled-date="effOff" style="width:160px;margin-left:12px" @change="form.effPicked = true" />
+          <div v-if="form.effMode === 'date'" class="small muted" style="width:100%;line-height:1.6" data-role="eff-hint">{{ effHint(form, today) }}</div>
         </ElFormItem>
       </ElForm>
       <div v-if="dir === '放宽'" class="tip-box red small">本次为<b>放宽</b>类变更，会降低对下游企业数据的保护强度：必须提前不少于 7 天公告全部下游企业，下游可在生效前暂停上传或退出。</div>

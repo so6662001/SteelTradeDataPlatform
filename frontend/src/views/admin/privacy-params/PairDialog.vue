@@ -5,8 +5,8 @@
 import { ElButton, ElCheckbox, ElDatePicker, ElDialog, ElForm, ElFormItem, ElInput, ElInputNumber, ElMessage, ElRadio, ElRadioGroup, ElSwitch, ElTag } from 'element-plus'
 import { computed, reactive, ref, watch } from 'vue'
 import { submitParamPairChange, type ParamItem } from '@/api/sdp-biz-api'
-import { busyNote, checkPair, checkPairItems, effectiveOf, newCommonForm, newPairInput, noticeDate, noticeOfForm, pairCodes, withUnit, type CommonForm, type NoticeModel, type PairInput } from './model'
-import { BATCH_CODE, K_CODE, K_PRICE_CODE, NO_DATA, OPERATORS, PAIR_ITEM_NAME, WAITING } from './text'
+import { busyNote, checkPair, checkPairItems, earliestDate, effHint, effectiveOf, newCommonForm, newPairInput, noticeDate, noticeOfForm, pairCodes, syncEff, withUnit, type CommonForm, type NoticeModel, type PairInput } from './model'
+import { BATCH_CODE, K_CODE, K_PRICE_CODE, NO_DATA, OPERATORS, PAIR_ITEM_NAME, WAITING, cellDate } from './text'
 
 const props = defineProps<{ modelValue: boolean; items: ParamItem[]; today: string }>()
 const emit = defineEmits<{ 'update:modelValue': [open: boolean]; submitted: [count: number]; preview: [model: NoticeModel] }>()
@@ -31,12 +31,19 @@ watch(
     Object.assign(form, newCommonForm(props.today))
   },
 )
+/* 生效日期跟着提前天数、公告开关走，和“修改参数”弹窗一样（原型两个弹窗用的是同一份表单） */
 watch(
   () => form.notice,
   (notice) => {
     if (notice) form.effMode = 'date'
+    syncEff(form, props.today)
   },
 )
+watch(
+  () => form.days,
+  () => syncEff(form, props.today),
+)
+const effOff = (d: Date): boolean => cellDate(d) < earliestDate(form, props.today)
 
 /** 不放进变更单的那一项，新值回到现行值 */
 function toggle(which: 'p' | 'b'): void {
@@ -122,8 +129,8 @@ async function submit(): Promise<void> {
           <ElRadio value="date">指定日期</ElRadio>
           <ElRadio value="now" :disabled="form.notice">复核通过后的下一发布批次</ElRadio>
         </ElRadioGroup>
-        <ElDatePicker v-if="form.effMode === 'date'" v-model="form.eff" type="date" value-format="YYYY-MM-DD" :clearable="false" style="width:160px;margin-left:12px" />
-        <div class="small muted" style="width:100%">放进变更单的各项用同一个生效时间。</div>
+        <ElDatePicker v-if="form.effMode === 'date'" v-model="form.eff" type="date" value-format="YYYY-MM-DD" :clearable="false" :disabled-date="effOff" style="width:160px;margin-left:12px" @change="form.effPicked = true" />
+        <div class="small muted" style="width:100%;line-height:1.6" data-role="eff-hint">放进变更单的各项用同一个生效时间。<template v-if="form.effMode === 'date'">{{ effHint(form, today) }}</template></div>
       </ElFormItem>
     </ElForm>
     <div v-if="!form.notice" class="tip-box orange small">下游端公示的披露规则要求“参数调整前通知全部下游”。收紧类变更默认在生效前提前 7 天公告并通知全部下游；可以关闭，<b>关闭时必须填写原因</b>，没填不能提交，原因随变更单给复核人看并留痕。关闭后不提前公告，<b>生效时照常通知全部下游</b>。</div>

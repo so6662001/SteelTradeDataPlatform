@@ -149,9 +149,9 @@ export const PROTO_PARAMS: ProtoParam[] = [
   { id: 'freq', g: 'vol', name: '池变更频率', code: '数据池调整', type: 'select', v: '每自然月 1 次，下一周期生效', def: '每自然月 1 次，下一周期生效', opts: ['每自然月 1 次，下一周期生效', '每季度 1 次，下一周期生效'], desc: '数据池调整按周期集中生效，周期内不可反复调整（PV-35）；成员按日期版本化，变更不重算历史。' },
   { id: 'replace', g: 'vol', name: '替换比例上限', code: '每周期，占在用名额', type: 'num', v: 20, def: 20, unit: '%', min: 5, max: 50, step: 5, loose: 'up', desc: '防止用“轮换”方式低成本遍历全部企业。冻结名额的免费替换不占额度（D-16）。', last: { t: '2026-09-22 16:40', by: '周明轩', rv: '吴靖' } },
   { id: 'batch', g: 'vol', name: '最小变更批量', code: '历史重算门槛', type: 'num', v: 10, def: 10, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '新旧成员差集企业数不低于该值且差集整体满足优势度门槛时，才允许按新成员重算历史（PV-33）。' },
-  { id: 'whole', g: 'vol', name: '品名以下查询的整周期', code: '全平台默认值', type: 'select', v: '整旬', def: '整旬', opts: ['整旬', '整月', '整季'], desc: '品名以下（规格级）的查询、看板、导出、定时发送和拉取接口，时间范围的起止只能选整周期（PV-133）。这里定的是全平台默认值，改动走本页的变更单，由另一人复核。各大类可以在全品类主数据工作台单独设，单独设的不得比默认值更细。当前默认值是整旬：起止落在整旬的边界上，也可以选更粗的整周期；不能配到日，也不提供周。各大类现在的取值见下方“分品类披露粒度”。当期没有结束的周期不能选，跨多个周期的范围逐个周期判定。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } },
-  { id: 'bfCycle', g: 'vol', name: '回补生效周期', code: '归一回补', type: 'select', v: '每旬 1 次，每旬首日（1 日、11 日、21 日）', def: '每旬 1 次，每旬首日（1 日、11 日、21 日）', opts: ['每旬 1 次，每旬首日（1 日、11 日、21 日）', '每自然月 1 次，每月 1 日', '每季度 1 次，每季度首月 1 日'], desc: '规格归一引起的历史回补不是处理一条回补一条，在回补生效日集中生效（PV-134）。生效日取整周期的首日：每旬 1 次时是每月 1 日、11 日、21 日。批次在全品类主数据工作台的“归一回补批次”里查看，没有提前回补、强制回补的入口。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } },
-  { id: 'bfBatch', g: 'vol', name: '最小回补批量', code: '归一回补门槛', type: 'num', v: 5, def: 5, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '一个历史格子里，本次待回补的数据涉及的企业数不少于该值，并且这部分数据整体满足优势度门槛，才回补；没达到的留到以后的回补生效日（PV-134）。当前等于格子阈值 k，不得小于 k：取值下限是 5，改成小于 k 的值提交时会被拦住。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } },
+  { id: 'whole', g: 'vol', name: '品名以下查询的整周期', code: '全平台默认值', type: 'select', v: '整旬', def: '整旬', opts: ['整旬', '整月', '整季'], desc: '品名以下（规格级）的查询、看板、导出、定时发送和拉取接口，时间范围的起止只能选整周期（PV-133）。这里定的是全平台默认值，改动走本页的变更单，由另一人复核。各大类可以在全品类主数据工作台单独设，单独设的不得比默认值更细。当前默认值是整旬：起止落在整旬的边界上，也可以选更粗的整周期；不能配到日，也不提供周。各大类现在的取值见下方“分品类披露粒度”。当期没有结束的周期不能选，跨多个周期的范围逐个周期判定。', last: { t: '2026-11-16 15:46', by: '吴靖', rv: '周明轩' } },
+  { id: 'bfCycle', g: 'vol', name: '回补生效周期', code: '归一回补', type: 'select', v: '每旬 1 次，每旬首日（1 日、11 日、21 日）', def: '每旬 1 次，每旬首日（1 日、11 日、21 日）', opts: ['每旬 1 次，每旬首日（1 日、11 日、21 日）', '每自然月 1 次，每月 1 日', '每季度 1 次，每季度首月 1 日'], desc: '规格归一引起的历史回补不是处理一条回补一条，在回补生效日集中生效（PV-134）。生效日取整周期的首日：每旬 1 次时是每月 1 日、11 日、21 日。批次在全品类主数据工作台的“归一回补批次”里查看，没有提前回补、强制回补的入口。', last: { t: '2026-11-16 15:46', by: '吴靖', rv: '周明轩' } },
+  { id: 'bfBatch', g: 'vol', name: '最小回补批量', code: '归一回补门槛', type: 'num', v: 5, def: 5, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '一个历史格子里，本次待回补的数据涉及的企业数不少于该值，并且这部分数据整体满足优势度门槛，才回补；没达到的留到以后的回补生效日（PV-134）。当前等于格子阈值 k，不得小于 k：取值下限是 5，改成小于 k 的值提交时会被拦住。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-11-16 15:46', by: '吴靖', rv: '周明轩' } },
   { id: 'kPrice', g: 'price', name: '价格单元格最小有价企业数', code: 'k_价', type: 'num', v: 8, def: 8, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '只统计上传了价格且同意参与披露的企业，有价企业数低于 k_价时价格屏蔽（PV-50）。不得低于 k。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-10-13 17:05', by: '吴靖', rv: '周明轩' } },
   { id: 'pDom1', g: 'price', name: '价格优势度 1', code: '按有价销量，最大一家', type: 'num', v: 50, def: 50, unit: '%', min: 20, max: 90, step: 5, loose: 'up', desc: '按有价销量计算，最大一家占比超过该值时价格屏蔽（PV-51）。可比量指标单独收紧。' },
   { id: 'pDom2', g: 'price', name: '价格优势度 2', code: '按有价销量，前两家合计', type: 'num', v: 80, def: 80, unit: '%', min: 30, max: 95, step: 5, loose: 'up', desc: '按有价销量计算，前两家合计占比超过该值时价格屏蔽（PV-51）。' },
@@ -164,12 +164,12 @@ export const PROTO_PARAMS: ProtoParam[] = [
 
 /** 原型页面脚本里待复核的变更（data 的 pending），原样转写 */
 export const PROTO_PENDING: ProtoChange[] = [
-  { id: 'CHG-20261123-01', pid: 'pTime', name: '价格最细时间粒度与延迟', from: '日，T+1', to: '日，T+3', raw: '日，T+3', dir: '收紧', reason: '法务初步意见：成交价格的发布延迟不宜少于 3 天，以降低即时价格信息交换的风险。', effMode: 'date', eff: '2026-12-01', notice: true, days: 7, by: '吴靖', t: '2026-11-23 16:42' },
+  { id: 'CHG-20261123-01', pid: 'pTime', name: '价格最细时间粒度与延迟', from: '日，T+1', to: '日，T+3', raw: '日，T+3', dir: '收紧', reason: '法务初步意见：成交价格的发布延迟不宜少于 3 天，以降低即时价格信息交换的风险。', effMode: 'date', eff: '2026-12-03', notice: true, days: 7, by: '吴靖', t: '2026-11-23 16:42' },
 ]
 
 /** 原型页面脚本里的变更记录（data 的 history），原样转写 */
 export const PROTO_HISTORY: ProtoChange[] = [
-  { id: 'CHG-20261117-01', name: '新增三项量指标参数（整周期、回补生效周期、最小回补批量）', from: '', to: '品名以下查询的整周期：全部大类旬；回补生效周期：每旬 1 次，每旬首日（1 日、11 日、21 日）；最小回补批量：5 家（等于 k）', reason: '管材、板材不分段以后，补上跨地区层级、任意起止时间、历史回补前后三处相减的途径；取值已由业务方确认。属于收紧。', by: '吴靖', t: '2026-11-17 10:20', rv: '周明轩', rvT: '2026-11-17 15:46', effMode: 'date', eff: '2026-11-24', notice: true, days: 7, status: '已生效' },
+  { id: 'CHG-20261116-01', name: '新增三项量指标参数（整周期、回补生效周期、最小回补批量）', from: '', to: '品名以下查询的整周期：全部大类旬；回补生效周期：每旬 1 次，每旬首日（1 日、11 日、21 日）；最小回补批量：5 家（等于 k）', reason: '管材、板材不分段以后，补上跨地区层级、任意起止时间、历史回补前后三处相减的途径；取值已由业务方确认。属于收紧。', by: '吴靖', t: '2026-11-16 10:20', rv: '周明轩', rvT: '2026-11-16 15:46', effMode: 'date', eff: '2026-11-24', notice: true, days: 7, status: '已生效' },
   { id: 'CHG-20261013-01', name: '价格单元格最小有价企业数（k_价）', from: '6 家', to: '8 家', reason: '与待确认事项 N-03 的建议值对齐，在价格功能联调前收紧。', by: '吴靖', t: '2026-10-13 15:20', rv: '周明轩', rvT: '2026-10-13 17:05', effMode: 'date', eff: '2026-10-21', notice: true, days: 7, status: '已生效' },
   { id: 'CHG-20260922-01', name: '替换比例上限', from: '25%', to: '20%', reason: '按 D-16 建议值执行，降低通过轮换遍历企业的可行性。', by: '周明轩', t: '2026-09-22 14:10', rv: '吴靖', rvT: '2026-09-22 16:40', effMode: 'date', eff: '2026-10-01', notice: true, days: 7, status: '已生效', revokeClosed: { by: '周明轩', t: '2026-09-30 17:42', reason: '想等十月的数据池调整结束后再收紧。' } },
   { id: 'CHG-20260918-02', name: '优势度 2', from: '80%', to: '85%', reason: '部分上游反馈管材品类屏蔽率偏高，申请放宽。', rejectReason: '放宽优势度会降低对头部企业的保护；屏蔽率应通过扩大样本或调粗披露粒度解决。', by: '周明轩', t: '2026-09-18 10:26', rv: '吴靖', rvT: '2026-09-18 11:52', effMode: 'date', eff: '—', notice: true, days: 7, status: '已驳回' },
@@ -203,12 +203,11 @@ export function mockDayAfter(days: number): string {
   return `${iso(Date.now() + days * DAY_MS).slice(0, 10)}T00:00:00+08:00`
 }
 
-/** 那条待复核的示例变更的生效时间比原型再晚这么多天：留给复核的时间。不留的话公告发出日就是今天 0 时，和后端一样复核不了（3534） */
-export const MOCK_REVIEW_MARGIN_DAYS = 3
-
-/** 原型里写死的日子（原型的“今天”是 M.TODAY）换成离真实的今天同样远的那一天；时分照原样 */
-function shifted(text: string, extraDays: number): string {
-  const days = Math.round((Date.parse(`${text.slice(0, 10)}T00:00:00Z`) - Date.parse(`${proto<string>('M.TODAY')}T00:00:00Z`)) / DAY_MS) + extraDays
+/** 原型里写死的日子（原型的“今天”是 M.TODAY）换成离真实的今天同样远的那一天；时分照原样。
+ * 那条待复核的示例变更原型是今天加 9 天生效、提前 7 天公告（默认的生效日期：今天加提前天数再加 3 天），公告两天以后才发出，
+ * 照搬过来就留得出复核的时间，不用再多留（原型 2026-12-04 以前是今天加 7 天，mock 那时多留了 3 天） */
+function shifted(text: string): string {
+  const days = Math.round((Date.parse(`${text.slice(0, 10)}T00:00:00Z`) - Date.parse(`${proto<string>('M.TODAY')}T00:00:00Z`)) / DAY_MS)
   return `${mockDayAfter(days).slice(0, 10)}T${text.length === 10 ? '00:00' : text.slice(11)}:00+08:00`
 }
 
@@ -309,7 +308,7 @@ function toChange(c: ProtoChange, params: ProtoParam[], index: number): ParamCha
     announceDays: c.notice ? c.days : 0,
     reviewRequired: true,
     submitterName: c.by,
-    submittedAt: waiting ? shifted(c.t, 0) : at(c.t),
+    submittedAt: waiting ? shifted(c.t) : at(c.t),
     submittedByMe: false,
     canApprove: false,
     canWithdraw: false,
@@ -318,7 +317,7 @@ function toChange(c: ProtoChange, params: ProtoParam[], index: number): ParamCha
     canReviewCancel: false,
   }
   if (c.from) change.beforeLabel = c.from
-  if (/^\d{4}-/.test(c.eff)) change.effectiveAt = waiting ? shifted(c.eff, MOCK_REVIEW_MARGIN_DAYS) : at(c.eff)
+  if (/^\d{4}-/.test(c.eff)) change.effectiveAt = waiting ? shifted(c.eff) : at(c.eff)
   if (c.rv) change.reviewerName = c.rv
   if (c.rvT) change.reviewedAt = at(c.rvT)
   if (c.rejectReason) change.reviewComment = c.rejectReason

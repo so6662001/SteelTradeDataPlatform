@@ -193,16 +193,18 @@ export interface CommonForm {
   effMode: 'date' | 'now'
   /** 生效日期，YYYY-MM-DD */
   eff: string
+  /** 生效日期是不是手选过的：没有手选过的跟着默认值变（原型的 effPicked） */
+  effPicked: boolean
 }
 
-/** 公告期之外留给复核的天数：默认的生效日期 = 今天 + 公告天数 + 这么多天（和全品类主数据工作台的披露粒度一样） */
+/** 公告期之外留给复核的天数：默认的生效日期 = 今天 + 提前公告的天数 + 这么多天（业务方 2026-12-04 13:46 UTC，照后端；OQ-325） */
 export const REVIEW_DAYS = 3
 export const DEFAULT_NOTICE_DAYS = 7
 /** 放宽的、既不算收紧也不算放宽的变更至少提前公告的天数（后端同样拦） */
 export const LOOSEN_MIN_DAYS = 7
 
 export function newCommonForm(todayText: string): CommonForm {
-  return { reason: '', notice: true, noNoticeReason: '', days: DEFAULT_NOTICE_DAYS, effMode: 'date', eff: addDays(todayText, DEFAULT_NOTICE_DAYS + REVIEW_DAYS) }
+  return { reason: '', notice: true, noNoticeReason: '', days: DEFAULT_NOTICE_DAYS, effMode: 'date', eff: addDays(todayText, DEFAULT_NOTICE_DAYS + REVIEW_DAYS), effPicked: false }
 }
 
 /** 这次改动的方向：整数看这项参数改小是放宽还是改大是放宽，选项越靠前越宽，别的说不清方向 */
@@ -219,19 +221,43 @@ export function dirOf(row: ParamRow, value: string): Dir {
   return '调整'
 }
 
-/** 要提前公告并且指定日期的最早生效日期：后端要求生效时刻不早于现在加公告天数，按 0 时生效算要再往后一天 */
-export function earliestDate(form: Pick<CommonForm, 'notice' | 'days'>, todayText: string): string {
-  return addDays(todayText, form.notice ? daysOf(form) + 1 : 1)
-}
-
 /** 提前公告的天数：没填按 7 天（原型提交时也是这样补的） */
 export const daysOf = (form: Pick<CommonForm, 'days'>): number => form.days || DEFAULT_NOTICE_DAYS
+
+/** 算生效日期用的提前天数：关闭提前公告的按 0 算（原型的 effLead）。只用来算日期，请求里不提前公告时不带天数 */
+const leadDays = (form: Pick<CommonForm, 'notice' | 'days'>): number => (form.notice ? daysOf(form) : 0)
+
+/** 最早可选的生效日期：今天加提前天数再加 1 天。后端要求生效时刻（按 0 点送）晚于现在、不早于现在加公告天数，所以要再往后一天 */
+export function earliestDate(form: Pick<CommonForm, 'notice' | 'days'>, todayText: string): string {
+  return addDays(todayText, leadDays(form) + 1)
+}
+
+/** 默认的生效日期：今天加提前天数再加 3 天，多出来的几天留给复核 */
+export function defaultDate(form: Pick<CommonForm, 'notice' | 'days'>, todayText: string): string {
+  return addDays(todayText, leadDays(form) + REVIEW_DAYS)
+}
+
+/** 生效日期下面的那一行说明（原型的 effHint） */
+export function effHint(form: Pick<CommonForm, 'notice' | 'days'>, todayText: string): string {
+  const def = defaultDate(form, todayText)
+  const min = earliestDate(form, todayText)
+  if (!form.notice) return `默认 ${def}（今天加 3 天），最早可选 ${min}（今天加 1 天）；不提前公告的，提前天数按 0 算。`
+  return `默认 ${def}（今天加提前公告的 ${leadDays(form)} 天再加 3 天），最早可选 ${min}（再加 1 天）。多出来的几天留给复核：复核通过的时刻已经过了公告发出时间（生效日 0 点减提前天数）的，不能通过。改了提前天数以后日期不够的，改回默认值。`
+}
+
+/** 提前天数或者公告开关变了以后：没有手选过的生效日期跟着默认值变；手选过但早于最早可选日期的改回默认值（原型的 effSync） */
+export function syncEff(form: CommonForm, todayText: string): void {
+  if (form.effMode !== 'date') return
+  if (form.effPicked && form.eff >= earliestDate(form, todayText)) return
+  form.eff = defaultDate(form, todayText)
+  form.effPicked = false
+}
 
 function dateProblem(form: CommonForm, todayText: string): string {
   if (form.effMode !== 'date' && !form.notice) return ''
   const earliest = earliestDate(form, todayText)
   if (form.eff >= earliest) return ''
-  return form.notice ? `生效日期须不早于 ${earliest}（今天起满 ${daysOf(form)} 天公告期）` : '生效日期须晚于今天'
+  return form.notice ? `生效日期最早可选 ${earliest}（今天加提前公告的 ${daysOf(form)} 天再加 1 天）；默认是 ${defaultDate(form, todayText)}` : `生效日期最早可选 ${earliest}（今天加 1 天）`
 }
 
 const num = (items: ParamItem[], code: string): number | null => {

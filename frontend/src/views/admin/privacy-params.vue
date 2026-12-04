@@ -43,7 +43,7 @@ import PendingTab from './privacy-params/PendingTab.vue'
 import QueueTab from './privacy-params/QueueTab.vue'
 import RevokeDialog from './privacy-params/RevokeDialog.vue'
 import TestsTab from './privacy-params/TestsTab.vue'
-import { BATCH_CODE, K_CODE, K_PRICE_CODE, NO_DATA, OPERATORS, WAITING, dateText, today } from './privacy-params/text'
+import { BATCH_CODE, K_CODE, K_PRICE_CODE, NO_DATA, OPERATORS, WAITING, dateText, timeText, today } from './privacy-params/text'
 
 type TabName = 'params' | 'pending' | 'queue' | 'history' | 'tests' | 'mask'
 
@@ -266,10 +266,10 @@ async function approve(row: ChangeRow): Promise<void> {
     ElMessage({ message: `提交人不能复核自己的申请，须由另一位有这项权限的人（${OPERATORS}）复核`, type: 'info' })
     return
   }
-  /* 复核时已经过了公告的发出时刻的不让通过，只能驳回或撤回后重新提交，公告期不缩短（后端同样拦，3534） */
+  /* 复核时已经过了公告的发出时间的不让通过，只能驳回或撤回后重新提交，公告期不缩短（后端同样拦，3534）。
+   * 按时刻比，不按日期比（业务方 2026-12-04 13:46 UTC，照后端）：发出日当天也算已过 */
   if (pastNoticeDate(row)) {
-    const state = row.noticeDate < today() ? '已经过了' : '已经到了，公告应在当天 0 时发出'
-    warn(`这张变更单的公告发出日（${row.noticeDate}，生效日减提前天数）${state}，不能复核通过。只能驳回，或由提交人撤回后重新提交；公告期不缩短`, 6000)
+    warn(`这张变更单的公告发出时间（${timeText(c.announcePlannedAt)}，生效日 0 点减提前的 ${c.announceDays} 天）已经过了，现在是 ${timeText(new Date().toISOString())}，不能复核通过。按时刻比，发出日当天也算已过。只能驳回，或由提交人撤回后重新提交；公告期不缩短`, 8000)
     return
   }
   const n = row.items.length

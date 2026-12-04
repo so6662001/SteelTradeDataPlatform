@@ -16,11 +16,13 @@ const PATH = pagePath('admin', 'privacy-params')
 function dayAfter(days: number): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date(Date.now() + days * 24 * 3600 * 1000))
 }
-/* 那条待复核的示例变更（CHG-20261123-01，提前 7 天公告）：生效日、公告发出日；表单默认的生效日期 */
+/* 那条待复核的示例变更（CHG-20261123-01，提前 7 天公告，照原型是今天加 9 天生效）：生效日、公告发出日；
+ * 表单默认的生效日期：今天加提前天数再加 3 天，关掉提前公告的提前天数按 0 算 */
 const SEED_NO = 'CHG-20261123-01'
-const SEED_EFF = dayAfter(10)
-const SEED_NOTICE = dayAfter(3)
+const SEED_EFF = dayAfter(9)
+const SEED_NOTICE = dayAfter(2)
 const DEFAULT_EFF = dayAfter(10)
+const NO_NOTICE_EFF = dayAfter(3)
 const WAIT = '等待另一位有这项权限的人（安全审计员或超级管理员）复核'
 const BOTH = '一起改：k、k_价、最小回补批量'
 const BOTH_TITLE = '一起改：格子阈值 k、k_价、最小回补批量'
@@ -158,6 +160,14 @@ test.describe('防反推参数 · 超级管理员', () => {
     await expect(dlg.locator('.el-descriptions')).toContainText('当前值8 家')
     await expect(dlg.locator('[data-role="days"] input')).toHaveValue('7')
     await expect(dlg.locator('[data-role="days-hint"]')).toHaveText('默认 7 天，天数由运营填写，最少 1 天，不填按 7 天，最多 60 天。')
+    /* 默认的生效日期：今天加提前天数再加 3 天；改了提前天数，没手选过的日期跟着变 */
+    await expect(dlg.locator('.el-date-editor input')).toHaveValue(DEFAULT_EFF)
+    await expect(dlg.locator('[data-role="eff-hint"]')).toContainText(`默认 ${DEFAULT_EFF}（今天加提前公告的 7 天再加 3 天），最早可选 ${dayAfter(8)}（再加 1 天）。`)
+    await fillNumber(dlg.locator('[data-role="days"] input'), 10)
+    await expect(dlg.locator('.el-date-editor input')).toHaveValue(dayAfter(13))
+    await expect(dlg.locator('[data-role="eff-hint"]')).toContainText(`默认 ${dayAfter(13)}（今天加提前公告的 10 天再加 3 天），最早可选 ${dayAfter(11)}（再加 1 天）。`)
+    await fillNumber(dlg.locator('[data-role="days"] input'), 7)
+    await expect(dlg.locator('.el-date-editor input')).toHaveValue(DEFAULT_EFF)
 
     /* 没改、没写原因都提交不了 */
     await dlg.getByRole('button', { name: '提交复核' }).click()
@@ -384,6 +394,9 @@ test.describe('防反推参数 · 超级管理员', () => {
     await expect(dlg.locator('[data-role="no-notice-reason"]')).toHaveCount(0)
     await dlg.locator('.el-switch').click()
     await expect(dlg.locator('.tip-box.orange')).toContainText('关闭时必须填写原因，没填不能提交')
+    /* 关掉提前公告，提前天数按 0 算：默认的生效日期改成今天加 3 天 */
+    await expect(dlg.locator('.el-date-editor input')).toHaveValue(NO_NOTICE_EFF)
+    await expect(dlg.locator('[data-role="eff-hint"]')).toHaveText(`默认 ${NO_NOTICE_EFF}（今天加 3 天），最早可选 ${dayAfter(1)}（今天加 1 天）；不提前公告的，提前天数按 0 算。`)
     await expect(dlg.getByRole('button', { name: '预览公告' })).toBeDisabled()
     await dlg.locator('.el-radio', { hasText: '复核通过后的下一发布批次' }).click()
     await expect(dlg.locator('.el-date-editor')).toHaveCount(0)

@@ -10,9 +10,8 @@
  * 两边都是“能操作的人”看到的样子：原型打开时的操作人是林若彤（运营主管，只读），先用标题区的下拉切到周明轩（超级管理员）；
  * 工程以超级管理员打开。只读、没有权限两种样子由 e2e/tests/privacy-params.spec.ts 和组件测试走，不在这里比。
  * “待生效变更”页签和“生效前撤销”弹窗要先有一条待生效的变更：两边都把那条待复核的示例变更复核通过。
- * 原型的“今天”正好是这张变更单的公告发出日，复核通过以后公告就算已发出；工程的 mock 给它多留了 3 天
- * （后端按时刻比，不多留就复核不了），所以工程这边复核通过以后把浏览器的时钟拨到公告发出那一天、重新打开页面，
- * 两边比的都是“已复核、待生效、公告已发出”的样子。“公告还没发出”的样子由 e2e/tests 和组件测试走。
+ * 这张变更单两边都是今天加 9 天生效、提前 7 天公告，公告两天以后才发出：两边比的都是“已复核、待生效、公告还没发出”的样子。
+ * “公告已发出”的样子（要等到发出那一天）由组件测试走。
  *
  * 结果写到 <PARITY_OUT>/admin-privacy-params/（默认 e2e/out/parity/admin-privacy-params/）。
  * 留作验收证据的那一份（只生成这一个页面的）：
@@ -78,9 +77,6 @@ const openDialog = (page: Page): Locator => page.locator('.el-overlay:visible .e
 
 /** 那条待复核的示例变更 */
 const SEED_NO = 'CHG-20261123-01'
-/** mock 给示例变更的生效时间多留的天数（frontend/src/mock/handlers/params.ts 的 MOCK_REVIEW_MARGIN_DAYS）：过了这么多天公告才发出 */
-const MOCK_REVIEW_MARGIN_DAYS = 3
-const DAY = 24 * 60 * 60 * 1000
 
 /** 工程的页面每次打开以后：等数据出来，把只在开发模式出现的两个面板和吸顶的顶栏藏起来 */
 async function projectReady(project: Page): Promise<void> {
@@ -134,7 +130,7 @@ async function switchTab(proto: Page, project: Page, name: string): Promise<void
   await settle(project)
 }
 
-/** 两边都把那条待复核的示例变更复核通过；工程这边再把时钟拨到公告发出那一天、重新打开页面（为什么见文件开头） */
+/** 两边都把那条待复核的示例变更复核通过：公告两天以后才发出，两边都是“还没发出”（见文件开头） */
 async function approveSeed(proto: Page, project: Page): Promise<void> {
   for (const p of [proto, project]) {
     await p.locator('.stp-content #tab-pending').click()
@@ -143,13 +139,11 @@ async function approveSeed(proto: Page, project: Page): Promise<void> {
     await p.locator('.el-message-box:visible button', { hasText: '确认通过' }).click()
     await expect(row).toHaveCount(0)
   }
-  await project.clock.setFixedTime(Date.now() + MOCK_REVIEW_MARGIN_DAYS * DAY)
-  await project.reload({ waitUntil: 'networkidle' })
-  await projectReady(project)
   await switchTab(proto, project, 'queue')
   for (const p of [proto, project]) {
     const row = p.locator('.stp-content #pane-queue .el-table__body tr.el-table__row').filter({ hasText: SEED_NO })
-    await expect(row).toContainText('已发出')
+    await expect(row).toContainText(/\d{4}-\d{2}-\d{2} 发出/)
+    await expect(row).not.toContainText('已发出')
     /* 复核通过的提示条浮在页面最上面，等它收起来再截图 */
     await expect(p.locator('.el-message')).toHaveCount(0, { timeout: 15_000 })
   }
@@ -258,7 +252,7 @@ test('页面内容：标题区、指标卡、“参数配置”页签', async ({
   writeFileSync(join(OUT, 'data-page.json'), JSON.stringify(part, null, 1) + '\n')
 })
 
-const APPROVED_HOW = `两边都先把待复核的示例变更（${SEED_NO}）复核通过；工程这边再把浏览器的时钟拨到这张变更单的公告发出那一天（${MOCK_REVIEW_MARGIN_DAYS} 天后）、重新打开页面（原型的“今天”就是公告发出日，工程的 mock 多留了 ${MOCK_REVIEW_MARGIN_DAYS} 天）。`
+const APPROVED_HOW = `两边都先把待复核的示例变更（${SEED_NO}）复核通过（两边都是今天加 9 天生效、提前 7 天公告，公告还没发出）。`
 
 const TABS: { scope: Scope; name: string; title: string; file: string; approved?: boolean }[] = [
   { scope: 'tab-pending', name: 'pending', title: '页签：待复核变更', file: '04-tab-pending' },

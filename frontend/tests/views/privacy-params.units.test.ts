@@ -4,7 +4,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { DisclosureGranularityList, ParamChange, ParamChangePage, ParamItem, ParamList } from '@/api/sdp-biz-api'
 import { mocks } from '@/mock/handlers'
-import { MOCK_REVIEW_MARGIN_DAYS, PROTO_HISTORY, PROTO_PARAMS, PROTO_PENDING, mockDayAfter, resetParamMocks, setParamMockOperator } from '@/mock/handlers/params'
+import { PROTO_HISTORY, PROTO_PARAMS, PROTO_PENDING, mockDayAfter, resetParamMocks, setParamMockOperator } from '@/mock/handlers/params'
+import { prototypeGlobals } from '@/mock/prototype'
 import { writeMockSession } from '@/mock/session-state'
 import { callMock } from '@/mock/transport'
 import {
@@ -17,9 +18,11 @@ import {
   checkPair,
   checkPairItems,
   checkSingle,
+  defaultDate,
   defaultLabel,
   dirOf,
   earliestDate,
+  effHint,
   effectiveOf,
   foldChanges,
   historyNotes,
@@ -36,6 +39,7 @@ import {
   rejectedCancelNote,
   statusNote,
   statusTag,
+  syncEff,
   withUnit,
   type CommonForm,
   type PairInput,
@@ -45,6 +49,8 @@ import { GROUPS, NO_DATA, PARAM_COPY, TEST_CASES, WAITING, WHOLE_DEFAULT, addDay
 import { readProto } from '../helpers/prototype'
 
 const page = readProto('admin/privacy-params.html')
+/** 那条待复核的示例变更几天以后发公告：原型里是生效日减提前天数，离原型的“今天”（M.TODAY）几天；mock 把它换成离真实的今天同样远 */
+const SEED_NOTICE_AFTER = Math.round((Date.parse(PROTO_PENDING[0].eff) - Date.parse((prototypeGlobals().M as { TODAY: string }).TODAY)) / 86_400_000) - PROTO_PENDING[0].days
 const TODAY = '2026-12-01'
 
 async function data<T>(operationId: string, req: { params?: unknown; body?: unknown } = {}): Promise<T> {
@@ -355,21 +361,79 @@ describe('防反推参数：提交前的校验（原型的写法）', () => {
     expect(checkSingle(row, '9', form({ days: 1, eff: '2026-12-03' }), items, TODAY)).toBe('')
   })
 
-  it('生效日期：要公告的不早于今天加公告天数再加一天，不公告的晚于今天；复核后即生效的不看日期', async () => {
+  it('生效日期：最早可选今天加提前天数再加 1 天，关掉提前公告的提前天数按 0 算；复核后即生效的不看日期；提示照原型', async () => {
     const { rows, items } = await loadRows()
     const row = rowOf(rows, 'kPrice')
     expect(earliestDate({ notice: true, days: 7 }, TODAY)).toBe('2026-12-09')
     expect(earliestDate({ notice: false, days: 7 }, TODAY)).toBe('2026-12-02')
-    expect(checkSingle(row, '9', form({ eff: '2026-12-08' }), items, TODAY)).toBe('生效日期须不早于 2026-12-09（今天起满 7 天公告期）')
+    expect(checkSingle(row, '9', form({ eff: '2026-12-08' }), items, TODAY)).toBe('生效日期最早可选 2026-12-09（今天加提前公告的 7 天再加 1 天）；默认是 2026-12-11')
     expect(checkSingle(row, '9', form({ eff: '2026-12-09' }), items, TODAY)).toBe('')
     const off = { notice: false, noNoticeReason: '监管要求' }
-    expect(checkSingle(row, '9', form({ ...off, eff: TODAY }), items, TODAY)).toBe('生效日期须晚于今天')
+    expect(checkSingle(row, '9', form({ ...off, eff: TODAY }), items, TODAY)).toBe('生效日期最早可选 2026-12-02（今天加 1 天）')
     expect(checkSingle(row, '9', form({ ...off, eff: '2026-12-02' }), items, TODAY)).toBe('')
     expect(checkSingle(row, '9', form({ ...off, effMode: 'now', eff: '2020-01-01' }), items, TODAY)).toBe('')
     expect(earliestDate({ notice: true, days: undefined }, TODAY)).toBe('2026-12-09')
-    expect(checkSingle(row, '9', form({ days: 20, eff: '2026-12-21' }), items, TODAY)).toBe('生效日期须不早于 2026-12-22（今天起满 20 天公告期）')
+    expect(checkSingle(row, '9', form({ days: 20, eff: '2026-12-21' }), items, TODAY)).toBe('生效日期最早可选 2026-12-22（今天加提前公告的 20 天再加 1 天）；默认是 2026-12-24')
     /* 开着提前公告就按指定日期算，哪怕选的是另一项 */
-    expect(checkSingle(row, '9', form({ effMode: 'now', eff: TODAY }), items, TODAY)).toBe('生效日期须不早于 2026-12-09（今天起满 7 天公告期）')
+    expect(checkSingle(row, '9', form({ effMode: 'now', eff: TODAY }), items, TODAY)).toBe('生效日期最早可选 2026-12-09（今天加提前公告的 7 天再加 1 天）；默认是 2026-12-11')
+  })
+
+  it('默认的生效日期是今天加提前天数再加 3 天；改了提前天数或公告开关，没手选过的日期跟着默认值变，手选过但不够早的改回默认值（OQ-325，照原型）', () => {
+    expect(newCommonForm(TODAY)).toMatchObject({ notice: true, days: 7, effMode: 'date', eff: '2026-12-11', effPicked: false })
+    expect(defaultDate({ notice: true, days: 7 }, TODAY)).toBe('2026-12-11')
+    expect(defaultDate({ notice: true, days: 20 }, TODAY)).toBe('2026-12-24')
+    expect(defaultDate({ notice: true, days: undefined }, TODAY)).toBe('2026-12-11')
+    /* 关掉提前公告：提前天数按 0 算，默认今天加 3 天、最早今天加 1 天 */
+    expect(defaultDate({ notice: false, days: 7 }, TODAY)).toBe('2026-12-04')
+    expect(earliestDate({ notice: false, days: 30 }, TODAY)).toBe('2026-12-02')
+
+    /* 没手选过：跟着默认值变 */
+    const f = form()
+    f.days = 20
+    syncEff(f, TODAY)
+    expect([f.eff, f.effPicked]).toEqual(['2026-12-24', false])
+    f.notice = false
+    syncEff(f, TODAY)
+    expect([f.eff, f.effPicked]).toEqual(['2026-12-04', false])
+    f.notice = true
+    f.days = 7
+    syncEff(f, TODAY)
+    expect(f.eff).toBe('2026-12-11')
+
+    /* 手选过、还够早的：不动（正好是最早可选的那一天也不动） */
+    const picked = form({ eff: '2026-12-20', effPicked: true })
+    picked.days = 10
+    syncEff(picked, TODAY)
+    expect([picked.eff, picked.effPicked]).toEqual(['2026-12-20', true])
+    picked.days = 18
+    syncEff(picked, TODAY)
+    expect(earliestDate(picked, TODAY)).toBe('2026-12-20')
+    expect([picked.eff, picked.effPicked]).toEqual(['2026-12-20', true])
+    /* 手选过、不够早了：改回默认值，算成没手选过 */
+    picked.days = 19
+    syncEff(picked, TODAY)
+    expect([picked.eff, picked.effPicked]).toEqual(['2026-12-23', false])
+
+    /* 选的是“复核通过后的下一发布批次”：日期不动 */
+    const now = form({ notice: false, noNoticeReason: '监管要求', effMode: 'now', eff: '2026-12-11' })
+    syncEff(now, TODAY)
+    expect(now.eff).toBe('2026-12-11')
+  })
+
+  it('生效日期下面的说明和原型的写法一字不差', () => {
+    /* 原型的 effHint 是两句拼出来的：把原型脚本里这个函数取出来，换上同样的日期执行 */
+    const body = /effHint\(\) \{\n([\s\S]*?)\n {6}\},/.exec(page)?.[1]
+    expect(body, '原型里找不到 effHint').toBeTruthy()
+    const proto = (notice: boolean, days: number | undefined): string => {
+      const lead = notice ? days || 7 : 0
+      const self = { form: { notice, days }, effLead: lead, effMin: addDays(TODAY, lead + 1), effDef: addDays(TODAY, lead + 3) }
+      return (new Function(body!) as (this: typeof self) => string).call(self)
+    }
+    for (const [notice, days] of [[true, 7], [true, 30], [true, undefined], [false, 7]] as const) {
+      expect(effHint({ notice, days }, TODAY), `${notice} ${days}`).toBe(proto(notice, days))
+    }
+    expect(effHint({ notice: true, days: 7 }, TODAY)).toBe('默认 2026-12-11（今天加提前公告的 7 天再加 3 天），最早可选 2026-12-09（再加 1 天）。多出来的几天留给复核：复核通过的时刻已经过了公告发出时间（生效日 0 点减提前天数）的，不能通过。改了提前天数以后日期不够的，改回默认值。')
+    expect(effHint({ notice: false, days: 7 }, TODAY)).toBe('默认 2026-12-04（今天加 3 天），最早可选 2026-12-02（今天加 1 天）；不提前公告的，提前天数按 0 算。')
   })
 
   it('一起改：默认放进现在就卡住 k 的那一项；变更单上的项 k 在前', async () => {
@@ -417,7 +481,7 @@ describe('防反推参数：提交前的校验（原型的写法）', () => {
     expect(checkPair(input({ b: 10 }), form({ reason: '' }), queued, TODAY)).toBe(busyMsg(queued.find((i) => i.code === 'disclosure.minBackfillBatch')))
     expect(checkPair(input(), form({ reason: '' }), items, TODAY)).toBe('请填写变更原因')
     expect(checkPair(input(), form({ notice: false }), items, TODAY)).toBe('关闭提前公告须填写原因')
-    expect(checkPair(input(), form({ eff: TODAY }), items, TODAY)).toBe('生效日期须不早于 2026-12-09（今天起满 7 天公告期）')
+    expect(checkPair(input(), form({ eff: TODAY }), items, TODAY)).toBe('生效日期最早可选 2026-12-09（今天加提前公告的 7 天再加 1 天）；默认是 2026-12-11')
     expect(checkPair(input(), form({ notice: false, noNoticeReason: '监管要求', effMode: 'now' }), items, TODAY)).toBe('')
     expect(checkPair(input({ b: 8 }), form(), items, TODAY)).toBe('')
     expect(checkPair(input({ k: 9, b: 9, incP: true, p: 10 }), form(), items, TODAY)).toBe('')
@@ -425,7 +489,7 @@ describe('防反推参数：提交前的校验（原型的写法）', () => {
 
   it('表单的默认值：提前 7 天公告，生效日期是今天加公告天数再加留给复核的 3 天', () => {
     expect([DEFAULT_NOTICE_DAYS, REVIEW_DAYS, LOOSEN_MIN_DAYS]).toEqual([7, 3, 7])
-    expect(newCommonForm(TODAY)).toEqual({ reason: '', notice: true, noNoticeReason: '', days: 7, effMode: 'date', eff: '2026-12-11' })
+    expect(newCommonForm(TODAY)).toEqual({ reason: '', notice: true, noNoticeReason: '', days: 7, effMode: 'date', eff: '2026-12-11', effPicked: false })
   })
 
   it('公告和生效时间写成接口要的几项：开着公告带天数（没填按 7 天）；关闭公告带 announceOff 和原因，不带天数', () => {
@@ -510,7 +574,7 @@ describe('防反推参数：变更一张变更单一行', () => {
 
   it('公告排在哪天、发没发出用接口给的值，不按日期自己算；接口没给发出日时按生效日减提前天数', async () => {
     const [c] = (await loadChanges()).filter((x) => x.status === 'IN_REVIEW')
-    expect(foldChanges([c])[0]).toMatchObject({ notice: true, noticeDate: mockDayAfter(MOCK_REVIEW_MARGIN_DAYS).slice(0, 10), noticeSent: false })
+    expect(foldChanges([c])[0]).toMatchObject({ notice: true, noticeDate: mockDayAfter(SEED_NOTICE_AFTER).slice(0, 10), noticeSent: false })
     /* 发出日早就过了，接口说还没发出：照接口的 */
     expect(foldChanges([{ ...c, announcePlannedAt: '2020-01-01T00:00:00+08:00', announced: false }])[0]).toMatchObject({ noticeDate: '2020-01-01', noticeSent: false })
     expect(foldChanges([{ ...c, announcePlannedAt: '2099-01-01T00:00:00+08:00', announced: true }])[0]).toMatchObject({ noticeDate: '2099-01-01', noticeSent: true })
@@ -605,8 +669,8 @@ describe('防反推参数：公告预览和时间', () => {
     const p = PROTO_PENDING[0]
     const n = noticeOfRow(row)
     /* 这条示例变更的日子换成了离今天同样远的（见 mock 开头的说明） */
-    const eff = mockDayAfter(7 + MOCK_REVIEW_MARGIN_DAYS).slice(0, 10)
-    const send = mockDayAfter(MOCK_REVIEW_MARGIN_DAYS).slice(0, 10)
+    const eff = mockDayAfter(7 + SEED_NOTICE_AFTER).slice(0, 10)
+    const send = mockDayAfter(SEED_NOTICE_AFTER).slice(0, 10)
     expect(n).toEqual({ items: [expect.objectContaining({ name: p.name, from: p.from, to: p.to })], dir: p.dir, reason: p.reason, effMode: 'date', eff, notice: true, days: p.days, sendDate: send })
     expect(noticeDate(n, TODAY)).toBe(send)
     expect(noticeDate({ effMode: 'date', eff: '2026-12-20', days: 7 }, TODAY)).toBe('2026-12-13')

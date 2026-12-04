@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DisclosureNotice, ParamChangeDetail, ParamChangePage, ParamList, ParamVersion } from '@/api/sdp-biz-api'
 import { mocks } from '@/mock/handlers'
-import { MOCK_REVIEW_MARGIN_DAYS, PARAM_MOCK_STORE_KEY, PROTO_HISTORY, PROTO_ME, PROTO_PARAMS, PROTO_PENDING, PROTO_STAFF, PROTO_VERSION, mockDayAfter, resetParamMocks, setParamMockOperator } from '@/mock/handlers/params'
+import { PARAM_MOCK_STORE_KEY, PROTO_HISTORY, PROTO_ME, PROTO_PARAMS, PROTO_PENDING, PROTO_STAFF, PROTO_VERSION, mockDayAfter, resetParamMocks, setParamMockOperator } from '@/mock/handlers/params'
 import { prototypeGlobals } from '@/mock/prototype'
 import { writeMockSession } from '@/mock/session-state'
 import { callMock } from '@/mock/transport'
@@ -18,6 +18,8 @@ const page = readProto('admin/privacy-params.html')
  * 算出来的：先算出几个常量（WHOLE_LV、WHOLE_V，整周期的全平台默认值 WHOLE_DEF 和 WHOLE_DEF_V，BF_V、BF_OPTS），参数清单和变更记录里再引用它们。
  * 这里把页面脚本里这几行原样取出来，和原型的示例数据（M）一起交给下面的 evaluate 执行。 */
 const PROTO_M = prototypeGlobals().M as { TODAY: string; BACKFILL: { minBatch: number; cycle: string } }
+/** 那条待复核的示例变更几天以后发公告：原型里是生效日减提前天数，离原型的“今天”（M.TODAY）几天；mock 把它换成离真实的今天同样远 */
+const SEED_NOTICE_AFTER = Math.round((Date.parse(PROTO_PENDING[0].eff) - Date.parse(PROTO_M.TODAY)) / 86_400_000) - PROTO_PENDING[0].days
 const PAGE_CONSTS = ['WHOLE_LV', 'WHOLE_V', 'WHOLE_DEF', 'BF_V', 'BF_OPTS'].map((name) => {
   const m = new RegExp(`^\\s*(const ${name} = .*;)\\s*$`, 'm').exec(page)
   if (!m) throw new Error(`原型的防反推参数页里找不到常量 ${name}，页面的结构可能变了`)
@@ -116,16 +118,16 @@ describe('参数中心的 mock 用的是原型页面的示例数据', () => {
     expect(items[3].announcePlannedAt).toBeUndefined()
   })
 
-  it('那条待复核的示例变更的日子换成离今天同样远的：昨天提交，生效时间再留 3 天给复核，公告发出日还没到', async () => {
+  it('那条待复核的示例变更的日子换成离今天同样远的：昨天提交，今天加 9 天生效（提前 7 天再加 3 天，原型的默认生效日期），公告两天以后才发出', async () => {
     const p = PROTO_PENDING[0]
-    expect([p.t, p.eff, p.days, PROTO_M.TODAY]).toEqual(['2026-11-23 16:42', '2026-12-01', 7, '2026-11-24'])
+    expect([p.t, p.eff, p.days, PROTO_M.TODAY]).toEqual(['2026-11-23 16:42', '2026-12-03', 7, '2026-11-24'])
     const [c] = await changes({ status: 'IN_REVIEW' })
-    expect(MOCK_REVIEW_MARGIN_DAYS).toBe(3)
+    expect(SEED_NOTICE_AFTER).toBe(2)
     expect(c).toMatchObject({
       submittedAt: `${mockDayAfter(-1).slice(0, 10)}T16:42:00+08:00`,
-      effectiveAt: mockDayAfter(7 + MOCK_REVIEW_MARGIN_DAYS),
+      effectiveAt: mockDayAfter(9),
       announceDays: 7,
-      announcePlannedAt: mockDayAfter(MOCK_REVIEW_MARGIN_DAYS),
+      announcePlannedAt: mockDayAfter(2),
       announced: false,
     })
   })
@@ -483,8 +485,8 @@ describe('生效前撤销要另一人复核（SM-26 的撤销待复核）', () =
 
   it('公告到了“生效时间减提前天数”那天才算发出；复核撤销以后发没发照当时的样子留着', async () => {
     await approved()
-    expect(await changeOf(FIRST)).toMatchObject({ announced: false, announcePlannedAt: mockDayAfter(MOCK_REVIEW_MARGIN_DAYS) })
-    jumpDays(MOCK_REVIEW_MARGIN_DAYS + 1)
+    expect(await changeOf(FIRST)).toMatchObject({ announced: false, announcePlannedAt: mockDayAfter(SEED_NOTICE_AFTER) })
+    jumpDays(SEED_NOTICE_AFTER + 1)
     const sent = await changeOf(FIRST)
     expect(sent).toMatchObject({ status: 'PENDING_EFFECTIVE', announced: true, announcedAt: sent.announcePlannedAt })
     await data('cancelParamChange', { params: id, body: { reason: '法务意见有调整' } })
@@ -496,7 +498,7 @@ describe('生效前撤销要另一人复核（SM-26 的撤销待复核）', () =
     await approved()
     const { effectiveAt } = await changeOf(FIRST)
     await data('cancelParamChange', { params: id, body: { reason: '法务意见有调整' } })
-    jumpDays(7 + MOCK_REVIEW_MARGIN_DAYS + 1)
+    jumpDays(7 + SEED_NOTICE_AFTER + 1)
     const done = await changeOf(FIRST)
     expect(done).toMatchObject({ status: 'EFFECTIVE', activatedAt: effectiveAt, cancelStatus: 'CLOSED', cancelApplicantName: SUPER, cancelReviewedAt: effectiveAt, cancelReviewComment: '变更已按原定时间生效，撤销申请关闭', canReviewCancel: false })
     expect(done.cancelReviewerName).toBeUndefined()
@@ -509,7 +511,7 @@ describe('生效前撤销要另一人复核（SM-26 的撤销待复核）', () =
 
   it('待生效的到了生效时间自己生效（后端是生效任务）', async () => {
     await approved()
-    jumpDays(7 + MOCK_REVIEW_MARGIN_DAYS + 1)
+    jumpDays(7 + SEED_NOTICE_AFTER + 1)
     expect(await changeOf(FIRST)).toMatchObject({ status: 'EFFECTIVE', versionNo: 1, announced: true })
     expect((await itemOf('price.finestTime')).inFlight).toBeUndefined()
   })

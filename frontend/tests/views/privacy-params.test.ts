@@ -10,10 +10,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { ParamChange, ParamChangePage } from '@/api/sdp-biz-api'
 import type { RoleCode } from '@/config/roles'
-import { MOCK_REVIEW_MARGIN_DAYS, PROTO_HISTORY, PROTO_PENDING, mockDayAfter, resetParamMocks, setParamMockOperator } from '@/mock/handlers/params'
+import { PROTO_HISTORY, PROTO_PENDING, mockDayAfter, resetParamMocks, setParamMockOperator } from '@/mock/handlers/params'
+import { prototypeGlobals } from '@/mock/prototype'
 import type { InterceptedRequest } from '@/request'
 import PrivacyParams from '@/views/admin/privacy-params.vue'
-import { PARAM_COPY, TEST_CASES, WAITING, addDays, today } from '@/views/admin/privacy-params/text'
+import { PARAM_COPY, TEST_CASES, WAITING, addDays, timeText, today } from '@/views/admin/privacy-params/text'
 import { makeApp, sessionOf } from '../helpers/app'
 import { readProto } from '../helpers/prototype'
 import { all, bizError, box, button, click, dialog, emptyText, hasButton, headers, kit, messages, one, openTitles, plainHead, plainRows, requested, rowOf, rows, setValue, settle, switchTab, tabLabels, text, type, until, useKit, writes } from './master-category.kit'
@@ -31,11 +32,15 @@ const DAY = 24 * 3600 * 1000
 const TODAY = today()
 /** 表单默认的生效日期：今天 + 7 天公告 + 3 天留给复核 */
 const DEFAULT_EFF = addDays(TODAY, 10)
+/** 关掉提前公告以后默认的生效日期：提前天数按 0 算，今天加 3 天 */
+const NO_NOTICE_EFF = addDays(TODAY, 3)
 const P = PROTO_PENDING[0]
+/** 那条待复核的示例变更几天以后发公告：原型里是生效日减提前天数，离原型的“今天”（M.TODAY）几天；mock 把它换成离真实的今天同样远 */
+const SEED_NOTICE_AFTER = Math.round((Date.parse(PROTO_PENDING[0].eff) - Date.parse((prototypeGlobals().M as { TODAY: string }).TODAY)) / 86_400_000) - PROTO_PENDING[0].days
 /* 那条待复核的示例变更的日子，mock 换成了离今天同样远的：昨天提交，生效时间再留 3 天给复核（见 mock 开头的说明） */
 const P_T = `${mockDayAfter(-1).slice(0, 10)} ${P.t.slice(11)}`
-const P_EFF = mockDayAfter(P.days + MOCK_REVIEW_MARGIN_DAYS).slice(0, 10)
-const P_NOTICE = mockDayAfter(MOCK_REVIEW_MARGIN_DAYS).slice(0, 10)
+const P_EFF = mockDayAfter(P.days + SEED_NOTICE_AFTER).slice(0, 10)
+const P_NOTICE = mockDayAfter(SEED_NOTICE_AFTER).slice(0, 10)
 const P_NO = P.id
 
 const SUPER = '周明轩'
@@ -241,9 +246,7 @@ describe('防反推参数：页面的区块', () => {
     const body = rows(table('pending'))
     expect(body).toHaveLength(1)
     expect(body[0]).toEqual([P_NO, `${P.name}${P.dir}${P.from} ${P.to}`, P.reason, P_EFF, `全部下游提前 ${P.days} 天`, `${P.by}${P_T}`, '公告预览通过驳回'])
-    expect(text(one('.tip-box.blue', p))).toBe(
-      '复核通过后，变更按设定的生效时间进入聚合引擎的下一发布批次；需要提前公告的变更，系统在“生效日减提前天数”那天向全部下游企业发送通知，并更新下游端“披露规则公示”。复核时如果已经过了这一天，不让复核通过，只能驳回，或由提交人撤回后重新提交；公告期不缩短。复核通过即视为参数发生变更，须重新执行反推测试用例集并全部通过。复核通过、还没到生效时间的变更列在“待生效变更”里，可以做生效前撤销。',
-    )
+    expect(text(one('.tip-box.blue', p))).toBe(protoText(/<div class="tip-box blue small mt12">(复核通过后，变更按设定的生效时间[\s\S]*?)<\/div>/))
   })
 
   it('待生效变更：说明、待确认的提示、表头；开始的时候没有待生效的', async () => {
@@ -349,6 +352,8 @@ function protoText(pattern: RegExp, slot = ''): string {
 
 const EDIT_TIP = 'k 不得高于 k_价，最小回补批量不得小于 k。要把 k 调大到越过这两条约束，用 一起改：一张变更单把 k 和 k_价、最小回补批量一起调大，照常由另一人复核，同时生效。'
 const NO_NOTICE_TIP = '下游端公示的披露规则要求“参数调整前通知全部下游”。收紧类变更默认在生效前提前 7 天公告并通知全部下游；可以关闭，关闭时必须填写原因，没填不能提交，原因随变更单给复核人看并留痕。关闭后不提前公告，生效时照常通知全部下游。'
+/** 弹窗里生效日期的输入框现在的值 */
+const effDate = (dlg: Element): string => one<HTMLInputElement>('.el-date-editor input', dlg).value
 const blueTip = (date: string, pair = false): string => `提交后进入“待复核变更”列表，${pair ? '是一张变更单，' : ''}须由另一位有这项权限的人（安全审计员或超级管理员）复核通过后才会生效；系统将于 ${date} 向全部 — 家下游企业发送公告。`
 
 describe('防反推参数：修改参数', () => {
@@ -421,7 +426,7 @@ describe('防反推参数：修改参数', () => {
     await setValue('ElInputNumber', 9, dlg, 'value')
     await setValue('ElDatePicker', addDays(TODAY, 7), dlg)
     await click(button('提交复核', dlg))
-    expect(lastMessage()).toBe(`生效日期须不早于 ${addDays(TODAY, 8)}（今天起满 7 天公告期）`)
+    expect(lastMessage()).toBe(`生效日期最早可选 ${addDays(TODAY, 8)}（今天加提前公告的 7 天再加 1 天）；默认是 ${DEFAULT_EFF}`)
     expect(openTitles()).toEqual(['修改参数：价格单元格最小有价企业数'])
     await click(button('取消', dlg))
 
@@ -444,8 +449,22 @@ describe('防反推参数：修改参数', () => {
     await setValue('ElInputNumber', 9, dlg, 'value')
     await type(reason(dlg), '监管要求，紧急收紧')
     expect(all('[data-role="no-notice-reason"]', dlg)).toHaveLength(0)
+    expect(effDate(dlg)).toBe(DEFAULT_EFF)
     await setValue('ElSwitch', false, dlg)
     expect(all('.el-form-item__label', dlg).map((l) => text(l))).toEqual(['新值', '变更原因', '提前公告', '不公告的原因', '生效时间'])
+    /* 关掉提前公告，提前天数按 0 算：没手选过的生效日期改成今天加 3 天，最早可选今天加 1 天（OQ-325，照原型） */
+    expect(effDate(dlg)).toBe(NO_NOTICE_EFF)
+    expect(text(one('[data-role="eff-hint"]', dlg))).toBe(`默认 ${NO_NOTICE_EFF}（今天加 3 天），最早可选 ${addDays(TODAY, 1)}（今天加 1 天）；不提前公告的，提前天数按 0 算。`)
+    await setValue('ElDatePicker', TODAY, dlg)
+    await type(noNoticeReason(dlg), '监管要求')
+    await click(button('提交复核', dlg))
+    expect(lastMessage()).toBe(`生效日期最早可选 ${addDays(TODAY, 1)}（今天加 1 天）`)
+    /* 再打开提前公告：手选的今天不够早，改回默认值；再关掉，又是今天加 3 天 */
+    await setValue('ElSwitch', true, dlg)
+    expect(effDate(dlg)).toBe(DEFAULT_EFF)
+    await setValue('ElSwitch', false, dlg)
+    expect(effDate(dlg)).toBe(NO_NOTICE_EFF)
+    await type(noNoticeReason(dlg), '')
     expect(text(one('[data-role="no-notice-reason"]', dlg))).toContain('只要求非空。有没有字数或固定选项的要求，待确认。')
     expect(tips(dlg).at(-1)).toBe(NO_NOTICE_TIP)
     expect(button('预览公告', dlg).disabled).toBe(true)
@@ -458,12 +477,12 @@ describe('防反推参数：修改参数', () => {
 
     await type(noNoticeReason(dlg), ' 监管部门来函，要求立即收紧 ')
     await click(button('提交复核', dlg))
-    expect(requested('submitParamChange').at(-1)!.body).toEqual({ paramType: 'PLATFORM_PARAM', objectKey: 'price.kPrice', value: '9', reason: '监管要求，紧急收紧', effectiveMode: 'AT_TIME', effectiveAt: `${DEFAULT_EFF}T00:00:00+08:00`, announceOff: true, announceOffReason: '监管部门来函，要求立即收紧' })
+    expect(requested('submitParamChange').at(-1)!.body).toEqual({ paramType: 'PLATFORM_PARAM', objectKey: 'price.kPrice', value: '9', reason: '监管要求，紧急收紧', effectiveMode: 'AT_TIME', effectiveAt: `${NO_NOTICE_EFF}T00:00:00+08:00`, announceOff: true, announceOffReason: '监管部门来函，要求立即收紧' })
     /* 原因随变更单给复核人看 */
-    expect(rows(table('pending')).find((r) => r[0] === submitted().changeNo)!.slice(3, 5)).toEqual([DEFAULT_EFF, '不提前公告，生效时通知原因：监管部门来函，要求立即收紧'])
+    expect(rows(table('pending')).find((r) => r[0] === submitted().changeNo)!.slice(3, 5)).toEqual([NO_NOTICE_EFF, '不提前公告，生效时通知原因：监管部门来函，要求立即收紧'])
   })
 
-  it('提前公告的天数：不填按 7 天；填了几天，生效日期就要晚于今天加几天', async () => {
+  it('提前公告的天数：不填按 7 天；默认的生效日期是今天加提前天数再加 3 天，最早可选再加 1 天；改天数时日期跟着走（OQ-325，照原型）', async () => {
     await open()
     let dlg = await openEdit('价格单元格最小有价企业数')
     await setValue('ElInputNumber', 9, dlg, 'value')
@@ -478,10 +497,27 @@ describe('防反推参数：修改参数', () => {
     await setValue('ElInputNumber', 45, dlg, 'value')
     await type(reason(dlg), '原因')
     await setValue('ElInputNumber', 30, dlg, 'days')
+    /* 没手选过的生效日期跟着默认值变：今天加 30 天再加 3 天；日期下面的说明跟着变 */
+    expect(effDate(dlg)).toBe(addDays(TODAY, 33))
+    expect(text(one('[data-role="eff-hint"]', dlg))).toBe(`默认 ${addDays(TODAY, 33)}（今天加提前公告的 30 天再加 3 天），最早可选 ${addDays(TODAY, 31)}（再加 1 天）。多出来的几天留给复核：复核通过的时刻已经过了公告发出时间（生效日 0 点减提前天数）的，不能通过。改了提前天数以后日期不够的，改回默认值。`)
+    /* 日期选择里早于最早可选日期的是灰的 */
+    const off = kit.wrapper!.findAllComponents({ name: 'ElDatePicker' }).at(-1)!.props('disabledDate') as (d: Date) => boolean
+    const cell = (date: string): Date => new Date(`${date}T00:00:00`)
+    expect([off(cell(addDays(TODAY, 30))), off(cell(addDays(TODAY, 31))), off(cell(addDays(TODAY, 33)))]).toEqual([true, false, false])
+    /* 手选一个不够早的日子：提交时拦住，提示写最早可选哪一天、默认是哪一天 */
+    await setValue('ElDatePicker', addDays(TODAY, 30), dlg)
     await click(button('提交复核', dlg))
-    expect(lastMessage()).toBe(`生效日期须不早于 ${addDays(TODAY, 31)}（今天起满 30 天公告期）`)
+    expect(lastMessage()).toBe(`生效日期最早可选 ${addDays(TODAY, 31)}（今天加提前公告的 30 天再加 1 天）；默认是 ${addDays(TODAY, 33)}`)
     await setValue('ElDatePicker', addDays(TODAY, 40), dlg)
     expect(tips(dlg).at(-1)).toBe(blueTip(addDays(TODAY, 10)))
+    /* 手选过、还够早的：改提前天数不动它；改到不够早了，改回默认值 */
+    await setValue('ElInputNumber', 35, dlg, 'days')
+    expect(effDate(dlg)).toBe(addDays(TODAY, 40))
+    await setValue('ElInputNumber', 45, dlg, 'days')
+    expect(effDate(dlg)).toBe(addDays(TODAY, 48))
+    await setValue('ElInputNumber', 30, dlg, 'days')
+    expect(effDate(dlg)).toBe(addDays(TODAY, 33))
+    await setValue('ElDatePicker', addDays(TODAY, 40), dlg)
     await click(button('提交复核', dlg))
     expect(requested('submitParamChange').at(-1)!.body).toMatchObject({ objectKey: 'disclosure.dominance1', announceDays: 30, effectiveAt: `${addDays(TODAY, 40)}T00:00:00+08:00` })
     /* 天数的输入框只让填 1 至 60 */
@@ -655,13 +691,14 @@ describe('防反推参数：复核、驳回、撤回', () => {
     expect(one('#tab-queue').className).toContain('is-active')
   })
 
-  it('复核时已经过了公告的发出日：不让通过，不发请求', async () => {
+  it('复核时已经过了公告的发出时间（按时刻比）：不让通过，不发请求', async () => {
     await open()
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + (MOCK_REVIEW_MARGIN_DAYS + 1) * DAY })
+    const at = Date.now() + (SEED_NOTICE_AFTER + 1) * DAY
+    vi.useFakeTimers({ toFake: ['Date'], now: at })
     await switchTab(content(), 'pending')
     await click(button('通过', table('pending')))
     expect(all('.el-message-box')).toHaveLength(0)
-    expect(lastMessage()).toBe(`这张变更单的公告发出日（${P_NOTICE}，生效日减提前天数）已经过了，不能复核通过。只能驳回，或由提交人撤回后重新提交；公告期不缩短`)
+    expect(lastMessage()).toBe(`这张变更单的公告发出时间（${P_NOTICE} 00:00，生效日 0 点减提前的 ${P.days} 天）已经过了，现在是 ${timeText(new Date(at).toISOString())}，不能复核通过。按时刻比，发出日当天也算已过。只能驳回，或由提交人撤回后重新提交；公告期不缩短`)
     expect(writes()).toEqual([])
     /* 驳回还是可以的 */
     await click(button('驳回', table('pending')))
@@ -835,7 +872,7 @@ describe('防反推参数：生效前撤销（申请撤销，另一人复核）'
     expect(queueRow()[3]).toBe(`全部下游提前 ${P.days} 天，${P_NOTICE} 发出`)
 
     /* 过了公告的发出日 */
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + (MOCK_REVIEW_MARGIN_DAYS + 1) * DAY })
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + (SEED_NOTICE_AFTER + 1) * DAY })
     await as(SUPER)
     await switchTab(content(), 'queue')
     expect(queueRow()[3]).toBe(`全部下游提前 ${P.days} 天，${P_NOTICE} 已发出`)
@@ -862,7 +899,7 @@ describe('防反推参数：生效前撤销（申请撤销，另一人复核）'
     await approveSeed()
     await applyRevoke(P_NO, '想再等等')
 
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + (P.days + MOCK_REVIEW_MARGIN_DAYS + 1) * DAY })
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + (P.days + SEED_NOTICE_AFTER + 1) * DAY })
     await as(AUDITOR)
     expect(rows(table('queue'))).toEqual([])
     expect(rows(table('price'))[5].slice(1, 3)).toEqual([`${P.to}偏离建议值待法务意见`, P.from])
@@ -927,7 +964,7 @@ describe('防反推参数：一起改（k 加上 k_价、最小回补批量）',
     expect([checked('inc-p'), checked('inc-b')]).toEqual([false, true])
     expect(one<HTMLInputElement>('[data-role="k-price"] input', dlg).disabled).toBe(true)
     expect(all('.el-form-item__label', dlg).map((l) => text(l))).toEqual(['变更原因', '提前公告', '生效时间'])
-    expect(text(dlg)).toContain('放进变更单的各项用同一个生效时间。')
+    expect(text(one('[data-role="eff-hint"]', dlg))).toBe(`放进变更单的各项用同一个生效时间。默认 ${DEFAULT_EFF}（今天加提前公告的 7 天再加 3 天），最早可选 ${addDays(TODAY, 8)}（再加 1 天）。多出来的几天留给复核：复核通过的时刻已经过了公告发出时间（生效日 0 点减提前天数）的，不能通过。改了提前天数以后日期不够的，改回默认值。`)
     expect(tips(dlg).at(-1)).toBe(blueTip(addDays(DEFAULT_EFF, -7), true))
     expect(all('[data-role="rule-errors"]', dlg)).toHaveLength(0)
 
@@ -979,7 +1016,7 @@ describe('防反推参数：一起改（k 加上 k_价、最小回补批量）',
 
     await type(noNoticeReason(dlg), '监管要求')
     await click(button('提交复核', dlg))
-    expect(requested('submitParamPairChange').map((c) => c.body)).toEqual([{ kValue: '6', minBackfillBatchValue: '6', reason: '原因', effectiveMode: 'AT_TIME', effectiveAt: `${DEFAULT_EFF}T00:00:00+08:00`, announceOff: true, announceOffReason: '监管要求' }])
+    expect(requested('submitParamPairChange').map((c) => c.body)).toEqual([{ kValue: '6', minBackfillBatchValue: '6', reason: '原因', effectiveMode: 'AT_TIME', effectiveAt: `${NO_NOTICE_EFF}T00:00:00+08:00`, announceOff: true, announceOffReason: '监管要求' }])
   })
 
   it('提交两项：一张变更单一个申请编号，待复核里是一行；有在途的时候入口不让再进', async () => {
@@ -1185,7 +1222,7 @@ describe('防反推参数：公告预览', () => {
     await click(button('提交复核', dlg))
     await click(button('公告预览', rowOf(table('pending'), submitted().changeNo)))
     expect(descriptions(dialog()).发送时间).toBe('不提前公告，生效时发送')
-    expect(text(one('.notice-paper .sign', dialog()))).toBe(`货袋子平台 · 数据板块${DEFAULT_EFF}`)
+    expect(text(one('.notice-paper .sign', dialog()))).toBe(`货袋子平台 · 数据板块${NO_NOTICE_EFF}`)
   })
 
   it('修改参数时预览公告：放宽的写明下游可以暂停或退出', async () => {

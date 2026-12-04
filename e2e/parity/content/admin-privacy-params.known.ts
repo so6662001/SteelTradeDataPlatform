@@ -261,12 +261,12 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
   {
     id: 'compound-history',
     scopes: ['page', 'tab-history'],
-    title: '原型的变更历史里有三条“一次配好多项”的记录（CHG-20261117-01 新增三项量指标参数、CHG-20260520-01 价格类参数首次配置、CHG-20250620-01），工程没有；参数表里“回补生效周期”“最小回补批量”的“最近修改”，原型指向 CHG-20261117-01，工程是“初始配置”',
+    title: '原型的变更历史里有三条“一次配好多项”的记录（CHG-20261116-01 新增三项量指标参数、CHG-20260520-01 价格类参数首次配置、CHG-20250620-01），工程没有；参数表里“回补生效周期”“最小回补批量”的“最近修改”，原型指向 CHG-20261116-01，工程是“初始配置”',
     reason: '接口里一张变更单改一项参数（或者 k 和 k_价、最小回补批量一起改），没有“一次新增多项参数”的变更单：这些参数是上线时迁移脚本放进去的初始配置。mock 照接口能表达的给了另外三条（CHG-20261013-01、CHG-20260922-01、CHG-20260918-02）。少三行，表格和卡片矮 327 像素。',
     ref: 'contracts/openapi/sdp-biz-api.yaml 的 ParamChange、submitParamChange、submitParamPairChange；frontend/src/mock/handlers/params.ts 开头的说明',
     async apply(proto, project) {
       await projectCellsToProto(proto, project, { pane: 'params', table: 0, keyCell: 1, cells: [5], rows: ['回补生效周期', '最小回补批量'] })
-      await dropRows(proto, 'history', 0, ['CHG-20261117-01', 'CHG-20260520-01', 'CHG-20250620-01'])
+      await dropRows(proto, 'history', 0, ['CHG-20261116-01', 'CHG-20260520-01', 'CHG-20250620-01'])
     },
   },
   {
@@ -399,9 +399,9 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
   {
     id: 'today',
     scopes: ['tab-pending', 'tab-queue', 'dialog-edit', 'dialog-both', 'dialog-notice', 'dialog-revoke'],
-    title: '日期：原型把“今天”写死成 2026-11-24，工程用真实的今天。弹窗里默认的生效时间和“系统将于某天发送公告”的日期、那条待复核的示例变更（CHG-20261123-01）的提交时间、生效时间、公告发出日、复核时间，两边不是同一天',
-    reason: '原型的默认生效时间取今天加 7 天，示例变更 2026-11-23 提交、2026-12-01 生效、公告 2026-11-24（原型的今天）发出。工程用真实的今天：默认生效时间是今天加提前公告天数再加 3 天（留出复核的时间；后端要求复核的时刻不晚于公告的发出时刻，选今天加 7 天，当天 0 时以后就复核不了）；mock 把那条示例变更的日子换成离今天同样远的（昨天提交），生效时间同样多留 3 天，否则它一打开就复核不了（后端按时刻比，3534；原型按日期比，当天还能通过）。两边“公告日期 = 生效时间 − 提前公告天数”是一样的。只把原型里的日期换成工程的，别的字不动。',
-    ref: 'backend/README.md“参数中心”里生效时间和复核的要求；frontend/src/views/admin/privacy-params/model.ts 的 newCommonForm、noticeDate；frontend/src/mock/handlers/params.ts 的 MOCK_REVIEW_MARGIN_DAYS；T-M4-15-2 的 .oq.md（按日期还是按时刻）',
+    title: '日期：原型把“今天”写死成 2026-11-24，工程用真实的今天。弹窗里默认的生效日期、日期下面说明里的两个日期、“系统将于某天发送公告”的日期，那条待复核的示例变更（CHG-20261123-01）的提交时间、生效时间、公告发出日、复核时间，两边不是同一天',
+    reason: '两边的算法是一样的，只是“今天”不同：默认生效日期都是今天加提前公告天数再加 3 天、最早可选再加 1 天（关掉提前公告的提前天数按 0 算），公告日期都是生效时间减提前公告天数；示例变更原型写的是 2026-11-23 提交、2026-12-03 生效、2026-11-26 发公告，mock 把这几个日子换成离真实的今天同样远的（昨天提交、今天加 9 天生效、今天加 2 天发公告），不多留也不少留。只把原型里的日期换成工程的，别的字不动。',
+    ref: 'frontend/src/views/admin/privacy-params/model.ts 的 newCommonForm、defaultDate、earliestDate、noticeDate；frontend/src/mock/handlers/params.ts 的 shifted；原型 admin/privacy-params.html 的 M.TODAY、effDef、effMin',
     async apply(proto, project) {
       /* 页签里的表 */
       await projectDatesToProto(proto, project, '.stp-content #pane-pending .el-table__body, .stp-content #pane-queue .el-table__body')
@@ -418,6 +418,8 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
         }, eff)
       }
       await projectDatesToProto(proto, project, '.tip-box, .el-descriptions, .notice-paper', true)
+      /* 生效日期下面那一行说明里的“默认某天、最早可选某天” */
+      await projectDatesToProto(proto, project, '.el-form .el-form-item__content > .small.muted', true)
     },
   },
   {

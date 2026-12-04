@@ -201,5 +201,11 @@ export function addDays(date: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
 }
 
+/** 日期选择里的一格是哪一天（“2026-11-23”）：格子是浏览器本地时区的那一天，照原型的 STP.dateStr 按本地的年月日写 */
+export function cellDate(d: Date): string {
+  const two = (n: number): string => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
+}
+
 /** 北京时间某日 0 时，写成接口要的时刻 */
 export const startOfDay = (date: string): string => `${date}T00:00:00+08:00`
