@@ -4,7 +4,7 @@
 
 技术栈：Vue 3、TypeScript、Vite、Pinia、Vue Router、Element Plus、ECharts。页面对照 `docs/prototype/` 的 HTML 做，页面规格见 `docs/prd/07-page-specs.md`。
 
-现在有的是工程骨架和公共组件（T-M0-07），以及接口契约这一套（T-M0-08）：三端的路由和菜单、原型的样式、11 个公共组件、会话、路由守卫、请求层和统一的错误处理；由契约生成的接口类型和请求方法、契约检查、开发时用的 mock、开发服务器的接口转发。39 个业务页面都有路由，页面内容还是统一的占位视图，由后面的页面任务逐个实现。会话来自后端的会话接口（`contracts/openapi/sdp-biz-api.yaml`）。
+现在有的是工程骨架和公共组件（T-M0-07），以及接口契约这一套（T-M0-08）：三端的路由和菜单、原型的样式、12 个公共组件、会话、路由守卫、请求层和统一的错误处理；由契约生成的接口类型和请求方法、契约检查、开发时用的 mock、开发服务器的接口转发。39 个业务页面都有路由，页面内容还是统一的占位视图，由后面的页面任务逐个实现。会话来自后端的会话接口（`contracts/openapi/sdp-biz-api.yaml`）。
 
 ## 需要的软件
 
@@ -138,10 +138,20 @@ frontend/
 | `DimTable.vue` | `dim-table` | 分品类统计维度表 |
 | `SampleNote.vue` | `sample-note` | 样本说明条：数据日期和口径 |
 | `ScopeNote.vue` | `scope-note` | 可见范围说明 |
+| `GeoHold.vue` + `geo.ts` | `geo-hold`、`STP.GEO` | 分省、分市、销售大区的数暂不提供的说明 |
 | `VeChart.vue` | `ve-chart` | ECharts 图表 |
 | `OpDialog.vue` + `op-dialog.ts` | `op-dialog`、`STP.openOp` | 通用操作弹窗 |
 
 原型里的 `STP.fmt`、`STP.pct`、`STP.band`、`STP.coverBand` 在 `src/utils/format.ts`，`STP.chart` 在 `src/utils/chart.ts`。
+
+### 分地区的数暂不提供
+
+分省、分市、销售大区的出数现在一律不提供，全国的数照常（需求文档 21.24 第三部分、21.25，PRD 09 第 6.4 节第 28 条；补法已定为整张表联立检查，还没有实现；仍待确认 N-103（3）/OQ-448、N-105（3）/OQ-454）。这是披露上的限制，不是界面开关：
+
+- `src/components/geo.ts` 的 `GEO.open` 是写死的常量 `false`，对象是冻结的。不做成参数、配置项、环境变量、本地存储或接口字段，不提供任何把它打开的入口。
+- 原型里 `GEO.open` 为 true 的那一支是以前“分地区只出到品名”的画法，只留作参考。`SampleNote`、`DimTable` 里保留了同样的分支，只为和原型的模板一一对应，页面上走不到；`tests/components/geo-open.test.ts` 在测试里替换常量来对照这一支。
+- 放开要等整张表联立检查做完、反推测试通过、业务方再次确认，并按那时定下来的补法重画页面，不能把常量改成 true 就当成放开。`tests/components/geo.test.ts` 守着“现在是 false、没有入口”。
+- 现在的样子：`SampleNote` 的销量口径写“全国合计”（传了 `region` 也不显示）；`DimTable` 下方的说明只写“放宽时间范围”；上游各页原来放分地区出数的地方由页面任务换成 `GeoHold`。
 
 ### 屏蔽单元格的规矩
 
@@ -183,8 +193,9 @@ import { openOp } from '@/components/op-dialog'
 - **CoverTag**：`band`。`r`（覆盖率的数值）同上，只为与原型一致而保留。
 - **StatCard**：`label`、`value`（`null` 显示大号屏蔽单元格）、`unit`、`d`、`mom`、`yoy`（不传不显示这一项，传 `null` 显示屏蔽单元格）、`momLabel`（默认“环比”）、`tip`、`icon`（图标名称或图标组件）、`note`。默认插槽在底部一行的最后。图标名称只认 `src/utils/icons.ts` 里登记的（原型的指标卡用到的 35 个）；要用别的图标，把图标组件直接传给 `icon`。
 - **DimTable**：`name`（品名）、`metric`（指标名称，默认“销量”）、`dims`（这个品名的统计维度）、`tree`（服务端给出的披露结果）、`segFilter`、`d2Filter`、`v1Filter`、`v2Filter`（只收窄展示的行和列，合计不随筛选变化）、`note`（是否显示表格下方的说明，默认显示）、`compact`、`segOnly`（只看某个规格段之下的单规格）、`drill`（规格段可点击下钻）。事件：`drill`，参数是规格段的名称。`dims`、`tree` 的结构见 `src/components/dim-table.ts`。原型里表格的数据是页面上现算的；这里由服务端给，组件只展示。
-- **SampleNote**：`date`（数据日期）、`pool`（数据池企业数）、`region`（默认“仓库所在地”）、`demo`（演示看板用）、`price`（显示价格口径）。`date`、`pool` 没有默认值，由页面从接口取来传入。
+- **SampleNote**：`date`（数据日期）、`pool`（数据池企业数）、`region`（默认“仓库所在地”；分地区的数暂不提供期间不显示，销量口径写“全国合计”）、`demo`（演示看板用）、`price`（显示价格口径）。`date`、`pool` 没有默认值，由页面从接口取来传入。
 - **ScopeNote**：`what`（这段说明讲的是哪里，默认“本页”）、`plain`（不带卡片的边框）。范围从 `useScopeStore()`（`src/stores/scope.ts`）取，页面拿到服务端的结果后调用 `setScope(...)`。
+- **GeoHold**：`what`（这一块原来放的内容，例如“地区分布地图、省级排行、地级市下钻”，写在结论前面）、`brief`（同一页里已经有一处完整说明时，其余各处只写结论）、`to`（只写结论时，指到完整说明在哪一块）。默认插槽接在“全国的数照常提供”后面。文字在 `src/components/geo.ts` 的 `GEO` 里，和原型一字不差。
 - **VeChart**：`option`（ECharts 的选项对象）、`height`（默认 `300px`）。事件：`chart-click`。
 - **OpDialog**：弹窗本身由 `AppLayout` 挂载，页面不用放。页面调用 `openOp({...})` 打开：
 

@@ -175,6 +175,14 @@ pre.codeblock {
 .tip-box.orange { background: #fff8eb; border-left-color: #f0a020; }
 .tip-box.green { background: #f0faf4; border-left-color: #18a058; }
 .tip-box.red { background: #fff3f3; border-left-color: #e5484d; }
+.geo-hold { padding: 14px 16px; border: 1px solid #ffe2a8; border-radius: 6px; background: #fffaf0; line-height: 1.75; font-size: 13px; color: #4a5568; }
+.geo-hold .gh-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; font-weight: 600; color: #8a5a00; margin-bottom: 6px; }
+.geo-hold .gh-text { margin-top: 4px; }
+.geo-hold .gh-tbd { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #f0d9a8; color: #6b5a2e; }
+.geo-hold .gh-tbd .el-tag { margin-right: 6px; }
+.geo-hold.brief { padding: 10px 12px; font-size: 12px; line-height: 1.65; }
+.geo-hold.brief .gh-title { font-size: 13px; margin-bottom: 2px; }
+.geo-hold.brief .gh-tbd { margin-top: 6px; padding-top: 6px; }
 .empty-block { padding: 36px 0; text-align: center; color: var(--stp-sub); }
 .empty-block .big { font-size: 40px; color: #c7ced9; }
 .natural-rule {
