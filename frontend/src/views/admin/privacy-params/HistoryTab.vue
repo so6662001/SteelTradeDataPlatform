@@ -22,7 +22,7 @@ function effectiveText(row: ChangeRow): string {
   return c.effectiveMode === 'ON_APPROVAL' ? '下一发布批次' : dateText(c.effectiveAt)
 }
 
-const NOTE_STYLE: Record<HistoryNote['kind'], string> = { reject: 'color:#e5484d', 'no-notice': '', revoked: 'color:#b26a00', closed: '', 'withdraw-reason': '' }
+const NOTE_STYLE: Record<HistoryNote['kind'], string> = { reject: 'color:#e5484d', 'no-notice': '', revoked: 'color:#b26a00', closed: 'color:#8a5a00', 'withdraw-reason': '' }
 const muted = (kind: HistoryNote['kind']): boolean => NOTE_STYLE[kind] === ''
 </script>
 
@@ -48,6 +48,7 @@ const muted = (kind: HistoryNote['kind']): boolean => NOTE_STYLE[kind] === ''
     </ElTableColumn>
   </ElTable>
   <div v-if="hasMore" class="more-row"><ElButton :loading="loadingMore" @click="$emit('more')">加载更多</ElButton></div>
+  <div class="small muted mt8" data-role="closed-note">撤销申请还在待复核时到了生效时间的，变更记为“已生效”，下面加一行“撤销申请已自动关闭”，原因一栏写明申请人、申请时间和撤销原因。</div>
   <div class="small muted mt8"><ElIcon style="vertical-align:-2px"><Lock /></ElIcon> 变更记录不可修改、不可删除，同步写入<RouterLink to="/admin/audit">审计日志</RouterLink>“后台参数变更”分类。</div>
 </template>
 

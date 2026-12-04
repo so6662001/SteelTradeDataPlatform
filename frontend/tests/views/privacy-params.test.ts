@@ -176,6 +176,9 @@ describe('防反推参数：页面的区块', () => {
     await open()
     const p = pane('params')
     expect(text(one('.tip-box.orange', p))).toMatch(/^以下取值均为需求文档建议默认值，示例参数，待业务方确定/)
+    /* 顶上的提示和原型一字不差（含 OQ-465：既不算收紧也不算放宽的变更按放宽类） */
+    expect(text(one('.tip-box.orange', p))).toBe(protoText(/<el-tab-pane label="参数配置" name="params">\s*<div class="tip-box orange small mb12">([\s\S]*?)<\/div>/))
+    expect(text(one('.tip-box.orange', p))).toContain('既不算收紧也不算放宽的变更，提前公告按放宽类：至少提前 7 天，不能关闭公告（业务方 2026-12-03 15:56 UTC）。')
     expect(all('.grp-title', p).map((g) => text(g).replace(BOTH, ''))).toEqual([
       '量指标参数适用于销量、库存及其派生指标，共 15 项',
       '价格类参数价格单元格独立判定，量指标被屏蔽的单元格价格一并屏蔽；取值以法务意见为准，共 8 项',
@@ -214,7 +217,10 @@ describe('防反推参数：页面的区块', () => {
     expect(body.every((r) => r[4] === '整旬，不能配到日')).toBe(true)
     expect(body[0]).toEqual(['建筑钢材', 'L4 · 规格段', '地级市', '日（T+1）', '整旬，不能配到日', '已开放', '—', '—'])
     expect(body.some((r) => r[5] === '未开放' && r[6] === '提示“该品类暂不提供此粒度”，不返回任何数值')).toBe(true)
-    expect(text(pane('params'))).toContain('“最细地区粒度”是品名这一级的。品名以下的层级地区只有全国：规格明细只提供全国的，分省、分市、销售大区只到品名（需求 21.21；省、市是临时限制，销售大区是定稿）。')
+    const geoNote = all('div.small.muted', pane('params')).find((d) => text(d).startsWith('“最细地区粒度”是品名这一级的。'))!
+    expect(text(geoNote)).toBe(protoText(/<div class="small muted mt8">(“最细地区粒度”是品名这一级的。[\s\S]*?)<\/div>/))
+    expect(text(geoNote)).toBe('“最细地区粒度”是品名这一级的。品名以下的层级地区只有全国：规格明细只提供全国的，分省、分市、销售大区只到品名（需求 21.21；省、市是临时限制，销售大区是定稿）。销售大区恢复出数以后怎么出，业务方 2026-12-03 15:55 UTC 已定（需求 21.26），见地区与仓库。')
+    expect(all('a', geoNote).map((a) => [text(a), a.getAttribute('href')])).toEqual([['地区与仓库', '/admin/master-region']])
     expect(text(one('[data-role="grain-wait"]'))).toContain(WAITING.maskColumn)
     /* 表下面“分地区的数暂不向上游提供”的说明：和原型一字不差，带“待确认”的标签 */
     const hold = one('[data-role="geo-hold"]')
@@ -262,29 +268,39 @@ describe('防反推参数：页面的区块', () => {
       shown.map((x) => [
         x.id,
         `${x.name!.replace('（k_价）', '')}${x.from} → ${x.to}`,
-        x.reason + (x.rejectReason ? `驳回意见：${x.rejectReason}` : ''),
+        x.reason +
+          (x.rejectReason ? `驳回意见：${x.rejectReason}` : '') +
+          (x.revokeClosed ? `生效前撤销申请：${x.revokeClosed.reason}（${x.revokeClosed.by} 申请，${x.revokeClosed.t}）。到生效时间还没有复核，变更照常生效，这张撤销申请自动关闭并记入审计，没有通知下游。` : ''),
         `${x.by}${x.t}`,
         `${x.rv}${x.rvT}`,
         x.status === '已驳回' ? '—' : x.eff,
         x.status === '已驳回' ? '—' : `提前 ${x.days} 天`,
-        x.status,
+        x.status + (x.revokeClosed ? '撤销申请已自动关闭' : ''),
       ]),
     )
     expect(shown.map((x) => x.status)).toEqual(['已生效', '已生效', '已驳回'])
+    /* 原型示例里有一条撤销申请没等到复核就到了生效时间的（CHG-20260922-01）：原因下面多一行，状态下面写“撤销申请已自动关闭” */
+    expect(shown.filter((x) => x.revokeClosed).map((x) => x.id)).toEqual(['CHG-20260922-01'])
+    const closedRow = all('.el-table__body tbody tr', table('history'))[shown.findIndex((x) => x.revokeClosed)]
+    expect(all('[data-role="status-note"]', table('history')).map((n) => [text(n), n.className])).toEqual([['撤销申请已自动关闭', 'small muted']])
+    expect(one('[data-note="closed"]', closedRow).style.color).toBe('rgb(138, 90, 0)')
+    expect(text(one('[data-role="closed-note"]', pane('history')))).toBe(protoText(/<div class="small muted mt8">(撤销申请还在待复核时到了生效时间的[\s\S]*?)<\/div>/))
     /* 生效前撤销不在这里做，在“待生效变更”里 */
     expect(all('button', table('history'))).toHaveLength(0)
     expect(hasButton('加载更多', pane('history'))).toBe(false)
     expect(text(pane('history'))).toContain('变更记录不可修改、不可删除，同步写入审计日志“后台参数变更”分类。')
   })
 
-  it('反推测试用例集：清单照原型（现在 28 类），执行数据等接口，按钮点不了', async () => {
+  it('反推测试用例集：清单照原型（现在 39 类），执行数据等接口，按钮点不了', async () => {
     await open()
     await switchTab(content(), 'tests')
     const p = pane('tests')
     expect(headers(table('tests'))).toEqual(['#', '类别', '典型用例', '期望结果', '用例数', '上次执行时间', '结果'])
     expect(rows(table('tests'))).toEqual(TEST_CASES.map((t, i) => [String(i + 1), t.cat + (t.tag ?? ''), t.ex, t.exp, '—', '—', '—']))
-    expect(TEST_CASES.filter((t) => t.fresh).map((t) => t.tag)).toEqual(['V0.21', 'V0.21', 'V0.21', 'V0.21', 'V0.24'])
-    expect(rows(table('tests')).at(-1)!.slice(0, 2)).toEqual([String(TEST_CASES.length), '分组差分：改划分V0.24'])
+    expect(TEST_CASES).toHaveLength(39)
+    expect(rows(table('tests'))[7].slice(0, 2)).toEqual(['8', '分组差分V0.26 修订'])
+    expect(rows(table('tests'))[27].slice(0, 2)).toEqual(['28', '分组差分：改划分V0.26 修订'])
+    expect(rows(table('tests')).at(-1)!.slice(0, 2)).toEqual([String(TEST_CASES.length), '改划分以后的历史V0.26'])
     const run = button('执行全部用例', p)
     expect(run.disabled).toBe(true)
     expect(run.title).toBe(WAITING.run)
@@ -294,11 +310,14 @@ describe('防反推参数：页面的区块', () => {
     expect(plainRows(table('run-log'))).toEqual([[WAITING.runLog]])
     const rules = text(all('.tip-box', p).at(-1))
     expect(rules).toMatch(/^1\. 用例集是上线验收项：全部通过方可上线，任一类失败则阻断发布。.*当前闸口状态：—，见价格数据管控。$/)
-    /* 六条规则（含 4a、4b）和原型一字不差；只有最后的闸口状态原型是示例，工程等接口写“—” */
+    /* 八条规则（含 4a、4b、4c、4d）和原型一字不差；只有最后的闸口状态原型是示例，工程等接口写“—” */
     expect(rules).toBe(protoText(/<div class="grp-title"><i><\/i>验收规则<\/div>\s*<div class="tip-box small">([\s\S]*?)<\/div>/, '—'))
     expect(rules).toContain('4a. V0.21 新增 4 类 6 条')
     expect(rules).toContain('V0.24：品名这一级的联立已证实，“品名 × 省、市、销售大区”临时也不出数')
-    expect(rules).toContain('4b. “分组差分”一类现有的 6 条都是新建大区的情形')
+    expect(rules).toContain('4b. 销售大区（V0.26，需求 21.26，业务方 2026-12-03 15:55 UTC）：保存划分时不按数据拦，出数时逐格检查，通不过的格不出数；原来的“后创建的大区不可用”和“这次改动不能保存”作废。')
+    expect(rules).toContain('4c. V0.25 照需求文档附录 C 增补 5 条')
+    expect(rules).toContain('4d. V0.26 照需求文档附录 C 增补 6 条')
+    expect(rules).not.toContain('现有的 6 条都是新建大区的情形')
   })
 
   it('屏蔽率监控：两张图和一张表的位置留着，写明等什么，不画编出来的数', async () => {
@@ -497,7 +516,7 @@ describe('防反推参数：修改参数', () => {
     expect(rows(table('pending')).some((r) => r[1] === '单元格最小贡献企业数放宽5 家 4 家')).toBe(true)
   })
 
-  it('选项类的参数用下拉；区间类的说不清方向，也锁住提前公告，并写明是待确认的做法', async () => {
+  it('选项类的参数用下拉；区间类的既不算收紧也不算放宽，提前公告按放宽类锁住（OQ-465），提示照原型', async () => {
     await open()
     let dlg = await openEdit('最细地区粒度')
     await setValue('ElSelect', 'PROVINCE', dlg)
@@ -513,11 +532,28 @@ describe('防反推参数：修改参数', () => {
     await type(one<HTMLInputElement>('.el-form-item input.el-input__inner', dlg), '5,10,20,50,100')
     expect(text(one('[data-role="dir"]', dlg))).toBe('调整')
     expect(one('.el-switch', dlg).className).toContain('is-disabled')
-    expect(text(one('[data-role="days-hint"]', dlg))).toBe('这类变更按放宽类处理，最少 7 天，不能关闭，最多 60 天。')
-    expect(tips(dlg).at(-2)).toMatch(/^提交后进入“待复核变更”列表/)
-    /* OQ-465 已确认（业务方 2026-12-03 15:56 UTC：按放宽类）：这句话不再带“待确认”的标签；文字等原型更新以后照原型 */
-    expect(text(one('[data-role="adjust-tip"]', dlg))).toBe('这项变更既不算收紧也不算放宽。公告暂按放宽类的做法（至少提前 7 天，不能关闭），是否沿用尚未确认。')
-    expect(all('[data-role="adjust-tip"] .el-tag', dlg)).toHaveLength(0)
+    expect(text(one('[data-role="days-hint"]', dlg))).toBe('既不算收紧也不算放宽的变更按放宽类：最少 7 天，不能关闭，最多 60 天。')
+    /* OQ-465 已确认（业务方 2026-12-03 15:56 UTC：按放宽类）：红色的提示放在原来蓝色那句的位置，和原型一字不差，没有“待确认” */
+    const tip = one('[data-role="adjust-tip"]', dlg)
+    expect(tips(dlg).at(-1)).toBe(text(tip))
+    expect(tip.className).toBe('tip-box red small')
+    expect(text(tip)).toBe('本次变更既不算收紧也不算放宽。提前公告按放宽类：必须提前不少于 7 天公告全部下游企业，不能关闭公告（业务方 2026-12-03 15:56 UTC）。')
+    expect(text(tip)).toBe(protoText(/<div v-else-if="formDir==='调整'" class="tip-box red small">([\s\S]*?)<\/div>/))
+    expect(all('b', tip).map((b) => text(b))).toEqual(['既不算收紧也不算放宽', '按放宽类'])
+    expect(all('.el-tag', tip)).toHaveLength(0)
+    expect(text(dlg)).not.toContain('是否沿用尚未确认')
+    /* 提交的时候带着提前 7 天的公告；公告预览里是“调整”那一段 */
+    await type(reason(dlg), '展示区间细一档')
+    await click(button('预览公告', dlg))
+    const notice = dialog()
+    expect(openTitles().at(-1)).toBe('参数变更公告预览（发给全部下游企业）')
+    expect(plainRows(one('.notice-paper table', notice))[0].slice(0, 1).concat(plainRows(one('.notice-paper table', notice))[0].slice(3))).toEqual(['企业数展示区间', '展示方式调整'])
+    expect(text(notice)).toContain('本次调整改的是展示方式，既不算收紧也不算放宽披露门槛；平台按放宽类的要求提前公告。如贵司不同意，可在生效日前到“数据安全中心 → 暂停与退出”暂停上传或申请退出；暂停期间平台不再接收贵司数据。')
+    expect(text(notice)).not.toContain('贵司无需进行任何操作')
+    await click(button('关闭预览', notice))
+    await click(button('提交复核', dlg))
+    expect(requested('submitParamChange').at(-1)!.body).toMatchObject({ objectKey: 'disclosure.contributorBands', value: '5,10,20,50,100', announceDays: 7 })
+    expect((requested('submitParamChange').at(-1)!.body as { announceOff?: boolean }).announceOff ?? false).toBe(false)
   })
 
   it('不提前公告、复核通过后即生效：另一个人复核通过，参数随即更新（只在 mock 里走这条路）', async () => {
@@ -669,7 +705,7 @@ describe('防反推参数：复核、驳回、撤回', () => {
     expect(first[0]).toBe(no)
     expect(first.slice(4)).toEqual(['—', '—', '—', '已撤回'])
     /* 提交人自己撤回的不是生效前撤销 */
-    expect(all('[data-role="status-note"]', table('history'))).toHaveLength(0)
+    expect(all('[data-role="status-note"]', rowOf(table('history'), no))).toHaveLength(0)
     expect(editButton('价格单元格最小有价企业数').disabled).toBe(false)
   })
 
@@ -731,7 +767,7 @@ describe('防反推参数：生效前撤销（申请撤销，另一人复核）'
     ElMessage.closeAll()
     await switchTab(content(), 'params')
     await click(editButton('价格最细时间粒度与延迟'))
-    expect(lastMessage()).toBe(`“价格最细时间粒度与延迟”有已复核、待生效的变更（${P_NO}，${P_EFF} 生效），不能再提交新变更。它的撤销申请正在等另一人复核，撤销复核通过以后才能重新提交`)
+    expect(lastMessage()).toBe(`“价格最细时间粒度与延迟”有已复核、待生效的变更（${P_NO}，${P_EFF} 生效），它的撤销申请正在等另一人复核，现在不能再提交新变更。撤销复核通过以后才能重新提交；复核通过前这项变更仍按原定时间生效`)
   })
 
   it('另一个人通过撤销：变更记为已撤回，参数保持不变，可以再提交；没发过公告的不通知下游', async () => {
@@ -832,8 +868,8 @@ describe('防反推参数：生效前撤销（申请撤销，另一人复核）'
     expect(rows(table('price'))[5].slice(1, 3)).toEqual([`${P.to}偏离建议值待法务意见`, P.from])
     const first = rows(table('history'))[0]
     expect(first[0]).toBe(P_NO)
-    expect(first[2]).toMatch(/^.*周明轩 \d{4}-\d\d-\d\d \d\d:\d\d 申请过生效前撤销（原因：想再等等）；到了生效时间还没有复核，变更照常生效，撤销申请自动关闭，不通知下游$/)
-    expect(first.slice(5)).toEqual([P_EFF, `提前 ${P.days} 天`, '已生效'])
+    expect(first[2]).toMatch(/^.*生效前撤销申请：想再等等（周明轩 申请，\d{4}-\d\d-\d\d \d\d:\d\d）。到生效时间还没有复核，变更照常生效，这张撤销申请自动关闭并记入审计，没有通知下游。$/)
+    expect(first.slice(5)).toEqual([P_EFF, `提前 ${P.days} 天`, '已生效撤销申请已自动关闭'])
     expect(requested('approveParamChangeCancel')).toEqual([])
   })
 
@@ -1070,7 +1106,7 @@ describe('防反推参数：一起改（k 加上 k_价、最小回补批量）',
     ElMessage.closeAll()
     await openBoth()
     expect(openTitles()).toEqual([])
-    expect(lastMessage()).toBe('k_价和最小回补批量都有变更在途，现在不能一起改。待复核的等复核完成；待生效的先到“待生效变更”做生效前撤销')
+    expect(lastMessage()).toBe('k_价和最小回补批量都有变更在途，现在不能一起改。待复核的等复核完成；待生效的先到“待生效变更”做生效前撤销，已经申请撤销的等撤销复核通过')
   })
 
   it('修改 k、k_价、最小回补批量的弹窗里有“一起改”的入口', async () => {

@@ -31,6 +31,7 @@ const sendDate = computed(() => (props.model ? noticeDate(props.model, props.tod
         </table>
         <p>调整原因：{{ model.reason }}</p>
         <p v-if="model.dir === '放宽'">本次调整会放宽披露门槛。如贵司不同意，可在生效日前到“数据安全中心 → 暂停与退出”暂停上传或申请退出；暂停期间平台不再接收贵司数据。</p>
+        <p v-else-if="model.dir === '调整'">本次调整改的是展示方式，既不算收紧也不算放宽披露门槛；平台按放宽类的要求提前公告。如贵司不同意，可在生效日前到“数据安全中心 → 暂停与退出”暂停上传或申请退出；暂停期间平台不再接收贵司数据。</p>
         <p v-else>本次调整不会降低对贵司数据的保护强度，贵司无需进行任何操作。</p>
         <p>无论参数如何调整，厂家在任何页面、导出文件和接口中都看不到单家企业的销量、库存和价格；已披露的历史聚合结果不回溯修改。当前生效的全部披露规则可随时在下游端“数据安全中心”查看。</p>
         <div class="sign">货袋子平台 · 数据板块<br>{{ model.notice ? sendDate : model.effMode === 'now' ? today : model.eff }}</div>

@@ -15,10 +15,10 @@ import { readProto } from '../helpers/prototype'
 const page = readProto('admin/privacy-params.html')
 
 /* “品名以下查询的整周期”“回补生效周期”“最小回补批量”三项的取值，页面是由 mock.js 里的示例数据配置（M.DIM_OPT、M.BACKFILL）
- * 算出来的：先算出四个常量（WHOLE_LV、WHOLE_V、BF_V、BF_OPTS），参数清单和变更记录里再引用它们。
- * 这里把页面脚本里这四行原样取出来，和原型的示例数据（M）一起交给下面的 evaluate 执行。 */
+ * 算出来的：先算出几个常量（WHOLE_LV、WHOLE_V，整周期的全平台默认值 WHOLE_DEF 和 WHOLE_DEF_V，BF_V、BF_OPTS），参数清单和变更记录里再引用它们。
+ * 这里把页面脚本里这几行原样取出来，和原型的示例数据（M）一起交给下面的 evaluate 执行。 */
 const PROTO_M = prototypeGlobals().M as { TODAY: string; BACKFILL: { minBatch: number; cycle: string } }
-const PAGE_CONSTS = ['WHOLE_LV', 'WHOLE_V', 'BF_V', 'BF_OPTS'].map((name) => {
+const PAGE_CONSTS = ['WHOLE_LV', 'WHOLE_V', 'WHOLE_DEF', 'BF_V', 'BF_OPTS'].map((name) => {
   const m = new RegExp(`^\\s*(const ${name} = .*;)\\s*$`, 'm').exec(page)
   if (!m) throw new Error(`原型的防反推参数页里找不到常量 ${name}，页面的结构可能变了`)
   return m[1]

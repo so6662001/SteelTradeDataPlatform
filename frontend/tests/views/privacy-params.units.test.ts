@@ -79,8 +79,21 @@ describe('防反推参数：页面上的文字和原型一字不差', () => {
     expect(PARAM_COPY).toHaveLength(PROTO_PARAMS.length)
     PARAM_COPY.forEach((copy, i) => {
       const p = PROTO_PARAMS[i]
+      /* “品名以下查询的整周期”一行：原型已经改成全平台默认值，页面上这一行还没有接（T-M4-15 第三步第二段，等 T-M4-25 的接口），单独在下面一条里看 */
+      if (p.id === 'whole') return
       expect({ id: copy.id, g: copy.g, name: copy.name, sub: copy.sub, step: copy.step, loose: copy.loose, legal: copy.legal, desc: copy.desc }, p.id).toEqual({ id: p.id, g: p.g, name: p.name, sub: p.code, step: p.step, loose: p.loose, legal: p.legal, desc: p.desc })
     })
+  })
+
+  it('“品名以下查询的整周期”一行还是按大类汇总的老写法，和原型不一样：原型已经是全平台默认值（第三步第二段没做，这里钉住现状，做的时候删掉这一条）', () => {
+    const p = PROTO_PARAMS.find((x) => x.id === 'whole')!
+    const copy = PARAM_COPY.find((x) => x.id === 'whole')!
+    expect({ name: p.name, sub: p.code, v: p.v, def: p.def, opts: p.opts }).toEqual({ name: '品名以下查询的整周期', sub: '全平台默认值', v: '整旬', def: '整旬', opts: ['整旬', '整月', '整季'] })
+    expect(p.desc).toContain('这里定的是全平台默认值，改动走本页的变更单，由另一人复核。')
+    expect({ id: copy.id, g: copy.g, name: copy.name, code: copy.code, sub: copy.sub }).toEqual({ id: p.id, g: p.g, name: p.name, code: null, sub: '按大类配置' })
+    expect(copy.desc).toContain('当前所有大类都按旬')
+    expect(copy.desc).not.toBe(p.desc)
+    expect(WHOLE_DEFAULT).toBe('全部大类旬')
   })
 
   it('每一项对着后端登记的参数编码；只有“最细规格粒度”“品名以下查询的整周期”两行没有', async () => {
@@ -99,12 +112,16 @@ describe('防反推参数：页面上的文字和原型一字不差', () => {
 
   it('反推测试用例集：有多少类、每一类的类别、典型用例、期望结果、版本标记、是不是新增后还没有执行过，都照原型页面脚本', () => {
     const literal = /const TESTS = (\[[\s\S]*?\n {2}\])\.map\(/.exec(page)![1]
-    const tests = (new Function(`return (${literal})`)() as (string | number)[][]).map((a) => ({ cat: a[0], ex: a[1], exp: a[2], tag: a[5] || (a[4] ? 'V0.2' : undefined), fresh: a[6] === 'new' }))
-    /* 原型是多少类就是多少类（V0.21 是 27 类，V0.24 增补“分组差分：改划分”以后是 28 类），不在这里写死 */
-    expect(tests.length).toBeGreaterThanOrEqual(28)
-    expect(TEST_CASES.map((t) => ({ cat: t.cat, ex: t.ex, exp: t.exp, tag: t.tag, fresh: !!t.fresh }))).toEqual(tests)
+    const tests = (new Function(`return (${literal})`)() as (string | number)[][]).map((a) => ({ cat: a[0], ex: a[1], exp: a[2], tag: a[5] || (a[4] ? 'V0.2' : undefined), fresh: a[6] === 'new', revised: a[6] === 'chg' }))
+    /* 原型是多少类就是多少类（V0.21 是 27 类，V0.24 是 28 类，V0.25、V0.26 各增补 5 类、6 类以后是 39 类），不在这里写死 */
+    expect(tests.length).toBeGreaterThanOrEqual(39)
+    expect(TEST_CASES.map((t) => ({ cat: t.cat, ex: t.ex, exp: t.exp, tag: t.tag, fresh: !!t.fresh, revised: !!t.revised }))).toEqual(tests)
     expect(new Set(TEST_CASES.map((t) => t.cat)).size).toBe(TEST_CASES.length)
-    expect(TEST_CASES.filter((t) => t.fresh).map((t) => [t.cat, t.tag])).toEqual([['分地区只到品名', 'V0.21'], ['销售大区只到品名', 'V0.21'], ['两个方向联立', 'V0.21'], ['上卷保留成员数取 3', 'V0.21'], ['分组差分：改划分', 'V0.24']])
+    /* 新增后还没有执行过的：V0.21 的 4 类、V0.24 增补又经 V0.26 修订的 1 类、V0.25 的 5 类、V0.26 的 6 类 */
+    expect(TEST_CASES.filter((t) => t.fresh).map((t) => t.tag)).toEqual([...Array<string>(4).fill('V0.21'), 'V0.26 修订', ...Array<string>(5).fill('V0.25'), ...Array<string>(6).fill('V0.26')])
+    /* 期望结果改了、改了以后还没有执行过的：V0.26 修订的“分组差分” */
+    expect(TEST_CASES.filter((t) => t.revised).map((t) => [t.cat, t.tag])).toEqual([['分组差分', 'V0.26 修订']])
+    expect(TEST_CASES.some((t) => t.fresh && t.revised)).toBe(false)
     expect(TEST_CASES.filter((t) => t.tag === 'V0.13').map((t) => t.cat)).toEqual(['跨地区层级', '整周期', '归一回补'])
   })
 })
@@ -116,6 +133,12 @@ describe('防反推参数：参数表的行', () => {
     for (const p of PROTO_PARAMS) {
       const row = rowOf(rows, p.id)
       if (p.id === 'spec') continue
+      if (p.id === 'whole') {
+        /* 原型是全平台默认值“整旬”；页面上这一行还是各大类的汇总（第三步第二段没做） */
+        expect([p.v, p.def]).toEqual(['整旬', '整旬'])
+        expect([row.valueText, row.defaultText, row.off]).toEqual(['全部大类旬', WHOLE_DEFAULT, false])
+        continue
+      }
       expect(row.valueText, p.id).toBe(`${p.v}${p.unit ?? ''}`)
       expect(row.defaultText, p.id).toBe(`${p.def}${p.unit ?? ''}`)
       expect(row.off, p.id).toBe(false)
@@ -302,15 +325,18 @@ describe('防反推参数：提交前的校验（原型的写法）', () => {
     const queued = { ...kPrice, inFlight: { ...base, status: 'PENDING_EFFECTIVE' as const } }
     expect(busyMsg(queued)).toBe('k_价 有已复核、待生效的变更（CHG-20261201-01，2026-12-21 生效），不能再提交新变更。请先到“待生效变更”做生效前撤销，撤销后再重新提交')
     expect(busyMsg({ ...kPrice, inFlight: { ...base, status: 'PENDING_EFFECTIVE', pair } })).toBe('k_价 有已复核、待生效的变更（CHG-20261201-01，2026-12-21 生效），不能再提交新变更。请先到“待生效变更”做生效前撤销，撤销后再重新提交；CHG-20261201-01 是一张一起改的变更单，只能整单撤销')
-    expect(busyMsg({ ...kPrice, inFlight: { ...base, status: 'CANCEL_REVIEW' } })).toBe('k_价 有已复核、待生效的变更（CHG-20261201-01，2026-12-21 生效），不能再提交新变更。它的撤销申请正在等另一人复核，撤销复核通过以后才能重新提交')
+    expect(busyMsg({ ...kPrice, inFlight: { ...base, status: 'CANCEL_REVIEW' } })).toBe('k_价 有已复核、待生效的变更（CHG-20261201-01，2026-12-21 生效），它的撤销申请正在等另一人复核，现在不能再提交新变更。撤销复核通过以后才能重新提交；复核通过前这项变更仍按原定时间生效')
+    expect(busyMsg({ ...kPrice, inFlight: { ...base, status: 'CANCEL_REVIEW', pair } })).toBe('k_价 有已复核、待生效的变更（CHG-20261201-01，2026-12-21 生效），它的撤销申请正在等另一人复核，现在不能再提交新变更。撤销复核通过以后才能重新提交；复核通过前这项变更仍按原定时间生效；CHG-20261201-01 是一张一起改的变更单，整单撤销')
     expect(busyNote({ ...kPrice, inFlight: { ...base, status: 'IN_REVIEW' } })).toBe('有变更待复核，不能放进')
     expect(busyNote(queued)).toBe('有变更待生效，先撤销才能放进')
-    expect(busyNote({ ...kPrice, inFlight: { ...base, status: 'CANCEL_REVIEW' } })).toBe('有变更待生效，先撤销才能放进')
+    expect(busyNote({ ...kPrice, inFlight: { ...base, status: 'CANCEL_REVIEW' } })).toBe('有变更待生效，撤销申请在等另一人复核，不能放进')
+    /* 这几句话的写法照原型页面脚本（busyMsg、busyNote） */
+    for (const piece of ['有变更待复核（', '有已复核、待生效的变更（', '它的撤销申请正在等另一人复核，现在不能再提交新变更。撤销复核通过以后才能重新提交；复核通过前这项变更仍按原定时间生效', ' 是一张一起改的变更单，整单撤销', '不能再提交新变更。请先到“待生效变更”做生效前撤销，撤销后再重新提交', ' 是一张一起改的变更单，只能整单撤销', '有变更待复核，不能放进', '有变更待生效，撤销申请在等另一人复核，不能放进', '有变更待生效，先撤销才能放进']) expect(page, piece).toContain(piece)
     /* 提交前再拦一次 */
     expect(checkSingle({ ...rowOf(rows, 'kPrice'), item: queued }, '9', form(), items, TODAY)).toBe(busyMsg(queued))
   })
 
-  it('提前公告：放宽类必须提前不少于 7 天、不能关闭；说不清方向的照后端按放宽类；收紧类可以关闭，关闭必须填原因', async () => {
+  it('提前公告：放宽类必须提前不少于 7 天、不能关闭；既不算收紧也不算放宽的按放宽类（OQ-465）；收紧类可以关闭，关闭必须填原因', async () => {
     const { rows, items } = await loadRows()
     const row = rowOf(rows, 'kPrice')
     const loosen = '放宽类变更必须提前不少于 7 天公告全部下游企业'
@@ -319,7 +345,8 @@ describe('防反推参数：提交前的校验（原型的写法）', () => {
     expect(checkSingle(row, '7', form({ days: 7 }), items, TODAY)).toBe('')
     /* 天数清空了按 7 天 */
     expect(checkSingle(row, '7', form({ days: undefined }), items, TODAY)).toBe('')
-    const adjust = '这项变更既不算收紧也不算放宽，按放宽类处理：必须提前不少于 7 天公告全部下游企业'
+    const adjust = '既不算收紧也不算放宽的变更，提前公告按放宽类：必须提前不少于 7 天公告全部下游企业，不能关闭'
+    for (const piece of [loosen, adjust, '关闭提前公告须填写原因']) expect(page, piece).toContain(`warn('${piece}')`)
     expect(checkSingle(rowOf(rows, 'bands'), '5,10,20', form({ notice: false, noNoticeReason: '只是展示' }), items, TODAY)).toBe(adjust)
     expect(checkSingle(rowOf(rows, 'bands'), '5,10,20', form({ days: 3 }), items, TODAY)).toBe(adjust)
     expect(checkSingle(row, '9', form({ notice: false, eff: '2026-12-02' }), items, TODAY)).toBe('关闭提前公告须填写原因')
@@ -511,10 +538,13 @@ describe('防反推参数：变更一张变更单一行', () => {
     expect(statusTag('IN_REVIEW')).toEqual({ text: '待复核', type: 'warning' })
     expect(statusNote({ status: 'CANCEL_REVIEW', cancelStatus: 'APPLIED' })).toEqual({ text: '撤销待复核', tone: 'danger' })
     expect(statusNote({ status: 'WITHDRAWN', cancelStatus: 'APPROVED' })).toEqual({ text: '生效前撤销', tone: 'muted' })
-    /* 提交人在复核以前自己撤回的、撤销申请被驳回的、申请关闭了的都没有这一行 */
+    /* 撤销申请没等到复核就到了生效时间的：变更照常生效，下面写一行“撤销申请已自动关闭” */
+    expect(statusNote({ status: 'EFFECTIVE', cancelStatus: 'CLOSED' })).toEqual({ text: '撤销申请已自动关闭', tone: 'muted' })
+    /* 提交人在复核以前自己撤回的、撤销申请被驳回的、没有申请过撤销的都没有这一行 */
     expect(statusNote({ status: 'WITHDRAWN' })).toBeNull()
     expect(statusNote({ status: 'PENDING_EFFECTIVE', cancelStatus: 'REJECTED' })).toBeNull()
-    expect(statusNote({ status: 'EFFECTIVE', cancelStatus: 'CLOSED' })).toBeNull()
+    expect(statusNote({ status: 'EFFECTIVE' })).toBeNull()
+    for (const piece of ['<div v-if="row.revoked" class="small muted">生效前撤销</div>', '<div v-else-if="row.revoke" class="small" style="color:#e5484d">撤销待复核</div>', '<div v-else-if="row.revokeClosed" class="small muted">撤销申请已自动关闭</div>']) expect(page, piece).toContain(piece)
   })
 
   it('变更历史里原因下面的几行和“公告”一格：驳回意见、不提前公告的原因、生效前撤销（公告发没发出）、撤销申请自动关闭', async () => {
@@ -540,7 +570,15 @@ describe('防反推参数：变更一张变更单一行', () => {
     expect(historyNotes({ ...effective, status: 'WITHDRAWN', withdrawReason: '老流程里撤掉的' })).toEqual([{ kind: 'withdraw-reason', text: '撤销原因：老流程里撤掉的' }])
 
     const closed: ParamChange = { ...effective, cancelStatus: 'CLOSED', cancelApplicantName: SUPER, cancelAppliedAt: '2026-12-02T09:00:00+08:00', cancelReason: '想再看看' }
-    expect(historyNotes(closed)).toEqual([{ kind: 'closed', text: '周明轩 2026-12-02 09:00 申请过生效前撤销（原因：想再看看）；到了生效时间还没有复核，变更照常生效，撤销申请自动关闭，不通知下游' }])
+    expect(historyNotes(closed)).toEqual([{ kind: 'closed', text: '生效前撤销申请：想再看看（周明轩 申请，2026-12-02 09:00）。到生效时间还没有复核，变更照常生效，这张撤销申请自动关闭并记入审计，没有通知下游。' }])
+    expect(page).toContain('生效前撤销申请：{{ row.revokeClosed.reason }}（{{ row.revokeClosed.by }} 申请，{{ row.revokeClosed.t }}）。到生效时间还没有复核，变更照常生效，这张撤销申请自动关闭并记入审计，没有通知下游。')
+    /* 原型示例里的那一条（CHG-20260922-01，替换比例上限）：mock 照样返回，页面上写出来和原型一样 */
+    const sample = all.find((c) => c.changeNo === 'CHG-20260922-01')!
+    const proto = PROTO_HISTORY.find((h) => h.id === 'CHG-20260922-01')!.revokeClosed!
+    expect(sample).toMatchObject({ status: 'EFFECTIVE', cancelStatus: 'CLOSED', cancelApplicantName: proto.by, cancelReason: proto.reason })
+    expect(historyNotes(sample)).toEqual([{ kind: 'closed', text: `生效前撤销申请：${proto.reason}（${proto.by} 申请，${proto.t}）。到生效时间还没有复核，变更照常生效，这张撤销申请自动关闭并记入审计，没有通知下游。` }])
+    expect(statusNote(sample)).toEqual({ text: '撤销申请已自动关闭', tone: 'muted' })
+    expect(historyNotice(sample)).toEqual({ text: '提前 7 天', muted: false })
   })
 
   it('待生效的变更上一次撤销申请被驳回了的写一句；复核时过了公告发出时刻的要先拦住', async () => {

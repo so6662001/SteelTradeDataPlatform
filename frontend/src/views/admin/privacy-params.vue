@@ -208,7 +208,7 @@ function openBoth(): void {
     return
   }
   if (busyNote(itemOf(K_PRICE_CODE)) && busyNote(itemOf(BATCH_CODE))) {
-    warn('k_价和最小回补批量都有变更在途，现在不能一起改。待复核的等复核完成；待生效的先到“待生效变更”做生效前撤销', 6000)
+    warn('k_价和最小回补批量都有变更在途，现在不能一起改。待复核的等复核完成；待生效的先到“待生效变更”做生效前撤销，已经申请撤销的等撤销复核通过', 6000)
     return
   }
   pairOpen.value = true

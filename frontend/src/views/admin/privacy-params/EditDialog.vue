@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /* 修改一项参数（提交复核）。提交前照原型的写法校验和提示；后端再查一遍，它的提示由请求层统一弹出来作兜底。
- * 提前公告：收紧类默认 7 天，可以关闭，关闭必须填原因；放宽的、说不清方向的变更后端都要求至少提前 7 天公告、不能关闭，
- * 所以这两种情形公告开关是锁住的（原型只锁放宽类，说不清方向的它标着“待确认”，这里照后端现在的做法）。 */
+ * 提前公告：收紧类默认 7 天，可以关闭，关闭必须填原因；放宽的、既不算收紧也不算放宽的变更至少提前 7 天公告、不能关闭
+ * （后者业务方 2026-12-03 15:56 UTC 确认按放宽类，OQ-465），这两种情形公告开关是锁住的（原型的 strictNotice）。 */
 import { ElButton, ElDatePicker, ElDescriptions, ElDescriptionsItem, ElDialog, ElForm, ElFormItem, ElInput, ElInputNumber, ElMessage, ElOption, ElRadio, ElRadioGroup, ElSelect, ElSwitch, ElTag } from 'element-plus'
 import { computed, reactive, ref, watch } from 'vue'
 import { submitParamChange, type ParamItem } from '@/api/sdp-biz-api'
-import { DIR_TAG, LOOSEN_MIN_DAYS, checkSingle, dirOf, effectiveOf, newCommonForm, noticeDate, noticeOfForm, withUnit, type CommonForm, type NoticeModel, type ParamRow } from './model'
+import { DIR_TAG, LOOSEN_MIN_DAYS, checkSingle, dirOf, effectiveOf, isCode, newCommonForm, noticeDate, noticeOfForm, withUnit, type CommonForm, type NoticeModel, type ParamRow } from './model'
 import { BATCH_CODE, K_CODE, K_PRICE_CODE, NO_DATA, OPERATORS, PLATFORM_PARAM, WAITING } from './text'
 
 const props = defineProps<{ modelValue: boolean; row: ParamRow | null; items: ParamItem[]; today: string }>()
@@ -33,16 +33,18 @@ watch(
 
 const valueText = computed(() => (numeric.value ? (num.value === undefined || num.value === null ? '' : String(num.value)) : text.value))
 const dir = computed(() => (props.row ? dirOf(props.row, valueText.value) : ''))
-/** 放宽的、说不清方向的：必须提前公告，开关锁在开着 */
+/** 放宽的、既不算收紧也不算放宽的：必须提前公告，开关锁在开着 */
 const mustAnnounce = computed(() => dir.value === '放宽' || dir.value === '调整')
 
 watch(mustAnnounce, (must) => {
   if (!must) return
   form.notice = true
+  form.noNoticeReason = ''
   if ((form.days ?? LOOSEN_MIN_DAYS) < LOOSEN_MIN_DAYS) form.days = LOOSEN_MIN_DAYS
+  if (form.effMode === 'now') form.effMode = 'date'
 })
 const pairable = computed(() => [K_CODE, BATCH_CODE, K_PRICE_CODE].includes(item.value?.code ?? ''))
-const daysHint = computed(() => (dir.value === '放宽' ? '放宽类最少 7 天，不能关闭' : dir.value === '调整' ? '这类变更按放宽类处理，最少 7 天，不能关闭' : '默认 7 天，天数由运营填写，最少 1 天，不填按 7 天'))
+const daysHint = computed(() => (dir.value === '放宽' ? '放宽类最少 7 天，不能关闭' : dir.value === '调整' ? '既不算收紧也不算放宽的变更按放宽类：最少 7 天，不能关闭' : '默认 7 天，天数由运营填写，最少 1 天，不填按 7 天'))
 /* 开着提前公告就只能指定日期 */
 watch(
   () => form.notice,
@@ -60,7 +62,7 @@ function label(v: string): string {
 
 function draft(): NoticeModel {
   const row = props.row!
-  const name = row.copy.name + (row.copy.sub.length < 5 ? `（${row.copy.sub}）` : '')
+  const name = row.copy.name + (isCode(row.copy.sub) ? `（${row.copy.sub}）` : '')
   return { items: [{ name, from: row.valueText, to: label(valueText.value) }], dir: dir.value || '调整', ...noticeOfForm(form) }
 }
 
@@ -127,9 +129,9 @@ function toBoth(): void {
         </ElFormItem>
       </ElForm>
       <div v-if="dir === '放宽'" class="tip-box red small">本次为<b>放宽</b>类变更，会降低对下游企业数据的保护强度：必须提前不少于 7 天公告全部下游企业，下游可在生效前暂停上传或退出。</div>
+      <div v-else-if="dir === '调整'" class="tip-box red small" data-role="adjust-tip">本次变更<b>既不算收紧也不算放宽</b>。提前公告<b>按放宽类</b>：必须提前不少于 7 天公告全部下游企业，不能关闭公告（业务方 2026-12-03 15:56 UTC）。</div>
       <div v-else-if="!form.notice" class="tip-box orange small">下游端公示的披露规则要求“参数调整前通知全部下游”。收紧类变更默认在生效前提前 7 天公告并通知全部下游；可以关闭，<b>关闭时必须填写原因</b>，没填不能提交，原因随变更单给复核人看并留痕。关闭后不提前公告，<b>生效时照常通知全部下游</b>。</div>
       <div v-else class="tip-box blue small">提交后进入“待复核变更”列表，须由<b>另一位</b>有这项权限的人（{{ OPERATORS }}）复核通过后才会生效；系统将于 {{ noticeDate(noticeOfForm(form), today) }} 向全部 <span :title="WAITING.downstreamCount">{{ NO_DATA }}</span> 家下游企业发送公告。</div>
-      <div v-if="dir === '调整'" class="tip-box orange small mt8" data-role="adjust-tip">这项变更既不算收紧也不算放宽。公告暂按放宽类的做法（至少提前 7 天，不能关闭），是否沿用尚未确认。</div>
     </template>
     <template #footer>
       <ElButton @click="open = false">取消</ElButton>

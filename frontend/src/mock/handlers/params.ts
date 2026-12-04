@@ -86,6 +86,8 @@ interface ProtoChange {
   rv?: string
   rvT?: string
   status?: string
+  /** 撤销申请还在待复核时到了生效时间：变更照常生效，撤销申请自动关闭（原型 2026-12-03 16:30 UTC 的定稿加的） */
+  revokeClosed?: { by: string; t: string; reason: string }
   /* 原型页面自己用的，mock 不用 */
   raw?: string
 }
@@ -130,7 +132,10 @@ const HISTORY_PARAM: Record<string, string> = { '价格单元格最小有价企�
 const STATUS_FROM_PROTO: Record<string, ParamChangeStatus> = { 已生效: 'EFFECTIVE', 已驳回: 'REJECTED', 已撤回: 'WITHDRAWN' }
 const DIRECTION_FROM_PROTO: Record<string, ParamChangeDirection> = { 放宽: 'LOOSEN', 收紧: 'TIGHTEN', 调整: 'ADJUST' }
 
-/** 原型页面脚本里的参数清单（PARAMS 里的每一个 P({...})），原样转写 */
+/** 原型页面脚本里的参数清单（PARAMS 里的每一个 P({...})），原样转写。
+ * “品名以下查询的整周期”一行原型已经改成全平台默认值（代号“全平台默认值”，取值“整旬”，选项整旬、整月、整季；
+ * 取值和说明里的“整旬”原型是由 M.DIM_OPT.d2Combo.def.time 算出来的，转写时写成算出来的文字）。这里只是把这一行照原型转写过来；
+ * 防反推参数页上这一行还是按大类汇总的老写法，等它接上整周期默认值的接口（T-M4-15 第三步第二段）再换 */
 export const PROTO_PARAMS: ProtoParam[] = [
   { id: 'nMin', g: 'vol', name: '最小数据池企业数', code: 'N_min', type: 'num', v: 20, def: 20, unit: ' 家', min: 5, max: 200, loose: 'down', desc: '上游数据池的有效企业数低于该值时，不提供任何聚合数据（PV-01）。也是首次购买的最小名额数。' },
   { id: 'k', g: 'vol', name: '单元格最小贡献企业数', code: 'k', type: 'num', v: 5, def: 5, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '单元格贡献企业数低于 k 时屏蔽（PV-02）。销量与库存分别判定。不得高于 k_价和最小回补批量；要调大到越过它们，用“一起改”。' },
@@ -144,7 +149,7 @@ export const PROTO_PARAMS: ProtoParam[] = [
   { id: 'freq', g: 'vol', name: '池变更频率', code: '数据池调整', type: 'select', v: '每自然月 1 次，下一周期生效', def: '每自然月 1 次，下一周期生效', opts: ['每自然月 1 次，下一周期生效', '每季度 1 次，下一周期生效'], desc: '数据池调整按周期集中生效，周期内不可反复调整（PV-35）；成员按日期版本化，变更不重算历史。' },
   { id: 'replace', g: 'vol', name: '替换比例上限', code: '每周期，占在用名额', type: 'num', v: 20, def: 20, unit: '%', min: 5, max: 50, step: 5, loose: 'up', desc: '防止用“轮换”方式低成本遍历全部企业。冻结名额的免费替换不占额度（D-16）。', last: { t: '2026-09-22 16:40', by: '周明轩', rv: '吴靖' } },
   { id: 'batch', g: 'vol', name: '最小变更批量', code: '历史重算门槛', type: 'num', v: 10, def: 10, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '新旧成员差集企业数不低于该值且差集整体满足优势度门槛时，才允许按新成员重算历史（PV-33）。' },
-  { id: 'whole', g: 'vol', name: '品名以下查询的整周期', code: '按大类配置', type: 'select', v: '全部大类旬', def: '全部大类旬', opts: ['全部大类旬', '全部大类月', '全部大类季'], desc: '品名以下（规格级）的查询、看板、导出、定时发送和拉取接口，时间范围的起止只能选整周期（PV-133）。当前所有大类都按旬：起止落在整旬的边界上，也可以选整月、整季、整年；不能配到日，也不提供周。各大类的取值见下方“分品类披露粒度”。当期没有结束的周期不能选，跨多个周期的范围逐个周期判定。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } },
+  { id: 'whole', g: 'vol', name: '品名以下查询的整周期', code: '全平台默认值', type: 'select', v: '整旬', def: '整旬', opts: ['整旬', '整月', '整季'], desc: '品名以下（规格级）的查询、看板、导出、定时发送和拉取接口，时间范围的起止只能选整周期（PV-133）。这里定的是全平台默认值，改动走本页的变更单，由另一人复核。各大类可以在全品类主数据工作台单独设，单独设的不得比默认值更细。当前默认值是整旬：起止落在整旬的边界上，也可以选更粗的整周期；不能配到日，也不提供周。各大类现在的取值见下方“分品类披露粒度”。当期没有结束的周期不能选，跨多个周期的范围逐个周期判定。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } },
   { id: 'bfCycle', g: 'vol', name: '回补生效周期', code: '归一回补', type: 'select', v: '每旬 1 次，每旬首日（1 日、11 日、21 日）', def: '每旬 1 次，每旬首日（1 日、11 日、21 日）', opts: ['每旬 1 次，每旬首日（1 日、11 日、21 日）', '每自然月 1 次，每月 1 日', '每季度 1 次，每季度首月 1 日'], desc: '规格归一引起的历史回补不是处理一条回补一条，在回补生效日集中生效（PV-134）。生效日取整周期的首日：每旬 1 次时是每月 1 日、11 日、21 日。批次在全品类主数据工作台的“归一回补批次”里查看，没有提前回补、强制回补的入口。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } },
   { id: 'bfBatch', g: 'vol', name: '最小回补批量', code: '归一回补门槛', type: 'num', v: 5, def: 5, unit: ' 家', min: 5, max: 50, loose: 'down', desc: '一个历史格子里，本次待回补的数据涉及的企业数不少于该值，并且这部分数据整体满足优势度门槛，才回补；没达到的留到以后的回补生效日（PV-134）。当前等于格子阈值 k，不得小于 k：取值下限是 5，改成小于 k 的值提交时会被拦住。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-11-17 15:46', by: '吴靖', rv: '周明轩' } },
   { id: 'kPrice', g: 'price', name: '价格单元格最小有价企业数', code: 'k_价', type: 'num', v: 8, def: 8, unit: ' 家', min: 3, max: 50, loose: 'down', desc: '只统计上传了价格且同意参与披露的企业，有价企业数低于 k_价时价格屏蔽（PV-50）。不得低于 k。可以和 k 在一张变更单里一起调大（“一起改”），约束不变。', last: { t: '2026-10-13 17:05', by: '吴靖', rv: '周明轩' } },
@@ -166,7 +171,7 @@ export const PROTO_PENDING: ProtoChange[] = [
 export const PROTO_HISTORY: ProtoChange[] = [
   { id: 'CHG-20261117-01', name: '新增三项量指标参数（整周期、回补生效周期、最小回补批量）', from: '', to: '品名以下查询的整周期：全部大类旬；回补生效周期：每旬 1 次，每旬首日（1 日、11 日、21 日）；最小回补批量：5 家（等于 k）', reason: '管材、板材不分段以后，补上跨地区层级、任意起止时间、历史回补前后三处相减的途径；取值已由业务方确认。属于收紧。', by: '吴靖', t: '2026-11-17 10:20', rv: '周明轩', rvT: '2026-11-17 15:46', effMode: 'date', eff: '2026-11-24', notice: true, days: 7, status: '已生效' },
   { id: 'CHG-20261013-01', name: '价格单元格最小有价企业数（k_价）', from: '6 家', to: '8 家', reason: '与待确认事项 N-03 的建议值对齐，在价格功能联调前收紧。', by: '吴靖', t: '2026-10-13 15:20', rv: '周明轩', rvT: '2026-10-13 17:05', effMode: 'date', eff: '2026-10-21', notice: true, days: 7, status: '已生效' },
-  { id: 'CHG-20260922-01', name: '替换比例上限', from: '25%', to: '20%', reason: '按 D-16 建议值执行，降低通过轮换遍历企业的可行性。', by: '周明轩', t: '2026-09-22 14:10', rv: '吴靖', rvT: '2026-09-22 16:40', effMode: 'date', eff: '2026-10-01', notice: true, days: 7, status: '已生效' },
+  { id: 'CHG-20260922-01', name: '替换比例上限', from: '25%', to: '20%', reason: '按 D-16 建议值执行，降低通过轮换遍历企业的可行性。', by: '周明轩', t: '2026-09-22 14:10', rv: '吴靖', rvT: '2026-09-22 16:40', effMode: 'date', eff: '2026-10-01', notice: true, days: 7, status: '已生效', revokeClosed: { by: '周明轩', t: '2026-09-30 17:42', reason: '想等十月的数据池调整结束后再收紧。' } },
   { id: 'CHG-20260918-02', name: '优势度 2', from: '80%', to: '85%', reason: '部分上游反馈管材品类屏蔽率偏高，申请放宽。', rejectReason: '放宽优势度会降低对头部企业的保护；屏蔽率应通过扩大样本或调粗披露粒度解决。', by: '周明轩', t: '2026-09-18 10:26', rv: '吴靖', rvT: '2026-09-18 11:52', effMode: 'date', eff: '—', notice: true, days: 7, status: '已驳回' },
   { id: 'CHG-20260520-01', name: '价格类参数首次配置', from: '', to: '新增 8 项价格类参数，按待确认事项 N-03 的建议值配置（其中 k_价初始为 6 家）', reason: '下游价格上传功能上线前配置；上游价格功能闸口保持关闭。', by: '吴靖', t: '2026-05-20 10:00', rv: '周明轩', rvT: '2026-05-21 15:30', effMode: 'date', eff: '2026-06-01', notice: true, days: 7, status: '已生效' },
   { id: 'CHG-20250620-01', name: '初始参数集上线', from: '', to: '12 项量指标参数按需求文档建议默认值配置（其中替换比例上限初始为 25%）', reason: '板块一期上线初始配置。', by: '吴靖', t: '2025-06-20 10:00', rv: '周明轩', rvT: '2025-06-20 16:10', effMode: 'date', eff: '2025-07-01', notice: false, days: 0, status: '已生效' },
@@ -326,6 +331,8 @@ function toChange(c: ProtoChange, params: ProtoParam[], index: number): ParamCha
     change.activatedAt = change.effectiveAt
     change.versionNo = 1
   }
+  /* 撤销申请没等到复核就到了生效时间：和 settle 里到点自动关闭的写法一样 */
+  if (c.revokeClosed) Object.assign(change, { cancelStatus: 'CLOSED', cancelApplicantName: c.revokeClosed.by, cancelAppliedAt: at(c.revokeClosed.t), cancelReason: c.revokeClosed.reason, cancelReviewedAt: change.effectiveAt, cancelReviewComment: CANCEL_CLOSED_NOTE })
   const detail: ParamChangeDetail = { change, afterValue: valueOf(p, c.pid ? c.to : parseFloat(c.to)) }
   if (c.from) detail.beforeValue = valueOf(p, c.pid ? c.from : parseFloat(c.from))
   return detail

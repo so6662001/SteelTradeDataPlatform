@@ -131,12 +131,17 @@ test.describe('防反推参数 · 超级管理员', () => {
     await tab(page, '变更历史').click()
     await expect(tableRows(page, 'history')).toHaveCount(3)
     await expect(tableRows(page, 'history').nth(2)).toContainText('已驳回')
+    /* 原型示例里撤销申请没等到复核就到了生效时间的那一条：照常生效，写明撤销申请自动关闭 */
+    const closed = tableRows(page, 'history').filter({ hasText: 'CHG-20260922-01' })
+    await expect(closed.locator('[data-role="status-note"]')).toHaveText('撤销申请已自动关闭')
+    await expect(closed.locator('[data-note="closed"]')).toHaveText('生效前撤销申请：想等十月的数据池调整结束后再收紧。（周明轩 申请，2026-09-30 17:42）。到生效时间还没有复核，变更照常生效，这张撤销申请自动关闭并记入审计，没有通知下游。')
     await expect(table(page, 'history').locator('button')).toHaveCount(0)
 
     await tab(page, '反推测试用例集').click()
-    await expect(tableRows(page, 'tests')).toHaveCount(28)
-    await expect(tableRows(page, 'tests').last()).toContainText('分组差分：改划分')
-    await expect(page.locator('#pane-tests .run-bar')).toContainText('共 28 类 — 条用例')
+    await expect(tableRows(page, 'tests')).toHaveCount(39)
+    await expect(tableRows(page, 'tests').nth(7)).toContainText('分组差分V0.26 修订')
+    await expect(tableRows(page, 'tests').last()).toContainText('改划分以后的历史')
+    await expect(page.locator('#pane-tests .run-bar')).toContainText('共 39 类 — 条用例')
     await expect(page.locator('#pane-tests').getByRole('button', { name: '执行全部用例' })).toBeDisabled()
     await expect(page.locator('#pane-tests [data-role="tests-wait"]')).toContainText('T-M4-13')
 

@@ -180,12 +180,13 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
     id: 'takedown-tab',
     scopes: PAGE_SCOPES,
     title: '原型的页签条多一个“导出文件下架”页签（排在最后，“屏蔽率监控”后面），工程没有。“屏蔽率监控”在原型里因此不是最后一个页签，右边多 20 像素的留白',
-    reason: '另开任务 T-M4-26。“导出文件下架”（申请下架已生成的导出文件、另一人复核）的后端接口还没有，不在 T-M4-15 的范围。这一条只把原型页签条上的这一个页签和它的页签内容拿掉，别的不动。',
+    reason: '另开任务 T-M4-26。“导出文件下架”（申请下架已生成的导出文件、另一人复核）的后端接口还没有，不在 T-M4-15 的范围。这一条只把原型页签条上的这一个页签、它的页签内容、它的弹窗“申请下架已生成的导出文件”（没打开时也在页面里占一个不显示的节点）拿掉，别的不动。',
     ref: 'docs/dev/tasks/M4.md 的 T-M4-26；需求 N-102（6）、docs/dev/progress/open-questions.md 的 OQ-417；7D2 线第三步的任务说明',
     async apply(proto) {
       await proto.evaluate(() => {
         document.querySelector('.stp-content #tab-takedown')?.remove()
         document.querySelector('.stp-content #pane-takedown')?.remove()
+        document.querySelector('.stp-content > .el-overlay > [role="dialog"][aria-label="申请下架已生成的导出文件"]')?.parentElement?.remove()
       })
     },
   },
@@ -338,9 +339,9 @@ export const KNOWN_DIFFERENCES: KnownDifference[] = [
   {
     id: 'tests-no-api',
     scopes: ['tab-tests'],
-    title: '“反推测试用例集”页签里的执行数据：原型是示例（用例总条数、每类的用例数、上次执行时间、“通过 n / n”、V0.21 新增的 4 类写“新增，未执行”、四条执行记录、引擎版本 v1.8.2、参数版本 V1.3、闸口状态“未开放”），工程是“—”，执行记录写“还没有接口”，表下面多一行说明',
-    reason: '用例集的执行由 T-M4-13、T-M4-14 做，现在没有接口；价格闸口的状态由价格数据管控那边的任务给。27 类用例的类别、典型用例、期望结果是需求文档里的清单，照原型列出来了（两边一样，原样比过）。V0.21 新增的 4 类工程也写“—”，不写“新增，未执行”：有没有执行过要等接口说。',
-    ref: 'contracts/openapi/sdp-biz-api.yaml（没有用例集的接口）；docs/dev/tasks 里 T-M4-13、T-M4-14；frontend/tests/views/privacy-params.units.test.ts 里 27 类用例和原型逐条对过',
+    title: '“反推测试用例集”页签里的执行数据：原型是示例（用例总条数、每类的用例数、上次执行时间、“通过 n / n”、后来增补的各类写“新增，未执行”、V0.26 修订了期望的“分组差分”写“期望已改，未执行”、四条执行记录、引擎版本 v1.8.2、参数版本 V1.3、闸口状态“未开放”），工程是“—”，执行记录写“还没有接口”，表下面多一行说明',
+    reason: '用例集的执行由 T-M4-13、T-M4-14 做，现在没有接口；价格闸口的状态由价格数据管控那边的任务给。各类用例的类别、典型用例、期望结果是需求文档里的清单，照原型列出来了（原型多少类就多少类，两边一样，原样比过）。后来增补的、期望改过的各类工程也写“—”，不写“新增，未执行”“期望已改，未执行”：有没有执行过要等接口说。这一条抹的还是每一行的“用例数”“上次执行时间”“结果”三格，原型的清单从 28 类加到 39 类，盖住的格子跟着多了 11 行。',
+    ref: 'contracts/openapi/sdp-biz-api.yaml（没有用例集的接口）；docs/dev/tasks 里 T-M4-13、T-M4-14；frontend/tests/views/privacy-params.units.test.ts 里用例清单和原型逐条对过',
     async apply(proto, project) {
       await copyHtml(project, proto, '.stp-content #pane-tests .run-bar > div > span.small.muted')
       await copyHtml(project, proto, '.stp-content #pane-tests .run-bar > span.small')
@@ -457,11 +458,7 @@ export const PIXEL_REGIONS: string[] = [
   'dialog-revoke:弹窗：生效前撤销',
 ]
 
-/** 没有放进比对的不同 */
-export const NOT_MEASURED: { title: string; ref: string }[] = [
-  {
-    title:
-      '“修改参数”弹窗里，变更既不算收紧也不算放宽时的那句提示（比的是调大 k 的弹窗，这句话不出现，量不到）：原型写“公告暂按收紧类的做法（默认提前 7 天，可以关闭，关闭须填原因），是否沿用尚未确认”，前面带“待确认”的标签；工程写“公告暂按放宽类的做法（至少提前 7 天，不能关闭）”，不带标签，公告也照放宽类办。业务方 2026-12-03 15:56 UTC 确认按放宽类，等原型更新',
-    ref: 'OQ-465；需求文档 V0.26 的 21.26 第四部分；frontend/tests/views/privacy-params.test.ts“修改参数”一组',
-  },
-]
+/** 没有放进比对的不同：现在没有。
+ * （“修改参数”弹窗里变更既不算收紧也不算放宽时的那句提示，比的是调大 k 的弹窗，量不到；OQ-465 确认以后原型和工程写的是同一句话，
+ *  frontend/tests/views/privacy-params.test.ts“修改参数”一组里对着原型逐字比。） */
+export const NOT_MEASURED: { title: string; ref: string }[] = []

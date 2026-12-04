@@ -133,13 +133,14 @@ export function buildRows(items: ParamItem[], granularity: DisclosureGranularity
 
 // ---------------------------------------------------------------- 在途的变更（原型的 busyMsg、busyNote、lim）
 
-/** 提示里怎么称呼这项参数：有代号的（k、k_价、N_min）用代号，别的用带引号的名称。
- * 原型按“副标题不到 5 个字”来分，“量指标”“价格指标”“数值修约”这些副标题也被当成了代号，读出来是“价格指标 有变更待复核”；
- * 这里只认字母开头的代号 */
+/** 副标题是不是参数的代号：只有字母开头的（k、k_价、N_min）是；“量指标”“价格指标”“数值修约”这类不是（原型的 isCode） */
+export const isCode = (sub: string): boolean => /^[a-z]/i.test(sub)
+
+/** 提示里怎么称呼这项参数：有代号的用代号，别的用带引号的名称 */
 function callName(code: string, fallback: string): string {
   const copy = PARAM_COPY.find((p) => p.code === code)
   if (!copy) return `“${fallback}”`
-  return /^[a-z]/i.test(copy.sub) ? `${copy.sub} ` : `“${copy.name}”`
+  return isCode(copy.sub) ? `${copy.sub} ` : `“${copy.name}”`
 }
 
 /** 这项参数有在途的变更时不能再提交：待复核的等复核完成；已复核待生效的先做生效前撤销。没有在途的返回空串 */
@@ -148,18 +149,18 @@ export function busyMsg(item: ParamItem | null | undefined): string {
   if (!item || !flight) return ''
   const n = callName(item.code, item.name)
   if (flight.status === 'IN_REVIEW') return `${n}有变更待复核（${flight.changeNo}），复核完成后才能再提交`
-  const head = `${n}有已复核、待生效的变更（${flight.changeNo}，${dateText(flight.effectiveAt)} 生效），不能再提交新变更。`
-  const whole = flight.pair ? `；${flight.changeNo} 是一张一起改的变更单，只能整单撤销` : ''
-  /* 撤销申请已经提了、在等另一人复核的：原型没有分出这一种，照后端 3531 的说法 */
-  if (flight.status === 'CANCEL_REVIEW') return `${head}它的撤销申请正在等另一人复核，撤销复核通过以后才能重新提交${whole}`
-  return `${head}请先到“待生效变更”做生效前撤销，撤销后再重新提交${whole}`
+  const head = `${n}有已复核、待生效的变更（${flight.changeNo}，${dateText(flight.effectiveAt)} 生效），`
+  /* 撤销申请已经提了、在等另一人复核的 */
+  if (flight.status === 'CANCEL_REVIEW') return `${head}它的撤销申请正在等另一人复核，现在不能再提交新变更。撤销复核通过以后才能重新提交；复核通过前这项变更仍按原定时间生效${flight.pair ? `；${flight.changeNo} 是一张一起改的变更单，整单撤销` : ''}`
+  return `${head}不能再提交新变更。请先到“待生效变更”做生效前撤销，撤销后再重新提交${flight.pair ? `；${flight.changeNo} 是一张一起改的变更单，只能整单撤销` : ''}`
 }
 
 /** 一起改的弹窗里，这一项为什么不能放进变更单；能放进返回空串 */
 export function busyNote(item: ParamItem | null | undefined): string {
   const status = item?.inFlight?.status
   if (!status) return ''
-  return status === 'IN_REVIEW' ? '有变更待复核，不能放进' : '有变更待生效，先撤销才能放进'
+  if (status === 'IN_REVIEW') return '有变更待复核，不能放进'
+  return status === 'CANCEL_REVIEW' ? '有变更待生效，撤销申请在等另一人复核，不能放进' : '有变更待生效，先撤销才能放进'
 }
 
 export interface Limit {
@@ -197,7 +198,7 @@ export interface CommonForm {
 /** 公告期之外留给复核的天数：默认的生效日期 = 今天 + 公告天数 + 这么多天（和全品类主数据工作台的披露粒度一样） */
 export const REVIEW_DAYS = 3
 export const DEFAULT_NOTICE_DAYS = 7
-/** 放宽的、说不清方向的变更至少提前公告的天数（后端同样拦） */
+/** 放宽的、既不算收紧也不算放宽的变更至少提前公告的天数（后端同样拦） */
 export const LOOSEN_MIN_DAYS = 7
 
 export function newCommonForm(todayText: string): CommonForm {
@@ -238,10 +239,10 @@ const num = (items: ParamItem[], code: string): number | null => {
   return item ? Number(item.value) : null
 }
 
-/** 公告和关闭公告的原因填得对不对（两个弹窗共用）；mustAnnounce：放宽的、说不清方向的，必须提前不少于 7 天公告 */
+/** 公告和关闭公告的原因填得对不对（两个弹窗共用）：放宽的、既不算收紧也不算放宽的，必须提前不少于 7 天公告 */
 function noticeProblem(form: CommonForm, dir: Dir): string {
   if (dir === '放宽' && (!form.notice || daysOf(form) < LOOSEN_MIN_DAYS)) return '放宽类变更必须提前不少于 7 天公告全部下游企业'
-  if (dir === '调整' && (!form.notice || daysOf(form) < LOOSEN_MIN_DAYS)) return '这项变更既不算收紧也不算放宽，按放宽类处理：必须提前不少于 7 天公告全部下游企业'
+  if (dir === '调整' && (!form.notice || daysOf(form) < LOOSEN_MIN_DAYS)) return '既不算收紧也不算放宽的变更，提前公告按放宽类：必须提前不少于 7 天公告全部下游企业，不能关闭'
   if (!form.notice && !form.noNoticeReason.trim()) return '关闭提前公告须填写原因'
   return ''
 }
@@ -478,10 +479,11 @@ export interface StatusNote {
   tone: 'muted' | 'danger'
 }
 
-/** 状态标签下面的那一行小字：生效前撤销撤掉的、撤销申请在等复核的 */
+/** 状态标签下面的那一行小字：生效前撤销撤掉的、撤销申请在等复核的、撤销申请没等到复核就到了生效时间的 */
 export function statusNote(c: Pick<ParamChange, 'status' | 'cancelStatus'>): StatusNote | null {
   if (revoked(c)) return { text: '生效前撤销', tone: 'muted' }
   if (c.status === 'CANCEL_REVIEW') return { text: '撤销待复核', tone: 'danger' }
+  if (c.cancelStatus === 'CLOSED') return { text: '撤销申请已自动关闭', tone: 'muted' }
   return null
 }
 
@@ -495,14 +497,14 @@ export function historyNotes(c: ParamChange): HistoryNote[] {
   const notes: HistoryNote[] = []
   if (c.status === 'REJECTED' && c.reviewComment) notes.push({ kind: 'reject', text: `驳回意见：${c.reviewComment}` })
   if (c.announceOff && c.announceOffReason) notes.push({ kind: 'no-notice', text: `不提前公告的原因：${c.announceOffReason}` })
+  /* 撤销申请还没复核就到了生效时间：变更照常生效，申请自动关闭 */
+  if (c.cancelStatus === 'CLOSED') notes.push({ kind: 'closed', text: `生效前撤销申请：${c.cancelReason ?? ''}（${c.cancelApplicantName ?? ''} 申请，${timeText(c.cancelAppliedAt)}）。到生效时间还没有复核，变更照常生效，这张撤销申请自动关闭并记入审计，没有通知下游。` })
   if (revoked(c)) {
     notes.push({ kind: 'revoked', text: `生效前撤销：${c.cancelReason ?? c.withdrawReason ?? ''}（${c.cancelApplicantName ?? ''} 申请，${c.cancelReviewerName ?? ''} 复核，${timeText(c.cancelReviewedAt)}）。${c.announced ? '已发过公告，已通知全部下游原公告作废' : '没发过公告，不通知下游'}` })
   } else if (c.status === 'WITHDRAWN' && c.withdrawReason) {
     /* 撤销改成要另一人复核以前撤掉的老记录：只有原因 */
     notes.push({ kind: 'withdraw-reason', text: `撤销原因：${c.withdrawReason}` })
   }
-  /* 原型没有画（原型里时间不走）：撤销申请还没复核就到了生效时间，变更照常生效，申请自动关闭（PRD 07 PG-O11 的 V1.8） */
-  if (c.cancelStatus === 'CLOSED') notes.push({ kind: 'closed', text: `${c.cancelApplicantName ?? ''} ${timeText(c.cancelAppliedAt)} 申请过生效前撤销（原因：${c.cancelReason ?? ''}）；到了生效时间还没有复核，变更照常生效，撤销申请自动关闭，不通知下游` })
   return notes
 }
 
