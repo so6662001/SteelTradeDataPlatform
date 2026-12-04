@@ -185,7 +185,7 @@
           <el-tooltip :content="'品类下钻到品名之下的一级：' + segTierText + '。不再作为单独的行维度入口'" placement="top"><span class="pivot-chip row">品名之下的规格（随品类变化）</span></el-tooltip>
           <el-tooltip content="型材、建材、其他品类在规格段之下还可以看单一规格：型材为规格，可展开到公斤段或负差段，建材、其他品类为规格。管材、板材不分段，品名之下直接就是单一规格 × 实际壁厚、实际厚度 × 实际宽度" placement="top"><span class="pivot-chip row">型材、建材的单规格</span></el-tooltip>
           <el-tooltip v-if="!$geo.open" :content="$geo.why + '。' + $geo.rule + '。' + $geo.brief" placement="top"><span class="pivot-chip disabled">省、市、销售大区（暂不提供）</span></el-tooltip>
-          <el-tooltip v-else content="把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。所以品名以下的数只出全国的，分省、分市、分销售大区只出到品名。分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变" placement="top"><span class="pivot-chip disabled">分地区的规格明细（暂不提供）</span></el-tooltip>
+          <el-tooltip v-else content="把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。所以品名以下的数只出全国的，分省、分市、分销售大区只出到品名。分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变；恢复提供以后，大区的每个成员省、市在同一品名、同一周期都单独显示的格子才出数（成员本来没有数据的不妨碍），不显示贡献企业数区间，也不出价格（需求 21.26，业务方 2026-12-03 15:55 UTC）" placement="top"><span class="pivot-chip disabled">分地区的规格明细（暂不提供）</span></el-tooltip>
           <el-tooltip content="分段和标准取值表由平台统一定义，条件只能从中多选，不能输入表外的数值或数值范围。自选边界等于提供了差分工具，两次查询的边界相差一点就能切出单家" placement="top"><span class="pivot-chip disabled">自定分段边界、数值范围（不提供）</span></el-tooltip>
           <el-tooltip content="“品名 × 壁厚”“品名 × 宽度”不在披露路径上。各规格的合并方式不同，列合计与格子相减可以倒推被合并的内容，因此不提供" placement="top"><span class="pivot-chip disabled">按第二维度的列合计（不提供）</span></el-tooltip>
           <el-tooltip content="为防止反推，平台不提供“按企业”维度，也不支持按企业筛选或排除" placement="top"><span class="pivot-chip disabled">企业（不提供）</span></el-tooltip>
@@ -219,7 +219,7 @@
           <el-button @click="geoFix('prod')">保留地区，只看到品名</el-button>
           <el-button @click="geoBlock = null">返回原来的结果</el-button>
         </div>
-        <div class="small muted mt12" style="line-height:1.7">原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。披露门槛没有变化，全国的规格明细、各地区到品名的数都照常提供。<b>分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变。</b>保存的查询方案、导出、定时发送和拉取接口同样处理。</div>
+        <div class="small muted mt12" style="line-height:1.7">原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。披露门槛没有变化，全国的规格明细、各地区到品名的数都照常提供。<b>分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变；恢复提供以后，大区的每个成员省、市在同一品名、同一周期都单独显示的格子才出数（成员本来没有数据的不妨碍），不显示贡献企业数区间，也不出价格（需求 21.26，业务方 2026-12-03 15:55 UTC）。</b>保存的查询方案、导出、定时发送和拉取接口同样处理。</div>
         <div v-if="geoBlock.scheme" class="tip-box orange small mt12">这是以前保存的方案，里面含分地区的规格明细。这类方案<b>不计算</b>，设了定时发送的<b>不发送</b>，由你自己改选（上面两个按钮）；<b>方案本身不改、不删</b>，平台不替你改成全国。改选后可以另存为新的方案。</div>
       </div>
       <!-- 下钻到品名以下、或加上品类维度条件时，原来的起止不是整周期的：不计算，提示并可一键对齐（UP-126 之 3） -->
@@ -255,7 +255,7 @@
         <template #title>{{ comboInfo.why }}时，{{ comboInfo.who }}的地区最细到省。所选的 <b>{{ res.partialD2.join('、') }}</b> 只选了部分地级市，未计入；完整选中该省后按省统计。<a href="javascript:;" style="margin-left:6px" @click="wholeProv">改为整省查询</a></template>
       </el-alert>
       <el-alert v-if="geoNote" type="info" show-icon :closable="false" style="margin-bottom:12px">
-        <template #title>{{ geoNote }}，<b>只出到品名</b>。规格明细只提供全国的，分地区只到品名；销售大区同样只出到品名。原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变。<a v-if="q.regions.length && q.rowDim==='cat'" href="javascript:;" style="margin-left:6px" @click="widen('region')">改为全国</a></template>
+        <template #title>{{ geoNote }}，<b>只出到品名</b>。规格明细只提供全国的，分地区只到品名；销售大区同样只出到品名。原因：把分地区的规格明细和全国的规格明细放在一起加减，能算出样本不足、本该不显示的数。分省、分市是临时限制：分地区的规格明细待整张表联立检查上线、反推测试通过并经业务方再次确认后放开；销售大区只出到品名是定稿，放开以后也不变；恢复提供以后，大区的每个成员省、市在同一品名、同一周期都单独显示的格子才出数（成员本来没有数据的不妨碍），不显示贡献企业数区间，也不出价格（需求 21.26，业务方 2026-12-03 15:55 UTC）。<a v-if="q.regions.length && q.rowDim==='cat'" href="javascript:;" style="margin-left:6px" @click="widen('region')">改为全国</a></template>
       </el-alert>
       <el-alert v-if="res.excluded.length" type="warning" show-icon :closable="false">
         <template #title>所选 {{ res.selCount }} 个地区中有 <b>{{ res.excluded.length }}</b> 项（{{ res.excluded.join('、') }}）因样本不足未计入求和。只有完整选中上级地区时，才按上级地区整体计算。</template>
@@ -490,7 +490,8 @@
       </template>
     </template>
     <div class="tip-box small mt12" style="line-height:1.8">
-      <b>分地区查看：</b>{{ $geo.short }}，这里都是全国的数。{{ $geo.rule }}。{{ $geo.fix }}（全国的品名查询不变）。以后放开，品名以下的规格明细仍只出全国的，销售大区只出到品名。<br>
+      <b>分地区查看：</b>{{ $geo.short }}，这里都是全国的数。{{ $geo.rule }}。{{ $geo.fix }}（全国的品名查询不变）。以后放开，品名以下的规格明细仍只出全国的。<br>
+      <b>销售大区：</b>{{ $geo.zone }}。<br>
       <b>时间范围：</b>查到品名以下时只能选整周期（{{ wholeOf(bandDim ? bandDim.cat : null) }}，也可以选{{ wholeCoarser(bandDim ? bandDim.cat : null) }}），当期没有结束的周期本期结束后可查。<br>
       <b>历史数据回补：</b>企业上传的规格写法经平台归一后，历史数据按周期集中回补（{{ bfCycleText }}），回补生效日在趋势图上标注“历史数据回补”。最近几次回补生效日：{{ backfillDates }}；下一次：{{ backfillNext }}。回补生效日前后查到、导出的历史数据可能不同，不提供按回补前的口径查看。
     </div>
@@ -524,7 +525,7 @@
         <td class="muted small">{{ c.products.map((p) => p.name).join('、') }}</td>
       </tr></tbody>
     </table>
-    <div class="small muted mt12">品名之下的一级按该大类的统计维度模板展示（{{ segTierText }}）。管材、板材不分段，直接给到单一规格和实际取值；型材、建材、其他品类先到规格段，配置了单规格的品名可以再下钻。标准化深度未到规格段的大类，模板维度已采集、暂不披露。粒度随标准化进度与样本量扩大而放开，由运营后台“全品类主数据工作台”统一配置，调整前公告。<br><b>{{ $geo.short }}，各品类现在都只出全国的数</b>（{{ $geo.brief }}）；各品类配置的最细地区粒度保留在运营后台，放开以前用不上。以后放开，品名以下的规格明细仍只出全国的，销售大区只出到品名。<br>“时间最细”是查到大类、品名一级时的时间粒度，起止可以选任意一天。“品名以下的整周期”是查到品名以下（规格级）时起止日期要对齐的周期，也可以选更粗的月、季、年；不能到日，不提供周。现在所有大类都按旬。</div>
+    <div class="small muted mt12">品名之下的一级按该大类的统计维度模板展示（{{ segTierText }}）。管材、板材不分段，直接给到单一规格和实际取值；型材、建材、其他品类先到规格段，配置了单规格的品名可以再下钻。标准化深度未到规格段的大类，模板维度已采集、暂不披露。粒度随标准化进度与样本量扩大而放开，由运营后台“全品类主数据工作台”统一配置，调整前公告。<br><b>{{ $geo.short }}，各品类现在都只出全国的数</b>（{{ $geo.brief }}）；各品类配置的最细地区粒度保留在运营后台，放开以前用不上。以后放开，品名以下的规格明细仍只出全国的；销售大区只出到品名，大区每个成员省、市在同一品名、同一周期都单独显示的格子才出数。<br>“时间最细”是查到大类、品名一级时的时间粒度，起止可以选任意一天。“品名以下的整周期”是查到品名以下（规格级）时起止日期要对齐的周期，也可以选更粗的月、季、年；不能到日，不提供周。现在所有大类都按旬。</div>
     <template #footer><el-button type="primary" @click="grainDlg=false">知道了</el-button></template>
   </el-dialog>
 
