@@ -3924,7 +3924,7 @@ AdmittedQuery query = queryAdmission.admit(subject, new QueryShapeRequest(
 | 品名以下 × 省、市：拒绝 | `SubProductProvinceCityRule` | `SUB_PRODUCT_WITH_PROVINCE_CITY` | 需求 21.21，**临时限制** |
 | 品名以下 × 销售大区：拒绝 | `SubProductSalesRegionRule` | `SUB_PRODUCT_WITH_SALES_REGION` | 需求 21.21，**定稿**（以后放开省、市时这一条不动） |
 | 品名 ×（省、市、销售大区）：拒绝 | `ProductRegionCrossProvisionalRule` | `PRODUCT_WITH_REGION_PROVISIONAL` | **暂定**，OQ-303、OQ-347，见下 |
-| 只要用到省、市、销售大区，不管品类到哪一级：拒绝；地区只接受全国 | `SubNationalRegionProvisionalRule` | `SUB_NATIONAL_REGION_PROVISIONAL` | **暂定，平台加的临时限制**，OQ-412、需求 N-103（待确认），见下 |
+| 只要用到省、市、销售大区，不管品类到哪一级：拒绝；地区只接受全国 | `SubNationalRegionProvisionalRule` | `SUB_NATIONAL_REGION_PROVISIONAL` | **暂定，临时限制**（OQ-412 已确认，业务方 2026-12-03：实现联立检查并批准以前全部保持，需求 21.25），见下 |
 | 用到品名以下的层级时必须选定恰好一个品名 | `SubProductSingleProductRule` | `SUB_PRODUCT_NEEDS_SINGLE_PRODUCT` | 自行决定：整周期取哪一级、规格层级开不开放都按大类和品名定 |
 
 要对着大类的配置判断的（`QueryRules.SCOPED`，在可见范围定了以后判，只看涉及的大类）：
