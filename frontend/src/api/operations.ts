@@ -50,7 +50,7 @@ export const OPERATIONS: { readonly [K in OperationId]: OperationMeta } = {
   markAllNotifyInboxRead: { app: 'sdp-biz-api', method: 'POST', path: '/api/biz/notify/inbox/read-all', status: 200, tags: ['notify'], summary: '把我的站内信全部标成已读' },
   listParamChangeTypes: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/param-change-types', status: 200, tags: ['params'], summary: '可复核的变更类型' },
   listParams: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/params', status: 200, tags: ['params'], summary: '平台参数和此刻生效的取值' },
-  getDisclosureNotice: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/disclosure-notice', status: 200, tags: ['params'], summary: '已向下游公示的披露门槛的当前值' },
+  getDisclosureNotice: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/disclosure-notice', status: 200, tags: ['params'], summary: '已向下游公示的披露参数的当前值' },
   getParamObject: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/param-objects/current', status: 200, tags: ['params'], summary: '一个对象此刻生效的内容' },
   listParamVersions: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/param-objects/versions', status: 200, tags: ['params'], summary: '一个对象的历史版本' },
   listParamChanges: { app: 'sdp-biz-api', method: 'GET', path: '/api/biz/param-changes', status: 200, tags: ['params'], summary: '变更记录' },

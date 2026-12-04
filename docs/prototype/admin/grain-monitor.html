@@ -157,7 +157,7 @@
       <!-- 统计维度的格子达标与上卷 -->
       <el-tab-pane name="dim">
         <template #label>统计维度格子达标与上卷率<span class="ex-tag" style="margin-left:6px">V0.4</span></template>
-        <div class="tip-box blue small mb12">这一页看的是<b>披露侧的颗粒度</b>：各品类按统计维度模板（规格、厚度、宽度、壁厚、公斤段或负差段）切出的格子，有多少达到披露门槛（最小贡献企业数和优势度），有多少被自动上卷。它与上面几个页签的“上传粒度”（行级或日汇总）是两回事。数据按一个数据池估算，用于判断分段是否切得太细；<b>监控只有格子计数，不含任何格子的数量</b>。</div>
+        <div class="tip-box blue small mb12">这一页看的是<b>披露侧的颗粒度</b>：各品类按统计维度模板（规格、厚度、宽度、壁厚、公斤段或负差段）切出的格子，有多少达到披露门槛（企业数 ≥ {{ $PV.k }}，并满足优势度门槛），有多少被自动上卷。它与上面几个页签的“上传粒度”（行级或日汇总）是两回事。数据按一个数据池估算，用于判断分段是否切得太细；<b>监控只有格子计数，不含任何格子的数量</b>。</div>
         <div class="row between mb12">
           <div class="row">
             <span class="small muted">数据池规模</span>
@@ -201,7 +201,7 @@
       </el-tab-pane>
       <el-tab-pane name="val">
         <template #label>实际取值层级监控<span class="ex-tag" style="margin-left:6px">V0.9</span></template>
-        <div class="tip-box blue small mb12">管材、板材不分段，直接按实际取值披露；这里看它们在最细一层有多少格子能单独披露，另列出有并存层级的型材品名。用来判断<b>哪些规格适合设合并组、哪些取值应纳入或停用</b>（OP-24）。披露门槛不因为是最细一层而不同（最小贡献企业数、优势度都一样），不为取值层级放宽。只统计格子个数，不显示任何数量。</div>
+        <div class="tip-box blue small mb12">管材、板材不分段，直接按实际取值披露；这里看它们在最细一层有多少格子能单独披露，另列出有并存层级的型材品名。用来判断<b>哪些规格适合设合并组、哪些取值应纳入或停用</b>（OP-24）。披露门槛不因为是最细一层而不同（企业数 ≥ {{ $PV.k }}、优势度都一样），不为取值层级放宽。只统计格子个数，不显示任何数量。</div>
         <div class="row between mb12">
           <div class="row">
             <span class="small muted">数据池规模</span>

@@ -20,6 +20,7 @@ on:
   push:
     branches:
       - main
+      - cursor/m0-foundation-0d3d
   workflow_dispatch:
 
 # 同一个分支上有新提交时，取消还在跑的那一次

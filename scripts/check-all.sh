@@ -3,18 +3,25 @@
 #
 # 用法：scripts/check-all.sh [选项]
 #
-# 依次跑四步，每一步的输出同时写到 out/check-all/<步骤>.log：
+# 依次跑五步，每一步的输出同时写到 out/check-all/<步骤>.log：
 #   repo      仓库结构检查                scripts/check-repo.sh
-#   backend   后端：编译、代码规范（Checkstyle）、单元测试、集成测试、架构测试和守卫测试
-#                                         cd backend && ./mvnw clean verify
+#   backend   后端：编译、代码规范（Checkstyle）、单元测试、集成测试、架构测试和守卫测试，
+#             不含执行计划类的集成测试    cd backend && ./mvnw clean verify -Dsdp.planTests=exclude
+#   backend-plan
+#             后端：执行计划类的集成测试（类名以 PlanIT 结尾：造数、ANALYZE TABLE、EXPLAIN 核对），
+#             接在 backend 后面单独串行跑，这时没有别的测试在打测试环境
+#                                         cd backend && ./mvnw test -Dsdp.planTests=only
+#             这一步是必跑项，不能单独跳过（--skip backend 才把两步一起跳过）；失败即整体失败。
+#             为什么拆开：共用一个 TiDB 时它们和别的测试一起跑会被 8176（内存上限）取消，业务方 2026-12-04 定
+#             拆成串行必跑的一步、不调 TiDB 内存（OQ-264、T-M0-10）。清单：cd backend && find . -name '*PlanIT.java'
 #   frontend  前端：类型检查、代码规范（ESLint）、单元测试、构建、构建产物检查
 #                                         cd frontend && pnpm check
 #   e2e       端到端：类型检查、三端外壳的用例、外壳与原型的并排比对
 #                                         cd e2e && pnpm check
 #
 # 选项：
-#   --only 步骤[,步骤]   只跑这几步，例如 --only backend 或 --only frontend,e2e
-#   --skip 步骤[,步骤]   跳过这几步
+#   --only 步骤[,步骤]   只跑这几步，例如 --only backend 或 --only frontend,e2e（选 backend 就连 backend-plan 一起）
+#   --skip 步骤[,步骤]   跳过这几步（backend-plan 不能单独跳过）
 #   --skip-e2e           跳过端到端（等于 --skip e2e）
 #   --fail-fast          有一步失败就停，后面的步骤记为“未执行”（默认是失败了也接着跑完，一次看全）
 #   -h, --help           显示这段说明
@@ -40,11 +47,12 @@ set -u
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
 LOG_DIR="$ROOT/out/check-all"
-ALL_STEPS=(repo backend frontend e2e)
+ALL_STEPS=(repo backend backend-plan frontend e2e)
 
 declare -A TITLE=(
   [repo]="仓库结构检查"
-  [backend]="后端 ./mvnw clean verify"
+  [backend]="后端 ./mvnw clean verify（不含执行计划类集成测试）"
+  [backend-plan]="后端 执行计划类集成测试（*PlanIT）单独串行跑"
   [frontend]="前端 pnpm check"
   [e2e]="端到端 pnpm check"
 )
@@ -75,6 +83,7 @@ if [ -n "$only" ]; then
   for s in "${names[@]}"; do
     is_step "$s" || die "没有这个步骤：$s（可选：${ALL_STEPS[*]}）"
     SELECTED[$s]=1
+    [ "$s" = backend ] && SELECTED[backend-plan]=1
   done
 else
   for s in "${ALL_STEPS[@]}"; do SELECTED[$s]=1; done
@@ -83,7 +92,9 @@ if [ -n "$skip" ]; then
   IFS=',' read -r -a names <<<"$skip"
   for s in "${names[@]}"; do
     is_step "$s" || die "没有这个步骤：$s（可选：${ALL_STEPS[*]}）"
+    [ "$s" = backend-plan ] && die "backend-plan 是必跑项，不能单独跳过；要跳过后端就 --skip backend"
     unset "SELECTED[$s]"
+    [ "$s" = backend ] && unset "SELECTED[backend-plan]"
   done
 fi
 
@@ -118,7 +129,7 @@ ENV_NOTE=""
 preflight() {
   local missing=() t
   for t in git; do command -v "$t" >/dev/null 2>&1 || missing+=("$t"); done
-  if [ -n "${SELECTED[backend]:-}" ]; then
+  if [ -n "${SELECTED[backend]:-}" ] || [ -n "${SELECTED[backend-plan]:-}" ]; then
     for t in java flock; do command -v "$t" >/dev/null 2>&1 || missing+=("$t"); done
   fi
   if [ -n "${SELECTED[frontend]:-}" ] || [ -n "${SELECTED[e2e]:-}" ]; then
@@ -126,7 +137,7 @@ preflight() {
   fi
   [ "${#missing[@]}" -eq 0 ] || die "缺少命令：${missing[*]}"
 
-  if [ -n "${SELECTED[backend]:-}" ]; then
+  if [ -n "${SELECTED[backend]:-}" ] || [ -n "${SELECTED[backend-plan]:-}" ]; then
     local tidb sr down=()
     tidb=$(env_value TIDB_PORT) || tidb=4000
     sr=$(env_value STARROCKS_QUERY_PORT) || sr=9030
@@ -171,9 +182,14 @@ junit_totals() {
   ' "$@" </dev/null
 }
 
+# $1 为 plan 时只算执行计划类（*PlanIT）的报告，否则只算其余的；两步各报各的数，不混在一起
 backend_detail() {
-  local files=()
-  mapfile -t files < <(find backend -path '*/target/surefire-reports/TEST-*.xml' 2>/dev/null | sort)
+  local which=${1:-main} files=()
+  if [ "$which" = plan ]; then
+    mapfile -t files < <(find backend -path '*/target/surefire-reports/TEST-*PlanIT.xml' 2>/dev/null | sort)
+  else
+    mapfile -t files < <(find backend -path '*/target/surefire-reports/TEST-*.xml' -not -name 'TEST-*PlanIT.xml' 2>/dev/null | sort)
+  fi
   [ "${#files[@]}" -gt 0 ] || { printf '没有找到测试报告'; return; }
   local n t f e s
   read -r n t f e s < <(junit_totals "${files[@]}")
@@ -205,11 +221,11 @@ e2e_detail() {
 step_repo() { scripts/check-repo.sh; }
 
 MVN_WAIT=0
-step_backend() {
+# 排着 Maven 的锁跑一条 mvnw 命令；等了多久记到 $1
+mvn_locked() {
+  local wait_file=$1; shift
   local lock=${SDP_MVN_LOCK:-/tmp/sdp-mvn.lock}
   export MAVEN_OPTS=${MAVEN_OPTS:--Xmx768m}
-  # 旧报告先删掉：编译就失败的时候，不能把上一次的测试数当成这一次的
-  find backend -type d -path '*/target/surefire-reports' -prune -exec rm -rf {} + 2>/dev/null
   (
     cd backend || exit 1
     exec 9>"$lock" || exit 1
@@ -217,10 +233,25 @@ step_backend() {
       printf '别的 Maven 命令正占着 %s，排队等它结束……\n' "$lock"
       waited=$SECONDS
       flock 9 || exit 1
-      printf '%d' $((SECONDS - waited)) >"$LOG_DIR/.mvn-wait"
+      printf '%d' $((SECONDS - waited)) >"$wait_file"
     fi
-    ./mvnw -B clean verify
+    ./mvnw -B "$@"
   )
+}
+
+step_backend() {
+  # 旧报告先删掉：编译就失败的时候，不能把上一次的测试数当成这一次的
+  find backend -type d -path '*/target/surefire-reports' -prune -exec rm -rf {} + 2>/dev/null
+  mvn_locked "$LOG_DIR/.mvn-wait" clean verify -Dsdp.planTests=exclude
+}
+
+# 执行计划类的集成测试，接在 backend 之后单独跑：不 clean（用上一步编好的类），只跑 *PlanIT，一个 JVM 顺着来
+step_backend-plan() {
+  find backend -path '*/target/surefire-reports/TEST-*PlanIT.xml' -delete 2>/dev/null
+  if [ "${RESULT[backend]:-}" = "跳过" ] || [ "${RESULT[backend]:-}" = "未执行" ] || [ -z "${RESULT[backend]:-}" ]; then
+    printf '注意  backend 这一步没有跑，这里会先编译再跑执行计划类测试\n'
+  fi
+  mvn_locked "$LOG_DIR/.mvn-wait-plan" test -Dsdp.planTests=only -Dsurefire.failIfNoSpecifiedTests=false
 }
 
 step_frontend() {
@@ -251,10 +282,16 @@ run_step() {
   if [ "$rc" -eq 0 ]; then RESULT[$step]="通过"; else RESULT[$step]="失败"; fi
   case "$step" in
     backend)
-      DETAIL[$step]=$(backend_detail)
+      DETAIL[$step]=$(backend_detail main)
       if [ -s "$LOG_DIR/.mvn-wait" ]; then
         MVN_WAIT=$(cat "$LOG_DIR/.mvn-wait")
         DETAIL[$step]="${DETAIL[$step]}；其中排队等 Maven 锁 $(fmt_secs "$MVN_WAIT")"
+      fi
+      ;;
+    backend-plan)
+      DETAIL[$step]=$(backend_detail plan)
+      if [ -s "$LOG_DIR/.mvn-wait-plan" ]; then
+        DETAIL[$step]="${DETAIL[$step]}；其中排队等 Maven 锁 $(fmt_secs "$(cat "$LOG_DIR/.mvn-wait-plan")")"
       fi
       ;;
     frontend) DETAIL[$step]=$(frontend_detail) ;;
@@ -269,7 +306,7 @@ run_step() {
 [ "${#SELECTED[@]}" -gt 0 ] || die "所有步骤都被跳过了，没有可跑的"
 
 mkdir -p "$LOG_DIR"
-rm -f "$LOG_DIR"/*.log "$LOG_DIR"/.mvn-wait "$LOG_DIR"/.e2e-start
+rm -f "$LOG_DIR"/*.log "$LOG_DIR"/.mvn-wait "$LOG_DIR"/.mvn-wait-plan "$LOG_DIR"/.e2e-start
 
 printf '全部检查：%s\n' "$(date '+%Y-%m-%d %H:%M:%S')"
 printf '代码目录：%s\n' "$ROOT"

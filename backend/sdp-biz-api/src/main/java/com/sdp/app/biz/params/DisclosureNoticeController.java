@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 已向下游公示的披露门槛的当前值（需求 DN-52 公示的那几项），给运营后台里任何登录的人看。
+ * 已向下游公示的披露参数的当前值（需求 DN-52，V0.28 修订后的二十项，清单在 PublishedDisclosureParams），给运营后台里任何登录的人看。
  *
  * <p>业务方 2026-12-04 确认（修订 OQ-466）：已经向下游公示的当前值不算秘密，可以出现在别的页面的说明文字里；
  * 没有“防反推参数”权限的角色仍然进不了参数页、看不到待生效变更、变更历史和没有公示的参数。
