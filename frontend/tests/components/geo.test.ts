@@ -22,7 +22,9 @@ describe('GEO 常量', () => {
   it('文字和原型的 GEO 一字不差，项目和先后也相同', () => {
     expect(Object.keys(GEO)).toEqual(Object.keys(STP.GEO))
     expect({ ...GEO }).toEqual({ ...STP.GEO })
-    for (const k of ['short', 'scope', 'why', 'rule', 'tbd', 'tbd2'] as const) expect(GEO[k].length, k).toBeGreaterThan(10)
+    const texts = Object.entries(GEO).filter(([k]) => k !== 'open')
+    expect(texts.map(([k]) => k)).toEqual(['short', 'scope', 'why', 'rule', 'fix', 'brief', 'nat', 'tbd'])
+    for (const [k, v] of texts) expect(typeof v === 'string' && v.length > 10, k).toBe(true)
   })
 
   it('open 是 false：分地区的出数没有打开；原型现在也是 false', () => {
@@ -70,7 +72,7 @@ describe('GEO 常量', () => {
       const rest = code
         .replace(/import \{ GEO \} from '(\.\/geo|@\/components\/geo)'/g, '')
         .replace(/^const G = GEO$/gm, '')
-        .replace(/\b(GEO|G)\.(open|short|scope|why|rule|tbd|tbd2)\b(?!\s*(=[^=]|\+\+|--))/g, '')
+        .replace(new RegExp('\\b(GEO|G)\\.(' + Object.keys(GEO).join('|') + ')\\b(?!\\s*(=[^=]|\\+\\+|--))', 'g'), '')
       expect(/\b(GEO|G)\b/.test(rest), file + ' 里有登记以外的 GEO 用法').toBe(false)
       /* 组件不把它开成属性：defineProps 里没有 open、geo 一类的项 */
       expect(/\b(open|geo|geoOpen)\??\s*:\s*(boolean|Boolean)/.test(code), file + ' 把开关做成了组件属性').toBe(false)
@@ -111,29 +113,38 @@ describe('GeoHold 分地区的数暂不提供的说明', () => {
     }
   })
 
-  it('完整说明：结论、范围、原因、规则、“披露门槛没有变”、待确认两条，文字都取自 GEO', () => {
+  it('完整说明：结论、范围、原因、规则、“披露门槛没有变”、补法定了什么、待确认两点，文字都取自 GEO', () => {
     const w = mount(GeoHold, { props: { what: WHAT } })
     expect(w.classes()).toEqual(['geo-hold'])
     expect(w.find('.gh-title span').text()).toBe(WHAT + '：分省、分市、销售大区的数暂不提供')
     expect(w.find('.gh-title').findComponent(ElTag).text()).toBe('临时限制')
     const texts = w.findAll('.gh-text').map((x) => x.text())
-    expect(texts).toEqual([GEO.scope + '。', '原因：' + GEO.why + '。' + GEO.rule + '。披露门槛没有变。'])
-    expect(w.find('.gh-tbd').text()).toBe('待确认' + GEO.tbd + '。' + GEO.tbd2 + '。')
+    expect(texts).toEqual([GEO.scope + '。', '原因：' + GEO.why + '。' + GEO.rule + '。披露门槛没有变。', GEO.fix + '（业务方 2026-12-03 14:50、14:58 UTC 确认，需求 21.25）。'])
+    expect(w.find('.gh-tbd').text()).toBe('待确认（1）' + GEO.tbd + '（需求 N-103（3），OQ-448）。（2）' + GEO.nat + '（需求 N-105（3），OQ-454）。')
+    /* 补法定了什么那一行不带标签；“待确认”的标签只在最后一行 */
+    expect(w.findAll('.gh-text .el-tag')).toHaveLength(0)
+    expect(w.findAll('.gh-tbd .el-tag').map((x) => x.text())).toEqual(['待确认'])
+    expect(w.findAll('.el-tag').map((x) => x.text())).toEqual(['临时限制', '待确认'])
     expect(w.text()).toContain('全国的数照常提供')
-    expect(w.text()).toContain('需求 N-103，OQ-412')
+    expect(w.text()).toContain('补法已定为整张表联立检查')
+    expect(w.text()).toContain('还没有实现')
   })
 
   it('不写“原来放的内容”时，标题只有结论，前面没有冒号', () => {
     expect(mount(GeoHold).find('.gh-title span').text()).toBe('分省、分市、销售大区的数暂不提供')
   })
 
-  it('只写结论（brief）：多一个 brief 类，不写原因，待确认只有一句并带上指向', () => {
+  it('只写结论（brief）：多一个 brief 类，不写原因，只有一句结论并带上指向，不带“待确认”标签', () => {
     const w = mount(GeoHold, { props: { what: '钢筋连接套筒 分省', brief: true, to: '原因见上面“地区分布”一块。' } })
     expect(w.classes()).toEqual(['geo-hold', 'brief'])
     expect(w.findAll('.gh-text').map((x) => x.text())).toEqual([GEO.scope + '。'])
     expect(w.text()).not.toContain('原因：')
-    expect(w.text()).not.toContain(GEO.tbd2)
-    expect(w.find('.gh-tbd').text()).toBe('待确认临时限制，不是业务方的选择；放开条件还没有定（需求 N-103，OQ-412）。原因见上面“地区分布”一块。')
+    expect(w.text()).not.toContain(GEO.fix)
+    expect(w.text()).not.toContain(GEO.tbd)
+    expect(w.text()).not.toContain(GEO.nat)
+    expect(w.find('.gh-tbd').text()).toBe(GEO.brief + '。原因见上面“地区分布”一块。')
+    expect(w.find('.gh-tbd').text()).toBe('临时限制；补法已定为整张表联立检查，还没有实现，实现并通过反推测试、结果报业务方确认后才放开。原因见上面“地区分布”一块。')
+    expect(w.findAllComponents(ElTag).map((x) => x.text())).toEqual(['临时限制'])
   })
 
   it('插槽的内容接在范围那一句后面', () => {
