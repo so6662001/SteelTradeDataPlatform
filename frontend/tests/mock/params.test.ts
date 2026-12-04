@@ -4,7 +4,7 @@
  * 二是几条和后端一样的规则在 mock 里也成立（backend/README.md“参数中心与双人复核”），页面照着 mock 做出来换到后端不用改：
  * 谁能做什么、提前公告、在途互斥、生效前撤销要另一人复核、一起改、到了时间的事。 */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ParamChangeDetail, ParamChangePage, ParamList, ParamVersion } from '@/api/sdp-biz-api'
+import type { DisclosureNotice, ParamChangeDetail, ParamChangePage, ParamList, ParamVersion } from '@/api/sdp-biz-api'
 import { mocks } from '@/mock/handlers'
 import { MOCK_REVIEW_MARGIN_DAYS, PARAM_MOCK_STORE_KEY, PROTO_HISTORY, PROTO_ME, PROTO_PARAMS, PROTO_PENDING, PROTO_STAFF, PROTO_VERSION, mockDayAfter, resetParamMocks, setParamMockOperator } from '@/mock/handlers/params'
 import { prototypeGlobals } from '@/mock/prototype'
@@ -194,6 +194,27 @@ describe('谁在操作：按开发会话的角色对到原型的示例人员，�
     await refused('getParamObject', { params: { paramType: 'PLATFORM_PARAM', objectKey: 'disclosure.k' } }, 403, 1102)
     await refused('getParamChange', { params: { changeId: '7410000000000000001' } }, 403, 1102)
     await refused('submitParamChange', { body: submit }, 403, 1102)
+  })
+
+  it('已向下游公示的四项（k、优势度 1、优势度 2、最小数据池规模）的当前值：没有防反推参数权限的角色也拿得到，只有编码、名称和当前值；清单以外的不给；没登录 1101', async () => {
+    for (const role of ['OP_MASTER', 'OP_QUALITY', 'OP_FINANCE', 'OP_OPERATOR', 'OP_AUDITOR', 'OP_SUPER']) {
+      devRole(role)
+      const notice = await data<DisclosureNotice>('getDisclosureNotice')
+      expect(notice.items.map((i) => i.code), role).toEqual(['disclosure.k', 'disclosure.dominance1', 'disclosure.dominance2', 'disclosure.nMin'])
+      expect(notice.items.map((i) => [i.value, i.valueLabel]), role).toEqual([
+        ['5', '5 家'],
+        ['50', '50%'],
+        ['80', '80%'],
+        ['20', '20 家'],
+      ])
+      for (const item of notice.items) {
+        expect(Object.keys(item).sort(), role).toEqual(['code', 'name', 'unit', 'value', 'valueLabel'])
+      }
+    }
+    writeMockSession({ loggedIn: false })
+    await refused('getDisclosureNotice', {}, 401, 1101)
+    writeMockSession({ loggedIn: true, portal: 'downstream' })
+    await refused('getDisclosureNotice', {}, 403, 1102)
   })
 
   it('按变更标识进来的操作照后端的次序：先找这条变更（没有就是 3101），再判权限（1102）', async () => {

@@ -714,6 +714,12 @@ check_tidb_accounts() {
       WHERE table_schema LIKE 'sdp\\_%' AND table_name = '_env_check_w' AND index_name LIKE 'i\\_%';
     SELECT CONCAT('DROPKEPT:', SUBSTRING(table_name, 17), ':', table_schema) FROM information_schema.tables
       WHERE table_schema LIKE 'sdp\\_%' AND table_name LIKE '\\_env\\_check\\_drop\\_%';" 2>/dev/null || true)
+  # 查询权限的两个绕过口（T-M0-02 验收发现，上游 pingcap/tidb#71495）：一列都不引用的查询、列只出现在 GROUP BY 里的查询。
+  # 没有授权的账号对别的库的表发这两种语句都应当被拒（错误 1142）。探测表还在，趁删表前用它试。
+  # 两条都在拿不到授权的那一格里试：sdp_upstream 对明细库是“-”。
+  local bypass_count bypass_group
+  bypass_count=$(tidb_sql sdp_upstream "$TIDB_PW_UPSTREAM" -N -e 'SELECT COUNT(*) FROM sdp_detail._env_check_w' 2>/dev/null || true)
+  bypass_group=$(tidb_sql sdp_upstream "$TIDB_PW_UPSTREAM" -N -e "SELECT COUNT(*) FROM sdp_detail._env_check_w GROUP BY (who = 'seed')" 2>/dev/null || true)
   tidb_root -e "$cleanup" >/dev/null 2>&1 || true
 
   local op actual expected line wrong
@@ -756,6 +762,18 @@ check_tidb_accounts() {
   op=$(tidb_sql sdp_biz "$TIDB_PW_BIZ" -N -e 'SHOW DATABASES' 2>/dev/null || true)
   expect_not "边界：业务服务（含渠道带动）的账号看不到明细库" grep -qx sdp_detail <<<"$op"
   expect_not "边界：业务服务（含渠道带动）的账号看不到数据池结果库" grep -qx sdp_pool <<<"$op"
+
+  # 上面两个绕过口的结论。放行时把数出来的值也打出来，方便对照
+  if [ -z "$bypass_count" ]; then
+    pass "边界：没有授权的账号数不出别的库的表有多少行（SELECT COUNT(*) 被拒）"
+  else
+    fail "边界：没有授权的账号数出了别的库的表有多少行（SELECT COUNT(*) 放行，得到 ${bypass_count//$'\n'/ }）。TiDB 的查询权限检查有洞，见 deploy/README.md“账号”一节、OQ-064"
+  fi
+  if [ -z "$bypass_group" ]; then
+    pass "边界：没有授权的账号不能用 GROUP BY (列 = 值) 探别的库的表的内容（被拒）"
+  else
+    fail "边界：没有授权的账号用 GROUP BY (列 = 值) 探出了别的库的表的内容（放行，得到 ${bypass_group//$'\n'/ }）。TiDB 的查询权限检查有洞，见 deploy/README.md“账号”一节、OQ-064"
+  fi
 }
 
 # 往探测表导入一行。走容器里的导入代理端口，应用导入数据走的也是这个端口

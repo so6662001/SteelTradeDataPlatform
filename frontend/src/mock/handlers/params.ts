@@ -25,6 +25,7 @@
  * - 复核通过后即生效的变更在复核通过时就生效（后端是生效任务在半分钟以内做这一步）；指定了生效时间的，到了时间以后的下一次请求里生效，
  *   撤销待复核的到了生效时间照常生效、撤销申请随之关闭。 */
 import type {
+  DisclosureNoticeItem,
   ParamChange,
   ParamChangeDetail,
   ParamChangeDirection,
@@ -388,7 +389,8 @@ export function setParamMockSubmitter(changeId: string, name: string): void {
 /** 进一个接口：登录没有、是不是运营后台的人、对防反推参数有没有要的权限；顺手把到了时间的事办掉。
  * read：列表类的，不拒绝（别的页面也经这几个接口）；object：看一个对象或一条变更；operate：提交、复核、撤回、撤销。
  * 参数列表照后端按参数所属的功能过滤：这里登记的参数都属于“防反推参数”这一项功能，没有这项权限的人（主数据管理员、
- * 数据质量专员、财务）一项也拿不到，地区与仓库页面给他们写的是不带数值的说法（业务方 2026-12-03 确认，OQ-466）。
+ * 数据质量专员、财务）一项也拿不到（业务方 2026-12-03 确认，OQ-466）；地区与仓库页面写 k 的数值不经这里，
+ * 经 getDisclosureNotice（已向下游公示的当前值，业务方 2026-12-04 修订 OQ-466）。
  * 后端在一项也看不到时回 1102；这里回空列表，因为别的页面的 mock 经这个接口加自己的参数。变更记录对没有权限的人是空的。
  * 按变更标识进来的（changeId）：照后端的次序，先找这条变更（没有就是 3101），再判权限——权限是按变更的对象判的。
  * 非钢材下游准入页的 mock 把不是它的变更交回这里，不认识的标识要回 3101。 */
@@ -465,6 +467,9 @@ function toItem(ctx: Ctx, p: ProtoParam): ParamItem {
 }
 
 const registeredParams = (st: MockState): ProtoParam[] => st.params.filter((p) => REGISTERED[p.id])
+
+/** 需求 DN-52 向下游公示的几项，次序照公示页；和后端 PublishedDisclosureParams 一致 */
+const PUBLISHED = ['disclosure.k', 'disclosure.dominance1', 'disclosure.dominance2', 'disclosure.nMin']
 
 function paramOf(st: MockState, paramType: string, objectKey: string): ProtoParam {
   const p = paramType === PARAM_TYPE ? registeredParams(st).find((x) => REGISTERED[x.id].code === objectKey) : undefined
@@ -916,6 +921,28 @@ export function paramsMocks(mocks: MockRegistry<OperationTypes>): void {
       { name: '只看价格参数', params: { group: 'PRICE' }, before: asAdmin },
       { name: '只读的人（运营）：看得到，各项都不能提交', before: asReader },
       { name: '没有防反推参数权限的人（财务）：一项也拿不到', before: asOutsider },
+      { name: '没有登录', before: () => writeMockSession({ loggedIn: false }), error: 1101 },
+    ],
+  })
+
+  /* 已向下游公示的几项（需求 DN-52：k 门槛、优势度 1、优势度 2、最小数据池规模）的当前值，运营后台里登录的人都能读
+   * （业务方 2026-12-04 确认，修订 OQ-466：已公示的当前值不算秘密）。照后端只给当前生效的值，不给在途变更、范围、默认值；
+   * 清单以外的参数不经这里出去。别的页面要写门槛数值的从这里取（地区与仓库页的“k = 5”）。 */
+  mocks.define('getDisclosureNotice', {
+    handler() {
+      const ctx = enter('read')
+      const items: DisclosureNoticeItem[] = PUBLISHED.map((code) => {
+        const item = toItem(ctx, paramOf(ctx.st, PARAM_TYPE, code))
+        const out: DisclosureNoticeItem = { code: item.code, name: item.name, value: item.value, valueLabel: item.valueLabel }
+        if (item.unit) out.unit = item.unit
+        if (item.effectiveFrom) out.effectiveFrom = item.effectiveFrom
+        return out
+      })
+      return leave(ctx, { items })
+    },
+    examples: [
+      { name: '有防反推参数权限的人（安全审计员）', before: asAdmin },
+      { name: '没有防反推参数权限的人（财务）：公示的四项照样看得到', before: asOutsider },
       { name: '没有登录', before: () => writeMockSession({ loggedIn: false }), error: 1101 },
     ],
   })

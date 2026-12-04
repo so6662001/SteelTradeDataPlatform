@@ -1143,6 +1143,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/biz/disclosure-notice:
+    get:
+      operationId: getDisclosureNotice
+      tags: [params]
+      summary: 已向下游公示的披露门槛的当前值
+      description: |
+        需求 DN-52 向下游公示的几项披露门槛（k 门槛、优势度 1、优势度 2、最小数据池规模）此刻生效的值。
+        业务方 2026-12-04 确认（修订 OQ-466）：已经向下游公示的当前值不算秘密，可以出现在别的页面的说明文字里，
+        所以运营后台里任何登录的人都能读；别的页面要写门槛数值的从这里取，不经参数列表。
+        只给当前生效的值：在途的变更、历史版本、取值范围、默认值这些参数页才有的内容不在这里；
+        公示清单以外的参数（k_价等）也不经这里出去。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisclosureNoticeResponse'
+        '401':
+          description: 没有登录（1101）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 不是平台运营后台的人（1102）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/biz/param-objects/current:
     get:
       operationId: getParamObject
@@ -7700,6 +7730,40 @@ components:
           description: 是不是当前登录的人提交的。是的话页面上禁用复核并说明原因
         pair:
           $ref: '#/components/schemas/ParamPairInfo'
+    DisclosureNotice:
+      type: object
+      description: 已向下游公示的披露门槛的当前值
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: 按公示页的次序：k 门槛、优势度 1、优势度 2、最小数据池规模
+          items:
+            $ref: '#/components/schemas/DisclosureNoticeItem'
+    DisclosureNoticeItem:
+      type: object
+      description: 公示的一项：只有编码、名称和此刻生效的值
+      required: [code, name, value, valueLabel]
+      properties:
+        code:
+          type: string
+          description: 参数编码，和参数中心的一致（disclosure.k 等）
+        name:
+          type: string
+          description: 参数名称
+        value:
+          type: string
+          description: 此刻生效的取值
+        valueLabel:
+          type: string
+          description: 取值的显示写法（带单位）
+        unit:
+          type: string
+          description: 单位；没有的不给
+        effectiveFrom:
+          type: string
+          format: date-time
+          description: 此刻生效的版本从什么时候起生效；用默认值时没有
     ParamItem:
       type: object
       description: 一个键值型参数：定义和此刻生效的取值
@@ -8104,6 +8168,19 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/ParamList'
+    DisclosureNoticeResponse:
+      type: object
+      required: [code, message, requestId, data]
+      properties:
+        code:
+          type: integer
+          format: int32
+        message:
+          type: string
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/DisclosureNotice'
     ParamObjectResponse:
       type: object
       required: [code, message, requestId, data]
