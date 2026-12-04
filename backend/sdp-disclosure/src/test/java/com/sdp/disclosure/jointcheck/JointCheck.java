@@ -53,19 +53,36 @@ final class JointCheck {
      * @param exhaustive   为真时把能加减出来的集合全部列一遍再判（小表上对照用，大表上走不完）
      * @param budgetMillis 试算用的时间上限，超过就抛 {@link OverBudget}；0 表示不限。只为了试算不占着机器，
      *                     正式实现不能按时间截断（那样同样的输入结果会不同），只能用轮数和节点数
+     * @param keepPairwiseHidden 逐对追加屏蔽（第一轮）没有单独显示的格子，以后各轮一律保持隐藏
+     *                     （业务方 2026-12-03 14:58 UTC 定的）。这样最后显示的格子一定是逐对追加屏蔽以后显示的格子的子集
      */
     record Options(boolean zerosKnown, boolean protectCells, long nodeCap, int maxRounds, long budgetMillis,
-                   boolean exhaustive) {
+                   boolean exhaustive, boolean keepPairwiseHidden) {
+
+        Options(boolean zerosKnown, boolean protectCells, long nodeCap, int maxRounds, long budgetMillis,
+                boolean exhaustive) {
+            this(zerosKnown, protectCells, nodeCap, maxRounds, budgetMillis, exhaustive, false);
+        }
 
         /** 默认只找不够门槛的集合（{@link LinearAudit.Analysis#findFailing}）。 */
         Options(boolean zerosKnown, boolean protectCells, long nodeCap, int maxRounds, long budgetMillis) {
-            this(zerosKnown, protectCells, nodeCap, maxRounds, budgetMillis, false);
+            this(zerosKnown, protectCells, nodeCap, maxRounds, budgetMillis, false, false);
         }
 
         static Options strict() {
             return new Options(true, false, 2_000_000, 2_000, 0);
         }
+
+        /** 耗时试算用的：从严口径，逐对追加屏蔽隐藏的格子保持隐藏。 */
+        static Options timing(long nodeCap, int maxRounds, long budgetMillis) {
+            return new Options(true, false, nodeCap, maxRounds, budgetMillis, false, true);
+        }
     }
+
+    /** 走退路的原因。 */
+    static final String UNFINISHED = "查不完";
+    static final String UNREPAIRABLE = "修不动";
+    static final String TOO_MANY_ROUNDS = "轮数超过上限";
 
     /** 一个问题最多试几个格子。 */
     private static final int TRIES = 24;
@@ -82,6 +99,22 @@ final class JointCheck {
         }
     }
 
+    /** 走了退路，但是退路以后的那一次复查查不完（等式组太大，或者搜索超过节点数上限）。带着退路以后的结果。 */
+    static final class FallbackUnchecked extends IllegalStateException {
+        private static final long serialVersionUID = 1L;
+
+        private final transient Outcome outcome;
+
+        FallbackUnchecked(Outcome outcome) {
+            super("退到做法 A 以后的复查查不完");
+            this.outcome = outcome;
+        }
+
+        Outcome outcome() {
+            return outcome;
+        }
+    }
+
     /**
      * @param resolved         各地区最后的结果
      * @param rounds           做了几轮“逐对追加屏蔽 + 联立检查”
@@ -91,21 +124,44 @@ final class JointCheck {
      * @param firstRoundIssues 第一轮（只做逐对追加屏蔽）联立检查查出的、不属于做法 A 本身的问题数
      * @param nodes            各轮联立检查搜索的节点数之和
      * @param largestComponent 各轮里最大的一块有多少个未知类
+     * @param fallbackReason   走退路的原因（{@link #UNFINISHED}、{@link #UNREPAIRABLE}、{@link #TOO_MANY_ROUNDS}）；没有走退路是 null
+     * @param shownFirstRound  第一轮（只做逐对追加屏蔽）以后，最上级地区以外单独显示的格子数（不含各地区的根）
+     * @param phaseMillis      各段的耗时：逐对追加屏蔽、列等式和行化简、搜索、挑格子时的试算（只给试算看哪里慢用）
      */
     record Outcome(Map<String, ResolvedTree> resolved, int rounds, int hides, boolean fellBack,
-                   List<LinearAudit.Finding> inherent, int firstRoundIssues, long nodes, int largestComponent) {
+                   List<LinearAudit.Finding> inherent, int firstRoundIssues, long nodes, int largestComponent,
+                   String fallbackReason, int shownFirstRound, long[] phaseMillis) {
     }
 
     static Outcome run(RegionHierarchy hierarchy, String top, Map<String, RollupNode> trees, RollupParams params,
                        Options options) {
+        long previousDeadline = LinearAudit.deadlineNanos;
+        if (options.budgetMillis() > 0) {
+            LinearAudit.deadlineNanos = System.nanoTime() + options.budgetMillis() * 1_000_000;
+        }
+        try {
+            return runWithinBudget(hierarchy, top, trees, params, options);
+        } finally {
+            LinearAudit.deadlineNanos = previousDeadline;
+        }
+    }
+
+    private static Outcome runWithinBudget(RegionHierarchy hierarchy, String top, Map<String, RollupNode> trees,
+                                           RollupParams params, Options options) {
         RegionTable table = RegionTable.of(hierarchy, top, trees);
         Map<String, Set<NodePath>> forced = productLevel(hierarchy, top, trees, params);
-        LinearAudit.Analysis approachA = table.analyze(approachA(trees, forced, params), options.zerosKnown(), true);
+        // 做法 A 的等式组只在查出问题时才用得到（看这个问题是不是做法 A 本身就有的），用到时再列。
+        // 大表上它自己就可能大到做不了行化简，那时按查不完处理
+        Map<String, ResolvedTree> approachATrees = approachA(trees, forced, params);
+        LinearAudit.Analysis approachA = null;
         boolean fellBack = false;
         int hides = 0;
         int firstRoundIssues = -1;
         long nodes = 0;
         int largest = 0;
+        String fallbackReason = null;
+        int shownFirstRound = -1;
+        long[] phaseMillis = new long[4];
         long started = System.nanoTime();
         for (int round = 1; ; round++) {
             if (options.budgetMillis() > 0 && (System.nanoTime() - started) / 1_000_000 > options.budgetMillis()) {
@@ -113,6 +169,25 @@ final class JointCheck {
             }
             long t0 = System.nanoTime();
             Map<String, ResolvedTree> resolved = PairwiseReplica.resolve(hierarchy, trees, forced, params, top);
+            phaseMillis[0] += (System.nanoTime() - t0) / 1_000_000;
+            if (round == 1) {
+                shownFirstRound = 0;
+                for (Map.Entry<String, ResolvedTree> entry : resolved.entrySet()) {
+                    if (entry.getKey().equals(top)) {
+                        continue;
+                    }
+                    for (ResolvedNode node : entry.getValue().nodes()) {
+                        if (node.path().isRoot()) {
+                            continue;
+                        }
+                        if (node.state().standalone()) {
+                            shownFirstRound++;
+                        } else if (options.keepPairwiseHidden() && !node.source().contributions().hasNoData()) {
+                            forced.get(entry.getKey()).add(node.path());
+                        }
+                    }
+                }
+            }
             List<LinearAudit.Finding> inherent = new ArrayList<>();
             List<LinearAudit.Finding> issues = new ArrayList<>();
             boolean tooHard = false;
@@ -120,12 +195,14 @@ final class JointCheck {
                 long t1 = System.nanoTime();
                 LinearAudit.Analysis analysis = table.analyze(resolved, options.zerosKnown(), false);
                 long t2 = System.nanoTime();
+                phaseMillis[1] += (t2 - t1) / 1_000_000;
                 largest = Math.max(largest, analysis.largestComponent());
                 List<int[]> protect = options.protectCells() ? table.hiddenCells(resolved) : List.of();
                 LinearAudit.Report report = options.exhaustive()
                         ? analysis.enumerate(params.disclosure(), protect, options.nodeCap(), false)
                         : analysis.findFailing(params.disclosure(), protect, options.nodeCap());
                 nodes += report.nodes();
+                phaseMillis[2] += (System.nanoTime() - t2) / 1_000_000;
                 if (trace != null) {
                     trace.add("第 " + round + " 轮：逐对 " + (t1 - t0) / 1_000_000 + " ms，列等式和行化简 "
                             + (t2 - t1) / 1_000_000 + " ms，搜索 " + (System.nanoTime() - t2) / 1_000_000 + " ms；"
@@ -135,6 +212,9 @@ final class JointCheck {
                             + LinearAudit.dominatedNodes + " 节点 " + LinearAudit.dominatedSets + " 个集合");
                 }
                 for (LinearAudit.Finding finding : report.findings()) {
+                    if (finding.kind() != LinearAudit.Kind.NOT_FINISHED && approachA == null) {
+                        approachA = table.analyze(approachATrees, options.zerosKnown(), true);
+                    }
                     if (finding.kind() != LinearAudit.Kind.NOT_FINISHED
                             && approachA.isDeterminable(finding.unknowns())) {
                         if (finding.kind() == LinearAudit.Kind.BELOW_THRESHOLD) {
@@ -151,16 +231,26 @@ final class JointCheck {
                 firstRoundIssues = tooHard ? Integer.MAX_VALUE : issues.size();
             }
             if (!tooHard && issues.isEmpty()) {
-                return new Outcome(resolved, round, hides, fellBack, inherent, firstRoundIssues, nodes, largest);
+                return new Outcome(resolved, round, hides, fellBack, inherent, firstRoundIssues, nodes, largest,
+                        fallbackReason, shownFirstRound, phaseMillis);
+            }
+            boolean unfinished = tooHard;
+            boolean onlyUnfinished = true;
+            for (LinearAudit.Finding finding : issues) {
+                unfinished |= finding.kind() == LinearAudit.Kind.NOT_FINISHED;
+                onlyUnfinished &= finding.kind() == LinearAudit.Kind.NOT_FINISHED;
+            }
+            if (fellBack && onlyUnfinished) {
+                // 退路以后的这一次复查自己也查不完（设计第 6.3 节末尾登记过、原型没有处理的情形）
+                throw new FallbackUnchecked(new Outcome(resolved, round, hides, true, inherent, firstRoundIssues,
+                        nodes, largest, fallbackReason, shownFirstRound, phaseMillis));
             }
             if (fellBack) {
                 throw new IllegalStateException("退到做法 A 以后仍然查出问题：" + issues);
             }
-            boolean unfinished = tooHard;
-            for (LinearAudit.Finding finding : issues) {
-                unfinished |= finding.kind() == LinearAudit.Kind.NOT_FINISHED;
-            }
             int added = 0;
+            String reason = unfinished ? UNFINISHED : round >= options.maxRounds() ? TOO_MANY_ROUNDS : UNREPAIRABLE;
+            long t3 = System.nanoTime();
             // 查不完的不一格一格试：直接走退路。查不完是按节点数判的，同样的输入每次都一样
             if (!unfinished && round < options.maxRounds()) {
                 Set<Integer> touched = new HashSet<>();
@@ -180,6 +270,9 @@ final class JointCheck {
                     for (Candidate one : ranked) {
                         if (!one.related() || tried >= TRIES || !forced.get(one.region()).add(one.path())) {
                             continue;
+                        }
+                        if (LinearAudit.deadlineNanos != 0 && System.nanoTime() > LinearAudit.deadlineNanos) {
+                            throw new OverBudget("第 " + round + " 轮挑格子时超过了试算的时间上限，已指定隐藏 " + hides + " 个格子");
                         }
                         tried++;
                         // 隐藏了它以后，这一组还照样能加减出来的话，等于白隐藏：换下一个
@@ -225,9 +318,11 @@ final class JointCheck {
                 }
             }
             hides += added;
+            phaseMillis[3] += (System.nanoTime() - t3) / 1_000_000;
             if (added == 0) {
                 // 退路：下级地区品名以下全部隐藏
                 fellBack = true;
+                fallbackReason = reason;
                 for (Map.Entry<String, RollupNode> entry : trees.entrySet()) {
                     if (entry.getKey().equals(top)) {
                         continue;

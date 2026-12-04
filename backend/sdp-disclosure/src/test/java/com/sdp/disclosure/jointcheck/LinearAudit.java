@@ -47,6 +47,18 @@ final class LinearAudit {
     static long fewSets;
     static long dominatedSets;
 
+    /**
+     * 只给耗时试算用：不是 0 时，行化简和搜索做到这个时刻（{@link System#nanoTime()}）还没有完就抛
+     * {@link JointCheck.OverBudget}，这张表记“没有算完”。正式实现不能按时间截断，只能用节点数。
+     */
+    static long deadlineNanos;
+
+    private static void checkDeadline() {
+        if (deadlineNanos != 0 && System.nanoTime() > deadlineNanos) {
+            throw new JointCheck.OverBudget("超过了试算的时间上限");
+        }
+    }
+
     private LinearAudit() {
     }
 
@@ -296,6 +308,7 @@ final class LinearAudit {
             List<long[]> vectorCoefficient = new ArrayList<>();
             try {
                 for (int col = 0; col < n && rank < m; col++) {
+                    checkDeadline();
                     int found = -1;
                     for (int r = rank; r < m; r++) {
                         if (!a[r][col].isZero()) {
@@ -663,6 +676,9 @@ final class LinearAudit {
             private boolean extend() {
                 if (++nodes > nodeCap) {
                     return false;
+                }
+                if ((nodes & 0xFFF) == 0) {
+                    checkDeadline();
                 }
                 if (gain != null) {
                     BigDecimal reachable = margin;

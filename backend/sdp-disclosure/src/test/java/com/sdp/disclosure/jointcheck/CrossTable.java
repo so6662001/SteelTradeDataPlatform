@@ -142,6 +142,15 @@ final class CrossTable {
      * 挑不出格子或者查不完时，格子全部不显示。数值相同取行号小、列号小的，同样的输入结果相同。
      */
     static Repair repair(CellContributions[][] cells, DisclosureParams params, boolean zerosKnown, long nodeCap) {
+        return repair(cells, params, zerosKnown, nodeCap, true);
+    }
+
+    /**
+     * @param exhaustive 为真：把能加减出来的集合全部列一遍再判（小表上用）；为假：只找不够门槛的集合
+     *                   （{@link LinearAudit.Analysis#findFailing}，大表上全部列一遍走不完）
+     */
+    static Repair repair(CellContributions[][] cells, DisclosureParams params, boolean zerosKnown, long nodeCap,
+                         boolean exhaustive) {
         int rows = cells.length;
         int cols = cells[0].length;
         boolean[][] forced = new boolean[rows][cols];
@@ -152,7 +161,9 @@ final class CrossTable {
             if (shownBefore < 0) {
                 shownBefore = table.shownCount();
             }
-            LinearAudit.Report report = table.audit(nodeCap, zerosKnown);
+            LinearAudit.Report report = exhaustive ? table.audit(nodeCap, zerosKnown)
+                    : LinearAudit.analyze(table.unknowns(), table.equations(zerosKnown))
+                            .findFailing(params, List.of(), nodeCap);
             if (report.clean() || fellBack) {
                 return new Repair(table, shownBefore, fellBack, report.clean());
             }
