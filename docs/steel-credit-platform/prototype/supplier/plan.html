@@ -7,48 +7,217 @@
 <link rel="stylesheet" href="../assets/lib/element-plus.css">
 <link rel="stylesheet" href="../assets/css/base.css">
 <link rel="stylesheet" href="../assets/css/credit.css">
+<style>
+.price-note { font-size: 11px; color: #d48806; font-weight: 400; margin-left: 6px; }
+.grp-h { font-size: 14px; font-weight: 600; margin: 18px 0 10px; display: flex; align-items: center; gap: 8px; }
+.grp-h small { font-weight: 400; color: var(--stp-sub); font-size: 12px; }
+.pay-opt { border: 1px solid var(--stp-border); border-radius: 8px; padding: 10px 12px; cursor: pointer; font-size: 13px; }
+.pay-opt.on { border-color: var(--el-color-primary); background: #f7fbff; }
+.qr { width: 110px; height: 110px; background: repeating-linear-gradient(45deg, #e8ecf1 0 6px, #fff 6px 12px); border: 1px solid var(--stp-border); display: flex; align-items: center; justify-content: center; font-size: 12px; color: #7a8699; text-align: center; }
+</style>
 </head>
 <body>
 <div id="app"></div>
 <script type="text/x-template" id="page">
-<app-layout portal="supplier" active="plan" title="权益与用量" :ph="2"
-  desc="互惠模式下，按时报送的供方免费使用欠款客户的多方信息和每月 300 家新客户查询；全量客户监控、接口和增值服务另行收费。">
-  <template #actions><tbd n="15" t="收费项目和价格由业务方决定，原型价格一律写“待定”，见【待定 15】" /></template>
+<app-layout portal="supplier" active="plan" title="权益与用量" :ph="1"
+  desc="查看当前权益和用量，在线开通、升级、续费，管理订单和发票。按时报送的供方免费使用基础权益；被评价企业的一切服务永久免费。">
+  <template #actions>
+    <el-button @click="contact=true"><el-icon><Service /></el-icon>联系客户经理</el-button>
+    <el-button type="primary" @click="tab='buy'"><el-icon><ShoppingCart /></el-icon>开通与升级</el-button>
+  </template>
 
-  <div class="grid c4">
-    <div class="stat"><div class="label">当前权益</div><div class="value" style="font-size:20px">互惠基础版</div><div class="foot"><span class="free-badge">免费</span><span>条件：按月报送且达标</span></div></div>
-    <div class="stat"><div class="label">本月查询</div><div class="value num">212<span class="unit">/ 300 家</span></div><el-progress :percentage="70.7" :show-text="false" class="mt8" /></div>
+  <el-alert v-if="!p1" type="success" show-icon :closable="false" class="mb16" title="试点期优惠：种子供方 2027-06-30 前免费使用全量监控和查询（【待定 15】推荐做法：试点期按“全部免费”执行）" description="下列价格均为示意价，用于演示开通流程；正式价格由业务方按【待定 15】确定。" />
+  <el-alert v-if="p1" type="info" show-icon :closable="false" class="mb16" title="当前为第一期（单家自用工具）：只有应收管理软件可以购买" description="监控、查询、报告类服务要等资格落定、共享上线后开放；报送和更正永久免费。下列价格均为示意价（【待定 15】）。" />
+  <el-alert v-if="soon.length" type="warning" show-icon :closable="false" class="mb16" :title="soon.length + ' 项服务将在 60 天内到期'" :description="soon.map(s=>s.n + '（' + s.end + ' 到期）').join('；') + '。开启自动续费可避免中断。'" />
+
+  <div class="grid c4" v-if="p1">
+    <div class="stat"><div class="label">应收管理软件</div><div class="value" style="font-size:20px">专业版</div><div class="foot"><span>2027-02-28 到期 · 剩 77 天</span><a @click="openBuy('soft_pro','renew')">续费</a></div></div>
+    <div class="stat"><div class="label">已用账号</div><div class="value num">7<span class="unit">/ 10 个</span></div><el-progress :percentage="70" :show-text="false" class="mt8" /><div class="foot"><span>升级集团版可多公司统一管理</span></div></div>
+    <div class="stat"><div class="label">ERP 报送接口</div><div class="value" style="font-size:20px;color:#18a058">已接通</div><div class="foot"><span>免费 · 2026-11 批次已受理</span></div></div>
+    <div class="stat"><div class="label">本期可购买</div><div class="value" style="font-size:20px">应收管理软件</div><div class="foot"><span>监控、查询类服务在共享上线后开放</span></div></div>
+  </div>
+  <div class="grid c4" v-else>
+    <div class="stat"><div class="label">本月新客户查询</div><div class="value num">212<span class="unit">/ {{ 300 + 100 }} 家</span></div><el-progress :percentage="53" :show-text="false" class="mt8" /><div class="foot"><span>互惠 300 + 加量包 100 · 同一企业当月只计 1 次</span></div></div>
     <div class="stat"><div class="label">免费监控（欠款客户）</div><div class="value num">173<span class="unit">家</span></div><div class="foot"><span>有超期欠款的客户全部免费</span></div></div>
-    <div class="stat"><div class="label">其余客户监控</div><div class="value num">1,985<span class="unit">家</span></div><div class="foot"><span>基础版只看本企业数据与公开提示</span></div></div>
+    <div class="stat"><div class="label">本月完整报告</div><div class="value num">6<span class="unit">份</span></div><div class="foot"><span>按量计费 · 已扣 120.00 元</span></div></div>
+    <div class="stat"><div class="label">按量账户余额</div><div class="value num">1,260<span class="unit">元</span></div><div class="foot"><a @click="recharge=true">充值</a><span>余额不足 200 元时短信提醒</span></div></div>
   </div>
 
   <div class="card">
-    <div class="card-title">权益方案<small>价格为待定；不向被评价企业收取任何费用</small></div>
-    <div class="grid c4">
-      <div class="plan-card" v-for="p in plans" :key="p.n" :class="{on:p.on}">
-        <el-tag v-if="p.on" class="ribbon" size="small">当前</el-tag>
-        <h4>{{ p.n }}</h4><div class="small muted">{{ p.who }}</div>
-        <div class="pp" :style="{color:p.free?'#18a058':''}">{{ p.price }}</div>
-        <ul><li v-for="x in p.items" :key="x">{{ x }}</li></ul>
-        <el-button class="mt12" style="width:100%" :type="p.on?'':'primary'" :disabled="p.on" @click="$info('原型演示：联系客户经理开通')">{{ p.on ? '使用中' : '咨询开通' }}</el-button>
+    <el-tabs v-model="tab">
+      <el-tab-pane label="我的订阅" name="mine" />
+      <el-tab-pane label="开通与升级" name="buy" />
+      <el-tab-pane label="按量价目" name="price" />
+      <el-tab-pane label="订单与发票" name="orders" />
+      <el-tab-pane label="增值服务" name="svc" />
+    </el-tabs>
+
+    <template v-if="tab==='mine'">
+      <el-table :data="mySubs" size="small">
+        <el-table-column prop="n" label="服务" min-width="180" />
+        <el-table-column prop="spec" label="规格" min-width="160" />
+        <el-table-column label="价格" width="130"><template #default="{row}"><span :class="{down:row.price==='免费'}">{{ row.price }}</span></template></el-table-column>
+        <el-table-column prop="start" label="开通" width="100" />
+        <el-table-column label="到期" width="140"><template #default="{row}">{{ row.end }}<div v-if="row.left!=null" class="small" :class="row.left<=60?'up':'muted'">剩 {{ row.left }} 天</div></template></el-table-column>
+        <el-table-column label="自动续费" width="100"><template #default="{row}"><el-switch v-if="row.renewable" v-model="row.auto" size="small" @change="v=>$ok(v?'已开启自动续费：到期前 7 天从按量账户或签约账户扣款':'已关闭自动续费')" /><span v-else class="muted">—</span></template></el-table-column>
+        <el-table-column label="操作" width="170"><template #default="{row}">
+          <template v-if="row.renewable"><el-button link size="small" type="primary" @click="openBuy(row.plan, 'renew')">续费</el-button><el-button link size="small" @click="openBuy(row.plan, 'upgrade')">升级</el-button></template>
+          <span v-else class="small muted">{{ row.note }}</span>
+        </template></el-table-column>
+      </el-table>
+    </template>
+
+    <template v-else-if="tab==='buy'">
+      <template v-for="g in groups" :key="g.t">
+        <div class="grp-h">{{ g.t }}<small>{{ g.d }}</small><el-tag size="small" effect="plain" :type="g.ph===1?'success':g.ph===2?'primary':'warning'">{{ ['','第一期起','第二期起','第三期起'][g.ph] }}</el-tag></div>
+        <div class="grid c4">
+          <div class="plan-card" v-for="p in g.items" :key="p.k" :class="{on:owned(p.k)}">
+            <el-tag v-if="owned(p.k)" class="ribbon" size="small">已开通</el-tag>
+            <h4>{{ p.n }}</h4><div class="small muted">{{ p.who }}</div>
+            <div class="pp" :style="{color:p.free?'#18a058':''}">{{ p.priceText }}<span v-if="!p.free && !p.consult" class="price-note">示意价</span></div>
+            <ul><li v-for="x in p.items" :key="x">{{ x }}</li></ul>
+            <div class="row mt12" style="gap:8px">
+              <template v-if="locked(g)"><el-button style="flex:1" disabled>{{ g.ph===2?'第二期开放':'第三期开放' }}</el-button></template>
+              <template v-else-if="p.free"><el-button style="flex:1" disabled>{{ owned(p.k)?'使用中':'报送达标自动获得' }}</el-button></template>
+              <template v-else-if="p.consult"><el-button type="primary" style="flex:1" @click="contact=true;contactPlan=p.n">咨询开通</el-button></template>
+              <template v-else>
+                <el-button type="primary" style="flex:1" @click="openBuy(p.k, owned(p.k)?'renew':'new')">{{ owned(p.k)?'续费':'立即开通' }}</el-button>
+                <el-button @click="contact=true;contactPlan=p.n">咨询</el-button>
+              </template>
+            </div>
+          </div>
+        </div>
+      </template>
+      <div class="disclaimer mt12">资格落定前（第一期），只有应收管理软件可以收费；监控、查询、报告类服务在共享上线后开放（主报告 3.8）。报送、更正、举证永久免费。</div>
+    </template>
+
+    <template v-else-if="tab==='price'">
+      <el-alert v-if="p1" type="info" :closable="false" class="mb8" title="按量项目在第二期共享上线后开始计费，第一期不产生任何按量费用。" />
+      <el-table :data="unit" size="small">
+        <el-table-column prop="n" label="项目" width="200" />
+        <el-table-column prop="u" label="计费单位" width="130" />
+        <el-table-column label="单价（示意）" width="140"><template #default="{row}"><b :class="{down:row.p==='免费'}">{{ row.p }}</b></template></el-table-column>
+        <el-table-column prop="r" label="规则" min-width="320" />
+      </el-table>
+      <div class="disclaimer">计量口径与附件二第 5 节一致：每笔计费都能对应到具体的查询编号，可在“订单与发票”里下载明细。按量部分从按量账户扣款，也可签约月结。</div>
+    </template>
+
+    <template v-else-if="tab==='orders'">
+      <el-table :data="p1 ? orders.slice(0,1) : orders" size="small">
+        <el-table-column prop="no" label="订单号" width="170"><template #default="{row}"><span class="code">{{ row.no }}</span></template></el-table-column>
+        <el-table-column prop="t" label="时间" width="140" />
+        <el-table-column prop="n" label="内容" min-width="200" />
+        <el-table-column prop="amt" label="金额（元）" width="110" align="right" />
+        <el-table-column prop="pay" label="支付方式" width="100" />
+        <el-table-column label="状态" width="90"><template #default="{row}"><el-tag size="small" :type="row.s==='已支付'?'success':'warning'">{{ row.s }}</el-tag></template></el-table-column>
+        <el-table-column label="发票" width="160"><template #default="{row}">
+          <el-button v-if="row.inv==='已开'" link size="small" type="primary" @click="$file('下载电子发票')">下载电子发票</el-button>
+          <el-button v-else-if="row.s==='已支付'" link size="small" type="primary" @click="invoice=true">申请开票</el-button>
+          <el-button v-else link size="small" type="primary" @click="pay.order=row;pay.step=2;buy=true">去支付</el-button>
+        </template></el-table-column>
+      </el-table>
+      <div class="kv mt16 small"><dt>开票信息</dt><dd>江苏华锦钢铁贸易有限公司 · 91320100MA1XHJ0088 · 增值税专用发票 · <a @click="invoice=true">修改</a></dd><dt>月度账单</dt><dd>按量消费每月 1 日出上月账单 · <a @click="$file('下载 2026-11 账单明细')">下载 2026-11 账单明细</a></dd></div>
+    </template>
+
+    <template v-else>
+      <div class="grid c3">
+        <div class="card" v-for="s in svc" :key="s.t" style="margin:0">
+          <div class="card-title">{{ s.t }}<div class="right"><el-tag size="small" effect="plain" :type="s.ph<=phaseNum ? 'success':'info'">{{ s.tag }}</el-tag></div></div>
+          <p class="small" style="line-height:1.8;color:#4a5568;margin:0 0 8px">{{ s.d }}</p>
+          <div class="small muted mb8">谁付费：{{ s.payer }}</div>
+          <el-button size="small" type="primary" plain @click="contact=true;contactPlan=s.t">{{ s.btn }}</el-button>
+        </div>
       </div>
-    </div>
+      <div class="disclaimer mt12">红线：不向被评价企业收取删除、修复、“提分”费用；欠款处置只与律所、保险公司合作，不碰讨债公司，转介与评价结果不挂钩；行业数据不细到能反推单家企业。</div>
+    </template>
   </div>
 
-  <div class="grid c2">
-    <div class="card">
-      <div class="card-title">近 6 个月用量</div>
-      <ve-chart :option="useOpt" :height="230" />
-    </div>
-    <div class="card">
-      <div class="card-title">增值服务（第三方合作）<small>平台只做信息对接，不收被评价企业的钱</small></div>
-      <div class="comp-row" v-for="s in svc" :key="s.t" style="cursor:default">
-        <div class="flex1"><div class="cn" style="font-size:14px">{{ s.t }}</div><div class="cm">{{ s.d }}</div></div>
-        <el-button size="small" @click="$info('原型演示：提交意向')">了解</el-button>
+  <el-drawer v-model="buy" :title="pay.mode==='renew' ? '续费' : pay.mode==='upgrade' ? '升级' : '开通服务'" size="560px" @closed="pay.step=0">
+    <template v-if="plan">
+      <div class="flow mb16"><div class="fs" v-for="(s,i) in ['选择规格','确认订单','支付','完成']" :key="s" :class="{done:i<pay.step, doing:i===pay.step}"><div class="fi">{{ i<pay.step?'✓':i+1 }}</div><b>{{ s }}</b></div></div>
+
+      <template v-if="pay.step===0">
+        <div class="kv"><dt>服务</dt><dd><b>{{ plan.n }}</b></dd></div>
+        <el-form label-position="top" class="mt12">
+          <el-form-item v-if="plan.tiers" label="规格"><el-radio-group v-model="pay.tier" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px"><el-radio v-for="(t,i) in plan.tiers" :key="t.n" :value="i">{{ t.n }} · ¥{{ $fmt(t.p) }}/{{ plan.unit }}</el-radio></el-radio-group></el-form-item>
+          <el-form-item :label="plan.unit==='年' ? '购买时长' : '数量'"><el-radio-group v-model="pay.years"><el-radio-button v-for="y in [1,2,3]" :key="y" :value="y">{{ y }} {{ plan.unit }}{{ plan.unit==='年' && y>1 ? '（' + (y===2?'9.5':'9') + ' 折）' : '' }}</el-radio-button></el-radio-group></el-form-item>
+          <el-form-item v-if="pay.mode==='renew'" label="续费后到期"><b>{{ renewEnd }}</b><span class="small muted" style="margin-left:6px">（在原到期日基础上顺延）</span></el-form-item>
+          <el-form-item v-if="pay.mode==='upgrade'" label="升级说明"><span class="small muted">请选择比当前更高的规格；升级立即生效，原服务剩余天数按比例折算抵扣。</span></el-form-item>
+        </el-form>
+        <el-button type="primary" @click="pay.step=1">下一步</el-button>
+      </template>
+
+      <template v-else-if="pay.step===1">
+        <table class="plain-table small">
+          <tr><td>{{ plan.n }}{{ plan.tiers ? ' · ' + plan.tiers[pay.tier].n : '' }}</td><td class="r num">¥{{ $fmt(base) }} × {{ pay.years }}</td></tr>
+          <tr v-if="pay.years>1"><td>多年优惠（{{ pay.years===2?'9.5':'9' }} 折）</td><td class="r num down">−¥{{ $fmt(base*pay.years - base*pay.years*(pay.years===2?.95:.9)) }}</td></tr>
+          <tr v-if="plan.recip && $state.recip==='ok'"><td>报送达标优惠（8 折，【待定 15】做法 E）</td><td class="r num down">−¥{{ $fmt(sub*.2) }}</td></tr>
+          <tr v-if="plan.recip && $state.recip!=='ok'"><td class="muted">报送达标可享 8 折（当前未达标）</td><td class="r muted">—</td></tr>
+          <tr v-if="pay.mode==='upgrade'"><td>原服务剩余天数折抵</td><td class="r num down">−¥{{ $fmt(credit) }}</td></tr>
+          <tr><td><b>应付金额</b></td><td class="r"><b class="num" style="font-size:20px;color:#e5484d">¥{{ $fmt(total, 2) }}</b></td></tr>
+        </table>
+        <el-checkbox v-model="pay.agree" class="mt12">已阅读并同意《增值服务协议》（自动续费可随时关闭）</el-checkbox>
+        <div class="row mt12"><el-button @click="pay.step=0">上一步</el-button><el-button type="primary" :disabled="!pay.agree" @click="pay.step=2">提交订单</el-button></div>
+      </template>
+
+      <template v-else-if="pay.step===2">
+        <div class="kv"><dt>订单号</dt><dd class="code">SO-20261213-0{{ 412 + pay.tier }}</dd><dt>应付</dt><dd><b class="num" style="color:#e5484d">¥{{ $fmt(pay.order ? pay.order.raw : total, 2) }}</b>（订单 24 小时内有效）</dd></div>
+        <div class="grid c2 mt12">
+          <div class="pay-opt" v-for="o in payOpts" :key="o.k" :class="{on:pay.way===o.k}" @click="pay.way=o.k"><b>{{ o.t }}</b><div class="small muted">{{ o.d }}</div></div>
+        </div>
+        <div v-if="pay.way==='transfer'" class="tip-box small mt12">
+          收款户名：<b>平台运营公司（示意）</b><br>开户行：某银行南京分行营业部　账号：<b>3201 **** **** 0001</b><br>
+          汇款附言请填识别码 <b class="code">HJ7Q2K</b>，到账后 1 个工作日内自动开通；超过 3 个工作日未开通请联系客户经理。
+        </div>
+        <div v-else class="row mt12" style="gap:14px"><div class="qr">{{ pay.way==='wechat'?'微信':'' }}{{ pay.way==='alipay'?'支付宝':'' }}{{ pay.way==='bank'?'企业网银':'' }}<br>支付码（示意）</div><div class="small muted" style="line-height:1.8">请用{{ payOpts.find(o=>o.k===pay.way).t }}完成支付。<br>支付成功后页面自动跳转。<br>对公付款便于财务入账，推荐用企业网银或对公转账。</div></div>
+        <div class="row mt16"><el-button @click="pay.step=1" :disabled="!!pay.order">上一步</el-button><el-button type="primary" @click="pay.step=3">{{ pay.way==='transfer' ? '我已汇款' : '模拟支付成功' }}</el-button></div>
+      </template>
+
+      <template v-else>
+        <el-result icon="success" :title="pay.way==='transfer' ? '已提交，到账后自动开通' : (pay.mode==='renew' ? '续费成功' : '开通成功，立即生效')" :sub-title="pay.mode==='renew' ? '新的到期日：' + renewEnd : '可在“我的订阅”查看'">
+          <template #extra><el-button @click="buy=false;invoice=true">申请发票</el-button><el-button type="primary" @click="buy=false;tab='mine'">查看我的订阅</el-button></template>
+        </el-result>
+      </template>
+    </template>
+  </el-drawer>
+
+  <el-dialog v-model="contact" title="联系客户经理" width="560px">
+    <div class="row" style="gap:16px;align-items:flex-start">
+      <div class="qr">企业微信<br>二维码（示意）</div>
+      <div class="kv flex1" style="margin:0">
+        <dt>专属客户经理</dt><dd><b>赵磊</b> · 江苏区域</dd>
+        <dt>电话</dt><dd>400-000-0000 转 8021（工作日 9:00–18:00）</dd>
+        <dt>邮箱</dt><dd>service@example.com</dd>
+        <dt>在线客服</dt><dd><a @click="$info('原型演示：打开在线客服')">立即咨询</a>（平均 2 分钟内响应）</dd>
       </div>
-      <div class="disclaimer">红线：不向被评价企业收取删除、修复、“提分”费用；不出售报送方原始数据；不按评价结果向第三方收取推荐费以外的费用。</div>
     </div>
-  </div>
+    <el-divider content-position="left">或留下信息，客户经理 1 个工作日内回电</el-divider>
+    <el-form label-width="96px" size="small">
+      <el-form-item label="想了解"><el-input :model-value="contactPlan || '全量监控版'" /></el-form-item>
+      <el-form-item label="联系人"><el-input model-value="王建国" /></el-form-item>
+      <el-form-item label="电话"><el-input model-value="139****2208" /></el-form-item>
+      <el-form-item label="客户规模"><el-radio-group model-value="2"><el-radio value="1">2000 家以内</el-radio><el-radio value="2">2000–1 万家</el-radio><el-radio value="3">1 万家以上</el-radio></el-radio-group></el-form-item>
+      <el-form-item label="方便时间"><el-select model-value="工作日下午" style="width:160px"><el-option label="工作日上午" value="工作日上午" /><el-option label="工作日下午" value="工作日下午" /><el-option label="随时" value="随时" /></el-select></el-form-item>
+    </el-form>
+    <template #footer><el-button @click="contact=false">关闭</el-button><el-button type="primary" @click="contact=false;$ok('已提交，客户经理赵磊将在 1 个工作日内联系您')">提交预约</el-button></template>
+  </el-dialog>
+
+  <el-dialog v-model="recharge" title="按量账户充值" width="420px">
+    <el-radio-group v-model="rc"><el-radio-button v-for="v in [1000,3000,5000,10000]" :key="v" :value="v">¥{{ $fmt(v) }}</el-radio-button></el-radio-group>
+    <div class="small muted mt12">余额用于超额度查询、完整报告、名单筛查等按量项目；不过期，可申请退还未用余额。</div>
+    <template #footer><el-button @click="recharge=false">取消</el-button><el-button type="primary" @click="recharge=false;$ok('充值订单已生成，请完成支付')">去支付</el-button></template>
+  </el-dialog>
+
+  <el-dialog v-model="invoice" title="申请发票" width="460px">
+    <el-form label-width="96px" size="small">
+      <el-form-item label="发票类型"><el-radio-group model-value="special"><el-radio value="special">增值税专用发票</el-radio><el-radio value="normal">普通发票</el-radio></el-radio-group></el-form-item>
+      <el-form-item label="抬头"><el-input model-value="江苏华锦钢铁贸易有限公司" disabled /></el-form-item>
+      <el-form-item label="税号"><el-input model-value="91320100MA1XHJ0088" disabled /></el-form-item>
+      <el-form-item label="接收邮箱"><el-input model-value="finance@example.com" /></el-form-item>
+    </el-form>
+    <div class="small muted">抬头与认证企业一致，不能开给其他企业。电子发票 1 个工作日内发送到邮箱。</div>
+    <template #footer><el-button @click="invoice=false">取消</el-button><el-button type="primary" @click="invoice=false;$ok('开票申请已提交')">提交</el-button></template>
+  </el-dialog>
 </app-layout>
 </script>
 <script src="../assets/lib/vue.global.prod.js"></script>
@@ -58,33 +227,93 @@
 <script src="../assets/lib/echarts.min.js"></script>
 <script src="../assets/js/app.js"></script>
 <script>
+const PLANS = {
+  soft_std: { n: '应收管理软件 · 标准版', unit: '年', p: 4800, recip: false },
+  soft_pro: { n: '应收管理软件 · 专业版', unit: '年', p: 8800, recip: false },
+  monitor: { n: '全量客户监控', unit: '年', recip: true, tiers: [{ n: '2000 家以内', p: 8000 }, { n: '2000–1 万家', p: 24000 }, { n: '1 万家以上', p: 50000 }] },
+  pack: { n: '查询加量包', unit: '年', recip: true, tiers: [{ n: '每月加 100 家', p: 2400 }, { n: '每月加 300 家', p: 6000 }, { n: '每月加 1000 家', p: 16000 }] },
+  screen: { n: '客户名单一次性筛查', unit: '次', recip: false, tiers: [{ n: '1000 家以内', p: 1500 }, { n: '5000 家以内', p: 6000 }, { n: '1 万家以内', p: 10000 }] },
+  api: { n: '查询接口', unit: '年', recip: true, tiers: [{ n: '基础调用包（含 2 万次概要）', p: 6000 }, { n: '标准调用包（含 10 万次概要）', p: 20000 }] },
+};
 SCP.mount({
   data() {
     return {
-      plans: [
-        { n: '互惠基础版', who: '按月报送且达标的供方', price: '免费', free: true, on: true, items: ['欠款客户的多方付款信息与预警', '每月 300 家新客户查询', '应收看板、账龄报送', '公开信息风险提示'] },
-        { n: '全量监控版', who: '客户多、要盯全部客户的供方', price: '年费 · 待定', items: ['全部赊销客户的多方变化监控', '按客户规模分档（2,000 / 5,000 / 10,000 家以上）', '查询不限量（合理使用）', '每日预警汇总与导出'] },
-        { n: '接口版', who: '要接进 ERP 的供方', price: '按调用量 · 待定', items: ['下单前自动查分档、额度系数', '月末账龄自动报送', '事件回调', '技术支持'] },
-        { n: '钢厂 / 集团版', who: '钢厂、大型集团供应链公司', price: '定制 · 待定', items: ['多个子公司统一管理', '经销商与终端客户风险看板', '专属数据核对', '私有化报表'] },
+      tab: SCP.qs('tab') || 'mine', buy: false, contact: false, contactPlan: '', recharge: false, rc: 3000, invoice: false,
+      pay: Vue.reactive({ k: 'soft_pro', mode: 'new', step: 0, tier: 0, years: 1, agree: false, way: 'bank', order: null }),
+      subs: Vue.reactive([
+        { n: '互惠基础版', plan: '', spec: '欠款客户多方信息 + 每月 300 家查询', price: '免费', start: '2026-10-15', end: '长期（报送达标期间）', left: null, renewable: false, note: '报送达标即保持' },
+        { n: '应收管理软件 · 专业版', plan: 'soft_pro', spec: '10 个账号 · 含 ERP 对接与额度审批', price: '¥8,800/年', start: '2026-03-01', end: '2027-02-28', left: 77, renewable: true, auto: false },
+        { n: '查询加量包', plan: 'pack', spec: '每月加 100 家', price: '¥2,400/年', start: '2026-02-01', end: '2027-01-31', left: 49, renewable: true, auto: true },
+        { n: '全量客户监控', plan: 'monitor', spec: '2000–1 万家（试点期免费）', price: '试点免费', start: '2026-10-15', end: '2027-06-30', left: 199, renewable: true, auto: false },
+      ]),
+      groups: [
+        { t: '应收管理软件', d: '单家自用工具，不涉及共享，第一期即可收费（收入一）', ph: 1, items: [
+          { k: 'soft_free', n: '基础功能', who: '所有入驻供方', free: true, priceText: '免费', items: ['应收看板、账龄报送', '公开信息风险提示', '3 个账号'] },
+          { k: 'soft_std', n: '标准版', who: '中小钢贸商', priceText: '¥4,800/年', items: ['对账单生成与确认', '超期提醒与催款记录', '按业务员拆分看板', '5 个账号'] },
+          { k: 'soft_pro', n: '专业版', who: '中大型钢贸商', priceText: '¥8,800/年', items: ['标准版全部功能', '赊销额度审批流', 'ERP 对接支持', '10 个账号'] },
+          { k: 'soft_group', n: '集团版', who: '多子公司的集团', consult: true, priceText: '按年签约', items: ['多公司统一管理', '集团级审批与报表', '专属实施'] } ] },
+        { t: '客户监控与查询', d: '共享上线后开放（收入二、三）；报送达标 8 折', ph: 2, items: [
+          { k: 'recip', n: '互惠基础版', who: '按月报送且达标的供方', free: true, priceText: '免费', items: ['欠款客户的多方信息与预警', '每月 300 家新客户查询', '同一企业当月只计 1 次'] },
+          { k: 'monitor', n: '全量客户监控', who: '要盯住全部客户的供方', priceText: '¥8,000 起/年', items: ['全部赊销客户的多方变化监控', '按客户规模分三档（做法 E）', '每日预警汇总与导出', '查询不限量（合理使用）'] },
+          { k: 'pack', n: '查询加量包', who: '新客户多的供方', priceText: '¥2,400 起/年', items: ['在 300 家基础上每月加量', '超出部分也可按量付费', '见“按量价目”'] },
+          { k: 'screen', n: '客户名单一次性筛查', who: '年度复查、并购尽调', priceText: '¥1,500 起/次', items: ['上传整份客户名单', '一次出全部客户的分档与信号', '结果可导出'] } ] },
+        { t: '接口', d: '报送接口永久免费；查询接口按调用包收费', ph: 3, items: [
+          { k: 'api_free', n: '报送接口', who: '所有入驻供方', free: true, priceText: '免费', items: ['账龄报送、更正、事件', '批次结果、回调', '第一期即提供'] },
+          { k: 'api', n: '查询接口', who: '下单时自动查分档的供方', priceText: '¥6,000 起/年', items: ['信用概要、批量概要', '预警回调', '同一企业当月只计 1 次'] } ] },
+        { t: '钢厂与大型供方定制', d: '按年签约（收入六）', ph: 2, items: [
+          { k: 'mill', n: '钢厂版', who: '钢厂及其销售公司', consult: true, priceText: '按年签约', items: ['经销商与终端客户付款表现分析', '经销商准入与考核', '专属数据核对'] },
+          { k: 'big', n: '大型钢贸商年度合同', who: '上万家客户的钢贸商', consult: true, priceText: '按年签约', items: ['监控、查询、接口打包', '按客户重叠率定价', '专属客户经理'] } ] },
+      ],
+      unit: [
+        { n: '超出额度的新客户查询', u: '企业·自然月', p: '¥8', r: '先扣互惠免费额度和加量包；同一企业当月重复查看只计 1 次；已在本企业账龄表里的客户不计' },
+        { n: '“仅公开信息”的结果', u: '企业·自然月', p: '¥3', r: '没有平台独有的付款数据，按较低标准计' },
+        { n: '完整报告（含公开信息明细）', u: '份', p: '¥20', r: '同一企业 24 小时内重复获取不重复计' },
+        { n: '客户名单一次性筛查（超出套餐）', u: '家', p: '¥1.5', r: '按去重后的企业数计' },
+        { n: '查询接口（超出调用包）', u: '企业·自然月', p: '¥6', r: '与页面查询同一口径，失败请求、查无此企业不计' },
+        { n: '报送、更正、举证', u: '—', p: '免费', r: '永久免费' },
+        { n: '被评价企业查自己、异议、声明', u: '—', p: '免费', r: '永久免费，《征信业务管理办法》第二十七条' },
+      ],
+      orders: [
+        { no: 'SO-20260301-0127', t: '2026-03-01 15:50', n: '应收管理软件 · 专业版 · 1 年', amt: '8,800.00', raw: 8800, pay: '企业网银', s: '已支付', inv: '已开' },
+        { no: 'SO-20260201-0088', t: '2026-02-01 10:12', n: '查询加量包 · 每月加 100 家 · 1 年', amt: '2,400.00', raw: 2400, pay: '对公转账', s: '已支付', inv: '未开' },
+        { no: 'RC-20261105-0311', t: '2026-11-05 09:30', n: '按量账户充值', amt: '3,000.00', raw: 3000, pay: '微信支付', s: '已支付', inv: '已开' },
+        { no: 'SO-20261212-0405', t: '2026-12-12 16:41', n: '客户名单一次性筛查 · 5000 家以内', amt: '6,000.00', raw: 6000, pay: '—', s: '待支付', inv: '' },
+      ],
+      payOpts: [
+        { k: 'bank', t: '企业网银', d: '对公付款，即时到账' },
+        { k: 'transfer', t: '对公转账', d: '线下汇款，1 个工作日内开通' },
+        { k: 'wechat', t: '微信支付', d: '适合小额' },
+        { k: 'alipay', t: '支付宝', d: '适合小额' },
       ],
       svc: [
-        { t: '信用保险', d: '对“低风险 / 较低风险”客户的应收投保，保险公司参考平台分档定价' },
-        { t: '应收账款保理', d: '把优质客户的应收转给保理公司提前回款' },
-        { t: '律师催收对接', d: '严重超期欠款对接合作律所，平台不参与催收' },
-        { t: '行业付款指数报告', d: '按地区、下游行业的匿名汇总，季度发布' },
+        { t: '信用保险对接', tag: '第二期起', ph: 2, d: '对“低风险 / 较低风险”客户的应收投保，保险公司参考平台分档定价；平台只做信息对接（收入四）。', payer: '保险公司按成交支付服务费，供方不付费', btn: '提交意向' },
+        { t: '应收账款保理对接', tag: '第二期起', ph: 2, d: '把优质客户的应收转给合作保理公司，提前回款（收入四）。', payer: '保理公司按成交支付服务费，供方不付费', btn: '提交意向' },
+        { t: '行业付款景气数据', tag: '第三期起', ph: 3, d: '各地区、各品种的平均回款天数和超期率走势；公开版免费，分地区深度版按年订阅（收入五）。', payer: '深度版订阅方（钢厂、研究机构、协会等）', btn: '订阅深度版' },
+        { t: '欠款处置转介', tag: '第三期起', ph: 3, d: '超期欠款一键转给合作律所发函、起诉，或转介诉讼财产保全保险（收入七）。只与律所、保险公司合作，转介与评价结果不挂钩。', payer: '律所、保险公司支付转介费', btn: '了解流程' },
+        { t: '钢厂经销商分析', tag: '第二期起', ph: 2, d: '钢厂看经销商及其下游客户的付款表现，用于准入和考核（收入六）。', payer: '钢厂按年签约', btn: '咨询' },
       ],
     };
   },
   computed: {
-    useOpt() {
-      return {
-        grid: { left: 44, right: 16, top: 30, bottom: 24 }, tooltip: { trigger: 'axis' }, legend: { top: 0, left: 'center', textStyle: { fontSize: 12 } },
-        xAxis: { type: 'category', data: ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'] }, yAxis: { type: 'value' },
-        series: [
-          { name: '新客户查询（家）', type: 'bar', data: [156, 188, 241, 276, 298, 212], itemStyle: { color: '#2b6fd6' }, markLine: { symbol: 'none', lineStyle: { color: '#e8590c', type: 'dashed' }, label: { formatter: '免费额度 300', fontSize: 10 }, data: [{ yAxis: 300 }] } },
-          { name: '预警（条）', type: 'line', data: [38, 41, 52, 49, 61, 27], itemStyle: { color: '#f0a020' } },
-        ],
-      };
+    phaseNum() { return SCP.state.phase === 'p1' ? 1 : 2; },
+    soon() { return this.mySubs.filter((s) => s.left != null && s.left <= 60); },
+    p1() { return SCP.state.phase === 'p1'; },
+    mySubs() { return this.p1 ? this.subs.filter((x) => !['pack', 'monitor'].includes(x.plan)).map((x) => (x.plan === '' ? Object.assign({}, x, { spec: '共享上线后，报送达标即可获得', price: '—', start: '—', end: '第二期开放', note: '第二期开放' }) : x)) : this.subs; },
+    plan() { return PLANS[this.pay.k]; },
+    base() { const p = this.plan; return p.tiers ? p.tiers[this.pay.tier].p : p.p; },
+    sub() { const y = this.pay.years; return this.base * y * (y === 2 ? 0.95 : y === 3 ? 0.9 : 1); },
+    credit() { return this.pay.mode === 'upgrade' ? 1520 : 0; },
+    total() { const p = this.plan; let t = this.sub; if (p.recip && SCP.state.recip === 'ok') t *= 0.8; return Math.max(0, t - this.credit); },
+    renewEnd() { const s = this.subs.find((x) => x.plan === this.pay.k); const base = s && s.end.match(/^\d{4}/) ? s.end : '2026-12-13'; const y = Number(base.slice(0, 4)) + (this.plan.unit === '年' ? this.pay.years : 0); return y + base.slice(4); },
+  },
+  methods: {
+    owned(k) { return this.mySubs.some((s) => s.plan === k) || (k === 'recip' && this.$shared()) || k === 'soft_free' || k === 'api_free'; },
+    locked(g) { return SCP.state.phase === 'p1' ? g.ph >= 2 : g.ph >= 3; },
+    openBuy(k, mode) {
+      if (mode === 'upgrade' && k === 'soft_pro') { this.contactPlan = '应收管理软件 · 集团版（由专业版升级）'; this.contact = true; return; }
+      const cur = k === 'monitor' ? 1 : 0;
+      Object.assign(this.pay, { k, mode, step: 0, tier: mode === 'upgrade' ? cur + 1 : cur, years: 1, agree: false, order: null });
+      this.buy = true;
     },
   },
 });

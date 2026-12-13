@@ -26,10 +26,15 @@
     </div>
     <div class="grid c2">
       <div class="kv">
-        <dt>异议类型</dt><dd>金额或账龄不准确</dd>
-        <dt>异议理由</dt><dd>该笔货款对应的 2026-06 送货有 12 吨规格不符，已于 7 月退货，双方未完成对账，不应计为超期。</dd>
-        <dt>已提交材料</dt><dd><div class="evidence"><el-icon><Document /></el-icon>2026-07 退货单（供方 B 仓库签收）.pdf</div></dd>
-        <dt>期望处理</dt><dd>删除该条超期记录</dd>
+        <dt>异议类型</dt><dd><el-tag size="small" type="warning">货物质量问题，不应计为欠款</el-tag></dd>
+        <dt>异议理由</dt><dd>2026-06 到货的 86 吨热轧卷中有 12 吨厚度超差，收货后第 3 天书面提出，双方至今没谈妥退换或扣款，所以剩余货款暂未支付，不应计为超期。</dd>
+        <dt>涉及金额</dt><dd><span class="num">120,000</span> 元（本企业主张的未付余款）<div class="small muted">提示：平台只会把有问题的那部分货值转为争议款，不一定是全部余款。</div></dd>
+        <dt>已提交材料</dt><dd>
+          <div class="evidence"><el-icon><Document /></el-icon>2026-06-18 质量异议函（邮件截图）.pdf</div>
+          <div class="evidence"><el-icon><Document /></el-icon>到货验收记录（厚度实测）.xlsx</div>
+          <div class="evidence"><el-icon><Document /></el-icon>与供方业务员的往来聊天记录（截图）.pdf</div>
+        </dd>
+        <dt>期望处理</dt><dd>剩余货款 120,000 元从超期转为争议款</dd>
       </div>
       <div>
         <div class="small muted mb8">处理日志</div>
@@ -40,6 +45,7 @@
         </el-timeline>
       </div>
     </div>
+    <div class="tip-box small mt12"><b>平台怎么处理质量争议：</b>平台不判断货物质量谁对谁错，只核查两件事——争议是否真实存在、有没有书面依据；欠款金额和到期日是否成立。核实后，有问题的那部分货值从“超期”转为“争议款”，不计超期、不扣分；其余部分照常计算。双方协商、检验、仲裁或判决有结果后，按结果更新（设计报告 3.7）。</div>
     <div class="row mt12"><el-button size="small" @click="$info('原型演示：补充材料')">补充材料</el-button><el-button size="small" @click="$info('原型演示：撤回异议')">撤回异议</el-button></div>
   </div>
 
@@ -58,11 +64,22 @@
   <el-drawer v-model="form" title="新建异议" size="520px">
     <el-form label-position="top">
       <el-form-item label="针对哪条记录"><el-select v-model="rec" style="width:100%"><el-option v-for="r in recs" :key="r" :label="r" :value="r" /></el-select></el-form-item>
-      <el-form-item label="异议类型"><el-radio-group v-model="kind"><el-radio value="amt">金额或账龄不准确</el-radio><el-radio value="paid">已经付清</el-radio><el-radio value="none">不存在这笔交易</el-radio><el-radio value="pub">公开信息已过期</el-radio></el-radio-group></el-form-item>
-      <el-form-item label="理由"><el-input type="textarea" :rows="4" placeholder="说明哪里不对、实际情况是什么" /></el-form-item>
-      <el-form-item label="证明材料（付款凭证、对账单、退货单、法院结案文书等）"><el-upload action="#" :auto-upload="false" multiple><el-button><el-icon><Upload /></el-icon>选择文件</el-button></el-upload></el-form-item>
+      <el-form-item label="异议类型"><el-radio-group v-model="kind"><el-radio value="quality">货物质量问题，不应计为欠款</el-radio><el-radio value="amt">金额或账龄不准确</el-radio><el-radio value="paid">已经付清</el-radio><el-radio value="none">不存在这笔交易</el-radio><el-radio value="pub">公开信息已过期</el-radio></el-radio-group></el-form-item>
+      <template v-if="kind==='quality'">
+        <div class="tip-box orange small mb16">平台不判断质量谁对谁错，只核查争议是否真实、有无书面依据。<b>只有有问题的那部分货值</b>能转为争议款；签收后没在验收期内提出、或事后已对账确认金额的，一般维持原记录。</div>
+        <el-form-item label="涉及的批次和吨数"><el-input placeholder="例：2026-06-15 到货 热轧卷 12 吨" /></el-form-item>
+        <el-form-item label="涉及金额（元）"><el-input placeholder="按有问题的货值填写，不是整笔货款" /></el-form-item>
+        <el-form-item label="首次书面提出质量问题的日期"><el-date-picker type="date" placeholder="选择日期" style="width:100%" /><div class="small muted">在合同验收期内或首次被催款前提出的，按“争议真实存在”对待；被报送后才第一次提出的，需要第三方检验报告。</div></el-form-item>
+        <el-form-item label="材料清单（勾选已有的）"><el-checkbox-group v-model="qev" style="display:flex;flex-direction:column;align-items:flex-start">
+          <el-checkbox v-for="e in qevs" :key="e.k" :value="e.k">{{ e.t }}<el-tag v-if="e.key" size="small" type="danger" effect="plain" style="margin-left:6px">关键</el-tag></el-checkbox>
+        </el-checkbox-group></el-form-item>
+        <el-form-item label="目前进展"><el-radio-group v-model="qstage"><el-radio value="talk">协商中</el-radio><el-radio value="test">已申请第三方检验</el-radio><el-radio value="suit">已起诉 / 申请仲裁</el-radio></el-radio-group></el-form-item>
+      </template>
+      <el-form-item label="理由"><el-input type="textarea" :rows="4" :placeholder="kind==='quality' ? '说明质量问题是什么、何时发现、怎么告知供方的、双方目前怎么处理' : '说明哪里不对、实际情况是什么'" /></el-form-item>
+      <el-form-item :label="kind==='quality' ? '上传上面勾选的材料' : '证明材料（付款凭证、对账单、退货单、法院结案文书等）'"><el-upload action="#" :auto-upload="false" multiple><el-button><el-icon><Upload /></el-icon>选择文件</el-button></el-upload></el-form-item>
       <el-form-item label="联系人"><el-input model-value="刘静 138****6621" /></el-form-item>
     </el-form>
+    <div v-if="kind==='quality' && !qev.includes('notice')" class="tip-box orange small mb8">缺少“验收期内的书面质量异议”，平台通常难以认定争议真实存在。</div>
     <div class="tip-box small">提交后：1 个工作日内受理并在报告上标注“异议中”；报送方 7 日内举证；平台 20 日内书面答复。核实有误的，报送方须更正，评分随之重算。</div>
     <template #footer><el-button @click="form=false">取消</el-button><el-button type="primary" @click="form=false;$ok('异议已提交，编号 DS-20261213-0047')">提交异议</el-button></template>
   </el-drawer>
@@ -78,7 +95,14 @@
 SCP.mount({
   data() {
     return {
-      form: SCP.qs('new') === '1', kind: 'amt', rec: '供方 A · 2026-11 · 超期 1–30 天',
+      form: SCP.qs('new') === '1', kind: SCP.qs('kind') || 'quality', qev: ['notice', 'accept'], qstage: 'talk',
+      qevs: [
+        { k: 'notice', t: '验收期内发出的书面质量异议（异议函、邮件、聊天记录）', key: true },
+        { k: 'accept', t: '到货验收记录、实测数据、照片' },
+        { k: 'report', t: '第三方检验报告或双方共同取样记录', key: true },
+        { k: 'return', t: '退货、换货、扣款的往来记录' },
+        { k: 'case', t: '起诉或仲裁的受理材料' },
+      ], rec: '供方 A · 2026-11 · 超期 1–30 天',
       recs: ['供方 A · 2026-11 · 超期 1–30 天', '供方 D · 2026-11 · 超期 91–180 天', '公开信息 · 被告诉讼（如有）'],
       hist: [
         { id: 'DS-20260611-0012', what: '供方 D 报送 2026-05 超期 31–60 天，实际已于 5 月 28 日付款', t: '2026-06-11', d: '2026-06-24', r: '已更正', note: '报送方核实回款入账延迟，已更正并重算' },

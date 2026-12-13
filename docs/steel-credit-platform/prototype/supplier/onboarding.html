@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>企业认证与协议 · 供方端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+<style>
+.pledge { height: 300px; overflow-y: auto; border: 1px solid var(--stp-border); border-radius: 6px; padding: 14px 18px; background: #fafbfc; font-size: 13px; line-height: 1.9; color: #3d4b5c; }
+.pledge h4 { text-align: center; margin: 0 0 10px; font-size: 15px; color: #1f2d3d; }
+.doc-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--stp-border); border-radius: 6px; margin-bottom: 8px; background: #fff; }
+.doc-row.on { border-color: #bfe6cf; background: #f6fcf8; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="supplier" active="onboarding" title="企业认证与协议" :ph="1"
+  desc="供方入驻必须完成企业实名认证，并签署数据报送协议和真实性承诺书，之后才能报送和查询。报送的是对外的事实陈述，报假要承担责任。">
+  <template #actions>
+    <el-button v-if="step===4" @click="step=0"><el-icon><RefreshRight /></el-icon>重新演示入驻流程</el-button>
+  </template>
+
+  <div class="card">
+    <div class="flow">
+      <div class="fs" v-for="(s,i) in steps" :key="s[0]" :class="{done:i<step||step===4, doing:i===step&&step<4}"><div class="fi">{{ i<step||step===4 ? '✓' : i+1 }}</div><b>{{ s[0] }}</b>{{ s[1] }}</div>
+    </div>
+  </div>
+
+  <div v-if="step===0" class="grid c-2-1">
+    <div class="card">
+      <div class="card-title">第 1 步 企业实名认证<small>认证主体就是今后报送数据、承担责任的主体</small></div>
+      <el-form label-width="130px" size="default">
+        <el-form-item label="营业执照"><el-upload drag action="#" :auto-upload="false" :show-file-list="false" style="width:100%" :on-change="()=>ocr=true"><el-icon style="font-size:30px;color:#9aa7b8"><UploadFilled /></el-icon><div class="small">上传营业执照照片或扫描件，自动识别</div></el-upload></el-form-item>
+        <el-form-item label="企业名称"><el-input :model-value="ocr ? '江苏华锦钢铁贸易有限公司' : ''" placeholder="上传执照后自动填写" /></el-form-item>
+        <el-form-item label="统一社会信用代码"><el-input :model-value="ocr ? '91320100MA1XHJ0088' : ''" placeholder="上传执照后自动填写" /></el-form-item>
+        <el-form-item label="企业类型"><el-radio-group v-model="type"><el-radio value="钢贸商">钢贸商</el-radio><el-radio value="钢厂">钢厂及其销售公司</el-radio><el-radio value="加工配送">加工配送中心</el-radio></el-radio-group></el-form-item>
+        <el-form-item label="认证方式">
+          <el-radio-group v-model="way" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px">
+            <el-radio value="bank">对公账户打款验证（推荐）：平台向企业对公账户打一笔随机小额款，1–2 个工作日内回填金额</el-radio>
+            <el-radio value="face">法定代表人刷脸认证：法定代表人本人用手机完成人脸识别</el-radio>
+            <el-radio value="letter">授权书认证：上传加盖公章的授权书，人工审核 1 个工作日</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="way==='bank'" label="对公账户"><el-input model-value="中国工商银行南京某支行 ****6618" /></el-form-item>
+        <el-form-item label="关联企业申报"><el-input type="textarea" :rows="2" placeholder="同一集团或同一实际控制人名下、也在平台报送的其他企业（没有可不填）" /><div class="small muted">用于“3 家互不关联的供方”判定，关联企业合并算 1 家。瞒报的，按违反承诺处理。</div></el-form-item>
+      </el-form>
+      <div class="row"><el-button type="primary" @click="next">提交认证</el-button></div>
+    </div>
+    <div class="card">
+      <div class="card-title">为什么要实名认证</div>
+      <ul class="small" style="margin:0;padding-left:18px;line-height:1.9;color:#4a5568">
+        <li>报送数据会影响被评价企业的名誉，报送方必须是可追责的真实企业。</li>
+        <li>个体工商户不能入驻为报送方（主报告【待定 10】）。</li>
+        <li>一家企业只能认证一次；分公司以总公司名义入驻，按子账号管理。</li>
+        <li>认证信息仅用于入驻审核和追责，不向其他用户展示。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div v-else-if="step===1" class="grid c-2-1">
+    <div class="card">
+      <div class="card-title">第 2 步 管理员与授权</div>
+      <el-form label-width="130px">
+        <el-form-item label="管理员姓名"><el-input model-value="王建国" /></el-form-item>
+        <el-form-item label="职务"><el-input model-value="风控主管" /></el-form-item>
+        <el-form-item label="手机号"><el-input model-value="139****2208"><template #append><el-button>获取验证码</el-button></template></el-input></el-form-item>
+        <el-form-item label="授权书"><div><el-button size="small" @click="$file('下载《管理员授权书》模板')">下载模板</el-button><el-button size="small" @click="$ok('已上传：管理员授权书（盖章）.pdf')">上传盖章授权书</el-button><div class="small muted mt8">法定代表人本人做管理员的可不传；刷脸认证通过的免传。</div></div></el-form-item>
+        <el-form-item label="子账号"><span class="small muted">认证完成后，管理员可在“账号管理”里为财务、销售开子账号并分配权限（报送、查询、举证分开授权）。</span></el-form-item>
+      </el-form>
+      <div class="row"><el-button @click="step--">上一步</el-button><el-button type="primary" @click="next">下一步</el-button></div>
+    </div>
+    <div class="card"><div class="card-title">认证结果</div><el-result icon="success" title="企业实名认证已通过" sub-title="对公打款金额核验一致 · 2026-03-01 15:20" /></div>
+  </div>
+
+  <div v-else-if="step===2" class="grid c-2-1">
+    <div class="card">
+      <div class="card-title">第 3 步 签署协议与真实性承诺<small>逐份阅读后勾选，最后统一用电子签章签署</small></div>
+      <div class="doc-row" v-for="d in docs" :key="d.t" :class="{on:d.read}">
+        <el-icon style="color:#2b6fd6"><Document /></el-icon>
+        <div class="flex1"><b style="font-size:13px">{{ d.t }}</b><div class="small muted">{{ d.d }}</div></div>
+        <el-tag v-if="d.must" size="small" type="danger" effect="plain">必签</el-tag><el-tag v-else size="small" type="info" effect="plain">参考</el-tag>
+        <el-button size="small" link type="primary" @click="cur=d">阅读</el-button>
+        <el-checkbox v-if="d.must" v-model="d.read" :disabled="d.t.includes('真实性') && !scrolled">已阅读并同意</el-checkbox>
+      </div>
+      <div class="small muted mb8">真实性承诺书需要滚动阅读到末尾后才能勾选。</div>
+      <div class="pledge" @scroll="onScroll">
+        <h4>报送信息真实性承诺书</h4>
+        <p>本企业（江苏华锦钢铁贸易有限公司，统一社会信用代码 91320100MA1XHJ0088）作为钢铁行业信用数据平台的报送方，郑重承诺：</p>
+        <p>一、本企业报送的应收账龄、回款、票据和事件信息，均来自本企业真实发生的交易，与本企业账簿、合同、签收单、对账单、发票等原始凭证一致。</p>
+        <p>二、本企业按月报送<b>全部</b>赊销客户的信息，不选择性地只报送有欠款或有纠纷的客户，不漏报、不瞒报。</p>
+        <p>三、超期金额按本企业与客户约定的账期如实计算；与客户存在书面争议（包括质量争议）的款项，如实填入“争议金额”，不报为超期。</p>
+        <p>四、本企业不出于竞争、报复、施压催款等目的报送虚假或误导性信息，不利用报送损害他人商业信誉。</p>
+        <p>五、对报送为负面的记录，本企业保存合同、签收单、对账单、催款记录等佐证材料不少于 5 年；平台抽查或被评价企业提出异议时，在规定期限内提供。</p>
+        <p>六、发现报送有误的，本企业在 3 个工作日内主动更正；对平台核查认定有误的记录，无条件更正。</p>
+        <p>七、本企业如实申报关联企业，不通过关联企业重复报送以放大影响。</p>
+        <p>八、本企业对从平台获得的信息仅用于本企业交易决策，不转给第三方，不用于与其他企业约定交易条件或联合抵制。</p>
+        <p>九、违反上述承诺的，本企业同意平台采取警告、降低数据权重、暂停查询权限直至清退等措施，并自行承担由此引起的法律责任；给平台或被评价企业造成损失的，依法赔偿。</p>
+        <p class="muted">（承诺书正文为原型示意，正式文本以法务审定版本为准。）</p>
+      </div>
+      <el-divider />
+      <div class="row" style="gap:10px">
+        <span class="small">签署方式：第三方电子签名服务 · 企业电子公章 + 管理员短信验证</span>
+        <el-input v-model="code" placeholder="短信验证码" style="width:140px" size="small" />
+        <el-button type="primary" :disabled="!allRead" @click="next">确认签署</el-button>
+        <span v-if="!allRead" class="small muted">请先阅读并勾选全部必签文件</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">签署须知</div>
+      <ul class="small" style="margin:0;padding-left:18px;line-height:1.9;color:#4a5568">
+        <li>协议有版本号；平台修改协议时提前 30 日通知，重新签署后生效。</li>
+        <li>第一期报送的数据只用于本企业自己的应收看板，<b>不向其他供方提供</b>。共享功能上线时另签《共享授权书》，不签不影响第一期使用。</li>
+        <li>签署后的文件可随时下载，PDF 带电子签名，可验真。</li>
+        <li>“客户告知条款范本”供本企业写进与客户的合同或对账单，告知客户交易付款信息会报送平台。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div v-else-if="step===3" class="card">
+    <div class="card-title">第 4 步 选择报送方式</div>
+    <div class="grid c3">
+      <div class="option-card" v-for="o in ways" :key="o.k" :class="{on:rway===o.k}" @click="rway=o.k">
+        <h4><el-icon><component :is="o.icon" /></el-icon>{{ o.t }}</h4><p>{{ o.d }}</p>
+      </div>
+    </div>
+    <div class="row mt16"><el-button @click="step--">上一步</el-button><el-button type="primary" @click="next">完成入驻</el-button></div>
+  </div>
+
+  <template v-else>
+    <div class="grid c-2-1">
+      <div class="card">
+        <div class="card-title">入驻信息<div class="right"><el-tag type="success">已完成</el-tag></div></div>
+        <div class="kv">
+          <dt>企业</dt><dd>江苏华锦钢铁贸易有限公司（钢贸商）</dd>
+          <dt>认证</dt><dd>对公账户打款验证 · 2026-03-01 · 认证编号 AUTH-2026-0301-0127</dd>
+          <dt>管理员</dt><dd>王建国 · 风控主管 · 子账号 4 个</dd>
+          <dt>关联企业</dt><dd>无</dd>
+          <dt>报送方式</dt><dd>ERP 接口直连（2026-06 起），表格上传作为备用</dd>
+          <dt>认证有效期</dt><dd>每年复核一次，下次 2027-03-01；工商信息变更时自动提醒</dd>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">下一步</div>
+        <div class="todo-list" style="display:flex;flex-direction:column;gap:8px">
+          <a class="todo-item" href="api.html"><div class="n"><el-icon><Connection /></el-icon></div><div class="t">ERP 接口对接<span>已上线，每月自动报送</span></div></a>
+          <a class="todo-item" href="upload.html"><div class="n"><el-icon><Upload /></el-icon></div><div class="t">月度账龄报送<span>查看报送记录与达标情况</span></div></a>
+          <a class="todo-item" href="plan.html"><div class="n"><el-icon><Wallet /></el-icon></div><div class="t">权益与用量<span>开通或续费增值服务</span></div></a>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">已签署文件</div>
+      <el-table :data="signed" size="small">
+        <el-table-column prop="t" label="文件" min-width="200" />
+        <el-table-column prop="v" label="版本" width="80" />
+        <el-table-column prop="d" label="签署时间" width="150" />
+        <el-table-column prop="by" label="签署人" width="160" />
+        <el-table-column label="状态" width="110"><template #default="{row}"><el-tag size="small" :type="row.s==='有效'?'success':'warning'">{{ row.s }}</el-tag></template></el-table-column>
+        <el-table-column label="" width="140"><template #default="{row}"><el-button v-if="row.s==='有效'" link size="small" type="primary" @click="$file('下载 ' + row.t + ' PDF')">下载</el-button><el-button v-else link size="small" type="primary" @click="$info('共享上线（第二期）后开放签署')">去签署</el-button></template></el-table-column>
+      </el-table>
+    </div>
+  </template>
+
+  <el-dialog v-model="showDoc" :title="cur && cur.t" width="560px">
+    <p class="small" style="line-height:1.9">{{ cur && cur.full }}</p>
+    <p class="small muted">（原型示意，正式文本以法务审定版本为准。）</p>
+    <template #footer><el-button type="primary" @click="readDoc">我已阅读</el-button></template>
+  </el-dialog>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() {
+    return {
+      step: SCP.qs('demo') === '1' ? 0 : 4, ocr: false, type: '钢贸商', way: 'bank', code: '', scrolled: false, cur: null, rway: 'erp',
+      steps: [['企业实名认证', '营业执照 + 对公验证'], ['管理员与授权', '经办人身份与授权书'], ['签署协议与承诺', '电子签章'], ['选择报送方式', '表格或 ERP 接口'], ['入驻完成', '可报送、可查询']],
+      docs: Vue.reactive([
+        { t: '平台服务协议', d: '双方权利义务、费用、服务中止', must: true, read: false, full: '约定平台提供的服务内容、供方的使用规范、费用与结算、服务中止与终止、责任限制和争议解决方式。' },
+        { t: '数据报送协议', d: '报送范围、用途限制、保存期限、退出', must: true, read: false, full: '约定报送字段和频率；第一期数据仅用于本企业自用；平台的保密和安全义务；数据保存期限；供方退出后数据的处理方式。' },
+        { t: '报送信息真实性承诺书', d: '全量、如实、可举证、主动更正', must: true, read: false, full: '见下方全文。' },
+        { t: '保密与数据安全承诺', d: '查询结果仅限内部使用', must: true, read: false, full: '承诺从平台获得的信息只用于本企业交易决策，不外传、不转售，不用于与其他企业约定交易条件；账号不外借。' },
+        { t: '客户告知条款范本', d: '写进与客户的合同或对账单', must: false, read: false, full: '“乙方同意，甲方可将双方交易的应收账款、回款及逾期等信息报送至钢铁行业信用数据平台，用于行业信用评价。乙方可通过该平台免费查询、提出异议。”' },
+      ]),
+      ways: [
+        { k: 'erp', t: 'ERP 接口直连', icon: 'Connection', d: '每月自动报送，适合已有 ERP 的企业。平台提供沙箱和接口规范，一般 1 次联调即可上线。' },
+        { k: 'excel', t: '表格模板上传', icon: 'Upload', d: '从 ERP 或财务软件导出账龄表，按模板上传，适合没有对接能力的企业。' },
+        { k: 'vendor', t: '由 ERP 厂商代为对接', icon: 'Shop', d: '使用已认证的钢贸 ERP，由厂商开通插件，本企业只需授权。' },
+      ],
+      signed: [
+        { t: '平台服务协议', v: 'v1.0', d: '2026-03-01 15:42', by: '企业电子公章 · 王建国', s: '有效' },
+        { t: '数据报送协议', v: 'v1.0', d: '2026-03-01 15:42', by: '企业电子公章 · 王建国', s: '有效' },
+        { t: '报送信息真实性承诺书', v: 'v1.0', d: '2026-03-01 15:42', by: '企业电子公章 · 王建国', s: '有效' },
+        { t: '保密与数据安全承诺', v: 'v1.0', d: '2026-03-01 15:42', by: '企业电子公章 · 王建国', s: '有效' },
+        { t: '共享授权书', v: '—', d: '—', by: '—', s: SCP.state.phase === 'p2' ? '有效' : '待共享上线' },
+      ],
+    };
+  },
+  computed: {
+    allRead() { return this.docs.filter((d) => d.must).every((d) => d.read); },
+    showDoc: { get() { return !!this.cur; }, set(v) { if (!v) this.cur = null; } },
+  },
+  created() { if (SCP.state.phase === 'p2') { this.signed[4].v = 'v1.0'; this.signed[4].d = '2026-10-15 10:08'; this.signed[4].by = '企业电子公章 · 王建国'; } },
+  methods: {
+    next() { this.step++; window.scrollTo(0, 0); if (this.step === 4) this.$ok('入驻完成'); },
+    readDoc() { if (this.cur.must && !this.cur.t.includes('真实性')) this.cur.read = true; this.cur = null; },
+    onScroll(e) { const el = e.target; if (el.scrollTop + el.clientHeight >= el.scrollHeight - 4) this.scrolled = true; },
+  },
+});
+</script>
+</body>
+</html>

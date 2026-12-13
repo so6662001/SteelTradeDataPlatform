@@ -1,6 +1,6 @@
 /* 钢铁行业信用数据平台 · 高保真原型 · 公共框架与演示数据
  * 纯静态：Vue 3 全局构建 + Element Plus + ECharts，全部从 assets/lib 本地加载，双击 HTML 即可打开。
- * 口径与设计报告 V0.2 及附件一、二一致；企业名称、代码、金额全部虚构。 */
+ * 口径与设计报告 V0.3 及附件一、二一致；企业名称、代码、金额全部虚构。 */
 (function () {
   const { createApp } = Vue;
 
@@ -201,7 +201,8 @@
           { key: 'alerts', title: '预警中心', icon: 'Bell', ph: 2, badge: 6 } ] },
         { group: '异议与举证', items: [{ key: 'disputes', title: '待举证异议', icon: 'ChatLineSquare', ph: 2, badge: 1 }] },
         { group: '接入与权益', items: [
-          { key: 'api', title: '开放接口', icon: 'Connection', ph: 3 },
+          { key: 'onboarding', title: '企业认证与协议', icon: 'Stamp', ph: 1 },
+          { key: 'api', title: 'ERP 接口对接', icon: 'Connection', ph: 1 },
           { key: 'plan', title: '权益与用量', icon: 'Wallet', ph: 2 } ] },
       ],
     },
@@ -279,7 +280,7 @@
           <div v-if="phaseBlocked" class="demo-ribbon"><el-icon><InfoFilled /></el-icon><span>当前演示的是<b>第一期“单家自用工具”</b>：本页属于{{ ph===2?'第二期':'第三期' }}功能，资格落定、共享上线后才开放。下面展示的是上线后的样子，可在右上角“演示开关”切换。</span></div>
           <slot></slot>
         </div>
-        <div class="stp-footer">钢铁行业信用数据平台 · 高保真原型（对应设计报告 V0.2）· 企业名称、统一社会信用代码、金额全部虚构 · 页面中的【待定 n】对应报告第 10 章需要业务方决定的事项</div>
+        <div class="stp-footer">钢铁行业信用数据平台 · 高保真原型（对应设计报告 V0.3）· 企业名称、统一社会信用代码、金额全部虚构 · 页面中的【待定 n】对应报告第 10 章需要业务方决定的事项</div>
       </main>
     </div>`,
   };

@@ -19,6 +19,7 @@
   </template>
 
   <div class="status-line">
+    <span><span class="dot ok"></span>企业认证 <a href="onboarding.html">已完成 · 承诺书 v1.0</a></span>
     <span><span class="dot" :class="$state.recip==='ok'?'ok':'err'"></span>互惠状态 <b>{{ $state.recip==='ok' ? '报送达标' : '报送未达标' }}</b></span>
     <span>最近报送 <b>2026-11 账龄表</b>（2,146 家客户，{{ $state.recip==='ok' ? '已全量报送' : '缺 2026-10 月' }}）</span>
     <span>下次截止 <b>2027-01-10</b>（2026-12 账龄表）</span>
