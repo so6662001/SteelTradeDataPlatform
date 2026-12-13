@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>被查询记录 · 被评价企业端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="subject" active="inquiries" title="被查询记录"
+  desc="谁在什么时候、为什么用途查过本企业。显示查询方类别，不显示名称。发现可疑查询可以举报，平台会核查对方是否有真实业务往来。">
+  <template #actions><span class="free-badge">免费</span></template>
+
+  <div class="grid c-1-2">
+    <div class="card">
+      <div class="card-title">近 12 个月被查询次数</div>
+      <ve-chart :option="opt" :height="250" />
+    </div>
+    <div class="card">
+      <div class="card-title">查询明细<small>近 30 天 23 次</small>
+        <div class="right"><el-select v-model="type" size="small" style="width:110px" clearable placeholder="查询方类别"><el-option label="钢贸商" value="钢贸商" /><el-option label="钢厂" value="钢厂" /></el-select></div></div>
+      <el-table :data="rows" size="small" height="300">
+        <el-table-column prop="t" label="时间" width="130" />
+        <el-table-column prop="type" label="查询方类别" width="100" />
+        <el-table-column prop="area" label="查询方所在地" width="110" />
+        <el-table-column prop="p" label="用途" width="120" />
+        <el-table-column prop="ch" label="渠道" width="70" />
+        <el-table-column label="是否有往来" width="100"><template #default="{row}"><el-tag size="small" :type="row.rel?'success':'info'" effect="plain">{{ row.rel ? '报送方之一' : '未报送' }}</el-tag></template></el-table-column>
+        <el-table-column label="" width="70"><template #default><el-button link size="small" @click="report=true">举报</el-button></template></el-table-column>
+      </el-table>
+    </div>
+  </div>
+
+  <el-dialog v-model="report" title="举报可疑查询" width="460px">
+    <el-form label-position="top">
+      <el-form-item label="原因"><el-radio-group model-value="none"><el-radio value="none">与该类企业从无业务往来</el-radio><el-radio value="many">短时间内反复查询</el-radio><el-radio value="other">其他</el-radio></el-radio-group></el-form-item>
+      <el-form-item label="补充说明"><el-input type="textarea" :rows="3" /></el-form-item>
+    </el-form>
+    <div class="tip-box small">平台会要求查询方说明业务往来；无正当理由的，暂停其查询权限并记入合规记录。核查结果 15 日内告知您（不透露对方名称）。</div>
+    <template #footer><el-button @click="report=false">取消</el-button><el-button type="primary" @click="report=false;$ok('举报已提交')">提交</el-button></template>
+  </el-dialog>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+const P = ['存量客户复查', '赊销前审查', '合同签订前核实', '新客户准入'];
+const A = ['江苏·淮安', '江苏·南京', '江苏·无锡', '江苏·徐州', '上海'];
+const ROWS = Array.from({ length: 23 }, (_, i) => {
+  const d = 13 - Math.floor(i * 1.3);
+  const day = d > 0 ? '12-' + String(d).padStart(2, '0') : '11-' + String(30 + d).padStart(2, '0');
+  return { t: '2026-' + day + ' ' + String(8 + (i * 5) % 10).padStart(2, '0') + ':' + String((i * 17) % 60).padStart(2, '0'), type: i % 6 === 3 ? '钢厂' : '钢贸商', area: A[i % 5], p: P[i % 4 === 3 && i % 3 === 0 ? 3 : i % 3], ch: i % 4 === 0 ? '接口' : '页面', rel: i % 3 !== 2 };
+});
+SCP.mount({
+  data() { return { type: '', report: false }; },
+  computed: {
+    rows() { return ROWS.filter((r) => !this.type || r.type === this.type); },
+    opt() {
+      return {
+        grid: { left: 36, right: 10, top: 30, bottom: 24 }, tooltip: { trigger: 'axis' }, legend: { top: 0, left: 'center', textStyle: { fontSize: 12 } },
+        xAxis: { type: 'category', data: SCP.MONTHS.map((m) => m.slice(2)), axisLabel: { fontSize: 10 } }, yAxis: { type: 'value' },
+        series: [
+          { name: '钢贸商', type: 'bar', stack: 'a', data: [8, 7, 6, 9, 10, 11, 9, 14, 16, 18, 17, 19], itemStyle: { color: '#2b6fd6' } },
+          { name: '钢厂', type: 'bar', stack: 'a', data: [1, 2, 1, 2, 2, 1, 2, 3, 2, 4, 3, 4], itemStyle: { color: '#7044c4' } },
+        ],
+      };
+    },
+  },
+});
+</script>
+</body>
+</html>

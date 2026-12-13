@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>异议办理 · 被评价企业端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="subject" active="dispute" title="异议办理"
+  desc="认为某条记录不准确、不完整或已过期，可以免费提出异议。平台受理后请报送方举证，并在 20 日内书面答复。">
+  <template #actions><span class="free-badge">免费</span><el-button type="primary" @click="form=true"><el-icon><Plus /></el-icon>新建异议</el-button></template>
+
+  <div class="card">
+    <div class="card-title">DS-20261202-0031<small>对“供方 B”报送的 2026-09 超期 61–90 天记录</small><div class="right"><span class="sla ok">答复期限 2026-12-22（剩 9 天）</span></div></div>
+    <div class="flow mb16">
+      <div class="fs done"><div class="fi">✓</div><b>提交异议</b>12-02 10:21</div>
+      <div class="fs done"><div class="fi">✓</div><b>平台受理</b>12-03 · 已在报告上标注“异议中”</div>
+      <div class="fs doing"><div class="fi">3</div><b>报送方举证</b>12-19 前</div>
+      <div class="fs"><div class="fi">4</div><b>平台核查</b></div>
+      <div class="fs"><div class="fi">5</div><b>书面答复</b>12-22 前</div>
+    </div>
+    <div class="grid c2">
+      <div class="kv">
+        <dt>异议类型</dt><dd>金额或账龄不准确</dd>
+        <dt>异议理由</dt><dd>该笔货款对应的 2026-06 送货有 12 吨规格不符，已于 7 月退货，双方未完成对账，不应计为超期。</dd>
+        <dt>已提交材料</dt><dd><div class="evidence"><el-icon><Document /></el-icon>2026-07 退货单（供方 B 仓库签收）.pdf</div></dd>
+        <dt>期望处理</dt><dd>删除该条超期记录</dd>
+      </div>
+      <div>
+        <div class="small muted mb8">处理日志</div>
+        <el-timeline>
+          <el-timeline-item timestamp="2026-12-05 09:30" type="primary">平台已通知报送方举证，期限 7 日</el-timeline-item>
+          <el-timeline-item timestamp="2026-12-03 14:12" type="success">平台受理；异议期间该记录暂停计分 <tbd n="9" /></el-timeline-item>
+          <el-timeline-item timestamp="2026-12-02 10:21">企业提交异议</el-timeline-item>
+        </el-timeline>
+      </div>
+    </div>
+    <div class="row mt12"><el-button size="small" @click="$info('原型演示：补充材料')">补充材料</el-button><el-button size="small" @click="$info('原型演示：撤回异议')">撤回异议</el-button></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">历史异议</div>
+    <el-table :data="hist" size="small">
+      <el-table-column prop="id" label="编号" width="150" />
+      <el-table-column prop="what" label="异议内容" min-width="240" />
+      <el-table-column prop="t" label="提交" width="100" />
+      <el-table-column prop="d" label="答复" width="100" />
+      <el-table-column label="结论" width="110"><template #default="{row}"><el-tag size="small" :type="row.r==='已更正'?'success':'info'">{{ row.r }}</el-tag></template></el-table-column>
+      <el-table-column prop="note" label="说明" min-width="200" />
+    </el-table>
+  </div>
+
+  <el-drawer v-model="form" title="新建异议" size="520px">
+    <el-form label-position="top">
+      <el-form-item label="针对哪条记录"><el-select v-model="rec" style="width:100%"><el-option v-for="r in recs" :key="r" :label="r" :value="r" /></el-select></el-form-item>
+      <el-form-item label="异议类型"><el-radio-group v-model="kind"><el-radio value="amt">金额或账龄不准确</el-radio><el-radio value="paid">已经付清</el-radio><el-radio value="none">不存在这笔交易</el-radio><el-radio value="pub">公开信息已过期</el-radio></el-radio-group></el-form-item>
+      <el-form-item label="理由"><el-input type="textarea" :rows="4" placeholder="说明哪里不对、实际情况是什么" /></el-form-item>
+      <el-form-item label="证明材料（付款凭证、对账单、退货单、法院结案文书等）"><el-upload action="#" :auto-upload="false" multiple><el-button><el-icon><Upload /></el-icon>选择文件</el-button></el-upload></el-form-item>
+      <el-form-item label="联系人"><el-input model-value="刘静 138****6621" /></el-form-item>
+    </el-form>
+    <div class="tip-box small">提交后：1 个工作日内受理并在报告上标注“异议中”；报送方 7 日内举证；平台 20 日内书面答复。核实有误的，报送方须更正，评分随之重算。</div>
+    <template #footer><el-button @click="form=false">取消</el-button><el-button type="primary" @click="form=false;$ok('异议已提交，编号 DS-20261213-0047')">提交异议</el-button></template>
+  </el-drawer>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() {
+    return {
+      form: SCP.qs('new') === '1', kind: 'amt', rec: '供方 A · 2026-11 · 超期 1–30 天',
+      recs: ['供方 A · 2026-11 · 超期 1–30 天', '供方 D · 2026-11 · 超期 91–180 天', '公开信息 · 被告诉讼（如有）'],
+      hist: [
+        { id: 'DS-20260611-0012', what: '供方 D 报送 2026-05 超期 31–60 天，实际已于 5 月 28 日付款', t: '2026-06-11', d: '2026-06-24', r: '已更正', note: '报送方核实回款入账延迟，已更正并重算' },
+        { id: 'DS-20260308-0004', what: '公开信息中 2024 年的执行案件已结案', t: '2026-03-08', d: '2026-03-15', r: '已更正', note: '已标为“历史”，不再计入当前风险' },
+        { id: 'DS-20251120-0019', what: '供方A 报送 2025-10 超期 61–90 天金额有误', t: '2025-11-20', d: '2025-12-09', r: '维持原记录', note: '报送方提供对账单与催款记录，记录属实' },
+      ],
+    };
+  },
+});
+</script>
+</body>
+</html>

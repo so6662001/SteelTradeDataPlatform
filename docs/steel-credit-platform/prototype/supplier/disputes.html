@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>待举证异议 · 供方端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="supplier" active="disputes" title="待举证异议" :ph="2"
+  desc="被评价企业对本企业报送的记录提出异议时，平台会请本企业在 7 日内举证。举证材料只给平台核查人员看，不转给异议企业。">
+  <div class="grid c-2-1">
+    <div class="card">
+      <div class="card-title">异议 DS-20261202-0031<small>淮安金桥市政工程有限公司</small><div class="right"><span class="sla warn">举证期剩 6 天（2026-12-19 截止）</span></div></div>
+      <div class="flow mb16">
+        <div class="fs done"><div class="fi">✓</div><b>企业提交</b>12-02</div>
+        <div class="fs done"><div class="fi">✓</div><b>平台受理</b>12-03</div>
+        <div class="fs doing"><div class="fi">3</div><b>报送方举证</b>本企业 · 7 日内</div>
+        <div class="fs"><div class="fi">4</div><b>平台核查</b></div>
+        <div class="fs"><div class="fi">5</div><b>答复企业</b>12-22 前</div>
+      </div>
+      <div class="kv">
+        <dt>被异议的记录</dt><dd>本企业报送的 2026-09 账龄表：超期 61–90 天 <b class="num">120,000</b> 元</dd>
+        <dt>异议理由</dt><dd>“该笔货款对应的 2026-06 送货有 12 吨规格不符，已于 7 月退货，双方未完成对账，不应计为超期。”</dd>
+        <dt>异议企业材料</dt><dd>退货单扫描件 1 份（平台已核验，内容不向本企业展示）</dd>
+        <dt>异议期间</dt><dd>该记录在报告上标注“异议中”，暂停计分 <tbd n="9" t="异议期间是否暂停计分、举证超期如何处理，见【待定 9】" /></dd>
+      </div>
+      <el-divider />
+      <el-form label-position="top">
+        <el-form-item label="本企业的处理意见">
+          <el-radio-group v-model="opt">
+            <el-radio value="keep">坚持原报送，提供证据</el-radio>
+            <el-radio value="fix">部分有误，更正金额</el-radio>
+            <el-radio value="drop">同意撤回该记录</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="opt==='fix'" label="更正后的超期金额（元）"><el-input-number v-model="fixAmt" :min="0" :step="10000" /></el-form-item>
+        <el-form-item v-if="opt!=='drop'" label="证据材料（对账单、送货签收单、发票、催款记录等）">
+          <div style="width:100%">
+            <div class="evidence" v-for="f in files" :key="f"><el-icon><Document /></el-icon>{{ f }}<el-button link size="small" style="margin-left:auto" @click="files.splice(files.indexOf(f),1)">移除</el-button></div>
+            <el-button size="small" @click="files.push('补充材料_' + (files.length+1) + '.pdf')"><el-icon><Upload /></el-icon>上传文件</el-button>
+          </div>
+        </el-form-item>
+        <el-form-item label="说明"><el-input type="textarea" :rows="3" v-model="note" /></el-form-item>
+      </el-form>
+      <el-button type="primary" @click="$ok('举证已提交，平台将在 5 个工作日内核查')">提交</el-button>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">举证须知</div>
+        <ul class="small" style="margin:0;padding-left:18px;line-height:1.9;color:#4a5568">
+          <li>平台只核查“事实是否成立”：欠款金额、到期日、是否已对账。</li>
+          <li>超过举证期未回复的，该记录按“无法证实”处理，从评价中移除 <tbd n="9" />。</li>
+          <li>经核查报送有误的，本企业须在 3 个工作日内更正；同一季度错报 3 次以上会影响互惠资格。</li>
+          <li>不得与异议企业私下约定“撤回异议换条件”。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">历史异议<small>近 12 个月</small></div>
+        <el-table :data="hist" size="small">
+          <el-table-column prop="id" label="编号" width="130" />
+          <el-table-column prop="co" label="异议企业" min-width="120" />
+          <el-table-column label="结论" width="86"><template #default="{row}"><el-tag size="small" :type="row.r==='维持'?'success':row.r==='更正'?'warning':'info'">{{ row.r }}</el-tag></template></el-table-column>
+        </el-table>
+      </div>
+    </div>
+  </div>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() {
+    return {
+      opt: 'keep', fixAmt: 60000,
+      files: ['2026-06 送货签收单（金桥项目部签字）.pdf', '2026-08 对账单（对方未盖章）.pdf', '2026-10 催款函及快递签收记录.pdf'],
+      note: '退货 12 吨已在 7 月冲减，冲减后剩余 120,000 元于 2026-07-15 到期，对方至 10 月仍未支付，有催款记录。',
+      hist: [
+        { id: 'DS-20260716-0009', co: '常州某建材商行', r: '更正' },
+        { id: 'DS-20260402-0003', co: '无锡某钢构公司', r: '维持' },
+        { id: 'DS-20260119-0001', co: '南通某工程公司', r: '撤回' },
+      ],
+    };
+  },
+});
+</script>
+</body>
+</html>

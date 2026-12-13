@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>权益与用量 · 供方端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="supplier" active="plan" title="权益与用量" :ph="2"
+  desc="互惠模式下，按时报送的供方免费使用欠款客户的多方信息和每月 300 家新客户查询；全量客户监控、接口和增值服务另行收费。">
+  <template #actions><tbd n="15" t="收费项目和价格由业务方决定，原型价格一律写“待定”，见【待定 15】" /></template>
+
+  <div class="grid c4">
+    <div class="stat"><div class="label">当前权益</div><div class="value" style="font-size:20px">互惠基础版</div><div class="foot"><span class="free-badge">免费</span><span>条件：按月报送且达标</span></div></div>
+    <div class="stat"><div class="label">本月查询</div><div class="value num">212<span class="unit">/ 300 家</span></div><el-progress :percentage="70.7" :show-text="false" class="mt8" /></div>
+    <div class="stat"><div class="label">免费监控（欠款客户）</div><div class="value num">173<span class="unit">家</span></div><div class="foot"><span>有超期欠款的客户全部免费</span></div></div>
+    <div class="stat"><div class="label">其余客户监控</div><div class="value num">1,985<span class="unit">家</span></div><div class="foot"><span>基础版只看本企业数据与公开提示</span></div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">权益方案<small>价格为待定；不向被评价企业收取任何费用</small></div>
+    <div class="grid c4">
+      <div class="plan-card" v-for="p in plans" :key="p.n" :class="{on:p.on}">
+        <el-tag v-if="p.on" class="ribbon" size="small">当前</el-tag>
+        <h4>{{ p.n }}</h4><div class="small muted">{{ p.who }}</div>
+        <div class="pp" :style="{color:p.free?'#18a058':''}">{{ p.price }}</div>
+        <ul><li v-for="x in p.items" :key="x">{{ x }}</li></ul>
+        <el-button class="mt12" style="width:100%" :type="p.on?'':'primary'" :disabled="p.on" @click="$info('原型演示：联系客户经理开通')">{{ p.on ? '使用中' : '咨询开通' }}</el-button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid c2">
+    <div class="card">
+      <div class="card-title">近 6 个月用量</div>
+      <ve-chart :option="useOpt" :height="230" />
+    </div>
+    <div class="card">
+      <div class="card-title">增值服务（第三方合作）<small>平台只做信息对接，不收被评价企业的钱</small></div>
+      <div class="comp-row" v-for="s in svc" :key="s.t" style="cursor:default">
+        <div class="flex1"><div class="cn" style="font-size:14px">{{ s.t }}</div><div class="cm">{{ s.d }}</div></div>
+        <el-button size="small" @click="$info('原型演示：提交意向')">了解</el-button>
+      </div>
+      <div class="disclaimer">红线：不向被评价企业收取删除、修复、“提分”费用；不出售报送方原始数据；不按评价结果向第三方收取推荐费以外的费用。</div>
+    </div>
+  </div>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() {
+    return {
+      plans: [
+        { n: '互惠基础版', who: '按月报送且达标的供方', price: '免费', free: true, on: true, items: ['欠款客户的多方付款信息与预警', '每月 300 家新客户查询', '应收看板、账龄报送', '公开信息风险提示'] },
+        { n: '全量监控版', who: '客户多、要盯全部客户的供方', price: '年费 · 待定', items: ['全部赊销客户的多方变化监控', '按客户规模分档（2,000 / 5,000 / 10,000 家以上）', '查询不限量（合理使用）', '每日预警汇总与导出'] },
+        { n: '接口版', who: '要接进 ERP 的供方', price: '按调用量 · 待定', items: ['下单前自动查分档、额度系数', '月末账龄自动报送', '事件回调', '技术支持'] },
+        { n: '钢厂 / 集团版', who: '钢厂、大型集团供应链公司', price: '定制 · 待定', items: ['多个子公司统一管理', '经销商与终端客户风险看板', '专属数据核对', '私有化报表'] },
+      ],
+      svc: [
+        { t: '信用保险', d: '对“低风险 / 较低风险”客户的应收投保，保险公司参考平台分档定价' },
+        { t: '应收账款保理', d: '把优质客户的应收转给保理公司提前回款' },
+        { t: '律师催收对接', d: '严重超期欠款对接合作律所，平台不参与催收' },
+        { t: '行业付款指数报告', d: '按地区、下游行业的匿名汇总，季度发布' },
+      ],
+    };
+  },
+  computed: {
+    useOpt() {
+      return {
+        grid: { left: 44, right: 16, top: 30, bottom: 24 }, tooltip: { trigger: 'axis' }, legend: { top: 0, left: 'center', textStyle: { fontSize: 12 } },
+        xAxis: { type: 'category', data: ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'] }, yAxis: { type: 'value' },
+        series: [
+          { name: '新客户查询（家）', type: 'bar', data: [156, 188, 241, 276, 298, 212], itemStyle: { color: '#2b6fd6' }, markLine: { symbol: 'none', lineStyle: { color: '#e8590c', type: 'dashed' }, label: { formatter: '免费额度 300', fontSize: 10 }, data: [{ yAxis: 300 }] } },
+          { name: '预警（条）', type: 'line', data: [38, 41, 52, 49, 61, 27], itemStyle: { color: '#f0a020' } },
+        ],
+      };
+    },
+  },
+});
+</script>
+</body>
+</html>

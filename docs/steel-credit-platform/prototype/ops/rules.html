@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>评分规则与版本 · 运营后台 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="ops" active="rules" title="评分规则与版本"
+  desc="评分规则每次调整都有版本号、调整说明和回测记录，结果里标明所用版本。规则修改须经风控委员会审批后发布。">
+  <template #actions>
+    <el-select v-model="ver" style="width:200px"><el-option v-for="v in versions" :key="v.v" :label="v.v + '（' + v.s + '）'" :value="v.v" /></el-select>
+    <el-button type="primary" @click="$info('原型演示：基于当前版本新建草稿')"><el-icon><Plus /></el-icon>新建草稿</el-button>
+  </template>
+
+  <div class="grid c-3-2">
+    <div class="card">
+      <div class="card-title">维度与权重<small>{{ ver }} · 供方报送 60 分 + 公开数据 40 分</small></div>
+      <el-table :data="dims" size="small">
+        <el-table-column prop="t" label="维度" width="140" />
+        <el-table-column prop="src" label="数据来源" width="90" />
+        <el-table-column label="权重" width="110"><template #default="{row}"><el-slider v-model="row.w" :max="60" size="small" disabled /></template></el-table-column>
+        <el-table-column prop="w" label="分值" width="60" align="right" />
+        <el-table-column prop="items" label="主要指标" min-width="240" />
+      </el-table>
+      <div class="disclaimer">维度、权重和数据来源类别对外公开；各指标的具体分数表不公开，避免被针对性规避（附件一第 11 节）。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">回测：各档 6 个月内出现严重超期的比例<small>种子供方 2024–2025 历史数据</small></div>
+      <ve-chart :option="btOpt" :height="250" />
+      <div class="small muted">分档越差，后续严重超期比例越高，且逐档拉开，说明分档有区分力。</div>
+    </div>
+  </div>
+
+  <div class="grid c2">
+    <div class="card">
+      <div class="card-title">直接定档与封顶</div>
+      <table class="plain-table small">
+        <tr><th style="width:110px">规则</th><th>情形</th></tr>
+        <tr v-for="r in caps" :key="r.c"><td><el-tag size="small" :type="r.type" effect="plain">{{ r.k }}</el-tag></td><td>{{ r.c }}</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">风险分档与数据充分程度</div>
+      <el-table :data="bands" size="small">
+        <el-table-column label="分档" width="120"><template #default="{row}"><risk-tag :band="row.k" /></template></el-table-column>
+        <el-table-column prop="range" label="分数" width="80" />
+        <el-table-column prop="coef" label="系数" width="60" />
+        <el-table-column prop="share" label="当前占比" width="90" align="right" />
+      </el-table>
+      <div class="kv mt12 small">
+        <dt>充分</dt><dd>{{ $SUFF.full.tip }}</dd>
+        <dt>有限</dt><dd>{{ $SUFF.limited.tip }}</dd>
+        <dt>仅公开信息</dt><dd>{{ $SUFF.public.tip }}</dd>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">版本记录</div>
+    <el-table :data="versions" size="small">
+      <el-table-column prop="v" label="版本" width="140" />
+      <el-table-column label="状态" width="90"><template #default="{row}"><el-tag size="small" :type="row.s==='生效中'?'success':row.s==='草稿'?'warning':'info'">{{ row.s }}</el-tag></template></el-table-column>
+      <el-table-column prop="d" label="发布日期" width="110" />
+      <el-table-column prop="note" label="调整说明" min-width="300" />
+      <el-table-column prop="eval" label="评估结论" min-width="200" />
+      <el-table-column prop="by" label="审批" width="110" />
+    </el-table>
+  </div>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() {
+    const items = { pay: '超期金额占比、超期天数、超期供方数、回款稳定性、近 3 个月趋势', debt: '已知欠款相对交易规模、短期内多家新增赊账', legal: '被执行、限制高消费、作为被告的买卖合同纠纷', admin: '经营异常、欠税、重大税收违法', entity: '成立年限、实缴比例、法定代表人与股东变更、股权出质', bill: '到期未兑付票据、对账配合情况' };
+    const share = { low: '41.2%', lower: '27.5%', mid: '14.8%', high: '6.1%', top: '3.4%', none: '7.0%' };
+    return {
+      ver: 'v1.0-试点',
+      dims: SCP.DIMS.map((d) => Object.assign({}, d, { items: items[d.k] })),
+      bands: Object.keys(SCP.BANDS).map((k) => Object.assign({ k, share: share[k] }, SCP.BANDS[k], { coef: SCP.BANDS[k].coef == null ? '—' : SCP.BANDS[k].coef })),
+      caps: [
+        { k: '直接高风险', type: 'danger', c: '当前被列为失信被执行人且未履行' },
+        { k: '直接高风险', type: 'danger', c: '法院已受理破产清算' },
+        { k: '直接高风险', type: 'danger', c: '已吊销、注销，或已发布清算、简易注销公告' },
+        { k: '直接高风险', type: 'danger', c: '3 家及以上互不关联的供方同时报送超期 90 天以上，且该部分占已知欠款一半以上' },
+        { k: '最高中等', type: 'warning', c: '当前被限制高消费，或有金额较大的未执行完毕被执行记录' },
+        { k: '最高中等', type: 'warning', c: '当前有到期未兑付的票据' },
+        { k: '单一来源', type: 'info', c: '负面只来自一家供方且无印证：最多下调一档，标注“单一来源，待印证”' },
+        { k: '不计入', type: 'info', c: '报送方与被评价企业有竞争或关联关系：抽查或举证通过前不计入' },
+      ],
+      versions: [
+        { v: 'v1.1-草稿', s: '草稿', d: '—', note: '“对账与票据配合”权重 5 → 8，“主体稳定性”10 → 7；加入“季节性回款”修正', eval: '回测中', by: '—' },
+        { v: 'v1.0-试点', s: '生效中', d: '2026-10-15', note: '试点首版；分档界线按种子供方历史数据校准（较高风险由 45 下调到 40）', eval: '区分力 KS 0.41，各档严重超期比例单调', by: '风控委员会' },
+        { v: 'v0.9-内测', s: '已停用', d: '2026-08-01', note: '内部测试版，仅种子供方可见', eval: 'KS 0.36；“有限”档误判偏多', by: '风控委员会' },
+      ],
+    };
+  },
+  computed: {
+    btOpt() {
+      const ks = ['low', 'lower', 'mid', 'high', 'top'];
+      return {
+        grid: { left: 40, right: 10, top: 20, bottom: 24 }, tooltip: { trigger: 'axis', valueFormatter: (v) => v + '%' },
+        xAxis: { type: 'category', data: ks.map((k) => SCP.BANDS[k].t), axisLabel: { fontSize: 11 } }, yAxis: { type: 'value', axisLabel: { formatter: '{value}%' } },
+        series: [{ type: 'bar', barWidth: 34, data: [0.8, 2.6, 7.9, 18.4, 41.7].map((v, i) => ({ value: v, itemStyle: { color: SCP.BANDS[ks[i]].c } })), label: { show: true, position: 'top', formatter: '{c}%', fontSize: 11 } }],
+      };
+    },
+  },
+});
+</script>
+</body>
+</html>

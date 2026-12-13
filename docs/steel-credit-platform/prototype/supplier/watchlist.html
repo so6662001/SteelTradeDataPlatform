@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>客户监控 · 供方端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="supplier" active="watchlist" title="客户监控" :ph="2"
+  desc="本企业报送过的赊销客户自动进入监控，分档变化和风险信号会推送到预警中心。也可以手动加入潜在客户。">
+  <template #actions>
+    <el-button @click="$file('导出监控名单 Excel')"><el-icon><Download /></el-icon>导出</el-button>
+    <el-button type="primary" @click="add=true"><el-icon><Plus /></el-icon>手动加入</el-button>
+  </template>
+
+  <div class="status-line">
+    <span>监控中 <b>2,158</b> 家（自动 2,146 · 手动 12）</span>
+    <span>本月分档下调 <b class="up">27</b> 家 · 上调 <b class="down">19</b> 家</span>
+    <span>监控费用：互惠模式下<b>本企业欠款客户免费</b>，其余客户全量监控按年费 <tbd n="15" /></span>
+  </div>
+
+  <shared-gate v-if="!$shared()" class="mb16" what="平台评分与多方变化监控"></shared-gate>
+
+  <div class="card">
+    <div class="row mb8" style="gap:10px">
+      <el-input v-model="kw" placeholder="客户名称" clearable style="width:220px"><template #prefix><el-icon><Search /></el-icon></template></el-input>
+      <el-radio-group v-model="band" size="default">
+        <el-radio-button value="">全部</el-radio-button>
+        <el-radio-button v-for="(b,k) in $BANDS" :key="k" :value="k">{{ b.t }}</el-radio-button>
+      </el-radio-group>
+      <el-checkbox v-model="onlyDown">只看本月下调</el-checkbox>
+      <el-checkbox v-model="onlyMine">只看有应收</el-checkbox>
+      <span class="muted small" style="margin-left:auto">演示数据只列 10 家</span>
+    </div>
+    <el-table :data="rows" size="small" @row-click="r=>$go('report.html?id='+r.id)" style="cursor:pointer" :default-sort="{prop:'score',order:'ascending'}">
+      <el-table-column label="客户" min-width="210" fixed><template #default="{row}"><a>{{ row.name }}</a><div class="small muted">{{ row.city }}</div></template></el-table-column>
+      <el-table-column label="风险分档" width="118"><template #default="{row}"><risk-tag v-if="$shared() || row.suff==='public'" :band="row.suff!=='public' ? row.band : 'none'" /><el-tag v-else size="small" type="info">暂不可见</el-tag></template></el-table-column>
+      <el-table-column prop="score" label="分数" width="74" sortable align="right"><template #default="{row}"><b class="num">{{ $shared() && row.score!=null ? row.score : '—' }}</b></template></el-table-column>
+      <el-table-column label="较上月" width="80" align="right"><template #default="{row}"><span v-if="$shared() && row.prev!=null" :class="row.score<row.prev?'up':'down'">{{ row.score<row.prev ? '↓' + (row.prev-row.score) : row.score>row.prev ? '↑' + (row.score-row.prev) : '—' }}</span><span v-else class="muted">—</span></template></el-table-column>
+      <el-table-column label="充分程度" width="96"><template #default="{row}"><el-tag v-if="$shared() || row.suff==='public'" size="small" effect="plain" :type="$SUFF[row.suff].type">{{ $SUFF[row.suff].t }}</el-tag><span v-else class="muted">—</span></template></el-table-column>
+      <el-table-column label="公开信息" width="110"><template #default="{row}"><span :style="{color:$PUBLIC_HINT[row.pub.hint].c}">{{ $PUBLIC_HINT[row.pub.hint].t }}</span></template></el-table-column>
+      <el-table-column label="本企业应收" width="110" align="right"><template #default="{row}"><span class="num">{{ row.my ? $wan(row.my.bal) : '—' }}</span><span v-if="row.my"> 万</span></template></el-table-column>
+      <el-table-column label="本企业超期" width="110" align="right"><template #default="{row}"><span class="num up" v-if="row.my && overOf(row)">{{ $wan(overOf(row)) }} 万</span><span v-else class="muted">—</span></template></el-table-column>
+      <el-table-column label="最新信号" min-width="220"><template #default="{row}"><template v-if="sig(row)"><el-tag size="small" :type="$SEV[sig(row).sev]" effect="dark" style="margin-right:6px">{{ sig(row).sev }}</el-tag>{{ sig(row).t }}</template><span v-else class="muted">—</span></template></el-table-column>
+      <el-table-column label="来源" width="70"><template #default="{row}">{{ row.my ? '自动' : '手动' }}</template></el-table-column>
+    </el-table>
+  </div>
+
+  <el-dialog v-model="add" title="手动加入监控" width="460px">
+    <el-form label-position="top">
+      <el-form-item label="企业名称或统一社会信用代码"><el-input placeholder="例如：扬州润丰物资有限公司" /></el-form-item>
+      <el-form-item label="加入原因（必填，用于合规抽查）"><el-select model-value="正在洽谈的新客户" style="width:100%"><el-option label="正在洽谈的新客户" value="正在洽谈的新客户" /><el-option label="已签合同、尚未发货" value="已签合同、尚未发货" /></el-select></el-form-item>
+    </el-form>
+    <div class="tip-box small">手动监控的企业，每家每月计 1 次查询额度；连续 3 个月没有交易会提醒移出。</div>
+    <template #footer><el-button @click="add=false">取消</el-button><el-button type="primary" @click="add=false;$ok('已加入监控')">加入</el-button></template>
+  </el-dialog>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() { return { kw: '', band: SCP.qs('band') || '', onlyDown: false, onlyMine: false, add: false }; },
+  computed: {
+    rows() {
+      const sh = this.$shared();
+      return SCP.C.filter((c) => {
+        const b = sh && c.suff !== 'public' ? c.band : 'none';
+        if (this.band && b !== this.band) return false;
+        if (this.kw && !c.name.includes(this.kw)) return false;
+        if (this.onlyDown && !(c.prev != null && c.score < c.prev)) return false;
+        if (this.onlyMine && !c.my) return false;
+        return true;
+      });
+    },
+  },
+  methods: {
+    overOf(c) { return c.my ? c.my.over.reduce((a, b) => a + b, 0) : 0; },
+    sig(c) { const s = (c.signals || []).filter((x) => this.$shared() || x.cat === '公开数据'); return s[0]; },
+  },
+});
+</script>
+</body>
+</html>

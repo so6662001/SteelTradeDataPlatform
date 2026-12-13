@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>企业信用查询 · 供方端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="supplier" active="search" title="企业信用查询" :ph="2"
+  desc="输入企业名称或统一社会信用代码查一家采购企业的付款信用。每次查询都要选用途，并会记入对方可见的“被查询记录”。">
+  <div class="search-hero">
+    <h2>查一家企业的付款信用</h2>
+    <p>覆盖江苏试点圈 {{ $fmt(41260) }} 家采购企业；其中 {{ $fmt(12870) }} 家有成员供方报送的付款记录，其余只有公开信息。</p>
+    <div class="row" style="gap:10px;flex-wrap:nowrap">
+      <el-input v-model="kw" size="large" clearable placeholder="企业名称 / 统一社会信用代码，例如：常州鼎盛、宏远、91320500" @keyup.enter="doSearch" style="flex:1">
+        <template #prefix><el-icon><Search /></el-icon></template>
+      </el-input>
+      <el-select v-model="purpose" size="large" style="width:200px" placeholder="查询用途（必选）">
+        <el-option v-for="p in purposes" :key="p" :label="p" :value="p" />
+      </el-select>
+      <el-button size="large" type="primary" @click="doSearch">查询</el-button>
+    </div>
+    <div class="small mt12" style="color:#c9d8ee">
+      本月互惠额度已用 <b style="color:#fff">212 / 300</b> 家 · 同一企业当月重复查看只计 1 次 · 已关注的赊销客户查看不计次
+      <tbd n="15" t="互惠免费额度与超出后的计费方式，见【待定 15】" />
+    </div>
+  </div>
+
+  <div class="grid c-3-2">
+    <div class="card">
+      <div class="card-title">查询结果<small v-if="searched">共 {{ list.length }} 家 · 用途：{{ purpose }}</small><small v-else>示例：先看试点圈内的演示企业</small></div>
+      <div v-if="!list.length" class="empty-block"><div class="big"><el-icon><Search /></el-icon></div>没有找到匹配的企业。平台只收录工商登记在册的企业；个体户与自然人不在评价范围内。</div>
+      <div class="comp-row" v-for="c in list" :key="c.id" @click="open(c)">
+        <div class="cs" v-if="$shared() && c.suff!=='public'"><b :style="{color:$BANDS[c.band].c}">{{ c.score }}</b><span>交易信用分</span></div>
+        <div class="cs" v-else><b style="font-size:15px;line-height:1.6" :style="{color:$PUBLIC_HINT[c.pub.hint].c}">{{ $PUBLIC_HINT[c.pub.hint].t.slice(0,4) }}</b><span>公开信息</span></div>
+        <div class="flex1">
+          <div class="cn">{{ c.name }}</div>
+          <div class="cm"><span>{{ c.code }}</span><span>{{ c.city }}</span><span>成立 {{ c.est }}</span><span>{{ c.status }}</span><span v-if="c.my" style="color:#2b6fd6">本企业赊销客户</span></div>
+        </div>
+        <div style="text-align:right">
+          <risk-tag v-if="$shared() && c.suff!=='public'" :band="c.band" /><risk-tag v-else-if="c.suff==='public'" band="none" /><el-tag v-else size="small" type="info">评分暂不可见</el-tag>
+          <div class="small muted mt8" v-if="$shared() || c.suff==='public'">数据充分程度：{{ $SUFF[c.suff].t }}</div>
+        </div>
+        <el-icon style="color:#b7c0cc"><ArrowRight /></el-icon>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">最近查询<small>本企业账号近 30 天</small></div>
+        <el-table :data="recent" size="small">
+          <el-table-column prop="t" label="时间" width="100" />
+          <el-table-column label="企业" min-width="150"><template #default="{row}"><a :href="'report.html?id='+row.id">{{ name(row.id) }}</a></template></el-table-column>
+          <el-table-column prop="p" label="用途" width="92" />
+          <el-table-column prop="u" label="查询人" width="64" />
+        </el-table>
+      </div>
+      <div class="card">
+        <div class="card-title">查询规则</div>
+        <ul class="small" style="margin:0;padding-left:18px;line-height:1.9;color:#4a5568">
+          <li>只能为<b>赊销前审查、存量客户复查、新客户准入、合同签订</b>等与本企业交易直接相关的用途查询。</li>
+          <li>不得查询与本企业无业务往来意向的企业；平台按月抽查异常查询（如短时间批量查询同行的客户）。</li>
+          <li>被查询企业可免费看到“被查询记录”：时间、用途、查询方类别（钢贸商/钢厂），<b>不显示查询方名称</b>。</li>
+          <li>报告只能本企业内部使用，不得转给第三方，不得用于与其他企业约定交易条件。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <el-dialog v-model="confirm" title="确认查询" width="460px">
+    <p class="small" style="line-height:1.8;margin:0">即将查看 <b>{{ pick && pick.name }}</b> 的信用报告。</p>
+    <div class="kv mt12"><dt>查询用途</dt><dd>{{ purpose }}</dd><dt>计入额度</dt><dd>{{ pick && pick.my ? '本企业赊销客户，不计次' : '本月计 1 家（剩余 88 家）' }}</dd><dt>对方可见</dt><dd>查询时间、用途、查询方类别“钢贸商”</dd></div>
+    <template #footer><el-button @click="confirm=false">取消</el-button><el-button type="primary" @click="$go('report.html?id='+pick.id)">确认并查看</el-button></template>
+  </el-dialog>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() {
+    return {
+      kw: '', purpose: '赊销前审查', purposes: ['赊销前审查', '存量客户复查', '新客户准入', '合同签订前核实'],
+      searched: false, list: SCP.C.slice(), confirm: false, pick: null,
+      recent: [
+        { t: '12-13 14:32', id: 'c01', p: '存量客户复查', u: '王建国' },
+        { t: '12-12 10:05', id: 'c05', p: '新客户准入', u: '张敏' },
+        { t: '12-11 16:40', id: 'c07', p: '赊销前审查', u: '张敏' },
+        { t: '12-09 09:12', id: 'c04', p: '存量客户复查', u: '王建国' },
+        { t: '12-06 15:27', id: 'c10', p: '合同签订前核实', u: '李娜' },
+      ],
+    };
+  },
+  methods: {
+    doSearch() {
+      if (!this.purpose) { ElementPlus.ElMessage.warning('请先选择查询用途'); return; }
+      const k = this.kw.trim();
+      this.list = SCP.C.filter((c) => !k || c.name.includes(k) || c.code.includes(k.toUpperCase()));
+      this.searched = true;
+    },
+    open(c) { this.pick = c; this.confirm = true; },
+    name(id) { return SCP.byId(id).name; },
+  },
+});
+</script>
+</body>
+</html>

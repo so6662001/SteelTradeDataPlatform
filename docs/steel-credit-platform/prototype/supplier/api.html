@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>开放接口 · 供方端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="supplier" active="api" title="开放接口" :ph="3"
+  desc="把账龄报送和信用查询接进本企业的 ERP：下单时自动查分档、超额度自动拦截，月末自动报送账龄表。">
+  <template #actions><el-button @click="$file('下载接口文档 PDF')"><el-icon><Document /></el-icon>接口文档</el-button><el-button type="primary" @click="$ok('已创建应用（演示）')"><el-icon><Plus /></el-icon>创建应用</el-button></template>
+
+  <div class="card">
+    <div class="card-title">我的应用</div>
+    <el-table :data="apps" size="small">
+      <el-table-column prop="n" label="应用名称" min-width="140" />
+      <el-table-column prop="id" label="AppID" width="170"><template #default="{row}"><span class="code">{{ row.id }}</span></template></el-table-column>
+      <el-table-column label="密钥" width="200"><template #default="{row}"><span class="code">{{ row.show ? row.key : '••••••••••••' + row.key.slice(-4) }}</span><el-button link size="small" @click="row.show=!row.show">{{ row.show?'隐藏':'查看' }}</el-button></template></el-table-column>
+      <el-table-column prop="scope" label="权限" min-width="200" />
+      <el-table-column prop="ip" label="IP 白名单" width="150" />
+      <el-table-column label="状态" width="80"><template #default="{row}"><el-tag size="small" type="success">{{ row.s }}</el-tag></template></el-table-column>
+      <el-table-column label="操作" width="120"><template #default><el-button link size="small" type="primary" @click="$ok('密钥已重置（演示）')">重置密钥</el-button></template></el-table-column>
+    </el-table>
+  </div>
+
+  <div class="grid c-3-2">
+    <div class="card"><div class="card-title">近 30 天调用量<small>次/天</small></div><ve-chart :option="useOpt" :height="230" /></div>
+    <div class="card">
+      <div class="card-title">事件回调<small>预警实时推送到本企业系统</small></div>
+      <el-form label-position="top" size="small">
+        <el-form-item label="回调地址"><el-input model-value="https://erp.huajin-steel.example/api/credit/callback" /></el-form-item>
+        <el-form-item label="签名方式"><el-radio-group model-value="hmac"><el-radio value="hmac">HMAC-SHA256</el-radio><el-radio value="sm3">SM3</el-radio></el-radio-group></el-form-item>
+        <el-form-item label="订阅事件"><el-checkbox-group :model-value="['band.down','signal.high','dispute.new']"><el-checkbox value="band.down">分档下调</el-checkbox><el-checkbox value="signal.high">高等级信号</el-checkbox><el-checkbox value="dispute.new">新异议待举证</el-checkbox><el-checkbox value="report.ready">报送回执</el-checkbox></el-checkbox-group></el-form-item>
+      </el-form>
+      <el-button size="small" @click="$ok('测试推送成功：HTTP 200，耗时 86ms')">发送测试</el-button>
+    </div>
+  </div>
+
+  <div class="grid c2">
+    <div class="card">
+      <div class="card-title">接口清单<small>附件二第 5 节</small></div>
+      <el-table :data="eps" size="small">
+        <el-table-column label="方法" width="70"><template #default="{row}"><el-tag size="small" :type="row.m==='GET'?'success':'warning'" effect="plain">{{ row.m }}</el-tag></template></el-table-column>
+        <el-table-column label="路径" min-width="200"><template #default="{row}"><span class="code">{{ row.p }}</span></template></el-table-column>
+        <el-table-column prop="d" label="说明" min-width="180" />
+      </el-table>
+    </div>
+    <div class="card">
+      <div class="card-title">示例：下单前查分档</div>
+      <pre class="formula" style="margin:0;white-space:pre-wrap">GET /v1/credit/companies/91320400MA1XDS0001/summary?purpose=PRE_CREDIT
+Authorization: SCP-HMAC appid=ap_huajin_erp, ts=1797150720, sign=…
+
+200 OK
+{
+  "code": "91320400MA1XDS0001",
+  "score": 42,
+  "band": "HIGH",            // 较高风险
+  "band_coef": 0.2,
+  "sufficiency": "FULL",
+  "pay_index": 38,
+  "reasons": ["PAY-MULTI-SUPPLIER-OVERDUE", "PAY-OVERDUE-RATIO-UP", "LEGAL-EXECUTED"],
+  "signals_30d": 3,
+  "in_dispute": false,
+  "rule_version": "v1.0-pilot",
+  "as_of": "2026-11-30"
+}</pre>
+      <div class="disclaimer">接口返回与页面报告同一口径，不返回报送方名称和多方精确金额；每次调用同样记入被查询记录。</div>
+    </div>
+  </div>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() {
+    return {
+      apps: Vue.reactive([
+        { n: 'ERP 下单校验', id: 'ap_huajin_erp', key: 'sk_live_7Fq2Lw9Xc3Hd81bK', scope: '信用摘要查询、额度系数、事件回调', ip: '58.213.**.10', s: '启用', show: false },
+        { n: '月末账龄自动报送', id: 'ap_huajin_aging', key: 'sk_live_P0aN4mZt6Yv2Re5J', scope: '账龄报送、报送回执', ip: '58.213.**.10', s: '启用', show: false },
+      ]),
+      eps: [
+        { m: 'POST', p: '/v1/aging/batches', d: '提交月度账龄表（分批，单批 ≤ 5,000 行）' },
+        { m: 'GET', p: '/v1/aging/batches/{id}', d: '查询校验结果与回执' },
+        { m: 'GET', p: '/v1/credit/companies/{code}/summary', d: '信用摘要：分数、分档、系数、原因码' },
+        { m: 'GET', p: '/v1/credit/companies/{code}/report', d: '完整报告（计入查询额度）' },
+        { m: 'POST', p: '/v1/watchlist', d: '批量加入 / 移出监控' },
+        { m: 'GET', p: '/v1/alerts', d: '拉取预警（也可用回调）' },
+      ],
+    };
+  },
+  computed: {
+    useOpt() {
+      const days = Array.from({ length: 30 }, (_, i) => { const d = new Date(2026, 10, 14 + i); return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); });
+      const q = days.map((_, i) => (i % 7 === 5 || i % 7 === 6 ? 40 + (i * 7) % 30 : 260 + ((i * 37) % 120)));
+      return {
+        grid: { left: 44, right: 16, top: 30, bottom: 24 }, tooltip: { trigger: 'axis' }, legend: { top: 0, left: 'center', textStyle: { fontSize: 12 } },
+        xAxis: { type: 'category', data: days, axisLabel: { fontSize: 10 } }, yAxis: { type: 'value' },
+        series: [
+          { name: '摘要查询', type: 'bar', stack: 'a', data: q, itemStyle: { color: '#2b6fd6' } },
+          { name: '完整报告', type: 'bar', stack: 'a', data: q.map((x) => Math.round(x / 18)), itemStyle: { color: '#f0a020' } },
+        ],
+      };
+    },
+  },
+});
+</script>
+</body>
+</html>

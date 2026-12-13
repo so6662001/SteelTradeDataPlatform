@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>报送质量管理 · 运营后台 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="ops" active="quality" title="报送质量管理"
+  desc="盯住每家供方的报送是否按时、是否全量、是否属实。发现异常（如突然大量报超期、只报部分客户）先冻结再核查，防止恶意报送。">
+  <div class="grid c4">
+    <div class="stat" v-for="k in kpis" :key="k.l"><div class="label">{{ k.l }}</div><div class="value num" :style="{color:k.c}">{{ k.v }}<span class="unit">{{ k.u }}</span></div><div class="foot"><span>{{ k.f }}</span></div></div>
+  </div>
+
+  <div class="grid c-3-2">
+    <div class="card">
+      <div class="card-title">成员供方报送情况<small>2026-11 账期</small></div>
+      <el-table :data="sups" size="small">
+        <el-table-column prop="n" label="供方" min-width="170" />
+        <el-table-column prop="cnt" label="客户数" width="80" align="right" />
+        <el-table-column label="按时" width="60"><template #default="{row}"><el-icon :style="{color:row.ontime?'#18a058':'#d93026'}"><component :is="row.ontime?'CircleCheck':'CircleClose'" /></el-icon></template></el-table-column>
+        <el-table-column label="覆盖率" width="120"><template #default="{row}"><el-progress :percentage="row.cover" :stroke-width="6" :status="row.cover<90?'exception':'success'" /></template></el-table-column>
+        <el-table-column prop="err" label="抽查差错" width="80" align="right" />
+        <el-table-column label="可信度" width="90"><template #default="{row}"><b :style="{color:row.trust>=90?'#18a058':row.trust>=75?'#d48806':'#d93026'}">{{ row.trust }}</b></template></el-table-column>
+        <el-table-column label="互惠" width="80"><template #default="{row}"><el-tag size="small" :type="row.ok?'success':'danger'">{{ row.ok?'达标':'暂停' }}</el-tag></template></el-table-column>
+      </el-table>
+      <div class="disclaimer">可信度 = 按时率、覆盖率（与开票客户比对）、抽查差错、异议更正率综合计算；低于 75 的供方，其报送在评分中降权。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">异常检测<small>待处理 {{ anomalies.length }} 条</small></div>
+      <div class="sig-row" v-for="a in anomalies" :key="a.t">
+        <div class="sd">{{ a.d }}</div>
+        <div class="sb"><el-tag size="small" :type="$SEV[a.sev]" effect="dark" style="margin-right:8px">{{ a.sev }}</el-tag>{{ a.t }}<div class="small muted mt8">{{ a.act }}</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">本月抽查任务<small>每家供方每月随机抽 20 条，要求提供对账单或回款凭证</small><div class="right"><el-button size="small" @click="$ok('已生成 2026-12 抽查任务 1,240 条')">生成下月任务</el-button></div></div>
+    <el-table :data="checks" size="small">
+      <el-table-column prop="sup" label="供方" min-width="170" />
+      <el-table-column prop="n" label="抽查条数" width="90" align="right" />
+      <el-table-column prop="done" label="已提供凭证" width="100" align="right" />
+      <el-table-column prop="bad" label="重大差错" width="90" align="right" />
+      <el-table-column prop="minor" label="一般差错" width="90" align="right" />
+      <el-table-column label="进度" width="160"><template #default="{row}"><el-progress :percentage="Math.round(row.done/row.n*100)" :stroke-width="6" /></template></el-table-column>
+      <el-table-column prop="due" label="截止" width="100" />
+    </el-table>
+  </div>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() {
+    return {
+      kpis: [
+        { l: '成员供方', v: 62, u: '家', f: '本月按时报送 58 家' },
+        { l: '覆盖采购企业', v: '12,870', u: '家', f: '其中“充分”6,412 家' },
+        { l: '本月抽查差错率', v: '2.1', u: '%', c: '#d48806', f: '重大差错 0.3%' },
+        { l: '互惠暂停', v: 4, u: '家', c: '#d93026', f: '缺报 3 · 覆盖不足 1' },
+      ],
+      sups: [
+        { n: '江苏华锦钢铁贸易有限公司', cnt: '2,146', ontime: true, cover: 98.6, err: 0, trust: 96, ok: true },
+        { n: '南京某钢贸公司', cnt: '3,812', ontime: true, cover: 97.1, err: 1, trust: 93, ok: true },
+        { n: '常州某钢贸公司', cnt: '1,204', ontime: true, cover: 95.4, err: 2, trust: 84, ok: true },
+        { n: '某钢厂江苏销售公司', cnt: '486', ontime: true, cover: 99.2, err: 0, trust: 97, ok: true },
+        { n: '无锡某钢贸公司', cnt: '962', ontime: false, cover: 91.0, err: 0, trust: 78, ok: false },
+        { n: '徐州某钢贸公司', cnt: '733', ontime: true, cover: 72.5, err: 3, trust: 61, ok: false },
+      ],
+      anomalies: [
+        { d: '12-10', sev: '高', t: '徐州某钢贸公司本月只报送 532 家，较上月少 201 家，且缺报的多为超期客户', act: '已冻结本月数据；要求 5 个工作日内说明并补报' },
+        { d: '12-09', sev: '高', t: '某供方对 1 家采购企业的超期金额单月增加 6 倍，而同期其他 4 家供方均无超期', act: '标记“单一来源待印证”，发起抽查' },
+        { d: '12-06', sev: '中', t: '两家供方报送的客户名单与金额高度相似（相似度 94%），疑为关联企业', act: '核查股权关系；关联企业合并计为 1 个来源' },
+        { d: '12-03', sev: '提示', t: '3 家供方的账龄分段合计与余额不一致的行超过 1%', act: '已发送校验提醒' },
+      ],
+      checks: [
+        { sup: '江苏华锦钢铁贸易有限公司', n: 20, done: 20, bad: 0, minor: 1, due: '12-20' },
+        { sup: '南京某钢贸公司', n: 20, done: 17, bad: 0, minor: 0, due: '12-20' },
+        { sup: '常州某钢贸公司', n: 20, done: 12, bad: 1, minor: 1, due: '12-20' },
+        { sup: '徐州某钢贸公司', n: 20, done: 4, bad: 2, minor: 3, due: '12-20' },
+      ],
+    };
+  },
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的应收看板 · 供方端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="supplier" active="receivables" title="我的应收看板" :ph="1"
+  desc="第一期的核心功能：用本企业自己报送的账龄表，看清应收结构、超期趋势和重点客户，再叠加公开信息风险提示。只用本企业自己的数据。">
+  <template #actions>
+    <el-select v-model="sales" style="width:150px"><el-option v-for="s in salesList" :key="s" :label="s" :value="s" /></el-select>
+    <el-button @click="$file('导出应收明细 Excel')"><el-icon><Download /></el-icon>导出</el-button>
+  </template>
+
+  <div class="grid c5">
+    <div class="stat" v-for="k in kpis" :key="k.l"><div class="label">{{ k.l }}</div><div class="value num" :style="{color:k.c}">{{ k.v }}<span class="unit">{{ k.u }}</span></div><div class="foot"><span v-html="k.f"></span></div></div>
+  </div>
+
+  <div class="grid c2">
+    <div class="card"><div class="card-title">账龄结构<small>2026-11 月末 · 万元</small></div><ve-chart :option="agingOpt" :height="260" /></div>
+    <div class="card"><div class="card-title">近 12 个月超期走势<small>万元 / 超期占比</small></div><ve-chart :option="trendOpt" :height="260" /></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">客户应收明细<small>按超期金额排序 · 演示数据只列有应收的客户</small><div class="right"><el-checkbox v-model="onlyOver">只看有超期</el-checkbox></div></div>
+    <el-table :data="rows" size="small" :default-sort="{prop:'overSum',order:'descending'}" show-summary :summary-method="sum">
+      <el-table-column label="客户" min-width="200" fixed><template #default="{row}"><a :href="'report.html?id='+row.id">{{ row.name }}</a></template></el-table-column>
+      <el-table-column prop="sales" label="业务员" width="76" />
+      <el-table-column label="结算方式" width="120"><template #default="{row}">{{ row.my.settle }}</template></el-table-column>
+      <el-table-column prop="bal" label="应收余额" width="110" align="right" sortable><template #default="{row}"><span class="num">{{ $fmt(row.bal) }}</span></template></el-table-column>
+      <el-table-column label="未到期" width="110" align="right"><template #default="{row}"><span class="num">{{ $fmt(row.my.notDue) }}</span></template></el-table-column>
+      <el-table-column v-for="(a,i) in $AGING.slice(1)" :key="a" :label="a.replace('超期 ','')" width="96" align="right"><template #default="{row}"><span class="num" :class="{up:row.my.over[i]>0}">{{ row.my.over[i] ? $fmt(row.my.over[i]) : '—' }}</span></template></el-table-column>
+      <el-table-column prop="overSum" label="超期合计" width="110" align="right" sortable><template #default="{row}"><b class="num" :class="{up:row.overSum>0}">{{ row.overSum ? $fmt(row.overSum) : '—' }}</b></template></el-table-column>
+      <el-table-column label="公开信息" width="110"><template #default="{row}"><span :style="{color:$PUBLIC_HINT[row.pub.hint].c}">{{ $PUBLIC_HINT[row.pub.hint].t }}</span></template></el-table-column>
+      <el-table-column label="平台分档" width="110"><template #default="{row}"><risk-tag v-if="$shared()" :band="row.band" /><span v-else class="muted small">二期提供</span></template></el-table-column>
+    </el-table>
+    <div class="disclaimer">金额为本企业自己报送的数据，单位元。“平台分档”在第二期共享上线后才有；第一期只叠加公开信息。</div>
+  </div>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+const SALES = { c01: '陈刚', c02: '陈刚', c03: '刘洋', c04: '刘洋', c06: '周婷', c08: '陈刚', c09: '周婷', c10: '刘洋' };
+SCP.mount({
+  data() { return { sales: '全部业务员', salesList: ['全部业务员', '陈刚', '刘洋', '周婷'], onlyOver: false }; },
+  computed: {
+    rows() {
+      return SCP.C.filter((c) => c.my).map((c) => Object.assign({}, c, { sales: SALES[c.id], bal: c.my.bal, overSum: c.my.over.reduce((a, b) => a + b, 0) }))
+        .filter((r) => (this.sales === '全部业务员' || r.sales === this.sales) && (!this.onlyOver || r.overSum > 0));
+    },
+    kpis() {
+      return [
+        { l: '应收余额', v: '18,620', u: '万元', f: '2,146 家客户' },
+        { l: '超期欠款', v: '3,120', u: '万元', c: '#e8590c', f: '占比 <b>16.8%</b> · 173 家' },
+        { l: '超期 90 天以上', v: '864', u: '万元', c: '#d93026', f: '38 家 · 较上月 <span class="up">+12.4%</span>' },
+        { l: '平均回款天数', v: '47', u: '天', f: '约定平均 32 天' },
+        { l: '本月回款', v: '9,860', u: '万元', f: '回款率 <b>83%</b>' },
+      ];
+    },
+    agingOpt() {
+      const v = [15500, 1120, 586, 302, 512, 238, 114];
+      const colors = ['#18a058', '#f2c94c', '#f0a020', '#e8822c', '#e8590c', '#d93026', '#9b1c16'];
+      return {
+        grid: { left: 70, right: 40, top: 10, bottom: 20 }, tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        xAxis: { type: 'log', logBase: 10, axisLabel: { fontSize: 11 } },
+        yAxis: { type: 'category', inverse: true, data: SCP.AGING, axisLabel: { fontSize: 11 } },
+        series: [{ type: 'bar', data: v.map((x, i) => ({ value: x, itemStyle: { color: colors[i] } })), barWidth: 16, label: { show: true, position: 'right', fontSize: 11 } }],
+      };
+    },
+    trendOpt() {
+      return {
+        grid: { left: 50, right: 44, top: 30, bottom: 24 }, tooltip: { trigger: 'axis' }, legend: { top: 0, left: 'center', textStyle: { fontSize: 12 } },
+        xAxis: { type: 'category', data: SCP.MONTHS, axisLabel: { fontSize: 11 } },
+        yAxis: [{ type: 'value', name: '万元', nameTextStyle: { fontSize: 11 } }, { type: 'value', name: '%', max: 30, nameTextStyle: { fontSize: 11 } }],
+        series: [
+          { name: '超期 1–90 天', type: 'bar', stack: 'o', data: [1420, 1510, 1630, 1580, 1690, 1720, 1810, 1860, 1920, 1990, 2050, 2256], itemStyle: { color: '#f0a020' } },
+          { name: '超期 90 天以上', type: 'bar', stack: 'o', data: [420, 450, 470, 500, 530, 560, 600, 640, 690, 720, 769, 864], itemStyle: { color: '#d93026' } },
+          { name: '超期占比', type: 'line', yAxisIndex: 1, smooth: true, data: [11.2, 11.8, 12.4, 12.1, 12.9, 13.2, 13.9, 14.4, 14.9, 15.4, 15.9, 16.8], itemStyle: { color: '#2b6fd6' } },
+        ],
+      };
+    },
+  },
+  methods: {
+    sum({ columns, data }) {
+      return columns.map((col, i) => {
+        if (i === 0) return '合计';
+        if (col.property === 'bal' || col.property === 'overSum') return SCP.fmt(data.reduce((a, r) => a + r[col.property], 0));
+        return '';
+      });
+    },
+  },
+});
+</script>
+</body>
+</html>
