@@ -20,7 +20,7 @@
     <el-table :data="apps" size="small">
       <el-table-column prop="n" label="应用名称" min-width="140" />
       <el-table-column prop="id" label="AppID" width="170"><template #default="{row}"><span class="code">{{ row.id }}</span></template></el-table-column>
-      <el-table-column label="密钥" width="200"><template #default="{row}"><span class="code">{{ row.show ? row.key : '••••••••••••' + row.key.slice(-4) }}</span><el-button link size="small" @click="row.show=!row.show">{{ row.show?'隐藏':'查看' }}</el-button></template></el-table-column>
+      <el-table-column label="密钥" width="200"><template #default="{row}"><span class="code">••••••••••••{{ row.key.slice(-2) }}</span><el-tooltip content="密钥只在创建或重置时显示一次，之后无法查看"><el-icon style="margin-left:4px;color:#9aa7b8"><QuestionFilled /></el-icon></el-tooltip></template></el-table-column>
       <el-table-column prop="scope" label="权限" min-width="200" />
       <el-table-column prop="ip" label="IP 白名单" width="150" />
       <el-table-column label="状态" width="80"><template #default="{row}"><el-tag size="small" type="success">{{ row.s }}</el-tag></template></el-table-column>
@@ -85,8 +85,8 @@ SCP.mount({
   data() {
     return {
       apps: Vue.reactive([
-        { n: 'ERP 下单校验', id: 'ap_huajin_erp', key: 'sk_live_7Fq2Lw9Xc3Hd81bK', scope: '信用摘要查询、额度系数、事件回调', ip: '58.213.**.10', s: '启用', show: false },
-        { n: '月末账龄自动报送', id: 'ap_huajin_aging', key: 'sk_live_P0aN4mZt6Yv2Re5J', scope: '账龄报送、报送回执', ip: '58.213.**.10', s: '启用', show: false },
+        { n: 'ERP 下单校验', id: 'ap_huajin_erp', key: '示例密钥-创建后仅显示一次-A1', scope: '信用摘要查询、额度系数、事件回调', ip: '58.213.**.10', s: '启用' },
+        { n: '月末账龄自动报送', id: 'ap_huajin_aging', key: '示例密钥-创建后仅显示一次-B2', scope: '账龄报送、报送回执', ip: '58.213.**.10', s: '启用' },
       ]),
       eps: [
         { m: 'POST', p: '/v1/aging/batches', d: '提交月度账龄表（分批，单批 ≤ 5,000 行）' },
