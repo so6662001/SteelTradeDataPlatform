@@ -28,7 +28,7 @@
         <el-upload drag action="#" :auto-upload="false" :show-file-list="false" :on-change="()=>step=1">
           <el-icon style="font-size:40px;color:#9aa7b8"><UploadFilled /></el-icon>
           <div>把账龄表拖到这里，或 <em>点击选择文件</em></div>
-          <template #tip><div class="small muted mt8">支持 .xlsx / .csv，单个文件不超过 20MB；也可以直接从 ERP 导出（已适配用友、金蝶、钢贸常用的找钢 ERP 格式）</div></template>
+          <template #tip><div class="small muted mt8">支持 .xlsx / .csv，单个文件不超过 20MB。已接入 ERP 接口的，每月自动报送，不用再传文件。</div></template>
         </el-upload>
         <el-button class="mt12" link type="primary" @click="step=1">用示例文件演示 ›</el-button>
       </template>
@@ -61,12 +61,12 @@
         <div class="tip-box small mt8" :class="$state.recip==='ok'?'':'orange'">{{ $state.recip==='ok' ? '已达标：可查看多方付款数据。' : '未达标：只能查看公开数据版。补报 2026-10 月后，下个工作日恢复。' }}</div>
       </div>
       <div class="card">
-        <div class="card-title">报送字段<small>附件二第 3 节</small></div>
+        <div class="card-title">报送字段<small>附件一 2.2 节、附件四</small></div>
         <table class="plain-table small">
           <tr><th>字段</th><th>必填</th></tr>
           <tr v-for="f in fields" :key="f[0]"><td>{{ f[0] }}</td><td>{{ f[1] }}</td></tr>
         </table>
-        <div class="disclaimer">不收集：个人信息、对客户的主观评价、合同全文。异议中的记录照常报送并注明。</div>
+        <div class="disclaimer">不收集：约定账期天数、授信额度、单价、订单明细、是否停供、主观评价。超期由本企业按约定账期在本地算好，只报分段金额。</div>
       </div>
     </div>
   </div>
@@ -103,12 +103,12 @@ SCP.mount({
         { row: 37, name: '常州某建材商行', field: '统一社会信用代码', msg: '代码校验位不正确（第 18 位应为 X）' },
         { row: 112, name: '无锡市锡山区某五金店', field: '客户类型', msg: '个体工商户不在评价范围内，请移出或标注“个体户”' },
         { row: 405, name: '南通嘉禾建材贸易有限公司', field: '账龄合计', msg: '各账龄段之和 486,000 与应收余额 468,000 不一致' },
-        { row: 618, name: '镇江华通机械制造有限公司', field: '约定账期', msg: '账期为空；无账期请填 0（现款）' },
-        { row: 990, name: '盐城某钢构公司', field: '最近回款日', msg: '日期晚于报送截止日 2026-12-31' },
-        { row: 1521, name: '泰州某贸易公司', field: '应收余额', msg: '余额为负数，预收款请单独列示' },
+        { row: 618, name: '镇江华通机械制造有限公司', field: '结算方式', msg: '结算方式为空；取值为现款、账期、承兑汇票、混合' },
+        { row: 990, name: '盐城某钢构公司', field: '客户代码', msg: '同一客户在表中出现两行，请合并' },
+        { row: 1521, name: '泰州某贸易公司', field: '应收余额', msg: '余额为负数；客户整体预收时余额填 0，预收金额填在“预收金额”列' },
         { row: 2088, name: '宿迁众诚钢材加工有限公司', field: '客户名称', msg: '名称与工商登记不一致（登记名为“宿迁众诚钢材加工有限公司”，表中多一个空格）' },
       ],
-      fields: [['客户名称 / 统一社会信用代码', '必填'], ['首次交易年月、结算方式、约定账期', '必填'], ['月末应收余额', '必填'], ['账龄分段（未到期 / 1–30 / 31–60 / 61–90 / 91–180 / 181–360 / 360+）', '必填'], ['本月回款额、最近回款日', '必填'], ['近 12 个月销售额档位', '选填'], ['到期未兑付票据笔数', '选填'], ['已起诉 / 仲裁、异议中标记', '选填']],
+      fields: [['客户名称 / 统一社会信用代码', '必填'], ['首次交易年月、近 12 个月是否有交易', '必填'], ['近 12 个月销售额档位、结算方式', '必填'], ['应收余额、未到期金额', '必填'], ['六段超期金额（1–30 / 31–60 / 61–90 / 91–180 / 181–360 / 360 天以上）', '必填'], ['本月回款金额', '必填'], ['争议金额、预收金额', '选填'], ['到期未兑付票据金额与笔数', '选填'], ['已开票未回款、已发货未开票', '选填']],
       history: [
         { m: '2026-11', way: '文件', n: '2,146', amt: '18,620', err: 0, t: '2026-12-08 17:21', u: '王建国', s: '已计入' },
         { m: '2026-10', way: recipOk ? '接口' : '—', n: recipOk ? '2,139' : '—', amt: recipOk ? '18,105' : '—', err: recipOk ? 3 : '—', t: recipOk ? '2026-11-09 02:00' : '—', u: recipOk ? '系统' : '—', s: recipOk ? '已计入' : '缺报' },
