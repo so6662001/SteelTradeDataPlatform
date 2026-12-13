@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>异议处理工作台 · 运营后台 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="ops" active="disputes" title="异议处理工作台"
+  desc="受理被评价企业的异议，组织报送方举证，核查后在 20 日内书面答复。每一步都有时限，超时自动升级。">
+  <div class="grid c5">
+    <div class="stat" v-for="k in kpis" :key="k.l"><div class="label">{{ k.l }}</div><div class="value num" :style="{color:k.c}">{{ k.v }}<span class="unit">{{ k.u }}</span></div><div class="foot"><span>{{ k.f }}</span></div></div>
+  </div>
+
+  <div class="card">
+    <div class="row mb8" style="gap:10px">
+      <el-radio-group v-model="st"><el-radio-button value="">全部</el-radio-button><el-radio-button v-for="s in stages" :key="s" :value="s">{{ s }}</el-radio-button></el-radio-group>
+      <el-input v-model="kw" placeholder="编号 / 企业" clearable style="width:200px;margin-left:auto"><template #prefix><el-icon><Search /></el-icon></template></el-input>
+    </div>
+    <el-table :data="rows" size="small" @row-click="open" style="cursor:pointer">
+      <el-table-column prop="id" label="编号" width="150" />
+      <el-table-column prop="co" label="异议企业" min-width="190" />
+      <el-table-column prop="kind" label="类型" width="130" />
+      <el-table-column prop="target" label="对象" min-width="190" />
+      <el-table-column label="阶段" width="100"><template #default="{row}"><el-tag size="small" effect="plain">{{ row.stage }}</el-tag></template></el-table-column>
+      <el-table-column prop="t" label="提交" width="96" />
+      <el-table-column label="距答复期限" width="110"><template #default="{row}"><span class="sla" :class="row.left<=3?'err':row.left<=7?'warn':'ok'">{{ row.left }} 天</span></template></el-table-column>
+      <el-table-column prop="owner" label="处理人" width="80" />
+    </el-table>
+  </div>
+
+  <el-drawer v-model="dr" :title="cur && cur.id" size="640px">
+    <template v-if="cur">
+      <div class="flow mb16">
+        <div class="fs" v-for="(s,i) in stages" :key="s" :class="{done:i<stages.indexOf(cur.stage), doing:i===stages.indexOf(cur.stage)}"><div class="fi">{{ i<stages.indexOf(cur.stage)?'✓':i+1 }}</div><b>{{ s }}</b></div>
+      </div>
+      <div class="kv">
+        <dt>异议企业</dt><dd>{{ cur.co }}</dd><dt>对象</dt><dd>{{ cur.target }}</dd><dt>理由</dt><dd>{{ cur.reason }}</dd>
+        <dt>报送方</dt><dd>{{ cur.sup }}（仅运营可见，不告知异议企业）</dd>
+      </div>
+      <el-divider content-position="left">双方材料</el-divider>
+      <div class="grid c2">
+        <div><div class="small muted mb8">异议企业</div><div class="evidence" v-for="f in cur.efiles" :key="f"><el-icon><Document /></el-icon>{{ f }}</div></div>
+        <div><div class="small muted mb8">报送方</div><div class="evidence" v-for="f in cur.sfiles" :key="f"><el-icon><Document /></el-icon>{{ f }}</div><div v-if="!cur.sfiles.length" class="small muted">尚未举证</div></div>
+      </div>
+      <template v-if="cur.quality">
+        <el-divider content-position="left">质量争议核查要点（平台不判质量，只核查争议是否真实、欠款是否成立）</el-divider>
+        <table class="plain-table small">
+          <tr v-for="c in qchecks" :key="c.t"><td style="width:110px"><b>{{ c.t }}</b></td><td>{{ c.v }}</td><td style="width:70px"><el-tag size="small" :type="c.ok?'success':'warning'">{{ c.ok?'满足':'注意' }}</el-tag></td></tr>
+        </table>
+      </template>
+      <el-divider content-position="left">核查结论</el-divider>
+      <el-form label-position="top" size="small">
+        <el-form-item v-if="cur.quality" label="结论（质量争议）"><el-radio-group v-model="qres" style="display:flex;flex-direction:column;align-items:flex-start;gap:4px">
+          <el-radio v-for="o in qopts" :key="o.k" :value="o.k">{{ o.t }}<span class="small muted" style="margin-left:6px">报告显示：{{ o.show }}</span></el-radio>
+        </el-radio-group></el-form-item>
+        <el-form-item v-if="cur.quality && qres!=='keep' && qres!=='suit'" label="争议款标注期限"><span class="small">2027-06-03（受理后 6 个月）到期仍无协商结论、检验或起诉的，书面提醒双方；再过 1 个月按供方最新报送恢复计算 <tbd n="16" t="质量争议款最长标注多久，见【待定 16】" /></span></el-form-item>
+        <el-form-item v-if="!cur.quality" label="结论"><el-radio-group v-model="res"><el-radio value="keep">记录属实，维持</el-radio><el-radio value="fix">部分有误，更正</el-radio><el-radio value="del">无法证实，删除</el-radio></el-radio-group></el-form-item>
+        <el-form-item label="异议期间计分"><el-radio-group model-value="pause"><el-radio value="pause">暂停计分（当前规则）</el-radio><el-radio value="keep">照常计分、仅标注</el-radio></el-radio-group><tbd n="9" /></el-form-item>
+        <el-form-item label="答复企业（书面）"><el-input type="textarea" :rows="4" :model-value="cur.quality ? qreply : '经核查，' + cur.reason.replace(/。$/, '') + '一事，报送方材料与平台核验结果如下：……（按核查结论填写）。如有新的证据，可再次提出异议。'" /></el-form-item>
+      </el-form>
+      <div class="row"><el-button type="primary" @click="dr=false;$ok('已提交复核（双人复核后发出）')">提交复核</el-button><el-button @click="$info('原型演示：催报送方举证')">催报送方</el-button><el-button @click="$info('原型演示：转法务')">转法务</el-button></div>
+    </template>
+  </el-drawer>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+const LIST = [
+  { id: 'DS-20261202-0031', co: '淮安金桥市政工程有限公司', kind: '货物质量争议', quality: true, target: '江苏华锦钢铁 · 2026-09 超期 61–90 天 120,000 元', stage: '报送方举证', t: '12-02', left: 9, owner: '孙晓雯', sup: '江苏华锦钢铁贸易有限公司',
+    reason: '86 吨热轧卷中 12 吨厚度超差，收货后第 3 天书面提出，双方没谈妥，剩余货款 120,000 元暂未支付。报送方已提交举证（举证期至 12-19）：同意 12 吨货值约 46,000 元转为争议款，其余 74,000 元维持超期。',
+    efiles: ['2026-06-18 质量异议函（邮件截图）.pdf', '到货验收记录（厚度实测）.xlsx', '与供方业务员聊天记录.pdf'], sfiles: ['送货签收单（未注明质量待检）.pdf', '质量证明书.pdf', '2026-08 对账单（对方未盖章）.pdf', '催款函及快递签收记录.pdf'] },
+  { id: 'DS-20261128-0029', co: '苏州宏远管业有限公司', kind: '公开信息已过期', target: '失信被执行人（2026）苏 0508 执 5527 号', stage: '平台核查', t: '11-28', left: 4, owner: '孙晓雯', sup: '—（公开数据）',
+    reason: '已与申请人达成和解，正在办理屏蔽。', efiles: ['和解协议.pdf'], sfiles: [] },
+  { id: 'DS-20261125-0027', co: '宿迁众诚钢材加工有限公司', kind: '已经付清', target: '某钢贸商 · 2026-10 超期 31–60 天', stage: '书面答复', t: '11-25', left: 2, owner: '周凯', sup: '南京某钢贸公司',
+    reason: '11 月 3 日已全额电汇。', efiles: ['电汇回单.pdf'], sfiles: ['回款确认函.pdf'] },
+  { id: 'DS-20261211-0035', co: '南通嘉禾建材贸易有限公司', kind: '不存在这笔交易', target: '某钢贸商 · 2026-11 应收 486,000 元', stage: '受理', t: '12-11', left: 18, owner: '待分配', sup: '常州某钢贸公司',
+    reason: '本公司与该供方无交易往来，疑为同名企业。', efiles: ['营业执照.pdf'], sfiles: [] },
+];
+SCP.mount({
+  data() { return { st: '', kw: '', dr: false, cur: null, res: 'keep', qres: 'part',
+    qopts: [
+      { k: 'all', t: '全部转为争议款', show: '争议款，双方存在质量争议（金额给区间）' },
+      { k: 'part', t: '部分转为争议款（以问题批次、吨数为限）', show: '同时显示“争议款”和“超期”' },
+      { k: 'keep', t: '维持超期（签收未提异议 / 已对账确认 / 已部分付款）', show: '超期；采购方可加声明' },
+      { k: 'suit', t: '已起诉或仲裁：涉案金额转为争议款', show: '诉讼中，附案号' },
+      { k: 'unk', t: '材料不足以判断：记载核查情况和双方说法', show: '无法确认，双方说法见附注' },
+    ],
+    qchecks: [
+      { t: '提出时间', v: '收货后第 3 天书面提出（合同验收期 7 天），早于首次催款', ok: true },
+      { t: '金额比例', v: '问题货物 12 吨 / 86 吨；采购方拒付 120,000 元，问题货值约 46,000 元，超出部分不予认可', ok: false },
+      { t: '供方证据', v: '签收单未注明“质量待检”；8 月对账单对方未盖章，不能证明对方事后确认金额', ok: true },
+      { t: '反复出现', v: '近 12 个月该企业被 1 家供方报送争议款（达到 3 家才提示）', ok: true },
+    ],
+    qreply: '经核查：贵司在验收期内书面提出了 12 吨热轧卷厚度超差的质量异议，报送方未能提供贵司事后确认金额的对账单，争议真实存在。该 12 吨对应货值约 46,000 元自本期起转为“争议款”，不计超期、不参与评分；其余 74 吨签收时未提异议，对应 74,000 元于 2026-07-15 到期仍未支付，维持超期记录。平台不对货物质量作出认定，双方协商、检验、仲裁或判决有结果后，请及时告知，平台将按结果更新。', stages: ['受理', '报送方举证', '平台核查', '书面答复', '办结'] }; },
+  computed: {
+    rows() { return LIST.filter((r) => (!this.st || r.stage === this.st) && (!this.kw || (r.id + r.co).includes(this.kw))); },
+    kpis() {
+      return [
+        { l: '处理中', v: 4, u: '件', f: '受理 1 · 举证 1 · 核查 1 · 答复 1 · 质量争议 1' },
+        { l: '3 天内到期', v: 1, u: '件', c: '#d93026', f: '超时自动升级到主管' },
+        { l: '本月办结', v: 17, u: '件', f: '平均用时 11.2 天' },
+        { l: '本月更正率', v: '41', u: '%', c: '#d48806', f: '维持 59% · 更正 29% · 删除 12%' },
+        { l: '20 日内答复率', v: '100', u: '%', c: '#18a058', f: '近 6 个月' },
+      ];
+    },
+  },
+  methods: { open(r) { this.cur = r; this.dr = true; } },
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>月度账龄报送 · 供方端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="supplier" active="upload" title="月度账龄报送" :ph="1"
+  desc="每月 10 日前报送上月末全部赊销客户的应收账龄表。只报金额、日期、账龄等事实，不报评语。第一期只用于本企业自己的应收看板。">
+  <template #actions>
+    <el-button @click="$file('下载账龄表模板 Excel')"><el-icon><Download /></el-icon>下载模板</el-button>
+    <el-button @click="$go('api.html')"><el-icon><Connection /></el-icon>改用接口报送</el-button>
+  </template>
+
+  <div class="grid c-2-1">
+    <div class="card">
+      <div class="card-title">报送 2026-12 账龄表<small>截止 2027-01-10 · 剩 28 天</small></div>
+      <div class="flow mb16">
+        <div class="fs" v-for="(s,i) in steps" :key="s" :class="{done:i<step, doing:i===step}"><div class="fi">{{ i<step ? '✓' : i+1 }}</div><b>{{ s }}</b></div>
+      </div>
+      <template v-if="step===0">
+        <el-upload drag action="#" :auto-upload="false" :show-file-list="false" :on-change="()=>step=1">
+          <el-icon style="font-size:40px;color:#9aa7b8"><UploadFilled /></el-icon>
+          <div>把账龄表拖到这里，或 <em>点击选择文件</em></div>
+          <template #tip><div class="small muted mt8">支持 .xlsx / .csv，单个文件不超过 20MB。已接入 ERP 接口的，每月自动报送，不用再传文件。</div></template>
+        </el-upload>
+        <el-button class="mt12" link type="primary" @click="step=1">用示例文件演示 ›</el-button>
+      </template>
+      <template v-else-if="step===1">
+        <el-alert type="warning" show-icon :closable="false" title="已识别 2,153 行：通过 2,146 行，7 行有误" description="有误的行不会计入，更正后可单独补传；其余行可以先提交。" />
+        <el-table class="mt12" :data="errors" size="small">
+          <el-table-column prop="row" label="行号" width="64" />
+          <el-table-column prop="name" label="客户" min-width="170" />
+          <el-table-column prop="field" label="字段" width="110" />
+          <el-table-column prop="msg" label="问题" min-width="220" />
+          <el-table-column label="操作" width="80"><template #default><el-button link size="small" type="primary" @click="$info('原型演示：在线更正')">更正</el-button></template></el-table-column>
+        </el-table>
+        <div class="row mt12"><el-button @click="step=0">重新上传</el-button><el-button type="primary" @click="step=2">提交通过的 2,146 行</el-button></div>
+      </template>
+      <template v-else>
+        <el-result icon="success" title="2026-12 账龄表已提交" sub-title="2,146 家客户 · 应收余额 18,620 万元 · 提交人 王建国 · 2026-12-13 15:02">
+          <template #extra><el-button @click="step=0">再传一份更正</el-button><el-button type="primary" @click="$go('receivables.html')">查看应收看板</el-button></template>
+        </el-result>
+      </template>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">互惠达标情况<small>【待定 5】推荐严格互惠</small></div>
+        <ul class="step-list">
+          <li :class="$state.recip==='ok'?'done':''"><span class="idx">{{ $state.recip==='ok'?'✓':'!' }}</span>按月报送<span class="muted small" style="margin-left:auto">{{ $state.recip==='ok' ? '近 6 个月全部按时' : '缺 2026-10 月' }}</span></li>
+          <li class="done"><span class="idx">✓</span>覆盖全部赊销客户<span class="muted small" style="margin-left:auto">与开票客户比对 98.6%</span></li>
+          <li class="done"><span class="idx">✓</span>抽查无重大差错<span class="muted small" style="margin-left:auto">2026-11 抽查 20 条，0 条重大</span></li>
+          <li class="done"><span class="idx">✓</span>已签署数据报送协议<span class="muted small" style="margin-left:auto">2026-03-02</span></li>
+        </ul>
+        <div class="tip-box small mt8" :class="$state.recip==='ok'?'':'orange'">{{ $state.recip==='ok' ? '已达标：可查看多方付款数据。' : '未达标：只能查看公开数据版。补报 2026-10 月后，下个工作日恢复。' }}</div>
+      </div>
+      <div class="card">
+        <div class="card-title">报送字段<small>附件一 2.2 节、附件四</small></div>
+        <table class="plain-table small">
+          <tr><th>字段</th><th>必填</th></tr>
+          <tr v-for="f in fields" :key="f[0]"><td>{{ f[0] }}</td><td>{{ f[1] }}</td></tr>
+        </table>
+        <div class="disclaimer">不收集：约定账期天数、授信额度、单价、订单明细、是否停供、主观评价。超期由本企业按约定账期在本地算好，只报分段金额。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">报送历史</div>
+    <el-table :data="history" size="small">
+      <el-table-column prop="m" label="账期月份" width="100" />
+      <el-table-column prop="way" label="方式" width="90" />
+      <el-table-column prop="n" label="客户数" width="90" align="right" />
+      <el-table-column prop="amt" label="应收余额（万元）" width="140" align="right" />
+      <el-table-column prop="err" label="有误行" width="80" align="right" />
+      <el-table-column prop="t" label="提交时间" width="150" />
+      <el-table-column prop="u" label="提交人" width="90" />
+      <el-table-column label="状态" width="100"><template #default="{row}"><el-tag size="small" :type="row.s==='已计入'?'success':row.s==='缺报'?'danger':'warning'">{{ row.s }}</el-tag></template></el-table-column>
+      <el-table-column label="操作" min-width="120"><template #default="{row}"><el-button link size="small" type="primary" @click="$file('下载回执')">回执</el-button><el-button link size="small" @click="$info('原型演示：更正历史月份')">更正</el-button></template></el-table-column>
+    </el-table>
+  </div>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() {
+    const recipOk = SCP.state.recip === 'ok';
+    return {
+      step: 0, steps: ['上传账龄表', '自动校验', '确认提交'],
+      errors: [
+        { row: 37, name: '常州某建材商行', field: '统一社会信用代码', msg: '代码校验位不正确（第 18 位应为 X）' },
+        { row: 112, name: '无锡市锡山区某五金店', field: '客户类型', msg: '个体工商户不在评价范围内，请移出或标注“个体户”' },
+        { row: 405, name: '南通嘉禾建材贸易有限公司', field: '账龄合计', msg: '各账龄段之和 486,000 与应收余额 468,000 不一致' },
+        { row: 618, name: '镇江华通机械制造有限公司', field: '结算方式', msg: '结算方式为空；取值为现款、账期、承兑汇票、混合' },
+        { row: 990, name: '盐城某钢构公司', field: '客户代码', msg: '同一客户在表中出现两行，请合并' },
+        { row: 1521, name: '泰州某贸易公司', field: '应收余额', msg: '余额为负数；客户整体预收时余额填 0，预收金额填在“预收金额”列' },
+        { row: 2088, name: '宿迁众诚钢材加工有限公司', field: '客户名称', msg: '名称与工商登记不一致（登记名为“宿迁众诚钢材加工有限公司”，表中多一个空格）' },
+      ],
+      fields: [['客户名称 / 统一社会信用代码', '必填'], ['首次交易年月、近 12 个月是否有交易', '必填'], ['近 12 个月销售额档位、结算方式', '必填'], ['应收余额、未到期金额', '必填'], ['六段超期金额（1–30 / 31–60 / 61–90 / 91–180 / 181–360 / 360 天以上）', '必填'], ['本月回款金额', '必填'], ['争议金额、预收金额', '选填'], ['到期未兑付票据金额与笔数', '选填'], ['已开票未回款、已发货未开票', '选填']],
+      history: [
+        { m: '2026-11', way: '文件', n: '2,146', amt: '18,620', err: 0, t: '2026-12-08 17:21', u: '王建国', s: '已计入' },
+        { m: '2026-10', way: recipOk ? '接口' : '—', n: recipOk ? '2,139' : '—', amt: recipOk ? '18,105' : '—', err: recipOk ? 3 : '—', t: recipOk ? '2026-11-09 02:00' : '—', u: recipOk ? '系统' : '—', s: recipOk ? '已计入' : '缺报' },
+        { m: '2026-09', way: '接口', n: '2,131', amt: '17,880', err: 1, t: '2026-10-09 02:00', u: '系统', s: '已计入' },
+        { m: '2026-08', way: '文件', n: '2,127', amt: '17,342', err: 12, t: '2026-09-11 10:40', u: '张敏', s: '逾期计入' },
+      ],
+    };
+  },
+});
+</script>
+</body>
+</html>

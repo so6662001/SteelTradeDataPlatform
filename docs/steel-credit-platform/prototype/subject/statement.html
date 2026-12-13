@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>企业声明 · 被评价企业端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="subject" active="statement" title="企业声明"
+  desc="对档案中的情况作补充说明，例如超期是因为业主方拨款延后。声明会附在信用报告上，供方查询时可以看到；声明不改变分数。">
+  <template #actions><span class="free-badge">免费</span></template>
+
+  <div class="grid c2">
+    <div class="card">
+      <div class="card-title">编辑声明<small>{{ text.length }} / 200 字</small></div>
+      <el-input type="textarea" v-model="text" :rows="7" maxlength="200" show-word-limit />
+      <el-form label-position="top" class="mt12">
+        <el-form-item label="关联的记录（可选）"><el-select :model-value="['2026-07 至 2026-09 的超期记录']" multiple style="width:100%"><el-option label="2026-07 至 2026-09 的超期记录" value="2026-07 至 2026-09 的超期记录" /><el-option label="异议 DS-20261202-0031" value="异议 DS-20261202-0031" /></el-select></el-form-item>
+        <el-form-item label="有效期"><el-radio-group model-value="12"><el-radio value="6">6 个月</el-radio><el-radio value="12">12 个月</el-radio><el-radio value="0">直到撤回</el-radio></el-radio-group></el-form-item>
+      </el-form>
+      <div class="row"><el-button type="primary" @click="$ok('声明已提交，平台 2 个工作日内完成合规检查后展示')">提交</el-button><el-button @click="$info('原型演示：撤回声明')">撤回现有声明</el-button></div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">供方看到的样子</div>
+        <div class="tip-box blue"><b>企业声明（2026-12-02）</b><br>{{ text }}</div>
+        <div class="disclaimer">声明由企业自行发布，平台只做合规检查（不含广告、不攻击他人、不含个人信息），不核实内容真伪。</div>
+      </div>
+      <div class="card">
+        <div class="card-title">声明规则</div>
+        <ul class="small" style="margin:0;padding-left:18px;line-height:1.9;color:#4a5568">
+          <li>只写事实和原因，不写广告、联系方式或对报送方的指责。</li>
+          <li>同一时间只保留 1 条有效声明，可随时修改或撤回。</li>
+          <li>声明不改变分数和分档；如认为记录本身有误，请走“异议办理”。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">声明历史</div>
+        <el-table :data="hist" size="small"><el-table-column prop="t" label="时间" width="110" /><el-table-column prop="a" label="操作" width="90" /><el-table-column prop="s" label="状态" /></el-table>
+      </div>
+    </div>
+  </div>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() {
+    return {
+      text: '本公司 2026 年 7–9 月部分货款延迟，系因两项市政工程业主方拨款延后所致，相关款项已于 2026 年 11 月陆续结清。',
+      hist: [{ t: '2026-12-02', a: '发布', s: '合规检查通过，展示中' }, { t: '2026-12-01', a: '提交', s: '退回修改：含联系电话' }],
+    };
+  },
+});
+</script>
+</body>
+</html>

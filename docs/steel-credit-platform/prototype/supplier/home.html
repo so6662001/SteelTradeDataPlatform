@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工作台 · 供方端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="supplier" active="home" title="工作台"
+  desc="汇总本企业的应收情况、客户风险分布、新增预警和待办。客户信用结果仅供参考，做不做、赊不赊、给多少由本企业自行决定。">
+  <template #actions>
+    <el-button @click="$go('upload.html')"><el-icon><Upload /></el-icon>月度账龄报送</el-button>
+    <el-button type="primary" @click="$go('search.html')"><el-icon><Search /></el-icon>查一家企业</el-button>
+  </template>
+
+  <div class="status-line">
+    <span><span class="dot ok"></span>企业认证 <a href="onboarding.html">已完成 · 承诺书 v1.0</a></span>
+    <span><span class="dot" :class="$state.recip==='ok'?'ok':'err'"></span>互惠状态 <b>{{ $state.recip==='ok' ? '报送达标' : '报送未达标' }}</b></span>
+    <span>最近报送 <b>2026-11 账龄表</b>（2,146 家客户，{{ $state.recip==='ok' ? '已全量报送' : '缺 2026-10 月' }}）</span>
+    <span>下次截止 <b>2027-01-10</b>（2026-12 账龄表）</span>
+    <span v-if="$state.phase==='p2'">本月免费查询 <b>212 / 300</b> 家</span>
+    <span style="margin-left:auto" class="muted small">数据日期：供方报送截至 2026-11-30；公开数据截至 2026-12-12</span>
+  </div>
+
+  <div class="grid c4">
+    <div class="stat"><div class="label">赊销客户</div><div class="value num">2,146<span class="unit">家</span></div><div class="foot"><span>近 12 个月有交易 1,918 家</span></div><div class="ico"><el-icon><OfficeBuilding /></el-icon></div></div>
+    <div class="stat"><div class="label">应收余额</div><div class="value num">18,620<span class="unit">万元</span></div><div class="foot"><span>未到期 15,500 万元</span></div><div class="ico"><el-icon><Wallet /></el-icon></div></div>
+    <div class="stat"><div class="label">超期欠款</div><div class="value num" style="color:#e8590c">3,120<span class="unit">万元</span></div><div class="foot"><span>占比 <b>16.8%</b></span><span>涉及 <b>173</b> 家客户</span></div><div class="ico" style="background:#fff0e6;color:#e8590c"><el-icon><WarningFilled /></el-icon></div></div>
+    <div class="stat"><div class="label">超期 90 天以上</div><div class="value num" style="color:#d93026">864<span class="unit">万元</span></div><div class="foot"><span>涉及 <b>38</b> 家客户</span><span class="up">较上月 +12.4%</span></div><div class="ico" style="background:#fdecea;color:#d93026"><el-icon><Timer /></el-icon></div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">全部赊销客户的风险分布<small>按平台交易信用分档（自动关注本企业报送过的全部客户）</small>
+      <div class="right"><a href="watchlist.html">进入客户监控 ›</a></div></div>
+    <template v-if="$shared()">
+      <div class="band-dist">
+        <el-tooltip v-for="d in dist" :key="d.k" :content="$BANDS[d.k].t + ' ' + d.n + ' 家（' + (d.n/2146*100).toFixed(1) + '%）'" placement="top">
+          <div :style="{width:(d.n/2146*100)+'%', background:$BANDS[d.k].c}" @click="$go('watchlist.html?band='+d.k)">{{ d.n/2146 > .08 ? $BANDS[d.k].t + ' ' + d.n : '' }}</div>
+        </el-tooltip>
+      </div>
+      <div class="row mt12 small muted">
+        <span v-for="d in dist" :key="d.k"><span class="dot" :style="{background:$BANDS[d.k].c}"></span>{{ $BANDS[d.k].t }} {{ $fmt(d.n) }} 家</span>
+        <span style="margin-left:auto">本月分档下调 <b class="up">27</b> 家，上调 <b class="down">19</b> 家</span>
+      </div>
+    </template>
+    <shared-gate v-else what="按平台评分的风险分布"></shared-gate>
+  </div>
+
+  <div class="grid c-3-2">
+    <div class="card">
+      <div class="card-title">需要重点关注的客户<small>本企业应收较大且风险较高的客户</small><div class="right"><a href="receivables.html">全部应收 ›</a></div></div>
+      <el-table :data="focus" size="small" @row-click="r=>$go('report.html?id='+r.id)" style="cursor:pointer">
+        <el-table-column label="客户" min-width="200"><template #default="{row}"><a>{{ row.name }}</a></template></el-table-column>
+        <el-table-column label="本企业应收" align="right" width="110"><template #default="{row}"><span class="num">{{ $wan(row.my.bal) }}</span> 万</template></el-table-column>
+        <el-table-column label="其中超期" align="right" width="100"><template #default="{row}"><span class="num up">{{ $wan(row.my.over.reduce((a,b)=>a+b,0)) }}</span> 万</template></el-table-column>
+        <el-table-column :label="$shared() ? '平台风险分档' : '公开信息提示'" width="130">
+          <template #default="{row}"><risk-tag v-if="$shared()" :band="row.band" /><span v-else :style="{color:$PUBLIC_HINT[row.pub.hint].c}">{{ $PUBLIC_HINT[row.pub.hint].t }}</span></template>
+        </el-table-column>
+        <el-table-column label="变化" width="90"><template #default="{row}"><span v-if="$shared() && row.prev!=null" :class="row.score<row.prev?'up':'down'">{{ row.score<row.prev ? '↓ ' + (row.prev-row.score) : '↑ ' + (row.score-row.prev) }} 分</span><span v-else class="muted">—</span></template></el-table-column>
+      </el-table>
+    </div>
+    <div class="card">
+      <div class="card-title">待办<small>需要本企业处理的事项</small></div>
+      <div class="todo-list" style="display:flex;flex-direction:column;gap:8px">
+        <a class="todo-item" href="disputes.html"><div class="n" style="color:#d93026">1</div><div class="t">待举证异议<span>被评价企业对本企业报送的 1 条记录提出异议，举证期剩 6 天</span></div></a>
+        <a class="todo-item" href="alerts.html"><div class="n" style="color:#e8590c">6</div><div class="t">未读预警<span>其中高等级 3 条，涉及 2 家客户</span></div></a>
+        <a class="todo-item" href="upload.html"><div class="n">7</div><div class="t">报送校验有误的行<span>2026-11 账龄表有 7 行未通过校验，更正后计入</span></div></a>
+        <a class="todo-item" href="plan.html"><div class="n">88</div><div class="t">本月剩余免费查询<span>互惠额度 300 家/月，超出部分按“企业·月”计费 <tbd n="15" /></span></div></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">近 7 天新增预警<small>预警不透露是哪家供方报的，也不给精确金额</small><div class="right"><a href="alerts.html">预警中心 ›</a></div></div>
+    <template v-if="$shared()">
+      <div class="sig-row" v-for="s in signals" :key="s.cid+s.t">
+        <div class="sd">{{ s.date }}</div>
+        <div class="sb"><el-tag size="small" :type="$SEV[s.sev]" effect="dark" style="margin-right:8px">{{ s.sev }}</el-tag><a :href="'report.html?id='+s.cid">{{ s.cname }}</a>　{{ s.t }}<span class="muted small">　· {{ s.cat }}</span></div>
+      </div>
+    </template>
+    <div v-else>
+      <div class="sig-row" v-for="s in signals.filter(x=>x.cat==='公开数据')" :key="s.cid+s.t"><div class="sd">{{ s.date }}</div><div class="sb"><el-tag size="small" :type="$SEV[s.sev]" effect="dark" style="margin-right:8px">{{ s.sev }}</el-tag><a :href="'report.html?id='+s.cid">{{ s.cname }}</a>　{{ s.t }}<span class="muted small">　· 公开数据</span></div></div>
+      <div class="tip-box mt8">当前只显示公开数据类预警。供方报送类预警（多家超期、多头赊购等）在共享上线且报送达标后提供。</div>
+    </div>
+  </div>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() {
+    const C = SCP.C;
+    const signals = [];
+    C.forEach((c) => (c.signals || []).forEach((s) => { if (s.date >= '2026-12-01') signals.push(Object.assign({ cid: c.id, cname: c.name }, s)); }));
+    signals.sort((a, b) => (a.date < b.date ? 1 : -1));
+    return {
+      dist: [{ k: 'low', n: 1182 }, { k: 'lower', n: 508 }, { k: 'mid', n: 236 }, { k: 'high', n: 92 }, { k: 'top', n: 41 }, { k: 'none', n: 87 }],
+      focus: ['c01', 'c04', 'c09', 'c10', 'c03'].map(SCP.byId),
+      signals,
+    };
+  },
+});
+</script>
+</body>
+</html>

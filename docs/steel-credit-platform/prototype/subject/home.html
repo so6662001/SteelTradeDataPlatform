@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>档案总览 · 被评价企业端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="subject" active="home" title="我的信用档案"
+  desc="看到的内容与供方查询时看到的一致。查看档案、查被查询记录、提异议、加声明，全部免费。">
+  <template #actions>
+    <span class="free-badge"><el-icon><CircleCheck /></el-icon>全部服务免费</span>
+    <el-button @click="$file('下载本企业信用报告 PDF')"><el-icon><Download /></el-icon>下载报告</el-button>
+    <el-button type="primary" @click="$go('dispute.html')"><el-icon><EditPen /></el-icon>提出异议</el-button>
+  </template>
+
+  <div class="status-line">
+    <span><span class="dot ok"></span>企业认证 <b>已完成</b>（营业执照 + 法定代表人授权，2026-11-20）</span>
+    <span>档案更新 <b>每月 15 日</b>（供方报送截至上月末）</span>
+    <span>近 30 天被查询 <b>23</b> 次</span>
+    <span>处理中异议 <b>1</b> 件</span>
+  </div>
+
+  <div class="card">
+    <div class="report-head">
+      <score-ring :score="c.score" :band="c.band" />
+      <div class="rh-main">
+        <h2>{{ c.name }}<el-tag size="small" type="success" effect="plain">{{ c.status }}</el-tag><el-tag size="small" type="warning">有记录在异议中</el-tag></h2>
+        <div class="rh-meta"><span>统一社会信用代码 <b>{{ c.code }}</b></span><span>所在地 <b>{{ c.city }}</b></span><span>成立 <b>{{ c.est }}</b></span></div>
+        <div class="rh-band"><span class="muted small">风险分档</span><risk-tag :band="c.band" size="lg" /><el-tag type="success" effect="plain">数据充分程度：充分</el-tag><span class="muted small">付款指数</span><b class="num" style="font-size:18px">{{ c.payIdx }}</b><span class="small up">较上月下降 2 分</span></div>
+        <div class="advice" style="background:#f4f8ff"><b>这个分数怎么来的：</b>付款行为占 45 分（供方报送的超期情况），司法与执行 20 分，行政与税务、主体稳定性各 10 分，欠款压力 10 分，对账与票据 5 分。按时付款、结清超期，下个月更新后分数会回升。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid c2">
+    <div class="card">
+      <div class="card-title">影响分数的主要原因</div>
+      <div class="reason" v-for="r in c.reasons" :key="r.code">
+        <div class="rd" :class="r.d==='正面'?'pos':r.d==='负面'?'neg':'tip'">{{ r.d==='正面'?'+':r.d==='负面'?'−':'!' }}</div>
+        <div class="rt">{{ r.t }}<small>{{ r.src }} · 数据日期 {{ r.date }}</small></div>
+        <div class="rc">{{ r.code }}</div>
+      </div>
+      <div class="tip-box mt12 small">怎样改善：① 结清超期欠款，结清后该记录标为“已结清”，影响逐月减弱；② 对有争议的记录提出异议；③ 有特殊原因的，可以添加企业声明，供方查询时能看到。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">六个维度</div>
+      <div class="dim-bar" v-for="d in $DIMS" :key="d.k">
+        <div class="dn">{{ d.t }}<small>({{ d.w }})</small></div>
+        <div class="bar"><i :style="{width:c.dims[d.k]+'%', background:'#2b6fd6'}"></i></div>
+        <div class="dv num">{{ c.dims[d.k] }}</div><div class="ds">{{ d.src }}</div>
+      </div>
+      <ve-chart class="mt12" :option="trendOpt" :height="170" />
+    </div>
+  </div>
+
+  <div class="grid c3">
+    <a class="card" href="records.html" style="display:block;color:inherit">
+      <div class="card-title">付款记录<div class="right"><el-icon><ArrowRight /></el-icon></div></div>
+      <div class="value num" style="font-size:26px;font-weight:600">7 <span class="small muted">家供方报送</span></div>
+      <div class="small muted mt8">其中 3 家有超期（1 家的记录异议中，暂不计分）</div>
+    </a>
+    <a class="card" href="inquiries.html" style="display:block;color:inherit">
+      <div class="card-title">被查询记录<div class="right"><el-icon><ArrowRight /></el-icon></div></div>
+      <div class="value num" style="font-size:26px;font-weight:600">23 <span class="small muted">次 / 近 30 天</span></div>
+      <div class="small muted mt8">钢贸商 19 次 · 钢厂 4 次；用途以“存量客户复查”为主</div>
+    </a>
+    <a class="card" href="dispute.html" style="display:block;color:inherit">
+      <div class="card-title">异议与声明<div class="right"><el-icon><ArrowRight /></el-icon></div></div>
+      <div class="value" style="font-size:16px;font-weight:600">1 件异议处理中</div>
+      <div class="small muted mt8">DS-20261202-0031 · 报送方举证中 · 12-22 前答复</div>
+    </a>
+  </div>
+
+  <div class="card tight disclaimer"><b>您的权利</b>：免费查看本企业档案和被查询记录；对任何一条记录免费提出异议，平台 20 日内答复；免费添加企业声明。平台及任何合作方都<b>不会</b>向您收取删除、修复、“提分”等费用，如有人以平台名义收费，请拨打举报电话 400-xxx-xxxx。</div>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  computed: {
+    c() { return SCP.byId('c10'); },
+    trendOpt() {
+      const s = [72, 73, 73, 72, 74, 73, 72, 72, 71, 72, 73, 71];
+      return {
+        grid: { left: 30, right: 10, top: 30, bottom: 20 }, tooltip: { trigger: 'axis' },
+        title: { text: '近 12 个月分数', textStyle: { fontSize: 12, fontWeight: 'normal', color: '#7a8699' }, left: 0, top: 0 },
+        xAxis: { type: 'category', data: SCP.MONTHS, axisLabel: { fontSize: 10 } }, yAxis: { type: 'value', min: 50, max: 100, axisLabel: { fontSize: 10 } },
+        series: [{ type: 'line', smooth: true, data: s, areaStyle: { color: 'rgba(43,111,214,.08)' }, itemStyle: { color: '#2b6fd6' } }],
+      };
+    },
+  },
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>钢铁行业信用平台 · 高保真原型入口</title>
+<link rel="stylesheet" href="assets/lib/element-plus.css">
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/credit.css">
+</head>
+<body style="background:#f0f2f5">
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<div>
+  <div class="portal-hero">
+    <div class="portal-wrap">
+      <h1>钢铁行业信用平台 · 高保真原型</h1>
+      <p>评价采购企业（建筑、制造、加工等钢材买方）作为买方的付款信用：钢贸商、钢厂按月报送应收账龄，平台结合公开信息给出交易信用分、风险分档和原因，帮助供方决定赊不赊、赊多少。对应设计报告 V0.3 与附件一（评价指标）、附件二（开放接口）、附件四（ERP 账龄报送接口）。所有企业名称、代码、金额均为虚构。</p>
+      <div class="row mt16" style="gap:10px">
+        <el-tag effect="dark" type="primary">20 个功能页面</el-tag><el-tag effect="dark" type="success">3 个使用端</el-tag><el-tag effect="dark" type="warning">可切换第一期 / 第二期</el-tag><el-tag effect="dark" type="info">双击即可离线打开</el-tag>
+      </div>
+    </div>
+  </div>
+  <div class="portal-wrap">
+    <div class="portal-cards">
+      <div class="portal-card" v-for="p in portals" :key="p.k">
+        <h2><span class="ic" :style="{background:p.color}"><el-icon><component :is="p.icon" /></el-icon></span>{{ p.name }}</h2>
+        <div class="who">{{ p.who }}</div>
+        <ul><li v-for="x in p.points" :key="x">{{ x }}</li></ul>
+        <div class="pages"><a v-for="pg in p.pages" :key="pg[0]" :href="p.k + '/' + pg[0]">{{ pg[1] }}</a></div>
+        <el-button type="primary" :color="p.color" @click="$go(p.k + '/' + p.pages[0][0])">进入{{ p.name }}</el-button>
+      </div>
+    </div>
+
+    <div class="portal-section">
+      <h3>建议的演示路线</h3>
+      <div class="grid c5">
+        <div class="card" v-for="(s,i) in route" :key="s.t" style="cursor:pointer" @click="$go(s.u)">
+          <div class="card-title" style="justify-content:flex-start"><span class="ex-tag" style="margin-right:6px">{{ i+1 }}</span><span>{{ s.t }}</span></div>
+          <div class="small muted" style="line-height:1.7">{{ s.d }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="portal-section">
+      <h3>演示企业（点击打开信用报告）</h3>
+      <div class="grid c5">
+        <a class="comp-row" v-for="c in C" :key="c.id" :href="'supplier/report.html?id='+c.id" style="margin:0;display:flex">
+          <div class="flex1"><div class="cn" style="font-size:13px">{{ c.name }}</div><div class="cm">{{ c.note }}</div></div>
+          <risk-tag :band="c.suff==='public' ? 'none' : c.band" />
+        </a>
+      </div>
+    </div>
+
+    <div class="portal-section">
+      <h3>演示开关</h3>
+      <div class="card">
+        <div class="grid c2">
+          <div>
+            <b>上线阶段</b>　当前：{{ $state.phase==='p1' ? '第一期 单家自用工具' : '第二期 圈内互惠共享' }}
+            <el-radio-group :model-value="$state.phase" @change="v=>set('phase',v)" size="small" class="mt8" style="display:flex"><el-radio-button value="p1">第一期</el-radio-button><el-radio-button value="p2">第二期</el-radio-button></el-radio-group>
+            <p class="small muted">第一期不共享，供方只能看自己的应收和公开信息；共享功能等征信资格落定（【待定 1】）后开放。切到第一期后，共享页面会显示锁定说明。</p>
+          </div>
+          <div>
+            <b>本企业报送状态</b>　当前：{{ $state.recip==='ok' ? '达标' : '未达标' }}
+            <el-radio-group :model-value="$state.recip" @change="v=>set('recip',v)" size="small" class="mt8" style="display:flex"><el-radio-button value="ok">达标</el-radio-button><el-radio-button value="no">未达标</el-radio-button></el-radio-group>
+            <p class="small muted">按【待定 5】推荐的严格互惠：报送不达标只能看公开数据版。供方端每个页面右上角也有这个开关。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="portal-section">
+      <h3>页面与上线期次</h3>
+      <div class="card">
+        <el-table :data="pageRows" size="small">
+          <el-table-column prop="portal" label="使用端" width="120" />
+          <el-table-column label="页面" width="160"><template #default="{row}"><a :href="row.u">{{ row.t }}</a></template></el-table-column>
+          <el-table-column label="期次" width="90"><template #default="{row}"><el-tag size="small" :type="row.ph==='第一期'?'success':row.ph==='第二期'?'primary':row.ph==='第三期'?'warning':'info'" effect="plain">{{ row.ph }}</el-tag></template></el-table-column>
+          <el-table-column prop="d" label="要点" min-width="360" />
+          <el-table-column prop="tbd" label="相关待定事项" width="140" />
+        </el-table>
+      </div>
+    </div>
+
+    <div class="portal-section small muted" style="padding-bottom:30px;line-height:1.9">
+      说明：本原型是纯静态页面，不连后端；“下载”“导出”“提交”等按钮只做演示。页面中的【待定 n】对应设计报告第 10 章需要业务方决定的事项，鼠标悬停可看说明；价格一律写“待定”。
+    </div>
+  </div>
+</div>
+</script>
+<script src="assets/lib/vue.global.prod.js"></script>
+<script src="assets/lib/element-plus.full.min.js"></script>
+<script src="assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="assets/lib/echarts.min.js"></script>
+<script src="assets/js/app.js"></script>
+<script>
+const NOTES = { c01: '42 分 · 多家超期、被执行', c02: '88 分 · 按时付款', c03: '63 分 · 来源有限', c04: '31 分 · 失信直接定档', c05: '仅公开信息 · 不出分', c06: '76 分 · 轻微超期', c07: '58 分 · 单一来源待印证', c08: '91 分 · 大型优质客户', c09: '49 分 · 持续恶化', c10: '71 分 · 异议中、有企业声明' };
+SCP.mount({
+  data() {
+    const P = [
+      { k: 'supplier', name: '供方端', who: '钢贸商、钢厂的风控、财务、销售', color: '#2b6fd6', icon: 'Shop',
+        points: ['入驻：企业实名认证 + 签署真实性承诺书', '第一期：应收看板 + 月度账龄报送（表格上传或 ERP 接口直连，只用自己的数据）', '第二期：查信用报告、额度测算、客户监控、预警', '异议举证；第三期开放查询与预警接口', '互惠模式：按时报送即可免费使用基础权益；增值服务在线开通、续费'],
+        pages: [['onboarding.html?demo=1', '企业认证与协议'], ['home.html', '工作台'], ['receivables.html', '应收看板'], ['upload.html', '账龄报送'], ['search.html', '信用查询'], ['report.html?id=c01', '信用报告'], ['limit.html', '额度测算'], ['watchlist.html', '客户监控'], ['alerts.html', '预警中心'], ['disputes.html', '待举证异议'], ['api.html', 'ERP 接口对接'], ['plan.html', '权益与用量']] },
+      { k: 'subject', name: '被评价企业端', who: '被评价的采购企业（全部免费）', color: '#18a058', icon: 'OfficeBuilding',
+        points: ['看到和供方一样的档案，知道分数怎么来的、怎么改善', '查看谁查过自己（只显示类别）', '免费提异议，平台 20 日内答复', '添加企业声明，附在报告上'],
+        pages: [['home.html', '档案总览'], ['records.html', '付款记录'], ['inquiries.html', '被查询记录'], ['dispute.html', '异议办理'], ['statement.html', '企业声明']] },
+      { k: 'ops', name: '运营后台', who: '平台运营、异议处理、风控委员会', color: '#7044c4', icon: 'Setting',
+        points: ['异议处理工作台：时限倒计时、双方材料、双人复核', '报送质量：按时、覆盖率、抽查、异常检测', '评分规则：权重、直接定档、版本与回测'],
+        pages: [['disputes.html', '异议处理'], ['quality.html', '报送质量'], ['rules.html', '评分规则']] },
+    ];
+    const PH = { 1: '第一期', 2: '第二期', 3: '第三期' };
+    const D = {
+      'supplier/home': ['总览：应收指标、客户风险分布、重点客户、待办、新增预警', ''],
+      'supplier/receivables': ['账龄结构、超期走势、客户明细，叠加公开信息提示', ''],
+      'supplier/upload': ['上传 → 校验 → 提交；互惠达标情况；报送历史', '【待定 5】'],
+      'supplier/search': ['必选查询用途；查询计入对方可见的被查询记录', '【待定 15】'],
+      'supplier/report': ['核心页：分数、分档、原因码、六维度、多方统计（区间）、公开信息、信号、声明；不足 3 家时的显示规则见 ?id=c03', '【待定 4】【待定 9】'],
+      'supplier/limit': ['参考额度 = 月供货额 × 账期 ÷ 30 × 系数', '【待定 4】'],
+      'supplier/watchlist': ['自动监控全部赊销客户，支持按分档筛选', '【待定 15】'],
+      'supplier/alerts': ['预警列表与订阅设置，不透露报送方', ''],
+      'supplier/disputes': ['7 日举证；维持 / 部分转为争议款 / 更正 / 撤回；质量争议举证清单', '【待定 9】'],
+      'subject/dispute': ['免费提异议；含“货物质量问题，不应计为欠款”类型和材料清单', '【待定 9】'],
+      'ops/disputes': ['时限倒计时、双方材料、双人复核；质量争议核查要点与五种结论', '【待定 9】【待定 16】'],
+      'supplier/onboarding': ['入驻四步：企业实名认证 → 管理员授权 → 签署协议与真实性承诺书 → 选择报送方式（加 ?demo=1 从头演示）', '【待定 10】'],
+      'supplier/api': ['ERP 直连报送账龄（第一期）：接入进度、批次与校验结果、字段口径；查询与预警接口在第三期', ''],
+      'supplier/plan': ['我的订阅与到期提醒、自主开通 / 续费 / 升级、在线支付与发票、咨询开通（客户经理与预约回电）、全部 7 类收费项与按量价目', '【待定 15】'],
+    };
+    const rows = [];
+    P.forEach((p) => {
+      const menu = SCP.PORTALS[p.k].menu.flatMap((g) => g.items);
+      menu.forEach((m) => {
+        const key = p.k + '/' + m.key;
+        rows.push({ portal: p.name, t: m.title, u: p.k + '/' + m.key + '.html' + (m.key === 'report' ? '?id=c01' : ''), ph: p.k === 'supplier' ? (m.ph ? PH[m.ph] : '第一期') : p.k === 'subject' ? '第二期' : '第二期', d: (D[key] || [p.k === 'subject' ? '被评价企业免费使用' : '平台内部使用'])[0], tbd: (D[key] || ['', ''])[1] || (m.key === 'disputes' && p.k === 'ops' ? '【待定 9】' : '') });
+      });
+    });
+    return {
+      portals: P, pageRows: rows,
+      C: SCP.C.map((c) => Object.assign({}, c, { note: NOTES[c.id] })),
+      route: [
+        { t: '供方工作台', d: '先看本企业应收和客户风险分布，切换“演示开关”体会第一期与第二期的差别。', u: 'supplier/home.html' },
+        { t: '查一家企业', d: '选用途查询“常州鼎盛”，看报告里的原因码、多方统计、公开信息和风险信号。', u: 'supplier/search.html' },
+        { t: '被评价企业视角', d: '以“淮安金桥”身份看自己的档案、被查询记录，提异议、加声明。', u: 'subject/home.html' },
+        { t: '平台核查异议', d: '运营后台处理同一件质量争议异议：看双方材料、核查要点、给结论、书面答复。', u: 'ops/disputes.html' },
+        { t: '供方入驻与开通', d: '从企业实名认证、签署真实性承诺书走到报送方式；再到“权益与用量”开通、续费服务。', u: 'supplier/onboarding.html?demo=1' },
+      ],
+    };
+  },
+  methods: { set(k, v) { SCP.setState(k, v); } },
+});
+</script>
+</body>
+</html>

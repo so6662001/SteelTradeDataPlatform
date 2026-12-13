@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERP 接口对接 · 供方端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="supplier" active="api" title="ERP 接口对接" :ph="1"
+  desc="让本企业的 ERP 每月自动把应收账龄表报给平台，不用人工导出上传。报送接口第一期就提供；查询、预警接口在第三期开放。">
+  <template #actions>
+    <el-button @click="$file('下载《ERP 账龄报送接口规范》（附件四）')"><el-icon><Document /></el-icon>接口规范</el-button>
+    <el-button type="primary" @click="$ok('已创建应用（演示）：密钥只显示这一次，请交给 ERP 管理员妥善保存')"><el-icon><Plus /></el-icon>创建应用</el-button>
+  </template>
+
+  <el-tabs v-model="tab">
+    <el-tab-pane label="账龄报送（第一期）" name="report" />
+    <el-tab-pane label="查询与预警接口（第三期）" name="query" />
+  </el-tabs>
+
+  <template v-if="tab==='report'">
+    <div class="card">
+      <div class="card-title">接入进度<small>ERP 厂商：示例钢贸 ERP · 实施负责人 张敏</small><div class="right"><el-tag type="success">已上线</el-tag></div></div>
+      <div class="flow">
+        <div class="fs done" v-for="s in steps" :key="s[0]"><div class="fi">✓</div><b>{{ s[0] }}</b>{{ s[1] }}</div>
+      </div>
+    </div>
+
+    <div class="grid c4">
+      <div class="stat"><div class="label">本月报送</div><div class="value" style="font-size:20px">2026-11 已入库</div><div class="foot"><span>12-01 02:00 自动生成 · 12-01 09:12 财务确认发送</span></div></div>
+      <div class="stat"><div class="label">客户代码识别率</div><div class="value num">99.7<span class="unit">%</span></div><div class="foot"><span>7 家待修正 · <a @click="$info('原型演示：导出待修正客户')">导出</a></span></div></div>
+      <div class="stat"><div class="label">近 6 个月按时全量</div><div class="value num">6<span class="unit">/ 6 月</span></div><div class="foot"><span>互惠状态：{{ $state.recip==='ok' ? '达标' : '未达标' }}</span></div></div>
+      <div class="stat"><div class="label">本月事件报送</div><div class="value num">3<span class="unit">条</span></div><div class="foot"><span>票据退票 1 · 起诉 1 · 结清 1</span></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">报送批次<small>ERP 每月 1 日凌晨生成上月快照，财务确认后发送；同一月份以最后一个完整批次为准</small></div>
+      <el-table :data="batches" size="small">
+        <el-table-column prop="no" label="批次号" width="150"><template #default="{row}"><span class="code">{{ row.no }}</span></template></el-table-column>
+        <el-table-column prop="m" label="报送月份" width="90" />
+        <el-table-column prop="parts" label="分片" width="60" align="right" />
+        <el-table-column prop="rows" label="行数" width="80" align="right" />
+        <el-table-column prop="err" label="错误行" width="70" align="right"><template #default="{row}"><span :class="{up:row.err>0}">{{ row.err }}</span></template></el-table-column>
+        <el-table-column prop="warn" label="提示" width="60" align="right" />
+        <el-table-column prop="amt" label="余额合计（元）" width="140" align="right" />
+        <el-table-column prop="t" label="接收时间" width="140" />
+        <el-table-column label="状态" width="130"><template #default="{row}"><el-tag size="small" :type="st[row.s][1]">{{ st[row.s][0] }}</el-tag></template></el-table-column>
+        <el-table-column label="" min-width="80"><template #default="{row}"><el-button link size="small" type="primary" @click="cur=row;dr=true">明细</el-button></template></el-table-column>
+      </el-table>
+    </div>
+
+    <div class="grid c-3-2">
+      <div class="card">
+        <div class="card-title">报送应用与密钥</div>
+        <el-table :data="apps" size="small">
+          <el-table-column prop="n" label="应用" min-width="120" />
+          <el-table-column prop="env" label="环境" width="70" />
+          <el-table-column prop="id" label="应用标识" width="160"><template #default="{row}"><span class="code">{{ row.id }}</span></template></el-table-column>
+          <el-table-column label="密钥" width="150"><template #default="{row}"><span class="code">••••••••{{ row.tail }}</span><el-tooltip content="密钥只在创建或重置时显示一次，之后无法查看"><el-icon style="margin-left:4px;color:#9aa7b8"><QuestionFilled /></el-icon></el-tooltip></template></el-table-column>
+          <el-table-column prop="ip" label="IP 白名单" width="120" />
+          <el-table-column label="" width="90"><template #default><el-button link size="small" type="primary" @click="$ok('已生成新密钥（演示）：旧密钥 24 小时后停用')">轮换密钥</el-button></template></el-table-column>
+        </el-table>
+        <div class="disclaimer">每个应用归属本企业，ERP 厂商不能用一套密钥替多家供方报送。密钥只存 ERP 服务端，不写进日志。</div>
+      </div>
+      <div class="card">
+        <div class="card-title">报送口径要点<small>附件四第 4 节</small></div>
+        <ul class="small" style="margin:0;padding-left:18px;line-height:1.9;color:#4a5568">
+          <li>每个客户一行汇总数，不报发票、订单明细。</li>
+          <li>超期由 ERP 按约定账期在本地算好，<b>账期天数不报给平台</b>。</li>
+          <li>回款没有对应单据的，先冲最老的欠款。</li>
+          <li>收到汇票即算回款；到期退票的恢复为应收，并报一条退票事件。</li>
+          <li>整体预收的客户，余额报 0，预收金额单独填。</li>
+          <li>要报全量：余额为 0 但近 12 个月有交易的客户也要报。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">报送接口清单<small>前缀 /credit-openapi/v1</small></div>
+      <el-table :data="eps" size="small">
+        <el-table-column label="方法" width="70"><template #default="{row}"><el-tag size="small" :type="row.m==='GET'?'success':'warning'" effect="plain">{{ row.m }}</el-tag></template></el-table-column>
+        <el-table-column label="路径" width="280"><template #default="{row}"><span class="code">{{ row.p }}</span></template></el-table-column>
+        <el-table-column prop="d" label="说明" min-width="300" />
+      </el-table>
+    </div>
+  </template>
+
+  <template v-else>
+    <el-alert type="info" show-icon :closable="false" class="mb16" title="第三期开放" description="下单时自动查客户风险分档、超额度拦截、预警推送到 ERP。需要共享功能先上线（资格落定），下面是上线后的样子。" />
+    <div class="grid c-3-2">
+      <div class="card"><div class="card-title">近 30 天调用量<small>次/天</small></div><ve-chart :option="useOpt" :height="230" /></div>
+      <div class="card">
+        <div class="card-title">事件回调</div>
+        <el-form label-position="top" size="small">
+          <el-form-item label="回调地址"><el-input model-value="https://erp.example.com/api/credit/callback" /></el-form-item>
+          <el-form-item label="订阅事件"><el-checkbox-group :model-value="['batch','band.down','signal.high']"><el-checkbox value="batch">批次校验完成</el-checkbox><el-checkbox value="band.down">分档下调</el-checkbox><el-checkbox value="signal.high">高等级信号</el-checkbox><el-checkbox value="dispute.new">待举证异议</el-checkbox></el-checkbox-group></el-form-item>
+        </el-form>
+        <el-button size="small" @click="$ok('测试推送成功：HTTP 200，耗时 86ms')">发送测试</el-button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">示例：下单前查客户分档</div>
+      <pre class="formula" style="margin:0;white-space:pre-wrap">GET /credit-openapi/v1/companies/{companyId}/credit-summary?purpose=PRE_TRADE
+
+200 OK
+{ "code": "0", "data": { "uscc": "91320400MA1XDS0001", "score": 42, "riskBand": "HIGH", "dataSufficiency": "FULL",
+  "reasons": ["PAY-MULTI-SUPPLIER-OVERDUE", "PAY-OVERDUE-RATIO-UP", "LEGAL-EXECUTED"], "scoreVersion": "v1.0-pilot", "asOfDate": "2026-11-30" } }</pre>
+      <div class="disclaimer">接口返回与页面报告同一口径，不返回报送方名称和多方精确金额；每次调用同样记入被查询记录。</div>
+    </div>
+  </template>
+
+  <el-drawer v-model="dr" :title="cur ? '批次 ' + cur.no : ''" size="620px">
+    <template v-if="cur">
+      <div class="kv"><dt>报送月份</dt><dd>{{ cur.m }}（快照日 {{ cur.m }}-{{ cur.m==='2026-11'||cur.m==='2026-09'?'30':'31' }}）</dd><dt>状态</dt><dd>{{ st[cur.s][0] }}</dd><dt>行数</dt><dd>{{ cur.rows }}（错误 {{ cur.err }}，提示 {{ cur.warn }}）</dd><dt>余额合计</dt><dd>{{ cur.amt }} 元，与 ERP 账龄表一致</dd></div>
+      <el-table class="mt12" :data="issues.filter(i => i.c[0]==='R' ? cur.err>0 : cur.warn>0)" size="small" empty-text="没有问题行">
+        <el-table-column prop="line" label="行号" width="64" />
+        <el-table-column prop="ref" label="ERP 客户编号" width="110" />
+        <el-table-column label="问题码" width="74"><template #default="{row}"><el-tag size="small" :type="row.c[0]==='R'?'danger':'warning'" effect="plain">{{ row.c }}</el-tag></template></el-table-column>
+        <el-table-column prop="d" label="说明" min-width="220" />
+      </el-table>
+      <div class="tip-box small mt12">错误行（R 开头）未入库，修正后用更正接口补报；提示行（W 开头）已入库，平台运营可能抽查。</div>
+    </template>
+  </el-drawer>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() {
+    return {
+      tab: 'report', dr: false, cur: null,
+      steps: [['开通', '实名认证、签报送协议'], ['连通', '签名验证通过'], ['清理客户档案', '识别率 99.7%'], ['沙箱联调', '16 个用例通过'], ['正式上线', '2026-06 起自动报送']],
+      st: { ACCEPTED: ['已入库', 'success'], PARTIALLY_ACCEPTED: ['部分入库', 'warning'], SUPERSEDED: ['已被替代', 'info'], REJECTED: ['未生效', 'danger'] },
+      batches: [
+        { no: 'HJ-2026-11-01', m: '2026-11', parts: 3, rows: '2,146', err: 0, warn: 3, amt: '186,204,300.00', t: '12-01 09:12', s: 'ACCEPTED' },
+        { no: 'HJ-2026-10-02', m: '2026-10', parts: 3, rows: '2,139', err: 0, warn: 2, amt: '181,050,120.00', t: '11-04 10:30', s: 'ACCEPTED' },
+        { no: 'HJ-2026-10-01', m: '2026-10', parts: 3, rows: '2,139', err: 3, warn: 2, amt: '181,236,120.00', t: '11-01 09:05', s: 'SUPERSEDED' },
+        { no: 'HJ-2026-09-01', m: '2026-09', parts: 3, rows: '2,131', err: 1, warn: 5, amt: '178,800,560.00', t: '10-01 09:20', s: 'PARTIALLY_ACCEPTED' },
+      ],
+      issues: [
+        { line: 405, ref: 'C002871', c: 'R104', d: '余额合计 ≠ 未到期 + 各段超期 + 争议金额（差 18,000.00 元）' },
+        { line: 37, ref: 'C000412', c: 'W201', d: '名称与登记名不一致，以代码为准' },
+        { line: 1288, ref: 'C001930', c: 'W202', d: '与上月相比余额增加超过 5 倍' },
+        { line: 2010, ref: 'C003105', c: 'W204', d: '有超期 90 天以上，但未注明佐证材料是否齐全' },
+      ],
+      apps: [
+        { n: '月末账龄自动报送', env: '正式', id: 'ap_huajin_aging', tail: 'B2', ip: '58.213.**.10' },
+        { n: '月末账龄自动报送', env: '沙箱', id: 'sb_huajin_aging', tail: 'C7', ip: '不限' },
+      ],
+      eps: [
+        { m: 'GET', p: '/ping', d: '检查网络、密钥和签名' },
+        { m: 'POST', p: '/companies/resolve', d: '批量核对客户统一社会信用代码和名称（每次 ≤ 100 家）' },
+        { m: 'POST', p: '/receivables/aging/batch', d: '分片报送月度账龄快照（每片 ≤ 1000 行，末片带结束标记）' },
+        { m: 'GET', p: '/batches/{batchNo}', d: '批次状态与逐行校验结果' },
+        { m: 'POST', p: '/receivables/corrections', d: '更正或撤回已入库的个别行，须填原因' },
+        { m: 'POST', p: '/receivables/events', d: '票据退票、起诉仲裁、还款协议、结清、坏账核销' },
+        { m: 'GET', p: '/reporting/status', d: '各月是否已报、是否全量、互惠是否达标' },
+        { m: 'POST', p: '/webhooks', d: '登记批次完成、截止提醒等回调地址' },
+      ],
+    };
+  },
+  computed: {
+    useOpt() {
+      const days = Array.from({ length: 30 }, (_, i) => { const d = new Date(2026, 10, 14 + i); return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); });
+      const q = days.map((_, i) => (i % 7 === 5 || i % 7 === 6 ? 40 + (i * 7) % 30 : 260 + ((i * 37) % 120)));
+      return {
+        grid: { left: 44, right: 16, top: 30, bottom: 24 }, tooltip: { trigger: 'axis' }, legend: { top: 0, left: 'center', textStyle: { fontSize: 12 } },
+        xAxis: { type: 'category', data: days, axisLabel: { fontSize: 10 } }, yAxis: { type: 'value' },
+        series: [
+          { name: '概要查询', type: 'bar', stack: 'a', data: q, itemStyle: { color: '#2b6fd6' } },
+          { name: '完整报告', type: 'bar', stack: 'a', data: q.map((x) => Math.round(x / 18)), itemStyle: { color: '#f0a020' } },
+        ],
+      };
+    },
+  },
+});
+</script>
+</body>
+</html>

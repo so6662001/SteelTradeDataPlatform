@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>付款记录明细 · 被评价企业端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="subject" active="records" title="付款记录明细"
+  desc="成员供方报送的、与本企业有关的应收账龄记录。报送方以代号显示；对任何一条有疑问，可直接发起异议。">
+  <template #actions><span class="free-badge">免费</span><el-button @click="$file('导出付款记录 Excel')"><el-icon><Download /></el-icon>导出</el-button></template>
+
+  <div class="grid c4">
+    <div class="stat"><div class="label">报送供方</div><div class="value num">7<span class="unit">家</span></div><div class="foot"><span>钢贸商 6 · 钢厂 1</span></div></div>
+    <div class="stat"><div class="label">已知欠款合计</div><div class="value" style="font-size:20px">500 万–2000 万元</div><div class="foot"><span>截至 2026-11-30</span></div></div>
+    <div class="stat"><div class="label">有超期的供方</div><div class="value num" style="color:#e8590c">3<span class="unit">家</span></div><div class="foot"><span>其中 1 家的记录异议中，暂不计分</span></div></div>
+    <div class="stat"><div class="label">异议中的记录</div><div class="value num" style="color:#d48806">1<span class="unit">条</span></div><div class="foot"><span>答复期限 2026-12-22</span></div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">2026-11 月末各供方报送情况<small>金额只显示区间，防止据此推出是哪家供方</small>
+      <div class="right"><el-select v-model="month" size="small" style="width:120px"><el-option v-for="m in ['2026-11','2026-10','2026-09']" :key="m" :label="m" :value="m" /></el-select></div></div>
+    <el-table :data="rows" size="small">
+      <el-table-column label="报送方" width="150"><template #default="{row}"><span class="anon-sup"><el-icon><User /></el-icon>{{ row.sup }}</span></template></el-table-column>
+      <el-table-column prop="type" label="类别" width="80" />
+      <el-table-column prop="since" label="交易起始" width="96" />
+      <el-table-column prop="bal" label="应收余额区间" width="140" />
+      <el-table-column label="账龄情况" min-width="220"><template #default="{row}"><span :class="{up:row.over!=='无超期'}">{{ row.over }}</span></template></el-table-column>
+      <el-table-column prop="back" label="最近回款" width="100" />
+      <el-table-column label="状态" width="100"><template #default="{row}"><el-tag size="small" :type="row.st==='正常'?'success':row.st==='异议中'?'warning':'danger'" effect="plain">{{ row.st }}</el-tag></template></el-table-column>
+      <el-table-column label="操作" width="90"><template #default="{row}"><el-button link size="small" type="primary" :disabled="row.st==='异议中'" @click="$go('dispute.html?new=1')">{{ row.st==='异议中' ? '处理中' : '异议' }}</el-button></template></el-table-column>
+    </el-table>
+    <div class="disclaimer">代号在本企业档案内固定（供方 A 始终是同一家），但不显示名称。为什么看不到供方名称：防止报送方因担心被报复而不敢如实报送；平台核查异议时会联系报送方。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">公开信息<small>来自外部数据服务商</small></div>
+    <div class="empty-block"><div class="big"><el-icon><CircleCheck /></el-icon></div>未发现失信、被执行、经营异常、税务负面等记录</div>
+  </div>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() {
+    return {
+      month: '2026-11',
+      rows: [
+        { sup: '供方 A', type: '钢贸商', since: '2019-09', bal: '100 万–500 万元', over: '超期 1–30 天，10 万–50 万元', back: '2026-11-25', st: '超期' },
+        { sup: '供方 B', type: '钢贸商', since: '2017-03', bal: '100 万–500 万元', over: '超期 61–90 天，10 万–50 万元', back: '2026-11-18', st: '异议中' },
+        { sup: '供方 C', type: '钢厂', since: '2015-06', bal: '500 万–2000 万元', over: '无超期', back: '2026-11-28', st: '正常' },
+        { sup: '供方 D', type: '钢贸商', since: '2021-01', bal: '50 万–100 万元', over: '超期 91–180 天，10 万–50 万元', back: '2026-08-30', st: '超期' },
+        { sup: '供方 E', type: '钢贸商', since: '2020-04', bal: '10 万–50 万元', over: '无超期', back: '2026-11-20', st: '正常' },
+        { sup: '供方 F', type: '钢贸商', since: '2022-08', bal: '10 万–50 万元', over: '无超期', back: '2026-11-12', st: '正常' },
+        { sup: '供方 G', type: '钢贸商', since: '2023-02', bal: '10 万以下', over: '无超期', back: '2026-11-05', st: '正常' },
+      ],
+    };
+  },
+});
+</script>
+</body>
+</html>

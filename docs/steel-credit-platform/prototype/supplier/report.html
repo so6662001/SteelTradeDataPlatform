@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>信用报告 · 供方端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="supplier" active="report" title="信用报告" :ph="2"
+  desc="评价的是这家企业作为买方的付款信用。结果仅供参考，做不做生意、给不给账期、给多少额度由本企业自行决定。">
+  <template #actions>
+    <el-select v-model="cid" style="width:260px" @change="switchCo"><el-option v-for="x in all" :key="x.id" :label="x.name" :value="x.id" /></el-select>
+    <el-button @click="$ok('已加入客户监控，风险变化会推送到预警中心')"><el-icon><Star /></el-icon>加入监控</el-button>
+    <el-button @click="$go('limit.html?id='+c.id)"><el-icon><Coin /></el-icon>额度测算</el-button>
+    <el-button type="primary" @click="$file('下载完整报告 PDF')"><el-icon><Download /></el-icon>下载报告</el-button>
+  </template>
+
+  <div class="sample-note"><span><el-icon><Tickets /></el-icon>查询用途：<b>赊销前审查</b></span><span>报告编号 CR-20261213-0{{ c.id.slice(1) }}87</span><span>生成时间 2026-12-13 14:32</span><span>评分规则版本 <b>v1.0-试点</b></span><span>本次查询计入本月 <b>1 家</b>（同一企业当月重复查看不再计）</span><span class="warn">本次查询会记入该企业可见的“被查询记录”（只显示查询方类别，不显示名称）</span></div>
+
+  <div class="card">
+    <div class="report-head">
+      <score-ring v-if="full" :score="c.score" :band="c.band" :limited="c.suff==='limited'" />
+      <div v-else class="score-ring" style="width:132px;height:132px;display:flex;align-items:center;justify-content:center;flex-direction:column;border-radius:50%;border:10px solid #eef1f5">
+        <b :style="{color:$PUBLIC_HINT[c.pub.hint].c, fontSize:'16px'}">{{ $PUBLIC_HINT[c.pub.hint].t }}</b><span class="small muted mt8">公开信息风险提示</span>
+      </div>
+      <div class="rh-main">
+        <h2>{{ c.name }}<el-tag size="small" type="success" effect="plain">{{ c.status }}</el-tag><el-tag v-if="c.dispute" size="small" type="warning">有记录在异议中</el-tag></h2>
+        <div class="rh-meta">
+          <span>统一社会信用代码 <b>{{ c.code }}</b></span><span>所在地 <b>{{ c.city }}</b></span><span>成立 <b>{{ c.est }}</b></span><span>注册资本 <b>{{ c.cap }}</b>（实缴 {{ c.paid }}）</span><span>法定代表人 <b>{{ c.rep }}</b></span>
+        </div>
+        <div class="rh-band">
+          <span class="muted small">风险分档</span>
+          <risk-tag v-if="full" :band="c.band" size="lg" />
+          <risk-tag v-else-if="c.suff==='public'" band="none" size="lg" />
+          <el-tag v-else type="info">平台评分暂不可见</el-tag>
+          <el-tooltip v-if="full || c.suff==='public'" :content="$SUFF[c.suff].tip"><el-tag :type="$SUFF[c.suff].type" effect="plain">数据充分程度：{{ $SUFF[c.suff].t }}</el-tag></el-tooltip>
+          <template v-if="full && c.payIdx!=null"><span class="muted small">付款指数</span><b class="num" style="font-size:18px">{{ c.payIdx }}</b><span class="small muted">（80 表示基本按约定付款）</span></template>
+          <template v-if="full && c.prev!=null"><span class="small" :class="c.score<c.prev?'up':'down'">较上月 {{ c.score<c.prev ? '下降 ' + (c.prev-c.score) : '上升 ' + (c.score-c.prev) }} 分</span></template>
+        </div>
+        <div v-if="full || c.suff==='public'" class="advice" :style="{background:$BANDS[full?c.band:'none'].bg}"><b>参考做法：</b>{{ $BANDS[full?c.band:'none'].tip }}。<span class="muted">（仅供参考，由本企业自行决定）</span></div>
+        <div v-else class="advice" style="background:#f4f6f9"><b>参考做法：</b>结合本企业自己的应收情况和下方公开信息判断；平台评分在共享开放且本企业报送达标后提供。</div>
+      </div>
+    </div>
+    <el-alert v-if="full && c.direct" type="error" show-icon :closable="false" class="mt12" :title="'直接定为“高风险”：' + c.direct" description="触发直接定档规则时不看加权总分（附件一第 5 节）。失信信息按法院规则有期限，履行完毕后法院会删除，平台随之更新。" />
+    <el-alert v-if="full && c.single" type="warning" show-icon :closable="false" class="mt12" title="单一来源，待印证" description="该企业的负面记录只来自一家供方，且暂无公开数据或企业本人确认作为印证。按规则对风险分档的影响最多下调一档。" />
+    <el-alert v-if="full && c.suff==='limited'" type="warning" show-icon :closable="false" class="mt12" title="来源有限" description="报送供方不足 3 家互不关联的企业，分数可靠程度有限；为防止倒推出报送方的客户和金额，不显示多方统计。" />
+  </div>
+
+  <shared-gate v-if="!$shared()" class="mb16" what="交易信用分与多方付款数据"></shared-gate>
+
+  <div class="grid c2" v-if="full">
+    <div class="card">
+      <div class="card-title">主要原因<small>最多 6 条，按对分数的影响排序；不出现报送方名称</small></div>
+      <div class="reason" v-for="r in c.reasons" :key="r.code">
+        <div class="rd" :class="r.d==='正面'?'pos':r.d==='负面'?'neg':'tip'">{{ r.d==='正面'?'+':r.d==='负面'?'−':'!' }}</div>
+        <div class="rt">{{ r.t }}<small>{{ r.src }} · 数据日期 {{ r.date }}</small></div>
+        <div class="rc">{{ r.code }}</div>
+      </div>
+    </div>
+    <div class="card" v-if="c.dims">
+      <div class="card-title">六个维度<small>各维度 0–100 分，括号内为权重</small><div class="right"><el-tooltip content="供方报送占 60 分，公开数据占 40 分。具体分数表不对外公开，避免被针对性规避（附件一第 11 节）"><span class="muted small"><el-icon><QuestionFilled /></el-icon> 说明</span></el-tooltip></div></div>
+      <div class="dim-bar" v-for="d in $DIMS" :key="d.k">
+        <div class="dn">{{ d.t }}<small>({{ d.w }})</small></div>
+        <div class="bar"><i v-if="!hideDim(d)" :style="{width:c.dims[d.k]+'%', background: color(c.dims[d.k])}"></i></div>
+        <div class="dv num">{{ hideDim(d) ? '—' : c.dims[d.k] }}</div><div class="ds">{{ d.src }}</div>
+      </div>
+      <div v-if="c.suff==='limited'" class="tip-box orange mt12 small">来源有限：供方报送的三个维度不单独显示分值，只参与总分，避免从维度分倒推出个别供方的付款数据。</div>
+      <div class="tip-box mt12 small">付款指数与风险信号要一起看：分数分不清“付款慢但最终会付”和“还不上”。</div>
+    </div>
+  </div>
+
+  <div class="card" v-if="full && c.suff==='full'">
+    <div class="card-title">多方付款情况<small>汇总自 {{ c.sup }}成员供方（不含本企业）· 截至 2026-11-30 · 金额只给区间</small>
+      <div class="right"><tbd n="4" t="评价结果给到什么程度：多方合计只给区间、不给精确数，是【待定 4】的推荐做法" /></div></div>
+    <div class="grid c6" style="margin-bottom:12px">
+      <div class="kpi-mini"><div class="k">报送供方数</div><div class="v">{{ c.sup }}</div></div>
+      <div class="kpi-mini"><div class="k">已知欠款合计</div><div class="v" style="font-size:15px">{{ c.debt }}</div></div>
+      <div class="kpi-mini"><div class="k">超期欠款占比</div><div class="v" :class="{up:c.overR>=20}">{{ c.overR }}<small>%</small></div></div>
+      <div class="kpi-mini"><div class="k">超期 90 天以上占比</div><div class="v" :class="{up:c.sevR>=5}">{{ c.sevR }}<small>%</small></div></div>
+      <div class="kpi-mini"><div class="k">有超期的供方</div><div class="v" style="font-size:15px">{{ c.overSup }}</div></div>
+      <div class="kpi-mini"><div class="k">近 3 个月趋势</div><div class="v" :class="c.trend==='down'?'up':c.trend==='up'?'down':''">{{ c.trend==='down'?'恶化':c.trend==='up'?'改善':'持平' }}</div></div>
+    </div>
+    <div class="small muted">账龄结构（按金额占比）</div>
+    <div class="aging-strip"><span v-for="(v,i) in c.aging" :key="i" v-show="v>0" :style="{width:v+'%', background:agingColors[i]}">{{ v>=6 ? v+'%' : '' }}</span></div>
+    <div class="aging-legend"><span v-for="(a,i) in $AGING" :key="a"><i :style="{background:agingColors[i]}"></i>{{ a }} {{ c.aging[i] }}%</span></div>
+    <ve-chart class="mt16" :option="trendOpt" :height="240" />
+    <div class="disclaimer">“已知欠款”只含已加入平台并报送的供方，实际欠款可能更多。为防止倒推，统计不含查询方自己的数据，至少 3 家互不关联的供方报送才显示。</div>
+  </div>
+
+  <div class="card" v-if="full && c.suff==='limited'">
+    <div class="card-title">为什么看不到多方付款情况<small>除本企业外，报送这家企业的互不关联供方不足 3 家</small><div class="right"><span class="small muted">附件一第 3 节</span></div></div>
+    <div class="grid c-3-2">
+      <div>
+        <table class="plain-table small">
+          <tr><th style="width:150px">内容</th><th style="width:90px">是否显示</th><th>说明</th></tr>
+          <tr v-for="r in limitedRows" :key="r[0]"><td>{{ r[0] }}</td><td><el-tag size="small" :type="r[1]==='显示'?'success':r[1]==='不显示'?'info':'warning'" effect="plain">{{ r[1] }}</el-tag></td><td class="muted">{{ r[2] }}</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="tip-box orange small"><b>为什么这样处理：</b>只有 1–2 家供方时，多方合计金额减去本企业自己的数据，就能算出另一家供方的客户和欠款。这会泄露那家供方的生意，也让它不敢如实报送。所以门槛按“除查询方之外满 3 家互不关联的供方”计算，关联企业合并算 1 家。</div>
+        <div class="tip-box small mt8"><b>这时怎么用：</b>以本企业自己的应收数据和公开信息为主，分数和分档只作辅助参考；把这家企业加入监控，报送供方满 3 家后会自动显示多方统计，并推送提醒。</div>
+        <div class="row mt12" style="gap:8px"><el-button size="small" type="primary" plain @click="$ok('已加入监控：满 3 家后自动提醒')">加入监控，满 3 家时提醒我</el-button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid c2">
+    <div class="card">
+      <div class="card-title">本企业报送的数据<small>只有本企业能看到，显示精确金额</small><div class="right"><a @click="$go('upload.html')">更正 ›</a></div></div>
+      <template v-if="c.my">
+        <div class="kv">
+          <dt>首次交易</dt><dd>{{ c.my.since }}</dd><dt>近 12 个月销售额</dt><dd>{{ c.my.sales }}（档位）</dd><dt>结算方式</dt><dd>{{ c.my.settle }}</dd>
+          <dt>应收余额</dt><dd><b class="num">{{ $fmt(c.my.bal) }}</b> 元</dd><dt>未到期</dt><dd class="num">{{ $fmt(c.my.notDue) }} 元</dd>
+          <dt>本月回款</dt><dd class="num">{{ $fmt(c.my.back) }} 元</dd><dt>到期未兑付票据</dt><dd>{{ c.my.bill ? c.my.bill + ' 笔' : '无' }}</dd>
+        </div>
+        <table class="plain-table mt12"><tr><th v-for="a in $AGING.slice(1)" :key="a" class="r">{{ a }}</th></tr><tr><td v-for="(v,i) in c.my.over" :key="i" class="r num" :class="{up:v>0}">{{ v ? $fmt(v) : '—' }}</td></tr></table>
+      </template>
+      <div v-else class="empty-block"><div class="big"><el-icon><Document /></el-icon></div>本企业没有报送过这家企业（不是本企业的赊销客户）</div>
+    </div>
+    <div class="card">
+      <div class="card-title">公开信息<small>来自外部数据服务商 · 截至 2026-12-12</small><div class="right"><span :style="{color:$PUBLIC_HINT[c.pub.hint].c, fontWeight:600}">{{ $PUBLIC_HINT[c.pub.hint].t }}</span></div></div>
+      <el-table v-if="c.pub.items.length" :data="c.pub.items" size="small">
+        <el-table-column prop="cat" label="类别" width="100" />
+        <el-table-column prop="t" label="内容" min-width="220" />
+        <el-table-column prop="date" label="日期" width="96" />
+        <el-table-column label="状态" width="80"><template #default="{row}"><el-tag size="small" :type="row.live?'danger':'info'" effect="plain">{{ row.live?'当前有效':'历史' }}</el-tag></template></el-table-column>
+      </el-table>
+      <div v-else class="empty-block"><div class="big"><el-icon><CircleCheck /></el-icon></div>未发现失信、被执行、经营异常、税务负面等记录</div>
+      <div class="disclaimer mt8">“未见明显风险”不等于信用好，只说明公开信息里没有发现问题。已履行、已移出的记录降低影响。</div>
+    </div>
+  </div>
+
+  <div class="grid c2">
+    <div class="card">
+      <div class="card-title">风险信号<small>发生了什么事，与分数分开看</small></div>
+      <template v-if="sigs.length"><div class="sig-row" v-for="s in sigs" :key="s.date+s.t"><div class="sd">{{ s.date }}</div><div class="sb"><el-tag size="small" :type="$SEV[s.sev]" effect="dark" style="margin-right:8px">{{ s.sev }}</el-tag>{{ s.t }}<span class="muted small">　· {{ s.cat }}</span></div></div></template>
+      <div v-else class="empty-block">近 24 个月没有风险信号</div>
+    </div>
+    <div class="card">
+      <div class="card-title">企业声明与异议标注<small>被评价企业有权免费提出异议、添加声明</small></div>
+      <div v-if="c.statement" class="tip-box blue"><b>企业声明（2026-12-02）</b><br>{{ c.statement }}</div>
+      <div v-if="c.dispute" class="tip-box orange mt8"><b>异议标注</b>：该企业对 1 条供方报送记录（2026-09 超期 61–90 天，金额区间 10 万–50 万元）提出异议，平台正在核查，答复期限 2026-12-22。<tbd n="9" t="异议期间该记录是否暂停计分，见【待定 9】" /></div>
+      <div v-if="!c.statement && !c.dispute" class="empty-block">没有企业声明，也没有处理中的异议</div>
+    </div>
+  </div>
+
+  <div class="card tight disclaimer">
+    <b>使用说明</b>：本报告由平台根据成员供方报送的事实数据（金额、日期、账龄）和公开信息生成，不含任何文字评语；评价方法的维度、数据来源类别和分档含义公开可查。平台不组织、不参与任何“统一不供货”或联合抵制，请勿将本报告用于与其他企业约定交易条件。报告内容不得转给第三方。
+  </div>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() {
+    const cid = SCP.qs('id') || 'c01';
+    return { cid, all: SCP.C,
+      limitedRows: [
+        ['交易信用分、风险分档', '显示', '标注“来源有限”；单一来源的负面影响最多下调一档'],
+        ['主要原因', '显示', '只说明有无超期等事实类别，不给金额'],
+        ['公开信息、风险信号', '显示', '与数据充分的企业相同'],
+        ['本企业自己的报送', '显示', '只有本企业能看到，精确金额'],
+        ['付款指数', '不显示', '附件一第 3 节：来源有限时不单独显示'],
+        ['供方报送的维度分', '不显示', '付款行为、欠款压力、对账配合只参与总分'],
+        ['报送供方数、已知欠款合计、超期占比、账龄结构、趋势图', '不显示', '这些多方统计至少 3 家才出'],
+        ['报送方是谁', '永不显示', '数据充分时也不显示'],
+      ],
+      agingColors: ['#18a058', '#f2c94c', '#f0a020', '#e8822c', '#e8590c', '#d93026', '#9b1c16'] };
+  },
+  computed: {
+    c() { return SCP.byId(this.cid); },
+    full() { return this.$shared() && this.c.suff !== 'public'; },
+    sigs() { return (this.c.signals || []).filter((s) => this.$shared() || s.cat === '公开数据'); },
+    trendOpt() {
+      const c = this.c;
+      return {
+        grid: { left: 40, right: 44, top: 34, bottom: 24 }, tooltip: { trigger: 'axis' },
+        legend: { data: ['付款指数', '超期欠款占比'], top: 0, left: 'center', textStyle: { fontSize: 12 } },
+        xAxis: { type: 'category', data: SCP.MONTHS, axisLabel: { fontSize: 11 } },
+        yAxis: [{ type: 'value', min: 0, max: 100, name: '指数', nameTextStyle: { fontSize: 11 } }, { type: 'value', min: 0, max: 100, name: '%', nameTextStyle: { fontSize: 11 } }],
+        series: [
+          { name: '付款指数', type: 'line', smooth: true, data: c.trendPay, itemStyle: { color: '#2b6fd6' }, markLine: { silent: true, symbol: 'none', lineStyle: { type: 'dashed', color: '#18a058' }, label: { formatter: '80 按约定付款', fontSize: 10 }, data: [{ yAxis: 80 }] } },
+          { name: '超期欠款占比', type: 'bar', yAxisIndex: 1, data: c.trendOver, itemStyle: { color: 'rgba(232,89,12,.55)' }, barWidth: 14 },
+        ],
+      };
+    },
+  },
+  methods: {
+    color(v) { return v >= 85 ? '#18a058' : v >= 70 ? '#2b8fd6' : v >= 55 ? '#d48806' : v >= 40 ? '#e8590c' : '#d93026'; },
+    hideDim(d) { return this.c.suff === 'limited' && d.src === '供方报送'; },
+    switchCo(v) { history.replaceState(null, '', '?id=' + v); },
+  },
+});
+</script>
+</body>
+</html>

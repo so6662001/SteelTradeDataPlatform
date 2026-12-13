@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>预警中心 · 供方端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="supplier" active="alerts" title="预警中心" :ph="2"
+  desc="监控客户出现分档下调、多家超期、多头赊购、被执行、失信等变化时提醒。预警不透露是哪家供方报的，也不给精确金额。">
+  <template #actions><el-button @click="markAll"><el-icon><Check /></el-icon>全部标为已读</el-button></template>
+
+  <div class="grid c4">
+    <div class="stat" v-for="k in kpis" :key="k.l"><div class="label">{{ k.l }}</div><div class="value num" :style="{color:k.c}">{{ k.v }}<span class="unit">条</span></div><div class="foot"><span>{{ k.f }}</span></div></div>
+  </div>
+
+  <div class="grid c-2-1">
+    <div class="card">
+      <el-tabs v-model="tab">
+        <el-tab-pane :label="'未读 (' + list.filter(a=>!a.read).length + ')'" name="unread" />
+        <el-tab-pane label="全部" name="all" />
+      </el-tabs>
+      <div class="row mb8" style="gap:8px">
+        <el-check-tag v-for="s in ['高','中','提示','正面']" :key="s" :checked="sev.includes(s)" @change="toggle(s)">{{ s }}</el-check-tag>
+        <el-select v-model="cat" size="small" style="width:140px;margin-left:auto" clearable placeholder="来源"><el-option v-for="x in ['供方报送','公开数据','平台']" :key="x" :label="x" :value="x" /></el-select>
+      </div>
+      <div v-if="!shown.length" class="empty-block">没有符合条件的预警</div>
+      <div class="sig-row" v-for="a in shown" :key="a.k" :style="{opacity:a.read?.6:1}">
+        <div class="sd">{{ a.date }}</div>
+        <div class="sb">
+          <el-tag size="small" :type="$SEV[a.sev]" effect="dark" style="margin-right:8px">{{ a.sev }}</el-tag>
+          <a :href="'report.html?id='+a.cid" @click="a.read=true"><b>{{ a.cname }}</b></a>　{{ a.t }}<span class="muted small">　· {{ a.cat }}</span>
+          <div class="small muted mt8" v-if="a.my">本企业对该客户应收 <b class="num">{{ $wan(a.my.bal) }}</b> 万元，其中超期 <b class="num up">{{ $wan(a.my.over.reduce((x,y)=>x+y,0)) }}</b> 万元 · <a :href="'limit.html?id='+a.cid">重新测算额度</a></div>
+        </div>
+        <el-button v-if="!a.read" size="small" link @click="a.read=true">标为已读</el-button>
+      </div>
+      <div v-if="!$shared()" class="tip-box mt8">当前只显示公开数据类预警。供方报送类预警在共享上线且本企业报送达标后提供。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">订阅设置</div>
+      <el-form label-position="top" size="small">
+        <el-form-item label="推送渠道"><el-checkbox-group v-model="ch"><el-checkbox value="站内">站内消息</el-checkbox><el-checkbox value="企业微信">企业微信</el-checkbox><el-checkbox value="短信">短信</el-checkbox><el-checkbox value="邮件">邮件</el-checkbox><el-checkbox value="回调">接口回调</el-checkbox></el-checkbox-group></el-form-item>
+        <el-form-item label="推送哪些等级"><el-checkbox-group v-model="lv"><el-checkbox value="高">高（实时）</el-checkbox><el-checkbox value="中">中（每日汇总）</el-checkbox><el-checkbox value="提示">提示（每周汇总）</el-checkbox></el-checkbox-group></el-form-item>
+        <el-form-item label="预警类型">
+          <div style="display:flex;flex-direction:column;gap:6px;width:100%">
+            <div v-for="t in types" :key="t.t" class="row" style="justify-content:space-between"><span>{{ t.t }}<span class="muted">（{{ t.src }}）</span></span><el-switch v-model="t.on" size="small" /></div>
+          </div>
+        </el-form-item>
+        <el-form-item label="接收人"><el-select :model-value="['王建国','张敏']" multiple style="width:100%"><el-option label="王建国" value="王建国" /><el-option label="张敏" value="张敏" /><el-option label="李娜" value="李娜" /></el-select></el-form-item>
+      </el-form>
+      <el-button type="primary" size="small" @click="$ok('订阅设置已保存')">保存</el-button>
+    </div>
+  </div>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() {
+    const list = [];
+    SCP.C.forEach((c) => (c.signals || []).forEach((s, i) => list.push(Object.assign({ k: c.id + i, cid: c.id, cname: c.name, my: c.my, read: s.date < '2026-12-01' }, s))));
+    list.sort((a, b) => (a.date < b.date ? 1 : -1));
+    return {
+      list: Vue.reactive(list), tab: 'unread', sev: ['高', '中', '提示', '正面'], cat: '',
+      ch: ['站内', '企业微信'], lv: ['高', '中'],
+      types: [
+        { t: '风险分档下调', src: '平台', on: true }, { t: '多家供方报告超期', src: '供方报送', on: true },
+        { t: '短期内多家新增赊账', src: '供方报送', on: true }, { t: '票据到期未兑付', src: '供方报送', on: true },
+        { t: '新增被执行 / 失信', src: '公开数据', on: true }, { t: '经营异常 / 工商变更', src: '公开数据', on: false },
+        { t: '负面记录结清（正面）', src: '平台', on: true },
+      ],
+    };
+  },
+  computed: {
+    shown() {
+      return this.list.filter((a) => (this.tab === 'all' || !a.read) && this.sev.includes(a.sev) && (!this.cat || a.cat === this.cat) && (this.$shared() || a.cat === '公开数据'));
+    },
+    kpis() {
+      const vis = this.list.filter((a) => this.$shared() || a.cat === '公开数据');
+      return [
+        { l: '未读预警', v: vis.filter((a) => !a.read).length, c: '#e8590c', f: '近 30 天' },
+        { l: '高等级', v: vis.filter((a) => a.sev === '高').length, c: '#d93026', f: '需当天处理' },
+        { l: '涉及客户', v: new Set(vis.map((a) => a.cid)).size, c: '', f: '有本企业应收的优先' },
+        { l: '正面变化', v: vis.filter((a) => a.sev === '正面').length, c: '#18a058', f: '结清、上调' },
+      ];
+    },
+  },
+  methods: {
+    toggle(s) { const i = this.sev.indexOf(s); i >= 0 ? this.sev.splice(i, 1) : this.sev.push(s); },
+    markAll() { this.list.forEach((a) => { a.read = true; }); this.$ok('已全部标为已读'); },
+  },
+});
+</script>
+</body>
+</html>

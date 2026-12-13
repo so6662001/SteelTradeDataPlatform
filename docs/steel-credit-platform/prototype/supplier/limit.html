@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>额度测算 · 供方端 · 钢铁行业信用平台</title>
+<link rel="stylesheet" href="../assets/lib/element-plus.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/credit.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="page">
+<app-layout portal="supplier" active="limit" title="额度测算" :ph="2"
+  desc="按本企业自己的供货计划和平台风险分档，算一个参考赊销额度。平台不直接给额度，只给系数，最终额度由本企业自己定。">
+  <template #actions><tbd n="4" t="平台给到什么程度：只给分档和系数（推荐），还是直接给建议额度，见【待定 4】" /></template>
+
+  <shared-gate v-if="!$shared()" class="mb16" what="风险分档系数"></shared-gate>
+
+  <div class="grid c-1-2">
+    <div class="card">
+      <div class="card-title">输入</div>
+      <el-form label-position="top">
+        <el-form-item label="客户"><el-select v-model="cid" style="width:100%" filterable><el-option v-for="x in all" :key="x.id" :label="x.name" :value="x.id" /></el-select></el-form-item>
+        <el-form-item label="计划月供货额（元）"><el-input-number v-model="monthly" :min="0" :step="100000" style="width:100%" controls-position="right" /></el-form-item>
+        <el-form-item label="约定账期（天）"><el-radio-group v-model="days"><el-radio-button v-for="d in [15,30,45,60,90]" :key="d" :value="d">{{ d }}</el-radio-button></el-radio-group></el-form-item>
+        <el-form-item label="本企业风险偏好调整"><el-slider v-model="adj" :min="50" :max="120" :step="10" :format-tooltip="v=>v+'%'" show-stops /></el-form-item>
+      </el-form>
+      <div class="tip-box small">“风险偏好调整”是本企业自己的政策，例如年底回款紧张时统一下调到 80%。平台不参与。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">测算结果<small>{{ c.name }}</small><div class="right"><a :href="'report.html?id='+c.id">查看信用报告 ›</a></div></div>
+      <div class="calc-result">
+        <div class="row" style="align-items:flex-end">
+          <div><div class="small muted">参考赊销额度</div><div class="big">{{ result==null ? '不适用' : $fmt(result) }}<span v-if="result!=null" style="font-size:15px;font-weight:400;margin-left:4px">元</span></div></div>
+          <div style="margin-left:auto;text-align:right"><risk-tag :band="band" size="lg" /><div class="small muted mt8">系数 {{ coef==null ? '—' : coef }}</div></div>
+        </div>
+        <div class="formula mt12">参考额度 = 月供货额 × 账期 ÷ 30 × 风险系数 × 偏好调整<br>
+          = {{ $fmt(monthly) }} × {{ days }} ÷ 30 × {{ coef==null ? '—' : coef }} × {{ adj }}%</div>
+        <div class="advice mt12" :style="{background:$BANDS[band].bg}"><b>参考做法：</b>{{ $BANDS[band].tip }}</div>
+      </div>
+      <div class="grid c3 mt16" v-if="c.my">
+        <div class="kpi-mini"><div class="k">本企业当前应收</div><div class="v num">{{ $wan(c.my.bal) }}<small>万元</small></div></div>
+        <div class="kpi-mini"><div class="k">与参考额度相比</div><div class="v" :class="gap>0?'up':'down'">{{ result==null ? '—' : (gap>0 ? '超出 ' + $wan(gap) + ' 万' : '尚余 ' + $wan(-gap) + ' 万') }}</div></div>
+        <div class="kpi-mini"><div class="k">本企业已超期</div><div class="v num up">{{ $wan(c.my.over.reduce((a,b)=>a+b,0)) }}<small>万元</small></div></div>
+      </div>
+      <el-table class="mt16" :data="bandRows" size="small">
+        <el-table-column label="风险分档" width="120"><template #default="{row}"><risk-tag :band="row.k" /></template></el-table-column>
+        <el-table-column prop="range" label="分数" width="90" />
+        <el-table-column label="系数" width="70"><template #default="{row}">{{ row.coef==null ? '—' : row.coef }}</template></el-table-column>
+        <el-table-column prop="tip" label="参考做法" min-width="240" />
+      </el-table>
+      <div class="disclaimer">系数是附件一第 6 节给出的试点初值，按试点数据回测后调整。“暂无付款记录”不出系数，建议按新客户政策小额起步。</div>
+    </div>
+  </div>
+</app-layout>
+</script>
+<script src="../assets/lib/vue.global.prod.js"></script>
+<script src="../assets/lib/element-plus.full.min.js"></script>
+<script src="../assets/lib/element-plus-zh-cn.min.js"></script>
+<script src="../assets/lib/element-plus-icons.iife.min.js"></script>
+<script src="../assets/lib/echarts.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script>
+SCP.mount({
+  data() { return { cid: SCP.qs('id') || 'c06', all: SCP.C, monthly: 600000, days: 30, adj: 100 }; },
+  computed: {
+    c() { return SCP.byId(this.cid); },
+    band() { return this.$shared() && this.c.suff !== 'public' ? this.c.band : 'none'; },
+    coef() { return SCP.BANDS[this.band].coef; },
+    result() { return this.coef == null ? null : Math.round((this.monthly * this.days / 30 * this.coef * this.adj / 100) / 1000) * 1000; },
+    gap() { return this.result == null || !this.c.my ? 0 : this.c.my.bal - this.result; },
+    bandRows() { return Object.keys(SCP.BANDS).map((k) => Object.assign({ k }, SCP.BANDS[k])); },
+  },
+});
+</script>
+</body>
+</html>
